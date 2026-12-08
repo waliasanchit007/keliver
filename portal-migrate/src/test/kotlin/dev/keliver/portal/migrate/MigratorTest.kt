@@ -631,6 +631,254 @@ class MigratorTest {
     assertTrue(out.source.lines().none { it.startsWith("import dev.keliver.material.compose.") }, out.source)
   }
 
+  // ---- slice 2: the remaining conversions ---------------------------------------------------------------------------
+
+  @Test fun aTextFieldAndAListItemWithIconsConvert() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.ListItem
+      import dev.keliver.material.compose.TextField
+
+      @Composable
+      fun Screen(b: Bindings) {
+        TextField(text = b.query, placeholder = "Search", onValueChange = { b.search(it) })
+        TextField(text = b.query, align = 2)
+        ListItem(headline = b.name, supporting = "", trailingIcon = "ArrowForward", onClick = { b.open() })
+        ListItem(headline = "plain")
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    val src = out.source
+    assertTrue("""TextField(value = b.query, onValueChange = { b.search(it) }, placeholder = { Text("Search") }, singleLine = true)""" in src, src)
+    assertTrue("""TextField(value = b.query, onValueChange = {}, singleLine = true, textStyle = TextStyle(textAlign = TextAlign.End))""" in src, src)
+    assertTrue(
+      """ListItem(headlineContent = { Text(b.name) }, trailingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "ArrowForward") }, modifier = Modifier.clickable { b.open() }.fillMaxWidth())""" in src,
+      src,
+    )
+    assertTrue("""ListItem(headlineContent = { Text("plain") }, modifier = Modifier.fillMaxWidth())""" in src, src)
+    for (import in listOf(
+      "dev.keliver.compose.material.icons.automirrored.filled.ArrowForward",
+      "dev.keliver.compose.material.icons.Icons",
+      "dev.keliver.compose.foundation.clickable",
+      "dev.keliver.compose.foundation.layout.fillMaxWidth",
+      "dev.keliver.compose.material3.Icon",
+      "dev.keliver.compose.ui.text.style.TextAlign",
+    )) assertTrue("import $import\n" in src, "$import: $src")
+  }
+
+  @Test fun anIconAnOutlinedFieldAChipTabsAndDialogsConvert() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.AlertDialog
+      import dev.keliver.material.compose.Chip
+      import dev.keliver.material.compose.Dialog
+      import dev.keliver.material.compose.Icon
+      import dev.keliver.material.compose.OutlinedTextField
+      import dev.keliver.material.compose.Tab
+      import dev.keliver.material.compose.TabRow
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen(b: Bindings) {
+        Icon(name = "Search", sizeDp = 20, tintArgb = -65536)
+        Icon(name = "Home", contentDescription = "home page")
+        OutlinedTextField(text = b.q, label = "Amount", leadingText = "R", onValueChange = { b.set(it) }, isError = b.bad, borderArgb = 0)
+        Chip(label = "tag")
+        TabRow(selectedIndex = 1) {
+          Tab(text = "One", selected = true, onClick = { b.go() })
+        }
+        AlertDialog(title = "Sure?", text = "x", dismissText = "No", onConfirm = { b.yes() }, onDismiss = { b.no() })
+        Dialog(onDismiss = { b.no() }) { Text(text = "in") }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    val src = out.source
+    assertTrue("""Icon(imageVector = Icons.Filled.Search, contentDescription = "Search", modifier = Modifier.size(20.dp), tint = Color(0xFFFF0000))""" in src, src)
+    assertTrue("""Icon(imageVector = Icons.Filled.Home, contentDescription = "home page")""" in src, src)
+    assertTrue(
+      """OutlinedTextField(value = b.q, onValueChange = { b.set(it) }, label = { Text("Amount") }, leadingIcon = { Text("R") }, isError = b.bad, singleLine = true)""" in src,
+      src,
+    )
+    assertTrue("""AssistChip(onClick = {}, label = { Text("tag") })""" in src, src)
+    assertTrue("PrimaryTabRow(selectedTabIndex = 1) {" in src, src)
+    assertTrue("""Tab(selected = true, onClick = { b.go() }) { Text("One") }""" in src, src)
+    assertTrue(
+      """AlertDialog(onDismissRequest = { b.no() }, confirmButton = { TextButton(onClick = { b.yes() }) { Text("OK") } }, dismissButton = { TextButton(onClick = { b.no() }) { Text("No") } }, title = { Text("Sure?") }, text = { Text("x") })""" in src,
+      src,
+    )
+    assertTrue("BasicAlertDialog(onDismissRequest = { b.no() }) { Text(text = \"in\") }" in src, src)
+  }
+
+  @Test fun whatTheNewConversionsCannotDecideIsReportedAndLeftAsWritten() {
+    fun single(call: String, member: String): Outcome = run(
+      "import androidx.compose.runtime.Composable\nimport dev.keliver.material.compose.$member\n\n@Composable\nfun Screen(x: String, n: Int) {\n  $call\n}",
+    )
+    // An icon that is not in icons-core, one whose name is not a literal, and a size/colour only known at run time.
+    for ((call, member, why) in listOf(
+      Triple("Icon(name = \"ExitToApp\")", "Icon", "icons-core"),
+      Triple("Icon(name = x)", "Icon", "string literal"),
+      Triple("Icon(name = \"Add\", sizeDp = n)", "Icon", "run time"),
+      Triple("Icon(name = \"Add\", tintArgb = n)", "Icon", "variable"),
+      Triple("ListItem(headline = \"h\", leadingIcon = \"Wallet\")", "ListItem", "icons-core"),
+      Triple("OutlinedTextField(text = x, keyboardType = 1)", "OutlinedTextField", "RawCode"),
+      Triple("OutlinedTextField(text = x, cornerRadiusDp = n)", "OutlinedTextField", "run time"),
+      Triple("TextField(text = x, align = n)", "TextField", "run time"),
+    )) {
+      val out = single(call, member)
+      assertEquals(listOf(member), out.reported.map { it.subject }, call)
+      assertTrue(why in out.reported.single().message, "$call: ${out.reported.single().message}")
+      assertTrue("import dev.keliver.material.compose.$member" in out.source, "$call is left as written")
+    }
+  }
+
+  @Test fun aChildMarginOrSizeInsideALegacyBoxIsReportedNotConverted() {
+    val box = run(
+      """
+      $legacyHeader
+      import dev.keliver.layout.compose.Box
+
+      @Composable
+      fun Screen() {
+        Box {
+          Text(text = "a", modifier = Modifier.margin(Margin(all = Dp(4.0))))
+        }
+      }
+      """,
+    )
+    assertEquals(listOf("Modifier"), box.reported.map { it.subject })
+    assertTrue("a Box" in box.reported.single().message && "ignored" in box.reported.single().message, box.reported.single().message)
+    assertTrue("""modifier = Modifier.margin(Margin(all = Dp(4.0)))""" in box.source, box.source)
+    // The same chain in a Row converts (a Row honoured it), and so does a Box's own margin property.
+    val row = run(
+      """
+      $legacyHeader
+      import dev.keliver.layout.compose.Box
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(text = "a", modifier = Modifier.margin(Margin(all = Dp(4.0))))
+        }
+        Box(margin = Margin(all = Dp(4.0))) {
+          Text(text = "b")
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), row.reported.map { it.toString() })
+    assertTrue("modifier = Modifier.padding(4.dp)" in row.source, row.source)
+  }
+
+  @Test fun theTextNoteSaysMaterial2To3OncePerFile() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen() {
+        Text(text = "a")
+        Text(text = "b")
+      }
+      """,
+    )
+    val notes = out.findings.filter { it.converted && "Material 2 to 3" in it.message }
+    assertEquals(1, notes.size, out.findings.toString())
+    assertEquals(0, out.reported.size)
+    // What is written is the plain Material 3 Text: it follows the theme, nothing is pinned.
+    assertTrue("""Text(text = "a")""" in out.source && "lineHeight" !in out.source && "Color(" !in out.source, out.source)
+  }
+
+  @Test fun commentsInsideAConvertedCallAndChainSurvive() {
+    val call = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Button
+
+      @Composable
+      fun Screen() {
+        Button(
+          // the primary action
+          text = "Go",
+          onClick = { },
+          /* keep */
+          enabled = true,
+        )
+      }
+      """,
+    )
+    assertEquals(emptyList(), call.reported.map { it.toString() })
+    assertTrue("// the primary action" in call.source && "/* keep */" in call.source, call.source)
+    assertTrue("""Button(
+    // the primary action
+    /* keep */
+    onClick = { },
+    enabled = true,
+  ) { Text("Go") }""" in call.source, call.source)
+    val again = migrator.convert("Screen.kt", call.source)
+    assertEquals(call.source, again.source)
+
+    val chain = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(
+            text = "a",
+            modifier = Modifier
+              // inset first
+              .margin(Margin(all = Dp(4.0)))
+              .width(Dp(10.0)),
+          )
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), chain.reported.map { it.toString() })
+    assertTrue("// inset first" in chain.source, chain.source)
+    assertEquals(chain.source, migrator.convert("Screen.kt", chain.source).source)
+  }
+
+  @Test fun parenthesesInsideALambdaAreNeverTouchedAndAVariableSizeIsReported() {
+    // L4: the empty-parentheses clean-up applies to the call head only.
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Surface
+
+      @Composable
+      fun Screen() {
+        Surface {
+          render()
+        }
+      }
+      """,
+    )
+    assertTrue("Surface {\n    render()\n  }" in out.source, out.source)
+    // L8: a size that is a variable may be 0 at run time, which the legacy host skipped: reported.
+    val size = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.Modifier
+      import dev.keliver.layout.compose.Box
+      import dev.keliver.material.compose.size
+
+      @Composable
+      fun Screen(w: Int) {
+        Box(modifier = Modifier.size(w, 8)) {}
+      }
+      """,
+    )
+    assertEquals(listOf("Modifier"), size.reported.map { it.subject })
+    assertTrue("0 at run time" in size.reported.single().message, size.reported.single().message)
+  }
+
   @Test fun theRecipesPackageIsAnOption() {
     val src = """
       import androidx.compose.runtime.Composable

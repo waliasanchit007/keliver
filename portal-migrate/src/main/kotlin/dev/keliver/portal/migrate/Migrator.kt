@@ -16,12 +16,14 @@
 package dev.keliver.portal.migrate
 
 import dev.keliver.portal.ingest.PsiEnv
+import org.jetbrains.kotlin.com.intellij.psi.PsiComment
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtImportList
+import org.jetbrains.kotlin.psi.KtLambdaArgument
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
@@ -143,6 +145,7 @@ private class Run(
   private val legacyByName: Map<String, String> = imports.mapNotNull { it.importedFqName?.asString() }
     .filter { fq -> LEGACY_PACKAGES.keys.any(fq::startsWith) }.associateBy { it.substringAfterLast('.') }
   private val converted = mutableSetOf<String>()
+  private var textNoted = false
 
   fun execute(): String {
     val body = buildString {
@@ -202,6 +205,11 @@ private class Run(
       convert.imports.forEach(needed::add)
       converted += name
       done(call, name, "-> ${convert.fn}")
+      // M6: said once per file, where the first legacy Text was.
+      if (entry.key == "KeliverMaterial.Text" && !textNoted) {
+        textNoted = true
+        done(call, name, "Material 2 to 3: the legacy Text drew Material 2's body1 (the font's own line height, about 19sp at 16sp) in `onBackground`; Material 3's Text draws bodyLarge (24sp line height) in the surrounding content colour. The tool writes the plain Material 3 Text, which follows the theme (a pinned colour would stop following dark mode): compare the screenshot (MS4-32)")
+      }
       text
     } catch (e: Unconvertible) {
       report(call, name, e.message ?: "cannot convert")
@@ -278,10 +286,10 @@ private class Run(
       convert.label != null -> {
         if (labelText == null) throw Unconvertible("no `${convert.label}`: nothing to put in the content slot")
         needed += "dev.keliver.compose.material3.Text"
-        callText(convert.fn!!, parts, "{ Text($labelText) }")
+        emit(call, convert.fn!!, parts, "{ Text($labelText) }")
       }
-      convert.trailing == "children" -> callText(convert.fn!!, parts, lambda ?: "{ }")
-      else -> "${convert.fn}(${parts.joinToString(", ")})"
+      convert.trailing == "children" -> emit(call, convert.fn!!, parts, lambda ?: "{ }")
+      else -> emit(call, convert.fn!!, parts, null)
     }
   }
 
@@ -467,7 +475,7 @@ private class Run(
       else -> throw Unconvertible("the table names a converter this tool does not have: ${convert.special}")
     }
     val lambda = trailing(call)?.let { render(it) }
-    return if (lambda != null) callText(fn, parts, lambda) else "$fn(${parts.joinToString(", ")})"
+    return emit(call, fn, parts, lambda)
   }
 
   // ---- layout widgets ---------------------------------------------------------------------------------------------
@@ -581,14 +589,32 @@ private class Run(
     }
     parts += extra
     val lambda = trailing(call)?.let { render(it) }
-    if (kind == "spacer") return "Spacer(${parts.joinToString(", ")})"
+    if (kind == "spacer") return emit(call, "Spacer", parts, null)
     if (kind == "lazy") needed += "dev.keliver.compose.foundation.lazy.$fn"
-    return callText(fn, parts, lambda ?: "{ }")
+    return emit(call, fn, parts, lambda ?: "{ }")
   }
 
-  /** `fn(parts) lambda`, with no empty parentheses (applied to the call head only, never to the lambda's text). */
-  private fun callText(fn: String, parts: List<String>, lambda: String): String =
-    if (parts.isEmpty()) "$fn $lambda" else "$fn(${parts.joinToString(", ")}) $lambda"
+  /**
+   * `fn(parts) lambda`, with no empty parentheses when a lambda follows (applied to the call head only, never to the
+   * lambda's text). A comment between the legacy call's arguments (L3) is kept: the call is then written one argument
+   * per line, the comments first, in their order (the rewritten arguments are not the legacy ones, so a comment
+   * cannot stay beside the argument it was written for).
+   */
+  private fun emit(call: KtCallExpression, fn: String, parts: List<String>, lambda: String?): String {
+    val tail = lambda?.let { " $it" }.orEmpty()
+    val comments = call.valueArgumentList?.let { list -> generateSequence(list.firstChild) { it.nextSibling }.filterIsInstance<PsiComment>().map { it.text }.toList() }.orEmpty()
+    if (comments.isEmpty()) return if (parts.isEmpty() && lambda != null) "$fn$tail" else "$fn(${parts.joinToString(", ")})$tail"
+    val indent = indentOfLineOf(call)
+    val inner = "$indent  "
+    val lines = comments.map { "$inner$it" } + parts.map { "$inner$it," }
+    return "$fn(\n${lines.joinToString("\n")}\n$indent)$tail"
+  }
+
+  private fun indentOfLineOf(el: PsiElement): String {
+    val start = el.textRange.startOffset
+    val lineStart = source.lastIndexOf('\n', start - 1) + 1
+    return source.substring(lineStart, start).takeWhile { it == ' ' }
+  }
 
   /** The author's modifier first (a chain, or any expression), then the widget's own [tail] elements. */
   private fun composeModifier(tail: List<String>, user: KtExpression?): String? {
@@ -636,6 +662,7 @@ private class Run(
     val elements = calls.map { Element((it.calleeExpression as? KtNameReferenceExpression)?.getReferencedName() ?: "", it, elementEntry(it)) }
     if (elements.none { it.entry != null }) return null
     if ("Modifier" in failed) return null
+    chainInBox = isChildOfLegacyBox(el)
     return try {
       val radius = elements.lastOrNull { it.entry?.member == "CornerRadius" }?.let { argByIndex(it.call, 0) }
       // Legacy applies the child layout modifiers (margin, width, height, size, flex, grow) as Yoga node properties,
@@ -662,10 +689,12 @@ private class Run(
       val out = front.flatMap { it } + rest
       needed += "dev.keliver.compose.ui.Modifier"
       done(el, "Modifier chain", "${elements.count { it.entry != null }} legacy modifier(s) -> ${out.joinToString(".").take(80)}")
-      val multiLine = el.text.contains('\n')
+      // L3: a comment between the chain's elements is kept, in order, right after `Modifier`.
+      val comments = chainComments(el)
+      val multiLine = el.text.contains('\n') || comments.isNotEmpty()
       when {
-        out.isEmpty() -> "Modifier"
-        multiLine -> "Modifier\n" + out.joinToString("\n") { "  .$it" }.let { s -> indentChain(s, el) }
+        out.isEmpty() && comments.isEmpty() -> "Modifier"
+        multiLine -> "Modifier\n" + (comments.map { "  $it" } + out.map { "  .$it" }).joinToString("\n").let { s -> indentChain(s, el) }
         else -> "Modifier." + out.joinToString(".")
       }
     } catch (e: Unconvertible) {
@@ -674,11 +703,34 @@ private class Run(
     }
   }
 
+  /** The chain being converted is the modifier of a widget that is a direct child of a legacy `Box` (M2). */
+  private var chainInBox = false
+
+  /**
+   * M2: `el` is an argument of a call `C` whose nearest enclosing lambda is a legacy `Box`'s trailing lambda. The
+   * legacy Box host ignored a child's `Margin` and `Size` (a TODO in `ComposeUiBox`), so converting them would add
+   * space that was never there.
+   */
+  private fun isChildOfLegacyBox(el: PsiElement): Boolean {
+    val child = (el.parent as? KtValueArgument)?.parent?.parent as? KtCallExpression ?: return false
+    val lambda = generateSequence(child.parent) { it.parent }.takeWhile { it !is KtFile }.firstOrNull { it is KtLambdaExpression } ?: return false
+    val parentCall = (lambda.parent as? KtLambdaArgument)?.parent as? KtCallExpression ?: return false
+    return legacyWidget(parentCall)?.second?.key == "RedwoodLayout.Box"
+  }
+
+  private fun chainComments(el: KtDotQualifiedExpression): List<String> {
+    val found = mutableListOf<PsiComment>()
+    var cur: KtExpression = el
+    while (cur is KtDotQualifiedExpression) {
+      found += generateSequence(cur.firstChild) { it.nextSibling }.filterIsInstance<PsiComment>()
+      cur = cur.receiverExpression
+    }
+    return found.sortedBy { it.textRange.startOffset }.map { it.text }
+  }
+
   private fun indentChain(s: String, el: KtDotQualifiedExpression): String {
-    val start = el.textRange.startOffset
-    val lineStart = source.lastIndexOf('\n', start - 1) + 1
-    val indent = source.substring(lineStart, start).takeWhile { it == ' ' }
-    return s.lines().joinToString("\n") { if (it.startsWith("  .")) indent + it else it }.removePrefix(indent)
+    val indent = indentOfLineOf(el)
+    return s.lines().joinToString("\n") { if (it.startsWith("  ")) indent + it else it }.removePrefix(indent)
   }
 
   private fun argByIndex(call: KtCallExpression, i: Int): KtExpression? = call.plainArguments().getOrNull(i)?.getArgumentExpression()
@@ -712,6 +764,11 @@ private class Run(
         done(e.call, "shrink", "dropped (no counterpart: Compose children do not shrink below the space they are offered)")
         return "" // filtered below
       }
+      "RedwoodLayout.Margin", "RedwoodLayout.Size" -> if (chainInBox) {
+        throw Unconvertible("${entry.member.lowercase()}() on a child of a Box: the legacy Box host ignored a child's Margin and Size (a TODO in ComposeUiBox), so converting it would add space that was never there; delete it, or write the spacing you now want by hand")
+      }
+    }
+    when (entry.key) {
       "RedwoodLayout.Margin" -> {
         val value = arg(e.call, "margin", 0) ?: throw Unconvertible("margin() without a value")
         val (m, imp) = LayoutRules.margin(value)
