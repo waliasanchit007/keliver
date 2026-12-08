@@ -97,6 +97,8 @@ private class TargetTracker<S> {
  * What differs from Compose: [label] does not reach the host, and a `SizeTransform` whose spec depends on the measured
  * sizes is an error (see [SizeTransform]).
  */
+// The two branches are one host's whole life (its features do not change), so the slot's state is not lost between them.
+@Suppress("ktlint:compose:content-slot-reused")
 @Composable
 public fun <S> AnimatedContent(
   targetState: S,
@@ -139,6 +141,7 @@ public fun <S> AnimatedContent(
  * As `androidx.compose.animation.Crossfade`: fades [content] for the old target out while the new one fades in, with
  * [animationSpec]. Built on the host's real `Crossfade`; see [AnimatedContent] for what the outgoing content is.
  */
+@Suppress("ktlint:compose:content-slot-reused")
 @Composable
 public fun <T> Crossfade(
   targetState: T,
