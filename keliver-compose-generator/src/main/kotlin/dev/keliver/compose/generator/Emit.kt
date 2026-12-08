@@ -1211,7 +1211,7 @@ class Emitter(
     // (an old guest): Compose's default.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.actionBinding) {
       val factory = TypeMap.actionBinding.getValue(t.fq).second
-      return "val $n = $factory(p_$n as ${TypeMap.ACTION_BINDING_WIRE}?) { code -> p_${n}Event?.invoke(code) }"
+      return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> p_${n}Event?.invoke(code) }"
     }
     return when (c.kind) {
       ParamKind.VALUE -> {

@@ -71,6 +71,8 @@
     "androidx.compose.ui.draw.alpha(alpha)",
     "androidx.compose.ui.draw.shadow(elevation,shape,clip,ambientColor,spotColor)",
     "androidx.compose.material3.Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)",
+    "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",
+    "androidx.compose.foundation.text.BasicText(text:AnnotatedString,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,inlineContent,color,autoSize)",
     "androidx.compose.material3.Icon(imageVector,contentDescription,modifier,tint)",
     "androidx.compose.foundation.Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)",
     "androidx.compose.foundation.Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)",

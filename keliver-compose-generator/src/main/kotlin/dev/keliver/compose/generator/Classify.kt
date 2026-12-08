@@ -146,8 +146,16 @@ object TypeMap {
       ("dev.keliver.compose.internal.rememberKeyboardActionsBinding" to "rememberHostKeyboardActions"),
     "androidx.compose.foundation.text.input.KeyboardActionHandler" to
       ("dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding" to "rememberHostKeyboardActionHandler"),
+    // MS4-49 (design §38): an `AnnotatedString` whose links' listeners stay in the guest; a link's tap comes back as the event.
+    ANNOTATED_STRING to
+      ("dev.keliver.compose.internal.rememberAnnotatedStringBinding" to "rememberHostAnnotatedString"),
   )
+  const val ANNOTATED_STRING = "androidx.compose.ui.text.AnnotatedString"
   const val ACTION_BINDING_WIRE = "dev.keliver.compose.wire.KeyboardActionsWire"
+  const val ANNOTATED_STRING_WIRE = "dev.keliver.compose.wire.AnnotatedStringWire"
+
+  /** The wire class a binding's parameter crosses as. */
+  fun bindingWire(fq: String): String = if (fq == ANNOTATED_STRING) ANNOTATED_STRING_WIRE else ACTION_BINDING_WIRE
 
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
@@ -243,7 +251,7 @@ object TypeMap {
     IMAGE_MODEL -> "kotlin.String?"
     in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
     in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
-    in actionBinding -> "$ACTION_BINDING_WIRE?"
+    in actionBinding -> "${bindingWire(t.fq)}?"
     else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
   }
 
