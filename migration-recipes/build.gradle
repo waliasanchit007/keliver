@@ -1,0 +1,46 @@
+// MS4-31 (docs/MIGRATION_TOOL.md): the migration tool's RECIPES, the Keliver-only legacy members with no
+// Compose equivalent (StyledText, StyledBox, RichText, AnimatedBorder, Theme, Shimmer, BlurBox, ...), as app
+// components (MS4-11, docs/COMPOSE_GENERATOR_DESIGN.md section 27). An adopter copies the recipes it uses into its own
+// commonMain; this module is their source of truth and compiles them the way an adopter's build does, through the
+// dev.keliver.app-components plugin: `generateKeliverAppComponents` is the acceptance (it refuses a recipe that
+// cannot cross), and `check` depends on it.
+// The group's modules are not checked in here (the fixture app's are, for MS4-11's own tests): the plugin writes them
+// under build/, and the lock files beside this file are the checked-in part. Not published.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'dev.keliver.app-components'
+
+kotlin {
+  jvm()
+  sourceSets {
+    commonMain {
+      dependencies {
+        implementation projects.keliverComposeAnnotations
+        implementation libs.jetbrains.compose.foundation
+        implementation libs.jetbrains.compose.material3
+        implementation libs.jetbrains.compose.ui
+        implementation libs.jetbrains.compose.animation
+      }
+    }
+  }
+}
+
+def generated = layout.buildDirectory.dir('generated/recipes-group')
+keliverAppComponents {
+  group = 'legacyrecipes'
+  schemaPackage = 'legacy.recipes.schema'
+  schemaName = 'LegacyRecipes'
+  schemaDir = generated.map { it.dir('schema/src/main/kotlin') }
+  guestDir = generated.map { it.dir('compose/src/commonMain/kotlin') }
+  hostDir = generated.map { it.dir('composeui/src/commonMain/kotlin') }
+  root {
+    packageName = 'legacy.recipes.root'
+    name = 'LegacyRecipesRoot'
+    schemaDir = generated.map { it.dir('root-schema/src/main/kotlin') }
+  }
+}
+
+// The generation is the acceptance: it runs before `check`'s comparison, writing into build/.
+afterEvaluate {
+  tasks.named('checkKeliverAppComponents') { dependsOn('generateKeliverAppComponents') }
+}
