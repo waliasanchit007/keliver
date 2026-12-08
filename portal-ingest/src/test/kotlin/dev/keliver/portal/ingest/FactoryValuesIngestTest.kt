@@ -122,4 +122,63 @@ class FactoryValuesIngestTest {
     val merged = (WriteBack.attempt(src, edited, fileName = "S.kt", base = original) as? WriteBack.Outcome.Merged)?.text ?: error("refused")
     assertEquals(src.replace("Text(\"Go\")", "Text(\"Run\")"), merged)
   }
+
+  private val coloredButton = screen(
+    "Button(",
+    "  onClick = { b.go() },",
+    "  enabled = true,",
+    "  colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF112233), contentColor = Color(0xFFFFFFFF)),",
+    ") { Text(\"Go\") }",
+  )
+
+  /** Compiles against stubs of exactly the declarations this screen uses: it covers syntax and call shapes, not Compose's types. */
+  private fun compiles(text: String): String? = KotlinCompileCheck.errors(
+    mapOf(
+      "Stubs.kt" to """
+        package dev.keliver.compose.foundation.layout
+        fun Column(content: () -> Unit) = content()
+      """.trimIndent() + "\n",
+      "Material.kt" to """
+        package dev.keliver.compose.material3
+        class ButtonColors
+        object ButtonDefaults { fun buttonColors(containerColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color(0), contentColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color(0)) = ButtonColors() }
+        fun Button(onClick: () -> Unit, enabled: Boolean = true, colors: ButtonColors = ButtonColors(), content: () -> Unit) = content()
+        fun Text(text: String) {}
+      """.trimIndent() + "\n",
+      "Color.kt" to "package dev.keliver.compose.ui.graphics\nclass Color(val v: Long)\n",
+      "S.kt" to text,
+    ),
+  )
+
+  @Test fun editingAFactoryArgumentRespellsTheWholeColorsArgumentAndNothingElse() {
+    val rec = Recognizer.recognize("app/screens/S.kt", coloredButton) ?: error("no screen")
+    val original = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    val button = widgets(rec.root).single { it.type.startsWith("$m3.Button#") }
+    val old = button.props["colors"] as PropValue.Lit
+    val type = ComposeIngest.catalog().factories.first { it.name == "buttonColors" }.returns
+    val newJson = (ComposeValues.read(expr("ButtonDefaults.buttonColors(containerColor = Color(0xFF445566), contentColor = Color(0xFFFFFFFF))"), type) as ComposeValues.Read.Ok).json
+    val edited = original.apply(DocOp.SetProp(button.handle, "colors", old.copy(s = newJson))).doc
+    val outcome = WriteBack.attempt(coloredButton, edited, fileName = "S.kt", base = original)
+    val merged = (outcome as? WriteBack.Outcome.Merged)?.text ?: error("write-back did not merge: $outcome")
+    assertEquals(coloredButton.replace("0xFF112233", "0xFF445566"), merged)
+    assertEquals(null, compiles(merged))
+    // The result reads back into the document that was written.
+    val again = Recognizer.recognize("app/screens/S.kt", merged) ?: error("no screen")
+    assertEquals(emptyList(), again.rawReasons)
+    val readBack = widgets(again.root).single { it.type.startsWith("$m3.Button#") }.props["colors"] as PropValue.Lit
+    assertEquals(Json.parseToJsonElement(newJson), Json.parseToJsonElement(readBack.s!!))
+  }
+
+  @Test fun editingASiblingArgumentLeavesTheColorsBytesUntouched() {
+    val rec = Recognizer.recognize("app/screens/S.kt", coloredButton) ?: error("no screen")
+    val original = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    val button = widgets(rec.root).single { it.type.startsWith("$m3.Button#") }
+    val edited = original.apply(DocOp.SetProp(button.handle, "enabled", PropValue.Lit("b", b = false))).doc
+    val outcome = WriteBack.attempt(coloredButton, edited, fileName = "S.kt", base = original)
+    val merged = (outcome as? WriteBack.Outcome.Merged)?.text ?: error("write-back did not merge: $outcome")
+    assertEquals(coloredButton.replace("enabled = true", "enabled = false"), merged)
+    val colorsLine = coloredButton.lines().single { "colors = " in it }
+    assertTrue(colorsLine in merged.lines())
+    assertEquals(null, compiles(merged))
+  }
 }

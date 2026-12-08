@@ -163,6 +163,12 @@ class ComposeCatalog(
       refuse("widget", widgets) { it.guest }
       refuse("modifier", modifiers) { it.key }
       // A group with a base lists no factories of its own; the prototype lists core's again (the lock's tags are shared).
+      // The same tag with a different factory is a collision, refused as widgets and modifiers are; identical entries merge.
+      fun Factory.identity() = "$owner.$name->$returns(" + params.joinToString(",") { "${it.name}:${it.tag}:${it.type}:${it.nullable}:${it.optional}" } + ")"
+      factories.groupBy { it.tag }.forEach { (tag, fs) ->
+        val ids = fs.map { it.identity() }.distinct()
+        check(ids.size < 2) { "factory tag $tag is defined twice with different entries: ${ids.joinToString(" and ")}" }
+      }
       return ComposeCatalog(widgets, modifiers, factories.distinctBy { it.tag })
     }
 

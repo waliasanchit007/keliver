@@ -136,16 +136,29 @@ class SemanticsIngestTest {
   }
 
   @Test fun aChangedBlockIsSpelledBackFromItsRecordedCommands() {
+    // The source does not import `heading`: the spelled-back block needs it, so the write-back must add the import.
     val src = source(textWith("Modifier.semantics { contentDescription = \"x\" }"))
+      .replace("import dev.keliver.compose.ui.semantics.heading\n", "")
     val rec = read(src)
     val original = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
     val text = widgets(rec.root).single { it.type.startsWith("dev.keliver.compose.material3.Text#") }
-    val changed = PropValue.Lit("c", s = """[{"c":920,"a":{"contentDescription":"y \"quoted\""}},{"c":946}]""")
+    val changedJson = """[{"c":920,"a":{"contentDescription":"y \"quoted\""}},{"c":946}]"""
+    val changed = PropValue.Lit("c", s = changedJson)
     val edited = original.apply(DocOp.SetModifier(text.handle, "0:semantics#511.properties", changed)).doc
     val outcome = WriteBack.attempt(src, edited, fileName = "S.kt", base = original)
-    val merged = (outcome as? WriteBack.Outcome.Merged)?.text
-    // The write-back path for a modifier argument is the document's own op; when it cannot express this edit, it refuses, never corrupts.
-    if (merged != null) assertTrue("contentDescription = \"y \\\"quoted\\\"\"; heading()" in merged, merged) else assertTrue(outcome !is WriteBack.Outcome.Merged)
+    val merged = (outcome as? WriteBack.Outcome.Merged)?.text ?: error("write-back did not merge: $outcome")
+    val expected = src
+      .replace("Modifier.semantics { contentDescription = \"x\" }", "Modifier.semantics { contentDescription = \"y \\\"quoted\\\"\"; heading() }")
+      .replace(
+        "import dev.keliver.compose.ui.semantics.contentDescription\n",
+        "import dev.keliver.compose.ui.semantics.contentDescription\nimport dev.keliver.compose.ui.semantics.heading\n",
+      )
+    assertEquals(expected, merged)
+    // And the result reads back into the same commands.
+    val again = read(merged)
+    assertEquals(emptyList(), again.rawReasons)
+    val back = widgets(again.root).single { it.type.startsWith("dev.keliver.compose.material3.Text#") }
+    assertEquals(Json.parseToJsonElement(changedJson), Json.parseToJsonElement((back.modifiers["0:semantics#511.properties"] as PropValue.Lit).s!!))
   }
 
   @Test fun spellingARecordedBlockReadsBackAsTheSameCommands() {

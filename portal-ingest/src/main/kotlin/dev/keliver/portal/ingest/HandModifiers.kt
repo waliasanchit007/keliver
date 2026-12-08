@@ -22,13 +22,12 @@ package dev.keliver.portal.ingest
  * which is why they share its tag: an editor key is `<name>#<tag>`, so the names keep them apart.
  *
  * `semantics` and `clearAndSetSemantics` take a `properties` block of kind `block`: its value is the block's recorded
- * commands as JSON ([SemanticsBlocks]). The canvas draws no semantics (they have no pixels).
+ * commands as JSON ([SemanticsBlocks]). The canvas draws no semantics (they have no pixels). `testTag` and
+ * `clearAndSetSemantics` are not in 511's wire shape (`testTag(tag)`; `clearAndSetSemantics` is `semantics` with `clear`
+ * implied by the name): MS4-30 needs a name-to-wire mapping.
  */
 internal object HandModifiers {
   private const val TAG = 511
-
-  /** The editor names of the modifiers whose wire element is semantics: the canvas skips them (nothing to draw). */
-  val semanticsNames: Set<String> = setOf("semantics", "clearAndSetSemantics", "testTag")
 
   private fun entry(name: String, pkg: String, vararg params: ComposeCatalog.Param) = ComposeCatalog.Entry(
     name = name,

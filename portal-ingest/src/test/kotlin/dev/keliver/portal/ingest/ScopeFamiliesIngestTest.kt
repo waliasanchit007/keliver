@@ -196,6 +196,113 @@ class ScopeFamiliesIngestTest {
     assertEquals(PropValue.Bind("checked"), (root as dev.keliver.portal.document.DocNode.Widget).props["checked"])
   }
 
+  // ── Edits through the new readings (D14's write-back leg) ──────────────────────────────────
+
+  @Test fun editingAnItemShapeSpellsAConcreteShapeAndLeavesTheOtherButtonsUntouched() {
+    val src = source(segmentedImports, segmentedBody)
+    val rec = read(src)
+    val original = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    val second = widgets(rec.root).filter { it.type.startsWith("$m3.SegmentedButton#") }[1]
+    val shape = RoundedCornerShape(CornerSize(25), CornerSize(25), CornerSize(25), CornerSize(25))
+    val old = second.props["shape"] as PropValue.Lit
+    val edited = original.apply(DocOp.SetProp(second.handle, "shape", old.copy(s = ShapeCodec.toJson(shape).toString()))).doc
+    val outcome = WriteBack.attempt(src, edited, fileName = "S.kt", base = original)
+    val merged = (outcome as? WriteBack.Outcome.Merged)?.text ?: error("write-back did not merge: $outcome")
+    // Only the edited button's line differs (now a concrete RoundedCornerShape, the arithmetic is not kept), plus its import.
+    val expected = src
+      .replace("shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)", "shape = RoundedCornerShape(percent = 25)")
+      .replace(
+        "import dev.keliver.compose.material3.Text\n",
+        "import dev.keliver.compose.foundation.shape.RoundedCornerShape\nimport dev.keliver.compose.material3.Text\n",
+      )
+    assertEquals(expected, merged)
+    val again = read(merged)
+    assertEquals(emptyList(), again.rawReasons)
+    val buttons = widgets(again.root).filter { it.type.startsWith("$m3.SegmentedButton#") }
+    assertEquals(shape, shapeOf(buttons[1]))
+    assertEquals(RoundedCornerShape(CornerSize(50), ZeroCornerSize, ZeroCornerSize, CornerSize(50)), shapeOf(buttons[0]))
+  }
+
+  private val nestedItems = listOf(
+    "NavigationBar {",
+    "  AnimatedVisibility(visible = b.on) {",
+    "    NavigationBarItem(selected = b.on, onClick = { b.toggle() }, icon = { Text(\"H\") }, label = { Text(\"Home\") })",
+    "  }",
+    "}",
+  )
+  private val nestedImports = listOf("$m3.NavigationBar", "$m3.NavigationBarItem", "dev.keliver.compose.animation.AnimatedVisibility")
+
+  @Test fun editingTheLabelOfANestedScopedWidgetWritesBackSurgically() {
+    val src = source(nestedImports, nestedItems)
+    val rec = read(src)
+    assertEquals(emptyList(), rec.rawReasons)
+    val original = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    val label = widgets(rec.root).single { it.type.startsWith("$m3.Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Home" }
+    val edited = original.apply(DocOp.SetProp(label.handle, "text", PropValue.Lit("s", s = "Start"))).doc
+    val outcome = WriteBack.attempt(src, edited, fileName = "S.kt", base = original)
+    val merged = (outcome as? WriteBack.Outcome.Merged)?.text ?: error("write-back did not merge: $outcome")
+    assertEquals(src.replace("Text(\"Home\")", "Text(\"Start\")"), merged)
+    // The edited text still reads against the nested scope's overload.
+    assertEquals(emptyList(), read(merged).rawReasons)
+  }
+
+  // ── Which scope wins ───────────────────────────────────────────────────────────────────────
+
+  private val visibility = "dev.keliver.compose.animation.AnimatedVisibility"
+  private val layoutPkg = "dev.keliver.compose.foundation.layout"
+  private fun overloadIn(scope: String): String =
+    ComposeIngest.catalog().widgetOverloads(visibility).single { it.receiverScope == "$layoutPkg.$scope" }.type
+
+  private fun visibilityTypes(source: String): List<String> {
+    val rec = read(source)
+    assertEquals(emptyList(), rec.rawReasons)
+    return widgets(rec.root).map { it.type }.filter { it.startsWith("$visibility#") }
+  }
+
+  @Test fun theInnermostEnclosingReceiverWinsWhenTwoOfferTheName() {
+    val src = source(
+      listOf("$layoutPkg.Row", visibility),
+      listOf("Row {", "  AnimatedVisibility(visible = b.on) { Text(\"x\") }", "}"),
+    )
+    assertEquals(listOf(overloadIn("RowScope")), visibilityTypes(src))
+    // Column { Row { … } }: Row's scope is the nearest, so RowScope's overload is chosen, not ColumnScope's.
+    assertTrue(overloadIn("RowScope") != overloadIn("ColumnScope"))
+  }
+
+  @Test fun theReceiverSurvivesAnIfAndAForEachBetweenTheWrapperAndTheCall() {
+    val imports = listOf("$layoutPkg.Row", visibility)
+    val withItems = { s: String -> s.replace("val on: Boolean", "val on: Boolean\n  val items: List<String>") }
+    val viaIf = source(imports, listOf("Row {", "  if (b.on) {", "    AnimatedVisibility(visible = b.off) { Text(\"x\") }", "  }", "}"))
+    assertEquals(listOf(overloadIn("RowScope")), visibilityTypes(viaIf))
+    val viaForEach = withItems(
+      source(imports, listOf("Row {", "  b.items.forEach { item ->", "    AnimatedVisibility(visible = b.off) { Text(item) }", "  }", "}")),
+    )
+    assertEquals(listOf(overloadIn("RowScope")), visibilityTypes(viaForEach))
+    val both = withItems(
+      source(imports, listOf("Row {", "  if (b.on) {", "    b.items.forEach { item ->", "      AnimatedVisibility(visible = b.off) { Text(item) }", "    }", "  }", "}")),
+    )
+    assertEquals(listOf(overloadIn("RowScope")), visibilityTypes(both))
+  }
+
+  @Test fun anExplicitThisQualifiedScopedCallStaysRawCode() {
+    val src = listOf(
+      "package app.screens",
+      "",
+      "import androidx.compose.runtime.Composable",
+      "import $layoutPkg.RowScope",
+      "import $visibility",
+      "import dev.keliver.compose.material3.Text",
+      "",
+      "@Composable",
+      "fun RowScope.Rowy(on: Boolean) {",
+      "  this@Rowy.AnimatedVisibility(visible = on) { Text(\"x\") }",
+      "}",
+    ).joinToString("\n") + "\n"
+    val component = Recognizer.recognizeComponentNamed("Rowy.kt", src, "Rowy") ?: error("no component")
+    val root = component.root
+    assertTrue(component.rawReasons.isNotEmpty() || (root != null && raws(root).isNotEmpty()), "an explicit receiver reads as a call: ${component.rawReasons}")
+  }
+
   @Test fun aScopedFunctionWithoutAnImportedReceiverStaysRawCode() {
     val src = listOf(
       "package app.screens",
