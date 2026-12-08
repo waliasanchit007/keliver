@@ -183,14 +183,21 @@ object TypeMap {
   val eventEnums: MutableSet<String> = sortedSetOf()
 
   /** An event argument the host can send: a primitive, a value with a reverse decoder, or a configured enum. */
-  fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction &&
+  fun isEventArg(t: TypeRef): Boolean = !t.nullable &&
+    !t.isFunction &&
     (isFloatRange(t) || (t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)))
 
   /** Whether an event with this argument sends its value through the host's expression ([reverseExpr]) rather than as it is. */
   fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums || isFloatRange(t)
 
   /** The host's expression making the wire value from the Compose value `a`: the guest's mirror, or an enum's entry name. */
-  fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) "a.name" else if (fq == FLOAT_RANGE) "$FLOAT_RANGE_WIRE(a.start, a.endInclusive)" else error("$fq has no reverse decoder")
+  fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) {
+    "a.name"
+  } else if (fq == FLOAT_RANGE) {
+    "$FLOAT_RANGE_WIRE(a.start, a.endInclusive)"
+  } else {
+    error("$fq has no reverse decoder")
+  }
 
   /**
    * MS4-46 (K11), a modifier's event with a host value (`onSizeChanged`, `onGloballyPositioned`,
