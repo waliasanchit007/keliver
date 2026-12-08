@@ -1062,7 +1062,7 @@ public data class GenLinearProgressIndicator1(
 )
 
 /** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
-@Widget(114)
+@Widget(116)
 public data class GenCircularProgressIndicator2(
   @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
@@ -1073,7 +1073,7 @@ public data class GenCircularProgressIndicator2(
 )
 
 /** `androidx.compose.material3.LinearProgressIndicator`: [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
-@Widget(115)
+@Widget(117)
 public data class GenLinearProgressIndicator2(
   @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,

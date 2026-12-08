@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 22,
-  "nextWidgetTag": 116,
-  "nextModifierTag": 69,
+  "level": 23,
+  "nextWidgetTag": 118,
+  "nextModifierTag": 71,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -916,6 +916,27 @@
         "gapSize": 10
       }
     },
+    "androidx.compose.material3/CircularProgressIndicator(progress:()->kotlin.Float,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,strokeWidth:androidx.compose.ui.unit.Dp,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp)": {
+      "tag": 116,
+      "name": "GenCircularProgressIndicator2",
+      "params": {
+        "progress": 1,
+        "modifier": 2,
+        "color": 3,
+        "strokeWidth": 4,
+        "trackColor": 5,
+        "strokeCap": 6,
+        "gapSize": 7
+      },
+      "since": 23,
+      "wire": {
+        "progress": 23,
+        "color": 23,
+        "strokeWidth": 23,
+        "trackColor": 23,
+        "gapSize": 23
+      }
+    },
     "androidx.compose.material3/DismissibleDrawerSheet(drawerState:androidx.compose.material3.DrawerState,modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
       "tag": 106,
       "name": "GenDismissibleDrawerSheet2",
@@ -1584,6 +1605,26 @@
         "color": 10,
         "trackColor": 10,
         "gapSize": 10
+      }
+    },
+    "androidx.compose.material3/LinearProgressIndicator(progress:()->kotlin.Float,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp,drawStopIndicator:androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit)": {
+      "tag": 117,
+      "name": "GenLinearProgressIndicator2",
+      "params": {
+        "progress": 1,
+        "modifier": 2,
+        "color": 3,
+        "trackColor": 4,
+        "strokeCap": 5,
+        "gapSize": 6,
+        "drawStopIndicator": 7
+      },
+      "since": 23,
+      "wire": {
+        "progress": 23,
+        "color": 23,
+        "trackColor": 23,
+        "gapSize": 23
       }
     },
     "androidx.compose.material3/ListItem(headlineContent:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,overlineContent:(@Composable ()->kotlin.Unit)?,supportingContent:(@Composable ()->kotlin.Unit)?,leadingContent:(@Composable ()->kotlin.Unit)?,trailingContent:(@Composable ()->kotlin.Unit)?,colors:androidx.compose.material3.ListItemColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp)": {
@@ -3056,6 +3097,17 @@
         "fill": 1
       }
     },
+    "androidx.compose.foundation.layout/absoluteOffset(offset:androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset)": {
+      "tag": 70,
+      "name": "GenAbsoluteOffset1",
+      "params": {
+        "offset": 1
+      },
+      "since": 23,
+      "wire": {
+        "offset": 23
+      }
+    },
     "androidx.compose.foundation.layout/aspectRatio(ratio:kotlin.Float,matchHeightConstraintsFirst:kotlin.Boolean)": {
       "tag": 54,
       "name": "GenAspectRatio1",
@@ -3149,6 +3201,17 @@
       "wire": {
         "min": 3,
         "max": 3
+      }
+    },
+    "androidx.compose.foundation.layout/offset(offset:androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset)": {
+      "tag": 69,
+      "name": "GenOffset2",
+      "params": {
+        "offset": 1
+      },
+      "since": 23,
+      "wire": {
+        "offset": 23
       }
     },
     "androidx.compose.foundation.layout/offset(x:androidx.compose.ui.unit.Dp,y:androidx.compose.ui.unit.Dp)": {
