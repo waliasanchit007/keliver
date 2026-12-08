@@ -1627,9 +1627,11 @@ onValueChange)` were error stubs: the type was unmapped, and a required one bloc
 - **Still errors, by design (K7).** `Slider(state)`, `RangeSlider(state)` and the `thumb`/`track` slots: Compose hands a
   `SliderState` to the slot every drag frame. The stub message says so and names the generated overloads.
 - **Editor.** The canvas takes a range's stub default (as it does a call record); a required one (`RangeSlider`'s
-  `value`) leaves the branch (no node value codec yet).
-- **Lock.** Core level 22: `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps (the parameters keep their
-  position tags); nothing is removed or renumbered. The values lock is unchanged.
+  `value`) leaves the branch (no node value codec yet). The editor's value form for a float range (`a..b` literals) is MS4-29's, before 0.5.0
+  (MS4_PLAN, MS4-29's "Must also read"); until then every `RangeSlider` and any `Slider` with a non-default `valueRange` is
+  raw code in the editor (write-back is safe: unread code stays verbatim).
+- **Lock.** Core level 23 (RangeSlider is widget tag 116): `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps
+  (the parameters keep their position tags); nothing is removed or renumbered. The values lock is unchanged.
 - **One difference.** A slider's `value` reaches the host a message after a drag frame reaches the guest, as for every
   controlled widget (K13).
 

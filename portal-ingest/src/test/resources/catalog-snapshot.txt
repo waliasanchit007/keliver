@@ -979,7 +979,7 @@ core dev.keliver.compose.material3.RadioButton#75
   enabled: boolean = true (doc)
   colors: radioButtonColors = RadioButtonDefaults.colors() (doc)
   interactionSource: unsupported = null (doc)
-core dev.keliver.compose.material3.RangeSlider#114
+core dev.keliver.compose.material3.RangeSlider#116
   value: closedFloatingPointRange (doc)
   onValueChange: event (doc)
   modifier: modifier (doc)

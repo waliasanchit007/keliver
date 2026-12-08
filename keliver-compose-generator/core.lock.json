@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 22,
-  "nextWidgetTag": 116,
+  "level": 23,
+  "nextWidgetTag": 117,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -2184,6 +2184,30 @@
         "colors": 12
       }
     },
+    "androidx.compose.material3/RangeSlider(value:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,onValueChange:(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,valueRange:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,steps:kotlin.Int,onValueChangeFinished:(()->kotlin.Unit)?,colors:androidx.compose.material3.SliderColors)": {
+      "tag": 116,
+      "name": "GenRangeSlider1",
+      "params": {
+        "value": 1,
+        "onValueChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "valueRange": 5,
+        "steps": 6,
+        "onValueChangeFinished": 7,
+        "colors": 8
+      },
+      "since": 23,
+      "wire": {
+        "value": 23,
+        "onValueChange": 23,
+        "enabled": 23,
+        "valueRange": 23,
+        "steps": 23,
+        "onValueChangeFinished": 23,
+        "colors": 23
+      }
+    },
     "androidx.compose.material3/RowScope.NavigationBarItem(selected:kotlin.Boolean,onClick:()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,label:(@Composable ()->kotlin.Unit)?,alwaysShowLabel:kotlin.Boolean,colors:androidx.compose.material3.NavigationBarItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 99,
       "name": "GenRowScopeNavigationBarItem1",
@@ -2325,7 +2349,8 @@
         "enabled": 12,
         "steps": 12,
         "onValueChangeFinished": 12,
-        "colors": 12
+        "colors": 12,
+        "valueRange": 23
       }
     },
     "androidx.compose.material3/SmallFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {

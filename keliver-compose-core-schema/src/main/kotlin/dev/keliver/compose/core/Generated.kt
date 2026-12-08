@@ -1114,7 +1114,7 @@ public data class GenSlider1(
 )
 
 /** `androidx.compose.material3.RangeSlider`: [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
-@Widget(114)
+@Widget(116)
 public data class GenRangeSlider1(
   @Property(1) val value: dev.keliver.compose.wire.FloatRangeWire,
   @Property(2) val onValueChange: ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?,
