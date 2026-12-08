@@ -26,8 +26,8 @@ The samples that call a semantics modifier (`semantics`, `clearAndSetSemantics`,
 | `foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample` | compiles |  |
 | `foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample` | compiles |  |
 | `material3/BadgeSamples.kt/NavigationBarItemWithBadge` | compiles |  |
-| `material3/NavigationRailSamples.kt/ModalWideNavigationRailSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]; stub: `rememberWideNavigationRailState` (composable function in `androidx.co [rememberWideNavigationRailState]; stub: `ModalWideNavigationRail` (composable function in `androidx.compose.ma [ModalWideNavigationRail]; stub: `WideNavigationRailValue` (class in `androidx.compose.material3`) is n [WideNavigationRailValue]; stub: `WideNavigationRailItem` (composable function in `androidx.compose.mat [WideNavigationRailItem] |
-| `material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]; stub: `rememberWideNavigationRailState` (composable function in `androidx.co [rememberWideNavigationRailState]; stub: `WideNavigationRail` (composable function in `androidx.compose.materia [WideNavigationRail]; stub: `WideNavigationRailValue` (class in `androidx.compose.material3`) is n [WideNavigationRailValue]; stub: `WideNavigationRailItem` (composable function in `androidx.compose.mat [WideNavigationRailItem] |
+| `material3/NavigationRailSamples.kt/ModalWideNavigationRailSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]; stub: `ModalWideNavigationRail` (composable function in `androidx.compose.ma [ModalWideNavigationRail] |
+| `material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder] |
 | `material3/RadioButtonSamples.kt/RadioButtonSample` | compiles |  |
 | `material3/SwitchSamples.kt/SwitchSample` | compiles |  |
 | `material3/SwitchSamples.kt/SwitchWithThumbIconSample` | ms4 | overloads/parameters: unresolved reference 'IconSize'. |

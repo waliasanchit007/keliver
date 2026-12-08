@@ -92,6 +92,8 @@ import dev.keliver.compose.core.compose.GenTextField2
 import dev.keliver.compose.core.compose.GenTopAppBar1
 import dev.keliver.compose.core.compose.GenTriStateCheckbox1
 import dev.keliver.compose.core.compose.GenVerticalDivider1
+import dev.keliver.compose.core.compose.GenWideNavigationRail1
+import dev.keliver.compose.core.compose.GenWideNavigationRailItem1
 import dev.keliver.compose.foundation.layout.BoxScopeInstance
 import dev.keliver.compose.foundation.layout.ColumnScopeInstance
 import dev.keliver.compose.foundation.layout.RowScopeInstance
@@ -2821,6 +2823,92 @@ public fun NavigationRailItem(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
+/** Material design wide navigation rail. */
+@androidx.compose.runtime.Composable
+public fun WideNavigationRail(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  state: dev.keliver.compose.material3.WideNavigationRailState = rememberWideNavigationRailState(),
+  shape: dev.keliver.compose.ui.graphics.Shape = WideNavigationRailDefaults.shape,
+  colors: dev.keliver.compose.material3.WideNavigationRailColors = WideNavigationRailDefaults.colors(),
+  header: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = WideNavigationRailDefaults.shape
+  val default_colors = WideNavigationRailDefaults.colors()
+  val stateWire = state.remote.bind()
+  GenWideNavigationRail1(
+    state = stateWire,
+    stateReport = state::onHostReport,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    header = { header?.let { f -> f() } },
+    headerPresent = header != null,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'windowInsets': its default: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'arrangement': its default: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun WideNavigationRail(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  state: dev.keliver.compose.material3.WideNavigationRailState = rememberWideNavigationRailState(),
+  shape: dev.keliver.compose.ui.graphics.Shape = WideNavigationRailDefaults.shape,
+  colors: dev.keliver.compose.material3.WideNavigationRailColors = WideNavigationRailDefaults.colors(),
+  header: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
+  arrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical = TODO("unreachable"),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'arrangement': its default: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** Material Design wide navigation rail item. */
+@androidx.compose.runtime.Composable
+public fun WideNavigationRailItem(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)?,
+  railExpanded: kotlin.Boolean,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
+  colors: dev.keliver.compose.material3.NavigationItemColors = WideNavigationRailItemDefaults.colors(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_iconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
+  val default_colors = WideNavigationRailItemDefaults.colors()
+  GenWideNavigationRailItem1(
+    selected = selected,
+    onClick = onClick,
+    icon = { icon() },
+    label = { label?.let { f -> f() } },
+    labelPresent = label != null,
+    railExpanded = railExpanded,
+    enabled = enabled,
+    iconPosition = if (iconPosition == default_iconPosition) null else dev.keliver.compose.internal.callRecordWire(iconPosition),
+    colors = if (colors == default_colors) null else colors,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun WideNavigationRailItem(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)?,
+  railExpanded: kotlin.Boolean,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
+  colors: dev.keliver.compose.material3.NavigationItemColors = WideNavigationRailItemDefaults.colors(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
 /** [Material Design fixed primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
 @androidx.compose.runtime.Composable
 public fun PrimaryTabRow(
@@ -3775,14 +3863,6 @@ public fun TriStateCheckbox(state: Any?, onClick: Any?, checkmarkStroke: Any?, o
 @dev.keliver.compose.KeliverErrorStub
 public fun VerticalDragHandle(modifier: Any? = null, sizes: Any? = null, colors: Any? = null, shapes: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `WideNavigationRail` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun WideNavigationRail(modifier: Any? = null, state: Any? = null, shape: Any? = null, colors: Any? = null, header: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `WideNavigationRailItem` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun WideNavigationRailItem(selected: Any?, onClick: Any?, icon: Any?, label: Any?, railExpanded: Any?, modifier: Any? = null, enabled: Any? = null, iconPosition: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `contentColorFor` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun contentColorFor(backgroundColor: Any?): Nothing = throw UnsupportedOperationException()
@@ -3838,10 +3918,6 @@ public fun rememberSwipeToDismissBoxState(initialValue: Any?, confirmValueChange
 @Deprecated("Keliver: `rememberTopAppBarState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberTopAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset: Any? = null, initialContentOffset: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberWideNavigationRailState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberWideNavigationRailState(initialValue: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ripple` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3952,14 +4028,6 @@ public class ModalBottomSheetProperties private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class ModalWideNavigationRailProperties private constructor()
 
-@Deprecated("Keliver: `NavigationItemColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class NavigationItemColors private constructor()
-
-@Deprecated("Keliver: `NavigationItemIconPosition` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class NavigationItemIconPosition private constructor()
-
 @Deprecated("Keliver: `RippleConfiguration` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class RippleConfiguration private constructor()
@@ -4035,24 +4103,4 @@ public class TooltipAnchorPosition private constructor()
 @Deprecated("Keliver: `VerticalDragHandleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object VerticalDragHandleDefaults
-
-@Deprecated("Keliver: `WideNavigationRailColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class WideNavigationRailColors private constructor()
-
-@Deprecated("Keliver: `WideNavigationRailDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object WideNavigationRailDefaults
-
-@Deprecated("Keliver: `WideNavigationRailItemDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object WideNavigationRailItemDefaults
-
-@Deprecated("Keliver: `WideNavigationRailState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface WideNavigationRailState
-
-@Deprecated("Keliver: `WideNavigationRailValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class WideNavigationRailValue private constructor()
 
