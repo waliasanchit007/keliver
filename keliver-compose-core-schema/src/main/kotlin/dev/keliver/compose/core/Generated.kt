@@ -81,6 +81,7 @@ import dev.keliver.schema.Widget
     GenSwitch1::class,
     GenRadioButton1::class,
     GenSlider1::class,
+    GenRangeSlider1::class,
     GenTextField1::class,
     GenOutlinedTextField1::class,
     GenTextField2::class,
@@ -1107,6 +1108,20 @@ public data class GenSlider1(
   @Property(1) val value: kotlin.Float,
   @Property(2) val onValueChange: ((kotlin.Float) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val valueRange: dev.keliver.compose.wire.FloatRangeWire?,
+  @Property(6) val steps: kotlin.Int,
+  @Property(7) val onValueChangeFinished: (() -> Unit)?,
+  @Property(8) val colors: dev.keliver.compose.material3.SliderColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.RangeSlider`: [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
+@Widget(116)
+public data class GenRangeSlider1(
+  @Property(1) val value: dev.keliver.compose.wire.FloatRangeWire,
+  @Property(2) val onValueChange: ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val valueRange: dev.keliver.compose.wire.FloatRangeWire?,
   @Property(6) val steps: kotlin.Int,
   @Property(7) val onValueChangeFinished: (() -> Unit)?,
   @Property(8) val colors: dev.keliver.compose.material3.SliderColors?,

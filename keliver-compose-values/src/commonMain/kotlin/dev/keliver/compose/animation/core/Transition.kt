@@ -187,9 +187,7 @@ public fun InfiniteTransition.animateFloat(
   label: String = "FloatAnimation",
 ): State<Float> {
   val state = remember { LoggedState(initialValue, FloatReadHandle()) }
-  return animatedReference(state, initialValue) { id ->
-    AnimatedRef(id, animationSpec.wire, null, label.takeIf { it != "FloatAnimation" }, keyframeValueJson(targetValue))
-  }
+  return animatedReference(state, initialValue, animationSpec, null, label.takeIf { it != "FloatAnimation" }, infiniteTo = targetValue)
 }
 
 /** Shared with `dev.keliver.compose.animation.animateColor` on an infinite transition. */
@@ -202,7 +200,5 @@ public fun infiniteColorReference(
   label: String,
 ): State<Color> {
   val state = remember { LoggedState(initialValue, ColorReadHandle()) }
-  return animatedReference(state, initialValue) { id ->
-    AnimatedRef(id, animationSpec.wire, null, label.takeIf { it != "ColorAnimation" }, keyframeValueJson(targetValue))
-  }
+  return animatedReference(state, initialValue, animationSpec, null, label.takeIf { it != "ColorAnimation" }, infiniteTo = targetValue)
 }
