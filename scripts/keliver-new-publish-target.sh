@@ -248,6 +248,11 @@ SKIP = {'build', '.gradle', '.git', 'node_modules', '.idea', 'Pods'}
 def names(text, ident):
     return re.search(r"[\x22\x27]" + re.escape(ident) + r"[\x22\x27:]", text) is not None
 
+def declares(text, ident):
+    # settings.gradle declares the plugin only on an id line: a repository filter (includeGroup('<id>'), the
+    # local-maven route's pluginManagement) names the same string and must not count.
+    return re.search(r"\bid\s*\(?\s*[\x22\x27]" + re.escape(ident) + r"[\x22\x27]", text) is not None
+
 def has_components():
     # An app with app components keeps the group's lock beside the module that applies the plugin, and applies it.
     for root, dirs, files in os.walk(app):
@@ -277,7 +282,7 @@ if not names(build, PLUGIN):
         sys.exit(0)
     block = m.group(0)
     build = build.replace(block, block[:-1] + "  id '" + PLUGIN + "'\n}", 1)
-    if not names(settings, PLUGIN):
+    if not declares(settings, PLUGIN):
         settings = settings.replace(anchor.group(0), anchor.group(0) + "\n" + anchor.group(1) + "id '" + PLUGIN + "' version '" + kv + "'", 1)
         with open(os.path.join(stage, 'settings.gradle'), 'w', encoding='utf-8') as f:
             f.write(settings)

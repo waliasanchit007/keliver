@@ -102,6 +102,14 @@ grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/forkline/build.gradle" \
   && printf '%s' "$out" | grep -q 'dev.keliver.compose-manifest applied to the guest' \
   && ok "MS4-32 R1: an app on 0.5.0 without components applies dev.keliver.compose-manifest and names no key" \
   || bad "MS4-32 R1: an app on 0.5.0 without components: plugin not applied, or a key written"
+# Only an id line declares the plugin in settings.gradle: a repository filter that names its group (the local-maven
+# route's pluginManagement, includeGroup('dev.keliver.compose-manifest')) does not, so the version line is still written.
+KELIVER_VERSION=0.5.0 make_app filtered device
+printf "\n// pluginManagement filter: includeGroup('dev.keliver.compose-manifest')\n" >> "$DISP/filtered/settings.gradle"
+( cd "$DISP/filtered" && "$SCAFFOLD" > /dev/null 2>&1 )
+grep -q "id 'dev.keliver.compose-manifest' version '0.5.0'" "$DISP/filtered/settings.gradle" \
+  && ok "MS4-32 R1: a settings.gradle that names the plugin's group in a repository filter still gets the plugin's version" \
+  || bad "MS4-32 R1: a repository filter naming the plugin's group was taken for its declaration (no version line)"
 KELIVER_VERSION=0.5.0 make_app withcomp device
 mkdir -p "$DISP/withcomp/components"
 printf '{ "widgets": [] }\n' > "$DISP/withcomp/components/keliver-app.lock.json"
