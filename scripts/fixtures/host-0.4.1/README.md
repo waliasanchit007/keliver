@@ -92,3 +92,9 @@ Changes since:
   it loads, reported as `compose-missing`.
   Recomputed once more when the design section was renumbered (#403 took 32, so the gate's is 33):
   `BundleIndex.kt`'s header comment names it, so its hash moved in all four manifests, and nothing else did.
+- All four, MS4-32 R1 (PR #423): the gate for a bundle without `keliver.compose` lives in the same shared
+  `BundleIndex.kt` (`HostFacts.legacy`, `manifestComposeProblem(…, legacy)`, `legacyOnlyBundle`, the `compose-legacy`
+  reason), and it reads `HostFeatures.servesLegacySchema`, so the 0.4 line's `HostFeatures.kt` declares it (`true`: a 0.4 host
+  renders the legacy schema only). Two files move in each manifest, `BundleIndex.kt` and `HostFeatures.kt`; no behaviour
+  changes on the 0.4 line (`true` is the old rule: no field means legacy and is admitted). Recomputed from the selftests'
+  own output (only those two lines of each manifest differ).
