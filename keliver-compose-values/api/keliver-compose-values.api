@@ -2922,6 +2922,7 @@ public final class dev/keliver/compose/ui/text/ParagraphStyleCodec {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/ParagraphStyleCodec;
 	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/ParagraphStyle;
+	public final fun getKEYS ()Ljava/util/Set;
 	public final fun toJson (Ldev/keliver/compose/ui/text/ParagraphStyle;)Lkotlinx/serialization/json/JsonElement;
 }
 
@@ -2981,6 +2982,7 @@ public final class dev/keliver/compose/ui/text/SpanStyleCodec {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/SpanStyleCodec;
 	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/SpanStyle;
+	public final fun getKEYS ()Ljava/util/Set;
 	public final fun toJson (Ldev/keliver/compose/ui/text/SpanStyle;)Lkotlinx/serialization/json/JsonElement;
 }
 
@@ -3002,6 +3004,7 @@ public final class dev/keliver/compose/ui/text/TextLinkStylesCodec {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/TextLinkStylesCodec;
 	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/TextLinkStyles;
+	public final fun getKEYS ()Ljava/util/Set;
 	public final fun toJson (Ldev/keliver/compose/ui/text/TextLinkStyles;)Lkotlinx/serialization/json/JsonElement;
 }
 

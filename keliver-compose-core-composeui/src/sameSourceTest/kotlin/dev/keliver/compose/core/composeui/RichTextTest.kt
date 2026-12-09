@@ -266,7 +266,7 @@ class RichTextTest {
     }
     val wire = string.toWire(mutableListOf())
     assertEquals(
-      """["Hi you! here tap👍 [i][j]",[["s",3,7,{"color":4279312947}],["s",6,7,{"background":4282668390}],["u",8,12,"https://x.test",null,-1],["c",13,16,"t",null,0],["p",16,25,{"textAlign":4}],["a",19,22,"androidx.compose.foundation.text.inlineContent","i#0"],["a",22,25,"androidx.compose.foundation.text.inlineContent","i#1"],["a",0,2,"tag","value"]]]""",
+      """["Hi you! here tap👍 [i][j]",[["s",3,7,{"color":4279312947}],["s",6,7,{"background":4282668390}],["u",8,12,"https://x.test",null,-1],["c",13,16,"t",null,0],["p",16,25,{"textAlign":3}],["a",19,22,"androidx.compose.foundation.text.inlineContent","i#0"],["a",22,25,"androidx.compose.foundation.text.inlineContent","i#1"],["a",0,2,"tag","value"]]]""",
       wire.json.toString(),
     )
   }

@@ -3494,16 +3494,25 @@ final object dev.keliver.compose.ui.text.style/TextOverflowCodec : dev.keliver.c
 }
 
 final object dev.keliver.compose.ui.text/ParagraphStyleCodec { // dev.keliver.compose.ui.text/ParagraphStyleCodec|null[0]
+    final val KEYS // dev.keliver.compose.ui.text/ParagraphStyleCodec.KEYS|{}KEYS[0]
+        final fun <get-KEYS>(): kotlin.collections/Set<kotlin/String> // dev.keliver.compose.ui.text/ParagraphStyleCodec.KEYS.<get-KEYS>|<get-KEYS>(){}[0]
+
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text/ParagraphStyle // dev.keliver.compose.ui.text/ParagraphStyleCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.text/ParagraphStyle): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text/ParagraphStyleCodec.toJson|toJson(dev.keliver.compose.ui.text.ParagraphStyle){}[0]
 }
 
 final object dev.keliver.compose.ui.text/SpanStyleCodec { // dev.keliver.compose.ui.text/SpanStyleCodec|null[0]
+    final val KEYS // dev.keliver.compose.ui.text/SpanStyleCodec.KEYS|{}KEYS[0]
+        final fun <get-KEYS>(): kotlin.collections/Set<kotlin/String> // dev.keliver.compose.ui.text/SpanStyleCodec.KEYS.<get-KEYS>|<get-KEYS>(){}[0]
+
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text/SpanStyle // dev.keliver.compose.ui.text/SpanStyleCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.text/SpanStyle): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text/SpanStyleCodec.toJson|toJson(dev.keliver.compose.ui.text.SpanStyle){}[0]
 }
 
 final object dev.keliver.compose.ui.text/TextLinkStylesCodec { // dev.keliver.compose.ui.text/TextLinkStylesCodec|null[0]
+    final val KEYS // dev.keliver.compose.ui.text/TextLinkStylesCodec.KEYS|{}KEYS[0]
+        final fun <get-KEYS>(): kotlin.collections/Set<kotlin/String> // dev.keliver.compose.ui.text/TextLinkStylesCodec.KEYS.<get-KEYS>|<get-KEYS>(){}[0]
+
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text/TextLinkStyles // dev.keliver.compose.ui.text/TextLinkStylesCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.text/TextLinkStyles): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text/TextLinkStylesCodec.toJson|toJson(dev.keliver.compose.ui.text.TextLinkStyles){}[0]
 }
