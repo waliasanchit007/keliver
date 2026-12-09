@@ -34,6 +34,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel as GuestPerFrameCurvePanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameDragPanel as GuestPerFrameDragPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel as GuestPerFrameOffsetPanel
@@ -41,10 +45,6 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel as
 import dev.keliver.compose.core.composeui.samples.native.PerFrameDragPanel as NativePerFrameDragPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameOffsetPanel as NativePerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameProgressPanel as NativePerFrameProgressPanel
-import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
-import dev.keliver.compose.KeliverHostFeatures
-import dev.keliver.compose.LocalHostFeatures
-import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.perframe.PerFrameLambdaException
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.AfterTest

@@ -76,7 +76,7 @@ fun loadConfig(file: File): Config {
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
-    moved =o["moved"]?.jsonArray?.map {
+    moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
       val to = m.getValue("to").jsonPrimitive.content
       when {

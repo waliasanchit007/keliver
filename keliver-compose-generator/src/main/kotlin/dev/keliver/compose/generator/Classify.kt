@@ -280,13 +280,17 @@ object TypeMap {
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
   /** The type as the guest and the schema write it. */
-  fun wireType(t: TypeRef, nullable: Boolean): String = if (perFrameOf(t) != null) PER_FRAME_WIRE else when (t.fq) {
-    IMAGE_MODEL -> "kotlin.String?"
-    in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
-    in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
-    in actionBinding -> "$ACTION_BINDING_WIRE?"
-    FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
-    else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+  fun wireType(t: TypeRef, nullable: Boolean): String = if (perFrameOf(t) != null) {
+    PER_FRAME_WIRE
+  } else {
+    when (t.fq) {
+      IMAGE_MODEL -> "kotlin.String?"
+      in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
+      in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
+      in actionBinding -> "$ACTION_BINDING_WIRE?"
+      FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
+      else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+    }
   }
 
   /**
