@@ -445,6 +445,13 @@ class AnimatedReferencesTest {
     assertEquals(1, seen.size)
   }
 
+  @Test fun theOpenReportNamesTheFirstLabelledCallSites() {
+    val limit = AnimatedReadLog.openAuditThreshold
+    pass { repeat(limit + 1) { AnimatedReadLog.callSiteOpened("fade$it") } }
+    assertEquals(1, seen.size, seen.toString())
+    assertTrue("'fade0'" in seen[0] && "provisional" in seen[0] && "estimated" in seen[0], seen[0])
+  }
+
   @Test fun theCountIsPerPassAndOnlyAFirstCompositionCounts() {
     val limit = AnimatedReadLog.openAuditThreshold
     repeat(limit) { pass { repeat(limit) { AnimatedReadLog.callSiteOpened() } } }
