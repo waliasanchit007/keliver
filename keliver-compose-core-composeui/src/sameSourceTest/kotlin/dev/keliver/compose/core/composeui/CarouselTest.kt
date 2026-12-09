@@ -113,11 +113,17 @@ class CarouselTest {
     sameSource(1, "uncontained-nested-mask", variant = 3)
   }
 
-  @Test fun theMultiBrowseCarouselDrawsTheSamePixels() { sameSource(0, "multi-browse") }
+  @Test fun theMultiBrowseCarouselDrawsTheSamePixels() {
+    sameSource(0, "multi-browse")
+  }
 
-  @Test fun theUncontainedCarouselDrawsTheSamePixels() { sameSource(1, "uncontained") }
+  @Test fun theUncontainedCarouselDrawsTheSamePixels() {
+    sameSource(1, "uncontained")
+  }
 
-  @Test fun theCenteredHeroCarouselDrawsTheSamePixels() { sameSource(2, "hero") }
+  @Test fun theCenteredHeroCarouselDrawsTheSamePixels() {
+    sameSource(2, "hero")
+  }
 
   @Test fun aLongCarouselIsWindowedAndItsCommandsAndFieldsCross() = runComposeUiTest {
     lateinit var state: GuestCarouselState
