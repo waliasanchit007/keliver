@@ -430,4 +430,76 @@ class AnimatedReferencesTest {
     assertEquals(1, out.size, out.toString())
     assertTrue("read 5 times" in out[0], out[0])
   }
+
+  // MS4-20d's dev-time audit: many animated values first composed in one pass.
+
+  @Test fun moreThanTheThresholdOfNewCallSitesInOnePassIsReportedOnce() {
+    val limit = AnimatedReadLog.openAuditThreshold
+    pass { repeat(limit) { AnimatedReadLog.callSiteOpened() } }
+    assertEquals(emptyList(), seen.toList(), "at the threshold: nothing")
+    pass { repeat(limit + 1) { AnimatedReadLog.callSiteOpened() } }
+    assertEquals(1, seen.size, seen.toString())
+    assertTrue("more than $limit animated values" in seen[0], seen[0])
+    // Further call sites in the same pass add nothing, and a later pass over the limit is the same message.
+    pass { repeat(limit * 3) { AnimatedReadLog.callSiteOpened() } }
+    assertEquals(1, seen.size)
+  }
+
+  @Test fun theOpenReportNamesTheFirstLabelledCallSites() {
+    val limit = AnimatedReadLog.openAuditThreshold
+    pass { repeat(limit + 1) { AnimatedReadLog.callSiteOpened("fade$it") } }
+    assertEquals(1, seen.size, seen.toString())
+    assertTrue("'fade0'" in seen[0] && "provisional" in seen[0] && "estimated" in seen[0], seen[0])
+  }
+
+  @Test fun theCountIsPerPassAndOnlyAFirstCompositionCounts() {
+    val limit = AnimatedReadLog.openAuditThreshold
+    repeat(limit) { pass { repeat(limit) { AnimatedReadLog.callSiteOpened() } } }
+    assertEquals(emptyList(), seen.toList(), "many passes, each under the threshold")
+    val state = float(0.5f)
+    assertTrue(state.firstComposition())
+    assertFalse(state.firstComposition(), "a recomposition is not a new call site")
+  }
+
+  // MS4-20d: a recomposition with the same arguments reuses the reference; a changed one rebuilds it.
+
+  @Test fun aRecompositionWithAnUnchangedSpecReusesTheReference() {
+    val handle = FloatReadHandle()
+    // An inline `tween(300)` is a new instance on every pass, equal to the last.
+    val first = handle.reference(tween<Float>(300), null, "fade", null, 0, 0)
+    val again = handle.reference(tween<Float>(300), null, "fade", null, 0, 0)
+    assertTrue(first === again, "the same AnimatedRef instance")
+    assertEquals(1, handle.builds)
+    assertEquals(AnimatedRef(handle.id, tween<Float>(300).wire, null, "fade"), first, "the wire is what an uncached build gives")
+    // The function's own default (a null spec) is cached too.
+    val d1 = handle.reference(null, 0.5f, null, null, 0, 0)
+    val d2 = handle.reference(null, 0.5f, null, null, 0, 0)
+    assertTrue(d1 === d2)
+    assertEquals(2, handle.builds)
+  }
+
+  @Test fun aChangedSpecOrArgumentRebuildsTheReference() {
+    val handle = FloatReadHandle()
+    val base = handle.reference(tween<Float>(300), null, "fade", null, 0, 0)
+    val changedSpec = handle.reference(tween<Float>(500), null, "fade", null, 0, 0)
+    assertFalse(base === changedSpec)
+    assertEquals(tween<Float>(500).wire, changedSpec.spec)
+    val changedKind = handle.reference(spring<Float>(), null, "fade", null, 0, 0)
+    assertEquals(spring<Float>().wire, changedKind.spec)
+    val changedLabel = handle.reference(spring<Float>(), null, "fade2", null, 0, 0)
+    assertEquals("fade2", changedLabel.label)
+    val changedThreshold = handle.reference(spring<Float>(), 0.5f, "fade2", null, 0, 0)
+    assertEquals(0.5f, changedThreshold.visibilityThreshold)
+    val changedTransition = handle.reference(spring<Float>(), 0.5f, "fade2", null, 3, 0)
+    assertEquals(3, changedTransition.transition)
+    val changedSegment = handle.reference(spring<Float>(), 0.5f, "fade2", null, 3, 2)
+    assertEquals(2, changedSegment.segment)
+    val infinite = handle.reference(infiniteRepeatable<Float>(tween(300)), null, "fade2", 1f, 0, 0)
+    assertEquals(1f, infinite.infiniteTo?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toFloat() })
+    val infinite2 = handle.reference(infiniteRepeatable<Float>(tween(300)), null, "fade2", 2f, 0, 0)
+    assertFalse(infinite === infinite2, "a changed end value")
+    assertEquals(9, handle.builds)
+    // The ids stay the call site's own.
+    assertTrue(listOf(base, changedSpec, changedKind, infinite2).all { it.id == handle.id })
+  }
 }
