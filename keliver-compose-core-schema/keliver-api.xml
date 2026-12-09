@@ -1184,6 +1184,21 @@
     <children tag="3" name="icon" />
     <children tag="4" name="label" />
   </widget>
+  <widget tag="116" type="dev.keliver.compose.core.GenCircularProgressIndicator2">
+    <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
+    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="strokeWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="5" name="trackColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="7" name="gapSize" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="117" type="dev.keliver.compose.core.GenLinearProgressIndicator2">
+    <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
+    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="trackColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="gapSize" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -1458,6 +1473,12 @@
     <property name="callback" type="kotlin.Int" />
     <property name="minDurationMs" type="kotlin.Long" />
     <property name="minFractionVisible" type="kotlin.Float" />
+  </modifier>
+  <modifier tag="69" type="dev.keliver.compose.core.GenOffset2">
+    <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
+  </modifier>
+  <modifier tag="70" type="dev.keliver.compose.core.GenAbsoluteOffset1">
+    <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
   </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="param" type="kotlin.String" />
