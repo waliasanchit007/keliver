@@ -38,7 +38,7 @@ internal const val MAX_CORNERS: Int = 4
 
 /** Why a lambda has no form the host can evaluate; the stub turns it into the developer's message. */
 internal class NotBindable(val detail: String, val kind: Kind) : Exception(detail) {
-  enum class Kind { NOT_LINEAR, JUMP, TWO_INPUTS, UNOBSERVABLE, WRITES, THROWS, NOT_FINITE, COLOUR }
+  enum class Kind { NOT_LINEAR, JUMP, TWO_INPUTS, UNOBSERVABLE, WRITES, THROWS, NOT_FINITE, COLOUR, REMOTE }
 }
 
 /** Rounds to a real `Float` (on Kotlin/JS a `Float` is an unrounded double until its bits are taken). */
@@ -207,27 +207,31 @@ private fun segment(at: (Float) -> Float, pts: List<Pt>): List<List<Pt>> {
  * some inputs, and a progress ring's arc end moves a pixel on those frames. An exact form comes out exact; a form that
  * no candidate reproduces keeps the fit. No lambda calls.
  */
-private fun snap(run: List<Pt>, s: Double, b: Double): Pair<Float, Float> {
+private fun snap(run: List<Pt>, s: Double, b: Double, checks: List<Pt>): Pair<Float, Float> {
   fun around(v: Double): List<Float> {
     val k = key(fr(v))
     return listOf(fr(v)) + (1..SNAP_ULPS).flatMap { d -> listOf(fromKey(k - d), fromKey(k + d)) }
   }
+  fun hits(points: List<Pt>, cs: Float, cb: Float): Int = points.count { p -> fr(fr(cs * p.x) + cb).toRawBits() == fr(p.y).toRawBits() }
   var best = fr(s) to fr(b)
   var bestHits = -1
+  var bestCheckHits = -1
   var bestError = Double.POSITIVE_INFINITY
   for (cs in around(s)) {
     for (cb in around(b)) {
-      var hits = 0
+      val runHits = hits(run, cs, cb)
+      val checkHits = hits(checks, cs, cb)
       var error = 0.0
-      for (p in run) {
-        val host = fr(fr(cs * p.x) + cb)
-        val y = fr(p.y)
-        if (host.toRawBits() == y.toRawBits()) hits++
-        error = maxOf(error, abs(host.toDouble() - y))
+      for (p in run) error = maxOf(error, abs(fr(fr(cs * p.x) + cb).toDouble() - fr(p.y)))
+      val better = when {
+        runHits != bestHits -> runHits > bestHits
+        checkHits != bestCheckHits -> checkHits > bestCheckHits
+        else -> error < bestError
       }
-      if (hits > bestHits || (hits == bestHits && error < bestError)) {
+      if (better) {
         best = cs to cb
-        bestHits = hits
+        bestHits = runHits
+        bestCheckHits = checkHits
         bestError = error
       }
     }
@@ -238,7 +242,7 @@ private fun snap(run: List<Pt>, s: Double, b: Double): Pair<Float, Float> {
 private const val SNAP_ULPS = 2
 
 /** Step 5's fit: the slope from each segment's outermost probes, the intercept from the probe at 0 (rule (4)). */
-private fun fit(runs: List<List<Pt>>, r: ProbeRange): List<Segment> {
+private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyList()): List<Segment> {
   val middle = r.middle
   val segments = runs.mapIndexed { idx, run ->
     val from = if (idx == 0) Float.NEGATIVE_INFINITY else run.first().x
@@ -249,7 +253,8 @@ private fun fit(runs: List<List<Pt>>, r: ProbeRange): List<Segment> {
       val b = run.last()
       val s = (b.y.toDouble() - a.y) / (b.x.toDouble() - a.x)
       val anchor = run.firstOrNull { it.x == 0f } ?: run.minBy { abs(it.x - middle) }
-      val (slope, intercept) = snap(run, s, anchor.y - s * anchor.x)
+      val inside = checks.filter { it.x > a.x && it.x < b.x }
+      val (slope, intercept) = snap(run, s, anchor.y - s * anchor.x, inside)
       Segment(from, slope, intercept, constant = false)
     }
   }
@@ -297,18 +302,28 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
     throw NotBindable("it gave ${fr(first)} and then ${fr(again)} for the same input", NotBindable.Kind.UNOBSERVABLE)
   }
   pts.firstOrNull { !it.y.isFinite() }?.let { throw NotBindable("it is not finite at input ${it.x}", NotBindable.Kind.NOT_FINITE) }
-  val form: PerFrameComponent = when {
-    pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> PerFrameComponent.PassThrough
-    pts.all { it.sameBits(pts[0]) } -> PerFrameComponent.Constant(fr(pts[0].y))
-    else -> linesOf(fit(segment(at, pts), r))
+  val runs = when {
+    pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> null
+    pts.all { it.sameBits(pts[0]) } -> null
+    else -> segment(at, pts)
   }
-  val cuts = (form as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty()
+  val first: PerFrameComponent = when {
+    runs != null -> linesOf(fit(runs, r))
+    pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> PerFrameComponent.PassThrough
+    else -> PerFrameComponent.Constant(fr(pts[0].y))
+  }
+  val cuts = (first as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty()
   val xs = (pts.map { it.x } + cuts).distinct().sorted()
-  val checks = ArrayList<Float>()
-  for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) checks += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
-  checks += usualValidation(r)
-  for (x in checks) {
-    val y = at(x)
+  val checkXs = ArrayList<Float>()
+  for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) checkXs += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+  checkXs += usualValidation(r)
+  // The check points' values are computed once: the snap breaks its ties on them (the maintainer's ruling, 2026-12-09),
+  // and the fitted form is then validated against the same values.
+  val checks = checkXs.map { Pt(it, at(it)) }
+  val form = if (runs != null) linesOf(fit(runs, r, checks)) else first
+  for (p in checks) {
+    val x = p.x
+    val y = p.y
     if (!within(form, x, y)) {
       throw NotBindable("it curves between the probes (at input $x it gives ${fr(y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
     }

@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -39,7 +41,12 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel as
 import dev.keliver.compose.core.composeui.samples.native.PerFrameDragPanel as NativePerFrameDragPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameOffsetPanel as NativePerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameProgressPanel as NativePerFrameProgressPanel
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.perframe.PerFrameLambdaException
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,7 +60,7 @@ import kotlin.test.assertTrue
  * are bitwise, or rounded lines whose exact values never come within the tolerance of a half on these frames), nothing
  * may cross the bridge while the input moves, and a change of guest state the lambda reads crosses once.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 class PerFrameTest {
   private val guests = mutableListOf<GuestOnHost>()
 
@@ -99,25 +106,104 @@ class PerFrameTest {
   private fun assertAllEqual(frames: List<Pair<String, Int>>) =
     assertEquals(frames.map { it.first to 0 }, frames, "pixels that differ between native Compose and the guest, by frame")
 
-  @Test fun aProgressBarFollowsAnAnimatedValueFrameByFrameAndSendsNothingWhileItRuns() = runComposeUiTest {
-    mainClock.autoAdvance = false
-    val native = mutableStateOf(false)
-    val guest = mutableStateOf(false)
-    val host = guestOnHost { GuestPerFrameProgressPanel(guest.value) }.also(guests::add)
-    mount(host) { NativePerFrameProgressPanel(native.value) }
-    val frames = mutableListOf<Pair<String, Int>>()
-    compare("progress-start", frames)
-    assertTrue(host.wire.any { "\"pass\":true" in it }, "the linear bar's form is a pass-through: ${host.wire}")
-    assertTrue(host.wire.any { "\"lines\"" in it }, "the ring's form is a clamped line")
-    native.value = true
-    guest.value = true
-    Snapshot.sendApplyNotifications()
-    pumpAt(host)
-    val wireAtStart = host.wire.size
-    everyFrame(host, 480, frames, "progress")
+  /** The frames the progress gate captures: 3 at rest, the start, then 30 frames (16 ms each) after the target changes. */
+  private val progressFrames = 30
+
+  private fun ComposeUiTest.slot(content: @Composable () -> Unit) = setContent {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
+      Box(Modifier.size(200.dp, 240.dp).testTag("slot")) { content() }
+    }
+  }
+
+  /**
+   * The progress gate, native Compose and the guest each in its OWN session, at the window's origin, with the same frame
+   * steps. Side by side in one window (native at x 0, the guest at x 200) 2 of 31 frames differed at the ring's track
+   * edges, on the JVM and the iOS simulator alike: Skia shades an arc's edge pixels by where in the window it is drawn
+   * (`nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` below; SameSourceTest.samePixels draws its shadows in one place for
+   * the same reason). The values are pinned separately: the exact forms crossed.
+   */
+  @Test fun aProgressBarFollowsAnAnimatedValueFrameByFrameAndSendsNothingWhileItRuns() {
+    val nativeShots = mutableListOf<ImageBitmap>()
+    runComposeUiTest {
+      mainClock.autoAdvance = false
+      val done = mutableStateOf(false)
+      slot { NativePerFrameProgressPanel(done.value) }
+      repeat(3) { mainClock.advanceTimeByFrame() }
+      nativeShots += onNodeWithTag("slot").captureToImage()
+      done.value = true
+      Snapshot.sendApplyNotifications()
+      repeat(progressFrames) {
+        mainClock.advanceTimeByFrame()
+        nativeShots += onNodeWithTag("slot").captureToImage()
+      }
+    }
+    val guestShots = mutableListOf<ImageBitmap>()
+    var batchesWhileAnimating = -1
+    var wire = emptyList<String>()
+    runComposeUiTest {
+      mainClock.autoAdvance = false
+      val done = mutableStateOf(false)
+      val host = guestOnHost { GuestPerFrameProgressPanel(done.value) }.also(guests::add)
+      slot { host.root.Render(null) }
+      repeat(3) {
+        mainClock.advanceTimeByFrame()
+        pumpAt(host)
+      }
+      guestShots += onNodeWithTag("slot").captureToImage()
+      done.value = true
+      Snapshot.sendApplyNotifications()
+      pumpAt(host)
+      val wireAtStart = host.wire.size
+      repeat(progressFrames) {
+        mainClock.advanceTimeByFrame()
+        pumpAt(host)
+        guestShots += onNodeWithTag("slot").captureToImage()
+      }
+      batchesWhileAnimating = host.wire.size - wireAtStart
+      wire = host.wire.toList()
+    }
+    // The exact forms (review of #422): the bar's `{ fill }` a pass-through, the ring's `(1f - fill).coerceIn(0f, 1f)` the
+    // clamped line with slope exactly -1 and intercept exactly 1 (the snap), between its two exact bounds.
+    val all = wire.joinToString("\n")
+    assertTrue("{\"pass\":true}" in all, "the linear bar's form is a pass-through: $all")
+    val ring = Regex("""\{"lines":\[\[1],\[-1,1],\[0]],"cuts":\[[^\]]*]}""").find(all)
+    assertTrue(ring != null, "the ring's form is 1, then -1 x + 1, then 0: $all")
+    println("MS4-51b gate, progress: the ring's form ${ring!!.value}")
+    val frames = nativeShots.indices.map { i ->
+      val label = if (i == 0) "progress-start" else "progress-${i * 16}ms"
+      label to differingPixels(nativeShots[i], guestShots[i], "ms4-51b/$label-diff.png")
+    }
     println("MS4-51b gate, progress: ${frames.size} frames compared, ${frames.count { it.second != 0 }} differ")
     assertAllEqual(frames)
-    assertEquals(0, host.wire.size - wireAtStart, "change batches that crossed the bridge while the host animated")
+    assertEquals(0, batchesWhileAnimating, "change batches that crossed the bridge while the host animated")
+  }
+
+  /**
+   * Experiment (a) of the review of #422: native Compose against ITSELF, the same panel at x 0 and at x 200 of one window,
+   * on the frames the side-by-side gate compared. A difference here is the rasteriser's, not the per-frame path's.
+   */
+  @Test fun nativeArcsTwoHundredPixelsApartDifferOnTheirOwn() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    val done = mutableStateOf(false)
+    setContent {
+      MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
+        Row {
+          Box(Modifier.size(200.dp, 240.dp).testTag("native")) { NativePerFrameProgressPanel(done.value) }
+          Box(Modifier.size(200.dp, 240.dp).testTag("guest")) { NativePerFrameProgressPanel(done.value) }
+        }
+      }
+    }
+    repeat(3) { mainClock.advanceTimeByFrame() }
+    val frames = mutableListOf<Pair<String, Int>>()
+    compare("native-start", frames)
+    done.value = true
+    Snapshot.sendApplyNotifications()
+    repeat(progressFrames) { i ->
+      mainClock.advanceTimeByFrame()
+      compare("native-${(i + 1) * 16}ms", frames)
+    }
+    println("MS4-51b experiment (a), native against native 200 px apart: ${frames.filter { it.second != 0 }}")
+    assertEquals(NATIVE_AGAINST_ITSELF, frames.filter { it.second != 0 }, "native Compose against itself, 200 px apart")
   }
 
   @Test fun anOffsetFollowsAnAnimatedValueFrameByFrameAndSendsNothingWhileItRuns() = runComposeUiTest {
@@ -182,11 +268,37 @@ class PerFrameTest {
     assertAllEqual(frames)
   }
 
+  /** A debug build (its host declares `keliver.animationAudit@1`): the curve throws at its first composition. */
   @Test fun aLambdaTheHostCannotEvaluateFailsAtItsFirstCompositionWithItsMessage() {
-    val e = assertFailsWith<PerFrameLambdaException> { guestOnHost { GuestPerFrameCurvePanel() }.also(guests::add) }
+    val e = assertFailsWith<PerFrameLambdaException> {
+      guestOnHost {
+        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.ANIMATION_AUDIT_1)) { GuestPerFrameCurvePanel() }
+      }.also(guests::add)
+    }
     assertTrue(
       e.message!!.startsWith("Keliver: `LinearProgressIndicator(progress = { … })` reads the animated value 'fill' (animateFloatAsState), but its result is not a form"),
       e.message,
     )
+  }
+
+  /** A release build (no audit feature): the curve draws its value at rest, as native draws it at rest, and reports once. */
+  @Test fun aLambdaTheHostCannotEvaluateDrawsItsValueAtRestInAReleaseBuild() {
+    val reports = mutableListOf<String>()
+    val oldSink = AnimationMismatches.sink
+    AnimationMismatches.reset()
+    AnimationMismatches.sink = { reports += it }
+    try {
+      val host = guestOnHost { GuestPerFrameCurvePanel() }.also(guests::add)
+      assertTrue(host.wire.any { "\"out\":[{\"k\":0.25}]" in it }, "the value at rest, 0.5 * 0.5, as a constant form: ${host.wire}")
+      assertEquals(1, reports.count { "is not a form the host can evaluate" in it && "Drawn at its value at rest" in it }, reports.toString())
+    } finally {
+      AnimationMismatches.sink = oldSink
+      AnimationMismatches.reset()
+    }
+  }
+
+  private companion object {
+    /** Experiment (a)'s result: the frames where native Compose differs from itself 200 px to the right (pixels). */
+    val NATIVE_AGAINST_ITSELF = listOf("native-352ms" to 11, "native-400ms" to 33)
   }
 }

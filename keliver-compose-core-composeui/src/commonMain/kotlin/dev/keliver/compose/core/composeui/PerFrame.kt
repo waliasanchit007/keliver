@@ -26,6 +26,8 @@ import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameFormException
 import dev.keliver.compose.wire.PerFrameInput
 import kotlin.math.roundToInt
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.jsonPrimitive
 
 /*
  * MS4-51b (docs/PER_FRAME_LAMBDAS.md §6, docs/COMPOSE_GENERATOR_DESIGN.md §37): the host's half of a per-frame value
@@ -48,10 +50,35 @@ private fun hostForm(form: PerFrameForm?, components: Int): HostForm = remember(
     HostForm(null, FloatArray(components))
   } else {
     try {
-      HostForm(form.compile(), form.fallback()!!)
+      val compiled = form.compile()
+      compiled.input?.let(::checkInput)
+      HostForm(compiled, form.fallback()!!)
     } catch (e: PerFrameFormException) {
       reportMismatchOnce(e.message ?: "a per-frame form this host cannot evaluate")
       HostForm(null, form.fallback()?.takeIf { it.size == components } ?: FloatArray(components))
+    } catch (e: Exception) {
+      // The input's animation cannot be set up here (a spec this host cannot decode, an infinite transition without its
+      // spec): the fallback, as for a form it cannot decode, never a crash in composition (review of #422).
+      reportMismatchOnce("Keliver: a per-frame form's input cannot be animated on this host (${e.message}); drawn at its value at rest")
+      HostForm(null, form.fallback()?.takeIf { it.size == components } ?: FloatArray(components))
+    }
+  }
+}
+
+/**
+ * What [animatedFloatState]/[animatedDpState] would decode for [input], decoded once outside composition: their errors (a
+ * spec that does not decode, an infinite transition's reference without an infinite spec or without its other end) throw
+ * here, where [hostForm] turns them into the fallback, instead of in the composable.
+ */
+private fun checkInput(input: PerFrameInput) {
+  val ref = input.ref
+  if (input.type == PerFrameForm.INPUT_DP) {
+    ref.spec?.toAnimationSpec<Dp>()
+  } else {
+    ref.spec?.toAnimationSpec<Float>()
+    ref.infiniteTo?.let { to ->
+      ref.spec.toInfiniteSpec<Float>()
+      to.jsonPrimitive.float
     }
   }
 }

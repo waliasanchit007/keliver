@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.animation.core.AnimatedReadLog
 import dev.keliver.compose.animation.core.AnimatedRef
+import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.animation.core.ColorReadHandle
 import dev.keliver.compose.animation.core.DpReadHandle
 import dev.keliver.compose.animation.core.FloatReadHandle
@@ -37,6 +39,8 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -54,6 +58,17 @@ import kotlin.test.assertTrue
  * (rule (4)), bitwise at clamp bounds; a rounded form equal, or one off only within the tolerance of a half.
  */
 class PerFrameProbeTest {
+  // The error tests below are a debug build's (they throw); `anUnrecognisedFormInAReleaseBuildDrawsItsValueAtRest` sets false.
+  @BeforeTest fun debugBuild() {
+    PerFrameProbes.strictOverride = true
+  }
+
+  @AfterTest fun followTheHost() {
+    PerFrameProbes.strictOverride = null
+    AnimationMismatches.sink = { println("keliver-compose: $it") }
+    AnimationMismatches.reset()
+  }
+
   private fun anim(target: Float, label: String? = null): LoggedState<Float> {
     val h = FloatReadHandle()
     h.ref = AnimatedRef(h.id, null, label = label)
@@ -133,6 +148,59 @@ class PerFrameProbeTest {
     val m = measure(form, 0f..1f) { (1f - it).coerceIn(0f, 1f) }
     assertEquals(0, m.notBitwise, "every input bitwise: $c")
     assertWithin(form, 0f..1f, "(1f - p).coerceIn(0f, 1f)") { (1f - it).coerceIn(0f, 1f) }
+  }
+
+  /**
+   * The snap (the maintainer's ruling 2026-12-09, note §3.1): an affine form the host can compute with one `Float` multiply
+   * and one add comes out with exactly those coefficients, so it is bit for bit at every input of the dense sweep (4000+
+   * inputs to ±2^24). `lerp` is two products, which no single line reproduces in `Float`: within the tolerance only.
+   */
+  @Test fun affineFormsAreBitForBitAtEveryInputAndLerpIsWithinTheTolerance() {
+    val a = anim(0f)
+    val exact = listOf<Pair<String, (Float) -> Float>>(
+      "1f - p" to { p -> 1f - p },
+      "p * 120f + 8f" to { p -> p * 120f + 8f },
+      "p * 0.3f + 0.1f" to { p -> p * 0.3f + 0.1f },
+      "p * -2.5f + 1000f" to { p -> p * -2.5f + 1000f },
+    )
+    for ((name, f) in exact) {
+      val form = compile(perFrameFloat("p") { f(a.value) })
+      val m = measure(form, 0f..1f, f)
+      println("MS4-51b snap | $name | ${form.components[0]} | ${m.inputs} inputs | ${m.notBitwise} not bitwise")
+      assertEquals(0, m.notBitwise, "$name: ${form.components[0]}")
+    }
+    val lerp: (Float) -> Float = { p -> (1f - p) * 0.5f + p * 1.25f }
+    assertWithin(compile(perFrameFloat("p") { lerp(a.value) }), 0f..1f, "lerp(0.5f, 1.25f, p)", lerp)
+  }
+
+  /** A release build (the maintainer's ruling 2026-12-09): the value at rest as a constant form, and one report. */
+  @Test fun anUnrecognisedFormInAReleaseBuildDrawsItsValueAtRestAndReportsOnce() {
+    PerFrameProbes.strictOverride = false
+    val reports = mutableListOf<String>()
+    AnimationMismatches.reset()
+    AnimationMismatches.sink = { reports += it }
+    val a = anim(0.5f, label = "fill")
+    val form = compile(perFrameFloat("LinearProgressIndicator(progress = { … })") { a.value * a.value })
+    assertNull(form.input, "a constant form")
+    assertEquals(0.25f, (form.components.single() as PerFrameComponent.Constant).value)
+    assertEquals(0.25f, form.fallback.single())
+    perFrameFloat("LinearProgressIndicator(progress = { … })") { a.value * a.value }
+    assertEquals(1, reports.size, reports.toString())
+    assertTrue("is not a form the host can evaluate" in reports[0] && "Drawn at its value at rest" in reports[0], reports[0])
+  }
+
+  /** The maintainer's ruling 2026-12-09: a remote object's field is refused now (allowing it later stays compatible). */
+  @Test fun aLambdaReadingARemoteObjectsFieldIsRefusedWithItsMessage() {
+    val a = anim(0f)
+    val remote = RemoteObject("r", 1, name = "SwipeToDismissBoxState")
+    val e = assertFailsWith<PerFrameLambdaException> {
+      perFrameFloat("LinearProgressIndicator(progress = { … })") {
+        remote.read(1)
+        a.value
+      }
+    }
+    assertTrue("`SwipeToDismissBoxState`" in e.message!! && "not in this version" in e.message!!, e.message)
+    assertTrue("free of side effects" in e.message!!, "every message says the lambda runs many times: ${e.message}")
   }
 
   @Test fun anInterceptTheFarProbesCannotHoldComesFromTheProbeAtZero() {

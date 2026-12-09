@@ -18,6 +18,7 @@
 package dev.keliver.compose.perframe
 
 import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.COLOR_READ
 import dev.keliver.compose.animation.core.DP_READ
 import dev.keliver.compose.animation.core.ReadHandle
@@ -45,8 +46,10 @@ import dev.keliver.compose.wire.perFrameFormJson
  *   in, so a change to it recomposes the caller, which probes again in full and sends the new form (rule (2); there is no
  *   weaker path for a re-probe, step 8). A snapshot write inside the lambda is an error. No nested snapshot is taken: one
  *   would advance the composing snapshot's id and end the read log's pass for the stubs after this one.
- * - **Errors** throw [PerFrameLambdaException] at the composition, with the note's messages (§7). A release build's
- *   fallback-and-report path and the debug build's sampled check are not in this slice (§37, what remains).
+ * - **Errors**, with the note's messages (§7): in a debug build (its host declares `keliver.animationAudit@1`) they throw
+ *   [PerFrameLambdaException] at the composition; in a release build the stub sends the value at rest as a constant form
+ *   and reports once through [AnimationMismatches] (the maintainer's ruling, 2026-12-09). The debug build's sampled check
+ *   is not in this slice (§37, what remains). A read of a remote object's field is refused (its own message).
  */
 
 /** A per-frame lambda the host cannot evaluate each frame; thrown at the composition that sends it. */
@@ -58,6 +61,14 @@ internal object ProbeAbort : RuntimeException("Keliver: a per-frame probe read a
 /** The running probe, or null. One guest thread: a plain global. */
 internal object PerFrameProbes {
   var current: ProbeRun? = null
+
+  /**
+   * Whether an unrecognised form throws (a debug build) or draws its value at rest and reports once (a release build, the
+   * maintainer's ruling 2026-12-09). Null (the default) follows the host: a host that declares `keliver.animationAudit@1`
+   * (MS4-21's debug feature, which hosts declare in their debug builds only) has the lambda's animated input marked
+   * audited ([ReadHandle.audit]), and then it throws. Tests set it.
+   */
+  var strictOverride: Boolean? = null
 }
 
 /** One call's probing state, read by the hook in the animated reference's `State` getter. */
@@ -72,6 +83,9 @@ internal class ProbeRun {
   /** A hooked read of another input during a probe (set even when the abort's throw is caught). */
   var second: ReadHandle<*>? = null
   var readChosen = false
+
+  /** The class of a remote object whose field the lambda read (RemoteObject.read sets it), or null. */
+  var remoteRead: String? = null
 
   /** The hook: what a read of [handle]'s value returns while this run is active ([rest] reads the real value). */
   fun <T> read(handle: ReadHandle<T>, rest: () -> T): T {
@@ -121,8 +135,17 @@ private fun message(site: Site, input: ReadHandle<*>?, e: NotBindable): String {
     NotBindable.Kind.COLOUR ->
       "$head it reads ${e.detail}; a per-frame lambda follows a Float or Dp animation. A colour that follows an animation is " +
         "`animateColorAsState`'s: pass it to a colour parameter."
-  }
+    NotBindable.Kind.REMOTE ->
+      "$head it reads a field of `${e.detail}`, which the host reports at most once a frame: a per-frame lambda that follows " +
+        "it would lag the gesture and probe again at every report. Remote-object fields as per-frame inputs are not in this " +
+        "version; use the host's own widget for a visual that tracks the gesture (the default indicator or background)."
+  } + SIDE_EFFECTS
 }
+
+/** Every message ends with this: the probe's call count is invisible otherwise. */
+private const val SIDE_EFFECTS =
+  " (The lambda runs a few hundred times when probed, at its first composition and whenever its caller recomposes: keep " +
+    "it free of side effects such as logging or counters.)"
 
 /**
  * The usual range of an animated input (§3.1 step 1): the span of its target and 0..1 (a `Dp`: 0..1000 dp). Its domain is
@@ -157,6 +180,7 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
   val previous = PerFrameProbes.current
   var calls = 0
   var input: ReadHandle<*>? = null
+  var atRest: FloatArray? = null
   try {
     PerFrameProbes.current = run
     return Snapshot.observe(writeObserver = { wrote = true }) {
@@ -164,7 +188,9 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
       calls++
       val rest = lambda()
       val fallback = FloatArray(size) { components(rest, it) }
+      atRest = fallback
       if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
+      run.remoteRead?.let { throw NotBindable(it, NotBindable.Kind.REMOTE) }
       val reads = run.discovered.keys.toList()
       reads.firstOrNull { it.type == COLOR_READ }?.let { throw NotBindable(describe(it), NotBindable.Kind.COLOUR) }
       if (reads.size > 1) {
@@ -217,6 +243,7 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
           throw NotBindable("it reads ${describe(h)} at rest but not at input $x, so it follows another value there", NotBindable.Kind.TWO_INPUTS)
         }
         if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
+        run.remoteRead?.let { throw NotBindable(it, NotBindable.Kind.REMOTE) }
         @Suppress("UNCHECKED_CAST")
         return components(result as R, k)
       }
@@ -228,7 +255,14 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
       perFrameFormJson(PerFrameInput(h.ref, if (h.type == DP_READ) PerFrameForm.INPUT_DP else PerFrameForm.INPUT_FLOAT, fr(target)), out, ctor, fallback)
     }
   } catch (e: NotBindable) {
-    throw PerFrameLambdaException(message(site, input, e))
+    val text = message(site, input, e)
+    val strict = PerFrameProbes.strictOverride ?: (input?.audit == true || run.discovered.keys.any { it.audit })
+    if (strict) throw PerFrameLambdaException(text)
+    // A release build (the maintainer's ruling 2026-12-09): the value at rest, constant, and one report. An over-the-air
+    // screen must not crash on a form only production reaches (a guest-state branch, an input outside the usual range).
+    AnimationMismatches.report("$text Drawn at its value at rest in this build; a debug build (its host declares keliver.animationAudit@1) throws.")
+    val fb = FloatArray(size) { k -> atRest?.getOrNull(k)?.takeIf { it.isFinite() }?.let { fr(it) } ?: 0f }
+    return perFrameFormJson(null, List(size) { PerFrameComponent.Constant(fb[it]) }, ctor, fb)
   } finally {
     PerFrameProbes.current = previous
     PerFrameProbeStats.lastCalls = calls
