@@ -16,12 +16,15 @@
 package dev.keliver.portal.migrate
 
 import dev.keliver.portal.ingest.PsiEnv
+import org.jetbrains.kotlin.com.intellij.psi.PsiComment
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtImportList
+import org.jetbrains.kotlin.psi.KtLambdaArgument
+import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
 
@@ -142,6 +145,7 @@ private class Run(
   private val legacyByName: Map<String, String> = imports.mapNotNull { it.importedFqName?.asString() }
     .filter { fq -> LEGACY_PACKAGES.keys.any(fq::startsWith) }.associateBy { it.substringAfterLast('.') }
   private val converted = mutableSetOf<String>()
+  private var textNoted = false
 
   fun execute(): String {
     val body = buildString {
@@ -187,19 +191,26 @@ private class Run(
     if (name in failed) return null
     val convert = entry.convert
     if (convert == null) {
-      report(call, name, "no conversion rule yet (${entry.route.key} route): ${entry.rule.take(160)}")
+      report(call, name, entry.reported ?: "no conversion rule yet (${entry.route.key} route): ${entry.rule.take(160)}")
       return null
     }
     // Never rewrite the call of a member another run already refused.
     if (convert.recipe != null) return recipeCall(call, name, entry, convert)
     return try {
-      val text = when (convert.layout) {
-        null -> plainWidget(call, name, convert)
-        else -> layoutWidget(call, name, convert)
+      val text = when {
+        convert.special != null -> specialWidget(call, name, entry, convert)
+        convert.layout == null -> plainWidget(call, name, entry, convert)
+        else -> layoutWidget(call, name, entry, convert)
       }
       convert.imports.forEach(needed::add)
       converted += name
       done(call, name, "-> ${convert.fn}")
+      convert.note?.let { done(call, name, it) }
+      // M6: said once per file, where the first legacy Text was.
+      if (entry.key == "KeliverMaterial.Text" && !textNoted) {
+        textNoted = true
+        done(call, name, "Material 2 to 3: the legacy Text drew Material 2's body1 (the font's own line height, about 19sp at 16sp) in `onBackground`; Material 3's Text draws bodyLarge (24sp line height) in the surrounding content colour. The tool writes the plain Material 3 Text, which follows the theme (a pinned colour would stop following dark mode): compare the screenshot (MS4-32)")
+      }
       text
     } catch (e: Unconvertible) {
       report(call, name, e.message ?: "cannot convert")
@@ -228,12 +239,17 @@ private class Run(
 
   private val recipeImports = mutableSetOf<String>()
 
-  /** Named arguments and their expressions; positional ones are refused (the tool never guesses a property order). */
-  private fun named(call: KtCallExpression): Map<String, KtExpression> {
+  /**
+   * Named arguments and their expressions. A positional argument means the legacy constructor parameter of its place
+   * (M7: the order is the schema's, `legacy-params.json`, checked against the sources by `MappingTest`); the generated
+   * composable puts `modifier` right after the last property, so one more positional argument is the modifier.
+   */
+  private fun named(call: KtCallExpression, entry: Entry): Map<String, KtExpression> {
     val out = LinkedHashMap<String, KtExpression>()
-    for (arg in call.plainArguments()) {
+    call.plainArguments().forEachIndexed { i, arg ->
       val n = arg.getArgumentName()?.asName?.asString()
-        ?: throw Unconvertible("a positional argument `${arg.text.take(40)}`: name the arguments first")
+        ?: entry.params.let { it.getOrNull(i) ?: "modifier".takeIf { _ -> i == it.size } }
+        ?: throw Unconvertible("a positional argument `${arg.text.take(40)}` is past the end of ${entry.member}'s properties: name the arguments")
       out[n] = arg.getArgumentExpression() ?: throw Unconvertible("argument $n has no value")
     }
     return out
@@ -241,13 +257,15 @@ private class Run(
 
   private fun trailing(call: KtCallExpression): KtExpression? = call.lambdaArguments.firstOrNull()?.getLambdaExpression()
 
-  private fun plainWidget(call: KtCallExpression, name: String, convert: Convert): String {
-    val args = named(call)
+  private fun plainWidget(call: KtCallExpression, name: String, entry: Entry, convert: Convert): String {
+    val args = named(call, entry)
     val rules = convert.args.associateBy { it.from }
     val parts = mutableListOf<String>()
     var labelText: String? = null
+    val style = if (convert.flag("buttonStyle")) mutableMapOf<String, KtExpression>() else null
     for ((prop, expr) in args) {
       when {
+        style != null && prop in setOf("containerArgb", "contentArgb", "cornerRadiusDp") -> style[prop] = expr
         prop == "modifier" -> parts += "modifier = ${render(expr)}"
         prop == convert.label -> labelText = render(expr)
         prop in convert.unconverted -> throw Unconvertible("property `$prop` is not converted by the tool yet (see the table's rule for $name)")
@@ -261,6 +279,7 @@ private class Run(
         else -> throw Unconvertible("property `$prop` has no conversion rule for $name")
       }
     }
+    if (style != null) parts += buttonStyle(style)
     // A nullable legacy handler Compose needs non-null: add the default when the call omitted it.
     for (r in convert.args) if (r.default != null && r.from !in args) parts += "${r.to ?: r.from} = ${r.default}"
     val lambda = trailing(call)?.let { render(it) }
@@ -268,23 +287,240 @@ private class Run(
       convert.label != null -> {
         if (labelText == null) throw Unconvertible("no `${convert.label}`: nothing to put in the content slot")
         needed += "dev.keliver.compose.material3.Text"
-        callText(convert.fn!!, parts, "{ Text($labelText) }")
+        // H1: Tab's `text = { Text(..) }` slot overload (48dp tab, tab text style), not the content overload.
+        if (convert.labelSlot != null) {
+          emit(call, convert.fn!!, parts + "${convert.labelSlot} = { Text($labelText) }", null)
+        } else {
+          emit(call, convert.fn!!, parts, "{ Text($labelText) }")
+        }
       }
-      convert.trailing == "children" -> callText(convert.fn!!, parts, lambda ?: "{ }")
-      else -> "${convert.fn}(${parts.joinToString(", ")})"
+      convert.trailing == "children" -> emit(call, convert.fn!!, parts, lambda ?: "{ }")
+      else -> emit(call, convert.fn!!, parts, null)
     }
+  }
+
+  // ---- widgets that need code (several slots, literal rules) -------------------------------------------------------
+
+  private fun textSlot(e: KtExpression): String {
+    needed += "dev.keliver.compose.material3.Text"
+    return "{ Text(${render(e)}) }"
+  }
+
+  private fun isEmptyString(e: KtExpression?): Boolean = e == null || e.text.trim() == "\"\""
+
+  private fun isNull(e: KtExpression?): Boolean = e == null || e.text.trim() == "null"
+
+  /** A legacy property that must be a literal Int (it decides what is emitted; a variable cannot be decided here). */
+  private fun intLiteral(e: KtExpression, prop: String): Int = render(e).trim().toIntOrNull()
+    ?: throw Unconvertible("`$prop` is `${e.text.take(30)}`: a value only known at run time cannot be decided at conversion time (the legacy host's 0 means unset); write it by hand")
+
+  /** A handler: a lambda or any expression as written, `{}` when absent or `null` (Compose wants it non-null). */
+  private fun handler(e: KtExpression?): String = if (isNull(e)) "{}" else render(e!!)
+
+  /** `colors = ButtonDefaults.buttonColors(..)` and `shape = RoundedCornerShape(..)` from the legacy colour and radius properties (0 means unset). */
+  private fun buttonStyle(style: Map<String, KtExpression>): List<String> {
+    val out = mutableListOf<String>()
+    val colours = listOf("containerArgb" to "containerColor", "contentArgb" to "contentColor").mapNotNull { (prop, to) ->
+      val e = style[prop] ?: return@mapNotNull null
+      val argb = ValueRules.literalArgb(render(e))
+        ?: throw Unconvertible("`$prop` is `${e.text.take(30)}`: a colour that is a variable or an expression cannot be decided at conversion time (0 means the theme's); write colors = ButtonDefaults.buttonColors(..) by hand")
+      if (argb == 0) null else "$to = ${ValueRules.colorHex(argb)}"
+    }
+    if (colours.isNotEmpty()) {
+      out += "colors = ButtonDefaults.buttonColors(${colours.joinToString(", ")})"
+      needed += "dev.keliver.compose.material3.ButtonDefaults"
+      needed += "dev.keliver.compose.ui.graphics.Color"
+    }
+    style["cornerRadiusDp"]?.let { e ->
+      val radius = intLiteral(e, "cornerRadiusDp")
+      if (radius > 0) {
+        out += "shape = RoundedCornerShape($radius.dp)"
+        needed += setOf("dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.unit.dp")
+      }
+    }
+    return out
+  }
+
+  /**
+   * M4: `align` other than the literal 0 is REPORTED. `TextStyle(textAlign = ..)` would reset the font size to the
+   * default 14sp (the legacy host wrote `LocalTextStyle.current.copy(textAlign = ..)`) and lose the placeholder's
+   * alignment; the editor's value table cannot express `.copy(..)` yet (MS4-29).
+   */
+  private fun rejectAlign(e: KtExpression?) {
+    if (e == null || render(e).trim() == "0") return
+    throw Unconvertible("`align` is `${e.text.take(30)}`: converting needs LocalTextStyle.current.copy(textAlign = ..), which the editor's value table cannot express yet (MS4-29); TextStyle(textAlign = ..) alone would reset the font size to 14sp and lose the placeholder's alignment; write it by hand")
+  }
+
+  /** A text slot of a legacy property whose empty string hid the slot: a non-literal may be empty at run time, so the call carries a note (M2). */
+  private fun optionalSlot(call: KtCallExpression, name: String, prop: String, e: KtExpression): String {
+    val t = e.text.trim()
+    if (!(t.startsWith("\"") && t.endsWith("\"") && !t.contains('$'))) {
+      done(call, name, "`$prop` is not a literal: the legacy host left the slot out when the string was empty at run time; the converted code always shows it (an empty string leaves an empty line, row or button)")
+    }
+    return textSlot(e)
+  }
+
+  /** L2: a property the converter does not handle is reported, never silently dropped. */
+  private fun checkHandled(args: Map<String, KtExpression>, entry: Entry, handled: Set<String>) {
+    val unknown = args.keys.filter { it !in handled }
+    if (unknown.isNotEmpty()) throw Unconvertible("`${unknown.joinToString()}` has no conversion rule for ${entry.member} (its properties: ${entry.params.joinToString()})")
+  }
+
+  /** `Icons.Filled.X` (or `Icons.AutoMirrored.Filled.X`) for a legacy icon NAME literal the icons-core group has. */
+  private fun iconVector(e: KtExpression): Pair<String, String> {
+    val literal = Regex("^\"([A-Za-z0-9]+)\"$").matchEntire(e.text.trim())?.groupValues?.get(1)
+      ?: throw Unconvertible("an icon name `${e.text.take(30)}` that is not a string literal: the generated icons are `Icons.Filled.<Name>` properties, so the name must be known when converting")
+    val mirrored = literal in IconNames.AUTO_MIRRORED
+    if (!mirrored && literal !in IconNames.FILLED) {
+      throw Unconvertible("the icon \"$literal\" is not in the icons-core group: it needs icons-extended with the app's allowlist (MS4-19), or another icon; an unknown name drew a placeholder in the legacy host")
+    }
+    needed += "dev.keliver.compose.material.icons.Icons"
+    needed += if (mirrored) "dev.keliver.compose.material.icons.automirrored.filled.$literal" else "dev.keliver.compose.material.icons.filled.$literal"
+    return (if (mirrored) "Icons.AutoMirrored.Filled.$literal" else "Icons.Filled.$literal") to literal
+  }
+
+  private fun iconSlot(e: KtExpression): String {
+    val (vector, name) = iconVector(e)
+    needed += "dev.keliver.compose.material3.Icon"
+    return "{ Icon(imageVector = $vector, contentDescription = \"$name\") }"
+  }
+
+  private fun specialWidget(call: KtCallExpression, name: String, entry: Entry, convert: Convert): String {
+    val args = named(call, entry)
+    val parts = mutableListOf<String>()
+    val fn = convert.fn!!
+    fun need(prop: String): KtExpression = args[prop] ?: throw Unconvertible("`$prop` is missing: ${entry.member} needs it")
+
+    when (convert.special) {
+      "textField", "outlinedTextField" -> {
+        val outlined = convert.special == "outlinedTextField"
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        rejectAlign(args["align"])
+        parts += "value = ${render(need("text"))}"
+        parts += "onValueChange = ${handler(args["onValueChange"])}"
+        args["modifier"]?.let { parts += "modifier = ${render(it)}" }
+        if (outlined) args["label"]?.takeUnless(::isEmptyString)?.let { parts += "label = ${optionalSlot(call, name, "label", it)}" }
+        args["placeholder"]?.takeUnless(::isEmptyString)?.let { parts += "placeholder = ${if (outlined) optionalSlot(call, name, "placeholder", it) else textSlot(it)}" }
+        if (outlined) {
+          args["leadingText"]?.takeUnless(::isEmptyString)?.let { parts += "leadingIcon = ${optionalSlot(call, name, "leadingText", it)}" }
+          args["supportingText"]?.takeUnless(::isEmptyString)?.let { parts += "supportingText = ${optionalSlot(call, name, "supportingText", it)}" }
+          args["isError"]?.let { parts += "isError = ${render(it)}" }
+          args["keyboardType"]?.let { if (intLiteral(it, "keyboardType") != 0) throw Unconvertible("`keyboardType`: KeyboardOptions(keyboardType = ..) compiles, but the portal reads it as RawCode (a KeyboardOptions value is not in the editor's value table; MS4-29's generated value table); write it by hand") }
+          // The legacy host: the outline is this colour focused and unfocused (0 = the theme's).
+          args["borderArgb"]?.let { e ->
+            val argb = ValueRules.literalArgb(render(e))
+              ?: throw Unconvertible("`borderArgb` is `${e.text.take(30)}`: a colour that is a variable cannot be decided at conversion time (0 means the theme's); write colors = OutlinedTextFieldDefaults.colors(..) by hand")
+            if (argb != 0) {
+              val c = ValueRules.colorHex(argb)
+              parts += "colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = $c, focusedBorderColor = $c)"
+              needed += setOf("dev.keliver.compose.material3.OutlinedTextFieldDefaults", "dev.keliver.compose.ui.graphics.Color")
+            }
+          }
+          args["cornerRadiusDp"]?.let { e ->
+            val radius = intLiteral(e, "cornerRadiusDp")
+            if (radius > 0) {
+              parts += "shape = RoundedCornerShape($radius.dp)"
+              needed += setOf("dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.unit.dp")
+            }
+          }
+          // Compose ignores maxLines while singleLine is true, as the legacy host did.
+          val single = args["singleLine"]?.let { render(it).trim() } ?: "true"
+          parts += "singleLine = $single"
+          // M1: the legacy schema's maxLines default is 1; Compose's is unbounded.
+          val max = args["maxLines"]?.let { render(it) } ?: if (single == "true") null else "1"
+          max?.let { parts += "maxLines = $it" }
+        } else {
+          parts += "singleLine = true"
+        }
+      }
+      "listItem" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        parts += "headlineContent = ${textSlot(need("headline"))}"
+        args["supporting"]?.takeUnless(::isEmptyString)?.let { parts += "supportingContent = ${optionalSlot(call, name, "supporting", it)}" }
+        args["overline"]?.takeUnless(::isEmptyString)?.let { parts += "overlineContent = ${optionalSlot(call, name, "overline", it)}" }
+        args["leadingIcon"]?.takeUnless(::isEmptyString)?.let { parts += "leadingContent = ${iconSlot(it)}" }
+        args["trailingIcon"]?.takeUnless(::isEmptyString)?.let { parts += "trailingContent = ${iconSlot(it)}" }
+        // The legacy host: the author's modifier, then the click, then fillMaxWidth (a list row spans its container).
+        val chain = mutableListOf<String>()
+        args["modifier"]?.let { chain += render(it).trim() }
+        val click = args["onClick"]
+        val clickText = when {
+          isNull(click) -> null
+          click is KtLambdaExpression -> ".clickable ${render(click)}"
+          else -> ".clickable(onClick = ${render(click!!)})"
+        }
+        val base = chain.firstOrNull() ?: "Modifier"
+        parts += "modifier = $base${clickText.orEmpty()}.fillMaxWidth()"
+        needed += setOf("dev.keliver.compose.ui.Modifier", "dev.keliver.compose.foundation.layout.fillMaxWidth")
+        if (clickText != null) needed += "dev.keliver.compose.foundation.clickable"
+      }
+      "icon" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        val (vector, iconName) = iconVector(need("name"))
+        parts += "imageVector = $vector"
+        // The legacy host: an empty description is the icon's name.
+        val description = args["contentDescription"]
+        parts += "contentDescription = ${if (isEmptyString(description)) "\"$iconName\"" else render(description!!)}"
+        val size = args["sizeDp"]?.let { intLiteral(it, "sizeDp") }?.takeIf { it != 24 }
+        val chain = (args["modifier"]?.let { render(it).trim() } ?: "Modifier") + (size?.let { ".size($it.dp)" } ?: "")
+        if (chain != "Modifier") {
+          parts += "modifier = $chain"
+          needed += "dev.keliver.compose.ui.Modifier"
+        }
+        if (size != null) needed += setOf("dev.keliver.compose.foundation.layout.size", "dev.keliver.compose.ui.unit.dp")
+        args["tintArgb"]?.let { e ->
+          val argb = ValueRules.literalArgb(render(e))
+            ?: throw Unconvertible("`tintArgb` is `${e.text.take(30)}`: a tint that is a variable cannot be decided at conversion time (0 means the ambient colour)")
+          if (argb != 0) {
+            parts += "tint = ${ValueRules.colorHex(argb)}"
+            needed += "dev.keliver.compose.ui.graphics.Color"
+          }
+        }
+      }
+      "chip" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        parts += "onClick = ${handler(args["onClick"])}"
+        args["modifier"]?.let { parts += "modifier = ${render(it)}" }
+        parts += "label = ${textSlot(need("label"))}"
+      }
+      "alertDialog" -> {
+        // The legacy host: the dismiss request and the dismiss button both call onDismiss; the confirm button calls onConfirm.
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        if ("modifier" in args) done(call, name, "`modifier` dropped: the legacy dialog host ignored it")
+        parts += "onDismissRequest = ${handler(args["onDismiss"])}"
+        val confirm = args["confirmText"]
+        needed += "dev.keliver.compose.material3.Text"
+        parts += "confirmButton = { TextButton(onClick = ${handler(args["onConfirm"])}) { Text(${confirm?.let { render(it) } ?: "\"OK\""}) } }"
+        args["dismissText"]?.takeUnless(::isEmptyString)?.let {
+          optionalSlot(call, name, "dismissText", it)
+          parts += "dismissButton = { TextButton(onClick = ${handler(args["onDismiss"])}) { Text(${render(it)}) } }"
+        }
+        parts += "title = ${textSlot(need("title"))}"
+        parts += "text = ${textSlot(need("text"))}"
+        needed += "dev.keliver.compose.material3.TextButton"
+      }
+      "dialog" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        if ("modifier" in args) done(call, name, "`modifier` dropped: the legacy dialog host ignored it (BasicAlertDialog would apply it)")
+        parts += "onDismissRequest = ${handler(args["onDismiss"])}"
+      }
+      else -> throw Unconvertible("the table names a converter this tool does not have: ${convert.special}")
+    }
+    val lambda = trailing(call)?.let { render(it) }
+    return emit(call, fn, parts, lambda)
   }
 
   // ---- layout widgets ---------------------------------------------------------------------------------------------
 
-  private fun layoutWidget(call: KtCallExpression, name: String, convert: Convert): String {
-    val args = named(call)
+  private fun layoutWidget(call: KtCallExpression, name: String, entry: Entry, convert: Convert): String {
+    val args = named(call, entry)
     val kind = convert.layout!!
     if (kind == "lazy" && !allowRawCode) {
       throw Unconvertible("a LazyList: LazyColumn/LazyRow compile in the generated API, but the portal reads the call as RawCode (its LazyListScope content is not a slot); convert by hand, or run with --accept-rawcode")
     }
     val mods = mutableListOf<String>()
     val extra = mutableListOf<String>()
+    val refreshable = kind == "lazy" && args.keys.any { it in setOf("refreshing", "onRefresh", "pullRefreshContentColor") }
     var userModifier: KtExpression? = null
     fun width(e: KtExpression, dim: String) {
       when (constantOf(e, "Constraint")) {
@@ -318,7 +554,7 @@ private class Run(
         }
         "horizontalAlignment", "verticalAlignment" -> Unit
         "placeholder" -> done(call, name, "placeholder dropped (Compose's lazy lists measure on demand)")
-        "refreshing", "onRefresh", "pullRefreshContentColor" -> throw Unconvertible("pull to refresh: the recipe RefreshableLazyColumn (pending MS4-18's remainder)")
+        "refreshing", "onRefresh", "pullRefreshContentColor" -> if (kind != "lazy") throw Unconvertible("property `$prop` has no conversion rule for $name")
         "state", "itemsBefore", "itemsAfter", "onViewportChanged", "scrollItemIndex" ->
           throw Unconvertible("`$prop` belongs to the legacy lazy windowing: write it with rememberLazyListState by hand")
         else -> throw Unconvertible("property `$prop` has no conversion rule for $name")
@@ -360,7 +596,20 @@ private class Run(
       }
       "lazy" -> {
         val isRow = (call.calleeExpression as KtNameReferenceExpression).getReferencedName() == "LazyRow"
-        if (isRow) {
+        if (refreshable) {
+          // The recipe RefreshableLazyColumn (guest code, compiled in migration-recipes-group): vertical only.
+          if (isRow) throw Unconvertible("a refreshable LazyRow: the recipe RefreshableLazyColumn is vertical; write PullToRefreshBox around a LazyRow by hand")
+          if ("horizontalAlignment" in args) throw Unconvertible("a refreshable list's `horizontalAlignment`: the recipe RefreshableLazyColumn does not take it; write it by hand")
+          extra += "isRefreshing = ${render(args["refreshing"] ?: throw Unconvertible("onRefresh without `refreshing`"))}"
+          extra += "onRefresh = ${handler(args["onRefresh"])}"
+          args["pullRefreshContentColor"]?.let { e ->
+            val argb = ValueRules.literalArgb(render(e))
+              ?: throw Unconvertible("`pullRefreshContentColor` is `${e.text.take(30)}`: a colour that is a variable cannot be decided at conversion time; write it by hand")
+            extra += "pullRefreshContentColor = ${ValueRules.colorHex(argb)}"
+            needed += "dev.keliver.compose.ui.graphics.Color"
+          }
+          recipeImports += "recipe:RefreshableLazyColumn"
+        } else if (isRow) {
           args["verticalAlignment"]?.let { extra += "verticalAlignment = ${LayoutRules.cross(it, vertical = true)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
         } else {
           args["horizontalAlignment"]?.let { extra += "horizontalAlignment = ${LayoutRules.cross(it, vertical = false)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
@@ -374,8 +623,9 @@ private class Run(
       }
     }
     if (mods.any { it.contains(".dp") || it.contains("dp)") }) needed += "dev.keliver.compose.ui.unit.dp"
-    val fn = when (kind) {
-      "lazy" -> if ((call.calleeExpression as KtNameReferenceExpression).getReferencedName() == "LazyRow") "LazyRow" else "LazyColumn"
+    val fn = when {
+      kind == "lazy" && refreshable -> "RefreshableLazyColumn"
+      kind == "lazy" -> if ((call.calleeExpression as KtNameReferenceExpression).getReferencedName() == "LazyRow") "LazyRow" else "LazyColumn"
       else -> convert.fn!!
     }
     val parts = mutableListOf<String>()
@@ -386,14 +636,32 @@ private class Run(
     }
     parts += extra
     val lambda = trailing(call)?.let { render(it) }
-    if (kind == "spacer") return "Spacer(${parts.joinToString(", ")})"
-    if (kind == "lazy") needed += "dev.keliver.compose.foundation.lazy.$fn"
-    return callText(fn, parts, lambda ?: "{ }")
+    if (kind == "spacer") return emit(call, "Spacer", parts, null)
+    if (kind == "lazy" && !refreshable) needed += "dev.keliver.compose.foundation.lazy.$fn"
+    return emit(call, fn, parts, lambda ?: "{ }")
   }
 
-  /** `fn(parts) lambda`, with no empty parentheses (applied to the call head only, never to the lambda's text). */
-  private fun callText(fn: String, parts: List<String>, lambda: String): String =
-    if (parts.isEmpty()) "$fn $lambda" else "$fn(${parts.joinToString(", ")}) $lambda"
+  /**
+   * `fn(parts) lambda`, with no empty parentheses when a lambda follows (applied to the call head only, never to the
+   * lambda's text). A comment between the legacy call's arguments (L3) is kept: the call is then written one argument
+   * per line, the comments first, in their order (the rewritten arguments are not the legacy ones, so a comment
+   * cannot stay beside the argument it was written for).
+   */
+  private fun emit(call: KtCallExpression, fn: String, parts: List<String>, lambda: String?): String {
+    val tail = lambda?.let { " $it" }.orEmpty()
+    val comments = call.valueArgumentList?.let { list -> generateSequence(list.firstChild) { it.nextSibling }.filterIsInstance<PsiComment>().map { it.text }.toList() }.orEmpty()
+    if (comments.isEmpty()) return if (parts.isEmpty() && lambda != null) "$fn$tail" else "$fn(${parts.joinToString(", ")})$tail"
+    val indent = indentOfLineOf(call)
+    val inner = "$indent  "
+    val lines = comments.map { "$inner$it" } + parts.map { "$inner$it," }
+    return "$fn(\n${lines.joinToString("\n")}\n$indent)$tail"
+  }
+
+  private fun indentOfLineOf(el: PsiElement): String {
+    val start = el.textRange.startOffset
+    val lineStart = source.lastIndexOf('\n', start - 1) + 1
+    return source.substring(lineStart, start).takeWhile { it == ' ' }
+  }
 
   /** The author's modifier first (a chain, or any expression), then the widget's own [tail] elements. */
   private fun composeModifier(tail: List<String>, user: KtExpression?): String? {
@@ -441,6 +709,7 @@ private class Run(
     val elements = calls.map { Element((it.calleeExpression as? KtNameReferenceExpression)?.getReferencedName() ?: "", it, elementEntry(it)) }
     if (elements.none { it.entry != null }) return null
     if ("Modifier" in failed) return null
+    chainInBox = isChildOfLegacyBox(el)
     return try {
       val radius = elements.lastOrNull { it.entry?.member == "CornerRadius" }?.let { argByIndex(it.call, 0) }
       // Legacy applies the child layout modifiers (margin, width, height, size, flex, grow) as Yoga node properties,
@@ -467,10 +736,12 @@ private class Run(
       val out = front.flatMap { it } + rest
       needed += "dev.keliver.compose.ui.Modifier"
       done(el, "Modifier chain", "${elements.count { it.entry != null }} legacy modifier(s) -> ${out.joinToString(".").take(80)}")
-      val multiLine = el.text.contains('\n')
+      // L3: a comment between the chain's elements is kept, in order, right after `Modifier`.
+      val comments = chainComments(el)
+      val multiLine = el.text.contains('\n') || comments.isNotEmpty()
       when {
-        out.isEmpty() -> "Modifier"
-        multiLine -> "Modifier\n" + out.joinToString("\n") { "  .$it" }.let { s -> indentChain(s, el) }
+        out.isEmpty() && comments.isEmpty() -> "Modifier"
+        multiLine -> "Modifier\n" + (comments.map { "  $it" } + out.map { "  .$it" }).joinToString("\n").let { s -> indentChain(s, el) }
         else -> "Modifier." + out.joinToString(".")
       }
     } catch (e: Unconvertible) {
@@ -479,11 +750,34 @@ private class Run(
     }
   }
 
+  /** The chain being converted is the modifier of a widget that is a direct child of a legacy `Box` (M2). */
+  private var chainInBox = false
+
+  /**
+   * M2: `el` is an argument of a call `C` whose nearest enclosing lambda is a legacy `Box`'s trailing lambda. The
+   * legacy Box host ignored a child's `Margin` and `Size` (a TODO in `ComposeUiBox`), so converting them would add
+   * space that was never there.
+   */
+  private fun isChildOfLegacyBox(el: PsiElement): Boolean {
+    val child = (el.parent as? KtValueArgument)?.parent?.parent as? KtCallExpression ?: return false
+    val lambda = generateSequence(child.parent) { it.parent }.takeWhile { it !is KtFile }.firstOrNull { it is KtLambdaExpression } ?: return false
+    val parentCall = (lambda.parent as? KtLambdaArgument)?.parent as? KtCallExpression ?: return false
+    return legacyWidget(parentCall)?.second?.key == "RedwoodLayout.Box"
+  }
+
+  private fun chainComments(el: KtDotQualifiedExpression): List<String> {
+    val found = mutableListOf<PsiComment>()
+    var cur: KtExpression = el
+    while (cur is KtDotQualifiedExpression) {
+      found += generateSequence(cur.firstChild) { it.nextSibling }.filterIsInstance<PsiComment>()
+      cur = cur.receiverExpression
+    }
+    return found.sortedBy { it.textRange.startOffset }.map { it.text }
+  }
+
   private fun indentChain(s: String, el: KtDotQualifiedExpression): String {
-    val start = el.textRange.startOffset
-    val lineStart = source.lastIndexOf('\n', start - 1) + 1
-    val indent = source.substring(lineStart, start).takeWhile { it == ' ' }
-    return s.lines().joinToString("\n") { if (it.startsWith("  .")) indent + it else it }.removePrefix(indent)
+    val indent = indentOfLineOf(el)
+    return s.lines().joinToString("\n") { if (it.startsWith("  ")) indent + it else it }.removePrefix(indent)
   }
 
   private fun argByIndex(call: KtCallExpression, i: Int): KtExpression? = call.plainArguments().getOrNull(i)?.getArgumentExpression()
@@ -517,6 +811,11 @@ private class Run(
         done(e.call, "shrink", "dropped (no counterpart: Compose children do not shrink below the space they are offered)")
         return "" // filtered below
       }
+      "RedwoodLayout.Margin", "RedwoodLayout.Size" -> if (chainInBox) {
+        throw Unconvertible("${entry.member.lowercase()}() on a child of a Box: the legacy Box host ignored a child's Margin and Size (a TODO in ComposeUiBox), so converting it would add space that was never there; delete it, or write the spacing you now want by hand")
+      }
+    }
+    when (entry.key) {
       "RedwoodLayout.Margin" -> {
         val value = arg(e.call, "margin", 0) ?: throw Unconvertible("margin() without a value")
         val (m, imp) = LayoutRules.margin(value)
