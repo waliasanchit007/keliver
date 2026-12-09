@@ -2216,3 +2216,49 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   K5; the config was taken out again so no half-feature ships. Google's five carousel samples are `android-only` (they use
   `R.drawable` and `stringResource`), so they cannot be the gate; the corpus sample must be generated. Costed at about
   1.5 agent-days (window and host renderer 1, command tests and pixels 0.5).
+
+## 39. MS4-45c: `*Defaults` constants (`SwitchDefaults.IconSize`)
+
+Until now the guest's mirror of a `*Defaults` object (§5–§7) held only the members a generated parameter's default named. A guest
+that wrote Compose's own `modifier = Modifier.size(ButtonDefaults.IconSize)` met "unresolved reference" (nine of Google's material3
+samples: `IconSize` ×6, `LargeIconSize`, `ButtonWithIconContentPadding`, `AvatarSize`). Adopters meet `ButtonDefaults.IconSize` first.
+
+**What counts as a constant.** A public property of a mirrored object with no receiver, no setter and no `@Composable` getter
+(`DefaultsMirror.mirrorConstants`, after every default has been resolved). "Mirrored object" means one the generator already
+mirrors: the sweep adds members to those objects and creates no new object. A `@Composable` getter (`ButtonDefaults.shape`,
+a colour from `MaterialTheme`) is not a constant: it is mirrored only when a default names it, as a theme reference the host
+resolves where the widget renders, exactly as before.
+
+**How the value is read.** As the mirror already reads a snapshot: the object's getter, by reflection on the jar (the value-class
+form `getIconSize-D9Ej5fM` included). A design token (`SwitchDefaults.IconSize = SwitchTokens.IconHandleSize`) needs no token
+table: the getter returns the number. A `const val` has no getter, so the sweep reads its static field (a parameter's default
+keeps its old answer: reading `PagerDefaults.BeyondViewportPageCount` would have turned an unreachable Pager parameter into a wire
+property, and that is not this change's to do). Types written: `Dp`, `PaddingValues`, `Float`, `Int`, `Boolean`, `String`,
+`Color` (sRGB) and now `TextUnit` (as `TextUnit(14f, TextUnitType.Sp)`, in Compose's own packing). A constant `Shape` (rare:
+`PullToRefreshDefaults.indicatorShape`) is a reference like a composable one, resolved by the host by reading Compose's member by name,
+and it keeps Compose's getter kind: `@Composable` only where Compose's getter is (a theme colour), so guest code reads a constant
+shape outside composition (a helper, `remember {}`, `drawBehind {}`) as it does in Compose (rv-417 M1).
+
+**Deprecation.** The sweep follows Compose's `@Deprecated` on a property as functions do: a WARNING is carried on the guest's constant
+with its message and `ReplaceWith` (today `TextFieldDefaults.FocusedBorderThickness`/`UnfocusedBorderThickness`,
+`SearchBarDefaults.Elevation`, `PullToRefreshDefaults.shape`; the generator's run lists them), an ERROR is an error stub with
+Compose's message, HIDDEN is not mirrored (the class metadata does not carry the level, so it is read from the source). Read
+failures name the exception class (`its value could not be read (LibraryLoadException)`); `SliderDefaults` cannot be loaded here
+(a field needs Skiko), so its `TickSize` and `TrackStopIndicatorSize` are the design token their initialiser names, read as a
+snapshot. A `const val` a parameter's default names (`PagerDefaults.BeyondViewportPageCount`) stays an error stub that says so:
+deferred, because reading it would make `beyondViewportPageCount` a wire property.
+
+**What is excluded, and how it is said.** A constant whose type does not cross (`SpringSpec`, `StrokeCap`, `IntRange`,
+`SelectableDates`, `DpSize`, `ModalWideNavigationRailProperties`), or whose value could not be read, becomes the same ERROR stub a
+non-crossing member always was (it names the constant and the reason), and the generator prints it, with its reason, under
+"`*Defaults` constants not mirrored" in its run. Nothing is silently dropped.
+
+**Wire and locks.** None. A snapshot is a guest value: as a parameter's default it never travels (the host evaluates its own);
+a guest that passes it sends a `Dp` or `PaddingValues`, types that already cross. No tag, no `core.lock.json` or
+`values.lock.json` line, no `ComposeApi` level. The host gains two `defaultsShape` entries (`PullToRefreshDefaults.shape` and
+`.indicatorShape`), generated code only. Those two names cross the wire as strings, **unversioned**: a host that lacks an entry (an
+older host, or a name added later) draws `RectangleShape` for an unknown name, silently. That is harmless before the 0.5.0 freeze
+(guest and host ship together); after it a new constant shape needs a host that knows the name (rv-417 L5).
+
+**Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
+out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.

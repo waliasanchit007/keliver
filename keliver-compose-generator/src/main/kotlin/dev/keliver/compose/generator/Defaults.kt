@@ -57,8 +57,12 @@ class DefaultsMirror(
     val ownerFq: String
     val name: String
 
-    data class Reference(override val ownerFq: String, override val name: String, val type: TypeRef) : Member
-    data class Snapshot(override val ownerFq: String, override val name: String, val type: TypeRef, val literal: String) : Member
+    /**
+     * [composable]: Compose's getter is `@Composable` (a colour from the theme). A constant `Shape` (`PullToRefreshDefaults.shape`) is a plain
+     * val, so the guest's is too and reads outside composition (rv-417 M1). [deprecated]: Compose's WARNING on a swept constant, carried.
+     */
+    data class Reference(override val ownerFq: String, override val name: String, val type: TypeRef, val composable: Boolean = true, val deprecated: PropertyDeprecation? = null) : Member
+    data class Snapshot(override val ownerFq: String, override val name: String, val type: TypeRef, val literal: String, val deprecated: PropertyDeprecation? = null) : Member
     data class Factory(override val ownerFq: String, override val name: String, val overloads: List<DeclInfo>) : Member
 
     /** Not mirrored: an ERROR property, or an ERROR function when Compose's member is a function ([call]). */
@@ -105,6 +109,66 @@ class DefaultsMirror(
       }
       resolved
     }.toList()
+
+  /**
+   * MS4-45c (design §39): every other public constant of an object already mirrored (`SwitchDefaults.IconSize`, `ButtonDefaults.IconSize`,
+   * `ListItemDefaults.…`), so a guest that names one compiles and reads Compose's value, not only a constant a parameter's default
+   * happens to name. A constant is a property with no receiver, no `@Composable` getter and no setter. One whose type crosses becomes
+   * a [Member.Snapshot] (read from the jar by [property], a design token such as `SwitchTokens.IconHandleSize` included: the getter
+   * returns the number); a constant of a type that does not is a [Member.Unsupported], listed in [excludedConstants] with its reason.
+   * A `@Composable` getter (a colour from `MaterialTheme`) is not a constant: it is mirrored only when a default names it, as before.
+   */
+  fun mirrorConstants() {
+    sweeping = true
+    try {
+      for (ownerFq in members.values.map { it.ownerFq }.distinct()) {
+        for ((name, _) in api.publicProperties(ownerFq)) {
+          val key = "$ownerFq.$name"
+          if (key in members) continue
+          val source = src.property(ownerFq, name) ?: continue // an accessor the sources do not show: not a constant to mirror
+          if (source.composableGetter) continue
+          // rv-417 M2: Compose's `@Deprecated`, as a function's is followed: HIDDEN is not mirrored (a guest cannot name it in Compose
+          // either), ERROR is an error stub with Compose's message, WARNING is carried on the guest's constant.
+          val dep = source.deprecated
+          val m = if (dep?.level == "ERROR" || dep?.level == "HIDDEN") {
+            null // not read: the member is no value
+          } else {
+            when (val found = property(ownerFq, name)) {
+              // rv-417 L1: the object cannot be loaded here (`SliderDefaults` needs Skiko for a `Path()` field), so the value is the
+              // design token its initialiser names (`SliderTokens.TickMarksContainerSize`), read as a snapshot is.
+              is Member.Unsupported -> tokenFallback(ownerFq, name, source, found) ?: found
+              else -> found
+            }
+          }.let { applyDeprecation(dep, ownerFq, name, it) }
+          if (m == null) {
+            excludedConstants += "$key: Compose hides it (@Deprecated, HIDDEN)"
+            continue
+          }
+          members[key] = m
+          if (m is Member.Unsupported) excludedConstants += "$key: ${m.reason}"
+          if (dep?.level == "WARNING") carriedDeprecations += "$key: ${dep.message ?: "deprecated"}"
+        }
+      }
+    } finally {
+      sweeping = false
+    }
+  }
+
+  private fun tokenFallback(ownerFq: String, name: String, source: SourceProperty, failed: Member.Unsupported): Member? {
+    if (!failed.reason.startsWith("its value could not be read")) return null
+    val type = api.property(ownerFq, name)?.takeIf { it.fq == "androidx.compose.ui.unit.Dp" && !it.nullable } ?: return null
+    val init = source.initializer?.trim()?.takeIf { Regex("""[A-Z]\w*Tokens\.\w+""").matches(it) } ?: return null
+    val literal = snapshotTokens(init, source.imports, packageOf(ownerFq), mirror = true)?.takeIf { it != init } ?: return null
+    return Member.Snapshot(ownerFq, name, type, literal)
+  }
+
+  /** The swept constants Compose deprecates at WARNING level (carried on the guest's constant), for the generator's report. */
+  val carriedDeprecations = mutableListOf<String>()
+
+  private var sweeping = false
+
+  /** The constants [mirrorConstants] left out, `Owner.name: reason`, for the generator's report. */
+  val excludedConstants = mutableListOf<String>()
 
   private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> = Companion.callArguments(expr, open)
 
@@ -223,9 +287,11 @@ class DefaultsMirror(
     val source = src.property(ownerFq, name) ?: return Member.Unsupported(ownerFq, name, "no source for $name")
     return when {
       source.composableGetter && type.fq in REFERENCE_TYPES && !type.nullable -> Member.Reference(ownerFq, name, type)
+      // MS4-45c: a constant shape (`PullToRefreshDefaults.shape`) is a reference too: the host reads Compose's own member by name.
+      !source.composableGetter && type.fq == "androidx.compose.ui.graphics.Shape" && !type.nullable -> Member.Reference(ownerFq, name, type, composable = false)
       !source.composableGetter && type.fq in SNAPSHOT_TYPES && !type.nullable ->
         snapshot(ownerFq, name, type)?.let { Member.Snapshot(ownerFq, name, type, it) }
-          ?: Member.Unsupported(ownerFq, name, "its value could not be read")
+          ?: Member.Unsupported(ownerFq, name, readFailure ?: "its value could not be read")
       else -> Member.Unsupported(ownerFq, name, "a ${if (source.composableGetter) "composable " else ""}${type.canonical()} has no mirror")
     }
   }
@@ -298,13 +364,29 @@ class DefaultsMirror(
   }
 
   private fun snapshot(ownerFq: String, name: String, type: TypeRef, mirror: Boolean = true): String? {
+    readFailure = null
     val value = runCatching {
       val cls = loader.loadClass(binaryName(ownerFq))
       val instance = cls.getField("INSTANCE").get(null)
-      getter(cls, name)!!.invoke(instance)
+      // A `const val` has no getter, only a static field (`DatePickerDefaults.YearMonthSkeleton`). Only the constant sweep reads it:
+      // a member a parameter's default names keeps its answer (reading `PagerDefaults.BeyondViewportPageCount` would turn an
+      // unreachable parameter into a wire property, which is not this change's to do).
+      getter(cls, name)?.invoke(instance) ?: if (sweeping) {
+        staticValue(cls, name)
+      } else {
+        if (cls.declaredFields.any { it.name == name && java.lang.reflect.Modifier.isStatic(it.modifiers) }) readFailure = DEFERRED
+        null
+      }
+    }.onFailure { e ->
+      // rv-417 L1: say why (the object's class initialiser failing is not "no value").
+      val root = generateSequence(e) { it.cause }.last()
+      readFailure = "its value could not be read (${root.javaClass.simpleName})"
     }.getOrNull() ?: return null
     return literal(value, type, mirror)
   }
+
+  /** Why the last [snapshot] found no value, when it knows (the member's `Unsupported` reason). */
+  private var readFailure: String? = null
 
   private fun getter(cls: Class<*>, name: String): Method? {
     val base = "get" + name.replaceFirstChar { it.uppercase() }
@@ -353,11 +435,14 @@ class DefaultsMirror(
         if ((packed and 0x3FL) != 0L) null else "dev.keliver.compose.ui.graphics.Color(0x${((packed ushr 32) and 0xFFFFFFFFL).toString(16).uppercase().padStart(8, '0')})"
       }
       "androidx.compose.foundation.layout.PaddingValues" -> paddingLiteral(value)
+      "androidx.compose.ui.unit.TextUnit" -> textUnitLiteral(value as Long)
       else -> null
     } ?: return null
     // The mirrors have Compose's constructors, so the host's literal is the same text in Compose's packages.
     return if (mirror) written else written.replace("dev.keliver.compose.", "androidx.compose.")
   }
+
+  private fun textUnitLiteral(packed: Long): String? = Companion.textUnitLiteral(packed)
 
   private fun paddingLiteral(value: Any): String? {
     val ltr = loader.loadClass("androidx.compose.ui.unit.LayoutDirection").getField("Ltr").get(null)
@@ -375,6 +460,36 @@ class DefaultsMirror(
   private fun fmt(f: Float): String = if (f == f.toInt().toFloat()) f.toInt().toString() else f.toString()
 
   companion object {
+    /**
+     * rv-417 M2: a swept constant [found] under Compose's `@Deprecated` [dep], as a function's is followed: HIDDEN is null (not
+     * mirrored: a guest cannot name it in Compose either), ERROR an error stub with Compose's message, WARNING carried on the
+     * guest's constant, none unchanged.
+     */
+    internal fun applyDeprecation(dep: PropertyDeprecation?, ownerFq: String, name: String, found: Member?): Member? = when (dep?.level) {
+      "HIDDEN" -> null
+      "ERROR" -> Member.Unsupported(ownerFq, name, "Compose: ${dep.message ?: "deprecated"}")
+      "WARNING" -> when (found) {
+        is Member.Snapshot -> found.copy(deprecated = dep)
+        is Member.Reference -> found.copy(deprecated = dep)
+        else -> found
+      }
+      else -> found
+    }
+
+    /** rv-417 L2: why a `const val` a parameter's default names is not read (design §39). */
+    const val DEFERRED = "deferred: a `const val` is read only by the constant sweep; as a parameter's default it would make that parameter travel (a wire property, a lock line of its own)"
+
+    /** Compose packs a `TextUnit` as the type in bits 32.. and the float's bits below (the guest's mirror packs it the same way). */
+    internal fun textUnitLiteral(packed: Long): String? {
+      val value = Float.fromBits((packed and 0xFFFFFFFFL).toInt())
+      val text = if (value == value.toInt().toFloat()) value.toInt().toString() else value.toString()
+      return when (val type = ((packed ushr 32) and 0xFFL).toInt()) {
+        0 -> "dev.keliver.compose.ui.unit.TextUnit.Unspecified"
+        1, 2 -> "dev.keliver.compose.ui.unit.TextUnit(${text}f, dev.keliver.compose.ui.unit.TextUnitType.${if (type == 1) "Sp" else "Em"})"
+        else -> null
+      }
+    }
+
     /**
      * The overloads a factory mirrors: not hidden, and a deprecated one only when a non-deprecated overload
      * returns the same type (a type only a deprecated overload returns, `ChipBorder`, is not mirrored).
@@ -431,6 +546,8 @@ class DefaultsMirror(
       "kotlin.Boolean",
       "androidx.compose.ui.graphics.Color",
       "androidx.compose.foundation.layout.PaddingValues",
+      "androidx.compose.ui.unit.TextUnit",
+      "kotlin.String",
     )
   }
 }

@@ -413,6 +413,12 @@ public object AlertDialogDefaults {
 
 /** The guest's `androidx.compose.material3.AssistChipDefaults`: the members the generated API names (design §5–§7). */
 public object AssistChipDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Height: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(32f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
+
   /** Creates a [ChipBorder] that represents the default border used in a flat [AssistChip]. */
   @Deprecated("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
@@ -590,10 +596,28 @@ public object BottomSheetDefaults {
 /** The guest's `androidx.compose.material3.ButtonDefaults`: the members the generated API names (design §5–§7). */
 public object ButtonDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ButtonWithIconContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(16f), top = dev.keliver.compose.ui.unit.Dp(8f), end = dev.keliver.compose.ui.unit.Dp(24f), bottom = dev.keliver.compose.ui.unit.Dp(8f))
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(24f), top = dev.keliver.compose.ui.unit.Dp(8f), end = dev.keliver.compose.ui.unit.Dp(24f), bottom = dev.keliver.compose.ui.unit.Dp(8f))
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSpacing: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MinHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(40f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MinWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(58f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TextButtonContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(12f), top = dev.keliver.compose.ui.unit.Dp(8f), end = dev.keliver.compose.ui.unit.Dp(12f), bottom = dev.keliver.compose.ui.unit.Dp(8f))
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TextButtonWithIconContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(12f), top = dev.keliver.compose.ui.unit.Dp(8f), end = dev.keliver.compose.ui.unit.Dp(16f), bottom = dev.keliver.compose.ui.unit.Dp(8f))
 
   /** Creates a [ButtonColors] that represents the default container and content colors used in a [Button]. */
   @androidx.compose.runtime.Composable
@@ -943,6 +967,9 @@ public object CardDefaults {
 
 /** The guest's `androidx.compose.material3.CheckboxDefaults`: the members the generated API names (design §5–§7). */
 public object CheckboxDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val StrokeWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(2f)
+
   /** Creates a [CheckboxColors] that will animate between the provided colors according to the Material specification. */
   @androidx.compose.runtime.Composable
   public fun colors(
@@ -971,6 +998,10 @@ public object CheckboxDefaults {
 
 /** The guest's `androidx.compose.material3.DatePickerDefaults`: the members the generated API names (design §5–§7). */
 public object DatePickerDefaults {
+  @Deprecated("Keliver: `DatePickerDefaults.AllDates`: a androidx.compose.material3.SelectableDates has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val AllDates: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.AllDates`: a androidx.compose.material3.SelectableDates has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
   @Deprecated("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun DatePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
@@ -979,6 +1010,19 @@ public object DatePickerDefaults {
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val YearAbbrMonthDaySkeleton: kotlin.String = "yMMMd"
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val YearMonthSkeleton: kotlin.String = "yMMMM"
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val YearMonthWeekdayDaySkeleton: kotlin.String = "yMMMMEEEEd"
+
+  @Deprecated("Keliver: `DatePickerDefaults.YearRange`: a kotlin.ranges.IntRange has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val YearRange: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.YearRange`: a kotlin.ranges.IntRange has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [DatePickerColors] that will potentially animate between the provided colors according to the Material specification. */
   @androidx.compose.runtime.Composable
@@ -1088,6 +1132,9 @@ public object DrawerDefaults {
   public val DismissibleDrawerElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MaximumDrawerWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(360f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ModalDrawerElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -1120,6 +1167,12 @@ public object DrawerDefaults {
 
 /** The guest's `androidx.compose.material3.FilterChipDefaults`: the members the generated API names (design §5–§7). */
 public object FilterChipDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Height: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(32f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
+
   /** Creates a [SelectableChipColors] that represents the default container and content colors used in an elevated [FilterChip]. */
   @androidx.compose.runtime.Composable
   public fun elevatedFilterChipColors(
@@ -1256,6 +1309,9 @@ public object FilterChipDefaults {
 
 /** The guest's `androidx.compose.material3.FloatingActionButtonDefaults`: the members the generated API names (design §5–§7). */
 public object FloatingActionButtonDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeIconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(36f)
+
   /** A reference: the host reads `FloatingActionButtonDefaults.containerColor` where the widget renders. */
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -1520,6 +1576,15 @@ public object IconButtonDefaults {
 
 /** The guest's `androidx.compose.material3.InputChipDefaults`: the members the generated API names (design §5–§7). */
 public object InputChipDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val AvatarSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(24f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Height: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(32f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
+
   /** Creates a [BorderStroke] that represents the default border used in an [InputChip]. */
   @Deprecated("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
@@ -1730,6 +1795,9 @@ public object NavigationBarItemDefaults {
 
 /** The guest's `androidx.compose.material3.NavigationDrawerItemDefaults`: the members the generated API names (design §5–§7). */
 public object NavigationDrawerItemDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ItemPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(12f), top = dev.keliver.compose.ui.unit.Dp(0f), end = dev.keliver.compose.ui.unit.Dp(12f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
+
   /** Creates a [NavigationDrawerItemColors] with the provided colors according to the Material specification. */
   @androidx.compose.runtime.Composable
   public fun colors(
@@ -1790,6 +1858,18 @@ public object NavigationRailItemDefaults {
 
 /** The guest's `androidx.compose.material3.OutlinedTextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object OutlinedTextFieldDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val FocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(2f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MinHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MinWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(280f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val UnfocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in an [OutlinedTextField]. */
   @androidx.compose.runtime.Composable
   public fun colors(
@@ -1904,6 +1984,10 @@ public object OutlinedTextFieldDefaults {
 
 /** The guest's `androidx.compose.material3.ProgressIndicatorDefaults`: the members the generated API names (design §5–§7). */
 public object ProgressIndicatorDefaults {
+  @Deprecated("Keliver: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val CircularDeterminateStrokeCap: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
   @Deprecated("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val CircularIndeterminateStrokeCap: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
@@ -1920,6 +2004,13 @@ public object ProgressIndicatorDefaults {
   @Deprecated("Keliver: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val LinearStrokeCap: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LinearTrackStopIndicatorSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
+  @Deprecated("Keliver: `ProgressIndicatorDefaults.ProgressAnimationSpec`: a androidx.compose.animation.core.SpringSpec<kotlin.Float> has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val ProgressAnimationSpec: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.ProgressAnimationSpec`: a androidx.compose.animation.core.SpringSpec<kotlin.Float> has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** A reference: the host reads `ProgressIndicatorDefaults.circularColor` where the widget renders. */
   public val circularColor: dev.keliver.compose.ui.graphics.Color
@@ -1976,6 +2067,13 @@ public object ScaffoldDefaults {
 /** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
 public object SearchBarDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Renamed to TonalElevation. Not to be confused with ShadowElevation.", ReplaceWith("TonalElevation"))
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val InputFieldHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val ShadowElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -2015,6 +2113,9 @@ public object SegmentedButtonDefaults {
 
   @Deprecated("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun Icon(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
 
   /** Default factory for Segmented Button [BorderStroke] can be customized through [width], and [color]. */
   public fun borderStroke(
@@ -2094,6 +2195,12 @@ public object SegmentedButtonDefaults {
 
 /** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */
 public object SliderDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TickSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TrackStopIndicatorSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
   /** Creates a [SliderColors] that represents the different colors used in parts of the [Slider] in different states. */
   @androidx.compose.runtime.Composable
   public fun colors(
@@ -2158,6 +2265,12 @@ public object SnackbarDefaults {
 
 /** The guest's `androidx.compose.material3.SuggestionChipDefaults`: the members the generated API names (design §5–§7). */
 public object SuggestionChipDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Height: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(32f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(18f)
+
   /** Creates a [ChipColors] that represents the default container, label, and icon colors used in an elevated [SuggestionChip]. */
   @androidx.compose.runtime.Composable
   public fun elevatedSuggestionChipColors(
@@ -2266,6 +2379,9 @@ public object SuggestionChipDefaults {
 
 /** The guest's `androidx.compose.material3.SwitchDefaults`: the members the generated API names (design §5–§7). */
 public object SwitchDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IconSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16f)
+
   /** Creates a [SwitchColors] that represents the different colors used in a [Switch] in different states. */
   @androidx.compose.runtime.Composable
   public fun colors(
@@ -2299,6 +2415,12 @@ public object TabRowDefaults {
   @Deprecated("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun PrimaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ScrollableTabRowEdgeStartPadding: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(52f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ScrollableTabRowMinTabWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(90f)
+
   @Deprecated("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun SecondaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
@@ -2325,6 +2447,26 @@ public object TabRowDefaults {
 
 /** The guest's `androidx.compose.material3.TextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object TextFieldDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Split into `TextFieldDefaults.FocusedIndicatorThickness` and `OutlinedTextFieldDefaults.FocusedBorderThickness`. Please update as appropriate.", ReplaceWith("TextFieldDefaults.FocusedIndicatorThickness"))
+  public val FocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(2f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val FocusedIndicatorThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(2f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MinHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MinWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(280f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Split into `TextFieldDefaults.UnfocusedIndicatorThickness` and `OutlinedTextFieldDefaults.UnfocusedBorderThickness`. Please update as appropriate.", ReplaceWith("TextFieldDefaults.UnfocusedIndicatorThickness"))
+  public val UnfocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val UnfocusedIndicatorThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField]. */
   @androidx.compose.runtime.Composable
   public fun colors(
@@ -2497,6 +2639,9 @@ public object TimePickerDefaults {
 
 /** The guest's `androidx.compose.material3.TimePickerDialogDefaults`: the members the generated API names (design §5–§7). */
 public object TimePickerDialogDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MinHeightForTimePicker: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(300f)
+
   /** A reference: the host reads `TimePickerDialogDefaults.containerColor` where the widget renders. */
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -2510,6 +2655,10 @@ public object TimePickerDialogDefaults {
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
 public object TooltipDefaults {
+  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val caretSize: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
   /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
   public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
@@ -2605,10 +2754,22 @@ public object TopAppBarDefaults {
   public val LargeAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(120f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val MediumAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val MediumAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(136f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
@@ -2645,6 +2806,10 @@ public object TopAppBarDefaults {
 
 /** The guest's `androidx.compose.material3.WideNavigationRailDefaults`: the members the generated API names (design §5–§7). */
 public object WideNavigationRailDefaults {
+  @Deprecated("Keliver: `WideNavigationRailDefaults.ModalExpandedProperties`: a androidx.compose.material3.ModalWideNavigationRailProperties has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val ModalExpandedProperties: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.ModalExpandedProperties`: a androidx.compose.material3.ModalWideNavigationRailProperties has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
   @Deprecated("Keliver: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val arrangement: Nothing
     get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")

@@ -934,12 +934,22 @@ final object dev.keliver.compose.internal/HostWords { // dev.keliver.compose.int
 }
 
 final object dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults { // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults|null[0]
+    final val Elevation // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.Elevation|{}Elevation[0]
+        final fun <get-Elevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.Elevation.<get-Elevation>|<get-Elevation>(){}[0]
     final val IndicatorMaxDistance // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.IndicatorMaxDistance|{}IndicatorMaxDistance[0]
         final fun <get-IndicatorMaxDistance>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.IndicatorMaxDistance.<get-IndicatorMaxDistance>|<get-IndicatorMaxDistance>(){}[0]
+    final val LoadingIndicatorElevation // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.LoadingIndicatorElevation|{}LoadingIndicatorElevation[0]
+        final fun <get-LoadingIndicatorElevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.LoadingIndicatorElevation.<get-LoadingIndicatorElevation>|<get-LoadingIndicatorElevation>(){}[0]
+    final val PositionalThreshold // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.PositionalThreshold|{}PositionalThreshold[0]
+        final fun <get-PositionalThreshold>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.PositionalThreshold.<get-PositionalThreshold>|<get-PositionalThreshold>(){}[0]
     final val indicatorColor // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.indicatorColor|{}indicatorColor[0]
         final fun <get-indicatorColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.indicatorColor.<get-indicatorColor>|<get-indicatorColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val indicatorContainerColor // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.indicatorContainerColor|{}indicatorContainerColor[0]
         final fun <get-indicatorContainerColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.indicatorContainerColor.<get-indicatorContainerColor>|<get-indicatorContainerColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final val indicatorShape // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.indicatorShape|{}indicatorShape[0]
+        final fun <get-indicatorShape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.indicatorShape.<get-indicatorShape>|<get-indicatorShape>(){}[0]
+    final val shape // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.shape|{}shape[0]
+        final fun <get-shape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.shape.<get-shape>|<get-shape>(){}[0]
 
     final fun Indicator(dev.keliver.compose.material3.pulltorefresh/PullToRefreshState, kotlin/Boolean, dev.keliver/Modifier?, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.unit/Dp, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.material3.pulltorefresh/PullToRefreshDefaults.Indicator|Indicator(dev.keliver.compose.material3.pulltorefresh.PullToRefreshState;kotlin.Boolean;dev.keliver.Modifier?;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.unit.Dp;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 }
