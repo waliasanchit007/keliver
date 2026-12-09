@@ -122,6 +122,13 @@ printf "plugins { id 'dev.keliver.app-components' }\n" > "$DISP/withplugin/compo
 grep -q "requiredKeys.add('100')" "$DISP/withplugin/build.gradle" \
   && ok "MS4-32 R1: an app whose module applies dev.keliver.app-components names key 100 (no lock yet)" \
   || bad "MS4-32 R1: an app that applies the app components plugin: key 100 not written"
+KELIVER_VERSION=0.5.0 make_app firstline device
+PL="$(grep -n '^plugins {' "$DISP/firstline/build.gradle" | head -1 | cut -d: -f1)"
+tail -n +"$PL" "$DISP/firstline/build.gradle" > "$DISP/firstline/build.gradle.new" && mv "$DISP/firstline/build.gradle.new" "$DISP/firstline/build.gradle"
+( cd "$DISP/firstline" && "$SCAFFOLD" > /dev/null 2>&1 )
+grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/firstline/build.gradle" \
+  && ok "MS4-32 R1: a build.gradle whose plugins { is its first line gets the plugin too" \
+  || bad "MS4-32 R1: plugins { on the first line: the plugin was not applied"
 make_app old04 device
 ( cd "$DISP/old04" && "$SCAFFOLD" > /dev/null 2>&1 )
 ! grep -q 'compose-manifest' "$DISP/old04/build.gradle" "$DISP/old04/settings.gradle" \

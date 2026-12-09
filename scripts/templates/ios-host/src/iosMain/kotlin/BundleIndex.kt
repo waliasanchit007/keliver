@@ -739,6 +739,8 @@ internal fun reportReason(outcome: String, detail: String): String {
     "bridge bind failed" in d -> "bridge-bind"
     "bridge refused: the bundle was built against another" in d -> "bridge-shape"
     "bridge refused" in d -> "bridge-missing"
+    // MS4-32 R1: no keliver.compose on a host that renders only generated groups: the fix is the guest's (the plugin), not the host's.
+    "compose refused: the bundle carries no" in d -> "compose-legacy"
     // MS4-23: a generated group (or level) this host does not render, or a malformed keliver.compose.
     "compose refused" in d -> "compose-missing"
     "engine refused" in d -> "engine"

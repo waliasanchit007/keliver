@@ -269,7 +269,7 @@ build = open(bp, encoding='utf-8').read()
 settings = open(sp, encoding='utf-8').read() if os.path.isfile(sp) else ''
 changed = []
 if not names(build, PLUGIN):
-    m = re.search(r"\nplugins \{.*?\n\}", build, re.S)
+    m = re.search(r"(?:^|\n)plugins \{.*?\n\}", build, re.S)
     anchor = re.search(r"\n(\s*)id '" + re.escape(zid) + r"' version '[^']+'", settings)
     if not m or not anchor:
         print("skipped: build.gradle has no plugins block, or settings.gradle no `id '%s' version '...'` line, to anchor "
@@ -285,7 +285,7 @@ if not names(build, PLUGIN):
         changed.append('settings.gradle')
     changed.append('build.gradle')
 if has_components() and not re.search(r"requiredKeys\.add\(\s*['\x22]100['\x22]\s*\)", build):
-    m = re.search(r"\nplugins \{.*?\n\}", build, re.S)
+    m = re.search(r"(?:^|\n)plugins \{.*?\n\}", build, re.S)
     if m:
         build = build.replace(m.group(0), m.group(0) + "\n\n// MS4-32 R1: this app has app components (key 100): name it, so a guest whose group did not reach the\n"
                               "// classpath fails the build instead of shipping a bundle no host can gate (design 33.1).\n"

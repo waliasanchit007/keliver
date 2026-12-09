@@ -194,7 +194,10 @@ class ComposeGateTest {
     val k = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(emptyMap()), url, null, compose = host, legacy = false).apply { pinLocal(kept) }.download(url, emptyList()) }
     assertEquals(refused, k.message)
     // The report reason is the existing one.
-    assertEquals("compose-missing", reportReason("not-loaded", refused))
+    assertEquals("compose-legacy", reportReason("not-loaded", refused))
+    // The cache start (AcceptCachedBundle) takes the same check with the host's flag.
+    assertEquals(refused, manifestComposeProblem(null, host, false))
+    assertNull(manifestComposeProblem(null, host, true))
   }
 
   /** A host that renders both schemas admits a bundle with no field, and limits it to the legacy schema. */
