@@ -1,0 +1,20 @@
+// MS4-31 slice 2 (mirrors app-components-fixture/widget): the recipes' host widget interfaces, from the schema by
+// keliver-tooling-codegen. The guest stubs (compose) build on it. Not published.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.generator.widget'
+
+kotlin {
+  jvm()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeValues
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.migrationRecipesGroupSchema
+  type = 'legacy.recipes.schema.LegacyRecipes'
+}

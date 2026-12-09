@@ -1,0 +1,28 @@
+// MS4-31 slice 2 (mirrors app-components-fixture/schema): the recipes' app components' Redwood schema.
+// src/main/kotlin/…/Generated.kt and legacyrecipes.editor.json are written by
+// :migration-recipes:generateKeliverAppComponents, and :migration-recipes:checkKeliverAppComponents (ci.yml's
+// generated-code step) fails on a stale file. Not published.
+import static dev.keliver.buildsupport.TargetGroup.Tooling
+
+redwoodBuild {
+  targets(Tooling)
+}
+
+apply plugin: 'dev.keliver.schema'
+
+dependencies {
+  api projects.keliverComposeValues
+}
+
+redwoodSchema {
+  type = 'legacy.recipes.schema.LegacyRecipes'
+}
+
+// The generator writes Generated.kt and its check compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated.kt")
+    }
+  }
+}
