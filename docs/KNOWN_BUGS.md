@@ -897,6 +897,54 @@ property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndica
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
 `.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
 
+### U61. Each animated value costs about 0.12 ms of guest time on an opening screen (an estimated 1.5 ms on the A12): the headroom is thin, and the audit's K = 2 is provisional — OPEN, MEASURED ON THE MAC, AUDITED (found 2026-12-05 in MS4-20b; measured and partly reduced in MS4-20d, 2026-12-09)
+
+**Symptom.** A first composition reading N animated values (`animate*AsState`, transitions) costs
+about 0.12 ms per value in QuickJS on the Mac (200 rows: 26 ms plain against 48.5 ms animated). **Every
+A12 figure here is an estimate: the Mac's time at ratio 12, not measured on the phone** (about 1.5 ms
+per value). Against G ≤ 25 ms with R0's simple open at 22.4 (a 2.6 ms headroom from that one screen),
+the estimate puts one value inside and two outside. On the Mac's open step (simple detail, 5 interleaved
+rounds, wall time): +0.28 ms at N = 2, +0.50 at 4, +0.96 at 8 (an estimated +3.4, +6.0, +11.5 ms on the
+A12).
+
+**The audit's K = 2 is PROVISIONAL and noise-tolerant** (maintainer's ruling, 2026-12-09; the owner may
+overturn it). By the estimates one value fits and two do not, which would argue for K = 1, but the
+ratio is unmeasured, the headroom comes from one screen, and a warning at K = 1 would fire on almost
+every animated screen. So it warns from the third value, and is set again from B1's A12 case. Evidence
+that K = 2 is already tight: the library's own Gate B-e reference panel (`GuestAnimatedPanel`, three
+values) trips it, and `AnimationAuditTest` now expects that one advisory.
+
+**Where it goes** (200 rows, first composition, warm medians of 7 interleaved rounds, QuickJS on the
+Mac, 1 ms resolution; `readlog=200,variants=plain+state+callonly+bypass+animated`): plain 26; a plain
+Compose `remember { mutableStateOf }`, written and read in composition, 34 (+8: Compose's own floor
+for any state); the `animate*AsState` call with its value unread 34 (the call site alone adds about
+0.025 ms per value beyond that, from the next row); with the value read and the log switched off
+(`bypass`) 39; with the log 48 (+9: **the log plus sending the reference**, about 0.045 ms per value:
+switching the log off also means the stub finds no entry, so no `AnimatedRef` is built into the modifier
+or sent, which is why this share is larger than the log's own append and match). **That split holds for
+the first composition only.** A retarget pass: plain 20, state 42, call only 31, bypass 49, logged 60;
+there the plain state costs more than the call that contains one, so the parts do not add, and those
+numbers are approximate.
+
+**What MS4-20d did.** The call site now keeps the `AnimatedRef` (and so the spec's JSON) it built and
+rebuilds only when the spec, label, threshold, end value, transition or segment differs; a
+`KeyframesSpec` keeps its wire form (a caller who changes a `KeyframesSpecConfig` after building the spec
+and passes the same instance again keeps the old reference: build a new spec). Before and after, in one
+interleaved run: 50 → 48.5 ms on a first composition (1.5 of the 24 ms above plain, 6%; just outside the
+noise: 49.5–51 against 48–49) and 62 → 61 ms on a retarget pass (**within the noise**: 61–62.5 against
+60–62; not a measured saving). The rebuild was not the bulk. Nothing on the wire changed. A debug-only
+audit (host feature `keliver.animationAudit@1`) reports once when more than two animated values are
+first composed in one pass.
+
+**Left.** The log plus sending the reference (about 0.045 ms per value), the call site's State (about
+0.025), and Compose's state floor (about 0.04), which no library change removes. Options, not built: a
+per-parameter static fast path for a value whose target never changes (the stub would skip the log
+when the call site's target was the same at every pass and no spec change is possible: needs the
+host to key on it); fewer snapshot writes (one `mutableStateOf` per call site is what `State` costs).
+Costed at about 1 day each with a frame-by-frame test. **They wait for B1's A12 case** (maintainer's
+ruling, 2026-12-09; SHOW_BEFORE_COMPUTE.md): if the A12 shows the headroom binds, the fast path is built
+first, then fewer snapshot writes, and K is set again from the same measurement.
+
 ### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
 
 Their `content: @Composable CarouselItemScope.(Int) -> Unit` is classified K5 (no producer), and a carousel is a windowed collection
@@ -3250,3 +3298,36 @@ When you fix one of these:
    version with the fixing commit hash.
 3. Open a corresponding GitHub issue + link to the commit so external
    integrators can find it via search.
+
+### U53. `AnimatedContent`'s outgoing content is a copy: it stops following the guest's state while it leaves — OPEN, KNOWN DIFFERENCE (MS4-20c, found 2026-12-08)
+
+The guest composes only the CURRENT target's content (design §36). When the target changes, the old content stays on the host
+for as long as Compose's exit runs, but it is the widgets the guest last gave the host for that key; the guest has removed them,
+so nothing updates them any more. Native `AnimatedContent` keeps recomposing the leaving content with the state it captured.
+What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
+
+- **The leaving content stops following the guest's state** (a counter that keeps ticking inside the old content stops at the
+  value it had when the target changed). Its HOST state is kept through the exit: a scroll position and a running host animation
+  (an infinite transition, an `animate*AsState` reference) match native at 16/96/192/304/400 ms and settled
+  (`leavingContentKeepsItsHostStateThroughTheExitLikeNative`; one render call site keeps each widget's host state, #415's H1).
+- **Guest effects and `onDispose` run when the TARGET changes**, not when the exit is over: the guest disposes the old content at
+  once, native disposes it at the end of its exit (`theGuestRestartsAContentThatIsChosenAgainMidExitWhereNativeReusesIt`).
+- **A to B to A mid-exit rebuilds A**: the guest composes a new A (its `remember`ed state is new, its effects run again), and
+  the new widgets mean new host nodes (a scroll position is lost and sent again by A's own command), where native reuses the
+  leaving A (`aChangeBackMidExitBuildsANewAWhereNativeReusesTheLeavingOne`, `theGuestRestartsAContentThatIsChosenAgainMidExitWhereNativeReusesIt`).
+- **Clicks on the leaving content are dropped**: the protocol detaches the removed nodes and switches their events off, so the
+  click never reaches a guest node that no longer exists; native would deliver it.
+- A batch that changes A's children and is followed by one that switches to B before the host recomposes leaves the leaving
+  copy without that change (it is snapshotted when the host recomposes; at most one frame of A's state is lost).
+- Nothing enforces that a node under these widgets is never pooled for reuse (`Modifier.reuse` is not in the generated API
+  today); an exit longer than the host's leak-detector threshold would be reported as a leak (unlikely at normal durations).
+
+This is accepted for 0.5.0 (maintainer's ruling 2026-12-09, as the MS4-20b reversal mismatch the owner accepted on 2026-12-05).
+Also different: `label` does not reach the host (N5), a `SizeTransform` whose spec depends on the measured sizes is an error
+(the guest probes three sizes and refuses a spec that differs), `slideInVertically { it }` style offset lambdas and the
+`initialOffset`/`targetOffset` lambdas of `slideIntoContainer`/`slideOutOfContainer` are compile errors (the container's size is
+a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
+
+Do: put a state that must keep running in the leaving content on the host (an animated reference), keep guest state that must
+survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
+records it; a fix would keep the leaving content alive in the guest for the exit's duration (the host would report its end).

@@ -392,7 +392,7 @@ material3/BadgeSamples.kt/NavigationBarItemWithBadge	compiles
 material3/BottomSheetSamples.kt/ModalBottomSheetSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
 material3/BottomSheetSamples.kt/SimpleBottomSheetScaffoldSample	ms4	stub: `rememberBottomSheetScaffoldState` (composable function in `androidx.c [rememberBottomSheetScaffoldState]; stub: 'scaffoldState': a androidx.compose.material3.BottomSheetScaffoldState ['scaffoldState']
 material3/ButtonSamples.kt/ButtonSample	compiles
-material3/ButtonSamples.kt/ButtonWithIconSample	compiles
+material3/ButtonSamples.kt/ButtonWithIconSample	ms4	overloads/parameters: unresolved reference 'ButtonWithIconContentPadding'.
 material3/ButtonSamples.kt/ElevatedButtonSample	compiles
 material3/ButtonSamples.kt/FilledTonalButtonSample	compiles
 material3/ButtonSamples.kt/OutlinedButtonSample	compiles
@@ -413,16 +413,16 @@ material3/CheckboxSamples.kt/CheckboxSample	compiles
 material3/CheckboxSamples.kt/CheckboxWithTextSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
 material3/CheckboxSamples.kt/TriStateCheckboxRoundedStrokesSample	never	custom layout (measure in guest) [this]
 material3/CheckboxSamples.kt/TriStateCheckboxSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
-material3/ChipSamples.kt/AssistChipSample	compiles
+material3/ChipSamples.kt/AssistChipSample	ms4	overloads/parameters: unresolved reference 'IconSize'.
 material3/ChipSamples.kt/ChipGroupReflowSample	ms4	MS4-19 [Tune]; stub: `ExperimentalLayoutApi` (class in `androidx.compose.foundation.layout` [ExperimentalLayoutApi]
 material3/ChipSamples.kt/ChipGroupSingleLineSample	ms4	MS4-19 [ArrowRight, Tune]
-material3/ChipSamples.kt/ElevatedAssistChipSample	compiles
-material3/ChipSamples.kt/ElevatedFilterChipSample	compiles
+material3/ChipSamples.kt/ElevatedAssistChipSample	ms4	overloads/parameters: unresolved reference 'IconSize'.
+material3/ChipSamples.kt/ElevatedFilterChipSample	ms4	overloads/parameters: unresolved reference 'IconSize'.
 material3/ChipSamples.kt/ElevatedSuggestionChipSample	compiles
-material3/ChipSamples.kt/FilterChipSample	compiles
-material3/ChipSamples.kt/FilterChipWithLeadingIconSample	compiles
+material3/ChipSamples.kt/FilterChipSample	ms4	overloads/parameters: unresolved reference 'IconSize'.
+material3/ChipSamples.kt/FilterChipWithLeadingIconSample	ms4	overloads/parameters: unresolved reference 'IconSize'.
 material3/ChipSamples.kt/InputChipSample	compiles
-material3/ChipSamples.kt/InputChipWithAvatarSample	compiles
+material3/ChipSamples.kt/InputChipWithAvatarSample	ms4	overloads/parameters: unresolved reference 'AvatarSize'.
 material3/ChipSamples.kt/SuggestionChipSample	compiles
 material3/DatePickerSamples.kt/DateInputSample	ms4	stub: `DisplayMode` (class in `androidx.compose.material3`) is not in the ge [DisplayMode]
 material3/DatePickerSamples.kt/DatePickerApi26Sample	android-only	unresolved reference 'android'.
@@ -444,7 +444,7 @@ material3/FloatingActionButtonSamples.kt/AnimatedExtendedFloatingActionButtonSam
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonSample	compiles
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonTextSample	compiles
 material3/FloatingActionButtonSamples.kt/FloatingActionButtonSample	compiles
-material3/FloatingActionButtonSamples.kt/LargeFloatingActionButtonSample	compiles
+material3/FloatingActionButtonSamples.kt/LargeFloatingActionButtonSample	ms4	overloads/parameters: unresolved reference 'LargeIconSize'.
 material3/FloatingActionButtonSamples.kt/SmallFloatingActionButtonSample	compiles
 material3/IconButtonSamples.kt/FilledIconButtonSample	ms4	MS4-19 [Lock]
 material3/IconButtonSamples.kt/FilledIconToggleButtonSample	ms4	MS4-19 [Lock]
@@ -472,10 +472,10 @@ material3/NavigationRailSamples.kt/NavigationRailSample	ms4	MS4-19 [FavoriteBord
 material3/NavigationRailSamples.kt/WideNavigationRailCollapsedSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]
 material3/NavigationRailSamples.kt/WideNavigationRailExpandedSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]
 material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample	ms4	MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]
-material3/ProgressIndicatorSamples.kt/CircularProgressIndicatorSample	ms4	stub: `ProgressIndicatorDefaults.ProgressAnimationSpec`: a androidx.compose. [ProgressIndicatorDefaults.ProgressAnimationSpec]; stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]; stub: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> c ['valueRange']
+material3/ProgressIndicatorSamples.kt/CircularProgressIndicatorSample	ms4	stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]
 material3/ProgressIndicatorSamples.kt/IndeterminateCircularProgressIndicatorSample	compiles
 material3/ProgressIndicatorSamples.kt/IndeterminateLinearProgressIndicatorSample	compiles
-material3/ProgressIndicatorSamples.kt/LinearProgressIndicatorSample	ms4	stub: `ProgressIndicatorDefaults.ProgressAnimationSpec`: a androidx.compose. [ProgressIndicatorDefaults.ProgressAnimationSpec]; stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]; stub: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> c ['valueRange']
+material3/ProgressIndicatorSamples.kt/LinearProgressIndicatorSample	ms4	stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]
 material3/PullToRefreshSamples.kt/PullToRefreshLinearProgressIndicatorSample	ms4	MS4-18 [pullToRefresh]; stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]
 material3/PullToRefreshSamples.kt/PullToRefreshSample	compiles
 material3/PullToRefreshSamples.kt/PullToRefreshSampleCustomState	ms4	stub: `PullToRefreshState()` cannot be constructed in a guest: the state liv [PullToRefreshState()]
@@ -494,20 +494,20 @@ material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	MS4-15 [setT
 material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	MS4-15 [setTextAndPlaceCursorAtEnd]; stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
 material3/SegmentedButtonSamples.kt/SegmentedButtonMultiSelectSample	ms4	MS4-19 [BookmarkBorder, StarBorder]; stub: 'border': the generated API leaves it to the host's own default; it ca ['border']; stub: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a v [SegmentedButtonDefaults.Icon]
 material3/SegmentedButtonSamples.kt/SegmentedButtonSingleSelectSample	compiles
-material3/SliderSamples.kt/RangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
-material3/SliderSamples.kt/RangeSliderWithCustomComponents	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
+material3/SliderSamples.kt/RangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/RangeSliderWithCustomComponents	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
 material3/SliderSamples.kt/SliderSample	compiles
-material3/SliderSamples.kt/SliderWithCustomThumbSample	ms4	stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
-material3/SliderSamples.kt/SliderWithCustomTrackAndThumbSample	ms4	stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
-material3/SliderSamples.kt/StepRangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
-material3/SliderSamples.kt/StepsSliderSample	ms4	stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
+material3/SliderSamples.kt/SliderWithCustomThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
+material3/SliderSamples.kt/SliderWithCustomTrackAndThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/StepRangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/StepsSliderSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
 material3/SurfaceSamples.kt/ClickableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SelectableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SurfaceSample	compiles
 material3/SurfaceSamples.kt/ToggleableSurfaceSample	compiles
 material3/SwipeToDismissSamples.kt/SwipeToDismissListItems	compiles
 material3/SwitchSamples.kt/SwitchSample	compiles
-material3/SwitchSamples.kt/SwitchWithThumbIconSample	compiles
+material3/SwitchSamples.kt/SwitchWithThumbIconSample	ms4	overloads/parameters: unresolved reference 'IconSize'.
 material3/TabSamples.kt/FancyAnimatedIndicatorWithModifier	never	custom layout (measure in guest) [custom, layout, measure]
 material3/TabSamples.kt/FancyIndicator	compiles
 material3/TabSamples.kt/FancyIndicatorContainerTabs	never	custom layout (measure in guest) [custom, layout, measure]

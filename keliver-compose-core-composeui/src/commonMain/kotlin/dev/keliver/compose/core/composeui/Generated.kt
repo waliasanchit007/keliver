@@ -212,6 +212,8 @@ import dev.keliver.compose.core.modifier.GenWidthIn1
 import dev.keliver.compose.core.modifier.GenWrapContentHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
+import dev.keliver.compose.core.widget.ExtraAnimatedContent
+import dev.keliver.compose.core.widget.ExtraCrossfade
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
@@ -300,6 +302,7 @@ import dev.keliver.compose.core.widget.GenPrimaryTabRow1
 import dev.keliver.compose.core.widget.GenPullToRefreshBox1
 import dev.keliver.compose.core.widget.GenPullToRefreshDefaultsIndicator1
 import dev.keliver.compose.core.widget.GenRadioButton1
+import dev.keliver.compose.core.widget.GenRangeSlider1
 import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenRowScopeNavigationBarItem1
@@ -3127,6 +3130,8 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
   override fun onValueChange(onValueChange: ((kotlin.Float) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
   private var p_enabled: Any? = null
   override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_valueRange: Any? = null
+  override fun valueRange(valueRange: dev.keliver.compose.wire.FloatRangeWire?) { if (p_valueRange != valueRange) { p_valueRange = valueRange; version++ } }
   private var p_steps: Any? = null
   override fun steps(steps: kotlin.Int) { if (p_steps != steps) { p_steps = steps; version++ } }
   private var p_onValueChangeFinished: Any? = null
@@ -3140,6 +3145,7 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
       val value = (p_value as kotlin.Float)
       val onValueChange = (p_onValueChange as ((kotlin.Float) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
       val steps = (p_steps as kotlin.Int?) ?: 0
       val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
       val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
@@ -3148,6 +3154,53 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
         onValueChange = onValueChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSlider1),
         enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.RangeSlider`. */
+internal class ComposeUiGenRangeSlider1 : GenRangeSlider1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_value: Any? = Unset
+  override fun value(value: dev.keliver.compose.wire.FloatRangeWire) { if (p_value != value) { p_value = value; version++ } }
+  private var p_onValueChange: Any? = null
+  override fun onValueChange(onValueChange: ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_valueRange: Any? = null
+  override fun valueRange(valueRange: dev.keliver.compose.wire.FloatRangeWire?) { if (p_valueRange != valueRange) { p_valueRange = valueRange; version++ } }
+  private var p_steps: Any? = null
+  override fun steps(steps: kotlin.Int) { if (p_steps != steps) { p_steps = steps; version++ } }
+  private var p_onValueChangeFinished: Any? = null
+  override fun onValueChangeFinished(onValueChangeFinished: (() -> Unit)?) { if (p_onValueChangeFinished != onValueChangeFinished) { p_onValueChangeFinished = onValueChangeFinished; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SliderColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_value !== Unset) {
+      val value = (p_value as dev.keliver.compose.wire.FloatRangeWire).toRange()
+      val onValueChange = (p_onValueChange as ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?)?.let { send -> { a: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> -> send(dev.keliver.compose.wire.FloatRangeWire(a.start, a.endInclusive)) } } ?: { _ -> }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
+      val steps = (p_steps as kotlin.Int?) ?: 0
+      val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
+      val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
+      androidx.compose.material3.RangeSlider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRangeSlider1),
+        enabled = enabled,
+        valueRange = valueRange,
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
@@ -5342,6 +5395,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenSwitch1(): GenSwitch1<@Composable (Modifier) -> Unit> = ComposeUiGenSwitch1()
   override fun GenRadioButton1(): GenRadioButton1<@Composable (Modifier) -> Unit> = ComposeUiGenRadioButton1()
   override fun GenSlider1(): GenSlider1<@Composable (Modifier) -> Unit> = ComposeUiGenSlider1()
+  override fun GenRangeSlider1(): GenRangeSlider1<@Composable (Modifier) -> Unit> = ComposeUiGenRangeSlider1()
   override fun GenTextField1(): GenTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenTextField1()
   override fun GenOutlinedTextField1(): GenOutlinedTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedTextField1()
   override fun GenTextField2(): GenTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenTextField2()
@@ -5395,6 +5449,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraRetained(): ExtraRetained<@Composable (Modifier) -> Unit> = ComposeUiExtraRetained()
   override fun ExtraRetainedEntry(): ExtraRetainedEntry<@Composable (Modifier) -> Unit> = ComposeUiExtraRetainedEntry()
   override fun ExtraSlotPlaceholder(): ExtraSlotPlaceholder<@Composable (Modifier) -> Unit> = ComposeUiExtraSlotPlaceholder()
+  override fun ExtraAnimatedContent(): ExtraAnimatedContent<@Composable (Modifier) -> Unit> = ComposeUiExtraAnimatedContent()
+  override fun ExtraCrossfade(): ExtraCrossfade<@Composable (Modifier) -> Unit> = ComposeUiExtraCrossfade()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}

@@ -86,6 +86,14 @@ public object KeliverHostFeatures {
   public const val FOCUS_1: String = "keliver.focus@1"
 
   /**
+   * `AnimatedContent` and `Crossfade` (MS4-20c, docs/COMPOSE_GENERATOR_DESIGN.md §36): the host renders the widgets
+   * with tags 505 and 506, which keep each target's content and hand it to Compose's real `AnimatedContent` and
+   * `Crossfade`. A host without it would not know the tags (an unknown widget takes the content down), so a guest does
+   * not send them: it shows the target's content with no transition, and says so once.
+   */
+  public const val ANIMATED_CONTENT_1: String = "keliver.animatedContent@1"
+
+  /**
    * The untracked animated-value audit (MS4-21), a diagnostic for DEBUG builds: when a composition pass
    * ends (and a frame after each new target of an `animate*AsState` call), the guest checks that every
    * read of its value in the pass reached a parameter the host animates (its read log, MS4-20a), and
@@ -111,6 +119,7 @@ public object KeliverHostFeatures {
     SCHEMA_MISMATCH_REPORTS_1 to emptySet(),
     RECORDED_DRAW_1 to emptySet(),
     FOCUS_1 to emptySet(),
+    ANIMATED_CONTENT_1 to emptySet(),
     ANIMATION_AUDIT_1 to emptySet(),
   )
 

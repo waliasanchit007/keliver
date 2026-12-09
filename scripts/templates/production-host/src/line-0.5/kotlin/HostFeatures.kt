@@ -25,5 +25,7 @@ internal object HostFeatures {
     "keliver.recordedDraw@1",
     // MS4-44: focus (focusRequester, onFocusChanged, onFocusEvent, focusProperties, focusRestorer, FocusManager; tags 505-510).
     "keliver.focus@1",
+    // MS4-20c: AnimatedContent and Crossfade (widget tags 505 and 506).
+    "keliver.animatedContent@1",
   )
 }

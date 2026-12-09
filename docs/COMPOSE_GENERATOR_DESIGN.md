@@ -1609,6 +1609,34 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
   events, in the same order, as natively.
 
+### 30.1 MS4-17c: `ClosedFloatingPointRange<Float>` (a slider's `valueRange`, `RangeSlider`)
+
+`Slider(value, onValueChange, valueRange = 0f..100f, steps = …)` (the most-used overload) and `RangeSlider(value = a..b,
+onValueChange)` were error stubs: the type was unmapped, and a required one blocked the declaration.
+
+- **No guest mirror.** A float range IS Kotlin's `ClosedFloatingPointRange<Float>` (the `..` operator), so `0f..100f`
+  compiles in a guest unchanged and the guest's stubs take and give the stdlib type. A call-record mirror would have
+  needed a `rangeTo` producer the values run does not read; a hand codec such as `TextFieldLineLimits` would have
+  needed a guest class, which `0f..100f` could not build. The mapping is therefore the generator's own
+  (`TypeMap.isFloatRange`), not a values-run mirror.
+- **The wire.** `FloatRangeWire` (keliver-compose-values): `[start, endInclusive]`, an array. A property sends
+  `floatRangeWire(valueRange)`; it is case 3 of §5 for a default (`valueRange: … = 0f..1f`: null when the guest's value
+  equals Compose's default expression). The host reads `p_valueRange.toRange()` and Compose's default when not sent.
+- **The event.** `RangeSlider.onValueChange` carries a range: the host sends `FloatRangeWire(a.start, a.endInclusive)`
+  and the guest's stub calls the screen's lambda with `w.toRange()`.
+- **Still errors, by design (K7).** `Slider(state)`, `RangeSlider(state)` and the `thumb`/`track` slots: Compose hands a
+  `SliderState` to the slot every drag frame. The stub message says so and names the generated overloads.
+- **Editor.** The canvas takes a range's stub default (as it does a call record); a required one (`RangeSlider`'s
+  `value`) leaves the branch (no node value codec yet). The editor's value form for a float range (`a..b` literals) is MS4-29's, before 0.5.0
+  (MS4_PLAN, MS4-29's "Must also read"); until then every `RangeSlider` and any `Slider` with a non-default `valueRange` is
+  raw code in the editor (write-back is safe: unread code stays verbatim).
+- **Lock.** Core level 23 (RangeSlider is widget tag 116): `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps
+  (the parameters keep their position tags); nothing is removed or renumbered. The values lock is unchanged.
+- **One difference.** A slider's `value` reaches the host a message after a drag frame reaches the guest, as for every
+  controlled widget (K13): a slider that has not yet seen the guest's new value reports the same drag position once more,
+  so the guest can get a repeat of a value (`slider:75, slider:75`) where native Compose's own state stops it. The sequence
+  of distinct values and the steps are native's (`SliderRangeTest` compares them with consecutive repeats collapsed).
+
 ## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
 
 (§31 is MS4-17b's scope receivers.)
@@ -1840,9 +1868,18 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   (`AnimatedVisibility`, `Column`, `Box`, lazy items) and through a kept scope (`with(row)`). `NestedScopesTest` compares the
   first and the tooltip case with native Compose, 0 differing pixels.
 - **What is not drawn.** No enclosing slot gives the scope (the root, a retained entry, a scope captured and used after its
-  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink). The guest's scope
-  mirrors carry no `@LayoutScopeMarker`, so an outer receiver behind a same-marker scope compiles in the guest where Compose
-  refuses it (the host then draws it): copying each Compose scope's own marker is MS4_PLAN's small row.
+  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink).
+- **DSL markers (MS4-17g).** Each generated guest scope carries the `@DslMarker` annotation its Compose scope has, so an
+  outer receiver behind an inner scope of the same marker is refused in the guest as in Compose (a `Row { … }` inside a
+  `Column { … }` cannot call the `ColumnScope`'s members unlabelled). The marker is READ from Compose's class files
+  (`ApiReader.dslMarker`: the class annotation whose own class is `@DslMarker`), not chosen by the generator:
+  `LayoutScopeMarker` on the layout scopes (`BoxScope`, `ColumnScope`, `RowScope`, `FlowRowScope`), `LazyScopeMarker`,
+  `LazyGridScopeMarker` and `LazyStaggeredGridScopeMarker` on the lazy item scopes, none on `AnimatedVisibilityScope`
+  (Compose has none). The generator declares each marker as a real `@DslMarker public annotation class` in the guest
+  package (replacing the error placeholder the generic stubs wrote for it). The hand-written windowed scopes
+  (`LazyListScope`, `LazyGridScope`, `LazyStaggeredGridScope`) are annotated by hand with the same names, and
+  `ScopeMarkerTest` compares each with Compose's. The gate is a compile-fail fixture built from the generated marker text:
+  an outer member behind an inner scope fails, its labelled form and the innermost scope's members compile.
 - **The editor (MS4-17i update).** The ingest now reads `itemShape` (Int literals), `*Defaults` factory calls (the generator's editor
   metadata lists `factories` with the lock's tags; the document keeps the `DefaultsCall` wire), a scoped function's receiver, and
   scope-receiving widgets nested under wrappers (the recognizer matches the nearest enclosing scope, as Kotlin does). Only the
@@ -2074,6 +2111,75 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   can ask for it if its refusal needs the distinction.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
+
+What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the
+host's real `AnimatedContent` keeps the outgoing one alive.
+
+- **Two new extras** (outside the lock, as every extra; §14): `ExtraAnimatedContent` (widget 505: `key: String`,
+  `transition: String`, `contentAlignment`, children) and `ExtraCrossfade` (widget 506: `key`, `animationSpec`, children).
+  (504 is `SlotPlaceholder`.) The guest's `AnimatedContent`/`Crossfade` (hand-written, `dev.keliver.compose.animation`)
+  call them with `key = wireKey(contentKey(target))` (typed like a lazy item's key; two distinct keys that print alike are
+  refused in the guest) and compose `content(target)` inside, under `key(contentKey)` so state is per content as in Compose.
+- **The host** (`ComposeUiExtraAnimatedContent`, `ComposeUiExtraCrossfade`, `AnimatedContent.kt`) calls Compose's real
+  `AnimatedContent(targetState = key)` / `Crossfade`. For each key it keeps the widgets the guest gave it
+  (`ScopedChildren.snapshot`, taken on every pass for the current key, so later changes of the current key's children are
+  kept) and draws them from ONE call site: `if (key == current) liveWidgets else kept[key]`, through the same
+  `RenderChildren`, so `key(widget)` keeps each widget's host state (a scroll position, a running host animation) when
+  its content turns from the current one into a leaving one (the first version had two call sites, which Compose treats
+  as two groups: it rebuilt the leaving content as its exit began; review of #415, H1;
+  `leavingContentKeepsItsHostStateThroughTheExitLikeNative`). A copy is dropped when Compose disposes its content. Nothing
+  crosses the bridge while the host animates; the guest's new target is one batch (key, transition, children).
+- **`transitionSpec` runs in the guest**, once per change of key (`remember(wire)`), with `initialState` = the previous
+  target and `targetState` = the new one, against `AnimatedContentTransitionScope` (values module): `slideIntoContainer` and
+  `slideOutOfContainer` are recorded as parts (a direction code and a spec); the host rebuilds the real transition on its own
+  scope (`toCompose(scope)`), where the container's size is known. `togetherWith`, `ContentTransform` (with `using` and
+  `targetContentZIndex`) and `SizeTransform` are hand-written mirrors. The `ContentTransform` travels as JSON
+  `{"enter":[parts],"exit":[parts],"z":f,"size":null|{"clip":b,"spec":{…}}}`, the same parts `AnimatedVisibility`'s
+  `enter`/`exit` send.
+- **Decision: a JSON mirror, not the MS4-42 call record (maintainer's ruling 2026-12-09: accepted, the owner may
+  overturn).** The row asked for "a call record". `ContentTransform`, `SizeTransform` and `EnterTransition` exist as MS4-42
+  call records, but only in `dev.keliver.calls.compose.animation`, a package screens do not import; the `EnterTransition`
+  that `fadeIn()` returns for `AnimatedVisibility` is the values module's parts mirror, and using the call records would
+  need a second `fadeIn`. So the transition is the data `AnimatedVisibility` already sends. The unused call-record
+  producers for `ContentTransform` and `EnterTransition#plus` in `values.lock.json` (tags 1, 5 and 7) STAY: the lock is
+  append-only, so they freeze unused with 0.5.0.
+- **The format is frozen with 0.5.0, and pinned.** `ContentTransformWireTest` (values) holds the guest's JSON to goldens;
+  `ContentTransformDecodeTest` (core-composeui) decodes the same texts, and pins that a missing field, an unknown slide
+  direction or text that is not JSON is REPORTED once (the mismatch channel) and the change has no transition, never a
+  throw in the host's composition. What changing the format costs after the freeze: a new host feature
+  (`keliver.animatedContent@2`) and a host that decodes BOTH formats for as long as a bundle with the old one can run (the
+  guest would send the new one only to a host that declares `@2`); the values module's `ContentTransform` class changes
+  binary shape. A part added to the existing format (a new slide kind) needs no new feature, only a host that reports an
+  unknown part, which every host here does.
+- **Without the feature** the guest lays the content out in `Box(modifier, contentAlignment, propagateMinConstraints = true)`
+  (Crossfade: `Box(modifier, propagateMinConstraints = true)`): `AnimatedContent` hands its own incoming min constraints to
+  the content, which the same-source no-feature test caught (a 30 dp child was stretched to the container's 120 dp natively;
+  review of #415, M1).
+- **The guest's `SentKeys` is bounded** (review of #415, M4): it remembers the most recent 16 distinct content keys
+  (`SENT_KEYS_LIMIT`, most recently used last), for the collision check only. The host does not report finished exits to the
+  guest, so a bound by count needs no new event; a collision with a key older than the 16th most recent goes undetected (the
+  host shows at most the current key and the ones whose exit is running). `SentKeysTest` holds a counter changing 10,000
+  times to 16 entries.
+- **Known, not fixed (one line each; U53 has the detail):** a leaving copy is snapshotted when the host recomposes, so a
+  batch that changes A and is followed by one that switches to B before a recomposition leaves A's copy without it (L2);
+  nothing enforces that nodes under these widgets are never pooled for reuse, though the generated API has no
+  `Modifier.reuse` (L5); an exit longer than the host's leak-detector threshold would be reported as a leak (L6).
+- **`SizeTransform`'s spec lambda** takes the measured sizes, which the guest does not have: it is called with three probe
+  sizes, and a spec that differs between them is an error with a message (U53).
+- **D2.** A host without tags 505/506 would throw on the unknown widget. The guest sends them only to a host that declares
+  `keliver.animatedContent@1` (`KeliverHostFeatures.ANIMATED_CONTENT_1`, declared by the 0.5 production-host template); on any
+  other host the target's content is shown with no transition, and the guest says so once.
+- **Stubs.** The generator's K5 stubs for `AnimatedContent`, `Crossfade`, `togetherWith` and `SizeTransform` are gone
+  (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
+  stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
+  `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
+  style offset lambdas (those functions take no lambda), and `animateItem`'s spec overload.
+- **Not built: `animateItem`'s spec overload.** It needs the §5 wire marker for a nullable parameter with a non-null default,
+  a generator change of its own; left for a follow-up row.
+- **Known difference (U53).** The outgoing content is the host's copy of what the guest last composed for that key: it stops
+  following the guest's state while it leaves.
 
 ## 35. MS4-50: Material 3 1.4's additions (WideNavigationRail; carousels and loading indicators not yet)
 
