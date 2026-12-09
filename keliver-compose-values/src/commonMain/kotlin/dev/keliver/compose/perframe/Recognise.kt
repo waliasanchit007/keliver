@@ -307,12 +307,12 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
     pts.all { it.sameBits(pts[0]) } -> null
     else -> segment(at, pts)
   }
-  val first: PerFrameComponent = when {
+  val unsnapped: PerFrameComponent = when {
     runs != null -> linesOf(fit(runs, r))
     pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> PerFrameComponent.PassThrough
     else -> PerFrameComponent.Constant(fr(pts[0].y))
   }
-  val cuts = (first as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty()
+  val cuts = (unsnapped as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty()
   val xs = (pts.map { it.x } + cuts).distinct().sorted()
   val checkXs = ArrayList<Float>()
   for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) checkXs += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
@@ -320,7 +320,7 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
   // The check points' values are computed once: the snap breaks its ties on them (the maintainer's ruling, 2026-12-09),
   // and the fitted form is then validated against the same values.
   val checks = checkXs.map { Pt(it, at(it)) }
-  val form = if (runs != null) linesOf(fit(runs, r, checks)) else first
+  val form = if (runs != null) linesOf(fit(runs, r, checks)) else unsnapped
   for (p in checks) {
     val x = p.x
     val y = p.y
