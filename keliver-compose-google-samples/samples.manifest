@@ -47,7 +47,7 @@ animation/AnimatedContentSamples.kt/AnimateIncrementDecrementSample	ms4	overload
 animation/AnimatedContentSamples.kt/AnimatedContentTransitionSpecSample	ms4	overloads/parameters: unresolved reference 'isTransitioningTo' on receiver of type 'CartState'.
 animation/AnimatedContentSamples.kt/AnimatedContentVeil	ms4	stub: `ExperimentalAnimationApi` (class in `androidx.compose.animation`) is  [ExperimentalAnimationApi]; stub: `slideInHorizontally` (function in `androidx.compose.animation`) is no [slideInHorizontally]; stub: `veilOut` (function in `androidx.compose.animation`) is not in the gen [veilOut]; stub: `unveilIn` (function in `androidx.compose.animation`) is not in the ge [unveilIn]; stub: `slideOutHorizontally` (function in `androidx.compose.animation`) is n [slideOutHorizontally]
 animation/AnimatedContentSamples.kt/DeferredAnimatedContentSample	experimental	deferred transitions (ExperimentalDeferredTransitionApi) [defer]
-animation/AnimatedContentSamples.kt/SimpleAnimatedContentSample	compiles
+animation/AnimatedContentSamples.kt/SimpleAnimatedContentSample	ms4	stub: 'content': `@Composable androidx.compose.animation.AnimatedContentScop ['content']
 animation/AnimatedContentSamples.kt/SlideIntoContainerSample	never	custom layout (measure in guest) [initialOffset]
 animation/AnimatedContentSamples.kt/TransitionExtensionAnimatedContentSample	ms4	stub: `CutCornerShape` (function in `androidx.compose.foundation.shape`) is  [CutCornerShape]; stub: `Transition.AnimatedContent` is not built: it would share another tran [Transition.AnimatedContent]
 animation/AnimatedValueSamples.kt/AnimatableColor	ms4	overloads/parameters: keliver: Animatable runs on the guest's clock and sends one change over the bridge per frame. animat
@@ -71,7 +71,7 @@ animation/AnimatedVisibilitySamples.kt/ScaledEnterExit	ms4	stub: `ExperimentalAn
 animation/AnimatedVisibilitySamples.kt/SlideInOutSample	ms4	stub: 'initialOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose ['initialOffset']; stub: 'targetOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose. ['targetOffset']
 animation/AnimatedVisibilitySamples.kt/SlideTransition	ms4	stub: `slideInHorizontally` (function in `androidx.compose.animation`) is no [slideInHorizontally]; stub: `slideOutHorizontally` (function in `androidx.compose.animation`) is n [slideOutHorizontally]
 animation/AnimationModifierSample.kt/AnimateContent	compiles
-animation/CrossfadeSample.kt/CrossfadeSample	compiles
+animation/CrossfadeSample.kt/CrossfadeSample	ms4	stub: 'content': `@Composable (T0)->kotlin.Unit` is a slot that takes guest  ['content']
 animation/LookaheadAnimationVisualDebugSamples.kt/CustomizedLookaheadAnimationVisualDebuggingSample	nopr	shared elements (MS4-48) [rememberSharedContentState, sharedElement]
 animation/LookaheadAnimationVisualDebugSamples.kt/LookaheadAnimationVisualDebuggingSample	nopr	shared elements (MS4-48) [rememberSharedContentState, sharedElement]
 animation/SharedTransitionSamples.kt/DynamicallyEnableSharedElementsSample	nopr	shared elements (MS4-48) [SharedContentState, rememberSharedContentState, sharedElement]
