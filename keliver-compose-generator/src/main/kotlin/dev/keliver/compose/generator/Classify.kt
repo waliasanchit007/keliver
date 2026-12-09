@@ -110,6 +110,13 @@ object TypeMap {
   /** A pager's `pageContent` (`@Composable PagerScope.(page: Int) -> Unit`): windowed as a lazy list's items are (MS4-38). */
   const val PAGER_SCOPE = "androidx.compose.foundation.pager.PagerScope"
 
+  /**
+   * Scopes whose member modifiers are applied at their place in the guest's chain (not first, as the parent's other
+   * scoped modifiers are), on the nearest enclosing slot scope of that type (MS4-50b, design §35): the carousel's
+   * `maskClip` and `maskBorder` draw, so `padding(8.dp).maskClip(s)` and `maskClip(s).padding(8.dp)` differ.
+   */
+  val inPlaceScopes: Set<String> = setOf("CarouselItemScope")
+
   /** A carousel's `content` (`@Composable CarouselItemScope.(itemIndex: Int) -> Unit`): windowed as a pager's pages are (MS4-50b). */
   const val CAROUSEL_SCOPE = "androidx.compose.material3.carousel.CarouselItemScope"
 

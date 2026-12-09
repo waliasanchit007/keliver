@@ -980,7 +980,10 @@ class Emitter(
     body.append("public class ComposeUi${config.schemaName}WidgetFactory : ${config.schemaName}WidgetFactory<@Composable (Modifier) -> Unit> {\n")
     imports += "$schemaPkg.widget.${config.schemaName}WidgetFactory"
     // MS4-17b (§31): the scopes this group's scope-receiving widgets need are provided down the composition by their slots.
-    val needed = widgets.mapNotNull { it.decl.scopeReceiver?.fq }.distinct().sorted()
+    val needed = (
+      widgets.mapNotNull { it.decl.scopeReceiver?.fq } +
+        modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner in TypeMap.inPlaceScopes }.map { "${it.decl.pkg}.${it.decl.owner}" }
+      ).distinct().sorted()
     if (needed.isNotEmpty()) body.append("  init {\n    ScopeChain.need(${needed.joinToString(", ") { "$it::class" }})\n  }\n\n")
     for (w in widgets) body.append("  override fun ${w.entry.name}(): ${w.entry.name}<@Composable (Modifier) -> Unit> = ComposeUi${w.entry.name}()\n")
     for (e in config.extras) {
@@ -1077,12 +1080,20 @@ class Emitter(
     val applierVisibility = if (config.sharedRuntime) "@dev.keliver.RedwoodCodegenApi\npublic" else "internal"
     body.append("/** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */\n")
     body.append("@Composable\n$applierVisibility fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {\n")
-    body.append("  val elements = ArrayList<KeliverModifier.UnscopedElement>()\n  chain.forEachUnscoped { elements += it }\n  var m = this\n")
+    // MS4-50b (design §35): the modifiers of an in-place scope (the carousel's masks) are applied here, at their place in the
+    // guest's chain, on the nearest enclosing slot scope of that type (a widget nested in the item still finds the item's scope).
+    val inPlace = modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner in TypeMap.inPlaceScopes }
+    if (inPlace.isEmpty()) {
+      body.append("  val elements = ArrayList<KeliverModifier.UnscopedElement>()\n  chain.forEachUnscoped { elements += it }\n  var m = this\n")
+    } else {
+      body.append("  val elements = ArrayList<KeliverModifier.Element>()\n")
+      body.append("  chain.forEach { if (it is KeliverModifier.UnscopedElement || ${inPlace.joinToString(" || ") { "it is ${it.entry.name}" }}) elements += it }\n  var m = this\n")
+    }
     if (anyAnimated) {
       // Gate B-e: `ExtraAnimated` elements name parameters of the element that follows them.
       // Paired first, outside composition: a branch or `continue` around the composable part puts
       // each element in its own positional group, where its movable group cannot move.
-      body.append("  val paired = ArrayList<Pair<KeliverModifier.UnscopedElement, List<ExtraAnimated>>>()\n")
+      body.append("  val paired = ArrayList<Pair<KeliverModifier.${if (inPlace.isEmpty()) "UnscopedElement" else "Element"}, List<ExtraAnimated>>>()\n")
       body.append("  var animatedRefs: List<ExtraAnimated> = emptyList()\n")
       body.append("  for (e in elements) {\n")
       body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n    } else {\n")
@@ -1102,6 +1113,13 @@ class Emitter(
       imports += "$schemaPkg.modifier.${mod.entry.name}"
       body.append("${caseIndent}is ${mod.entry.name} -> ${modifierCall(mod, "m", imports)}\n")
     }
+    for (mod in inPlace) {
+      val scopeFq = "${mod.decl.pkg}.${mod.decl.owner}"
+      body.append("${caseIndent}is ${mod.entry.name} -> run {\n")
+      body.append("$caseIndent  val scope = nearestScope(null, $scopeFq::class) as? $scopeFq\n")
+      body.append("$caseIndent  if (scope == null) { reportMissingScope(\"${mod.decl.owner}.${mod.decl.name}\", \"$scopeFq\", null); m } else with(scope) { ${modifierCall(mod, "m", imports)} }\n")
+      body.append("$caseIndent}\n")
+    }
     // Hand-written modifiers other than `ExtraAnimated` (paired above) have hand-written renderers:
     // `Modifier.applyExtra<Name>(element, owner)`, next to the extras' widgets.
     for (e in config.extraModifiers.filter { it != "Animated" }) {
@@ -1114,7 +1132,7 @@ class Emitter(
     body.append("@Composable\ninternal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier {\n")
     body.append("  val elements = ArrayList<KeliverModifier.ScopedElement>()\n  chain.forEachScoped { elements += it }\n  var m = this\n")
     body.append("  for (e in elements) {\n    m = when {\n")
-    for (mod in modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER }) {
+    for (mod in modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner !in TypeMap.inPlaceScopes }) {
       imports += "$schemaPkg.modifier.${mod.entry.name}"
       val scope = "${mod.decl.pkg}.${mod.decl.owner}"
       body.append("      e is ${mod.entry.name} && scope is $scope -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")

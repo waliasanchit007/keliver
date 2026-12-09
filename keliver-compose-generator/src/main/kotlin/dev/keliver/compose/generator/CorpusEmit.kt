@@ -217,6 +217,9 @@ class CorpusEmitter(
       )
       "androidx.compose.ui.unit.Dp" -> arg(
         when {
+          // MS4-50b (§35): a multi-browse carousel's preferred item width: 16 dp (the default) with 16 dp spacing, 24 dp padding and a
+          // 96 dp small item leaves no valid keyline arrangement and Compose draws nothing, so the sample says a width that has one.
+          name == "preferredItemWidth" -> "120.dp"
           name.startsWith("max") -> "96.dp"
           // Larger than the 24 dp child the hosted box wraps, so a minimum shows.
           name.startsWith("min") -> "40.dp"

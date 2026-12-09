@@ -316,7 +316,7 @@
     "androidx.compose.ui.graphics.Brush": "brushes are Gate B. Use a solid Color.",
     "androidx.compose.foundation.gestures.FlingBehavior": "custom fling behaviour runs per frame on the host.",
     "androidx.compose.foundation.OverscrollEffect": "custom overscroll runs per frame on the host.",
-    "androidx.compose.foundation.gestures.TargetedFlingBehavior": "custom fling behaviour runs per frame on the host. The pager snaps with its own.",
+    "androidx.compose.foundation.gestures.TargetedFlingBehavior": "custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling).",
     "androidx.compose.ui.input.nestedscroll.NestedScrollConnection": "a nested-scroll connection runs per scroll delta on the host. The pager's own applies.",
     "androidx.compose.foundation.interaction.MutableInteractionSource": "interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.",
     "androidx.compose.foundation.Indication": "custom indications run per frame on the host. Leave it out: the theme's ripple applies.",

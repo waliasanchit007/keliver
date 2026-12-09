@@ -586,7 +586,7 @@ internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIn
   }
   LaunchedEffect(host) {
     // Pages have no row size to measure; the others fold their laid-out rows into the placeholders' size.
-    if (source !is PagerSource) snapshotFlow { source.visible() to source.crossSize() }.collect { (v, c) -> host.measure(v, c) }
+    if (source !is PagerSource && source !is CarouselSource) snapshotFlow { source.visible() to source.crossSize() }.collect { (v, c) -> host.measure(v, c) }
   }
   LaunchedEffect(host, viewport) {
     // A predicted window is reported with offset 0: the list is not there yet. When the fling ends
