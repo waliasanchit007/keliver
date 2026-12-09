@@ -62,6 +62,7 @@ class PerFrameIngestTest {
     val original = UiDocument("s", root, rec.contract, version = 0, nextHandle = 1000)
     val same = WriteBack.attempt(src, original, fileName = "S.kt", base = original)
     assertEquals(src, (same as? WriteBack.Outcome.Merged)?.text ?: src)
+    // The RawCode row "moved" is not a widget node, so the first Text is "hello".
     val hello = widgets(root).first { it.type.startsWith("dev.keliver.compose.material3.Text#") }
     val edited = original.apply(DocOp.SetProp(hello.handle, "text", PropValue.Lit("s", s = "hi"))).doc
     val merged = (WriteBack.attempt(src, edited, fileName = "S.kt", base = original) as? WriteBack.Outcome.Merged)?.text ?: error("refused")
@@ -69,7 +70,14 @@ class PerFrameIngestTest {
   }
 
   private companion object {
-    /** Recorded from the first run (MS4-29's "Must also read" when not empty). */
-    val EXPECTED_RAW = emptyList<String>()
+    /**
+     * Recorded from the first run (2026-12-09): both per-frame lambdas read as RawCode, so the editor shows them and keeps
+     * their text but cannot edit them (MS4-29's "Must also read" in docs/MS4_PLAN.md). The reasons: `progress`'s Function0
+     * value is not in the ED0 value table, and the `offset(…)` overloads the recognizer knows take no trailing lambda.
+     */
+    val EXPECTED_RAW = listOf(
+      "LinearProgressIndicator(progress = { fill })",
+      "Text(\"moved\", modifier = Modifier.offset { IntOffset(8, 4) })",
+    )
   }
 }

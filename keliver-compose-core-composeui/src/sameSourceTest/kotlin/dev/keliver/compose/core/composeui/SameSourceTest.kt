@@ -904,6 +904,20 @@ internal fun guestOnHost(
     leakDetector = LeakDetector.none(),
   )
   tap?.deliver = guestAdapter::sendEvent
-  composition.setContent(content)
-  return GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, cancel = composition::cancel, scope = scope).also { it.pump() }
+  // A guest that throws while it composes (PerFrameTest's debug build) is cancelled here, as its caller never gets it to close:
+  // a running Recomposer would stay in Recomposer.runningRecomposers, which later tests in the JVM read (RetainedHostBackTest).
+  try {
+    composition.setContent(content)
+  } catch (t: Throwable) {
+    composition.cancel()
+    throw t
+  }
+  val host = GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, cancel = composition::cancel, scope = scope)
+  try {
+    host.pump()
+  } catch (t: Throwable) {
+    host.close()
+    throw t
+  }
+  return host
 }

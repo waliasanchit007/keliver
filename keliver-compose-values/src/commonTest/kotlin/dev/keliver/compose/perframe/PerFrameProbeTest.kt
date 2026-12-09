@@ -154,8 +154,14 @@ class PerFrameProbeTest {
    * The snap (the maintainer's ruling 2026-12-09, note §3.1): an affine form the host can compute with one `Float` multiply
    * and one add comes out with exactly those coefficients, so it is bit for bit at every input of the dense sweep (4000+
    * inputs to ±2^24). `lerp` is two products, which no single line reproduces in `Float`: within the tolerance only.
+   *
+   * On Kotlin/JS (the guest's own platform under QuickJS) `Float` arithmetic is `Double` arithmetic: the lambda's
+   * `p * 0.3f + 0.1f` rounds once, the host's `Float` multiply and add twice, so they may differ by an ULP (U57). There the
+   * check is the tolerance, and the forms with exact products (`1f - p`, `p * 120f + 8f`) stay bitwise.
    */
   @Test fun affineFormsAreBitForBitAtEveryInputAndLerpIsWithinTheTolerance() {
+    val big = listOf(16_777_216f).first()
+    val floatArithmetic = big + 1f == big
     val a = anim(0f)
     val exact = listOf<Pair<String, (Float) -> Float>>(
       "1f - p" to { p -> 1f - p },
@@ -166,8 +172,12 @@ class PerFrameProbeTest {
     for ((name, f) in exact) {
       val form = compile(perFrameFloat("p") { f(a.value) })
       val m = measure(form, 0f..1f, f)
-      println("MS4-51b snap | $name | ${form.components[0]} | ${m.inputs} inputs | ${m.notBitwise} not bitwise")
-      assertEquals(0, m.notBitwise, "$name: ${form.components[0]}")
+      println("MS4-51b snap | $name | ${form.components[0]} | ${m.inputs} inputs | ${m.notBitwise} not bitwise | Float arithmetic $floatArithmetic")
+      if (floatArithmetic || name == "1f - p" || name == "p * 120f + 8f") {
+        assertEquals(0, m.notBitwise, "$name: ${form.components[0]}")
+      } else {
+        assertTrue(m.maxUlps <= TOLERANCE_ULPS, "$name: ${m.maxUlps} ULPs")
+      }
     }
     val lerp: (Float) -> Float = { p -> (1f - p) * 0.5f + p * 1.25f }
     assertWithin(compile(perFrameFloat("p") { lerp(a.value) }), 0f..1f, "lerp(0.5f, 1.25f, p)", lerp)
