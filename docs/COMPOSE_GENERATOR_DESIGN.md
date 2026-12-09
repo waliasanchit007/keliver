@@ -2121,7 +2121,19 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     in the guest. **The viewport.** `CarouselState` has no public layout info (its `pagerState` is internal), so
     `CarouselSource` takes the viewport from the items the carousel composed (each item registers in a
     `DisposableEffect`) widened to `currentItem`, and is `currentItem` alone before the first layout. There is no fling
-    prediction: the carousel's own fling snaps to the next item, and the window follows its reports.
+    prediction (the pager has `targetPage`; the carousel has nothing like it): the multi-browse and centered hero carousels
+    advance one item per fling, but the uncontained carousel's default is a free, non-snapping fling, so an ordinary fling
+    there can show placeholders at the leading edge until the window follows the host's reports (U52). The range runs from the
+    lowest to the highest composed item, so a pinned item far away would widen the guest's window (U52).
+  - **Where a mask applies (review-419, M1 and M2).** The carousel's two scope modifiers are the first **in-place** scoped
+    modifiers (`TypeMap.inPlaceScopes`): the group's `applyGenerated` walks the guest's whole chain in order
+    (`Modifier.forEach`) and applies `maskClip`/`maskBorder` at their place in it, on the nearest enclosing slot scope of
+    that type (`nearestScope`, the carousel's scope registered with `ScopeChain.need`), so `padding(8.dp).maskClip(s)` and
+    `background(X).maskClip(s)` draw what Compose draws and a mask on a widget nested in the item finds the item's scope.
+    A mask composed where no enclosing slot gives that scope reports once and is not applied. **Every other scoped modifier
+    (`weight`, `align`, `matchParentSize`, the lazy and pager item modifiers) is applied as before, first, ahead of the
+    unscoped ones**; moving them to their place in the chain is a follow-up (it matters for the layout ones, such as
+    `padding().fillParentMaxWidth()`), listed in U52.
   - **`CarouselState` is a G2 remote object** (`initialItem=currentItem`, so the item survives save/restore). Observed
     fields: `isScrollInProgress`, `currentItem`, `canScrollForward`, `canScrollBackward`, `lastScrolledForward`,
     `lastScrolledBackward`; awaited commands: `scrollToItem`, `animateScrollToItem` (its `animationSpec` is left to
