@@ -17,6 +17,7 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.VectorConverter
@@ -345,9 +346,25 @@ private class Part(json: JsonElement) {
   fun float(key: String): Float = args.getValue(key).jsonPrimitive.float
   fun bool(key: String): Boolean = args.getValue(key).jsonPrimitive.boolean
   fun alignment(key: String): BiasAlignment = args.getValue(key).jsonArray.let { BiasAlignment(it[0].jsonPrimitive.float, it[1].jsonPrimitive.float) }
+
+  /** A `slideIntoContainer` or `slideOutOfContainer` direction, by the guest's `SlideDirection.code`. */
+  fun slideDirection(): AnimatedContentTransitionScope.SlideDirection? = when (args["towards"]?.jsonPrimitive?.int) {
+    0 -> AnimatedContentTransitionScope.SlideDirection.Left
+    1 -> AnimatedContentTransitionScope.SlideDirection.Right
+    2 -> AnimatedContentTransitionScope.SlideDirection.Up
+    3 -> AnimatedContentTransitionScope.SlideDirection.Down
+    4 -> AnimatedContentTransitionScope.SlideDirection.Start
+    5 -> AnimatedContentTransitionScope.SlideDirection.End
+    // A missing or unknown direction (a newer guest): the caller reports it and uses no transition for the part.
+    else -> null
+  }
 }
 
-internal fun K_EnterTransition.toCompose(): EnterTransition = parts.fold(EnterTransition.None) { acc, json ->
+/**
+ * The parts as the real transition. [scope] is the `AnimatedContent`'s own (MS4-20c), which the parts that name the
+ * container (`slideIntoContainer`) need; an `AnimatedVisibility` has none, and such a part is reported there.
+ */
+internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): EnterTransition = parts.fold(EnterTransition.None) { acc, json ->
   val p = Part(json)
   acc + when (p.name) {
     "fadeIn" -> fadeIn(p.spec.toCompose(), p.float("alpha"))
@@ -356,11 +373,18 @@ internal fun K_EnterTransition.toCompose(): EnterTransition = parts.fold(EnterTr
     "expandVertically" -> expandVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("from")), p.bool("clip"))
     "expandHorizontally" -> expandHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("from")), p.bool("clip"))
     "slideInVertically" -> slideInVertically(p.spec.toCompose())
+    "slideIntoContainer" -> p.slideDirection().let { direction ->
+      if (scope != null && direction != null) {
+        scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
+      } else {
+        EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+      }
+    }
     else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
   }
 }
 
-internal fun K_ExitTransition.toCompose(): ExitTransition = parts.fold(ExitTransition.None) { acc, json ->
+internal fun K_ExitTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): ExitTransition = parts.fold(ExitTransition.None) { acc, json ->
   val p = Part(json)
   acc + when (p.name) {
     "fadeOut" -> fadeOut(p.spec.toCompose(), p.float("alpha"))
@@ -369,6 +393,13 @@ internal fun K_ExitTransition.toCompose(): ExitTransition = parts.fold(ExitTrans
     "shrinkVertically" -> shrinkVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("to")), p.bool("clip"))
     "shrinkHorizontally" -> shrinkHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("to")), p.bool("clip"))
     "slideOutVertically" -> slideOutVertically(p.spec.toCompose())
+    "slideOutOfContainer" -> p.slideDirection().let { direction ->
+      if (scope != null && direction != null) {
+        scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
+      } else {
+        ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+      }
+    }
     else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
   }
 }

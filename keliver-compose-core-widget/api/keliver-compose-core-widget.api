@@ -1,3 +1,16 @@
+public abstract interface class dev/keliver/compose/core/widget/ExtraAnimatedContent : dev/keliver/widget/Widget {
+	public abstract fun contentAlignment (Ldev/keliver/compose/ui/Alignment;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun key (Ljava/lang/String;)V
+	public abstract fun transition (Ljava/lang/String;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/ExtraCrossfade : dev/keliver/widget/Widget {
+	public abstract fun animationSpec (Ldev/keliver/compose/animation/core/AnimationSpecWire;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun key (Ljava/lang/String;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/ExtraLazyItem : dev/keliver/widget/Widget {
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun key (Ljava/lang/String;)V
@@ -1342,6 +1355,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenWideNavigatio
 
 public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
 	public abstract fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
+	public abstract fun ExtraAnimatedContent ()Ldev/keliver/compose/core/widget/ExtraAnimatedContent;
+	public abstract fun ExtraCrossfade ()Ldev/keliver/compose/core/widget/ExtraCrossfade;
 	public abstract fun ExtraDrawBehind (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
 	public abstract fun ExtraDrawWithContent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
 	public abstract fun ExtraFocusManager (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
