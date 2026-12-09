@@ -45,17 +45,17 @@ import dev.keliver.compose.core.composeui.samples.native.InlineContentPanel as N
 import dev.keliver.compose.core.composeui.samples.native.RichTextPanel as NativeRichTextPanel
 import dev.keliver.compose.foundation.text.appendInlineContent
 import dev.keliver.compose.ui.text.AnnotatedString as GuestAnnotatedString
-import dev.keliver.compose.ui.text.Placeholder as GuestPlaceholder
-import dev.keliver.compose.ui.text.PlaceholderVerticalAlign as GuestAlign
-import dev.keliver.compose.ui.unit.TextUnit as GuestTextUnit
-import dev.keliver.compose.ui.unit.sp as guestSp
 import dev.keliver.compose.ui.text.LinkAnnotation as GuestLink
 import dev.keliver.compose.ui.text.LinkInteractionListener as GuestListener
+import dev.keliver.compose.ui.text.Placeholder as GuestPlaceholder
+import dev.keliver.compose.ui.text.PlaceholderVerticalAlign as GuestAlign
 import dev.keliver.compose.ui.text.SpanStyle as GuestSpanStyle
 import dev.keliver.compose.ui.text.TextLinkStyles as GuestTextLinkStyles
 import dev.keliver.compose.ui.text.buildAnnotatedString as guestBuildAnnotatedString
 import dev.keliver.compose.ui.text.withLink as guestWithLink
 import dev.keliver.compose.ui.text.withStyle as guestWithStyle
+import dev.keliver.compose.ui.unit.TextUnit as GuestTextUnit
+import dev.keliver.compose.ui.unit.sp as guestSp
 import dev.keliver.compose.wire.AnnotatedStringWire
 import kotlin.test.AfterTest
 import kotlin.test.Test
