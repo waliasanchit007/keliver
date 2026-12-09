@@ -11,6 +11,38 @@ public final class dev/keliver/compose/core/ExtraAnimated {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraAnimatedContent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/keliver/compose/ui/Alignment;
+	public final fun component4 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/core/ExtraAnimatedContent;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraAnimatedContent;Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraAnimatedContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentAlignment ()Ldev/keliver/compose/ui/Alignment;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getTransition ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/ExtraCrossfade {
+	public fun <init> (Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimationSpecWire;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimationSpecWire;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/core/ExtraCrossfade;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraCrossfade;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimationSpecWire;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraCrossfade;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimationSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraDrawBehind {
 	public fun <init> (Ljava/lang/String;I)V
 	public final fun component1 ()Ljava/lang/String;

@@ -1,3 +1,8 @@
+public final class dev/keliver/compose/animation/AnimatedContentKt {
+	public static final fun AnimatedContent (Ljava/lang/Object;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Crossfade (Ljava/lang/Object;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public abstract interface class dev/keliver/compose/animation/AnimatedVisibilityScope {
 }
 
@@ -26,6 +31,14 @@ public final class dev/keliver/compose/core/api/ComposeApi {
 	public static final field KEY Ljava/lang/String;
 	public static final field LEVEL I
 	public static final field MANIFEST_ITEM Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/compose/ExtraAnimatedContentKt {
+	public static final fun ExtraAnimatedContent (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/ExtraCrossfadeKt {
+	public static final fun ExtraCrossfade (Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimationSpecWire;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/ExtraLazyItemKt {
