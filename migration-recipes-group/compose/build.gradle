@@ -1,0 +1,34 @@
+// MS4-31 slice 2 (mirrors app-components-fixture/compose): the recipes' guest stubs. src/commonMain/…/Generated.kt
+// is written by :migration-recipes:generateKeliverAppComponents (dev.keliver.legacy.recipes.StyledText and so on);
+// the internal composables come from the Redwood generator. The migration tool's tests compile the converted screens
+// against THIS module, the recipes' real generated guest API, not a copy of its signatures. Not published.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'dev.keliver.generator.compose'
+
+kotlin {
+  jvm()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.migrationRecipesGroupWidget
+        // dev.keliver.compose.ui.Modifier and core's guest runtime, which the stubs call.
+        api projects.keliverComposeCoreCompose
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.migrationRecipesGroupSchema
+  type = 'legacy.recipes.schema.LegacyRecipes'
+}
+
+// The generator writes Generated.kt and its check compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated.kt")
+    }
+  }
+}
