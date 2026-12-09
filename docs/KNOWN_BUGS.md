@@ -952,6 +952,12 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
   `requiredKeys.add("100")` for an app with components (R1/R5, MS5's tools release); and MS4-32's host refuses a bundle that
   needs a generated group but carries no field (a host that also serves the legacy schema limits such a bundle to it).
 
+- **MS4-32 R1 (PR in review): partly closed.** The scaffolder (`keliver-new-publish-target`) applies the plugin and writes
+  `requiredKeys.add('100')` for an app with components, on the 0.5 line only; the templates' gate refuses a bundle with no
+  field on a host that renders only generated groups, and limits it to legacy on a host that renders both (design §33.1,
+  "R1"). **Still open:** no shipped host renders a generated group, so today the refusal is dormant, and a legacy host still
+  admits a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
+
 Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
 
 ### U49. Semantics: callback members, `FillableData`, and three Google samples that still differ — NARROWED by slice 2 (found 2026-12-06, MS4-45)

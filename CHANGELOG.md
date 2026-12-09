@@ -44,6 +44,11 @@ Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zi
   `android.builtInKotlin=false` and `android.newDsl=false` (as Keliver's own build does) until it
   learns AGP 9's built-in Kotlin and `com.android.kotlin.multiplatform.library` (#234).
 
+MS4-32 (R1): `keliver-new-publish-target` on the 0.5 line applies `dev.keliver.compose-manifest` to the guest (and writes
+`requiredKeys.add('100')` for an app with app components); the host templates refuse a bundle without `keliver.compose` once a
+host renders only generated groups, and limit it to the legacy schema on a host that renders both. No template declares a
+generated level yet.
+
 Also on 0.5.0, not requirements:
 
 - **Recommended:** link guests with Kotlin's `Long` as a JavaScript BigInt (`-Xes-long-as-bigint`

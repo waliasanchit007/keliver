@@ -14,4 +14,7 @@ package @@PACKAGE@@
  */
 internal object HostFeatures {
   val implemented: Set<String> = emptySet()
+
+  /** The 0.4 line renders the legacy schema only (MS4-32 R1: a bundle without `keliver.compose` is legacy). */
+  val servesLegacySchema: Boolean = true
 }

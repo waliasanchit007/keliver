@@ -2072,6 +2072,26 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   the publisher's and the relay's readings of `constraints.compose` for an empty value are unchecked, and it would
   change the signed metadata of every bundle, including a guest that uses no generated group. Left for MS4-32, which
   can ask for it if its refusal needs the distinction.
+- **R1 (MS4-32): what was built, and what waits.**
+  - *Scaffolder.* `keliver-new-publish-target` (0.5 line only, where the plugin exists) adds `id 'dev.keliver.compose-manifest'`
+    to the guest's `plugins {}` and its version beside the zipline plugin's in `settings.gradle`, staged with the signing
+    block (all or nothing). It writes `keliverComposeManifest { requiredKeys.add('100') }` when the app has components,
+    which it tells by a `keliver-app.lock.json` under the app or any build file applying `dev.keliver.app-components`.
+    The plugin writes no field for a guest that uses no generated group, so a legacy guest's manifest is unchanged.
+  - *Host gate.* `HostFeatures.servesLegacySchema` (both lines, true) feeds `HostFacts.legacy` and
+    `ManifestPinningHttpClient.legacy`. With it false, `manifestComposeProblem(null, …)` refuses with
+    `compose refused: the bundle carries no keliver.compose; …` (report reason `compose-missing`, network, kept copy and
+    cache start) and the index lookup skips an entry with no `compose` constraint. With it true and the host rendering
+    generated groups, `legacyOnlyBundle` says the bundle gets the legacy widget system and protocol alone.
+  - *Not always writing the field:* not needed. "No field" on a generated-only host means legacy or no plugin, and both
+    are refused; the one case lost is a generated guest using no group, which renders nothing.
+  - *Waits for the rest of MS4-32:* the declarations (`generatedLevels()` in the 0.5 `HostFeatures.kt`, key 100 from the
+    app's own composeui constants) need a host that SHIPS the groups; the widget system is still the legacy root, and
+    declaring a level it does not render would admit bundles it cannot draw. `HostFeaturesTemplateTest` fails the day a
+    host references the generated root without declaring. Setting `servesLegacySchema` false waits on the open
+    legacy-retirement question.
+  - *Freeze (§33):* nothing here sends a bundle with `keliver.compose` anywhere: scaffolded guests are legacy, so the
+    plugin writes no field, and no template declares a level, so a 0.5 host refuses any such bundle anyway.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
 

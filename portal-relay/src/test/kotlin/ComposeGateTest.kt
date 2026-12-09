@@ -21,6 +21,7 @@ import hosttemplate.KeptBundle
 import hosttemplate.ManifestPinningHttpClient
 import hosttemplate.composeLevelsOf
 import hosttemplate.composeProblem
+import hosttemplate.legacyOnlyBundle
 import hosttemplate.manifestCompose
 import hosttemplate.manifestComposeProblem
 import hosttemplate.parseCompose
@@ -167,6 +168,58 @@ class ComposeGateTest {
     val m = """{"modules":{},"metadata":{"keliver.compose":"10@1"}}""".encodeUtf8()
     val e = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex()).download(url, emptyList()) }
     assertTrue(e.message!!.startsWith("compose refused:"), e.message)
+  }
+
+  // MS4-32 R1 (design §33.1, KNOWN_BUGS U50): a bundle WITHOUT keliver.compose, per kind of host.
+
+  /** A host that renders only generated groups: it can render nothing of a bundle with no field. */
+  @Test
+  fun aHostThatRendersOnlyGeneratedGroupsRefusesABundleWithoutTheField() = runBlocking {
+    val refused = "compose refused: the bundle carries no keliver.compose; this host renders only the generated API (rebuild the guest with dev.keliver.compose-manifest)"
+    assertEquals(refused, manifestComposeProblem(null, host, legacy = false))
+    // ... also on a host that declares no group at all, and for a field that is present but empty (a plugin that wrote none): that one needs nothing.
+    assertEquals(refused, manifestComposeProblem(null, emptyMap(), legacy = false))
+    assertNull(manifestComposeProblem("", host, legacy = false))
+    assertNull(manifestComposeProblem("10@19", host, legacy = false))
+    // The lookup skips an entry with no compose constraint, and takes one that has it.
+    val generatedOnly = HostFacts(installId = "", hostVersion = null, floor = 0, compose = host, legacy = false)
+    assertEquals(1L, pickFromIndex(index(entry(1, """{"10":1}"""), entry(2, null)), emptyList(), facts = generatedOnly).getOrThrow().sequence)
+    assertTrue(pickFromIndex(index(entry(2, null)), emptyList(), facts = generatedOnly).isFailure, "no entry with a compose constraint")
+    // The manifest at load (network and crash rollback's kept copy), with the existing refusal.
+    val url = "https://cdn.example/bundles/v4/manifest.zipline.json"
+    val m = """{"modules":{},"metadata":{"keliver.sequence":"4"}}""".encodeUtf8()
+    val e = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex(), compose = host, legacy = false).download(url, emptyList()) }
+    assertEquals(refused, e.message)
+    val kept = KeptBundle(3, url, """{"modules":{},"metadata":{"keliver.sequence":"3"}}""")
+    val k = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(emptyMap()), url, null, compose = host, legacy = false).apply { pinLocal(kept) }.download(url, emptyList()) }
+    assertEquals(refused, k.message)
+    // The report reason is the existing one.
+    assertEquals("compose-missing", reportReason("not-loaded", refused))
+  }
+
+  /** A host that renders both schemas admits a bundle with no field, and limits it to the legacy schema. */
+  @Test
+  fun aHostThatRendersBothLimitsABundleWithoutTheFieldToTheLegacySchema() = runBlocking {
+    assertNull(manifestComposeProblem(null, host, legacy = true))
+    assertTrue(legacyOnlyBundle(null, host, legacy = true))
+    assertTrue(!legacyOnlyBundle("10@19", host, legacy = true), "a bundle with the field is generated")
+    assertTrue(!legacyOnlyBundle("", host, legacy = true), "an empty field is a generated guest that uses no group")
+    assertTrue(!legacyOnlyBundle(null, emptyMap(), legacy = true), "a host with no generated group is legacy for every bundle: nothing to limit")
+    assertTrue(!legacyOnlyBundle(null, host, legacy = false), "a generated-only host refuses it instead")
+    val both = HostFacts(installId = "", hostVersion = null, floor = 0, compose = host, legacy = true)
+    assertEquals(2L, pickFromIndex(index(entry(1, """{"10":1}"""), entry(2, null)), emptyList(), facts = both).getOrThrow().sequence)
+    val url = "https://cdn.example/bundles/v4/manifest.zipline.json"
+    val m = """{"modules":{},"metadata":{"keliver.sequence":"4"}}""".encodeUtf8()
+    assertEquals(m, ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex(), compose = host, legacy = true).download(url, emptyList()))
+  }
+
+  /** The shipped templates render the legacy schema and no generated group: nothing changes for them, and nothing is limited. */
+  @Test
+  fun todaysTemplatesAreLegacyHosts() = runBlocking {
+    assertTrue(hosttemplate.HOST_SERVES_LEGACY)
+    assertTrue(HostFacts(installId = "", hostVersion = null, floor = 0).legacy)
+    assertNull(manifestComposeProblem(null, HOST_COMPOSE_LEVELS))
+    assertTrue(!legacyOnlyBundle(null, HOST_COMPOSE_LEVELS))
   }
 
   @Test
