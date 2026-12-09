@@ -934,12 +934,12 @@ private fun S142() {
 
 @Composable
 private fun S143() {
-  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 16.dp, content = { page -> Text("Page $page") })
+  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 120.dp, content = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S144() {
-  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 16.dp, modifier = Modifier.padding(4.dp), itemSpacing = 16.dp, userScrollEnabled = false, minSmallItemWidth = 40.dp, maxSmallItemWidth = 96.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
+  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 120.dp, modifier = Modifier.padding(4.dp), itemSpacing = 16.dp, userScrollEnabled = false, minSmallItemWidth = 40.dp, maxSmallItemWidth = 96.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
 }
 
 @Composable

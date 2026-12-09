@@ -51,7 +51,7 @@ public fun HorizontalMultiBrowseCarousel(
   )
 }
 
-@Deprecated("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun HorizontalMultiBrowseCarousel(
   state: dev.keliver.compose.material3.carousel.CarouselState,
@@ -64,7 +64,7 @@ public fun HorizontalMultiBrowseCarousel(
   maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp = CarouselDefaults.MaxSmallItemSize,
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = PaddingValues(0.dp),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.carousel.CarouselItemScope.(kotlin.Int) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
 @androidx.compose.runtime.Composable
@@ -97,7 +97,7 @@ public fun HorizontalUncontainedCarousel(
   )
 }
 
-@Deprecated("Keliver: 'flingBehavior': its default: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'flingBehavior': its default: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun HorizontalUncontainedCarousel(
   state: dev.keliver.compose.material3.carousel.CarouselState,
@@ -108,7 +108,7 @@ public fun HorizontalUncontainedCarousel(
   userScrollEnabled: kotlin.Boolean = true,
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = PaddingValues(0.dp),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.carousel.CarouselItemScope.(kotlin.Int) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
 @androidx.compose.runtime.Composable
@@ -147,7 +147,7 @@ public fun HorizontalCenteredHeroCarousel(
   )
 }
 
-@Deprecated("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun HorizontalCenteredHeroCarousel(
   state: dev.keliver.compose.material3.carousel.CarouselState,
@@ -160,7 +160,7 @@ public fun HorizontalCenteredHeroCarousel(
   maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp = CarouselDefaults.MaxSmallItemSize,
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = PaddingValues(0.dp),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.carousel.CarouselItemScope.(kotlin.Int) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** The guest's `androidx.compose.material3.carousel.CarouselItemScope`. */
 @androidx.compose.runtime.Immutable

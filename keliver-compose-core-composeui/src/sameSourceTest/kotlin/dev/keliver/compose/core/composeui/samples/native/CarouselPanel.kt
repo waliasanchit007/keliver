@@ -23,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselItemScope
@@ -44,19 +45,28 @@ private val ItemColors = listOf(0xFFCC6633, 0xFF33AA66, 0xFF3366CC, 0xFFAA33AA, 
 /** The native twin of the guest's `CarouselPanel` (MS4-50b): the same screen written against Compose itself. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun CarouselPanel(kind: Int, onState: (CarouselState) -> Unit = {}) {
+fun CarouselPanel(kind: Int, variant: Int = 0, onState: (CarouselState) -> Unit = {}) {
   val state = rememberCarouselState { ITEMS }
   onState(state)
   val scope = rememberCoroutineScope()
   val item: @Composable CarouselItemScope.(Int) -> Unit = { i ->
-    Box(
-      Modifier.height(160.dp)
-        .maskClip(RoundedCornerShape(16.dp))
-        .let { if (i == 0) it.maskBorder(BorderStroke(2.dp, Color(0xFF000000)), RoundedCornerShape(16.dp)) else it }
-        .background(Color(ItemColors[i % ItemColors.size]))
-        .clickable { scope.launch { state.scrollToItem(3) } },
-      contentAlignment = Alignment.Center,
-    ) { Text("Item $i") }
+    val color = Color(ItemColors[i % ItemColors.size])
+    val tap = Modifier.clickable { scope.launch { state.scrollToItem(3) } }
+    when (variant) {
+      0 -> Box(
+        Modifier.height(160.dp)
+          .maskClip(RoundedCornerShape(16.dp))
+          .let { if (i == 0) it.maskBorder(BorderStroke(2.dp, Color(0xFF000000)), RoundedCornerShape(16.dp)) else it }
+          .background(color)
+          .then(tap),
+        contentAlignment = Alignment.Center,
+      ) { Text("Item $i") }
+      1 -> Box(Modifier.height(160.dp).padding(8.dp).maskClip(RoundedCornerShape(16.dp)).background(color).then(tap), contentAlignment = Alignment.Center) { Text("Item $i") }
+      2 -> Box(Modifier.height(160.dp).background(Color(0xFFDDDDDD)).maskClip(RoundedCornerShape(24.dp)).padding(12.dp).background(color).then(tap), contentAlignment = Alignment.Center) { Text("Item $i") }
+      else -> Box(Modifier.height(160.dp).then(tap), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().maskClip(RoundedCornerShape(16.dp)).background(color), contentAlignment = Alignment.Center) { Text("Item $i") }
+      }
+    }
   }
   Box(Modifier.fillMaxSize()) {
     when (kind) {

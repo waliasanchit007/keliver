@@ -13,9 +13,9 @@ public object CarouselDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val MinSmallItemSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(40f)
 
-  @Deprecated("Keliver: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun noSnapFlingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun noSnapFlingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
-  @Deprecated("Keliver: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun singleAdvanceFlingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun singleAdvanceFlingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }

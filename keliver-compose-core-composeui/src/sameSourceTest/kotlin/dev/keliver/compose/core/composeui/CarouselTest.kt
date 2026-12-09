@@ -63,11 +63,11 @@ class CarouselTest {
     hosts.clear()
   }
 
-  private fun ComposeUiTest.pictures(host: GuestOnHost?, kind: Int): List<ImageBitmap> {
+  private fun ComposeUiTest.pictures(host: GuestOnHost?, kind: Int, variant: Int): List<ImageBitmap> {
     setContent {
       MaterialTheme {
         Box(Modifier.size(360.dp, 200.dp).testTag("slot")) {
-          if (host != null) host.root.Render(null) else NativeCarouselPanel(kind)
+          if (host != null) host.root.Render(null) else NativeCarouselPanel(kind, variant)
         }
       }
     }
@@ -81,24 +81,43 @@ class CarouselTest {
     return listOf(rest, onNodeWithTag("slot").captureToImage())
   }
 
-  private fun sameSource(kind: Int, name: String) {
+  private fun sameSource(kind: Int, name: String, variant: Int = 0): List<ImageBitmap> {
     var native: List<ImageBitmap>? = null
-    runComposeUiTest { native = pictures(null, kind) }
+    runComposeUiTest { native = pictures(null, kind, variant) }
     var guest: List<ImageBitmap>? = null
-    runComposeUiTest { guest = pictures(guestOnHost { GuestCarouselPanel(kind) }.also { hosts += it }, kind) }
+    runComposeUiTest { guest = pictures(guestOnHost { GuestCarouselPanel(kind, variant) }.also { hosts += it }, kind, variant) }
     assertTrue(differingPixels(native!![0], native!![1], "ms4-50b/$name-scroll-change.png") > 0, "the scroll command changed nothing")
     for ((i, step) in listOf("rest", "scrolled").withIndex()) {
       saveImage("ms4-50b/$name-$step-native.png", native!![i])
       saveImage("ms4-50b/$name-$step-guest.png", guest!![i])
       assertEquals(0, differingPixels(native!![i], guest!![i], "ms4-50b/$name-$step-diff.png"), "$name $step: pixels that differ between native Compose and the guest")
     }
+    return native!!
   }
 
-  @Test fun theMultiBrowseCarouselDrawsTheSamePixels() = sameSource(0, "multi-browse")
+  /**
+   * M2 (review-419): a scoped modifier applies at its place in the chain. `padding(8.dp).maskClip(s)` and
+   * `background(X).maskClip(s)` draw what Compose draws (and not what `maskClip` first would), and a mask on a widget nested
+   * in the item finds the item's scope (M1).
+   */
+  @Test fun aMaskKeepsItsPlaceInTheChain() {
+    val plain = sameSource(1, "uncontained-order-plain", variant = 0)
+    val padded = sameSource(1, "uncontained-order-padding", variant = 1)
+    val background = sameSource(1, "uncontained-order-background", variant = 2)
+    assertTrue(differingPixels(plain[0], padded[0], "ms4-50b/order-padding-vs-plain.png") > 0, "the padding case draws what the plain one does")
+    assertTrue(differingPixels(plain[0], background[0], "ms4-50b/order-background-vs-plain.png") > 0, "the background case draws what the plain one does")
+  }
 
-  @Test fun theUncontainedCarouselDrawsTheSamePixels() = sameSource(1, "uncontained")
+  @Test fun aMaskOnAWidgetNestedInTheItemFindsTheItemsScope() {
+    // Native Compose applies the mask on the nested box; a host that dropped it would draw square corners and differ.
+    sameSource(1, "uncontained-nested-mask", variant = 3)
+  }
 
-  @Test fun theCenteredHeroCarouselDrawsTheSamePixels() = sameSource(2, "hero")
+  @Test fun theMultiBrowseCarouselDrawsTheSamePixels() { sameSource(0, "multi-browse") }
+
+  @Test fun theUncontainedCarouselDrawsTheSamePixels() { sameSource(1, "uncontained") }
+
+  @Test fun theCenteredHeroCarouselDrawsTheSamePixels() { sameSource(2, "hero") }
 
   @Test fun aLongCarouselIsWindowedAndItsCommandsAndFieldsCross() = runComposeUiTest {
     lateinit var state: GuestCarouselState
@@ -122,6 +141,8 @@ class CarouselTest {
     settleUntil(host, "the command scrolled the host's carousel") { state.currentItem == 400 }
     settleUntil(host, "the window followed the host to item 400") { exists("Item 400") }
     assertEquals(true, state.canScrollBackward)
+    // L1 (review-419): at rest, the items the carousel shows are the guest's, not placeholders (a 360 dp frame shows 400, 401, 402).
+    for (i in 400..402) settleUntil(host, "item $i is the guest's, not a placeholder, at rest") { exists("Item $i") }
 
     CoroutineScope(Dispatchers.Unconfined + host.clock).launch { state.animateScrollToItem(10) }
     settleUntil(host, "the animated command reached the host's carousel") { state.currentItem == 10 }

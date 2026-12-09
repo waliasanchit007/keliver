@@ -1083,6 +1083,7 @@ class Emitter(
     // MS4-50b (design §35): the modifiers of an in-place scope (the carousel's masks) are applied here, at their place in the
     // guest's chain, on the nearest enclosing slot scope of that type (a widget nested in the item still finds the item's scope).
     val inPlace = modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner in TypeMap.inPlaceScopes }
+    for (mod in inPlace) imports += "$schemaPkg.modifier.${mod.entry.name}"
     if (inPlace.isEmpty()) {
       body.append("  val elements = ArrayList<KeliverModifier.UnscopedElement>()\n  chain.forEachUnscoped { elements += it }\n  var m = this\n")
     } else {

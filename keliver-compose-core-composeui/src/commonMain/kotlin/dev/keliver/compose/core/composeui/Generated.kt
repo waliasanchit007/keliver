@@ -5454,7 +5454,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
   init {
-    ScopeChain.need(androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class)
+    ScopeChain.need(androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)
   }
 
   override fun GenBox1(): GenBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBox1()
@@ -5654,10 +5654,10 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
 @Composable
 @dev.keliver.RedwoodCodegenApi
 public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {
-  val elements = ArrayList<KeliverModifier.UnscopedElement>()
-  chain.forEachUnscoped { elements += it }
+  val elements = ArrayList<KeliverModifier.Element>()
+  chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it }
   var m = this
-  val paired = ArrayList<Pair<KeliverModifier.UnscopedElement, List<ExtraAnimated>>>()
+  val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()
   for (e in elements) {
     if (e is ExtraAnimated) {
@@ -5726,6 +5726,14 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenOnPlaced1 -> run { val handle = e.onPlaced; val report = rememberHostWords(owner); m.onPlaced(onPlaced = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnVisibilityChanged1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; val report = rememberHostWords(owner); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenCarouselItemScopeMaskClip1 -> run {
+          val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
+          if (scope == null) { reportMissingScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }
+        }
+        is GenCarouselItemScopeMaskBorder1 -> run {
+          val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
+          if (scope == null) { reportMissingScope("CarouselItemScope.maskBorder", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.maskBorder(border = border, shape = shape) } }
+        }
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
         is ExtraDrawWithContent -> m.applyExtraDrawWithContent(e, owner)
@@ -5765,8 +5773,6 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { m.animateItem() }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { m.animateItem() }
-      e is GenCarouselItemScopeMaskClip1 && scope is androidx.compose.material3.carousel.CarouselItemScope -> with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }
-      e is GenCarouselItemScopeMaskBorder1 && scope is androidx.compose.material3.carousel.CarouselItemScope -> with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.maskBorder(border = border, shape = shape) } }
       else -> m
     }
   }
