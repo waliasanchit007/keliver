@@ -895,20 +895,33 @@ threading bug rather than a wiring bug.
   the other 29 frames are identical. Snapping the fitted line to bitwise-exact coefficients (`-1`, `1`) did not change
   the counts, so a ULP of the form is not the cause; next suspects are the host's evaluation at the ring's end point
   and the moment the host's animation of the input lands on its target. The offset gates (61 and 43 frames) are 0.
-- **Every unrecognised form throws `PerFrameLambdaException` at the stub's first composition, in release builds too.**
-  The note's release behaviour (send the value at rest, report once) and the debug-build sampled check are MS4-51b's
-  remainder. A lambda that branches between the probes (a jump no probe lands near) or reads a plain `var` that changes
-  after probing draws the probed form, silently, until then.
+- **An unrecognised form throws only in a debug build** (the maintainer's ruling, 2026-12-09): a host that declares
+  `keliver.animationAudit@1` (debug builds) has `PerFrameLambdaException` thrown at the stub's first composition; any
+  other host gets the value at rest as a constant (no animation) and one report through `AnimationMismatches`. A lambda
+  with no animated read at all (a constant form) that writes state reports rather than throws even in a debug build (no
+  input carries the audit mark). The debug-build sampled check is MS4-51b's remainder.
+- **Silent wrong pixels, by design of the probe** (review of #422): a lambda that is wrong only between probe points (a
+  narrow branch or spike that is continuous where probed), that depends on inputs beyond about ±2^24, or that overflows
+  an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
+- **Side effects outside snapshot state run 230–440 times per probe** (a log line, a counter, analytics), with no error;
+  snapshot writes are refused. Every message says so.
+- **The probe runs on every recomposition of the caller**, not only when the state it reads changes (the stubs do not
+  remember the form): cost for MS4-20d. Remembering it keyed on the states it read is the remainder's (0.5 day, with
+  probes after the first frame and the per-site budget). Its time on QuickJS and on a device is not measured.
+- **A widget that appears mid-animation starts at the target.** Each host widget runs its own copy of the input's
+  animation (as MS4-20's animated parameters do: a first composition's `animate*AsState` starts at its target), so an
+  indicator or offset that enters while the guest's animation is running, or a lambda that starts reading the value
+  mid-way, shows the target where native Compose shows the value in flight.
 - **A rounded component may be one pixel off** where the exact value is within 4 ULPs of a half (`roundToInt()` of a
   fitted line: the probe test measured 9 of 6 002 inputs for `-120x + 24.4`). The gate's frames never land there.
 - **`Density` has no members in the guest**: `offset { IntOffset(8.dp.roundToPx(), 0) }` does not compile; write pixels.
-- **The probe runs at composition** (230–440 lambda calls), and again on every change of the animation's target or of
-  guest state the lambda reads; not after the first frame, and with no per-site budget. Its time on QuickJS and on a
-  device is not measured.
-- **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters, remote-object fields as inputs
-  (`SwipeToDismissBoxState.progress`), `() -> Dp`/`() -> Color`/`() -> Int` parameters. A lambda that reads a remote
-  object's observed field (`{ state.progress }`) compiles today and is treated as guest state: a constant form, re-sent
-  at each host report of the field, so it lags the gesture as U51 does (one batch per report).
+- **The guest probes in its engine's arithmetic**: on Kotlin/JS a `Float` is a double until its bits are taken, so the
+  probed values (and the fitted form) follow the guest's double arithmetic, not native `float32`; within the tolerance
+  on Node for every form tested. The QuickJS check (the remainder) measures it on the guest's engine.
+- **A remote object's field is refused** (the maintainer's ruling, 2026-12-09): `{ state.progress }` fails with its own
+  message (a release build: the value at rest and a report). Remote-object fields as inputs are the remainder.
+- **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
+  `() -> Dp`/`() -> Color`/`() -> Int` parameters.
 
 Owner: MS4-51b's remainder (the MS4_PLAN row).
 

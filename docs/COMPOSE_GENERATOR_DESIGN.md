@@ -2128,8 +2128,16 @@ between straight or constant pieces (`coerceIn`, `abs`, a pager transform), cons
 line (each `IntOffset` component); a `Dp` input as well as a `Float` one; a lambda that reads no animated value is a
 constant form.
 
-**The messages** (thrown as `PerFrameLambdaException` at the stub's first composition, every one pinned in
-`PerFrameProbeTest`); each starts "Keliver: `<site>` reads the animated value '<label>' (<kind>), but …":
+**Debug and release** (the maintainer's ruling, 2026-12-09). In a debug build (its host declares
+`keliver.animationAudit@1`, MS4-21's debug feature, which marks the lambda's animated input as audited) an unrecognised
+form throws `PerFrameLambdaException` at the stub's first composition. In a release build the stub sends the value at
+rest as a constant form and reports once through `AnimationMismatches`: an over-the-air screen must not crash on a form
+only production reaches. On the host, an input whose animation cannot be set up (a spec it cannot decode, an infinite
+transition without its spec) draws `fb` and reports once, as a form it cannot decode does.
+
+**The messages** (every one pinned in `PerFrameProbeTest`; each ends by saying the lambda runs a few hundred times when
+probed, so it must be free of side effects); each starts "Keliver: `<site>` reads the animated value '<label>' (<kind>),
+but …":
 - not piecewise-linear: "its result is not a form the host can evaluate each frame: it curves between the probes (…)",
   then the forms the host evaluates and the alternatives (an easing spec; a plain value computed in composition);
 - more than 4 corners, and a rounded value with a clamp or a corner: the same, with that detail;
@@ -2141,7 +2149,14 @@ constant form.
   `var`, a clock, a random number). Keep it in `mutableStateOf`, or pass the value itself";
 - a write: "it writes guest state; a per-frame lambda only reads";
 - a throw at some input, a non-finite value, and a colour read (a colour that follows an animation is
-  `animateColorAsState`'s, passed to a colour parameter).
+  `animateColorAsState`'s, passed to a colour parameter);
+- a remote object's field (the maintainer's ruling, 2026-12-09: refused now, as allowing it later is compatible and
+  forbidding it after 0.5.0 is not): "it reads a field of `SwipeToDismissBoxState`, which the host reports at most once a
+  frame … not in this version; use the host's own widget for a visual that tracks the gesture".
+
+**The fit's snap** (the note's §3.1, the maintainer's ruling): each sloped piece takes the `Float` slope and intercept
+within ±2 ULPs of the fitted ones that reproduce the most probes bit for bit in the host's arithmetic (ties: more check
+points matched, then the smaller error). An affine form comes out with exactly its coefficients.
 
 A K7 slot whose type has a host-state parameter stays a compile error with MS4-09's message
 (`RemoteStubMessageTest`-style compile test in `SlotEmitTest`); the K12 parameters not bound here keep theirs.
@@ -2162,13 +2177,13 @@ reads guest state written every frame (a drag offset kept in guest state) probes
 budget of the note's §9.3, not built. **Probe time on QuickJS and on the A12: not measured** (no device runs in this
 slice).
 
-**What remains (costed, MS4-51b's remainder, about 4.5 of the note's 8.5 days):**
-- **Release behaviour** (the note's §7, decision 1): in this slice every unrecognised form throws, in release too. A
-  release build should send the fallback and report once; the debug-build sampled check over
-  `keliver.animationAudit@1` with versioned samples is not built. 0.75 day.
-- **Probes after the first frame** (§6 and the probe gate): probes run at composition; the release path should draw the
-  value at rest first and probe after. With the per-site budget (a stub that re-probes more than N times a second falls
-  back to sending values). 0.5 day.
+**What remains (costed, MS4-51b's remainder, about 4.25 of the note's 8.5 days):**
+- **The debug-build sampled check** over `keliver.animationAudit@1` with versioned samples (the release fallback landed
+  in the fix round). 0.5 day.
+- **Probes after the first frame, remembered** (§6 and the probe gate): probes run at composition and on every
+  recomposition of the caller (the stub does not remember the form); remember it keyed on the lambda and the states its
+  probe read, draw the value at rest first and probe after, with the per-site budget (a stub that re-probes more than N
+  times a second falls back to sending values). 0.5 day.
 - **Remote-object fields as inputs** (`SwipeToDismissBoxState.progress`, G2's per-field metadata, the registry): 1.5
   days (the note's 0.5 + 1).
 - **`graphicsLayer {}`'s layer-phase setters**, by perturbation (G3's recorded scope): 0.75 day.
@@ -2179,6 +2194,11 @@ slice).
   table: the JS run here is Node's. 0.5 day.
 - **Int constants beyond 2^24** lose precision in a Float line (an offset of 16 777 217 px); refused or carried exact:
   part of the above.
+
+**The wire after 0.5.0** (review of #422): remote-object inputs need a new kind of `"in"` and `graphicsLayer {}` new
+output kinds (and a new modifier tag), so both are a `v` 2 and a new core lock level, as this section's rule says;
+`Density`'s members need no wire change, but the guest's `Density` must carry the host's density and a density change
+must re-probe.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
