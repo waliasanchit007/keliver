@@ -5655,7 +5655,9 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
 @dev.keliver.RedwoodCodegenApi
 public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {
   val elements = ArrayList<KeliverModifier.Element>()
-  chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it }
+  var hasInPlace = false
+  chain.forEachScoped { if (it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) hasInPlace = true }
+  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
   val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()

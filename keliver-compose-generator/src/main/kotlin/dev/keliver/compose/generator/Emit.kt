@@ -1087,8 +1087,11 @@ class Emitter(
     if (inPlace.isEmpty()) {
       body.append("  val elements = ArrayList<KeliverModifier.UnscopedElement>()\n  chain.forEachUnscoped { elements += it }\n  var m = this\n")
     } else {
+      // The ordered walk only for a chain that has such a modifier; every other chain is walked as before.
+      val isInPlace = inPlace.joinToString(" || ") { "it is ${it.entry.name}" }
       body.append("  val elements = ArrayList<KeliverModifier.Element>()\n")
-      body.append("  chain.forEach { if (it is KeliverModifier.UnscopedElement || ${inPlace.joinToString(" || ") { "it is ${it.entry.name}" }}) elements += it }\n  var m = this\n")
+      body.append("  var hasInPlace = false\n  chain.forEachScoped { if ($isInPlace) hasInPlace = true }\n")
+      body.append("  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || $isInPlace) elements += it } else chain.forEachUnscoped { elements += it }\n  var m = this\n")
     }
     if (anyAnimated) {
       // Gate B-e: `ExtraAnimated` elements name parameters of the element that follows them.
