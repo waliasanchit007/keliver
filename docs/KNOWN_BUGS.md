@@ -3237,3 +3237,36 @@ When you fix one of these:
    version with the fixing commit hash.
 3. Open a corresponding GitHub issue + link to the commit so external
    integrators can find it via search.
+
+### U53. `AnimatedContent`'s outgoing content is a copy: it stops following the guest's state while it leaves — OPEN, KNOWN DIFFERENCE (MS4-20c, found 2026-12-08)
+
+The guest composes only the CURRENT target's content (design §36). When the target changes, the old content stays on the host
+for as long as Compose's exit runs, but it is the widgets the guest last gave the host for that key; the guest has removed them,
+so nothing updates them any more. Native `AnimatedContent` keeps recomposing the leaving content with the state it captured.
+What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
+
+- **The leaving content stops following the guest's state** (a counter that keeps ticking inside the old content stops at the
+  value it had when the target changed). Its HOST state is kept through the exit: a scroll position and a running host animation
+  (an infinite transition, an `animate*AsState` reference) match native at 16/96/192/304/400 ms and settled
+  (`leavingContentKeepsItsHostStateThroughTheExitLikeNative`; one render call site keeps each widget's host state, #415's H1).
+- **Guest effects and `onDispose` run when the TARGET changes**, not when the exit is over: the guest disposes the old content at
+  once, native disposes it at the end of its exit (`theGuestRestartsAContentThatIsChosenAgainMidExitWhereNativeReusesIt`).
+- **A to B to A mid-exit rebuilds A**: the guest composes a new A (its `remember`ed state is new, its effects run again), and
+  the new widgets mean new host nodes (a scroll position is lost and sent again by A's own command), where native reuses the
+  leaving A (`aChangeBackMidExitBuildsANewAWhereNativeReusesTheLeavingOne`, `theGuestRestartsAContentThatIsChosenAgainMidExitWhereNativeReusesIt`).
+- **Clicks on the leaving content are dropped**: the protocol detaches the removed nodes and switches their events off, so the
+  click never reaches a guest node that no longer exists; native would deliver it.
+- A batch that changes A's children and is followed by one that switches to B before the host recomposes leaves the leaving
+  copy without that change (it is snapshotted when the host recomposes; at most one frame of A's state is lost).
+- Nothing enforces that a node under these widgets is never pooled for reuse (`Modifier.reuse` is not in the generated API
+  today); an exit longer than the host's leak-detector threshold would be reported as a leak (unlikely at normal durations).
+
+This is accepted for 0.5.0 (maintainer's ruling 2026-12-09, as the MS4-20b reversal mismatch the owner accepted on 2026-12-05).
+Also different: `label` does not reach the host (N5), a `SizeTransform` whose spec depends on the measured sizes is an error
+(the guest probes three sizes and refuses a spec that differs), `slideInVertically { it }` style offset lambdas and the
+`initialOffset`/`targetOffset` lambdas of `slideIntoContainer`/`slideOutOfContainer` are compile errors (the container's size is
+a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
+
+Do: put a state that must keep running in the leaving content on the host (an animated reference), keep guest state that must
+survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
+records it; a fix would keep the leaving content alive in the guest for the exit's duration (the host would report its end).

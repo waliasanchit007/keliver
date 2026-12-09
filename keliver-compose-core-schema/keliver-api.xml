@@ -1205,6 +1205,17 @@
   <widget tag="504" type="dev.keliver.compose.core.ExtraSlotPlaceholder">
     <property tag="1" name="slot" type="kotlin.String" />
   </widget>
+  <widget tag="505" type="dev.keliver.compose.core.ExtraAnimatedContent">
+    <property tag="1" name="key" type="kotlin.String" />
+    <property tag="2" name="transition" type="kotlin.String" />
+    <property tag="3" name="contentAlignment" type="dev.keliver.compose.ui.Alignment" />
+    <children tag="1" name="content" />
+  </widget>
+  <widget tag="506" type="dev.keliver.compose.core.ExtraCrossfade">
+    <property tag="1" name="key" type="kotlin.String" />
+    <property tag="2" name="animationSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <children tag="1" name="content" />
+  </widget>
   <modifier tag="1" type="dev.keliver.compose.core.GenPadding1">
     <property name="all" type="dev.keliver.compose.ui.unit.Dp" />
   </modifier>

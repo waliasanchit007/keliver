@@ -7,6 +7,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun <init> ()V
 	public synthetic fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public fun ExtraAnimated (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
+	public fun ExtraAnimatedContent ()Ldev/keliver/compose/core/widget/ExtraAnimatedContent;
+	public fun ExtraCrossfade ()Ldev/keliver/compose/core/widget/ExtraCrossfade;
 	public synthetic fun ExtraDrawBehind (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
 	public fun ExtraDrawBehind (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
 	public synthetic fun ExtraDrawWithContent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V

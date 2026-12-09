@@ -194,7 +194,7 @@ public object ExitTransitionCodec : JsonCodec<ExitTransition>("dev.keliver.compo
   override fun fromJson(json: JsonElement): ExitTransition = ExitTransition(json.jsonArray.toList())
 }
 
-private fun part(name: String, spec: FiniteAnimationSpec<*>, extra: Map<String, JsonElement> = emptyMap()): JsonElement =
+internal fun part(name: String, spec: FiniteAnimationSpec<*>, extra: Map<String, JsonElement> = emptyMap()): JsonElement =
   buildJsonObject {
     put(
       name,
