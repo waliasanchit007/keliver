@@ -252,6 +252,47 @@ public object AnimatedReadLog {
 
   internal fun newId(): Int = nextId++
 
+  /**
+   * MS4-20d's dev-time audit: more than this many animated values first composed in ONE composition pass (an opening
+   * screen) are reported once, for a host that declares `keliver.animationAudit@1`. **K = 2 is PROVISIONAL and
+   * noise-tolerant**, to be set again from B1's A12 case: each value costs about 0.12 ms of guest time in QuickJS on
+   * the Mac, which is an ESTIMATED 1.5 ms on a Galaxy A12 (the Mac's time at ratio 12, not measured), against a
+   * headroom of about 2.6 ms that comes from one screen (NF5's G <= 25 ms, R0's simple open at 22.4). On those
+   * estimates one value fits and two do not, but a warning at K = 1 would fire on almost every animated screen, so
+   * the audit allows two. A warning only: nothing is capped (Compose has no cap), and a host that does not declare the
+   * audit counts nothing.
+   */
+  internal var openAuditThreshold: Int = 2
+
+  private var openPass: SnapshotId? = null
+  private var openCount = 0
+  private val openLabels = ArrayList<String>()
+
+  /**
+   * A call site's first composition, in an audited host: counts it against its pass, and reports the one past the
+   * threshold (with the labels of the first few call sites, so the report says which screen).
+   */
+  internal fun callSiteOpened(label: String? = null) {
+    val current = Snapshot.current.snapshotId
+    if (current != openPass) {
+      openPass = current
+      openCount = 0
+      openLabels.clear()
+    }
+    if (label != null && openLabels.size < 4) openLabels += label
+    if (++openCount == openAuditThreshold + 1) {
+      val named = if (openLabels.isEmpty()) "" else " (the first labelled: ${openLabels.joinToString(", ") { "'$it'" }})"
+      AnimationMismatches.report(
+        "more than $openAuditThreshold animated values (animate*AsState, updateTransition, rememberInfiniteTransition) were " +
+          "first composed in one composition pass, as on an opening screen$named. Each costs about 0.12 ms of guest time on " +
+          "a fast machine and an estimated 1.5 ms on a Galaxy A12 (the machine's time at ratio 12, not measured), and an " +
+          "open there has about 2.6 ms of headroom (NF5's G <= 25 ms). The threshold of $openAuditThreshold is provisional. " +
+          "Nothing is capped: give the values that never change a plain value, or animate fewer at once (a list's rows " +
+          "composed in a later pass are counted again, per pass).",
+      )
+    }
+  }
+
   /** How many reads the log holds (tests). */
   internal val size: Int get() = total
 
@@ -366,6 +407,64 @@ internal abstract class ReadHandle<T>(val type: Int) {
   /** The reference a matched read sends: this call site's id, spec and label, as last composed. */
   var ref: AnimatedRef = AnimatedRef(id, null)
 
+  // MS4-20d: what [ref] was built from, so that a recomposition with the same arguments (the common case: a
+  // screen recomposes, its `animate*AsState` call gets the same spec, label and target) reuses it and rebuilds
+  // neither the spec's JSON nor the AnimatedRef. A spec is compared by `equals` (an inline `tween(300)` is a new
+  // instance on each pass); every spec class compares what its wire form carries.
+  private var built: AnimatedRef? = null
+  private var builtSpec: AnimationSpec<*>? = null
+  private var builtThreshold: Float? = null
+  private var builtLabel: String? = null
+  private var builtInfiniteTo: Any? = null
+  private var builtTransition = 0
+  private var builtSegment = 0
+
+  /** How many times [reference] built a new [AnimatedRef] (tests). */
+  internal var builds: Int = 0
+    private set
+
+  /**
+   * The reference for these arguments: the one built last time when they are the same, else a new one.
+   * [spec] is null for the `animate*AsState` function's own default (the host then omits it); [infiniteTo] is
+   * the end value of an infinite transition's animation (a Float or a Color), or null.
+   */
+  fun reference(
+    spec: AnimationSpec<*>?,
+    visibilityThreshold: Float?,
+    label: String?,
+    infiniteTo: Any?,
+    transition: Int,
+    segment: Int,
+  ): AnimatedRef {
+    val cached = built
+    if (cached != null &&
+      (spec === builtSpec || (spec != null && spec == builtSpec)) &&
+      visibilityThreshold == builtThreshold &&
+      label == builtLabel &&
+      infiniteTo == builtInfiniteTo &&
+      transition == builtTransition &&
+      segment == builtSegment
+    ) {
+      return cached
+    }
+    builds++
+    builtSpec = spec
+    builtThreshold = visibilityThreshold
+    builtLabel = label
+    builtInfiniteTo = infiniteTo
+    builtTransition = transition
+    builtSegment = segment
+    return AnimatedRef(
+      id,
+      spec?.wire,
+      visibilityThreshold,
+      label,
+      infiniteTo?.let { keyframeValueJson(it) },
+      transition,
+      segment,
+    ).also { built = it }
+  }
+
   /** Whether the host declares `keliver.animationAudit@1`, as last composed. */
   var audit: Boolean = false
 
@@ -464,6 +563,11 @@ internal class LoggedState<T>(initial: T, val handle: ReadHandle<T>) : State<T> 
   /** The target last set, to tell a new one from a recomposition. */
   private var last: T = initial
 
+  private var fresh = true
+
+  /** True once, at the call site's first composition (MS4-20d's open audit). */
+  fun firstComposition(): Boolean = fresh.also { fresh = false }
+
   /** Sets the target; true when it is a new one. */
   fun set(value: T): Boolean {
     val changed = value != last
@@ -485,14 +589,24 @@ private val dpDefaultSpring: SpringSpec<Dp> = spring(visibilityThreshold = Dp.Vi
 
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
 @Composable
-internal fun <T> animatedReference(state: LoggedState<T>, target: T, ref: (Int) -> AnimatedRef): State<T> {
+internal fun <T> animatedReference(
+  state: LoggedState<T>,
+  target: T,
+  spec: AnimationSpec<*>?,
+  visibilityThreshold: Float?,
+  label: String?,
+  transition: Int = 0,
+  segment: Int = 0,
+  infiniteTo: Any? = null,
+): State<T> {
   val handle = state.handle
-  handle.ref = ref(handle.id)
+  handle.ref = handle.reference(spec, visibilityThreshold, label, infiniteTo, transition, segment)
   // A new target opens the audit's watch window: the reads from here to a frame later.
   if (state.set(target)) handle.watching = true
   // MS4-21's audit runs only for a host that declares it (its debug builds). Without it no report
   // and no extra frame; the log itself runs either way. The set is static for a composition.
   handle.audit = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
+  if (handle.audit && state.firstComposition()) AnimatedReadLog.callSiteOpened(handle.ref.label)
   if (handle.audit && !handle.reported) {
     // A frame after each new target, end the pass so that its unconsumed reads are reported even
     // if no composition follows (otherwise the next pass ends it), and close the watch window.
@@ -521,16 +635,15 @@ public fun animateFloatAsState(
 @Composable
 internal fun floatReference(targetValue: Float, animationSpec: AnimationSpec<Float>, visibilityThreshold: Float, label: String, transition: Int, segment: Int = 0): State<Float> {
   val state = remember { LoggedState(targetValue, FloatReadHandle()) }
-  return animatedReference(state, targetValue) { id ->
-    AnimatedRef(
-      id,
-      if (animationSpec === defaultFloatAnimation) null else animationSpec.wire,
-      visibilityThreshold.takeIf { it != 0.01f },
-      label.takeIf { it != "FloatAnimation" },
-      transition = transition,
-      segment = segment,
-    )
-  }
+  return animatedReference(
+    state,
+    targetValue,
+    if (animationSpec === defaultFloatAnimation) null else animationSpec,
+    visibilityThreshold.takeIf { it != 0.01f },
+    label.takeIf { it != "FloatAnimation" },
+    transition,
+    segment,
+  )
 }
 
 /** As `androidx.compose.animation.core.animateDpAsState`, as an animated reference. */
@@ -545,16 +658,15 @@ public fun animateDpAsState(
 @Composable
 internal fun dpReference(targetValue: Dp, animationSpec: AnimationSpec<Dp>, label: String, transition: Int, segment: Int = 0): State<Dp> {
   val state = remember { LoggedState(targetValue, DpReadHandle()) }
-  return animatedReference(state, targetValue) { id ->
-    AnimatedRef(
-      id,
-      if (animationSpec === dpDefaultSpring) null else animationSpec.wire,
-      null,
-      label.takeIf { it != "DpAnimation" },
-      transition = transition,
-      segment = segment,
-    )
-  }
+  return animatedReference(
+    state,
+    targetValue,
+    if (animationSpec === dpDefaultSpring) null else animationSpec,
+    null,
+    label.takeIf { it != "DpAnimation" },
+    transition,
+    segment,
+  )
 }
 
 @Deprecated(
@@ -596,7 +708,13 @@ public fun animatedColorReference(targetValue: Color, animationSpec: AnimationSp
 @Composable
 internal fun colorReference(targetValue: Color, animationSpec: AnimationSpec<Color>, isDefault: Boolean, label: String, transition: Int, segment: Int = 0): State<Color> {
   val state = remember { LoggedState(targetValue, ColorReadHandle()) }
-  return animatedReference(state, targetValue) { id ->
-    AnimatedRef(id, if (isDefault) null else animationSpec.wire, null, label.takeIf { it != "ColorAnimation" }, transition = transition, segment = segment)
-  }
+  return animatedReference(
+    state,
+    targetValue,
+    if (isDefault) null else animationSpec,
+    null,
+    label.takeIf { it != "ColorAnimation" },
+    transition,
+    segment,
+  )
 }

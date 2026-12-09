@@ -69,6 +69,7 @@ import dev.keliver.compose.core.compose.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.compose.GenPermanentNavigationDrawer1
 import dev.keliver.compose.core.compose.GenPrimaryTabRow1
 import dev.keliver.compose.core.compose.GenRadioButton1
+import dev.keliver.compose.core.compose.GenRangeSlider1
 import dev.keliver.compose.core.compose.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.compose.GenScaffold1
 import dev.keliver.compose.core.compose.GenSecondaryTabRow1
@@ -2001,16 +2002,19 @@ public fun Slider(
   onValueChange: (kotlin.Float) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
+  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f,
   steps: kotlin.Int = 0,
   onValueChangeFinished: (() -> kotlin.Unit)? = null,
   colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_valueRange = 0f..1f
   val default_colors = SliderDefaults.colors()
   GenSlider1(
     value = value,
     onValueChange = onValueChange,
     enabled = enabled,
+    valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
     steps = steps,
     onValueChangeFinished = onValueChangeFinished,
     colors = if (colors == default_colors) null else colors,
@@ -2019,19 +2023,47 @@ public fun Slider(
   )
 }
 
-@Deprecated("Keliver: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Slider(
   value: kotlin.Float,
   onValueChange: (kotlin.Float) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = TODO("unreachable"),
+  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f,
   steps: kotlin.Int = 0,
   onValueChangeFinished: (() -> kotlin.Unit)? = null,
   colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
+@androidx.compose.runtime.Composable
+public fun RangeSlider(
+  value: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,
+  onValueChange: (kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f,
+  steps: kotlin.Int = 0,
+  onValueChangeFinished: (() -> kotlin.Unit)? = null,
+  colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_valueRange = 0f..1f
+  val default_colors = SliderDefaults.colors()
+  GenRangeSlider1(
+    value = dev.keliver.compose.wire.floatRangeWire(value),
+    onValueChange = { w -> onValueChange(w.toRange()) },
+    enabled = enabled,
+    valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
+    steps = steps,
+    onValueChangeFinished = onValueChangeFinished,
+    colors = if (colors == default_colors) null else colors,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
 
 /** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
@@ -3866,15 +3898,11 @@ public fun PrimaryScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, steps: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null, steps: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -3898,11 +3926,11 @@ public fun ShortNavigationBar(modifier: Any? = null, containerColor: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun ShortNavigationBarItem(selected: Any?, onClick: Any?, icon: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, iconPosition: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, interactionSource: Any? = null, steps: Any? = null, thumb: Any? = null, track: Any? = null, valueRange: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null, thumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 

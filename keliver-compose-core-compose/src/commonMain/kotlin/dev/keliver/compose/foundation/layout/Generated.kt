@@ -493,6 +493,7 @@ public fun dev.keliver.compose.ui.Modifier.absoluteOffset(
 }
 /** The guest's `androidx.compose.foundation.layout.BoxScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface BoxScope {
   /** Pull the content element to a specific [Alignment] within the [Box]. */
   @androidx.compose.runtime.Stable
@@ -541,6 +542,7 @@ internal class BoxWithConstraintsScopeInstance(override val minWidth: dev.kelive
 
 /** The guest's `androidx.compose.foundation.layout.ColumnScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface ColumnScope {
   /** Size the element's height proportional to its [weight] relative to other weighted sibling elements in the [Column]. */
   @androidx.compose.runtime.Stable
@@ -570,6 +572,7 @@ internal object ColumnScopeInstance : ColumnScope
 
 /** The guest's `androidx.compose.foundation.layout.FlowColumnScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface FlowColumnScope : dev.keliver.compose.foundation.layout.ColumnScope {
   @Deprecated("Keliver: `fillMaxColumnWidth` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
@@ -582,6 +585,7 @@ internal object FlowColumnScopeInstance : FlowColumnScope
 
 /** The guest's `androidx.compose.foundation.layout.FlowRowScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface FlowRowScope : dev.keliver.compose.foundation.layout.RowScope {
   @Deprecated("Keliver: `fillMaxRowHeight` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
@@ -594,6 +598,7 @@ internal object FlowRowScopeInstance : FlowRowScope
 
 /** The guest's `androidx.compose.foundation.layout.RowScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface RowScope {
   /** Size the element's width proportional to its [weight] relative to other weighted sibling elements in the [Row]. */
   @androidx.compose.runtime.Stable
@@ -624,6 +629,10 @@ public interface RowScope {
 
 @PublishedApi
 internal object RowScopeInstance : RowScope
+
+/** The guest's `androidx.compose.foundation.layout.LayoutScopeMarker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */
+@DslMarker
+public annotation class LayoutScopeMarker
 
 /** Placeholder: Compose's `FlowColumnOverflow` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FlowColumnOverflow private constructor()
@@ -957,10 +966,6 @@ public class GridTrackSize private constructor()
 @Deprecated("Keliver: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface GridTrackSpec
-
-@Deprecated("Keliver: `LayoutScopeMarker` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class LayoutScopeMarker
 
 @Deprecated("Keliver: `MutableWindowInsets` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

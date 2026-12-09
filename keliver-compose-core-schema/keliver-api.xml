@@ -732,6 +732,7 @@
   <widget tag="76" type="dev.keliver.compose.core.GenSlider1">
     <property tag="1" name="value" type="kotlin.Float" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
     <property tag="6" name="steps" type="kotlin.Int" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
     <event tag="2" name="onValueChange" params="kotlin.Float" nullable="true" />
@@ -1184,7 +1185,17 @@
     <children tag="3" name="icon" />
     <children tag="4" name="label" />
   </widget>
-  <widget tag="116" type="dev.keliver.compose.core.GenCircularProgressIndicator2">
+  <widget tag="116" type="dev.keliver.compose.core.GenRangeSlider1">
+    <property tag="1" name="value" type="dev.keliver.compose.wire.FloatRangeWire" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
+    <property tag="6" name="steps" type="kotlin.Int" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
+    <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.FloatRangeWire" nullable="true" />
+    <event tag="7" name="onValueChangeFinished" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="117" type="dev.keliver.compose.core.GenCircularProgressIndicator2">
     <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
     <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="4" name="strokeWidth" type="dev.keliver.compose.ui.unit.Dp?" />
@@ -1192,7 +1203,7 @@
     <property tag="7" name="gapSize" type="dev.keliver.compose.ui.unit.Dp?" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
-  <widget tag="117" type="dev.keliver.compose.core.GenLinearProgressIndicator2">
+  <widget tag="118" type="dev.keliver.compose.core.GenLinearProgressIndicator2">
     <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
     <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="4" name="trackColor" type="dev.keliver.compose.ui.graphics.Color?" />

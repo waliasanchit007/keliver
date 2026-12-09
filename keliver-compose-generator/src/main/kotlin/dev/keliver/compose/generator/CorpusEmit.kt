@@ -201,6 +201,8 @@ class CorpusEmitter(
           else -> "3"
         },
       )
+      // MS4-17c: a closed float range (a range slider's selection, or a slider's `valueRange`: not its default 0f..1f).
+      TypeMap.FLOAT_RANGE -> arg(if (name == "valueRange") "0f..2f" else "0.25f..0.75f")
       "kotlin.Long" -> arg("500L")
       "kotlin.Double" -> arg("0.5")
       "kotlin.Float" -> arg(

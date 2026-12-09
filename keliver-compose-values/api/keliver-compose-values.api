@@ -3444,6 +3444,35 @@ public class dev/keliver/compose/wire/DefaultsValueCodec : dev/keliver/compose/w
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/wire/FloatRangeWire {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/wire/FloatRangeWire$Companion;
+	public fun <init> (FF)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndInclusive ()F
+	public final fun getStart ()F
+	public fun hashCode ()I
+	public final fun toRange ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/FloatRangeWire$Codec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/FloatRangeWire$Codec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/FloatRangeWire;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/wire/FloatRangeWire;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/wire/FloatRangeWire$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/wire/FloatRangeWireKt {
+	public static final fun floatRangeWire (Lkotlin/ranges/ClosedFloatingPointRange;)Ldev/keliver/compose/wire/FloatRangeWire;
+}
+
 public final class dev/keliver/compose/wire/ImeActionCode {
 	public static final field $stable I
 	public static final field ALL I

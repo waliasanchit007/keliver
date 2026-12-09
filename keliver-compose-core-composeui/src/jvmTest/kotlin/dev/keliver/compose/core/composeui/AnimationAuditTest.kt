@@ -155,13 +155,16 @@ class AnimationAuditTest {
   }
 
   /** Gate B-e's sample passes each animated value to an animated parameter as itself: nothing is reported. */
-  @Test fun theAnimatedPanelExpandedAndCollapsedReportsNothing() = runComposeUiTest {
+  @Test fun theAnimatedPanelReportsNoUntrackedValueAndOnlyTheOpenAdvisory() = runComposeUiTest {
     val expanded = mutableStateOf(false)
     val host = start { GuestAnimatedPanel(expanded.value) }
     flip(host, expanded, true, false, true)
     assertTrue(host.wire.any { "\"param\":\"alpha\"" in it }, "animated references travelled")
-    assertEquals(emptyList(), audits())
-    assertEquals(emptyList(), beforeTheHost)
+    assertEquals(emptyList(), audits(), "nothing about an untracked value")
+    // MS4-20d: the panel has three animated values, first composed in one pass: past the open audit's two, so that
+    // one advisory, once, on the guest's own sink (not the host's channel: it is about the guest's cost).
+    assertEquals(1, beforeTheHost.size, beforeTheHost.toString())
+    assertTrue("more than 2 animated values" in beforeTheHost[0] && "first composed in one composition pass" in beforeTheHost[0], beforeTheHost[0])
   }
 
   /** M1's crossfade: `alpha` reaches its parameter, `1f - alpha` does not. Reported once, to the host. */

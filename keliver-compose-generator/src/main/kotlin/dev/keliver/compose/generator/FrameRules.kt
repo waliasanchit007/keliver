@@ -203,7 +203,7 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       t.fq == "kotlin.String" -> ""
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
       t.fq in STYLE_TOKENS || t.fq in TypeMap.opaque || t.fq in TypeMap.generic -> "StyleToken"
-      TypeMap.isPrimitive(t) -> ""
+      TypeMap.isPrimitive(t) || TypeMap.isFloatRange(t) -> ""
       else -> null
     }
   }

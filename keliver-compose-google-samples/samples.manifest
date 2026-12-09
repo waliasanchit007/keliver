@@ -472,10 +472,10 @@ material3/NavigationRailSamples.kt/NavigationRailSample	ms4	MS4-19 [FavoriteBord
 material3/NavigationRailSamples.kt/WideNavigationRailCollapsedSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]
 material3/NavigationRailSamples.kt/WideNavigationRailExpandedSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]
 material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample	ms4	MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]
-material3/ProgressIndicatorSamples.kt/CircularProgressIndicatorSample	ms4	stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]; stub: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> c ['valueRange']
+material3/ProgressIndicatorSamples.kt/CircularProgressIndicatorSample	ms4	stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]
 material3/ProgressIndicatorSamples.kt/IndeterminateCircularProgressIndicatorSample	compiles
 material3/ProgressIndicatorSamples.kt/IndeterminateLinearProgressIndicatorSample	compiles
-material3/ProgressIndicatorSamples.kt/LinearProgressIndicatorSample	ms4	stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]; stub: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> c ['valueRange']
+material3/ProgressIndicatorSamples.kt/LinearProgressIndicatorSample	ms4	stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]
 material3/PullToRefreshSamples.kt/PullToRefreshLinearProgressIndicatorSample	ms4	MS4-18 [pullToRefresh]; stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]
 material3/PullToRefreshSamples.kt/PullToRefreshSample	compiles
 material3/PullToRefreshSamples.kt/PullToRefreshSampleCustomState	ms4	stub: `PullToRefreshState()` cannot be constructed in a guest: the state liv [PullToRefreshState()]
@@ -494,13 +494,13 @@ material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	MS4-15 [setT
 material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	MS4-15 [setTextAndPlaceCursorAtEnd]; stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
 material3/SegmentedButtonSamples.kt/SegmentedButtonMultiSelectSample	ms4	MS4-19 [BookmarkBorder, StarBorder]; stub: 'border': the generated API leaves it to the host's own default; it ca ['border']; stub: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a v [SegmentedButtonDefaults.Icon]
 material3/SegmentedButtonSamples.kt/SegmentedButtonSingleSelectSample	compiles
-material3/SliderSamples.kt/RangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
-material3/SliderSamples.kt/RangeSliderWithCustomComponents	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
+material3/SliderSamples.kt/RangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/RangeSliderWithCustomComponents	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
 material3/SliderSamples.kt/SliderSample	compiles
-material3/SliderSamples.kt/SliderWithCustomThumbSample	ms4	stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
-material3/SliderSamples.kt/SliderWithCustomTrackAndThumbSample	ms4	stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
-material3/SliderSamples.kt/StepRangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
-material3/SliderSamples.kt/StepsSliderSample	ms4	stub: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueR [not]
+material3/SliderSamples.kt/SliderWithCustomThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
+material3/SliderSamples.kt/SliderWithCustomTrackAndThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/StepRangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/StepsSliderSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
 material3/SurfaceSamples.kt/ClickableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SelectableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SurfaceSample	compiles

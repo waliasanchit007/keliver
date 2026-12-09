@@ -1609,6 +1609,34 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
   events, in the same order, as natively.
 
+### 30.1 MS4-17c: `ClosedFloatingPointRange<Float>` (a slider's `valueRange`, `RangeSlider`)
+
+`Slider(value, onValueChange, valueRange = 0f..100f, steps = …)` (the most-used overload) and `RangeSlider(value = a..b,
+onValueChange)` were error stubs: the type was unmapped, and a required one blocked the declaration.
+
+- **No guest mirror.** A float range IS Kotlin's `ClosedFloatingPointRange<Float>` (the `..` operator), so `0f..100f`
+  compiles in a guest unchanged and the guest's stubs take and give the stdlib type. A call-record mirror would have
+  needed a `rangeTo` producer the values run does not read; a hand codec such as `TextFieldLineLimits` would have
+  needed a guest class, which `0f..100f` could not build. The mapping is therefore the generator's own
+  (`TypeMap.isFloatRange`), not a values-run mirror.
+- **The wire.** `FloatRangeWire` (keliver-compose-values): `[start, endInclusive]`, an array. A property sends
+  `floatRangeWire(valueRange)`; it is case 3 of §5 for a default (`valueRange: … = 0f..1f`: null when the guest's value
+  equals Compose's default expression). The host reads `p_valueRange.toRange()` and Compose's default when not sent.
+- **The event.** `RangeSlider.onValueChange` carries a range: the host sends `FloatRangeWire(a.start, a.endInclusive)`
+  and the guest's stub calls the screen's lambda with `w.toRange()`.
+- **Still errors, by design (K7).** `Slider(state)`, `RangeSlider(state)` and the `thumb`/`track` slots: Compose hands a
+  `SliderState` to the slot every drag frame. The stub message says so and names the generated overloads.
+- **Editor.** The canvas takes a range's stub default (as it does a call record); a required one (`RangeSlider`'s
+  `value`) leaves the branch (no node value codec yet). The editor's value form for a float range (`a..b` literals) is MS4-29's, before 0.5.0
+  (MS4_PLAN, MS4-29's "Must also read"); until then every `RangeSlider` and any `Slider` with a non-default `valueRange` is
+  raw code in the editor (write-back is safe: unread code stays verbatim).
+- **Lock.** Core level 23 (RangeSlider is widget tag 116): `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps
+  (the parameters keep their position tags); nothing is removed or renumbered. The values lock is unchanged.
+- **One difference.** A slider's `value` reaches the host a message after a drag frame reaches the guest, as for every
+  controlled widget (K13): a slider that has not yet seen the guest's new value reports the same drag position once more,
+  so the guest can get a repeat of a value (`slider:75, slider:75`) where native Compose's own state stops it. The sequence
+  of distinct values and the steps are native's (`SliderRangeTest` compares them with consecutive repeats collapsed).
+
 ## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
 
 (§31 is MS4-17b's scope receivers.)
@@ -1840,9 +1868,18 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   (`AnimatedVisibility`, `Column`, `Box`, lazy items) and through a kept scope (`with(row)`). `NestedScopesTest` compares the
   first and the tooltip case with native Compose, 0 differing pixels.
 - **What is not drawn.** No enclosing slot gives the scope (the root, a retained entry, a scope captured and used after its
-  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink). The guest's scope
-  mirrors carry no `@LayoutScopeMarker`, so an outer receiver behind a same-marker scope compiles in the guest where Compose
-  refuses it (the host then draws it): copying each Compose scope's own marker is MS4_PLAN's small row.
+  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink).
+- **DSL markers (MS4-17g).** Each generated guest scope carries the `@DslMarker` annotation its Compose scope has, so an
+  outer receiver behind an inner scope of the same marker is refused in the guest as in Compose (a `Row { … }` inside a
+  `Column { … }` cannot call the `ColumnScope`'s members unlabelled). The marker is READ from Compose's class files
+  (`ApiReader.dslMarker`: the class annotation whose own class is `@DslMarker`), not chosen by the generator:
+  `LayoutScopeMarker` on the layout scopes (`BoxScope`, `ColumnScope`, `RowScope`, `FlowRowScope`), `LazyScopeMarker`,
+  `LazyGridScopeMarker` and `LazyStaggeredGridScopeMarker` on the lazy item scopes, none on `AnimatedVisibilityScope`
+  (Compose has none). The generator declares each marker as a real `@DslMarker public annotation class` in the guest
+  package (replacing the error placeholder the generic stubs wrote for it). The hand-written windowed scopes
+  (`LazyListScope`, `LazyGridScope`, `LazyStaggeredGridScope`) are annotated by hand with the same names, and
+  `ScopeMarkerTest` compares each with Compose's. The gate is a compile-fail fixture built from the generated marker text:
+  an outer member behind an inner scope fails, its labelled form and the innermost scope's members compile.
 - **The editor (MS4-17i update).** The ingest now reads `itemShape` (Int literals), `*Defaults` factory calls (the generator's editor
   metadata lists `factories` with the lock's tags; the document keeps the `DefaultsCall` wire), a scoped function's receiver, and
   scope-receiving widgets nested under wrappers (the recognizer matches the nearest enclosing scope, as Kotlin does). Only the

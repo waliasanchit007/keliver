@@ -89,17 +89,18 @@ class GeneratedCorpusIngestTest {
       // MS4-50 on top: + WideNavigationRail, WideNavigationRailItem, their two factories, WideNavigationRailState (6 samples):
       // 14 widgets read (the factory samples now read their factories and stop at the next cause: 1 "not in the ED0 value
       // table" row, 3 "not an action" rows): 419/821.
+      // MS4-17c: + RangeSlider's two samples (a float range is a value outside the ED0 table: two more rows): 421/823.
       // MS4-51b: + the per-frame overloads' 6 samples (CircularProgressIndicator and LinearProgressIndicator with
       // `progress = { … }`, `offset(offset = { … })`, `absoluteOffset(offset = { … })`): 6 more "matches no generated
-      // overload" rows, because the recognizer does not read a per-frame lambda yet (MS4-29): 425/827.
-      functions = 425,
-      widgets = 827,
+      // overload" rows, because the recognizer does not read a per-frame lambda yet (MS4-29): 427/829.
+      functions = 427,
+      widgets = 829,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 145,
-        "is not in the ED0 value table" to 27,
+        "is not in the ED0 value table" to 29,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 89,
         "takes no trailing lambda" to 7,

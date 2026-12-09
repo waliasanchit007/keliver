@@ -127,9 +127,10 @@ class CorpusEmitTest {
       // MS4-50 (§35): WideNavigationRail (partial: its colours have no explicit overload sample) and WideNavigationRailItem (partial),
       // WideNavigationRailState (full with the rail) and the two factories WideNavigationRailDefaults.colors and
       // WideNavigationRailItemDefaults.colors (full; `iconPositionFor` is an error stub, `NavigationItemIconPosition` is a recorded call): 270 full, 7 partial.
+      // MS4-17c: RangeSlider joins (full): 271.
       // MS4-51b (§37): the two `progress = { }` indicators and `offset { }`/`absoluteOffset { }` (a constant lambda each; PerFrameTest
-      // follows animations): 274 full.
-      listOf(274, 7, 0, 16),
+      // follows animations): 275 full.
+      listOf(275, 7, 0, 16),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

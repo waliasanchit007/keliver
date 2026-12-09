@@ -170,10 +170,19 @@ object TypeMap {
   fun perFrameOf(t: TypeRef): PerFrameBinding? =
     if (perFrameEnabled && t.isFunction && !t.composable && !t.suspend && !t.nullable) perFrame[t.canonical()] else null
 
+  /**
+   * MS4-17c (design §30): a `ClosedFloatingPointRange<Float>` crosses as [FLOAT_RANGE_WIRE] (`[start, endInclusive]`).
+   * The guest's value is Kotlin's own range (`0f..100f` compiles unchanged); the host rebuilds it with `toRange()`.
+   */
+  fun isFloatRange(t: TypeRef): Boolean = t.fq == FLOAT_RANGE && t.args.size == 1 && t.args[0].fq == "kotlin.Float" && !t.args[0].nullable
+  const val FLOAT_RANGE = "kotlin.ranges.ClosedFloatingPointRange"
+  const val FLOAT_RANGE_WIRE = "dev.keliver.compose.wire.FloatRangeWire"
+
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
       (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
-        (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs })
+        (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs }) ||
+        isFloatRange(t)
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
 
@@ -195,13 +204,21 @@ object TypeMap {
   val eventEnums: MutableSet<String> = sortedSetOf()
 
   /** An event argument the host can send: a primitive, a value with a reverse decoder, or a configured enum. */
-  fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)
+  fun isEventArg(t: TypeRef): Boolean = !t.nullable &&
+    !t.isFunction &&
+    (isFloatRange(t) || (t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)))
 
   /** Whether an event with this argument sends its value through the host's expression ([reverseExpr]) rather than as it is. */
-  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums
+  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums || isFloatRange(t)
 
   /** The host's expression making the wire value from the Compose value `a`: the guest's mirror, or an enum's entry name. */
-  fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) "a.name" else error("$fq has no reverse decoder")
+  fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) {
+    "a.name"
+  } else if (fq == FLOAT_RANGE) {
+    "$FLOAT_RANGE_WIRE(a.start, a.endInclusive)"
+  } else {
+    error("$fq has no reverse decoder")
+  }
 
   /**
    * MS4-46 (K11), a modifier's event with a host value (`onSizeChanged`, `onGloballyPositioned`,
@@ -222,6 +239,8 @@ object TypeMap {
   /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
   fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) {
     t.fq
+  } else if (isFloatRange(t)) {
+    FLOAT_RANGE_WIRE
   } else if (t.fq in eventEnums) {
     "kotlin.String"
   } else {
@@ -236,6 +255,7 @@ object TypeMap {
     in wireValue, in generic -> "$name.wire"
     // MS4-17d: a call record travels as the record the guest's mirror holds.
     in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
+    FLOAT_RANGE -> "dev.keliver.compose.wire.floatRangeWire($name)"
     else -> name
   }
 
@@ -265,6 +285,7 @@ object TypeMap {
     in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
     in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
     in actionBinding -> "$ACTION_BINDING_WIRE?"
+    FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
     else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
   }
 
