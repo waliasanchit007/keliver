@@ -62,6 +62,32 @@ object LegacySchemas {
     }
   }
 
+  /**
+   * `"Schema.Member" -> its constructor parameters in declaration order`, `@Children` slots left out (they are the
+   * trailing lambda). The order a positional argument of a legacy call means (M7); the table's `legacy-params.json`
+   * carries the same lists for the tool, and the mapping test fails when they drift from the sources.
+   */
+  fun parameters(repoRoot: File): Map<String, List<String>> {
+    val out = linkedMapOf<String, List<String>>()
+    for ((schema, dir) in SOURCES) {
+      for (file in parseAll(File(repoRoot, dir))) {
+        file.accept(object : KtTreeVisitorVoid() {
+          override fun visitClassOrObject(classOrObject: KtClassOrObject) {
+            val annotated = classOrObject.annotationEntries.any { it.shortName?.asString() in setOf("Widget", "Modifier") }
+            val name = classOrObject.name
+            if (annotated && name != null) {
+              out["$schema.$name"] = classOrObject.getPrimaryConstructorParameters()
+                .filter { p -> p.annotationEntries.none { it.shortName?.asString() == "Children" } }
+                .mapNotNull { it.name }
+            }
+            super.visitClassOrObject(classOrObject)
+          }
+        })
+      }
+    }
+    return out
+  }
+
   private fun parseAll(dir: File): List<KtFile> {
     check(dir.isDirectory) { "the legacy schema directory ${dir.path} does not exist (a repository root is required)" }
     return dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }
