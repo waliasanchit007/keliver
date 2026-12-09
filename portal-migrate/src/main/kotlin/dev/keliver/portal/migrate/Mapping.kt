@@ -67,6 +67,15 @@ data class Convert(
   val recipe: String? get() = raw.str("recipe")
   val layout: String? get() = raw.str("layout")
   val label: String? get() = raw.str("label")
+
+  /** The generated parameter a `label` property goes into as `{ Text(..) }` (instead of the trailing content slot). */
+  val labelSlot: String? get() = raw.str("labelSlot")
+
+  /** A difference from the legacy widget the converted call carries a note about (printed once per call). */
+  val note: String? get() = raw.str("note")
+
+  /** A widget whose conversion needs code (several slots, a literal rule): the name of its converter in the tool. */
+  val special: String? get() = raw.str("special")
   val trailing: String? get() = raw.str("trailing")
   val imports: List<String> get() = raw["imports"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
   val unconverted: Set<String> get() = raw["unconverted"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet().orEmpty()
@@ -94,6 +103,10 @@ data class Entry(
   val generated: List<String>,
   val rule: String,
   val convert: Convert?,
+  /** The legacy constructor parameters in order (`legacy-params.json`): what a positional argument means (M7). */
+  val params: List<String> = emptyList(),
+  /** Why the tool leaves this member to a person even though its target compiles (shown in the report), or null. */
+  val reported: String? = null,
 ) {
   /** `KeliverMaterial.Text`: the key a schema member is looked up by (two schemas both have a `Size`). */
   val key: String get() = "$schema.$member"
@@ -109,14 +122,22 @@ class MappingTable(
 
   companion object {
     const val RESOURCE = "/dev/keliver/migrate/legacy-members.json"
+    const val PARAMS_RESOURCE = "/dev/keliver/migrate/legacy-params.json"
 
     fun load(): MappingTable {
       val text = MappingTable::class.java.getResourceAsStream(RESOURCE)?.bufferedReader()?.readText()
         ?: error("the mapping table $RESOURCE is not on the class path")
-      return parse(text)
+      val params = MappingTable::class.java.getResourceAsStream(PARAMS_RESOURCE)?.bufferedReader()?.readText()
+        ?: error("the parameter orders $PARAMS_RESOURCE are not on the class path")
+      return parse(text, params)
     }
 
-    fun parse(text: String): MappingTable {
+    /** The legacy parameter orders by `Schema.Member`, from `legacy-params.json`. */
+    fun parseParams(text: String): Map<String, List<String>> =
+      Json.parseToJsonElement(text).jsonObject.mapValues { (_, v) -> v.jsonArray.map { it.jsonPrimitive.content } }
+
+    fun parse(text: String, paramsText: String? = null): MappingTable {
+      val orders = paramsText?.let(::parseParams).orEmpty()
       val root = Json.parseToJsonElement(text).jsonObject
       val entries = root.getValue("entries").jsonArray.map { e ->
         val o = e.jsonObject
@@ -131,6 +152,8 @@ class MappingTable(
           generated = o.strings("generated"),
           rule = o.str("rule") ?: "",
           convert = o["convert"]?.jsonObject?.let(::Convert),
+          params = orders["${o.str("schema")}.${o.str("member")}"].orEmpty(),
+          reported = o.str("reported"),
         )
       }
       val duplicates = entries.groupBy { it.key }.filterValues { it.size > 1 }.keys

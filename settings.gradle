@@ -288,6 +288,12 @@ include ':portal-ingest' // V2 M3: headless PSI recognizer + reconciler (.kt = s
 // members, and the recipes (app components) that carry the Keliver-only ones. Not published.
 include ':portal-migrate'
 include ':migration-recipes'
+// The recipes' group modules, checked in (mirroring app-components-fixture), so the tool's tests compile the
+// converted screens against the recipes' REAL generated guest API.
+['schema', 'widget', 'compose'].each {
+  include ":migration-recipes-group-$it"
+  project(":migration-recipes-group-$it").projectDir = file("migration-recipes-group/$it")
+}
 include ':portal-sql' // V2 M7: HostSqlDriver wire + SQLDelight guest driver (data layer)
 include ':portal-app-lib' // V2 M6/M9: shared app screens+logic (prod + overlay dev guests)
 include ':keliver-material-schema'

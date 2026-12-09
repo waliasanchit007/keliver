@@ -21,24 +21,33 @@ import dev.keliver.layout.compose.Box
 import dev.keliver.layout.compose.Column
 import dev.keliver.layout.compose.Row
 import dev.keliver.material.compose.AnimatedBorder
+import dev.keliver.material.compose.AlertDialog
 import dev.keliver.material.compose.Button
 import dev.keliver.material.compose.Card
 import dev.keliver.material.compose.Checkbox
+import dev.keliver.material.compose.Chip
+import dev.keliver.material.compose.Dialog
 import dev.keliver.material.compose.Divider
 import dev.keliver.material.compose.ElevatedButton
 import dev.keliver.material.compose.ElevatedCard
 import dev.keliver.material.compose.FilledTonalButton
 import dev.keliver.material.compose.FlowColumn
 import dev.keliver.material.compose.FlowRow
+import dev.keliver.material.compose.Icon
+import dev.keliver.material.compose.ListItem
 import dev.keliver.material.compose.OutlinedButton
 import dev.keliver.material.compose.OutlinedCard
+import dev.keliver.material.compose.OutlinedTextField
 import dev.keliver.material.compose.Shimmer
 import dev.keliver.material.compose.StyledBox
 import dev.keliver.material.compose.StyledText
 import dev.keliver.material.compose.Surface
 import dev.keliver.material.compose.Switch
+import dev.keliver.material.compose.Tab
+import dev.keliver.material.compose.TabRow
 import dev.keliver.material.compose.Text
 import dev.keliver.material.compose.TextButton
+import dev.keliver.material.compose.TextField
 import dev.keliver.material.compose.Theme
 import dev.keliver.material.compose.VerticalDivider
 import dev.keliver.material.compose.alpha
@@ -68,7 +77,33 @@ import dev.keliver.material.compose.size
 fun WidgetsScreen(b: WidgetsBindings) {
   Column {
     Text(text = "Title")
+    Text("positional")
     Button(text = "Go", onClick = { b.go() })
+    Button(text = "Coloured", onClick = { b.go() }, containerArgb = -9614271, contentArgb = -1, cornerRadiusDp = 12)
+    TextField(text = b.query, placeholder = "Search", onValueChange = { b.setQuery(it) })
+    OutlinedTextField(
+      text = b.query,
+      label = "Amount",
+      leadingText = "R",
+      supportingText = "a hint",
+      onValueChange = { b.setQuery(it) },
+      singleLine = false,
+      maxLines = 3,
+      isError = b.on,
+      cornerRadiusDp = 8,
+      borderArgb = -65536,
+    )
+    ListItem(headline = "Item", supporting = "a line", overline = "over", leadingIcon = "Home", trailingIcon = "ArrowForward", onClick = { b.go() })
+    Icon(name = "Add", sizeDp = 20, tintArgb = -65536, contentDescription = "add")
+    Chip(label = "chip", onClick = { b.go() })
+    TabRow(selectedIndex = 1) {
+      Tab(text = "One", selected = false, onClick = { b.go() })
+      Tab(text = "Two", selected = true, onClick = { b.go() })
+    }
+    AlertDialog(title = "Sure?", text = "Really?", confirmText = "Yes", dismissText = "No", onConfirm = { b.go() }, onDismiss = { b.go() })
+    Dialog(onDismiss = { b.go() }) {
+      Text(text = "in a dialog")
+    }
     OutlinedButton(text = "Outlined", onClick = { b.go() })
     TextButton(text = "Text", onClick = { b.go() })
     ElevatedButton(text = "Elevated", onClick = { b.go() })
@@ -117,6 +152,8 @@ fun WidgetsScreen(b: WidgetsBindings) {
 
 interface WidgetsBindings {
   val on: Boolean
+  val query: String
+  fun setQuery(value: String)
   fun go()
   fun toggle(value: Boolean)
 }

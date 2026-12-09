@@ -32,7 +32,10 @@ class MappingTest {
   private val members = LegacySchemas.members(root)
 
   /** The entries the table lists as pending, by key. A new one needs a reason in the table and a line here. */
-  private val expectedPending = setOf("RedwoodLazyLayout.RefreshableLazyList")
+  private val expectedPending = emptySet<String>() // RefreshableLazyList compiled in slice 2 (PR #408's guest Indicator)
+
+  /** The one recipe that is GUEST code (a LazyListScope block cannot cross an app component), in the recipes' guest module. */
+  private val guestRecipes = setOf("RefreshableLazyColumn")
 
   @Test fun theThreeSchemasHaveNinetyEightMembers() {
     assertEquals(83, members.getValue("KeliverMaterial").size)
@@ -78,7 +81,7 @@ class MappingTest {
   @Test fun theRouteCountsAre87Generated9Recipes2Dropped() {
     val counts = table.entries.groupingBy { it.route }.eachCount()
     assertEquals(87, counts[Route.Generated])
-    assertEquals(9, counts[Route.Recipe]) // 8 compiled + the pending RefreshableLazyColumn
+    assertEquals(9, counts[Route.Recipe]) // 8 app components + the guest RefreshableLazyColumn; none pending any more
     assertEquals(2, counts[Route.Dropped]) // Reuse, SelectionTag
     assertEquals(setOf("KeliverMaterial.Reuse", "KeliverMaterial.SelectionTag"), table.entries.filter { it.route == Route.Dropped }.map { it.key }.toSet())
   }
@@ -92,12 +95,54 @@ class MappingTest {
 
   @Test fun everyRecipeHasASourceInTheRecipesModule() {
     val sources = File(root, "migration-recipes/src/commonMain/kotlin").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
-    val pendingSources = File(root, "migration-recipes/pending").walkTopDown().filter { it.isFile }.joinToString("\n") { it.readText() }
+    val guestSources = File(root, "migration-recipes-group/compose/src/commonMain/kotlin").walkTopDown().filter { it.name == "RefreshableLazyColumn.kt" }.joinToString("\n") { it.readText() }
     for (e in table.entries.filter { it.route == Route.Recipe }) {
       val name = e.recipe!!
       val declared = Regex("""fun $name\(""")
-      val where = if (e.pending != null) pendingSources else sources
-      assertTrue(declared.containsMatchIn(where), "${e.key}: recipe $name is not declared in ${if (e.pending != null) "migration-recipes/pending" else "migration-recipes/src/commonMain"}")
+      val guest = name in guestRecipes
+      assertTrue(
+        declared.containsMatchIn(if (guest) guestSources else sources),
+        "${e.key}: recipe $name is not declared in ${if (guest) "migration-recipes-group/compose" else "migration-recipes/src/commonMain"}",
+      )
+    }
+  }
+
+  /** L6: the app-component recipes are exactly the locked ones (a recipe the lock lost, or one it never had, fails here). */
+  @Test fun theRecipeEntriesAreExactlyTheLockedAppComponentsPlusTheGuestRecipe() {
+    val lock = File(root, "migration-recipes/keliver-app.lock.json").readText()
+    // A lock key is `legacy.recipes/<Name>(<signature>)`.
+    val locked = Regex(""""legacy\.recipes/([A-Za-z0-9]+)\(""").findAll(lock).map { it.groupValues[1] }.toSet()
+    val appComponents = table.entries.filter { it.route == Route.Recipe }.map { it.recipe!! }.filter { it !in guestRecipes }.toSet()
+    assertEquals(appComponents, locked, "the table's app-component recipes differ from migration-recipes/keliver-app.lock.json")
+    // The guest stubs the tool's tests compile against hold one function per app component.
+    val stubs = File(root, "migration-recipes-group/compose/src/commonMain/kotlin/dev/keliver/legacy/recipes/Generated.kt").readText()
+    val declared = Regex("""(?m)^public fun ([A-Za-z0-9]+)\(""").findAll(stubs).map { it.groupValues[1] }.toSet()
+    assertEquals(appComponents, declared, "the recipes' generated guest stubs differ from the table's app-component recipes")
+  }
+
+  /** M7: a positional argument means the schema's parameter of that place; the tool's copy of the order must be the sources'. */
+  @Test fun theParameterOrdersAreTheSchemasOwn() {
+    val fromSources = LegacySchemas.parameters(root)
+    for (e in table.entries) {
+      assertEquals(fromSources[e.key], e.params, "${e.key}: legacy-params.json differs from the schema's constructor")
+    }
+    assertEquals(table.entries.map { it.key }.toSet(), MappingTable.parseParams(MappingTable::class.java.getResourceAsStream(MappingTable.PARAMS_RESOURCE)!!.reader().readText()).keys)
+  }
+
+  /** The tool writes `Icons.Filled.<Name>` for these names only: they are the icons-core group's. */
+  @Test fun theIconNamesAreTheIconsCoreGroups() {
+    val text = File(root, "keliver-compose-generator/icons-core.json").readText()
+    val listed = Regex(""""(Filled|AutoMirrored\.Filled)\.([A-Za-z0-9]+)"""").findAll(text).map { it.groupValues[1] to it.groupValues[2] }.toList()
+    assertEquals(listed.filter { it.first == "Filled" }.map { it.second }.toSet(), IconNames.FILLED)
+    assertEquals(listed.filter { it.first != "Filled" }.map { it.second }.toSet(), IconNames.AUTO_MIRRORED)
+  }
+
+  /** A member the tool reports for a stated reason has no `convert`, and a `special` converter exists in the tool. */
+  @Test fun reportedEntriesAndSpecialConvertersAreConsistent() {
+    val specials = setOf("textField", "outlinedTextField", "listItem", "icon", "chip", "alertDialog", "dialog")
+    for (e in table.entries) {
+      if (e.reported != null) assertTrue(e.convert == null, "${e.key}: a member with a reported reason has no convert")
+      e.convert?.special?.let { assertTrue(it in specials, "${e.key}: special '$it' is not implemented") }
     }
   }
 
