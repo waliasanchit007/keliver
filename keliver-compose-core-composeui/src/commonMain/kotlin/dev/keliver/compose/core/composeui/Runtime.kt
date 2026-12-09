@@ -357,11 +357,18 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     }
   }
 
+  /** The widgets now, as a plain list: AnimatedContent keeps what each target's content was (MS4-20c, design §36). */
+  internal fun snapshot(): List<Widget<@Composable (Modifier) -> Unit>> = _widgets.toList()
+
+  /** Renders [widgets] (a [snapshot]) as this slot renders its own: they are widgets the guest has since removed. */
   @Composable
-  private fun RenderChildren(scope: Any?) {
+  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderChildren(scope, widgets)
+
+  @Composable
+  private fun RenderChildren(scope: Any?, widgets: List<Widget<@Composable (Modifier) -> Unit>> = _widgets) {
     modifierTick
-    for (index in _widgets.indices) {
-      val widget = _widgets[index]
+    for (index in widgets.indices) {
+      val widget = widgets[index]
       key(widget) {
         val scoped = Modifier.applyScoped(widget.modifier, scope)
         if (widget is ScopeReceiving) {

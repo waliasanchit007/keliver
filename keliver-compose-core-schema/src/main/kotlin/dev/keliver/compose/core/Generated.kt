@@ -137,6 +137,8 @@ import dev.keliver.schema.Widget
     ExtraRetained::class,
     ExtraRetainedEntry::class,
     ExtraSlotPlaceholder::class,
+    ExtraAnimatedContent::class,
+    ExtraCrossfade::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
