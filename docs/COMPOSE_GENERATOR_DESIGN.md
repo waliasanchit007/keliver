@@ -2162,13 +2162,19 @@ A K7 slot whose type has a host-state parameter stays a compile error with MS4-0
 (`RemoteStubMessageTest`-style compile test in `SlotEmitTest`); the K12 parameters not bound here keep theirs.
 
 **Tests.** `PerFrameFormTest` (6: goldens, the host's reading, clamp bounds exact, the closed decoder, the fallback,
-equality) and `PerFrameProbeTest` (19: every form, every message, the read log untouched, guest state seen by the
-caller's observer), on the JVM, Kotlin/JS (Node) and the native targets the values module tests. Same-source,
-`PerFrameTest` (core-composeui, JVM and the iOS simulator): the progress bar and ring, the offset and absolute offset
-in both directions, and the offset that reads guest state with three changes mid-animation, frame by frame (every 16 ms)
-against native Compose; 0 change batches while the host animates, exactly one per change of the guest state; the curve
-fails with its message. Both offset gates are at 0 differing pixels on the JVM and the iOS simulator; **the progress
-gate is not met** (2 of 31 frames differ at the ring, identically on both, cause not found: KNOWN_BUGS U57).
+equality) and `PerFrameProbeTest` (22: every form, every message, the read log untouched, guest state seen by the
+caller's observer, the snap's dense bitwise sweep, the release fallback, the remote-field refusal), on the JVM, Kotlin/JS
+(Node), wasm and the iOS simulator. Same-source, `PerFrameTest` (core-composeui, JVM and the iOS simulator, 6): the
+progress bar and ring, the offset and absolute offset in both directions, and the offset that reads guest state with
+three changes mid-animation, frame by frame (every 16 ms) against native Compose; 0 change batches while the host
+animates, exactly one per change of the guest state; the curve fails with its message in a debug build and draws its
+value at rest with one report in a release build. Every gate is at 0 differing pixels on the JVM and the iOS simulator:
+progress 31 frames, offset 61, offset reading guest state 43. The progress gate asserts the exact forms (`{"pass":true}`
+and `{"lines":[[1],[-1,1],[0]],…}`). It draws native and guest in two sessions at the same window position: Skia
+rasterises an arc's edge pixels by its window position, and `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` shows
+native Compose differing from itself 200 px to the right on exactly the 2 frames (352 ms: 11 pixels, 400 ms: 33) the
+first version of the gate reported. `PerFrameIngestTest` (portal-ingest): both lambdas read as RawCode (MS4-29), the
+screen round-trips byte for byte and an edit elsewhere is surgical.
 
 **Cost, for MS4-20d.** A Float form costs 230–330 lambda calls to recognise, an `IntOffset` form about 440 (each
 component is fitted from its steps); the JVM runs them in well under a millisecond. A target change re-probes in full
@@ -2190,8 +2196,11 @@ slice).
 - **`Density`'s members** inside `offset { }` (`8.dp.roundToPx()`): the guest's `Density` has none, so a lambda that
   converts units does not compile; the probe density and the host's need the same scale, and the form gains the density
   as a constant. 0.25 day.
-- **Kotlin/JS in QuickJS** (the note's day-0 gate on the guest's real engine) and the iOS simulator's bitwise no-FMA
-  table: the JS run here is Node's. 0.5 day.
+- **Kotlin/JS in QuickJS** (the note's day-0 gate on the guest's real engine), the probe's time there, and the iOS
+  simulator's bitwise no-FMA table: the JS run here is Node's. Kotlin/JS computes `Float` arithmetic in `Double`, so the
+  lambda's `p * 0.3f + 0.1f` rounds once where the host's `Float` multiply and add round twice: on Node the probe test
+  measures 1 431 inputs of the dense sweep an ULP apart (within the tolerance; the snap still picks `0.3f` and `0.1f`, so
+  the host computes native Compose's `float32` result). The check repeats that on QuickJS. 0.5 day.
 - **Int constants beyond 2^24** lose precision in a Float line (an offset of 16 777 217 px); refused or carried exact:
   part of the above.
 

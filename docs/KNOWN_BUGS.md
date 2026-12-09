@@ -889,12 +889,11 @@ threading bug rather than a wiring bug.
 `LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
 `Modifier.absoluteOffset { … }` take the lambda; the guest probes it and the host evaluates its form each frame
 (COMPOSE_GENERATOR_DESIGN.md §37). What still differs from native Compose:
-- **The progress gate is not met: 2 of 31 frames differ, cause not found.** `PerFrameTest`'s progress panel (a linear
-  bar `{ fill }` and a ring `{ (1f - fill).coerceIn(0f, 1f) }`, tween 400 ms linear) differs from native Compose at
-  352 ms (11 pixels) and 400 ms (33 pixels), identically on the JVM and the iOS simulator, all at the ring's right side;
-  the other 29 frames are identical. Snapping the fitted line to bitwise-exact coefficients (`-1`, `1`) did not change
-  the counts, so a ULP of the form is not the cause; next suspects are the host's evaluation at the ring's end point
-  and the moment the host's animation of the input lands on its target. The offset gates (61 and 43 frames) are 0.
+- (Fixed in the review round of #422, recorded for the next reader.) The progress gate's 2 differing frames of 31 (352 ms:
+  11 pixels, 400 ms: 33) were the test's, not the binding's: native and guest were drawn 200 px apart in one window, and
+  Skia rasterises an arc's edge pixels by its window position. `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` draws
+  native Compose against itself 200 px apart and gets exactly those frames and counts; drawn at the same position (two
+  sessions), the gate is 31 frames, 0 differing, on the JVM and the iOS simulator.
 - **An unrecognised form throws only in a debug build** (the maintainer's ruling, 2026-12-09): a host that declares
   `keliver.animationAudit@1` (debug builds) has `PerFrameLambdaException` thrown at the stub's first composition; any
   other host gets the value at rest as a constant (no animation) and one report through `AnimationMismatches`. A lambda
@@ -916,8 +915,12 @@ threading bug rather than a wiring bug.
   fitted line: the probe test measured 9 of 6 002 inputs for `-120x + 24.4`). The gate's frames never land there.
 - **`Density` has no members in the guest**: `offset { IntOffset(8.dp.roundToPx(), 0) }` does not compile; write pixels.
 - **The guest probes in its engine's arithmetic**: on Kotlin/JS a `Float` is a double until its bits are taken, so the
-  probed values (and the fitted form) follow the guest's double arithmetic, not native `float32`; within the tolerance
-  on Node for every form tested. The QuickJS check (the remainder) measures it on the guest's engine.
+  probed values follow the guest's double arithmetic, not native `float32`. On Node, `p * 0.3f + 0.1f` (one rounding in
+  the lambda, two in the host's `Float` multiply and add) differs from the lambda by an ULP at 1 431 inputs of the dense
+  sweep, within the tolerance; the snap still chose `0.3f` and `0.1f`, so the host computes what native Compose computes
+  and the ULP is the guest's own. The QuickJS check (the remainder) measures it on the guest's engine.
+- **The editor reads a per-frame lambda as RawCode** (`PerFrameIngestTest`): the screen round-trips byte for byte and other
+  properties edit surgically, but `progress = { … }` and `offset { … }` cannot be edited in the portal. MS4-29 owns it.
 - **A remote object's field is refused** (the maintainer's ruling, 2026-12-09): `{ state.progress }` fails with its own
   message (a release build: the value at rest and a report). Remote-object fields as inputs are the remainder.
 - **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
