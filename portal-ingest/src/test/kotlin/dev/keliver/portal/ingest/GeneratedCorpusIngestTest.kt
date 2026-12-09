@@ -86,14 +86,15 @@ class GeneratedCorpusIngestTest {
       // MS4-50 on top: + WideNavigationRail, WideNavigationRailItem, their two factories, WideNavigationRailState (6 samples):
       // 14 widgets read (the factory samples now read their factories and stop at the next cause: 1 "not in the ED0 value
       // table" row, 3 "not an action" rows): 419/821.
-      functions = 419,
-      widgets = 821,
+      // MS4-17c: + RangeSlider's two samples (a float range is a value outside the ED0 table: two more rows): 421/823.
+      functions = 421,
+      widgets = 823,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 145,
-        "is not in the ED0 value table" to 27,
+        "is not in the ED0 value table" to 29,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 83,
         "takes no trailing lambda" to 7,

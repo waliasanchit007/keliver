@@ -134,6 +134,7 @@
     "androidx.compose.material3.Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)",
     "androidx.compose.material3.RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)",
     "androidx.compose.material3.Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)",
+    "androidx.compose.material3.RangeSlider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors)",
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)",
     "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)",
     "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
@@ -246,8 +247,8 @@
   "stubMessages": [
     {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "notYet",
      "message": "not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
-    {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "notYet",
-     "message": "not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range."},
+    {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "never",
+     "message": "not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
      "message": "Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height."},
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",

@@ -144,11 +144,46 @@ class ApiReader(jars: List<File>) {
   /** The names of the properties of [ownerFq] of any visibility (an object's `indicatorColor`, §32). */
   fun propertyNames(ownerFq: String): Set<String> = classMetadata(ownerFq)?.properties.orEmpty().map { it.name }.toSet()
 
-  private fun classMetadata(classFq: String): kotlin.metadata.KmClass? {
+  private fun classEntry(classFq: String): Entry? {
     val pkg = packageOf(classFq)
     val simple = classFq.removePrefix("$pkg.").replace('.', '$')
-    val e = byPackage[pkg.replace('.', '/')]?.firstOrNull { it.name.substringAfterLast('/') == "$simple.class" } ?: return null
+    return byPackage[pkg.replace('.', '/')]?.firstOrNull { it.name.substringAfterLast('/') == "$simple.class" }
+  }
+
+  private fun classMetadata(classFq: String): kotlin.metadata.KmClass? {
+    val e = classEntry(classFq) ?: return null
     return (KotlinClassMetadata.readLenient(readMetadata(e) ?: return null) as? KotlinClassMetadata.Class)?.kmClass
+  }
+
+  /**
+   * MS4-17g (design §31): the DSL marker Compose's own [classFq] carries (`androidx.compose.foundation.layout.LayoutScopeMarker`
+   * on `RowScope`), read from the class file's annotations: the one whose class is itself annotated `@DslMarker`. Null for a
+   * scope with none (`AnimatedVisibilityScope`), or when the marker's class is not on the classpath.
+   */
+  fun dslMarker(classFq: String): String? {
+    val e = classEntry(classFq) ?: return null
+    for (descriptor in classAnnotations(e)) {
+      val fq = descriptor.removePrefix("L").removeSuffix(";").replace('/', '.').replace('$', '.')
+      val annotation = classEntry(fq) ?: continue
+      if ("Lkotlin/DslMarker;" in classAnnotations(annotation)) return fq
+    }
+    return null
+  }
+
+  /** The descriptors of the annotations a class file carries (visible or not). */
+  private fun classAnnotations(e: Entry): List<String> {
+    val bytes = e.zip.getInputStream(e.zip.getEntry(e.name)).use { it.readBytes() }
+    val found = mutableListOf<String>()
+    ClassReader(bytes).accept(
+      object : ClassVisitor(Opcodes.API_VERSION) {
+        override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+          found += descriptor
+          return null
+        }
+      },
+      ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+    )
+    return found
   }
 
   /** Every public top-level function [name] in [pkg] (or member of [owner]), as config specs. */
