@@ -376,7 +376,8 @@ internal class ProfileRun(
         "bypass" -> ReadLogRowsBypass(n, rowsOn.value)
         "callonly" -> ReadLogRowsCallOnly(n, rowsOn.value)
         "state" -> ReadLogRowsState(n, rowsOn.value)
-        else -> ReadLogRowsPlain(n, rowsOn.value)
+        "plain" -> ReadLogRowsPlain(n, rowsOn.value)
+        else -> error("rowsFirst: unknown variant '$variant' (plain, animated, bypass, callonly, state)")
       }
     }
     settle()

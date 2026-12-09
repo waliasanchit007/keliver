@@ -155,7 +155,7 @@ class AnimationAuditTest {
   }
 
   /** Gate B-e's sample passes each animated value to an animated parameter as itself: nothing is reported. */
-  @Test fun theAnimatedPanelExpandedAndCollapsedReportsNothing() = runComposeUiTest {
+  @Test fun theAnimatedPanelReportsNoUntrackedValueAndOnlyTheOpenAdvisory() = runComposeUiTest {
     val expanded = mutableStateOf(false)
     val host = start { GuestAnimatedPanel(expanded.value) }
     flip(host, expanded, true, false, true)

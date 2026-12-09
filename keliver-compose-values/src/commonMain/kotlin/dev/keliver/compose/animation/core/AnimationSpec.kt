@@ -241,7 +241,13 @@ public class KeyframesSpec<T>(internal val config: KeyframesSpecConfig<T>) : Dur
     }
   }
 
-  /** MS4-20d: the wire form, built on first use (a spec is not changed once built; `equals` compares it, per pass). */
+  /**
+   * MS4-20d: the wire form, built on first use (`equals` compares it, per pass). A spec is not changed once built:
+   * `keyframes { }` runs its block once. Known limit: a caller who builds a [KeyframesSpec] from a
+   * [KeyframesSpecConfig] and changes the config afterwards, and passes the same instance again, gets the first wire
+   * form (and the animated reference's cache, which matches the same instance, keeps the old reference). Build a new
+   * spec to change one, as Compose's immutable specs require.
+   */
   internal var cachedWire: JsonElement? = null
 
   override fun equals(other: Any?): Boolean = other is KeyframesSpec<*> && other.wireJson() == wireJson()

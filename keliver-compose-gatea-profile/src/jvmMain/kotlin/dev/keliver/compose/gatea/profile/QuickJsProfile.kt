@@ -572,7 +572,7 @@ private fun nf5Runs(
         lines += line
         println("QUICKJS_NF5 $line")
         println(
-          "QJS NF5 variant=$variant heavy=$heavy animopen=$animOpen/$animKind " +wall.keys.sorted().joinToString(" ") { k ->
+          "QJS NF5 variant=$variant heavy=$heavy animopen=$animOpen/$animKind " + wall.keys.sorted().joinToString(" ") { k ->
             "$k=${median(wall[k]!!).r()}/p90 ${p90(wall[k]!!).r()} (guest ${median(guest[k]!!).r()}/p90 ${p90(guest[k]!!).r()}; " +
               "creates ${createsOf(last[k]!!)} bytes ${Regex("\"bytes\":([0-9]+)").find(last[k]!!)?.groupValues?.get(1)})"
           } + " first=${firstMs.r()}",

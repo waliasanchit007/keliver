@@ -1992,8 +1992,8 @@ review is done):
 
 **B1's case list, addition (MS4-20d, 2026-12-09): N animated values on the opening screen.** The read log
 (MS4-20a/b) costs a first composition about 0.12 ms per animated value in QuickJS on the Mac, about
-1.5 ms on the A12 at ratio 12; G has 2.6 ms of headroom (25 − R0's 22.4), so the A12 shell
-measurements add an arm. The guest profile runs it as
+an estimated 1.5 ms on the A12 (the Mac's time at ratio 12, not measured); G has 2.6 ms of headroom
+(25 − R0's 22.4, from one screen), so the A12 shell measurements add an arm. The guest profile runs it as
 `nf5=fresh,heavy=0,animopen=0+2+4+8,animkind=plain+animated,rounds=5` (QuickJsProfile.kt `nf5Runs`; the
 guest's `OpenValues`, ReadLogRows.kt): the same open step with N rows, each reading one
 `animateFloatAsState` for `Modifier.alpha`, composed in the pass that composes the detail; `plain` is
@@ -2001,11 +2001,13 @@ the control with the same widgets and a plain alpha. On the A12, B1 measures G (
 open's batch for each N in {0, 2, 4, 8} on both kinds, interleaved by round, and reports the
 difference animated − plain per N next to G ≤ 25: the Mac's values (open step wall, 5 interleaved
 rounds, simple detail, median and range) are +0.28 (0.26–0.30) ms at N = 2, +0.50 (0.38–0.66) at 4
-and +0.96 (0.75–1.18) at 8, over an open of about 7.7 ms, so about +3.4, +6.0 and +11.5 ms on the A12
-at ratio 12: two values already take the headroom. MS4-20d's reading is that the log is not the
-bulk: of a first composition's cost per value, Compose's own `mutableStateOf` write and read is
-about a third, the call site's State and reference about a fifth, the log's append and match about
-two fifths (KNOWN_BUGS U61). A debug-only audit warns past two (`AnimatedReadLog.openAuditThreshold`).
+and +0.96 (0.75–1.18) at 8, over an open of about 7.7 ms, so an ESTIMATED +3.4, +6.0 and +11.5 ms on
+the A12 at ratio 12: by that estimate two values already take the headroom, which is what the arm
+must confirm or refute. MS4-20d's reading is that the log is not the bulk: of a first composition's
+cost per value, Compose's own `mutableStateOf` write and read is about a third, the call site's State
+about a fifth, the log plus sending the reference about two fifths (KNOWN_BUGS U61). A debug-only
+audit warns past two (`AnimatedReadLog.openAuditThreshold`); **K = 2 is provisional, and B1's A12
+result sets it again** (and decides whether U61's remainder is built).
 
 ## 10. Proposed D1 clarification
 

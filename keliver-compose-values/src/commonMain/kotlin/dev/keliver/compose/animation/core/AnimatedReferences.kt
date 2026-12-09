@@ -253,28 +253,39 @@ public object AnimatedReadLog {
 
   /**
    * MS4-20d's dev-time audit: more than this many animated values first composed in ONE composition pass (an opening
-   * screen) are reported once, for a host that declares `keliver.animationAudit@1`. Each costs about 0.12 ms of guest
-   * time in QuickJS (about 1.5 ms on a Galaxy A12 at ratio 12, MS4-20d's measurements), against NF5's G <= 25 ms for an
-   * open that already uses 22.4: more than two use the headroom up. A warning only: nothing is capped (Compose has no cap), and a value that is not in the audit's
-   * host is not counted.
+   * screen) are reported once, for a host that declares `keliver.animationAudit@1`. **K = 2 is PROVISIONAL and
+   * noise-tolerant**, to be set again from B1's A12 case: each value costs about 0.12 ms of guest time in QuickJS on
+   * the Mac, which is an ESTIMATED 1.5 ms on a Galaxy A12 (the Mac's time at ratio 12, not measured), against a
+   * headroom of about 2.6 ms that comes from one screen (NF5's G <= 25 ms, R0's simple open at 22.4). On those
+   * estimates one value fits and two do not, but a warning at K = 1 would fire on almost every animated screen, so
+   * the audit allows two. A warning only: nothing is capped (Compose has no cap), and a host that does not declare the
+   * audit counts nothing.
    */
   internal var openAuditThreshold: Int = 2
 
   private var openPass: SnapshotId? = null
   private var openCount = 0
+  private val openLabels = ArrayList<String>()
 
-  /** A call site's first composition, in an audited host: counts it against its pass, and reports the one past the threshold. */
-  internal fun callSiteOpened() {
+  /**
+   * A call site's first composition, in an audited host: counts it against its pass, and reports the one past the
+   * threshold (with the labels of the first few call sites, so the report says which screen).
+   */
+  internal fun callSiteOpened(label: String? = null) {
     val current = Snapshot.current.snapshotId
     if (current != openPass) {
       openPass = current
       openCount = 0
+      openLabels.clear()
     }
+    if (label != null && openLabels.size < 4) openLabels += label
     if (++openCount == openAuditThreshold + 1) {
+      val named = if (openLabels.isEmpty()) "" else " (the first labelled: ${openLabels.joinToString(", ") { "'$it'" }})"
       AnimationMismatches.report(
         "more than $openAuditThreshold animated values (animate*AsState, updateTransition, rememberInfiniteTransition) were " +
-          "first composed in one composition pass, as on an opening screen. Each costs about 0.12 ms of guest time on a fast " +
-          "machine and about 1.5 ms on a Galaxy A12 (MS4-20d), and an open has about 2.6 ms of headroom there (NF5's G <= 25 ms). " +
+          "first composed in one composition pass, as on an opening screen$named. Each costs about 0.12 ms of guest time on " +
+          "a fast machine and an estimated 1.5 ms on a Galaxy A12 (the machine's time at ratio 12, not measured), and an " +
+          "open there has about 2.6 ms of headroom (NF5's G <= 25 ms). The threshold of $openAuditThreshold is provisional. " +
           "Nothing is capped: give the values that never change a plain value, or animate fewer at once (a list's rows " +
           "composed in a later pass are counted again, per pass).",
       )
@@ -578,7 +589,7 @@ internal fun <T> animatedReference(
   // MS4-21's audit runs only for a host that declares it (its debug builds). Without it no report
   // and no extra frame; the log itself runs either way. The set is static for a composition.
   handle.audit = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
-  if (handle.audit && state.firstComposition()) AnimatedReadLog.callSiteOpened()
+  if (handle.audit && state.firstComposition()) AnimatedReadLog.callSiteOpened(handle.ref.label)
   if (handle.audit && !handle.reported) {
     // A frame after each new target, end the pass so that its unconsumed reads are reported even
     // if no composition follows (otherwise the next pass ends it), and close the watch window.
