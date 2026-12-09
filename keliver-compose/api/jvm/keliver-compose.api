@@ -64,6 +64,7 @@ public final class dev/keliver/compose/HostFeaturesKt {
 
 public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field $stable I
+	public static final field ANIMATED_CONTENT_1 Ljava/lang/String;
 	public static final field ANIMATION_AUDIT_1 Ljava/lang/String;
 	public static final field CACHED_FRAME_1 Ljava/lang/String;
 	public static final field FOCUS_1 Ljava/lang/String;
