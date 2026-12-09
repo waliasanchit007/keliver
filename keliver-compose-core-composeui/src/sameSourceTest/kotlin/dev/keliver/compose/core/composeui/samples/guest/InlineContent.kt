@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.clickable
@@ -72,7 +73,8 @@ fun InlineContentPanel(onEvent: (String) -> Unit) {
       ) { Text("$alternate$taps", color = Color.White) }
     },
     "unused" to InlineTextContent(Placeholder(width = 10.sp, height = 10.sp, placeholderVerticalAlign = PlaceholderVerticalAlign.Center)) {
-      LaunchedEffect(Unit) { onEvent("unused") }
+      val report by rememberUpdatedState(onEvent)
+      LaunchedEffect(Unit) { report("unused") }
     },
   )
   Column(Modifier.fillMaxWidth().padding(16.dp)) {
