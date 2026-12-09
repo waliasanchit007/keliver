@@ -898,9 +898,17 @@ differs from Compose, each a compile error or a documented difference, not a sil
 - **A listener runs a message after the tap.** The host sends the link's id; Compose's handler has returned by then
   (K13: nothing the listener returns could cross). A `Url` link with a listener does not open its URL (as natively).
 - **The listener table is the last composition's.** A tap on a link of a string the guest has just replaced (before the
-  host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire.
-- **Every inline entry is composed.** Compose composes only the entries a string's annotations name; the guest composes each
-  map entry (a node each in the host's tree, not drawn unless used).
+  host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire. Remedy, guest
+  only and no wire change (the host treats ids as opaque): give each string version its own id range and drop a tap that
+  carries an old id.
+- **A `Url` listener cannot open the URL from the guest.** Compose's usual pattern (a listener that logs, then calls
+  `LocalUriHandler.current.openUri`) does not compile in the guest: `LocalUriHandler` is an error stub there. A `Url` with no
+  listener is opened by the host.
+- **MS4-49b (before 0.5.0, 0.25 agent-day, L1): the remaining style fields.** `SpanStyle`: `fontSynthesis`,
+  `fontFeatureSettings`, `baselineShift`, `textGeometricTransform`, `localeList`, `shadow`, `brush`/`alpha`, `drawStyle`,
+  `platformStyle`, `merge`/`plus`; `ParagraphStyle`: `textDirection`, `textIndent`, `lineHeightStyle`, `lineBreak`,
+  `hyphens`, `textMotion`. They must land before the freeze: a field added after 0.5.0 is dropped silently by every 0.5.0 host
+  (the host reports it, once).
 - **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
   `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
   `onTextLayout`: error stubs (or missing) with the usual message.

@@ -2215,14 +2215,25 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   Compose's handler (the K13 rule: nothing it could return crosses). An unchanged wire is the same host `AnnotatedString`
   (the listeners are made once per distinct wire), so a recomposition does not relayout the text; the style colours resolve
   each composition, so a theme reference follows the theme.
-- **Inline content is a slot.** `inlineContent: Map<String, InlineTextContent>` is the generator's new `SlotArg.INLINE`: the
-  schema property is a `@Children` list, the guest stub composes `ComposeInlineContent(map)`, which emits one
-  `ExtraInlineContent` (tag 507; the id, the placeholder's `width`/`height` as `TextUnit`s and its vertical alignment as
-  Compose's own number 1–7) per entry with the entry's composable as ITS children, and the host's renderer makes the map
-  from those children (`rememberHostInlineContent`): `InlineTextContent(Placeholder(…)) { child.Render() }`, so Compose's
-  text layout reserves the room and places the real content in the line. The content is composed in the guest with the
-  guest's state (the sample's entry counts taps). Every entry is composed, whether or not the string uses its id (Compose
-  composes only the used ones): an unused entry costs a node.
+- **Annotation order is application order.** The guest's builder keeps annotations in the order they were pushed or added
+  (a pushed one is in the list from its push, its end set at pop), as Compose's does, so an outer style comes before the
+  style nested in it and the host, adding them in that order, lets the inner one win (`RichTextPanel`'s nested case is
+  pixel-equal to native; the golden `theWireKeepsApplicationOrderUtf16OffsetsAndOccurrenceIds`).
+- **Inline content is a slot, composed per occurrence.** `inlineContent: Map<String, InlineTextContent>` is the generator's
+  new `SlotArg.INLINE`: the schema property is a `@Children` list, and the guest stub composes
+  `ComposeInlineContent(text, map)`, which, as Compose does, makes ONE child per OCCURRENCE of an inline annotation in the
+  string (an id used twice has two instances, each with its own state), calls the entry's composable with that
+  occurrence's ALTERNATE TEXT, and composes nothing for an entry no annotation names. Each child is an `ExtraInlineContent`
+  (tag 507; the occurrence's wire id `id#n`, the placeholder's `width`/`height` as `TextUnit`s and its vertical alignment as
+  Compose's own number 1–7), and `toWire` writes the same `id#n` into the string's inline annotation. The host's renderer
+  makes the map from the children (`rememberHostInlineContent`): `InlineTextContent(Placeholder(…)) { child.Render() }`, so
+  Compose's text layout reserves the room and places the real content in the line. The guest's `Placeholder` refuses an
+  unspecified size as Compose's does (`RichTextTest.aPlaceholderNeedsASize`).
+- **The host reads each annotation alone.** One annotation it cannot read (a newer guest's value form inside a known key,
+  a short array) is skipped and reported by its kind and the error's class, never the text or the wire (user text must
+  not reach the host's log; the reports are few, so `GeneratedMismatches.seen` stays bounded); a style field the host does
+  not know is reported once. A field added to `SpanStyle` after 0.5.0 is dropped by every 0.5.0 host (reported), which is
+  why the remaining fields are MS4-49b, before the freeze.
 - **The lock (core level 23, on #411's level 22).** Two widgets: `Text(text:AnnotatedString, …)` (tag 116, `GenText2`) and
   `BasicText(text:AnnotatedString, …)` (tag 117, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
   `inlineContent` as a children tag. `ExtraInlineContent` (507) is an extra: outside the lock like the other extras (§14, 502–504).
@@ -2230,7 +2241,7 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   regenerate at integration (the lock is append-only).
 - **The editor leaves them out.** The ingest's catalog skips a widget whose first parameter is an `annotatedString`, so
   `Text("x")` binds to the String overload as before and a `Text(buildAnnotatedString { … })` stays RawCode (MS4-29).
-- **Old hosts.** A host from before this level does not know tag 114/115 or 507: MS4-23 refuses a bundle that names the
+- **Old hosts.** A host from before this level does not know tag 116/117 or 507: MS4-23 refuses a bundle that names the
   widgets on the core level (the level is the manifest's), and an unchecked host takes MS4-04's path (an unknown widget is
   reported and skipped, so the text is missing). The wire itself is forward-compatible on a host that has it: a host skips
   and reports once an annotation kind it does not know, or one whose range is outside the text

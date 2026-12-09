@@ -216,7 +216,7 @@ public fun Text(
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
-    inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(inlineContent) },
+    inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(text, inlineContent) },
     style = if (style == default_style) null else style,
     modifierEvent = split.events,
     modifier = split.modifier,
