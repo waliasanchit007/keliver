@@ -36,6 +36,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public synthetic fun GenAbsoluteOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
+	public fun GenAbsoluteOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public synthetic fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
 	public fun GenAlpha1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
 	public synthetic fun GenAnimateContentSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAnimateContentSize1;)V
@@ -68,6 +70,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenCenterAlignedTopAppBar1 ()Ldev/keliver/compose/core/widget/GenCenterAlignedTopAppBar1;
 	public fun GenCheckbox1 ()Ldev/keliver/compose/core/widget/GenCheckbox1;
 	public fun GenCircularProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenCircularProgressIndicator1;
+	public fun GenCircularProgressIndicator2 ()Ldev/keliver/compose/core/widget/GenCircularProgressIndicator2;
 	public synthetic fun GenClickable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClickable1;)V
 	public fun GenClickable1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenClickable1;)V
 	public synthetic fun GenClip1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClip1;)V
@@ -135,6 +138,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenLazyVerticalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalStaggeredGrid1;
 	public fun GenLeadingIconTab1 ()Ldev/keliver/compose/core/widget/GenLeadingIconTab1;
 	public fun GenLinearProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenLinearProgressIndicator1;
+	public fun GenLinearProgressIndicator2 ()Ldev/keliver/compose/core/widget/GenLinearProgressIndicator2;
 	public fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public fun GenMediumTopAppBar1 ()Ldev/keliver/compose/core/widget/GenMediumTopAppBar1;
 	public fun GenModalDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenModalDrawerSheet1;
@@ -148,6 +152,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenNavigationRailItem1 ()Ldev/keliver/compose/core/widget/GenNavigationRailItem1;
 	public synthetic fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public fun GenOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOffset1;)V
+	public synthetic fun GenOffset2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset2;)V
+	public fun GenOffset2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOffset2;)V
 	public synthetic fun GenOnFirstVisible1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnFirstVisible1;)V
 	public fun GenOnFirstVisible1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOnFirstVisible1;)V
 	public synthetic fun GenOnGloballyPositioned1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnGloballyPositioned1;)V

@@ -2152,7 +2152,8 @@ caller's observer), on the JVM, Kotlin/JS (Node) and the native targets the valu
 `PerFrameTest` (core-composeui, JVM and the iOS simulator): the progress bar and ring, the offset and absolute offset
 in both directions, and the offset that reads guest state with three changes mid-animation, frame by frame (every 16 ms)
 against native Compose; 0 change batches while the host animates, exactly one per change of the guest state; the curve
-fails with its message.
+fails with its message. Both offset gates are at 0 differing pixels on the JVM and the iOS simulator; **the progress
+gate is not met** (2 of 31 frames differ at the ring, identically on both, cause not found: KNOWN_BUGS U57).
 
 **Cost, for MS4-20d.** A Float form costs 230–330 lambda calls to recognise, an `IntOffset` form about 440 (each
 component is fitted from its steps); the JVM runs them in well under a millisecond. A target change re-probes in full

@@ -889,6 +889,12 @@ threading bug rather than a wiring bug.
 `LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
 `Modifier.absoluteOffset { … }` take the lambda; the guest probes it and the host evaluates its form each frame
 (COMPOSE_GENERATOR_DESIGN.md §37). What still differs from native Compose:
+- **The progress gate is not met: 2 of 31 frames differ, cause not found.** `PerFrameTest`'s progress panel (a linear
+  bar `{ fill }` and a ring `{ (1f - fill).coerceIn(0f, 1f) }`, tween 400 ms linear) differs from native Compose at
+  352 ms (11 pixels) and 400 ms (33 pixels), identically on the JVM and the iOS simulator, all at the ring's right side;
+  the other 29 frames are identical. Snapping the fitted line to bitwise-exact coefficients (`-1`, `1`) did not change
+  the counts, so a ULP of the form is not the cause; next suspects are the host's evaluation at the ring's end point
+  and the moment the host's animation of the input lands on its target. The offset gates (61 and 43 frames) are 0.
 - **Every unrecognised form throws `PerFrameLambdaException` at the stub's first composition, in release builds too.**
   The note's release behaviour (send the value at rest, report once) and the debug-build sampled check are MS4-51b's
   remainder. A lambda that branches between the probes (a jump no probe lands near) or reads a plain `var` that changes
