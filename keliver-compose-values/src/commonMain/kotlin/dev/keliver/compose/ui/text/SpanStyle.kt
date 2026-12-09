@@ -74,6 +74,9 @@ public class SpanStyle(
 
 /** The wire of a [SpanStyle]: an object of the fields that are set. */
 public object SpanStyleCodec {
+  /** The keys this codec reads; a host reports any other (a newer guest's field it would drop). */
+  public val KEYS: Set<String> = setOf("color", "fontSize", "fontWeight", "fontStyle", "fontFamily", "letterSpacing", "textDecoration", "background")
+
   public fun toJson(value: SpanStyle): JsonElement = buildJsonObject {
     if (value.color != Color.Unspecified) put("color", ColorCodec.toJson(value.color))
     if (value.fontSize != TextUnit.Unspecified) put("fontSize", TextUnitCodec.toJson(value.fontSize))
@@ -116,6 +119,9 @@ public class ParagraphStyle(
 
 /** The wire of a [ParagraphStyle]. */
 public object ParagraphStyleCodec {
+  /** The keys this codec reads. */
+  public val KEYS: Set<String> = setOf("textAlign", "lineHeight")
+
   public fun toJson(value: ParagraphStyle): JsonElement = buildJsonObject {
     if (value.textAlign != TextAlign.Unspecified) put("textAlign", TextAlignCodec.toJson(value.textAlign))
     if (value.lineHeight != TextUnit.Unspecified) put("lineHeight", TextUnitCodec.toJson(value.lineHeight))
@@ -151,6 +157,9 @@ public class TextLinkStyles(
 
 /** The wire of a [TextLinkStyles]. */
 public object TextLinkStylesCodec {
+  /** The keys this codec reads. */
+  public val KEYS: Set<String> = setOf("style", "focused", "hovered", "pressed")
+
   public fun toJson(value: TextLinkStyles): JsonElement = buildJsonObject {
     value.style?.let { put("style", SpanStyleCodec.toJson(it)) }
     value.focusedStyle?.let { put("focused", SpanStyleCodec.toJson(it)) }

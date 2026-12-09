@@ -24,10 +24,12 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.text.LinkAnnotation
 import dev.keliver.compose.ui.text.LinkInteractionListener
+import dev.keliver.compose.ui.text.ParagraphStyle
 import dev.keliver.compose.ui.text.SpanStyle
 import dev.keliver.compose.ui.text.TextLinkStyles
 import dev.keliver.compose.ui.text.buildAnnotatedString
 import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.text.style.TextAlign
 import dev.keliver.compose.ui.text.style.TextDecoration
 import dev.keliver.compose.ui.text.withLink
 import dev.keliver.compose.ui.text.withStyle
@@ -68,6 +70,26 @@ fun RichTextPanel(onLink: (String) -> Unit) {
         withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, background = Color(0xFFFFF59D))) { append("struck") }
         append(" text")
       },
+    )
+    // Nested styles: the inner style wins where they overlap (annotation order is application order).
+    Text(
+      buildAnnotatedString {
+        withStyle(SpanStyle(color = Color(0xFF616161))) {
+          append("Total: ")
+          withStyle(SpanStyle(color = Color(0xFFC62828), fontWeight = FontWeight.Bold)) { append("₹500") }
+          append(" due")
+        }
+      },
+    )
+    // A paragraph style, and a surrogate pair (the offsets are UTF-16 units) before a span.
+    Text(
+      buildAnnotatedString {
+        withStyle(ParagraphStyle(textAlign = TextAlign.Center)) {
+          append("👍 ")
+          withStyle(SpanStyle(fontWeight = FontWeight.Bold, background = Color(0xFFB3E5FC))) { append("ok") }
+        }
+      },
+      modifier = Modifier.fillMaxWidth(),
     )
   }
 }

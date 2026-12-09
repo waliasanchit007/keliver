@@ -24,10 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -68,6 +70,26 @@ fun RichTextPanel(onLink: (String) -> Unit) {
         withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, background = Color(0xFFFFF59D))) { append("struck") }
         append(" text")
       },
+    )
+    // Nested styles: the inner style wins where they overlap (annotation order is application order).
+    Text(
+      buildAnnotatedString {
+        withStyle(SpanStyle(color = Color(0xFF616161))) {
+          append("Total: ")
+          withStyle(SpanStyle(color = Color(0xFFC62828), fontWeight = FontWeight.Bold)) { append("₹500") }
+          append(" due")
+        }
+      },
+    )
+    // A paragraph style, and a surrogate pair (the offsets are UTF-16 units) before a span.
+    Text(
+      buildAnnotatedString {
+        withStyle(ParagraphStyle(textAlign = TextAlign.Center)) {
+          append("👍 ")
+          withStyle(SpanStyle(fontWeight = FontWeight.Bold, background = Color(0xFFB3E5FC))) { append("ok") }
+        }
+      },
+      modifier = Modifier.fillMaxWidth(),
     )
   }
 }

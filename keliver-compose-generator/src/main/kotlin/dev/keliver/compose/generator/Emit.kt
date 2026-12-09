@@ -567,7 +567,12 @@ class Emitter(
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
             // MS4-49 (§38): the map's entries are composed as the children `ExtraInlineContent`.
-            SlotArg.INLINE -> "dev.keliver.compose.internal.ComposeInlineContent($f)"
+            SlotArg.INLINE -> {
+              // The entries the STRING names, one child per occurrence (Compose composes per occurrence, with the alternate text).
+              val string = p.params.firstOrNull { it.param.type.fq == TypeMap.ANNOTATED_STRING }?.param?.name
+                ?: error("${d.spec}: an inlineContent parameter needs an AnnotatedString parameter")
+              "dev.keliver.compose.internal.ComposeInlineContent($string, $f)"
+            }
           }
           val call = when {
             c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"

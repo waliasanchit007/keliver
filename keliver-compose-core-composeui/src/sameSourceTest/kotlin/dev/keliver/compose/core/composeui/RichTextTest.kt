@@ -43,7 +43,12 @@ import dev.keliver.compose.core.composeui.samples.guest.InlineContentPanel as Gu
 import dev.keliver.compose.core.composeui.samples.guest.RichTextPanel as GuestRichTextPanel
 import dev.keliver.compose.core.composeui.samples.native.InlineContentPanel as NativeInlineContentPanel
 import dev.keliver.compose.core.composeui.samples.native.RichTextPanel as NativeRichTextPanel
+import dev.keliver.compose.foundation.text.appendInlineContent
 import dev.keliver.compose.ui.text.AnnotatedString as GuestAnnotatedString
+import dev.keliver.compose.ui.text.Placeholder as GuestPlaceholder
+import dev.keliver.compose.ui.text.PlaceholderVerticalAlign as GuestAlign
+import dev.keliver.compose.ui.unit.TextUnit as GuestTextUnit
+import dev.keliver.compose.ui.unit.sp as guestSp
 import dev.keliver.compose.ui.text.LinkAnnotation as GuestLink
 import dev.keliver.compose.ui.text.LinkInteractionListener as GuestListener
 import dev.keliver.compose.ui.text.SpanStyle as GuestSpanStyle
@@ -55,6 +60,7 @@ import dev.keliver.compose.wire.AnnotatedStringWire
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
@@ -126,7 +132,7 @@ class RichTextTest {
       val host = if (guest) guestOnHost { GuestRichTextPanel(onLink = { listeners += it }) }.also { hosts += it } else null
       setContent {
         Theme(uris) {
-          Box(Modifier.size(360.dp, 240.dp).testTag("slot")) {
+          Box(Modifier.size(360.dp, 420.dp).testTag("slot")) {
             if (host != null) host.root.Render(null) else NativeRichTextPanel(onLink = { listeners += it })
           }
         }
@@ -139,29 +145,30 @@ class RichTextTest {
   }
 
   /** The inline-content panel on native Compose or the guest: its picture, and the taps its second entry reported. */
-  private fun runInline(guest: Boolean, tap: Boolean): Pair<List<Int>, androidx.compose.ui.graphics.ImageBitmap> {
+  private fun runInline(guest: Boolean, tap: Boolean): Pair<List<String>, androidx.compose.ui.graphics.ImageBitmap> {
     lateinit var image: androidx.compose.ui.graphics.ImageBitmap
-    val taps = mutableListOf<Int>()
+    val events = mutableListOf<String>()
     runComposeUiTest {
-      val host = if (guest) guestOnHost { GuestInlineContentPanel(onTap = { taps += it }) }.also { hosts += it } else null
+      val host = if (guest) guestOnHost { GuestInlineContentPanel(onEvent = { events += it }) }.also { hosts += it } else null
       setContent {
         Theme(FakeUriHandler()) {
-          Box(Modifier.size(360.dp, 120.dp).testTag("slot")) {
-            if (host != null) host.root.Render(null) else NativeInlineContentPanel(onTap = { taps += it })
+          Box(Modifier.size(360.dp, 160.dp).testTag("slot")) {
+            if (host != null) host.root.Render(null) else NativeInlineContentPanel(onEvent = { events += it })
           }
         }
       }
       if (host != null) pump(host) else waitForIdle()
       image = onNodeWithTag("slot").captureToImage()
       if (tap) {
-        repeat(2) {
-          onNodeWithText("x$it").performTouchInput { click(center) }
+        // Each occurrence is its own instance with its own state, and is called with its own alternate text.
+        for (label in listOf("[count]0", "[again]0", "[count]1")) {
+          onNodeWithText(label).performTouchInput { click(center) }
           waitForIdle()
           host?.let { pump(it) }
         }
       }
     }
-    return taps.toList() to image
+    return events.toList() to image
   }
 
   @Test fun samePixelsForInlineContent() {
@@ -177,8 +184,23 @@ class RichTextTest {
   @Test fun anInlineEntryIsComposedWithTheGuestsState() {
     val native = runInline(guest = false, tap = true).first
     val guest = runInline(guest = true, tap = true).first
-    assertEquals(listOf(1, 2), native, "native Compose")
-    assertEquals(native, guest, "the guest's entry counts the same taps")
+    // Compose: the id used twice has two instances (own state), the lambda gets the occurrence's alternate text, and the
+    // entry no annotation names is not composed (no "unused" effect).
+    assertEquals(listOf("[count]1", "[again]1", "[count]2"), native, "native Compose")
+    assertEquals(native, guest, "the guest's entries behave the same")
+  }
+
+  /** Compose's `Placeholder` refuses an unspecified size; so does the guest's (in the guest, not on the host). */
+  @Test fun aPlaceholderNeedsASize() {
+    assertFailsWith<IllegalArgumentException> {
+      androidx.compose.ui.text.Placeholder(androidx.compose.ui.unit.TextUnit.Unspecified, androidx.compose.ui.unit.TextUnit(1f, androidx.compose.ui.unit.TextUnitType.Sp), androidx.compose.ui.text.PlaceholderVerticalAlign.Center)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      GuestPlaceholder(GuestTextUnit.Unspecified, 1.guestSp, GuestAlign.Center)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      GuestPlaceholder(1.guestSp, GuestTextUnit.Unspecified, GuestAlign.Center)
+    }
   }
 
   @Test fun samePixelsForRichTextWithStyledLinks() {
@@ -219,6 +241,36 @@ class RichTextTest {
     assertEquals(wire, AnnotatedStringWire(Json.parseToJsonElement(wire.json.toString())), "the codec's round trip")
   }
 
+  /**
+   * The annotation order is the APPLICATION order (the outer style before the style nested in it, as Compose's builder keeps
+   * them, so the inner one wins), the offsets are UTF-16 units (a surrogate pair is two), a paragraph style is a `p`
+   * annotation, and each inline occurrence goes out under its own id (`id#n`).
+   */
+  @Test fun theWireKeepsApplicationOrderUtf16OffsetsAndOccurrenceIds() {
+    val string = guestBuildAnnotatedString {
+      append("Hi ")
+      guestWithStyle(GuestSpanStyle(color = dev.keliver.compose.ui.graphics.Color(0xFF112233))) {
+        append("you")
+        guestWithStyle(GuestSpanStyle(background = dev.keliver.compose.ui.graphics.Color(0xFF445566))) { append("!") }
+      }
+      append(" ")
+      guestWithLink(GuestLink.Url("https://x.test")) { append("here") }
+      append(" ")
+      guestWithLink(GuestLink.Clickable("t", null, GuestListener { })) { append("tap") }
+      guestWithStyle(dev.keliver.compose.ui.text.ParagraphStyle(textAlign = dev.keliver.compose.ui.text.style.TextAlign.Center)) {
+        append("👍 ")
+        appendInlineContent("i", "[i]")
+        appendInlineContent("i", "[j]")
+      }
+      addStringAnnotation("tag", "value", 0, 2)
+    }
+    val wire = string.toWire(mutableListOf())
+    assertEquals(
+      """["Hi you! here tap👍 [i][j]",[["s",3,7,{"color":4279312947}],["s",6,7,{"background":4282668390}],["u",8,12,"https://x.test",null,-1],["c",13,16,"t",null,0],["p",16,25,{"textAlign":4}],["a",19,22,"androidx.compose.foundation.text.inlineContent","i#0"],["a",22,25,"androidx.compose.foundation.text.inlineContent","i#1"],["a",0,2,"tag","value"]]]""",
+      wire.json.toString(),
+    )
+  }
+
   /** A wire a newer guest wrote: an unknown annotation kind and an out-of-range one are skipped and reported once; the rest draws. */
   @Test fun aNewerGuestsWireDrawsWhatThisHostKnows() = runComposeUiTest {
     val reports = mutableListOf<String>()
@@ -238,6 +290,33 @@ class RichTextTest {
       assertEquals(1, last.getStringAnnotations("tag", 0, 6).size)
       assertEquals(2, reports.size, "reports: $reports")
       assertTrue(reports.any { "'z'" in it } && reports.any { "outside the text" in it }, "reports: $reports")
+    } finally {
+      GeneratedMismatches.sink = before
+    }
+  }
+
+  /** One annotation this host cannot read skips only itself; a style field it does not know is reported once; no report holds the text. */
+  @Test fun oneBadAnnotationSkipsOnlyItselfAndNoReportHoldsTheText() = runComposeUiTest {
+    val reports = mutableListOf<String>()
+    val before = GeneratedMismatches.sink
+    GeneratedMismatches.sink = { reports += it }
+    GeneratedMismatches.reset()
+    try {
+      val wire = AnnotatedStringWire(
+        Json.parseToJsonElement("""["secret text",[["s",0,3,{"fontWeight":"bad","newField":1}],["s",0,3,{"newField":2}],["a",1,3,"tag","v"]]]"""),
+      )
+      val shown = mutableListOf<androidx.compose.ui.text.AnnotatedString>()
+      setContent {
+        shown += rememberHostAnnotatedString(wire) { }
+      }
+      waitForIdle()
+      val last = shown.last()
+      assertEquals("secret text", last.text, "the string still draws")
+      assertEquals(1, last.getStringAnnotations("tag", 0, 11).size, "the annotation after the bad one is kept")
+      assertEquals(1, last.spanStyles.size, "the readable span is kept; the unreadable one is skipped")
+      assertTrue(reports.none { "secret" in it }, "reports: $reports")
+      assertTrue(reports.any { "'newField'" in it } && reports.any { "could not be read" in it }, "reports: $reports")
+      assertEquals(reports.distinct(), reports, "each reported once")
     } finally {
       GeneratedMismatches.sink = before
     }

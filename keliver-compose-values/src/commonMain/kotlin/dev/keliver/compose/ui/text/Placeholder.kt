@@ -29,6 +29,12 @@ public class Placeholder(
   public val height: TextUnit,
   public val placeholderVerticalAlign: PlaceholderVerticalAlign,
 ) {
+  // Compose's own checks (RichTextTest.aPlaceholderNeedsASize compares them with Compose's), so a bad size fails in the guest.
+  init {
+    require(width != TextUnit.Unspecified) { "width cannot be TextUnit.Unspecified" }
+    require(height != TextUnit.Unspecified) { "height cannot be TextUnit.Unspecified" }
+  }
+
   public fun copy(
     width: TextUnit = this.width,
     height: TextUnit = this.height,

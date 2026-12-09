@@ -16,6 +16,7 @@
 package dev.keliver.compose.ui.text
 
 import androidx.compose.runtime.Immutable
+import dev.keliver.compose.foundation.text.INLINE_CONTENT_TAG
 import dev.keliver.compose.wire.AnnotatedStringWire
 import kotlinx.serialization.json.JsonElement
 
@@ -61,8 +62,31 @@ public class AnnotatedString internal constructor(
    * The wire, with each link that has a listener given an id (its position among those) in [links]. For the generated
    * stubs' binding (`rememberAnnotatedStringBinding`) and the wire's tests; a screen never calls it.
    */
-  public fun toWire(links: MutableList<LinkAnnotation>): AnnotatedStringWire =
-    AnnotatedStringWire.of(text, annotations.map { it.toWire(links) })
+  public fun toWire(links: MutableList<LinkAnnotation>): AnnotatedStringWire {
+    var occurrence = 0
+    return AnnotatedStringWire.of(
+      text,
+      annotations.map { a ->
+        // An inline content annotation goes out under the id of its OCCURRENCE (`id#n`, n counting them in this string), so
+        // the host's map has an entry per occurrence, as Compose composes one (design §38).
+        if (a is Annotated.Text && a.tag == INLINE_CONTENT_TAG) {
+          AnnotatedStringWire.string(a.start, a.end, a.tag, inlineOccurrenceId(a.annotation, occurrence++))
+        } else {
+          a.toWire(links)
+        }
+      },
+    )
+  }
+
+  /** The inline content occurrences of this string, in order: the id the wire carries, the guest's id and the alternate text. */
+  internal fun inlineOccurrences(): List<InlineOccurrence> = annotations
+    .filterIsInstance<Annotated.Text>()
+    .filter { it.tag == INLINE_CONTENT_TAG }
+    .mapIndexed { n, a -> InlineOccurrence(inlineOccurrenceId(a.annotation, n), a.annotation, text.substring(a.start, a.end)) }
+
+  internal class InlineOccurrence(val wireId: String, val id: String, val alternateText: String)
+
+  private fun inlineOccurrenceId(id: String, occurrence: Int) = "$id#$occurrence"
 
   /** One annotation over `start` until `end`. Internal: the guest names them by building them (`withStyle`, `withLink`, …). */
   internal sealed class Annotated(val start: Int, val end: Int) {
@@ -108,10 +132,20 @@ public class AnnotatedString internal constructor(
   /** Compose's `AnnotatedString.Builder`: text appended, annotations pushed and popped (a stack) or added over a range. */
   public class Builder(capacity: Int = 16) : Appendable {
     private val text = StringBuilder(capacity)
-    private val finished = mutableListOf<Annotated>()
-    private val open = mutableListOf<Open>()
 
-    private class Open(val make: (Int, Int) -> Annotated, val start: Int)
+    /**
+     * The annotations in APPLICATION order: the order they were pushed or added, as Compose's builder keeps them (a later
+     * style wins where styles overlap, and that is how the host applies them). A pushed one is in the list from its push;
+     * its end is set when it is popped.
+     */
+    private val entries = mutableListOf<Entry>()
+    private val open = mutableListOf<Entry>()
+
+    private class Entry(val make: (Int, Int) -> Annotated, val start: Int, var end: Int)
+
+    private fun done(a: Annotated) {
+      entries += Entry({ _, _ -> a }, a.start, a.end)
+    }
 
     /** The length of the text so far. */
     public val length: Int get() = text.length
@@ -128,7 +162,7 @@ public class AnnotatedString internal constructor(
     public fun append(text: AnnotatedString) {
       val offset = this.text.length
       this.text.append(text.text)
-      text.annotations.forEach { finished += it.moved(it.start + offset, it.end + offset) }
+      text.annotations.forEach { done(it.moved(it.start + offset, it.end + offset)) }
     }
 
     /** Appends the part [start] until [end] of [text], with the annotations over it. */
@@ -137,23 +171,23 @@ public class AnnotatedString internal constructor(
     }
 
     public fun addStyle(style: SpanStyle, start: Int, end: Int) {
-      finished += Annotated.Span(style, start, end)
+      done(Annotated.Span(style, start, end))
     }
 
     public fun addStyle(style: ParagraphStyle, start: Int, end: Int) {
-      finished += Annotated.Paragraph(style, start, end)
+      done(Annotated.Paragraph(style, start, end))
     }
 
     public fun addStringAnnotation(tag: String, annotation: String, start: Int, end: Int) {
-      finished += Annotated.Text(tag, annotation, start, end)
+      done(Annotated.Text(tag, annotation, start, end))
     }
 
     public fun addLink(url: LinkAnnotation.Url, start: Int, end: Int) {
-      finished += Annotated.Link(url, start, end)
+      done(Annotated.Link(url, start, end))
     }
 
     public fun addLink(clickable: LinkAnnotation.Clickable, start: Int, end: Int) {
-      finished += Annotated.Link(clickable, start, end)
+      done(Annotated.Link(clickable, start, end))
     }
 
     /** Starts [style] at the current end of the text; [pop] ends it. Returns the index [pop] takes. */
@@ -166,14 +200,16 @@ public class AnnotatedString internal constructor(
     public fun pushLink(link: LinkAnnotation): Int = push { s, e -> Annotated.Link(link, s, e) }
 
     private fun push(make: (Int, Int) -> Annotated): Int {
-      open += Open(make, text.length)
+      val entry = Entry(make, text.length, UNSET)
+      entries += entry
+      open += entry
       return open.size - 1
     }
 
     /** Ends the last pushed annotation here. */
     public fun pop() {
       check(open.isNotEmpty()) { "Nothing to pop." }
-      end(open.removeAt(open.size - 1))
+      open.removeAt(open.size - 1).end = text.length
     }
 
     /** Ends the annotation [index] (the value its push returned) and every one pushed after it. */
@@ -182,15 +218,14 @@ public class AnnotatedString internal constructor(
       while (open.size - 1 >= index) pop()
     }
 
-    private fun end(o: Open) {
-      finished += o.make(o.start, text.length)
-    }
-
     /** Ends every annotation still open at the end of the text, and builds the string. */
     public fun toAnnotatedString(): AnnotatedString {
       // Compose ends an open annotation at the end of the text without popping the builder: so does this.
-      val all = finished + open.map { it.make(it.start, text.length) }
-      return AnnotatedString(text.toString(), all)
+      return AnnotatedString(text.toString(), entries.map { it.make(it.start, if (it.end == UNSET) text.length else it.end) })
+    }
+
+    private companion object {
+      const val UNSET = -1
     }
   }
 }

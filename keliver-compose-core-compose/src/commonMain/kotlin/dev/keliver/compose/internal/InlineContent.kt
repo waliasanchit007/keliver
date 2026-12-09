@@ -19,23 +19,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import dev.keliver.compose.core.compose.ExtraInlineContent
 import dev.keliver.compose.foundation.text.InlineTextContent
+import dev.keliver.compose.ui.text.AnnotatedString
 
 /**
- * MS4-49 (docs/COMPOSE_GENERATOR_DESIGN.md §38): a text widget's `inlineContent` map, composed as the widget's children.
- * Each entry is one `ExtraInlineContent` (the id, the placeholder's size and alignment) whose children are the entry's
- * composable, called with its id; the host's `Text` places each where the string's inline annotation with that id is.
- * The generated stubs call this.
+ * MS4-49 (docs/COMPOSE_GENERATOR_DESIGN.md §38): a text widget's inline content, composed as the widget's children as
+ * Compose composes it: ONE child per OCCURRENCE of an inline annotation in [text] (so an id used twice has two
+ * instances, each with its own state), the entry's composable called with that occurrence's ALTERNATE TEXT, and an entry
+ * no annotation names not composed at all. Each child is an `ExtraInlineContent` carrying the occurrence's wire id (the
+ * one `AnnotatedString.toWire` writes into the annotation), the placeholder's size and alignment. The generated stubs call this.
  */
 @Composable
-public fun ComposeInlineContent(content: Map<String, InlineTextContent>) {
-  for ((id, entry) in content) {
-    key(id) {
+public fun ComposeInlineContent(text: AnnotatedString, content: Map<String, InlineTextContent>) {
+  for (occurrence in text.inlineOccurrences()) {
+    val entry = content[occurrence.id] ?: continue
+    key(occurrence.wireId) {
       ExtraInlineContent(
-        id = id,
+        id = occurrence.wireId,
         width = entry.placeholder.width,
         height = entry.placeholder.height,
         align = entry.placeholder.placeholderVerticalAlign.value,
-        content = { entry.children(id) },
+        content = { entry.children(occurrence.alternateText) },
       )
     }
   }

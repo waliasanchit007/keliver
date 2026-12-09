@@ -36,6 +36,8 @@ import dev.keliver.compose.wire.AnnotatedStringWire
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -101,15 +103,37 @@ internal class ParsedAnnotatedString private constructor(
   companion object {
     fun of(wire: AnnotatedStringWire?, send: State<(Int) -> Unit>): ParsedAnnotatedString {
       if (wire == null) return ParsedAnnotatedString("", emptyList())
-      return try {
-        val root = wire.json.jsonArray
-        val text = root[0].jsonPrimitive.content
-        val list = root[1].jsonArray.mapNotNull { parseAnnotation(it, text.length, send) }
-        ParsedAnnotatedString(text, list)
+      // The reports name the annotation's kind and the error's class, never the text or the wire (user text must not reach
+      // the host's log), so the set of messages is small and `GeneratedMismatches.seen` stays bounded.
+      val root: JsonArray
+      val text: String
+      val annotations: JsonArray
+      try {
+        root = wire.json.jsonArray
+        text = root[0].jsonPrimitive.content
+        annotations = root[1].jsonArray
       } catch (e: Exception) {
-        reportMismatchOnce("annotated string ${wire.json}: ${e.message}; drawn as an empty string")
-        ParsedAnnotatedString("", emptyList())
+        reportMismatchOnce("annotated string: the wire is not [text, [annotation…]] (${e::class.simpleName}); drawn as an empty string")
+        return ParsedAnnotatedString("", emptyList())
       }
+      // One bad annotation (a newer guest's value form inside a known key, a short array) is skipped alone.
+      val list = annotations.mapNotNull { json ->
+        try {
+          parseAnnotation(json, text.length, send)
+        } catch (e: Exception) {
+          reportMismatchOnce("annotated string: an annotation of kind '${kindOf(json)}' could not be read (${e::class.simpleName}); skipped")
+          null
+        }
+      }
+      return ParsedAnnotatedString(text, list)
+    }
+
+    /** An annotation's kind for a report: short, and never more than the first element's text. */
+    private fun kindOf(json: JsonElement): String = (json as? JsonArray)?.getOrNull(0)?.let { (it as? JsonPrimitive)?.content }?.take(8) ?: "?"
+
+    private fun reportUnknownKeys(json: JsonElement, known: Set<String>, what: String) {
+      val keys = (json as? JsonObject)?.keys ?: return
+      for (key in keys) if (key !in known) reportMismatchOnce("annotated string: a $what field '${key.take(24)}' is not known to this host (a newer guest's); dropped")
     }
 
     private fun parseAnnotation(json: JsonElement, length: Int, send: State<(Int) -> Unit>): Parsed? {
@@ -118,19 +142,29 @@ internal class ParsedAnnotatedString private constructor(
       val start = a[1].jsonPrimitive.int
       val end = a[2].jsonPrimitive.int
       if (start < 0 || end > length || start > end) {
-        reportMismatchOnce("annotated string: a '$kind' annotation over $start..$end is outside the text (length $length); skipped")
+        reportMismatchOnce("annotated string: a '${kind.take(8)}' annotation outside the text; skipped")
         return null
       }
       fun listener(id: Int): LinkInteractionListener? = if (id < 0) null else LinkInteractionListener { send.value(id) }
-      fun styles(i: Int): K_TextLinkStyles? = a.getOrNull(i)?.takeIf { it !is JsonNull }?.let(TextLinkStylesCodec::fromJson)
+      fun styles(i: Int): K_TextLinkStyles? = a.getOrNull(i)?.takeIf { it !is JsonNull }?.let { s ->
+        reportUnknownKeys(s, TextLinkStylesCodec.KEYS, "link style")
+        (s as? JsonObject)?.values?.forEach { reportUnknownKeys(it, SpanStyleCodec.KEYS, "span style") }
+        TextLinkStylesCodec.fromJson(s)
+      }
       return when (kind) {
-        AnnotatedStringWire.SPAN -> Span(start, end, SpanStyleCodec.fromJson(a[3]))
-        AnnotatedStringWire.PARAGRAPH -> Paragraph(start, end, ParagraphStyleCodec.fromJson(a[3]))
+        AnnotatedStringWire.SPAN -> {
+          reportUnknownKeys(a[3], SpanStyleCodec.KEYS, "span style")
+          Span(start, end, SpanStyleCodec.fromJson(a[3]))
+        }
+        AnnotatedStringWire.PARAGRAPH -> {
+          reportUnknownKeys(a[3], ParagraphStyleCodec.KEYS, "paragraph style")
+          Paragraph(start, end, ParagraphStyleCodec.fromJson(a[3]))
+        }
         AnnotatedStringWire.URL -> Link(start, end, a[3].jsonPrimitive.content, null, styles(4), listener(a.getOrNull(5)?.jsonPrimitive?.int ?: -1))
         AnnotatedStringWire.CLICKABLE -> Link(start, end, null, a[3].jsonPrimitive.content, styles(4), listener(a.getOrNull(5)?.jsonPrimitive?.int ?: -1))
         AnnotatedStringWire.STRING -> StringAnnotation(start, end, a[3].jsonPrimitive.content, a[4].jsonPrimitive.content)
         else -> {
-          reportMismatchOnce("annotated string: an annotation of kind '$kind' (a newer guest) is skipped")
+          reportMismatchOnce("annotated string: an annotation of kind '${kind.take(8)}' (a newer guest) is skipped")
           null
         }
       }
