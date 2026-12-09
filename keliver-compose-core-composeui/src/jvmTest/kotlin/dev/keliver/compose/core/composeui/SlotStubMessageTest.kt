@@ -124,24 +124,33 @@ class SlotStubMessageTest {
   }
 
   /**
-   * Review lows (#351): an optional function-typed parameter listed BEFORE a required one must not be the one the
-   * message names. `AnimatedContent(transitionSpec = …, content = …)` lists the optional `transitionSpec` (K13) first;
-   * `content` (K5) is the required one.
+   * MS4-20c: `AnimatedContent`, the K5 example of #351's review low (the required `content` named before the optional
+   * `transitionSpec`), is now built, so it compiles; the K5 stub that remains is the `Transition<S>` extension, which
+   * names its alternative (docs/COMPOSE_GENERATOR_DESIGN.md §36).
    */
-  @Test fun aRequiredSlotParameterIsNamedBeforeAnOptionalOneListedEarlier() {
-    val (code, text) = compile(
+  @Test fun animatedContentCompilesAndTheTransitionExtensionIsAnErrorWithItsAlternative() {
+    val (okCode, okText) = compile(
       """
       import dev.keliver.compose.animation.AnimatedContent
-      fun bad() {
+      import androidx.compose.runtime.Composable
+      @Composable fun good() {
         AnimatedContent(targetState = 1) { }
       }
       """.trimIndent(),
     )
+    assertEquals(ExitCode.OK, okCode, okText)
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.animation.AnimatedContent
+      import dev.keliver.compose.animation.core.updateTransition
+      import androidx.compose.runtime.Composable
+      @Composable fun bad() {
+        updateTransition(1).AnimatedContent(content = { })
+      }
+      """.trimIndent(),
+    )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
-    val line = text.lines().first { "Snippet.kt:3:" in it }
-    assertTrue("Keliver: 'content'" in line && "(K5)" in line, line)
-    // Only Keliver's part: the compiler puts the deprecated overload's signature, transitionSpec included, before it.
-    assertTrue("transitionSpec" !in line.substringAfter("Keliver:"), line)
+    assertTrue("Transition.AnimatedContent" in text && "§36" in text, text)
   }
 
   /**

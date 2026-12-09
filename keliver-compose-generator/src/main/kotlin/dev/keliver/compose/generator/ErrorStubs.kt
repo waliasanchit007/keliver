@@ -123,19 +123,14 @@ class ErrorStubs(
    * fail with the alternative that fits the parameter's type, not a generic text.
    */
   private fun kindMessage(f: KmFunction, generic: String): String? {
-    // A required parameter's kind first: an optional one listed before it must not name itself under the generic text
-    // while a call can only fail on the required one (review of #351, low).
-    for (p in f.valueParameters.sortedBy { it.declaresDefaultValue }) {
-      val t = p.type.toRef()
-      if (!t.isFunction) continue
-      if (slotKind(t) !in kindMessages) continue
-      val why = slotMessage(p.name, t) ?: continue
-      // An optional parameter the caller may have left out: the stub also catches calls that never passed it, so the
-      // message says what is wrong with this overload first and adds the kind note for a call that does pass it
-      // (review of #351b, item 2).
-      return if (p.declaresDefaultValue) "$generic If you pass '${p.name}': $why" else "Keliver: '${p.name}': $why"
-    }
-    return null
+    return firstKindMessage(
+      generic,
+      f.valueParameters.map { p ->
+        val t = p.type.toRef()
+        val why = if (t.isFunction && slotKind(t) in kindMessages) slotMessage(p.name, t) else null
+        KindCandidate(p.name, p.declaresDefaultValue, why)
+      },
+    )
   }
 
   private fun messageFor(pkg: String, name: String, category: String, typeNames: Set<String>, f: KmFunction? = null): Pair<String, String> {
@@ -245,6 +240,8 @@ class ErrorStubs(
     val params = f.valueParameters.map { it.name }
     val receiverSimple = owner ?: classNameOf(f.receiverParameterType)?.substringAfterLast('.')
     if (sig(pkg, receiverSimple, f.name, params) in handled) return null
+    // MS4-20c: a function the guest writes by hand (every overload): no stub twin.
+    if ("$pkg.${f.name}" in config.handWrittenFunctions) return null
     if (receiverSimple == null && "$pkg|${f.name}|${params.joinToString(",")}" in remoteFactories) return null
     // A name the guest already has (generated, hand-written, a class): a stub that a call with no arguments, or only
     // defaulted ones, could pick is ambiguous with the real one, so its first parameter is required, and a stub with
@@ -462,10 +459,28 @@ fun scanDeclaredNames(roots: List<File>, skip: Set<String>): Map<String, Set<Str
   return out
 }
 
+/** One parameter of a stubbed function: its [name], whether it has a default, and the message of its slot kind ([why]; null: none). */
+internal class KindCandidate(val name: String, val optional: Boolean, val why: String?)
+
+/**
+ * The kind-specific message of the first parameter that has one. A required parameter's kind comes first: an optional one
+ * listed before it must not name itself under the generic text while a call can only fail on the required one (review of
+ * #351, low). An optional parameter the caller may have left out: the stub also catches calls that never passed it, so the
+ * message says what is wrong with this overload first and adds the kind note for a call that does pass it (review of #351b,
+ * item 2). Pulled out of `ErrorStubs.kindMessage` (MS4-20c) so a synthetic test can pin the order.
+ */
+internal fun firstKindMessage(generic: String, params: List<KindCandidate>): String? {
+  for (p in params.sortedBy { it.optional }) {
+    val why = p.why ?: continue
+    return if (p.optional) "$generic If you pass '${p.name}': $why" else "Keliver: '${p.name}': $why"
+  }
+  return null
+}
+
 private val packageLine = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
 private val topLevel = Regex(
   // The name is what follows the optional receiver (`dev.keliver.compose.ui.Modifier.width(`), and ends at a delimiter.
-  """^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|data|sealed|enum|value|annotation|abstract|open|inline|const|fun|expect|actual)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+?\.)?`?(\w+)`?(?=[\s(<:={]|$)""",
+  """^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|data|sealed|enum|value|annotation|abstract|open|inline|infix|operator|const|fun|expect|actual)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+?\.)?`?(\w+)`?(?=[\s(<:={]|$)""",
   RegexOption.MULTILINE,
 )
 

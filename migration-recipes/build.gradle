@@ -25,13 +25,17 @@ kotlin {
   }
 }
 
+// The group's schema and guest stubs are CHECKED IN as modules (../migration-recipes-group/{schema,widget,compose},
+// as app-components-fixture does), so the migration tool's tests compile the converted screens against the real
+// generated guest API; the host renderers and the app root are only needed to prove every recipe crosses, and go
+// to build/.
 def generated = layout.buildDirectory.dir('generated/recipes-group')
 keliverAppComponents {
   group = 'legacyrecipes'
   schemaPackage = 'legacy.recipes.schema'
   schemaName = 'LegacyRecipes'
-  schemaDir = generated.map { it.dir('schema/src/main/kotlin') }
-  guestDir = generated.map { it.dir('compose/src/commonMain/kotlin') }
+  schemaDir = file('../migration-recipes-group/schema/src/main/kotlin')
+  guestDir = file('../migration-recipes-group/compose/src/commonMain/kotlin')
   hostDir = generated.map { it.dir('composeui/src/commonMain/kotlin') }
   root {
     packageName = 'legacy.recipes.root'
