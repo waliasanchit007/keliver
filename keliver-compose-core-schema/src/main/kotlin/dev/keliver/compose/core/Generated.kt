@@ -24,8 +24,6 @@ import dev.keliver.schema.Widget
     GenFlowColumn1::class,
     GenBasicText1::class,
     GenText1::class,
-    GenText2::class,
-    GenBasicText2::class,
     GenIcon1::class,
     GenImage1::class,
     GenImage2::class,
@@ -83,6 +81,7 @@ import dev.keliver.schema.Widget
     GenSwitch1::class,
     GenRadioButton1::class,
     GenSlider1::class,
+    GenRangeSlider1::class,
     GenTextField1::class,
     GenOutlinedTextField1::class,
     GenTextField2::class,
@@ -138,7 +137,6 @@ import dev.keliver.schema.Widget
     ExtraSlotPlaceholder::class,
     ExtraAnimatedContent::class,
     ExtraCrossfade::class,
-    ExtraInlineContent::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -358,43 +356,6 @@ public data class GenText1(
   @Property(15) val maxLines: kotlin.Int,
   @Property(16) val minLines: kotlin.Int,
   @Property(18) val style: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
-@Widget(116)
-public data class GenText2(
-  @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
-  @Property(20) val textEvent: ((kotlin.Int) -> Unit)?,
-  @Property(3) val color: dev.keliver.compose.ui.graphics.Color,
-  @Property(5) val fontSize: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(6) val fontStyle: dev.keliver.compose.ui.text.font.FontStyle?,
-  @Property(7) val fontWeight: dev.keliver.compose.ui.text.font.FontWeight?,
-  @Property(8) val fontFamily: dev.keliver.compose.ui.text.font.FontFamily?,
-  @Property(9) val letterSpacing: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(10) val textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?,
-  @Property(11) val textAlign: dev.keliver.compose.ui.text.style.TextAlign?,
-  @Property(12) val lineHeight: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(13) val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
-  @Property(14) val softWrap: kotlin.Boolean,
-  @Property(15) val maxLines: kotlin.Int,
-  @Property(16) val minLines: kotlin.Int,
-  @Children(17) val inlineContent: () -> Unit,
-  @Property(19) val style: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
-@Widget(117)
-public data class GenBasicText2(
-  @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
-  @Property(12) val textEvent: ((kotlin.Int) -> Unit)?,
-  @Property(3) val style: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(5) val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
-  @Property(6) val softWrap: kotlin.Boolean,
-  @Property(7) val maxLines: kotlin.Int,
-  @Property(8) val minLines: kotlin.Int,
-  @Children(9) val inlineContent: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1147,6 +1108,20 @@ public data class GenSlider1(
   @Property(1) val value: kotlin.Float,
   @Property(2) val onValueChange: ((kotlin.Float) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val valueRange: dev.keliver.compose.wire.FloatRangeWire?,
+  @Property(6) val steps: kotlin.Int,
+  @Property(7) val onValueChangeFinished: (() -> Unit)?,
+  @Property(8) val colors: dev.keliver.compose.material3.SliderColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.RangeSlider`: [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
+@Widget(116)
+public data class GenRangeSlider1(
+  @Property(1) val value: dev.keliver.compose.wire.FloatRangeWire,
+  @Property(2) val onValueChange: ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val valueRange: dev.keliver.compose.wire.FloatRangeWire?,
   @Property(6) val steps: kotlin.Int,
   @Property(7) val onValueChangeFinished: (() -> Unit)?,
   @Property(8) val colors: dev.keliver.compose.material3.SliderColors?,

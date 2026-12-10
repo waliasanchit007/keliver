@@ -214,7 +214,6 @@ import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
 import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraCrossfade
-import dev.keliver.compose.core.widget.ExtraInlineContent
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
@@ -225,7 +224,6 @@ import dev.keliver.compose.core.widget.GenAssistChip1
 import dev.keliver.compose.core.widget.GenBadge1
 import dev.keliver.compose.core.widget.GenBadgedBox1
 import dev.keliver.compose.core.widget.GenBasicText1
-import dev.keliver.compose.core.widget.GenBasicText2
 import dev.keliver.compose.core.widget.GenBasicTextField1
 import dev.keliver.compose.core.widget.GenBasicTextField2
 import dev.keliver.compose.core.widget.GenBottomAppBar1
@@ -304,6 +302,7 @@ import dev.keliver.compose.core.widget.GenPrimaryTabRow1
 import dev.keliver.compose.core.widget.GenPullToRefreshBox1
 import dev.keliver.compose.core.widget.GenPullToRefreshDefaultsIndicator1
 import dev.keliver.compose.core.widget.GenRadioButton1
+import dev.keliver.compose.core.widget.GenRangeSlider1
 import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenRowScopeNavigationBarItem1
@@ -326,7 +325,6 @@ import dev.keliver.compose.core.widget.GenSwitch1
 import dev.keliver.compose.core.widget.GenTab1
 import dev.keliver.compose.core.widget.GenTab2
 import dev.keliver.compose.core.widget.GenText1
-import dev.keliver.compose.core.widget.GenText2
 import dev.keliver.compose.core.widget.GenTextButton1
 import dev.keliver.compose.core.widget.GenTextField1
 import dev.keliver.compose.core.widget.GenTextField2
@@ -672,134 +670,6 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
         minLines = minLines,
         style = style,
         onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenText1.hooks().textLayoutListener(frameListening) else null,
-      )
-    }
-  }
-}
-
-/** Calls the real `androidx.compose.material3.Text`. */
-internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
-  private var version by mutableIntStateOf(0)
-  override var modifier: KeliverModifier = KeliverModifier
-    set(value) { if (field != value) { field = value; version++ } }
-  override var modifierEventSink: ((Int) -> Unit)? = null
-  override var frameHooks: FrameHooks? = null
-  private var p_text: Any? = Unset
-  override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
-  private var p_textEvent: ((kotlin.Int) -> Unit)? = null
-  override fun textEvent(textEvent: ((kotlin.Int) -> Unit)?) { p_textEvent = textEvent }
-  private var p_color: Any? = null
-  override fun color(color: dev.keliver.compose.ui.graphics.Color) { if (p_color != color) { p_color = color; version++ } }
-  private var p_fontSize: Any? = null
-  override fun fontSize(fontSize: dev.keliver.compose.ui.unit.TextUnit) { if (p_fontSize != fontSize) { p_fontSize = fontSize; version++ } }
-  private var p_fontStyle: Any? = null
-  override fun fontStyle(fontStyle: dev.keliver.compose.ui.text.font.FontStyle?) { if (p_fontStyle != fontStyle) { p_fontStyle = fontStyle; version++ } }
-  private var p_fontWeight: Any? = null
-  override fun fontWeight(fontWeight: dev.keliver.compose.ui.text.font.FontWeight?) { if (p_fontWeight != fontWeight) { p_fontWeight = fontWeight; version++ } }
-  private var p_fontFamily: Any? = null
-  override fun fontFamily(fontFamily: dev.keliver.compose.ui.text.font.FontFamily?) { if (p_fontFamily != fontFamily) { p_fontFamily = fontFamily; version++ } }
-  private var p_letterSpacing: Any? = null
-  override fun letterSpacing(letterSpacing: dev.keliver.compose.ui.unit.TextUnit) { if (p_letterSpacing != letterSpacing) { p_letterSpacing = letterSpacing; version++ } }
-  private var p_textDecoration: Any? = null
-  override fun textDecoration(textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?) { if (p_textDecoration != textDecoration) { p_textDecoration = textDecoration; version++ } }
-  private var p_textAlign: Any? = null
-  override fun textAlign(textAlign: dev.keliver.compose.ui.text.style.TextAlign?) { if (p_textAlign != textAlign) { p_textAlign = textAlign; version++ } }
-  private var p_lineHeight: Any? = null
-  override fun lineHeight(lineHeight: dev.keliver.compose.ui.unit.TextUnit) { if (p_lineHeight != lineHeight) { p_lineHeight = lineHeight; version++ } }
-  private var p_overflow: Any? = null
-  override fun overflow(overflow: dev.keliver.compose.ui.text.style.TextOverflow) { if (p_overflow != overflow) { p_overflow = overflow; version++ } }
-  private var p_softWrap: Any? = null
-  override fun softWrap(softWrap: kotlin.Boolean) { if (p_softWrap != softWrap) { p_softWrap = softWrap; version++ } }
-  private var p_maxLines: Any? = null
-  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
-  private var p_minLines: Any? = null
-  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
-  override val inlineContent: ScopedChildren = ScopedChildren()
-  private var p_style: Any? = null
-  override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
-    version
-    if (p_text !== Unset) {
-      val text = rememberHostAnnotatedString(p_text as dev.keliver.compose.wire.AnnotatedStringWire?) { code -> p_textEvent?.invoke(code) }
-      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: Color.Unspecified
-      val fontSize = (p_fontSize as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
-      val fontStyle = (p_fontStyle as dev.keliver.compose.ui.text.font.FontStyle?)?.toCompose()
-      val fontWeight = (p_fontWeight as dev.keliver.compose.ui.text.font.FontWeight?)?.toCompose()
-      val fontFamily = (p_fontFamily as dev.keliver.compose.ui.text.font.FontFamily?)?.toCompose()
-      val letterSpacing = (p_letterSpacing as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
-      val textDecoration = (p_textDecoration as dev.keliver.compose.ui.text.style.TextDecoration?)?.toCompose()
-      val textAlign = (p_textAlign as dev.keliver.compose.ui.text.style.TextAlign?)?.toCompose()
-      val lineHeight = (p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
-      val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
-      val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
-      val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
-      androidx.compose.material3.Text(
-        text = text,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText2),
-        color = color,
-        fontSize = fontSize,
-        fontStyle = fontStyle,
-        fontWeight = fontWeight,
-        fontFamily = fontFamily,
-        letterSpacing = letterSpacing,
-        textDecoration = textDecoration,
-        textAlign = textAlign,
-        lineHeight = lineHeight,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        inlineContent = rememberHostInlineContent(this@ComposeUiGenText2.inlineContent),
-        style = style,
-      )
-    }
-  }
-}
-
-/** Calls the real `androidx.compose.foundation.text.BasicText`. */
-internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
-  private var version by mutableIntStateOf(0)
-  override var modifier: KeliverModifier = KeliverModifier
-    set(value) { if (field != value) { field = value; version++ } }
-  override var modifierEventSink: ((Int) -> Unit)? = null
-  override var frameHooks: FrameHooks? = null
-  private var p_text: Any? = Unset
-  override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
-  private var p_textEvent: ((kotlin.Int) -> Unit)? = null
-  override fun textEvent(textEvent: ((kotlin.Int) -> Unit)?) { p_textEvent = textEvent }
-  private var p_style: Any? = null
-  override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
-  private var p_overflow: Any? = null
-  override fun overflow(overflow: dev.keliver.compose.ui.text.style.TextOverflow) { if (p_overflow != overflow) { p_overflow = overflow; version++ } }
-  private var p_softWrap: Any? = null
-  override fun softWrap(softWrap: kotlin.Boolean) { if (p_softWrap != softWrap) { p_softWrap = softWrap; version++ } }
-  private var p_maxLines: Any? = null
-  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
-  private var p_minLines: Any? = null
-  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
-  override val inlineContent: ScopedChildren = ScopedChildren()
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
-    version
-    if (p_text !== Unset) {
-      val text = rememberHostAnnotatedString(p_text as dev.keliver.compose.wire.AnnotatedStringWire?) { code -> p_textEvent?.invoke(code) }
-      val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
-      val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
-      val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
-      androidx.compose.foundation.text.BasicText(
-        text = text,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText2),
-        style = style,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        inlineContent = rememberHostInlineContent(this@ComposeUiGenBasicText2.inlineContent),
       )
     }
   }
@@ -3260,6 +3130,8 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
   override fun onValueChange(onValueChange: ((kotlin.Float) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
   private var p_enabled: Any? = null
   override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_valueRange: Any? = null
+  override fun valueRange(valueRange: dev.keliver.compose.wire.FloatRangeWire?) { if (p_valueRange != valueRange) { p_valueRange = valueRange; version++ } }
   private var p_steps: Any? = null
   override fun steps(steps: kotlin.Int) { if (p_steps != steps) { p_steps = steps; version++ } }
   private var p_onValueChangeFinished: Any? = null
@@ -3273,6 +3145,7 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
       val value = (p_value as kotlin.Float)
       val onValueChange = (p_onValueChange as ((kotlin.Float) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
       val steps = (p_steps as kotlin.Int?) ?: 0
       val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
       val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
@@ -3281,6 +3154,53 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
         onValueChange = onValueChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSlider1),
         enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.RangeSlider`. */
+internal class ComposeUiGenRangeSlider1 : GenRangeSlider1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_value: Any? = Unset
+  override fun value(value: dev.keliver.compose.wire.FloatRangeWire) { if (p_value != value) { p_value = value; version++ } }
+  private var p_onValueChange: Any? = null
+  override fun onValueChange(onValueChange: ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_valueRange: Any? = null
+  override fun valueRange(valueRange: dev.keliver.compose.wire.FloatRangeWire?) { if (p_valueRange != valueRange) { p_valueRange = valueRange; version++ } }
+  private var p_steps: Any? = null
+  override fun steps(steps: kotlin.Int) { if (p_steps != steps) { p_steps = steps; version++ } }
+  private var p_onValueChangeFinished: Any? = null
+  override fun onValueChangeFinished(onValueChangeFinished: (() -> Unit)?) { if (p_onValueChangeFinished != onValueChangeFinished) { p_onValueChangeFinished = onValueChangeFinished; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SliderColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_value !== Unset) {
+      val value = (p_value as dev.keliver.compose.wire.FloatRangeWire).toRange()
+      val onValueChange = (p_onValueChange as ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?)?.let { send -> { a: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> -> send(dev.keliver.compose.wire.FloatRangeWire(a.start, a.endInclusive)) } } ?: { _ -> }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
+      val steps = (p_steps as kotlin.Int?) ?: 0
+      val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
+      val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
+      androidx.compose.material3.RangeSlider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRangeSlider1),
+        enabled = enabled,
+        valueRange = valueRange,
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
@@ -5418,8 +5338,6 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenFlowColumn1(): GenFlowColumn1<@Composable (Modifier) -> Unit> = ComposeUiGenFlowColumn1()
   override fun GenBasicText1(): GenBasicText1<@Composable (Modifier) -> Unit> = ComposeUiGenBasicText1()
   override fun GenText1(): GenText1<@Composable (Modifier) -> Unit> = ComposeUiGenText1()
-  override fun GenText2(): GenText2<@Composable (Modifier) -> Unit> = ComposeUiGenText2()
-  override fun GenBasicText2(): GenBasicText2<@Composable (Modifier) -> Unit> = ComposeUiGenBasicText2()
   override fun GenIcon1(): GenIcon1<@Composable (Modifier) -> Unit> = ComposeUiGenIcon1()
   override fun GenImage1(): GenImage1<@Composable (Modifier) -> Unit> = ComposeUiGenImage1()
   override fun GenImage2(): GenImage2<@Composable (Modifier) -> Unit> = ComposeUiGenImage2()
@@ -5477,6 +5395,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenSwitch1(): GenSwitch1<@Composable (Modifier) -> Unit> = ComposeUiGenSwitch1()
   override fun GenRadioButton1(): GenRadioButton1<@Composable (Modifier) -> Unit> = ComposeUiGenRadioButton1()
   override fun GenSlider1(): GenSlider1<@Composable (Modifier) -> Unit> = ComposeUiGenSlider1()
+  override fun GenRangeSlider1(): GenRangeSlider1<@Composable (Modifier) -> Unit> = ComposeUiGenRangeSlider1()
   override fun GenTextField1(): GenTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenTextField1()
   override fun GenOutlinedTextField1(): GenOutlinedTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedTextField1()
   override fun GenTextField2(): GenTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenTextField2()
@@ -5532,7 +5451,6 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraSlotPlaceholder(): ExtraSlotPlaceholder<@Composable (Modifier) -> Unit> = ComposeUiExtraSlotPlaceholder()
   override fun ExtraAnimatedContent(): ExtraAnimatedContent<@Composable (Modifier) -> Unit> = ComposeUiExtraAnimatedContent()
   override fun ExtraCrossfade(): ExtraCrossfade<@Composable (Modifier) -> Unit> = ComposeUiExtraCrossfade()
-  override fun ExtraInlineContent(): ExtraInlineContent<@Composable (Modifier) -> Unit> = ComposeUiExtraInlineContent()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
@@ -6099,6 +6017,8 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "SearchBarDefaults.dockedShape" -> androidx.compose.material3.SearchBarDefaults.dockedShape
   "TooltipDefaults.plainTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.plainTooltipContainerShape
   "TooltipDefaults.richTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.richTooltipContainerShape
+  "PullToRefreshDefaults.shape" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.shape
+  "PullToRefreshDefaults.indicatorShape" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.indicatorShape
   else -> null
 }
 

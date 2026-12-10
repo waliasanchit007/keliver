@@ -127,7 +127,8 @@ class CorpusEmitTest {
       // MS4-50 (§35): WideNavigationRail (partial: its colours have no explicit overload sample) and WideNavigationRailItem (partial),
       // WideNavigationRailState (full with the rail) and the two factories WideNavigationRailDefaults.colors and
       // WideNavigationRailItemDefaults.colors (full; `iconPositionFor` is an error stub, `NavigationItemIconPosition` is a recorded call): 270 full, 7 partial.
-      listOf(270, 7, 0, 18),
+      // MS4-17c: RangeSlider joins (full): 271. MS4-49: the two AnnotatedString widgets are exempt (hand same-source samples): none 18.
+      listOf(271, 7, 0, 18),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

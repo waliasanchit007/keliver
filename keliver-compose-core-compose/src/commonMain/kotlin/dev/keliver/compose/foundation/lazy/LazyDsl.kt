@@ -38,6 +38,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
  */
 
 /** The receiver scope of `LazyColumn` and `LazyRow`'s content, as `androidx.compose.foundation.lazy.LazyListScope`. */
+@LazyScopeMarker // Compose's own marker (MS4-17g), declared by the generator in Generated.kt
 public interface LazyListScope {
   public fun item(
     key: Any? = null,

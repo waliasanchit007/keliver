@@ -108,7 +108,8 @@ class BasedGroupTest {
   /** A factory default naming a member of its own `*Defaults` object is snapshotted (`YearMonthSkeleton` is `"yMMMM"`). */
   @Test fun aFactoryDefaultNamingItsOwnersMemberIsSnapshotted() {
     assertTrue("yearSelectionSkeleton: kotlin.String = \"yMMMM\"," in values, values.substringAfter("fun dateFormatter(").take(400))
-    assertFalse("YearMonthSkeleton" in values)
+    // MS4-45c: the object's public constant is the guest's too, with the same value (design §39).
+    assertTrue("public val YearMonthSkeleton: kotlin.String = \"yMMMM\"" in values)
   }
 
   /** rv-395 L5: the host's replay names the public constants (so a Compose that changes one is followed), the guest's mirror keeps the snapshot. */

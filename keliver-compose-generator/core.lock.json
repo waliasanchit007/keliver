@@ -1,7 +1,7 @@
 {
   "group": "core",
   "level": 23,
-  "nextWidgetTag": 118,
+  "nextWidgetTag": 117,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -480,35 +480,6 @@
         "pageContent.after": 6,
         "pageContent.viewport": 6,
         "state.report": 6
-      }
-    },
-    "androidx.compose.foundation.text/BasicText(text:androidx.compose.ui.text.AnnotatedString,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,inlineContent:kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent>,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
-      "tag": 117,
-      "name": "GenBasicText2",
-      "params": {
-        "text": 1,
-        "modifier": 2,
-        "style": 3,
-        "onTextLayout": 4,
-        "overflow": 5,
-        "softWrap": 6,
-        "maxLines": 7,
-        "minLines": 8,
-        "inlineContent": 9,
-        "color": 10,
-        "autoSize": 11,
-        "text.event": 12
-      },
-      "since": 23,
-      "wire": {
-        "text": 23,
-        "style": 23,
-        "overflow": 23,
-        "softWrap": 23,
-        "maxLines": 23,
-        "minLines": 23,
-        "inlineContent": 23,
-        "text.event": 23
       }
     },
     "androidx.compose.foundation.text/BasicText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
@@ -2213,6 +2184,30 @@
         "colors": 12
       }
     },
+    "androidx.compose.material3/RangeSlider(value:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,onValueChange:(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,valueRange:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,steps:kotlin.Int,onValueChangeFinished:(()->kotlin.Unit)?,colors:androidx.compose.material3.SliderColors)": {
+      "tag": 116,
+      "name": "GenRangeSlider1",
+      "params": {
+        "value": 1,
+        "onValueChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "valueRange": 5,
+        "steps": 6,
+        "onValueChangeFinished": 7,
+        "colors": 8
+      },
+      "since": 23,
+      "wire": {
+        "value": 23,
+        "onValueChange": 23,
+        "enabled": 23,
+        "valueRange": 23,
+        "steps": 23,
+        "onValueChangeFinished": 23,
+        "colors": 23
+      }
+    },
     "androidx.compose.material3/RowScope.NavigationBarItem(selected:kotlin.Boolean,onClick:()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,label:(@Composable ()->kotlin.Unit)?,alwaysShowLabel:kotlin.Boolean,colors:androidx.compose.material3.NavigationBarItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 99,
       "name": "GenRowScopeNavigationBarItem1",
@@ -2354,7 +2349,8 @@
         "enabled": 12,
         "steps": 12,
         "onValueChangeFinished": 12,
-        "colors": 12
+        "colors": 12,
+        "valueRange": 23
       }
     },
     "androidx.compose.material3/SmallFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
@@ -2669,52 +2665,6 @@
         "unselectedContentColor": 17,
         "text.present": 17,
         "icon.present": 17
-      }
-    },
-    "androidx.compose.material3/Text(text:androidx.compose.ui.text.AnnotatedString,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,inlineContent:kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent>,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,style:androidx.compose.ui.text.TextStyle)": {
-      "tag": 116,
-      "name": "GenText2",
-      "params": {
-        "text": 1,
-        "modifier": 2,
-        "color": 3,
-        "autoSize": 4,
-        "fontSize": 5,
-        "fontStyle": 6,
-        "fontWeight": 7,
-        "fontFamily": 8,
-        "letterSpacing": 9,
-        "textDecoration": 10,
-        "textAlign": 11,
-        "lineHeight": 12,
-        "overflow": 13,
-        "softWrap": 14,
-        "maxLines": 15,
-        "minLines": 16,
-        "inlineContent": 17,
-        "onTextLayout": 18,
-        "style": 19,
-        "text.event": 20
-      },
-      "since": 23,
-      "wire": {
-        "text": 23,
-        "color": 23,
-        "fontSize": 23,
-        "fontStyle": 23,
-        "fontWeight": 23,
-        "fontFamily": 23,
-        "letterSpacing": 23,
-        "textDecoration": 23,
-        "textAlign": 23,
-        "lineHeight": 23,
-        "overflow": 23,
-        "softWrap": 23,
-        "maxLines": 23,
-        "minLines": 23,
-        "inlineContent": 23,
-        "style": 23,
-        "text.event": 23
       }
     },
     "androidx.compose.material3/Text(text:kotlin.String,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,style:androidx.compose.ui.text.TextStyle)": {

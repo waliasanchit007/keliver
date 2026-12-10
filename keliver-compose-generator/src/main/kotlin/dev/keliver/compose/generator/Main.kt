@@ -197,6 +197,10 @@ class Output(
   val remoteClasses: List<RemoteObjectEmitter.ClassReport> = emptyList(),
   /** MS4-05a: the same-source corpus (guest and native copies) and the coverage report, when the config asks for one. */
   val corpus: CorpusEmitter.Result? = null,
+  /** MS4-45c: the `*Defaults` constants left out because their type does not cross (`Owner.name: reason`). */
+  val excludedConstants: List<String> = emptyList(),
+  /** rv-417 M2: the swept constants whose Compose `@Deprecated` WARNING the guest carries (`Owner.name: message`). */
+  val carriedDeprecations: List<String> = emptyList(),
 )
 
 /** The corpus's file, in the guest and native sample folders (MS4-05a). */
@@ -339,6 +343,8 @@ fun generate(
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
     }
   }
+  // MS4-45c (design §39): the rest of each mirrored object's public constants (`SwitchDefaults.IconSize`).
+  defaults.mirrorConstants()
   // Their factory-made types are taken by the other group's renderers, so those types' converters are public.
   val madeTypes = defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f -> f.overloads.map { it.returns.fq } }.toSet()
   config.publicConverterTypes = othersWidgets.flatMap { d -> d.params.map { it.type.fq } }.filter { it in madeTypes }.toSet()
@@ -380,7 +386,7 @@ fun generate(
   // (the hand-written files beside the generated ones, and the values this run writes).
   // MS4-18 slice 2 (rv-395 M1): a group with a base stubs the other overloads of the widgets it declares (ErrorStubs.overloadsOf).
   val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null
-  val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null)
+  val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null, api::dslMarker)
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.
   val remote = if (config.remoteObjects.isEmpty()) null else RemoteObjectEmitter(GenericIndex(classpath), src, config, lock).generate(config.remoteObjects)
@@ -428,6 +434,8 @@ fun generate(
     mapOf(e.schema()), guest, mapOf(e.host()), values, e.editor(), built, mapOf(e.editorRender(EDITOR_RENDER_PACKAGE)),
     e.errorStubs, e.skippedStubs,
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
+    excludedConstants = defaults.excludedConstants,
+    carriedDeprecations = defaults.carriedDeprecations,
   )
 }
 
@@ -547,6 +555,8 @@ fun runGroup(args: List<String>): List<String> {
       file.writeText(text)
     }
     println("generated group ${config.group}: level ${out.lock.level}, ${out.lock.widgets.size} widgets, ${out.lock.modifiers.size} modifiers")
+    if (out.excludedConstants.isNotEmpty()) println("  *Defaults constants not mirrored (${out.excludedConstants.size}):\n    " + out.excludedConstants.joinToString("\n    "))
+    if (out.carriedDeprecations.isNotEmpty()) println("  *Defaults constants Compose deprecates, carried as warnings (${out.carriedDeprecations.size}):\n    " + out.carriedDeprecations.joinToString("\n    "))
     if (out.errorStubs.isNotEmpty()) println("  error stubs: ${stubCounts(out.errorStubs)}; ${out.skippedStubs.size} skipped (no guest receiver type, or a standard-library name)")
   }
   return problems

@@ -732,6 +732,7 @@
   <widget tag="76" type="dev.keliver.compose.core.GenSlider1">
     <property tag="1" name="value" type="kotlin.Float" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
     <property tag="6" name="steps" type="kotlin.Int" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
     <event tag="2" name="onValueChange" params="kotlin.Float" nullable="true" />
@@ -1184,36 +1185,15 @@
     <children tag="3" name="icon" />
     <children tag="4" name="label" />
   </widget>
-  <widget tag="116" type="dev.keliver.compose.core.GenText2">
-    <property tag="1" name="text" type="dev.keliver.compose.wire.AnnotatedStringWire?" />
-    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color" />
-    <property tag="5" name="fontSize" type="dev.keliver.compose.ui.unit.TextUnit" />
-    <property tag="6" name="fontStyle" type="dev.keliver.compose.ui.text.font.FontStyle?" />
-    <property tag="7" name="fontWeight" type="dev.keliver.compose.ui.text.font.FontWeight?" />
-    <property tag="8" name="fontFamily" type="dev.keliver.compose.ui.text.font.FontFamily?" />
-    <property tag="9" name="letterSpacing" type="dev.keliver.compose.ui.unit.TextUnit" />
-    <property tag="10" name="textDecoration" type="dev.keliver.compose.ui.text.style.TextDecoration?" />
-    <property tag="11" name="textAlign" type="dev.keliver.compose.ui.text.style.TextAlign?" />
-    <property tag="12" name="lineHeight" type="dev.keliver.compose.ui.unit.TextUnit" />
-    <property tag="13" name="overflow" type="dev.keliver.compose.ui.text.style.TextOverflow" />
-    <property tag="14" name="softWrap" type="kotlin.Boolean" />
-    <property tag="15" name="maxLines" type="kotlin.Int" />
-    <property tag="16" name="minLines" type="kotlin.Int" />
-    <property tag="19" name="style" type="dev.keliver.compose.ui.text.TextStyle?" />
-    <event tag="20" name="textEvent" params="kotlin.Int" nullable="true" />
+  <widget tag="116" type="dev.keliver.compose.core.GenRangeSlider1">
+    <property tag="1" name="value" type="dev.keliver.compose.wire.FloatRangeWire" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
+    <property tag="6" name="steps" type="kotlin.Int" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
+    <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.FloatRangeWire" nullable="true" />
+    <event tag="7" name="onValueChangeFinished" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
-    <children tag="17" name="inlineContent" />
-  </widget>
-  <widget tag="117" type="dev.keliver.compose.core.GenBasicText2">
-    <property tag="1" name="text" type="dev.keliver.compose.wire.AnnotatedStringWire?" />
-    <property tag="3" name="style" type="dev.keliver.compose.ui.text.TextStyle?" />
-    <property tag="5" name="overflow" type="dev.keliver.compose.ui.text.style.TextOverflow" />
-    <property tag="6" name="softWrap" type="kotlin.Boolean" />
-    <property tag="7" name="maxLines" type="kotlin.Int" />
-    <property tag="8" name="minLines" type="kotlin.Int" />
-    <event tag="12" name="textEvent" params="kotlin.Int" nullable="true" />
-    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
-    <children tag="9" name="inlineContent" />
   </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
@@ -1245,13 +1225,6 @@
   <widget tag="506" type="dev.keliver.compose.core.ExtraCrossfade">
     <property tag="1" name="key" type="kotlin.String" />
     <property tag="2" name="animationSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
-    <children tag="1" name="content" />
-  </widget>
-  <widget tag="507" type="dev.keliver.compose.core.ExtraInlineContent">
-    <property tag="1" name="id" type="kotlin.String" />
-    <property tag="2" name="width" type="dev.keliver.compose.ui.unit.TextUnit" />
-    <property tag="3" name="height" type="dev.keliver.compose.ui.unit.TextUnit" />
-    <property tag="4" name="align" type="kotlin.Int" />
     <children tag="1" name="content" />
   </widget>
   <modifier tag="1" type="dev.keliver.compose.core.GenPadding1">

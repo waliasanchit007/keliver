@@ -67,6 +67,7 @@ import dev.keliver.compose.core.compose.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.compose.GenPermanentNavigationDrawer1
 import dev.keliver.compose.core.compose.GenPrimaryTabRow1
 import dev.keliver.compose.core.compose.GenRadioButton1
+import dev.keliver.compose.core.compose.GenRangeSlider1
 import dev.keliver.compose.core.compose.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.compose.GenScaffold1
 import dev.keliver.compose.core.compose.GenSecondaryTabRow1
@@ -86,7 +87,6 @@ import dev.keliver.compose.core.compose.GenSwitch1
 import dev.keliver.compose.core.compose.GenTab1
 import dev.keliver.compose.core.compose.GenTab2
 import dev.keliver.compose.core.compose.GenText1
-import dev.keliver.compose.core.compose.GenText2
 import dev.keliver.compose.core.compose.GenTextButton1
 import dev.keliver.compose.core.compose.GenTextField1
 import dev.keliver.compose.core.compose.GenTextField2
@@ -173,77 +173,6 @@ public fun Text(
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
   onTextLayout: ((dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit)? = null,
-  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
-
-/** High level element that displays text and provides semantics / accessibility information. */
-@androidx.compose.runtime.Composable
-public fun Text(
-  text: dev.keliver.compose.ui.text.AnnotatedString,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  color: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-  fontSize: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
-  fontStyle: dev.keliver.compose.ui.text.font.FontStyle? = null,
-  fontWeight: dev.keliver.compose.ui.text.font.FontWeight? = null,
-  fontFamily: dev.keliver.compose.ui.text.font.FontFamily? = null,
-  letterSpacing: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
-  textDecoration: dev.keliver.compose.ui.text.style.TextDecoration? = null,
-  textAlign: dev.keliver.compose.ui.text.style.TextAlign? = null,
-  lineHeight: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
-  overflow: dev.keliver.compose.ui.text.style.TextOverflow = TextOverflow.Clip,
-  softWrap: kotlin.Boolean = true,
-  maxLines: kotlin.Int = Int.MAX_VALUE,
-  minLines: kotlin.Int = 1,
-  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
-  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_style = LocalTextStyle.current
-  val textBinding = dev.keliver.compose.internal.rememberAnnotatedStringBinding(text)
-  GenText2(
-    text = textBinding.wire,
-    textEvent = textBinding::onEvent,
-    color = color,
-    fontSize = fontSize,
-    fontStyle = fontStyle,
-    fontWeight = fontWeight,
-    fontFamily = fontFamily,
-    letterSpacing = letterSpacing,
-    textDecoration = textDecoration,
-    textAlign = textAlign,
-    lineHeight = lineHeight,
-    overflow = overflow,
-    softWrap = softWrap,
-    maxLines = maxLines,
-    minLines = minLines,
-    inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(text, inlineContent) },
-    style = if (style == default_style) null else style,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun Text(
-  text: dev.keliver.compose.ui.text.AnnotatedString,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  color: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-  autoSize: dev.keliver.compose.foundation.text.TextAutoSize? = null,
-  fontSize: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
-  fontStyle: dev.keliver.compose.ui.text.font.FontStyle? = null,
-  fontWeight: dev.keliver.compose.ui.text.font.FontWeight? = null,
-  fontFamily: dev.keliver.compose.ui.text.font.FontFamily? = null,
-  letterSpacing: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
-  textDecoration: dev.keliver.compose.ui.text.style.TextDecoration? = null,
-  textAlign: dev.keliver.compose.ui.text.style.TextAlign? = null,
-  lineHeight: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
-  overflow: dev.keliver.compose.ui.text.style.TextOverflow = TextOverflow.Clip,
-  softWrap: kotlin.Boolean = true,
-  maxLines: kotlin.Int = Int.MAX_VALUE,
-  minLines: kotlin.Int = 1,
-  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
-  onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
   style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
 ): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
 
@@ -1998,16 +1927,19 @@ public fun Slider(
   onValueChange: (kotlin.Float) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
+  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f,
   steps: kotlin.Int = 0,
   onValueChangeFinished: (() -> kotlin.Unit)? = null,
   colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_valueRange = 0f..1f
   val default_colors = SliderDefaults.colors()
   GenSlider1(
     value = value,
     onValueChange = onValueChange,
     enabled = enabled,
+    valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
     steps = steps,
     onValueChangeFinished = onValueChangeFinished,
     colors = if (colors == default_colors) null else colors,
@@ -2016,19 +1948,47 @@ public fun Slider(
   )
 }
 
-@Deprecated("Keliver: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Slider(
   value: kotlin.Float,
   onValueChange: (kotlin.Float) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = TODO("unreachable"),
+  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f,
   steps: kotlin.Int = 0,
   onValueChangeFinished: (() -> kotlin.Unit)? = null,
   colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
+@androidx.compose.runtime.Composable
+public fun RangeSlider(
+  value: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,
+  onValueChange: (kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f,
+  steps: kotlin.Int = 0,
+  onValueChangeFinished: (() -> kotlin.Unit)? = null,
+  colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_valueRange = 0f..1f
+  val default_colors = SliderDefaults.colors()
+  GenRangeSlider1(
+    value = dev.keliver.compose.wire.floatRangeWire(value),
+    onValueChange = { w -> onValueChange(w.toRange()) },
+    enabled = enabled,
+    valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
+    steps = steps,
+    onValueChangeFinished = onValueChangeFinished,
+    colors = if (colors == default_colors) null else colors,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
 
 /** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
@@ -3871,15 +3831,11 @@ public fun PrimaryScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, steps: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null, steps: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -3903,11 +3859,11 @@ public fun ShortNavigationBar(modifier: Any? = null, containerColor: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun ShortNavigationBarItem(selected: Any?, onClick: Any?, icon: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, iconPosition: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, interactionSource: Any? = null, steps: Any? = null, thumb: Any? = null, track: Any? = null, valueRange: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null, thumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -3918,6 +3874,10 @@ public fun Snackbar(snackbarData: Any?, modifier: Any? = null, actionOnNewLine: 
 @Deprecated("Keliver: `TabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'indicator': `@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor: Any? = null, contentColor: Any? = null, indicator: Any? = null, divider: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Text` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Text(text: Any?, modifier: Any? = null, color: Any? = null, autoSize: Any? = null, fontSize: Any? = null, fontStyle: Any? = null, fontWeight: Any? = null, fontFamily: Any? = null, letterSpacing: Any? = null, textDecoration: Any? = null, textAlign: Any? = null, lineHeight: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, minLines: Any? = null, inlineContent: Any? = null, onTextLayout: Any? = null, style: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TopSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

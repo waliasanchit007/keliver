@@ -914,6 +914,67 @@ differs from Compose, each a compile error or a documented difference, not a sil
   `onTextLayout`: error stubs (or missing) with the usual message.
 - **The editor reads none of it.** A screen that builds an `AnnotatedString` is RawCode in the editor (MS4-29's list).
 
+### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
+
+The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)
+are snapshots: the number Compose's jar held at generation. A host on a newer Compose renders its own value for a parameter left
+at its default (the host evaluates the default), but a guest that READS the constant (`Modifier.size(ButtonDefaults.IconSize)`)
+keeps the old one until the guest is regenerated against the new Compose (the same bound as every snapshot, design §5). Not mirrored,
+each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap` and `.ProgressAnimationSpec`,
+`WideNavigationRailDefaults.ModalExpandedProperties`, `DatePickerDefaults.YearRange` and `.AllDates`, and `TooltipDefaults.caretSize`
+(`DpSize`); and `PagerDefaults.BeyondViewportPageCount`, deferred (reading it would make Pager's `beyondViewportPageCount` a wire
+property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` are mirrored from their design tokens
+(the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
+`.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
+
+### U61. Each animated value costs about 0.12 ms of guest time on an opening screen (an estimated 1.5 ms on the A12): the headroom is thin, and the audit's K = 2 is provisional — OPEN, MEASURED ON THE MAC, AUDITED (found 2026-12-05 in MS4-20b; measured and partly reduced in MS4-20d, 2026-12-09)
+
+**Symptom.** A first composition reading N animated values (`animate*AsState`, transitions) costs
+about 0.12 ms per value in QuickJS on the Mac (200 rows: 26 ms plain against 48.5 ms animated). **Every
+A12 figure here is an estimate: the Mac's time at ratio 12, not measured on the phone** (about 1.5 ms
+per value). Against G ≤ 25 ms with R0's simple open at 22.4 (a 2.6 ms headroom from that one screen),
+the estimate puts one value inside and two outside. On the Mac's open step (simple detail, 5 interleaved
+rounds, wall time): +0.28 ms at N = 2, +0.50 at 4, +0.96 at 8 (an estimated +3.4, +6.0, +11.5 ms on the
+A12).
+
+**The audit's K = 2 is PROVISIONAL and noise-tolerant** (maintainer's ruling, 2026-12-09; the owner may
+overturn it). By the estimates one value fits and two do not, which would argue for K = 1, but the
+ratio is unmeasured, the headroom comes from one screen, and a warning at K = 1 would fire on almost
+every animated screen. So it warns from the third value, and is set again from B1's A12 case. Evidence
+that K = 2 is already tight: the library's own Gate B-e reference panel (`GuestAnimatedPanel`, three
+values) trips it, and `AnimationAuditTest` now expects that one advisory.
+
+**Where it goes** (200 rows, first composition, warm medians of 7 interleaved rounds, QuickJS on the
+Mac, 1 ms resolution; `readlog=200,variants=plain+state+callonly+bypass+animated`): plain 26; a plain
+Compose `remember { mutableStateOf }`, written and read in composition, 34 (+8: Compose's own floor
+for any state); the `animate*AsState` call with its value unread 34 (the call site alone adds about
+0.025 ms per value beyond that, from the next row); with the value read and the log switched off
+(`bypass`) 39; with the log 48 (+9: **the log plus sending the reference**, about 0.045 ms per value:
+switching the log off also means the stub finds no entry, so no `AnimatedRef` is built into the modifier
+or sent, which is why this share is larger than the log's own append and match). **That split holds for
+the first composition only.** A retarget pass: plain 20, state 42, call only 31, bypass 49, logged 60;
+there the plain state costs more than the call that contains one, so the parts do not add, and those
+numbers are approximate.
+
+**What MS4-20d did.** The call site now keeps the `AnimatedRef` (and so the spec's JSON) it built and
+rebuilds only when the spec, label, threshold, end value, transition or segment differs; a
+`KeyframesSpec` keeps its wire form (a caller who changes a `KeyframesSpecConfig` after building the spec
+and passes the same instance again keeps the old reference: build a new spec). Before and after, in one
+interleaved run: 50 → 48.5 ms on a first composition (1.5 of the 24 ms above plain, 6%; just outside the
+noise: 49.5–51 against 48–49) and 62 → 61 ms on a retarget pass (**within the noise**: 61–62.5 against
+60–62; not a measured saving). The rebuild was not the bulk. Nothing on the wire changed. A debug-only
+audit (host feature `keliver.animationAudit@1`) reports once when more than two animated values are
+first composed in one pass.
+
+**Left.** The log plus sending the reference (about 0.045 ms per value), the call site's State (about
+0.025), and Compose's state floor (about 0.04), which no library change removes. Options, not built: a
+per-parameter static fast path for a value whose target never changes (the stub would skip the log
+when the call site's target was the same at every pass and no spec change is possible: needs the
+host to key on it); fewer snapshot writes (one `mutableStateOf` per call site is what `State` costs).
+Costed at about 1 day each with a frame-by-frame test. **They wait for B1's A12 case** (maintainer's
+ruling, 2026-12-09; SHOW_BEFORE_COMPUTE.md): if the A12 shows the headroom binds, the fast path is built
+first, then fewer snapshot writes, and K is set again from the same measurement.
+
 ### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
 
 Their `content: @Composable CarouselItemScope.(Int) -> Unit` is classified K5 (no producer), and a carousel is a windowed collection

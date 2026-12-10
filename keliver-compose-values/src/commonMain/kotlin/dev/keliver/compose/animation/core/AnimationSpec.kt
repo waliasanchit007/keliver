@@ -241,6 +241,15 @@ public class KeyframesSpec<T>(internal val config: KeyframesSpecConfig<T>) : Dur
     }
   }
 
+  /**
+   * MS4-20d: the wire form, built on first use (`equals` compares it, per pass). A spec is not changed once built:
+   * `keyframes { }` runs its block once. Known limit: a caller who builds a [KeyframesSpec] from a
+   * [KeyframesSpecConfig] and changes the config afterwards, and passes the same instance again, gets the first wire
+   * form (and the animated reference's cache, which matches the same instance, keeps the old reference). Build a new
+   * spec to change one, as Compose's immutable specs require.
+   */
+  internal var cachedWire: JsonElement? = null
+
   override fun equals(other: Any?): Boolean = other is KeyframesSpec<*> && other.wireJson() == wireJson()
   override fun hashCode(): Int = wireJson().hashCode()
 }
@@ -459,7 +468,7 @@ internal fun keyframeValueJson(value: Any?): JsonElement = when (value) {
   else -> throw IllegalArgumentException("Keliver: a keyframe value of ${value?.let { it::class.simpleName }} cannot be sent to the host (Float, Dp, IntSize, IntOffset and Color can).")
 }
 
-internal fun KeyframesSpec<*>.wireJson(): JsonElement = specJson(this)
+internal fun KeyframesSpec<*>.wireJson(): JsonElement = cachedWire ?: specJson(this).also { cachedWire = it }
 
 private fun decodeEasing(e: JsonElement): List<Float>? = if (e is JsonArray) e.map { it.jsonPrimitive.float } else null
 
