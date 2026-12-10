@@ -51,6 +51,8 @@ class GeneratedCorpusIngestTest {
     "NavigationPanel.kt" to listOf("NavigationPanel"),
     // MS4-50: a wide navigation rail on its state (expand command, railExpanded items).
     "WideRailPanel.kt" to listOf("WideRailPanel"),
+    // MS4-50b: the three carousels on their state (scope modifiers, a tap that scrolls).
+    "CarouselPanel.kt" to listOf("CarouselPanel"),
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
     // MS4-18 remainder: onDismiss, initialValue, the styled drawer items, the guest indicator (colours; a branching one).
     "ContainersPanel.kt" to listOf(
@@ -87,14 +89,15 @@ class GeneratedCorpusIngestTest {
       // 14 widgets read (the factory samples now read their factories and stop at the next cause: 1 "not in the ED0 value
       // table" row, 3 "not an action" rows): 419/821.
       // MS4-17c: + RangeSlider's two samples (a float range is a value outside the ED0 table: two more rows): 421/823.
-      functions = 421,
-      widgets = 823,
+      // MS4-50b on top: + the carousels' samples (8 functions, 8 widgets read; 8 more "not in the ED0 value table" rows): 429/831.
+      functions = 429,
+      widgets = 831,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 145,
-        "is not in the ED0 value table" to 29,
+        "is not in the ED0 value table" to 37,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 83,
         "takes no trailing lambda" to 7,

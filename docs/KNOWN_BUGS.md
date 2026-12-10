@@ -945,14 +945,32 @@ Costed at about 1 day each with a frame-by-frame test. **They wait for B1's A12 
 ruling, 2026-12-09; SHOW_BEFORE_COMPUTE.md): if the A12 shows the headroom binds, the fast path is built
 first, then fewer snapshot writes, and K is set again from the same measurement.
 
-### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
+### U52. The Material 3 carousels — CLOSED by MS4-50b (found 2026-12-08, MS4-50); what stays different is listed here
 
-Their `content: @Composable CarouselItemScope.(Int) -> Unit` is classified K5 (no producer), and a carousel is a windowed collection
-that needs its own guest window and host renderer like `HorizontalPager`'s (design §35). Until then a guest that calls them gets the
-generic unresolved-reference error (the package is not in the generated API at all). Google's five carousel samples are also
-`android-only`. Remainder, about 1.5 agent-days: `CarouselItemScope` in `TypeMap.lazyScopes`, `rememberCarouselWindow`,
-`CarouselState` as a remote object, `maskClip`/`maskBorder`, then command tests and same-source pixels. `LoadingIndicator` and
-`ContainedLoadingIndicator` are not in the pinned material3 (nothing to do until a Compose bump). Row MS4-50b owns the carousels.
+`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel` and `HorizontalCenteredHeroCarousel` are generated (design §35): a guest
+window (`rememberCarouselWindow`) and a host renderer in the carousel's real `CarouselItemScope`, `CarouselState` as a G2 remote object.
+What stays different from Compose:
+- `carouselItemDrawInfo` (a synchronous read of the item's size and mask) and `rememberMaskShape` are error stubs; `maskClip` and
+  `maskBorder` work, on the host's real scope.
+- A custom `flingBehavior` is an error (the carousel's own applies). `CarouselState.scroll` and `dispatchRawDelta` (a lambda, a
+  synchronous answer) and `scrollIndicatorState` are error stubs; `animateScrollToItem`'s `animationSpec` is Compose's default.
+- `CarouselState` has no public layout info, so the guest's window follows the items the host composed (widened to `currentItem`): a
+  very fast fling shows placeholders until the window's report arrives (the pager's and the staggered grid's behaviour).
+- **No fling prediction (review-419, L2).** The uncontained carousel's default fling does not snap, so an ordinary fling there
+  (not only a very fast one) can show placeholders at the leading edge until the window follows; predicting from `itemWidth` is a
+  follow-up. The multi-browse and centered hero carousels advance one item per fling.
+- **A pinned item widens the window (L4).** The host's viewport runs from the lowest to the highest composed item, so an item pinned
+  far away (a focused one) makes the guest compose every item in between. `visible()` also counts items composed beyond the
+  viewport as laid out, which NF5's recorder reads.
+- **The offset fraction is lost on restore (L5).** `initialItem=currentItem` restores the item, not an uncontained carousel's
+  position inside it: it comes back at the item's start.
+- **Other scoped modifiers still apply first (M2).** Only the carousel's masks apply at their place in the guest's chain; `weight`,
+  `align`, `matchParentSize` and the lazy and pager item modifiers (`fillParentMax*`, `animateItem`) still apply ahead of the
+  unscoped ones, so `padding(8.dp).fillParentMaxWidth()` differs from Compose. A follow-up moves them (design §35).
+- `CarouselDefaults.multiBrowseFlingBehavior` has no named error stub: a guest that calls it gets an unresolved reference, not
+  the message (not checked against the jar; `noSnapFlingBehavior` and `singleAdvanceFlingBehavior` have stubs).
+- Google's five carousel samples stay `android-only` (`R.drawable`, `stringResource`, `activity`); same-source tests stand in.
+- `LoadingIndicator` and `ContainedLoadingIndicator` are not in the pinned material3 (nothing to do until a Compose bump).
 
 Also recorded for the generated rail (MS4-50):
 - Its explicit `colors(...)` overloads (`WideNavigationRailDefaults.colors(containerColor, …)`, the item's likewise) are error
