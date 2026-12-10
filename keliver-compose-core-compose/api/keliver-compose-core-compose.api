@@ -1817,9 +1817,14 @@ public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshDefa
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshDefaults;
 	public final fun Indicator-CN1ptpM (Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshState;ZLdev/keliver/Modifier;JJFLandroidx/compose/runtime/Composer;II)V
+	public final fun getElevation-2cwfqtY ()F
 	public final fun getIndicatorColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getIndicatorContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getIndicatorMaxDistance-2cwfqtY ()F
+	public final fun getIndicatorShape ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getLoadingIndicatorElevation-2cwfqtY ()F
+	public final fun getPositionalThreshold-2cwfqtY ()F
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
 public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshState {

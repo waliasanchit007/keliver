@@ -40,7 +40,16 @@ public fun PullToRefreshBox(
 /** The guest's `androidx.compose.material3.pulltorefresh.PullToRefreshDefaults`: the members the generated API names (design §5–§7). */
 public object PullToRefreshDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val IndicatorMaxDistance: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(80f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LoadingIndicatorElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val PositionalThreshold: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(80f)
 
   /** A reference: the host reads `PullToRefreshDefaults.indicatorColor` where the widget renders. */
   public val indicatorColor: dev.keliver.compose.ui.graphics.Color
@@ -51,6 +60,15 @@ public object PullToRefreshDefaults {
   public val indicatorContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("PullToRefreshDefaults.indicatorContainerColor")
+
+  /** A reference: the host reads `PullToRefreshDefaults.indicatorShape` where the widget renders. */
+  public val indicatorShape: dev.keliver.compose.ui.graphics.Shape
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("PullToRefreshDefaults.indicatorShape")
+
+  /** A reference: the host reads `PullToRefreshDefaults.shape` where the widget renders. */
+  @Deprecated("Compose: Use indicatorShape instead", ReplaceWith("indicatorShape"))
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("PullToRefreshDefaults.shape")
 
   /** The default indicator for [PullToRefreshBox]. */
   @androidx.compose.runtime.Composable
