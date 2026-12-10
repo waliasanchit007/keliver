@@ -2274,10 +2274,10 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   not reach the host's log; the reports are few, so `GeneratedMismatches.seen` stays bounded); a style field the host does
   not know is reported once. A field added to `SpanStyle` after 0.5.0 is dropped by every 0.5.0 host (reported), which is
   why the remaining fields are MS4-49b, before the freeze.
-- **The lock (core level 23, on #411's level 22).** Two widgets: `Text(text:AnnotatedString, …)` (tag 116, `GenText2`) and
-  `BasicText(text:AnnotatedString, …)` (tag 117, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
+- **The lock (core level 24, on #414's level 23; regenerated 2026-12-10).** Two widgets: `Text(text:AnnotatedString, …)` (tag 117,
+  `GenText2`) and `BasicText(text:AnnotatedString, …)` (tag 118, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
   `inlineContent` as a children tag. `ExtraInlineContent` (507) is an extra: outside the lock like the other extras (§14, 502–504).
-  The values lock is unchanged (no widgetAliases, no producers). Another open PR taking level 23 or tags 116/117 means a
+  The values lock is unchanged (no widgetAliases, no producers). Another open PR taking level 24 or tags 117/118 means a
   regenerate at integration (the lock is append-only).
 - **The editor leaves them out.** The ingest's catalog skips a widget whose first parameter is an `annotatedString`, so
   `Text("x")` binds to the String overload as before and a `Text(buildAnnotatedString { … })` stays RawCode (MS4-29).
