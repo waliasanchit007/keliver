@@ -1526,7 +1526,7 @@ public data class GenWideNavigationRailItem1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
-@Widget(116)
+@Widget(117)
 public data class GenHorizontalMultiBrowseCarousel1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(14) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1544,7 +1544,7 @@ public data class GenHorizontalMultiBrowseCarousel1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
-@Widget(117)
+@Widget(118)
 public data class GenHorizontalUncontainedCarousel1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(12) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1560,7 +1560,7 @@ public data class GenHorizontalUncontainedCarousel1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
-@Widget(118)
+@Widget(119)
 public data class GenHorizontalCenteredHeroCarousel1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(14) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
