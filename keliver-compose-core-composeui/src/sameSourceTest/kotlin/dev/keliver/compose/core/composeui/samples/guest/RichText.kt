@@ -93,3 +93,20 @@ fun RichTextPanel(onLink: (String) -> Unit) {
     )
   }
 }
+
+/** MS4-49: a link with a PRESSED style, so a press held on it draws differently from the link at rest. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun PressedLinkPanel(onLink: (String) -> Unit) {
+  val styles = TextLinkStyles(
+    SpanStyle(color = Color(0xFF1565C0), textDecoration = TextDecoration.Underline),
+    pressedStyle = SpanStyle(color = Color(0xFFC62828), background = Color(0xFFFFF59D)),
+  )
+  Text(
+    buildAnnotatedString {
+      append("Hold ")
+      withLink(LinkAnnotation.Clickable("hold", styles, LinkInteractionListener { onLink("hold") })) { append("here") }
+    },
+    modifier = Modifier.padding(16.dp),
+  )
+}

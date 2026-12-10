@@ -40,7 +40,9 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.InlineContentPanel as GuestInlineContentPanel
+import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel as GuestPressedLinkPanel
 import dev.keliver.compose.core.composeui.samples.guest.RichTextPanel as GuestRichTextPanel
+import dev.keliver.compose.core.composeui.samples.native.PressedLinkPanel as NativePressedLinkPanel
 import dev.keliver.compose.core.composeui.samples.native.InlineContentPanel as NativeInlineContentPanel
 import dev.keliver.compose.core.composeui.samples.native.RichTextPanel as NativeRichTextPanel
 import dev.keliver.compose.foundation.text.appendInlineContent
@@ -142,6 +144,50 @@ class RichTextTest {
       if (tap) tapAll(host)
     }
     return Outcome(listeners.toList(), uris.opened.toList()) to image
+  }
+
+  /** The pressed-link panel: the picture at rest, the picture while a press is HELD on the link, and what the listener got after the release. */
+  private fun runPressed(guest: Boolean): Triple<androidx.compose.ui.graphics.ImageBitmap, androidx.compose.ui.graphics.ImageBitmap, List<String>> {
+    lateinit var rest: androidx.compose.ui.graphics.ImageBitmap
+    lateinit var held: androidx.compose.ui.graphics.ImageBitmap
+    val listeners = mutableListOf<String>()
+    runComposeUiTest {
+      val host = if (guest) guestOnHost { GuestPressedLinkPanel(onLink = { listeners += it }) }.also { hosts += it } else null
+      setContent {
+        Theme(FakeUriHandler()) {
+          Box(Modifier.size(240.dp, 80.dp).testTag("slot")) {
+            if (host != null) host.root.Render(null) else NativePressedLinkPanel(onLink = { listeners += it })
+          }
+        }
+      }
+      if (host != null) pump(host) else waitForIdle()
+      rest = onNodeWithTag("slot").captureToImage()
+      val node = onNodeWithText("Hold here")
+      val results = mutableListOf<TextLayoutResult>()
+      node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+      val centre = results.single().getBoundingBox("Hold here".indexOf("here") + 1).center
+      node.performTouchInput { down(centre) }
+      waitForIdle()
+      host?.let { pump(it) }
+      held = onNodeWithTag("slot").captureToImage()
+      node.performTouchInput { up() }
+      waitForIdle()
+      host?.let { pump(it) }
+    }
+    return Triple(rest, held, listeners.toList())
+  }
+
+  /** The PRESSED style is Compose's own on the host: a press held on the link draws what native Compose draws, and differs from the link at rest. */
+  @Test fun aHeldPressDrawsTheLinksPressedStyle() {
+    val native = runPressed(guest = false)
+    val guest = runPressed(guest = true)
+    saveImage("ms4-49/pressed-native.png", native.second)
+    saveImage("ms4-49/pressed-guest.png", guest.second)
+    assertEquals(0, differingPixels(native.first, guest.first, "ms4-49/pressed-rest-diff.png"), "the link at rest")
+    assertEquals(0, differingPixels(native.second, guest.second, "ms4-49/pressed-held-diff.png"), "the link while pressed")
+    assertTrue(differingPixels(native.first, native.second, "ms4-49/pressed-vs-rest.png") > 0, "native Compose draws the pressed style")
+    assertEquals(listOf("hold"), native.third, "native: the release runs the listener")
+    assertEquals(native.third, guest.third, "guest: the same")
   }
 
   /** The inline-content panel on native Compose or the guest: its picture, and the taps its second entry reported. */

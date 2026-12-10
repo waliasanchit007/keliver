@@ -2237,11 +2237,13 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   id). The generator needed only a per-binding wire class (`TypeMap.bindingWire`). Two declarations take it: core's
   `Text(AnnotatedString, …)` (GenText2) and `BasicText(AnnotatedString, …)` (GenBasicText2). `AnnotatedString` as another
   parameter's type (a text field's `value`, `Modifier.semantics { text = … }`) is not generated.
-- **`AnnotatedStringWire`, frozen at 0.5.0** (golden: `RichTextTest.theWireIsFrozen`): a JSON array `[text, [annotation…]]`;
-  an annotation is an array whose first element is its kind and whose offsets are UTF-16 units of `text`:
+- **`AnnotatedStringWire`, frozen at 0.5.0** (goldens: `RichTextTest.theWireIsFrozen`, `theWireKeepsApplicationOrderUtf16OffsetsAndOccurrenceIds`): a JSON array
+  `[text, [annotation…]]` in APPLICATION order (see below); an annotation is an array whose first element is its kind and
+  whose offsets are UTF-16 units of `text`:
   `["s",start,end,<SpanStyle>]`, `["p",start,end,<ParagraphStyle>]`, `["u",start,end,url,<TextLinkStyles>|null,linkId]`,
   `["c",start,end,tag,<TextLinkStyles>|null,linkId]`, `["a",start,end,tag,annotation]` (a string annotation: Compose's
-  inline content is one, with `INLINE_CONTENT_TAG`). Styles are objects of the fields set (colours as the `Color` codec's
+  inline content is one, with `INLINE_CONTENT_TAG`; its `annotation` is the OCCURRENCE's id `id#n`, n counting the string's
+  inline annotations from 0). Styles are objects of the fields set (colours as the `Color` codec's
   number). New kinds append; a reader ignores elements past those it knows.
 - **A link's listener stays in the guest; the link crosses as an id.** The guest numbers the links that HAVE a listener in
   annotation order (`linkId`, -1 for none). The host builds Compose's `LinkAnnotation.Url`/`Clickable` with a listener

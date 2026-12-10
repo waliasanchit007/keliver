@@ -87,6 +87,7 @@ import dev.keliver.compose.core.compose.GenSwitch1
 import dev.keliver.compose.core.compose.GenTab1
 import dev.keliver.compose.core.compose.GenTab2
 import dev.keliver.compose.core.compose.GenText1
+import dev.keliver.compose.core.compose.GenText2
 import dev.keliver.compose.core.compose.GenTextButton1
 import dev.keliver.compose.core.compose.GenTextField1
 import dev.keliver.compose.core.compose.GenTextField2
@@ -173,6 +174,77 @@ public fun Text(
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
   onTextLayout: ((dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit)? = null,
+  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
+
+/** High level element that displays text and provides semantics / accessibility information. */
+@androidx.compose.runtime.Composable
+public fun Text(
+  text: dev.keliver.compose.ui.text.AnnotatedString,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  fontSize: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  fontStyle: dev.keliver.compose.ui.text.font.FontStyle? = null,
+  fontWeight: dev.keliver.compose.ui.text.font.FontWeight? = null,
+  fontFamily: dev.keliver.compose.ui.text.font.FontFamily? = null,
+  letterSpacing: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  textDecoration: dev.keliver.compose.ui.text.style.TextDecoration? = null,
+  textAlign: dev.keliver.compose.ui.text.style.TextAlign? = null,
+  lineHeight: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  overflow: dev.keliver.compose.ui.text.style.TextOverflow = TextOverflow.Clip,
+  softWrap: kotlin.Boolean = true,
+  maxLines: kotlin.Int = Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
+  style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_style = LocalTextStyle.current
+  val textBinding = dev.keliver.compose.internal.rememberAnnotatedStringBinding(text)
+  GenText2(
+    text = textBinding.wire,
+    textEvent = textBinding::onEvent,
+    color = color,
+    fontSize = fontSize,
+    fontStyle = fontStyle,
+    fontWeight = fontWeight,
+    fontFamily = fontFamily,
+    letterSpacing = letterSpacing,
+    textDecoration = textDecoration,
+    textAlign = textAlign,
+    lineHeight = lineHeight,
+    overflow = overflow,
+    softWrap = softWrap,
+    maxLines = maxLines,
+    minLines = minLines,
+    inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(text, inlineContent) },
+    style = if (style == default_style) null else style,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun Text(
+  text: dev.keliver.compose.ui.text.AnnotatedString,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  autoSize: dev.keliver.compose.foundation.text.TextAutoSize? = null,
+  fontSize: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  fontStyle: dev.keliver.compose.ui.text.font.FontStyle? = null,
+  fontWeight: dev.keliver.compose.ui.text.font.FontWeight? = null,
+  fontFamily: dev.keliver.compose.ui.text.font.FontFamily? = null,
+  letterSpacing: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  textDecoration: dev.keliver.compose.ui.text.style.TextDecoration? = null,
+  textAlign: dev.keliver.compose.ui.text.style.TextAlign? = null,
+  lineHeight: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  overflow: dev.keliver.compose.ui.text.style.TextOverflow = TextOverflow.Clip,
+  softWrap: kotlin.Boolean = true,
+  maxLines: kotlin.Int = Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
+  onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
   style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
 ): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
 
@@ -3874,10 +3946,6 @@ public fun Snackbar(snackbarData: Any?, modifier: Any? = null, actionOnNewLine: 
 @Deprecated("Keliver: `TabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'indicator': `@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor: Any? = null, contentColor: Any? = null, indicator: Any? = null, divider: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `Text` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Text(text: Any?, modifier: Any? = null, color: Any? = null, autoSize: Any? = null, fontSize: Any? = null, fontStyle: Any? = null, fontWeight: Any? = null, fontFamily: Any? = null, letterSpacing: Any? = null, textDecoration: Any? = null, textAlign: Any? = null, lineHeight: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, minLines: Any? = null, inlineContent: Any? = null, onTextLayout: Any? = null, style: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TopSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

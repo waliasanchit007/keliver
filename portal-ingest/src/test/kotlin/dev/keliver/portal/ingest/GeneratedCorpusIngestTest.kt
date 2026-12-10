@@ -46,7 +46,7 @@ class GeneratedCorpusIngestTest {
     // MS4-17d: a login form (text-field input options; stateful, like MS4-17's screens).
     "M3LoginForm.kt" to listOf("M3LoginForm"),
     // MS4-49: rich text with links, and inline content in a line of text (an AnnotatedString is RawCode in the editor: MS4-29).
-    "RichText.kt" to listOf("RichTextPanel"),
+    "RichText.kt" to listOf("RichTextPanel", "PressedLinkPanel"),
     "InlineContent.kt" to listOf("InlineContentPanel"),
     // MS4-18: the overlays group's open menu and a sheet driven through its SheetState.
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
