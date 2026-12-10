@@ -15,7 +15,15 @@
     "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)",
     "androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)",
     "androidx.compose.material3.PlainTooltip@TooltipScope(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)",
-    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)"
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)",
+    "androidx.compose.material3.ExposedDropdownMenuBox(expanded,onExpandedChange,modifier,content)",
+    "androidx.compose.material3.ExposedDropdownMenuBoxScope#ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)",
+    "androidx.compose.material3.ExposedDropdownMenuBoxScope#menuAnchor(type,enabled)"
+  ],
+  "ownScopes": ["androidx.compose.material3.ExposedDropdownMenuBoxScope"],
+  "callRecordTypes": [
+    "androidx.compose.material3.ExposedDropdownMenuAnchorType",
+    "androidx.compose.material3.TooltipAnchorPosition"
   ],
   "extraFactories": [
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",

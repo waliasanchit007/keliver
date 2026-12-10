@@ -312,12 +312,12 @@ class Emitter(
       fq in scopes || fq.removePrefix(packageOf(fq) + ".").substringBefore('.') in declaredElsewhere[mirrorPackage(packageOf(fq))].orEmpty()
     }
     if (base != null) {
-      val missing = scopes.filterNot(::inBaseGuest)
+      val missing = scopes.filterNot(::inBaseGuest).filterNot { it in config.ownScopes }
       require(missing.isEmpty()) { "${config.group}: the base's guest declares no scope ${missing.joinToString()}; a group with a base uses the base's scopes (design §29)" }
     }
     // MS4-17b (§31): an extension widget's scope must be one a generated slot gives (here, or the base's), or no guest code could call it.
     val guestScopes = (scopes + guestOnlyScopes.filter { base == null }).distinct().sorted()
-    val unscoped = widgets.mapNotNull { it.decl.scopeReceiver?.fq }.distinct().filterNot { if (base != null) inBaseGuest(it) else it in scopes }
+    val unscoped = widgets.mapNotNull { it.decl.scopeReceiver?.fq }.distinct().filterNot { if (base != null) inBaseGuest(it) || it in config.ownScopes else it in scopes }
     require(unscoped.isEmpty()) {
       "${config.group}: ${unscoped.joinToString()} is the receiver of a scope-receiving widget, but no generated slot " +
         "${if (base != null) "of the base (core's own or factoriesOf widgets) " else ""}gives it (design §31)"
@@ -350,7 +350,7 @@ class Emitter(
     val objectMembers = sortedMapOf<String, StringBuilder>()
     for (p in plans) {
       val d = p.decl
-      if (d.kind == DeclKind.SCOPED_MODIFIER) continue // emitted inside the scope interfaces below
+      if (d.kind == DeclKind.SCOPED_MODIFIER || d.isScopeMember) continue // emitted inside the scope interfaces below
       val sb = d.objectOwnerFq?.let { objectMembers.getOrPut(it) { StringBuilder() } } ?: out(d.mirrorPkg)
       when (p) {
         is Plan.Generated -> {
@@ -370,6 +370,14 @@ class Emitter(
       val pkg = mirrorPackage(packageOf(ownerFq))
       out(pkg).append(defaultsObject(ownerFq, defaults?.all.orEmpty().filter { it.ownerFq == ownerFq }, imports(pkg), stubs.toString()))
     }
+    // MS4-17h (§40): `*Defaults` objects whose factories take a call record (`TooltipDefaults`), declared here, in the guest module
+    // that sees the call-record mirrors, instead of in keliver-compose-values.
+    val moving = defaults?.all.orEmpty().filter { it.ownerFq in config.guestDefaultsOwners }
+    require(config.guestDefaultsOwners.all { o -> moving.any { it.ownerFq == o } }) { "guestDefaultsOwners: no generated member of ${config.guestDefaultsOwners.filter { o -> moving.none { it.ownerFq == o } }}" }
+    for ((ownerFq, group) in moving.groupBy { it.ownerFq }.toSortedMap()) {
+      val pkg = mirrorPackage(packageOf(ownerFq))
+      out(pkg).append(defaultsObject(ownerFq, group, imports(pkg), ""))
+    }
     val memberStubs = mutableListOf<ErrorStubs.Stub>()
     // A based group implements its base's scopes in file-private objects (see widgetStub); measured scopes are not supported there.
     for ((pkg, used) in baseScopeInstances) {
@@ -379,7 +387,7 @@ class Emitter(
       }
     }
     // Scope interfaces, with their member modifiers (RowScope.weight …); a based group's are its base's.
-    for (scope in guestScopes.filter { base == null }) {
+    for (scope in guestScopes.filter { base == null || it in config.ownScopes }) {
       val pkg = mirrorPackage(packageOf(scope))
       val simple = scope.substringAfterLast('.')
       val sb = out(pkg)
@@ -395,6 +403,18 @@ class Emitter(
             if (p.hidden) continue
             imports(pkg) += "$composePkg.${sent(p)}Impl"
             sb.append(modifierStub(p, imports(pkg), member = true).prependIndent("  ")).append('\n')
+            if (p.dropped.isNotEmpty()) sb.append(errorStub(p.decl, p.params, p.dropped.joinToString(" ") { dropMessage(config, it) }, imports(pkg), member = true).prependIndent("  ")).append('\n')
+          }
+          is Plan.ErrorStub -> sb.append(errorStub(p.decl, p.params, p.message, imports(pkg), member = true).prependIndent("  ")).append('\n')
+        }
+      }
+      // MS4-17h (§40): the scope's member widgets (`ExposedDropdownMenuBoxScope.ExposedDropdownMenu`): Compose's own shape, so a
+      // call inside the scope's slot needs no import.
+      for (p in plans.filter { it.decl.isScopeMember && it.decl.receiver?.fq == scope }) {
+        when (p) {
+          is Plan.Generated -> {
+            imports(pkg) += "$composePkg.${sent(p)}"
+            sb.append(widgetStub(p, imports(pkg), member = true).prependIndent("  ")).append('\n')
             if (p.dropped.isNotEmpty()) sb.append(errorStub(p.decl, p.params, p.dropped.joinToString(" ") { dropMessage(config, it) }, imports(pkg), member = true).prependIndent("  ")).append('\n')
           }
           is Plan.ErrorStub -> sb.append(errorStub(p.decl, p.params, p.message, imports(pkg), member = true).prependIndent("  ")).append('\n')
@@ -515,12 +535,13 @@ class Emitter(
   /** Guest packages whose stubs use a mirror's `@KeliverGeneratedApi` members (`LazyListState.wire`). */
   private val generatedApiPkgs = mutableSetOf<String>()
 
-  private fun widgetStub(p: Plan.Generated, imports: MutableSet<String>): String = buildString {
+  private fun widgetStub(p: Plan.Generated, imports: MutableSet<String>, member: Boolean = false): String = buildString {
     val d = p.decl
     currentDecl = d
     d.kdoc?.let { append("/** ${it.replace("*/", "* /")} */\n") }
     append(deprecatedWarning(d))
-    val receiver = d.widgetReceiver?.let { guestType(it) + "." } ?: ""
+    // A member of its scope's mirror (MS4-17h, §40) has no receiver to write.
+    val receiver = d.widgetReceiver?.takeIf { !member }?.let { guestType(it) + "." } ?: ""
     append("@androidx.compose.runtime.Composable\npublic fun $receiver${d.name}(\n")
     p.params.filter { it.kind != ParamKind.DROP }.forEach { append(paramDecl(it, imports, false)) }
     append(") {\n")
@@ -575,7 +596,7 @@ class Emitter(
           val recv = c.param.type.receiver
           // A based group cannot reach its base's internal `<Scope>Instance`: it implements the base's scope interface in a
           // file-private object of its own, named with its file suffix so no two groups' classes share a name (design §29).
-          val own = config.base != null
+          val own = config.base != null && recv?.fq !in config.ownScopes
           if (own) recv?.let { baseScopeInstances.getOrPut(p.decl.mirrorPkg) { sortedSetOf() } += it.fq } else recv?.let { imports += mirrorFq(it.fq) + "Instance" }
           // The body of the children lambda: the guest's slot, called with what the host would pass it.
           val inst = recv?.let { "${it.simpleName}Instance${if (own) config.guestFileSuffix else ""}" }
@@ -762,7 +783,7 @@ class Emitter(
   private fun errorStub(d: DeclInfo, params: List<Classified>, message: String, imports: MutableSet<String>, member: Boolean = false): String = buildString {
     currentDecl = d
     append("@Deprecated(${kotlinString(message)}, level = DeprecationLevel.ERROR)\n")
-    val receiver = d.receiver?.let { guestType(it) + "." } ?: ""
+    val receiver = d.receiver?.takeIf { !(member && d.isScopeMember) }?.let { guestType(it) + "." } ?: ""
     if (d.kind == DeclKind.WIDGET) append("@androidx.compose.runtime.Composable\n")
     append("public fun $receiver${d.name}(\n")
     params.forEach { append(paramDecl(it, imports, true)) }
@@ -962,8 +983,9 @@ class Emitter(
       if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
       if (scopeReceiver != null) {
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
-        val alias = "OnScope${d.name}"
-        imports += "${d.pkg}.${d.name} as $alias"
+        // A MEMBER of the scope class (MS4-17h, §40) is called as a member: no import.
+        val alias = if (d.isScopeMember) d.name else "OnScope${d.name}"
+        if (!d.isScopeMember) imports += "${d.pkg}.${d.name} as $alias"
         body.append("      val receiver = nearestScope(scope, ${scopeReceiver.fq}::class) as? ${scopeReceiver.fq}\n")
         body.append("      if (receiver == null) reportMissingScope(\"${d.pkg}.${d.name}\", \"${scopeReceiver.fq}\", scope) else receiver.$alias(\n")
       } else {
@@ -1009,7 +1031,15 @@ class Emitter(
     imports += "$schemaPkg.widget.${config.schemaName}WidgetFactory"
     // MS4-17b (§31): the scopes this group's scope-receiving widgets need are provided down the composition by their slots.
     val needed = widgets.mapNotNull { it.decl.scopeReceiver?.fq }.distinct().sorted()
-    if (needed.isNotEmpty()) body.append("  init {\n    ScopeChain.need(${needed.joinToString(", ") { "$it::class" }})\n  }\n\n")
+    // MS4-17h (§40): a group based on core applies its own scoped modifiers through a handler registered with the base's `applyScoped`.
+    val ownScoped = if (config.base != null) modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER } else emptyList()
+    val handler = "${config.schemaName}ScopedModifiers"
+    if (needed.isNotEmpty() || ownScoped.isNotEmpty()) {
+      body.append("  init {\n")
+      if (needed.isNotEmpty()) body.append("    ScopeChain.need(${needed.joinToString(", ") { "$it::class" }})\n")
+      if (ownScoped.isNotEmpty()) body.append("    ScopedModifiers.register($handler)\n")
+      body.append("  }\n\n")
+    }
     for (w in widgets) body.append("  override fun ${w.entry.name}(): ${w.entry.name}<@Composable (Modifier) -> Unit> = ComposeUi${w.entry.name}()\n")
     for (e in config.extras) {
       imports += "$schemaPkg.widget.Extra$e"
@@ -1024,6 +1054,17 @@ class Emitter(
       body.append("  override fun Extra$e(value: @Composable (Modifier) -> Unit, modifier: Extra$e) {}\n")
     }
     body.append("}\n")
+    if (ownScoped.isNotEmpty()) {
+      body.append("\n/** This group's scoped modifiers, applied by the base's `applyScoped` on the real scope the parent's slot gave (design §40). */\n")
+      body.append("private object $handler : ScopedModifierHandler {\n  @Composable\n  override fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {\n")
+      body.append("    val e = element\n    return when {\n")
+      for (mod in ownScoped) {
+        imports += "$schemaPkg.modifier.${mod.entry.name}"
+        val scopeFq = "${mod.decl.pkg}.${mod.decl.owner}"
+        body.append("      e is ${mod.entry.name} && scope is $scopeFq -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")
+      }
+      body.append("      else -> null\n    }\n  }\n}\n")
+    }
     // NF5 A5, precondition 1: each group with an image model has its own copy (a based group shares
     // no file with its base's), so no module gains a dependency.
     if (widgets.any { w -> w.wire.any { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL } }) {
@@ -1147,7 +1188,9 @@ class Emitter(
       val scope = "${mod.decl.pkg}.${mod.decl.owner}"
       body.append("      e is ${mod.entry.name} && scope is $scope -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")
     }
-    body.append("      else -> m\n    }\n  }\n  return m\n}\n\n")
+    // MS4-17h (§40): the scoped modifiers a group based on this one declares (`menuAnchor`) are applied by the handler its factory registered.
+    body.append(if (config.sharedRuntime) "      else -> ScopedModifiers.apply(m, e, scope)\n" else "      else -> m\n")
+    body.append("    }\n  }\n  return m\n}\n\n")
     // `*Defaults`.
     body.append(hostDefaults(imports))
     imports += "dev.keliver.compose.wire.arg"
@@ -1333,7 +1376,10 @@ class Emitter(
           val conv = if (TypeMap.isPrimitive(t)) "" else "." + hostConversion(t)
           // The guest's animated reference (`animate*AsState`) runs here, as the real one (Gate B-e).
           val anim = if (c in animated) ".animated(pending, \"$n\")" else ""
-          if (c.defaultCase == DefaultCase.EXPRESSION) {
+          if (t.fq in TypeMap.callRecord) {
+            // MS4-17h (§40): a record this host cannot make (a newer guest's) leaves the modifier off, reported once (`replayAs`).
+            locals += "val $n = e.$n.replayAs<${t.fq}>() ?: return@run $receiver"
+          } else if (c.defaultCase == DefaultCase.EXPRESSION) {
             imports += expressionImports(c.param.defaultText!!, d, mirror = false)
             locals += "val $n = (if (e.${n}IsDefault) ${c.param.defaultText} else e.$n$conv)$anim"
           } else {
@@ -1396,6 +1442,8 @@ class Emitter(
       // MS4-18 remainder (§32): an object with composable members that are widgets is written by the guest of the group that has
       // the widgets (it cannot be declared in two modules), members and all ([guestObjectMembers]).
       if (ownerFq in objectMemberOwners) continue
+      // MS4-17h (§40): written by the values owner's guest module, which sees the call-record mirrors ([guest]).
+      if (ownerFq in config.guestDefaultsOwners) continue
       val pkg = mirrorPackage(packageOf(ownerFq))
       val imports = importsByPkg.getOrPut(pkg) { sortedSetOf() }
       out(pkg).append(defaultsObject(ownerFq, group, imports, ""))
@@ -1478,7 +1526,7 @@ class Emitter(
     val d = f.decl
     currentDecl = d
     d.kdoc?.let { append("/** ${it.replace("*/", "* /")} */\n") }
-    if (f.error != null) append("@Deprecated(${kotlinString(f.error)}, level = DeprecationLevel.ERROR)\n")
+    if (f.error != null) append("@Deprecated(${kotlinString(f.error)}, level = DeprecationLevel.ERROR)\n") else append(deprecatedWarning(d))
     if (d.isComposable) append("@androidx.compose.runtime.Composable\n")
     append("public fun ${d.name}(\n")
     for (c in f.params) {
@@ -1509,7 +1557,9 @@ class Emitter(
     append("): $ret {\n  val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()\n")
     for (c in f.params) {
       val n = c.param.name
-      val put = "args[${f.entry!!.params.getValue(n)}] = dev.keliver.compose.wire.defaultsArg($n)"
+      // MS4-17h (§40): a call record travels as the record the guest's mirror holds, as a widget's parameter does (§30).
+      val sent = if (c.param.type.fq in TypeMap.callRecord) "dev.keliver.compose.internal.callRecordWire($n)" else n
+      val put = "args[${f.entry!!.params.getValue(n)}] = dev.keliver.compose.wire.defaultsArg($sent)"
       val default = f.guestDefaults[n]
       append(if (default == null) "  $put\n" else "  if ($n != ($default)) $put\n")
     }
@@ -1555,7 +1605,7 @@ class Emitter(
       val t = c.param.type
       val n = c.param.name
       val read = "call.arg<${TypeMap.wireType(t, false)}>(${f.entry!!.params.getValue(n)})" +
-        if (TypeMap.isPrimitive(t)) "" else "?.toCompose()"
+        if (TypeMap.isPrimitive(t)) "" else if (t.fq in TypeMap.callRecord) "?.${hostConversion(t)}" else "?.toCompose()"
       // A Boolean `enabled` with no default (`outlinedIconButtonBorder(enabled)`) that was not sent falls back to `true`
       // (reported once: only a version-skewed guest omits it), so the factory still runs and returns Compose's own value
       // (a border), not a null that renders as no border. Only `enabled`: another Boolean (`selected`) has no safe stand-in.

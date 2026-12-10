@@ -69,7 +69,9 @@ class SourceReader(sourceJars: List<File>) {
           f.valueParameters.zip(decl.params).all { (kp, p) -> kp.typeReference?.text?.let { sameType(it, p.type) } ?: true } &&
           // MS4-18 remainder: an object-member widget is a plain member of its object (no receiver).
           (
-            decl.objectOwner?.let { o -> (f.parent.parent as? KtClassOrObject)?.name == o && f.receiverTypeReference == null } ?: (
+            decl.objectOwner?.let { o -> (f.parent.parent as? KtClassOrObject)?.name == o && f.receiverTypeReference == null }
+              // MS4-17h (§40): a member of a scope class, which the guest declares in the scope's mirror (no receiver of its own).
+              ?: decl.receiver?.takeIf { decl.isScopeMember }?.let { r -> (f.parent.parent as? KtClassOrObject)?.name == r.simpleName && f.receiverTypeReference == null } ?: (
               (decl.owner == null && f.parent is KtFile || decl.owner != null && (f.parent.parent as? KtClassOrObject)?.name == decl.owner) &&
                 (decl.receiver == null || f.receiverTypeReference != null) &&
                 // An extension widget (`ColumnScope.AnimatedVisibility`) by its receiver; a plain one has none.

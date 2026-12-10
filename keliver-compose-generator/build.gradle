@@ -135,6 +135,8 @@ def groups = [
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
       '--base-guest', coreGuestRoots,
+      // MS4-17h: its `callRecordTypes` (TooltipAnchorPosition, ExposedDropdownMenuAnchorType) are named by the values' aliases.
+      '--calls-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
       '--out-schema', rootProject.file('keliver-compose-material3-overlays-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-material3-overlays-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-material3-overlays-composeui/src/commonMain/kotlin').absolutePath,

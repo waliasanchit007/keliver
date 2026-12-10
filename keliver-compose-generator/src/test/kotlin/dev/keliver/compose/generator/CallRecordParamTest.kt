@@ -160,13 +160,22 @@ class CallRecordParamTest {
     assertTrue("no widgetAliases entry" in e.message.orEmpty(), e.message)
   }
 
-  /** A group with a base cannot list them: the replay helper is core's runtime. */
-  @Test fun aBasedGroupHasNoCallRecordTypes() {
+  /**
+   * A group with a base may list them since MS4-17h (§40): the replay helper is core's runtime, public for generated code, and the
+   * group's scoped modifiers and `*Defaults` factories take call records. The `*Defaults` objects core writes into its guest are the
+   * values owner's alone.
+   */
+  @Test fun aBasedGroupMayListCallRecordTypesButNotGuestDefaultsOwners() {
     val f = File.createTempFile("cfg", ".json").also {
       it.deleteOnExit()
       it.writeText("""{"group":"g","schemaPackage":"p","schemaName":"S","declarations":[],"base":"dev.keliver.compose.core","callRecordTypes":["x.Y"]}""")
     }
-    val e = assertFailsWith<IllegalArgumentException> { loadConfig(f) }
-    assertTrue("no callRecordTypes" in e.message.orEmpty(), e.message)
+    assertEquals(listOf("x.Y"), loadConfig(f).callRecordTypes)
+    val g = File.createTempFile("cfg", ".json").also {
+      it.deleteOnExit()
+      it.writeText("""{"group":"g","schemaPackage":"p","schemaName":"S","declarations":[],"base":"dev.keliver.compose.core","guestDefaultsOwners":["x.YDefaults"]}""")
+    }
+    val e = assertFailsWith<IllegalArgumentException> { loadConfig(g) }
+    assertTrue("guestDefaultsOwners is the values owner's" in e.message.orEmpty(), e.message)
   }
 }

@@ -100,6 +100,34 @@ public object ScopeChain {
 }
 
 /**
+ * MS4-17h (design §40): a group based on core declares scoped modifiers of its own (`ExposedDropdownMenuBoxScope.menuAnchor`
+ * in material3-overlays), which core's generated `applyScoped` cannot name. The group's widget factory registers one handler;
+ * `applyScoped` asks each for an element it does not know, with the real scope the parent's slot gave.
+ */
+@RedwoodCodegenApi
+public interface ScopedModifierHandler {
+  /** [m] with [element] applied on [scope], or null when this handler does not know the element (or its scope). */
+  @Composable
+  public fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier?
+}
+
+/** The registered [ScopedModifierHandler]s; registering one twice is one registration. */
+@RedwoodCodegenApi
+public object ScopedModifiers {
+  private var handlers: List<ScopedModifierHandler> = emptyList()
+
+  public fun register(handler: ScopedModifierHandler) {
+    if (handler !in handlers) handlers = handlers + handler
+  }
+
+  @Composable
+  internal fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier {
+    for (h in handlers) h.apply(m, element, scope)?.let { return it }
+    return m
+  }
+}
+
+/**
  * The scope a scope-receiving widget is called on: [scope] (its parent's slot's) when it is a [type], else the nearest
  * enclosing slot's that is one, as Kotlin resolves an implicit receiver (`NavigationBar { AnimatedVisibility(v) {
  * NavigationBarItem(…) } }` calls the item on the bar's `RowScope`). Null when no enclosing slot gives one.

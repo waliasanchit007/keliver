@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 23,
+  "level": 24,
   "nextWidgetTag": 117,
   "nextModifierTag": 69,
   "widgets": {
@@ -3844,7 +3844,7 @@
       }
     }
   },
-  "nextFactoryTag": 101,
+  "nextFactoryTag": 102,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -5431,6 +5431,19 @@
       "since": 19,
       "wire": {
         "spacingBetweenTooltipAndAnchor": 19
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(positioning:androidx.compose.material3.TooltipAnchorPosition,spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 101,
+      "name": "TooltipDefaults.rememberTooltipPositionProvider2",
+      "params": {
+        "positioning": 1,
+        "spacingBetweenTooltipAndAnchor": 2
+      },
+      "since": 24,
+      "wire": {
+        "positioning": 24,
+        "spacingBetweenTooltipAndAnchor": 24
       }
     },
     "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {

@@ -410,7 +410,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
     // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
     // one is not generated yet.
-    t.fq in TypeMap.callRecord && (decl.kind != DeclKind.WIDGET || t.nullable) -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
+    // MS4-17h (§40): a scoped modifier's non-null one crosses too (`menuAnchor(type: ExposedDropdownMenuAnchorType)`).
+    t.fq in TypeMap.callRecord && (decl.kind == DeclKind.MODIFIER || t.nullable) -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
     // MS4-17d: IME-action handlers are bound to a widget (nullable or not: `onKeyboardAction` is nullable).
     t.fq in TypeMap.actionBinding && t.args.isEmpty() && decl.kind == DeclKind.WIDGET -> ParamKind.VALUE
     // A modifier's are not generated.

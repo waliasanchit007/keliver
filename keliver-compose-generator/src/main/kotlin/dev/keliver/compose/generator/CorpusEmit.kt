@@ -293,6 +293,10 @@ class CorpusEmitter(
       )
       // MS4-18 slice 2: Scaffold's floating action button position (a call record of the values lock).
       "androidx.compose.material3.FabPosition" -> arg("FabPosition.Center", "androidx.compose.material3.FabPosition")
+      // MS4-17h (§40): call records a `*Defaults` factory's and a scoped modifier's argument take.
+      "androidx.compose.material3.TooltipAnchorPosition" -> arg("TooltipAnchorPosition.Above", "androidx.compose.material3.TooltipAnchorPosition")
+      "androidx.compose.material3.ExposedDropdownMenuAnchorType" ->
+        arg("ExposedDropdownMenuAnchorType.PrimaryNotEditable", "androidx.compose.material3.ExposedDropdownMenuAnchorType")
       "androidx.compose.ui.text.input.VisualTransformation" -> arg("PasswordVisualTransformation()", "androidx.compose.ui.text.input.PasswordVisualTransformation")
       "androidx.compose.foundation.text.input.TextFieldLineLimits" ->
         arg("TextFieldLineLimits.SingleLine", "androidx.compose.foundation.text.input.TextFieldLineLimits")
@@ -327,7 +331,7 @@ class CorpusEmitter(
     val list = args.joinToString(", ") { (n, a) -> "$n = ${a.expr}" }
     return when (decl.kind) {
       DeclKind.WIDGET -> {
-        if (decl.owner == null) imports += "${decl.pkg}.${decl.name}"
+        if (decl.owner == null && !decl.isScopeMember) imports += "${decl.pkg}.${decl.name}"
         "${decl.name}($list)" to imports
       }
       DeclKind.MODIFIER -> {
@@ -376,12 +380,18 @@ class CorpusEmitter(
         "TooltipScope" ->
           "TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { $call }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text(\"Anchor\") }" to
             setOf("androidx.compose.material3.TooltipBox", "androidx.compose.material3.TooltipDefaults", "androidx.compose.material3.rememberTooltipState", "androidx.compose.material3.Text")
+        // MS4-17h (§40): the menu is a member of the box's scope; the box is drawn open over a read-only anchor field.
+        "ExposedDropdownMenuBoxScope" ->
+          "ExposedDropdownMenuBox(expanded = true, onExpandedChange = { }) { TextField(value = \"Anchor\", onValueChange = { }, readOnly = true, modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)); $call }" to
+            setOf("androidx.compose.material3.ExposedDropdownMenuBox", "androidx.compose.material3.ExposedDropdownMenuAnchorType", "androidx.compose.material3.TextField", "androidx.compose.ui.Modifier")
         null -> call to emptySet()
         else -> error("${decl.spec}: no wrapper for the receiver ${decl.widgetReceiver}")
       }
       DeclKind.MODIFIER -> "$box { $inner }" to frame
       DeclKind.SCOPED_MODIFIER -> when (decl.owner) {
         "BoxScope" -> "$box { $inner }" to frame
+        // MS4-17h (§40): the anchor modifier on a box inside the exposed dropdown box it belongs to.
+        "ExposedDropdownMenuBoxScope" -> "ExposedDropdownMenuBox(expanded = false, onExpandedChange = { }) { $inner }" to frame + "androidx.compose.material3.ExposedDropdownMenuBox"
         "ColumnScope" -> "Column(Modifier.size(160.dp, 120.dp)) { $inner }" to frame + "androidx.compose.foundation.layout.Column"
         "RowScope" -> "Row(Modifier.size(160.dp, 120.dp)) { $inner }" to frame + "androidx.compose.foundation.layout.Row"
         "LazyItemScope" -> "LazyColumn(Modifier.size(160.dp, 120.dp)) { item { $inner } }" to frame + "androidx.compose.foundation.lazy.LazyColumn"

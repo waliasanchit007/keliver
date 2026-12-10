@@ -414,7 +414,8 @@ internal object GeneratedMismatches {
   fun reset() = seen.clear()
 }
 
-internal fun reportMismatchOnce(message: String) = GeneratedMismatches.report(message)
+@PublishedApi // MS4-17h: the public inline `replayAs` reports through it
+internal fun reportMismatchOnce(message: String): Unit = GeneratedMismatches.report(message)
 
 /** An icon outside the host's icon groups renders a neutral placeholder, never a crash. */
 internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)

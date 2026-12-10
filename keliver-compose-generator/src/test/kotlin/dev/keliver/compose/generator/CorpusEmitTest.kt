@@ -59,7 +59,8 @@ class CorpusEmitTest {
     val own = if (withValues) {
       listOf("--out-values", File(out, "values").path, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
     } else {
-      listOf("--factories-lock", File(out, "core.lock.json").path, "--base-guest", BASE_GUEST)
+      // MS4-17h: the overlays group lists call-record types, named by the values' aliases (--calls-guest), as build.gradle passes.
+      listOf("--factories-lock", File(out, "core.lock.json").path, "--base-guest", BASE_GUEST, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
     }
     val problems = runGroup(
       listOf(
@@ -128,7 +129,9 @@ class CorpusEmitTest {
       // WideNavigationRailState (full with the rail) and the two factories WideNavigationRailDefaults.colors and
       // WideNavigationRailItemDefaults.colors (full; `iconPositionFor` is an error stub, `NavigationItemIconPosition` is a recorded call): 270 full, 7 partial.
       // MS4-17c: RangeSlider joins (full): 271.
-      listOf(271, 7, 0, 16),
+      // MS4-17h (§40): the modern TooltipDefaults.rememberTooltipPositionProvider(positioning, …) is a generated factory now (its record
+      // argument crosses), exempt here like the other three and sampled in the overlays report: 17 none.
+      listOf(271, 7, 0, 17),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

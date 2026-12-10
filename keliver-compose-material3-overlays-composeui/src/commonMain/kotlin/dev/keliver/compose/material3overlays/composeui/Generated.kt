@@ -23,12 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.*
+import dev.keliver.compose.material3overlays.modifier.GenExposedDropdownMenuBoxScopeMenuAnchor1
 import dev.keliver.compose.material3overlays.widget.GenAlertDialog1
 import dev.keliver.compose.material3overlays.widget.GenBasicAlertDialog1
 import dev.keliver.compose.material3overlays.widget.GenBottomSheetScaffold1
 import dev.keliver.compose.material3overlays.widget.GenDockedSearchBar1
 import dev.keliver.compose.material3overlays.widget.GenDropdownMenu1
 import dev.keliver.compose.material3overlays.widget.GenDropdownMenuItem1
+import dev.keliver.compose.material3overlays.widget.GenExposedDropdownMenuBox1
+import dev.keliver.compose.material3overlays.widget.GenExposedDropdownMenuBoxScopeExposedDropdownMenu1
 import dev.keliver.compose.material3overlays.widget.GenModalBottomSheet1
 import dev.keliver.compose.material3overlays.widget.GenSearchBar1
 import dev.keliver.compose.material3overlays.widget.GenTooltipBox1
@@ -580,10 +583,98 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
   }
 }
 
+/** Calls the real `androidx.compose.material3.ExposedDropdownMenuBox`. */
+internal class ComposeUiGenExposedDropdownMenuBox1 : GenExposedDropdownMenuBox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_expanded: Any? = Unset
+  override fun expanded(expanded: kotlin.Boolean) { if (p_expanded != expanded) { p_expanded = expanded; version++ } }
+  private var p_onExpandedChange: Any? = null
+  override fun onExpandedChange(onExpandedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onExpandedChange != onExpandedChange) { p_onExpandedChange = onExpandedChange; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_expanded !== Unset) {
+      val expanded = (p_expanded as kotlin.Boolean)
+      val onExpandedChange = (p_onExpandedChange as ((kotlin.Boolean) -> Unit)?) ?: { _ -> }
+      androidx.compose.material3.ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExposedDropdownMenuBox1),
+        content = { this@ComposeUiGenExposedDropdownMenuBox1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ExposedDropdownMenu`. */
+internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : GenExposedDropdownMenuBoxScopeExposedDropdownMenu1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting, ScopeReceiving {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_expanded: Any? = Unset
+  override fun expanded(expanded: kotlin.Boolean) { if (p_expanded != expanded) { p_expanded = expanded; version++ } }
+  private var p_onDismissRequest: Any? = null
+  override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_matchAnchorWidth: Any? = null
+  override fun matchAnchorWidth(matchAnchorWidth: kotlin.Boolean) { if (p_matchAnchorWidth != matchAnchorWidth) { p_matchAnchorWidth = matchAnchorWidth; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_shadowElevation: Any? = null
+  override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
+  private var p_border: Any? = null
+  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
+  @Composable
+  override fun RenderIn(scope: Any?, incoming: Modifier) {
+    version
+    if (p_expanded !== Unset) {
+      val expanded = (p_expanded as kotlin.Boolean)
+      val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val matchAnchorWidth = (p_matchAnchorWidth as kotlin.Boolean?) ?: true
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: MenuDefaults.shape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MenuDefaults.containerColor
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.TonalElevation
+      val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.ShadowElevation
+      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
+      val receiver = nearestScope(scope, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope
+      if (receiver == null) reportMissingScope("androidx.compose.material3.ExposedDropdownMenu", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope) else receiver.ExposedDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1),
+        scrollState = scrollState,
+        matchAnchorWidth = matchAnchorWidth,
+        shape = shape,
+        containerColor = containerColor,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
+        border = border,
+        content = { this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1.content.Render(this) },
+      )
+    }
+  }
+}
+
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : KeliverComposeMaterial3OverlaysWidgetFactory<@Composable (Modifier) -> Unit> {
   init {
-    ScopeChain.need(androidx.compose.material3.TooltipScope::class)
+    ScopeChain.need(androidx.compose.material3.ExposedDropdownMenuBoxScope::class, androidx.compose.material3.TooltipScope::class)
+    ScopedModifiers.register(KeliverComposeMaterial3OverlaysScopedModifiers)
   }
 
   override fun GenModalBottomSheet1(): GenModalBottomSheet1<@Composable (Modifier) -> Unit> = ComposeUiGenModalBottomSheet1()
@@ -597,4 +688,18 @@ public class ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : KeliverComp
   override fun GenTooltipBox1(): GenTooltipBox1<@Composable (Modifier) -> Unit> = ComposeUiGenTooltipBox1()
   override fun GenTooltipScopePlainTooltip1(): GenTooltipScopePlainTooltip1<@Composable (Modifier) -> Unit> = ComposeUiGenTooltipScopePlainTooltip1()
   override fun GenTooltipScopeRichTooltip1(): GenTooltipScopeRichTooltip1<@Composable (Modifier) -> Unit> = ComposeUiGenTooltipScopeRichTooltip1()
+  override fun GenExposedDropdownMenuBox1(): GenExposedDropdownMenuBox1<@Composable (Modifier) -> Unit> = ComposeUiGenExposedDropdownMenuBox1()
+  override fun GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(): GenExposedDropdownMenuBoxScopeExposedDropdownMenu1<@Composable (Modifier) -> Unit> = ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1()
+}
+
+/** This group's scoped modifiers, applied by the base's `applyScoped` on the real scope the parent's slot gave (design §40). */
+private object KeliverComposeMaterial3OverlaysScopedModifiers : ScopedModifierHandler {
+  @Composable
+  override fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {
+    val e = element
+    return when {
+      e is GenExposedDropdownMenuBoxScopeMenuAnchor1 && scope is androidx.compose.material3.ExposedDropdownMenuBoxScope -> with(scope) { run { val type = e.type.replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m; val enabled = e.enabled; m.menuAnchor(type = type, enabled = enabled) } }
+      else -> null
+    }
+  }
 }

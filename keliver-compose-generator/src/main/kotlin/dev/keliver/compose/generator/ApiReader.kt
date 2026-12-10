@@ -125,20 +125,24 @@ class ApiReader(jars: List<File>) {
     val objectMember = owner != null &&
       returns.fq != MODIFIER &&
       classMetadata("$pkg.$owner")?.kind == ClassKind.OBJECT
+    // MS4-17h (§40): a composable member of a scope CLASS or interface (`ExposedDropdownMenuBoxScope#ExposedDropdownMenu`), which is
+    // called on the parent's real scope: a scope-receiving widget (§31) that the guest declares as a member of its scope mirror.
+    val scopeMember = owner != null && returns.fq != MODIFIER && !objectMember && f.receiverParameterType == null
     return DeclInfo(
       spec = spec,
       pkg = pkg,
       name = name,
-      owner = if (objectMember) null else owner,
-      receiver = f.receiverParameterType?.toRef(),
+      owner = if (objectMember || scopeMember) null else owner,
+      receiver = if (scopeMember) TypeRef("$pkg.$owner") else f.receiverParameterType?.toRef(),
       params = f.valueParameters.map { ParamInfo(it.name, it.type.toRef(), it.declaresDefaultValue) },
 
       returns = returns,
       isInline = f.isInline,
     ).also { d ->
       if (objectMember) d.objectOwner = owner
+      d.isScopeMember = scopeMember
       // §31: an extension widget with no receiver-less twin (same parameter names) is called on the parent's real scope.
-      d.needsScope = d.widgetReceiver != null && candidates.none { it.receiverParameterType == null }
+      d.needsScope = scopeMember || (d.widgetReceiver != null && candidates.none { it.receiverParameterType == null })
     }
   }
 
