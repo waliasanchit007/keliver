@@ -131,7 +131,11 @@ class SlotEmitTest {
     try {
       val (schema, guest, host) = emit(progress)
       assertTrue("val progress: dev.keliver.compose.wire.PerFrameForm," in schema, schema)
-      assertTrue("dev.keliver.compose.perframe.perFrameFloat(\"Probe(progress = { … })\", progress)" in guest, guest)
+      // The widget stub passes its host's build, so a refusal throws in a debug host whatever the lambda reads (verify of #422).
+      assertTrue(
+        "dev.keliver.compose.perframe.perFrameFloat(\"Probe(progress = { … })\", progress, dev.keliver.compose.perframe.perFrameDebugHost())" in guest,
+        guest,
+      )
       assertTrue("val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)" in host, host)
       val unbound = plan(config, listOf(widget(dpLambda)), LockBuilder(Lock("g"))).single()
       assertTrue(unbound is Plan.ErrorStub && "K12" in unbound.message, "a () -> Dp is not bound in this slice")

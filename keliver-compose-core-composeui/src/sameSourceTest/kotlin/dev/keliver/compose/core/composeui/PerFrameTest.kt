@@ -38,6 +38,8 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.core.composeui.perframe.guest.PerFrameRemoteOnlyPanel as GuestPerFrameRemoteOnlyPanel
+import dev.keliver.compose.core.composeui.perframe.guest.PerFrameUnobservableOffsetPanel as GuestPerFrameUnobservableOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel as GuestPerFrameCurvePanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameDragPanel as GuestPerFrameDragPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel as GuestPerFrameOffsetPanel
@@ -174,6 +176,9 @@ class PerFrameTest {
       label to differingPixels(nativeShots[i], guestShots[i], "ms4-51b/$label-diff.png")
     }
     println("MS4-51b gate, progress: ${frames.size} frames compared, ${frames.count { it.second != 0 }} differ")
+    // The frames really change (verify review of #422): native's last capture is not its first, so equal frames are not
+    // two panels at rest.
+    assertTrue(differingPixels(nativeShots.first(), nativeShots.last(), "ms4-51b/progress-native-moved-diff.png") > 0, "native's panel animates")
     assertAllEqual(frames)
     assertEquals(0, batchesWhileAnimating, "change batches that crossed the bridge while the host animated")
   }
@@ -203,7 +208,10 @@ class PerFrameTest {
       compare("native-${(i + 1) * 16}ms", frames)
     }
     println("MS4-51b experiment (a), native against native 200 px apart: ${frames.filter { it.second != 0 }}")
-    assertEquals(NATIVE_AGAINST_ITSELF, frames.filter { it.second != 0 }, "native Compose against itself, 200 px apart")
+    // Not exact pixel counts (they move with Skia, verify review of #422): equal at rest, different on some frames while
+    // the arc moves. Recorded on the JVM and the iOS simulator 2026-12-09: 352 ms 11 px, 400 ms 33 px.
+    assertEquals(0, frames.first().second, "at rest the two places draw the same pixels")
+    assertTrue(frames.any { it.second != 0 }, "native Compose against itself, 200 px apart, differs on some frame: $frames")
   }
 
   @Test fun anOffsetFollowsAnAnimatedValueFrameByFrameAndSendsNothingWhileItRuns() = runComposeUiTest {
@@ -297,8 +305,56 @@ class PerFrameTest {
     }
   }
 
-  private companion object {
-    /** Experiment (a)'s result: the frames where native Compose differs from itself 200 px to the right (pixels). */
-    val NATIVE_AGAINST_ITSELF = listOf("native-352ms" to 11, "native-400ms" to 33)
+  private val debugHost = setOf(KeliverHostFeatures.ANIMATION_AUDIT_1)
+
+  /** Runs [block] with the mismatch reports collected, and the sink restored after. */
+  private fun withReports(block: (MutableList<String>) -> Unit) {
+    val reports = mutableListOf<String>()
+    val oldSink = AnimationMismatches.sink
+    AnimationMismatches.reset()
+    AnimationMismatches.sink = { reports += it }
+    try {
+      block(reports)
+    } finally {
+      AnimationMismatches.sink = oldSink
+      AnimationMismatches.reset()
+    }
+  }
+
+  /**
+   * The verify review of #422: the build is the HOST's, whatever the lambda reads. `progress = { state.progress }` reads
+   * only a remote object's field (no animated value, so nothing carried the audit mark before the fix): a debug host
+   * throws its own message at the composition (the widget stub passes the host's build).
+   */
+  @Test fun aRemoteFieldOnlyLambdaThrowsItsMessageInADebugHost() {
+    val e = assertFailsWith<PerFrameLambdaException> {
+      guestOnHost { CompositionLocalProvider(LocalHostFeatures provides debugHost) { GuestPerFrameRemoteOnlyPanel() } }.also(guests::add)
+    }
+    assertTrue("`SwipeToDismissBoxState`" in e.message!! && "not in this version" in e.message!!, e.message)
+  }
+
+  /** The same lambda in a release host: drawn at the field's value at rest (0.25), one report. */
+  @Test fun aRemoteFieldOnlyLambdaDrawsAtRestAndReportsOnceInAReleaseHost() = withReports { reports ->
+    val host = guestOnHost { GuestPerFrameRemoteOnlyPanel() }.also(guests::add)
+    assertTrue(host.wire.any { "\"out\":[{\"k\":0.25}]" in it }, "the field's value at rest as a constant form: ${host.wire}")
+    assertEquals(1, reports.count { "`SwipeToDismissBoxState`" in it && "Drawn at its value at rest" in it }, reports.toString())
+  }
+
+  /**
+   * An unobservable read in `Modifier.offset { … }` (a plain counter; no animated value). A modifier is made outside a
+   * composable call, so its refusal waits for the widget stub it is passed to, which throws it in a debug host.
+   */
+  @Test fun anUnobservableOffsetThrowsItsMessageInADebugHost() {
+    val e = assertFailsWith<PerFrameLambdaException> {
+      guestOnHost { CompositionLocalProvider(LocalHostFeatures provides debugHost) { GuestPerFrameUnobservableOffsetPanel() } }.also(guests::add)
+    }
+    assertTrue(e.message!!.startsWith("Keliver: `Modifier.offset { … }`") && "cannot observe" in e.message!!, e.message)
+  }
+
+  /** The same modifier in a release host: drawn at its value at rest, one report (from the widget stub). */
+  @Test fun anUnobservableOffsetDrawsAtRestAndReportsOnceInAReleaseHost() = withReports { reports ->
+    val host = guestOnHost { GuestPerFrameUnobservableOffsetPanel() }.also(guests::add)
+    assertTrue(host.wire.any { "\"ctor\":\"IntOffset\"" in it && "{\"k\":1}" in it }, "the offset at rest (1, 0) as a constant form: ${host.wire}")
+    assertEquals(1, reports.count { "`Modifier.offset { … }`" in it && "cannot observe" in it && "Drawn at its value at rest" in it }, reports.toString())
   }
 }

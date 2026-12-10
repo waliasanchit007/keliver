@@ -2166,10 +2166,17 @@ line (each `IntOffset` component); a `Dp` input as well as a `Float` one; a lamb
 constant form.
 
 **Debug and release** (the maintainer's ruling, 2026-12-09). In a debug build (its host declares
-`keliver.animationAudit@1`, MS4-21's debug feature, which marks the lambda's animated input as audited) an unrecognised
-form throws `PerFrameLambdaException` at the stub's first composition. In a release build the stub sends the value at
-rest as a constant form and reports once through `AnimationMismatches`: an over-the-air screen must not crash on a form
-only production reaches. On the host, an input whose animation cannot be set up (a spec it cannot decode, an infinite
+`keliver.animationAudit@1`, MS4-21's debug feature) every refused lambda throws `PerFrameLambdaException` at the
+composition. In a release build the stub sends the value at rest as a constant form and reports once through
+`AnimationMismatches`: an over-the-air screen must not crash on a form only production reaches. The build comes from the
+host's features, never from what the lambda read (the verify review of #422 found a remote-field-only lambda, a plain
+`var` and a write reported in a debug host, because only an animated input carried the mark):
+- A widget stub is a composable call: it passes `perFrameDebugHost()` (the composition's `LocalHostFeatures`) to the
+  probe, which throws or reports at once.
+- `Modifier.offset { … }` is made outside a composable call, so its probe cannot read the features: the refusal waits in
+  the guest, and the next widget stub's `rememberModifierEvents` settles it with its composition's features
+  (`settlePerFrameRefusals`). That stub is the one the modifier is passed to, in the same composition. The check is one
+  global read per stub. On the host, an input whose animation cannot be set up (a spec it cannot decode, an infinite
 transition without its spec) draws `fb` and reports once, as a form it cannot decode does.
 
 **The messages** (every one pinned in `PerFrameProbeTest`; each ends by saying the lambda runs a few hundred times when

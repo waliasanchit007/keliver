@@ -44,8 +44,12 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-51b: the product's probe (docs/PER_FRAME_LAMBDAS.md §3.1), on every target of keliver-compose-values: the JVM and
@@ -65,6 +69,7 @@ class PerFrameProbeTest {
 
   @AfterTest fun followTheHost() {
     PerFrameProbes.strictOverride = null
+    PerFrameProbes.pending.clear()
     AnimationMismatches.sink = { println("keliver-compose: $it") }
     AnimationMismatches.reset()
   }
@@ -211,6 +216,59 @@ class PerFrameProbeTest {
     }
     assertTrue("`SwipeToDismissBoxState`" in e.message!! && "not in this version" in e.message!!, e.message)
     assertTrue("free of side effects" in e.message!!, "every message says the lambda runs many times: ${e.message}")
+  }
+
+  private fun collectReports(): MutableList<String> {
+    val reports = mutableListOf<String>()
+    AnimationMismatches.reset()
+    AnimationMismatches.sink = { reports += it }
+    return reports
+  }
+
+  /**
+   * The verify review of #422 (maintainer's ruling: fix it): the build is the host's for EVERY refusal, not only a lambda
+   * that reads an animated value. No override here: the stub's `debug` decides. A remote-field-only lambda throws its own
+   * message in a debug host, and draws its value at rest with one report in a release host.
+   */
+  @Test fun aRemoteFieldOnlyLambdaFollowsTheHostsBuild() {
+    PerFrameProbes.strictOverride = null
+    val remote = RemoteObject("r", 1, name = "SwipeToDismissBoxState").apply { seed(1, JsonPrimitive(0.25f)) }
+    val lambda = { remote.read(1)!!.jsonPrimitive.float }
+    val e = assertFailsWith<PerFrameLambdaException> { perFrameFloat("LinearProgressIndicator(progress = { … })", lambda, debug = true) }
+    assertTrue("`SwipeToDismissBoxState`" in e.message!! && "not in this version" in e.message!!, e.message)
+    val reports = collectReports()
+    val form = compile(perFrameFloat("LinearProgressIndicator(progress = { … })", lambda, debug = false))
+    assertEquals(null, form.input)
+    assertEquals(0.25f, (form.components.single() as PerFrameComponent.Constant).value)
+    assertEquals(1, reports.count { "`SwipeToDismissBoxState`" in it && "Drawn at its value at rest" in it }, reports.toString())
+  }
+
+  /** An unobservable read (a plain counter, no animated value): the same, thrown in a debug host, reported in a release one. */
+  @Test fun anUnobservableLambdaFollowsTheHostsBuild() {
+    PerFrameProbes.strictOverride = null
+    var n = 0
+    val lambda = { n++.toFloat() }
+    val e = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p", lambda, debug = true) }
+    assertTrue("cannot observe" in e.message!!, e.message)
+    val reports = collectReports()
+    assertEquals(null, compile(perFrameFloat("p", lambda, debug = false)).input)
+    assertEquals(1, reports.count { "cannot observe" in it && "Drawn at its value at rest" in it }, reports.toString())
+  }
+
+  /** Where the build is not known (a modifier): the refusal waits, and the next widget stub settles it with its host's. */
+  @Test fun aRefusalWhoseBuildIsNotKnownWaitsForTheNextStub() {
+    PerFrameProbes.strictOverride = null
+    var n = 0
+    perFrameIntOffset("Modifier.offset { … }", { IntOffset(n++, 0) })
+    assertTrue(perFrameRefusalsPending())
+    val e = assertFailsWith<PerFrameLambdaException> { settlePerFrameRefusals(debug = true) }
+    assertTrue(e.message!!.startsWith("Keliver: `Modifier.offset { … }`") && "cannot observe" in e.message!!, e.message)
+    assertFalse(perFrameRefusalsPending(), "settled once")
+    val reports = collectReports()
+    perFrameIntOffset("Modifier.offset { … }", { IntOffset(n++, 0) })
+    settlePerFrameRefusals(debug = false)
+    assertEquals(1, reports.count { "`Modifier.offset { … }`" in it && "Drawn at its value at rest" in it }, reports.toString())
+    assertFalse(perFrameRefusalsPending())
   }
 
   @Test fun anInterceptTheFarProbesCannotHoldComesFromTheProbeAtZero() {

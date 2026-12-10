@@ -619,7 +619,7 @@ class Emitter(
           // MS4-51b (§37): the lambda is probed here, in composition, and its form crosses; a guest state it reads
           // recomposes this call, which probes again.
           TypeMap.perFrameOf(c.param.type) != null -> {
-            append("    $n = ${perFrameSend(c, "${d.name}($n = { … })")},\n")
+            append("    $n = ${perFrameSend(c, "${d.name}($n = { … })", composable = true)},\n")
             generatedApiPkgs += d.mirrorPkg
           }
           c.param.type.fq == TypeMap.IMAGE_MODEL -> append("    $n = dev.keliver.compose.internal.imageModel($n),\n")
@@ -671,7 +671,7 @@ class Emitter(
           // the caller, which makes the modifier again).
           ParamKind.VALUE if TypeMap.perFrameOf(c.param.type) != null -> {
             val site = if (p.params.count { it.kind != ParamKind.DROP } == 1) "Modifier.${d.name} { … }" else "Modifier.${d.name}($n = { … })"
-            add("$n = ${perFrameSend(c, site)}")
+            add("$n = ${perFrameSend(c, site, composable = false)}")
             generatedApiPkgs += d.mirrorPkg
           }
           ParamKind.VALUE -> if (c.defaultCase == DefaultCase.EXPRESSION) {
@@ -734,10 +734,15 @@ class Emitter(
     }
   }
 
-  /** MS4-51b (§37): the guest's probe of a per-frame lambda parameter; [site] names it in the probe's messages. */
-  private fun perFrameSend(c: Classified, site: String): String {
+  /**
+   * MS4-51b (§37): the guest's probe of a per-frame lambda parameter; [site] names it in the probe's messages. A widget
+   * stub ([composable]) passes whether its host is a debug build, so every refusal throws there (the verify review of
+   * #422); a modifier is made outside a composable call, and its refusal waits for the next widget stub.
+   */
+  private fun perFrameSend(c: Classified, site: String, composable: Boolean): String {
     val b = TypeMap.perFrameOf(c.param.type)!!
-    return "${b.probe}(\"${site.replace("\"", "\\\"")}\", ${c.param.name})"
+    val debug = if (composable) ", dev.keliver.compose.perframe.perFrameDebugHost()" else ""
+    return "${b.probe}(\"${site.replace("\"", "\\\"")}\", ${c.param.name}$debug)"
   }
 
   /** The Float, Dp and Color parameters of a declaration configured as `animated` (Gate B-e). */

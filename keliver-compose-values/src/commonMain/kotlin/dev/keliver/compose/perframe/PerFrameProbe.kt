@@ -17,7 +17,12 @@
 
 package dev.keliver.compose.perframe
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.COLOR_READ
 import dev.keliver.compose.animation.core.DP_READ
@@ -48,7 +53,10 @@ import dev.keliver.compose.wire.perFrameFormJson
  *   would advance the composing snapshot's id and end the read log's pass for the stubs after this one.
  * - **Errors**, with the note's messages (§7): in a debug build (its host declares `keliver.animationAudit@1`) they throw
  *   [PerFrameLambdaException] at the composition; in a release build the stub sends the value at rest as a constant form
- *   and reports once through [AnimationMismatches] (the maintainer's ruling, 2026-12-09). The debug build's sampled check
+ *   and reports once through [AnimationMismatches] (the maintainer's ruling, 2026-12-09). The build is the host's, for
+ *   every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write: the verify review of #422): a
+ *   widget stub passes it ([perFrameDebugHost]); a modifier's refusal waits for the next widget stub
+ *   ([settlePerFrameRefusals]). The debug build's sampled check
  *   is not in this slice (§37, what remains). A read of a remote object's field is refused (its own message).
  */
 
@@ -65,11 +73,46 @@ internal object PerFrameProbes {
   /**
    * Whether an unrecognised form throws (a debug build) or draws its value at rest and reports once (a release build, the
    * maintainer's ruling 2026-12-09). Null (the default) follows the host: a host that declares `keliver.animationAudit@1`
-   * (MS4-21's debug feature, which hosts declare in their debug builds only) has the lambda's animated input marked
-   * audited ([ReadHandle.audit]), and then it throws. Tests set it.
+   * (MS4-21's debug feature, which hosts declare in their debug builds only) is a debug build, whatever the lambda reads.
+   * Tests set it.
    */
   var strictOverride: Boolean? = null
+
+  /**
+   * Refusals whose build is not known where the probe ran (a `Modifier.offset { … }` is made outside a composable call, so
+   * it cannot read the host's features): the next widget stub settles them with its composition's features
+   * ([settlePerFrameRefusals], from `rememberModifierEvents`). That stub is the one the modifier is passed to, in the same
+   * composition, so the host is the same.
+   */
+  val pending = ArrayList<String>()
 }
+
+private const val RELEASE_NOTE = " Drawn at its value at rest in this build; a debug build (its host declares keliver.animationAudit@1) throws."
+
+/** Whether a probe's refusal waits for a widget stub to settle it (see [settlePerFrameRefusals]). */
+@KeliverGeneratedApi
+public fun perFrameRefusalsPending(): Boolean = PerFrameProbes.pending.isNotEmpty()
+
+/**
+ * Settles the waiting refusals with the composition's build: a debug host ([debug], it declares
+ * `keliver.animationAudit@1`) throws the first as [PerFrameLambdaException]; a release host reports each once (their
+ * modifiers already carry the value at rest).
+ */
+@KeliverGeneratedApi
+public fun settlePerFrameRefusals(debug: Boolean) {
+  if (PerFrameProbes.pending.isEmpty()) return
+  val texts = PerFrameProbes.pending.toList()
+  PerFrameProbes.pending.clear()
+  if (debug) throw PerFrameLambdaException(texts.first())
+  texts.forEach { AnimationMismatches.report(it + RELEASE_NOTE) }
+}
+
+/** Whether this composition's host is a debug build (it declares `keliver.animationAudit@1`); the widget stubs pass it. */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@KeliverGeneratedApi
+@Composable
+@ReadOnlyComposable
+public fun perFrameDebugHost(): Boolean = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
 
 /** One call's probing state, read by the hook in the animated reference's `State` getter. */
 internal class ProbeRun {
@@ -174,7 +217,7 @@ public object PerFrameProbeStats {
  * Probes [lambda] and returns its form. [components] reads output component `k` of a result as a `Float`; [rounded] says
  * the components are `Int`s (a rounded form, step 6).
  */
-private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, Int) -> Float, rounded: Boolean, ctor: String?): PerFrameForm {
+private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, Int) -> Float, rounded: Boolean, ctor: String?, debug: Boolean?): PerFrameForm {
   val run = ProbeRun()
   var wrote = false
   val previous = PerFrameProbes.current
@@ -256,11 +299,16 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
     }
   } catch (e: NotBindable) {
     val text = message(site, input, e)
-    val strict = PerFrameProbes.strictOverride ?: (input?.audit == true || run.discovered.keys.any { it.audit })
-    if (strict) throw PerFrameLambdaException(text)
-    // A release build (the maintainer's ruling 2026-12-09): the value at rest, constant, and one report. An over-the-air
-    // screen must not crash on a form only production reaches (a guest-state branch, an input outside the usual range).
-    AnimationMismatches.report("$text Drawn at its value at rest in this build; a debug build (its host declares keliver.animationAudit@1) throws.")
+    // The build comes from the host's features, not from what the lambda read (review of #422): the stub's [debug], else an
+    // audited input (its host declared the feature), else not known here: the next widget stub settles it.
+    val audited = input?.audit == true || run.discovered.keys.any { it.audit }
+    when (PerFrameProbes.strictOverride ?: debug ?: if (audited) true else null) {
+      true -> throw PerFrameLambdaException(text)
+      // A release build (the maintainer's ruling 2026-12-09): the value at rest, constant, and one report. An over-the-air
+      // screen must not crash on a form only production reaches (a guest-state branch, an input outside the usual range).
+      false -> AnimationMismatches.report(text + RELEASE_NOTE)
+      null -> PerFrameProbes.pending += text
+    }
     val fb = FloatArray(size) { k -> atRest?.getOrNull(k)?.takeIf { it.isFinite() }?.let { fr(it) } ?: 0f }
     return perFrameFormJson(null, List(size) { PerFrameComponent.Constant(fb[it]) }, ctor, fb)
   } finally {
@@ -273,19 +321,29 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
 
 /**
  * MS4-51b: the form of a `() -> Float` per-frame lambda (`LinearProgressIndicator(progress = { … })`). [site] names the
- * parameter in messages.
+ * parameter in messages; [debug] is whether the host is a debug build ([perFrameDebugHost], which a widget stub passes),
+ * or null where that is not known (a refusal then waits for the next widget stub, [settlePerFrameRefusals]).
  */
 @KeliverGeneratedApi
-public fun perFrameFloat(site: String, lambda: () -> Float): PerFrameForm =
-  probe(Site(site), lambda, 1, { v, _ -> v }, rounded = false, ctor = null)
+public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?): PerFrameForm =
+  probe(Site(site), lambda, 1, { v, _ -> v }, rounded = false, ctor = null, debug = debug)
+
+/** [perFrameFloat] where the build is not known (null `debug`). */
+@KeliverGeneratedApi
+public fun perFrameFloat(site: String, lambda: () -> Float): PerFrameForm = perFrameFloat(site, lambda, null)
 
 /** The receiver a guest's `Modifier.offset { … }` lambda runs with ([Density]'s members are not in this slice). */
 private object ProbeDensity : Density
 
 /**
  * MS4-51b: the form of a `Density.() -> IntOffset` per-frame lambda (`Modifier.offset { … }`): each component one rounded
- * line or a constant of the one input.
+ * line or a constant of the one input. A modifier is made outside a composable call, so [debug] is null there: a refusal
+ * waits for the widget stub the modifier is passed to ([settlePerFrameRefusals]).
  */
 @KeliverGeneratedApi
-public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset): PerFrameForm =
-  probe(Site(site), { ProbeDensity.lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET)
+public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?): PerFrameForm =
+  probe(Site(site), { ProbeDensity.lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug)
+
+/** [perFrameIntOffset] where the build is not known (null `debug`): what a generated modifier calls. */
+@KeliverGeneratedApi
+public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset): PerFrameForm = perFrameIntOffset(site, lambda, null)

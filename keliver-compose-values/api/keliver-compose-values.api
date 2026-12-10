@@ -2237,8 +2237,13 @@ public final class dev/keliver/compose/perframe/PerFrameLambdaException : java/l
 }
 
 public final class dev/keliver/compose/perframe/PerFrameProbeKt {
+	public static final fun perFrameDebugHost (Landroidx/compose/runtime/Composer;I)Z
 	public static final fun perFrameFloat (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/wire/PerFrameForm;
+	public static final fun perFrameFloat (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/Boolean;)Ldev/keliver/compose/wire/PerFrameForm;
 	public static final fun perFrameIntOffset (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/wire/PerFrameForm;
+	public static final fun perFrameIntOffset (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Boolean;)Ldev/keliver/compose/wire/PerFrameForm;
+	public static final fun perFrameRefusalsPending ()Z
+	public static final fun settlePerFrameRefusals (Z)V
 }
 
 public final class dev/keliver/compose/perframe/PerFrameProbeStats {

@@ -201,8 +201,9 @@ private fun segment(at: (Float) -> Float, pts: List<Pt>): List<List<Pt>> {
 
 /**
  * The `Float` slope and intercept within [SNAP_ULPS] of the fitted ([s], [b]) that reproduce the most of [run]'s probes
- * bitwise, in the host's arithmetic (a `Float` multiply, then a `Float` add); ties go to the smaller largest error, then
- * to the fit itself. Next to a corner the bisection leaves a segment's outermost probes one float inside it, so the
+ * bitwise, in the host's arithmetic (a `Float` multiply, then a `Float` add); ties go to the most matches at the
+ * validation's check points inside the segment ([checks], already evaluated), then to the smaller largest error, then
+ * to the fit itself (the maintainer's ruling 2026-12-09, note §3.1). Next to a corner the bisection leaves a segment's outermost probes one float inside it, so the
  * fitted slope of `1f - p` is -0.99999997, which rounds to a neighbour of -1: the host's value is then a ULP off at
  * some inputs, and a progress ring's arc end moves a pixel on those frames. An exact form comes out exact; a form that
  * no candidate reproduces keeps the fit. No lambda calls.

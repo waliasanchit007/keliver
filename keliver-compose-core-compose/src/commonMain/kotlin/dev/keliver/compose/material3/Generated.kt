@@ -1806,7 +1806,7 @@ public fun CircularProgressIndicator(
   val default_trackColor = ProgressIndicatorDefaults.circularDeterminateTrackColor
   val default_gapSize = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
   GenCircularProgressIndicator2(
-    progress = dev.keliver.compose.perframe.perFrameFloat("CircularProgressIndicator(progress = { … })", progress),
+    progress = dev.keliver.compose.perframe.perFrameFloat("CircularProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
     color = if (color == default_color) null else color,
     strokeWidth = if (strokeWidth == default_strokeWidth) null else strokeWidth,
     trackColor = if (trackColor == default_trackColor) null else trackColor,
@@ -1842,7 +1842,7 @@ public fun LinearProgressIndicator(
   val default_trackColor = ProgressIndicatorDefaults.linearTrackColor
   val default_gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
   GenLinearProgressIndicator2(
-    progress = dev.keliver.compose.perframe.perFrameFloat("LinearProgressIndicator(progress = { … })", progress),
+    progress = dev.keliver.compose.perframe.perFrameFloat("LinearProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
     color = if (color == default_color) null else color,
     trackColor = if (trackColor == default_trackColor) null else trackColor,
     gapSize = if (gapSize == default_gapSize) null else gapSize,
