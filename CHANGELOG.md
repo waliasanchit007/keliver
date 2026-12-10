@@ -508,6 +508,26 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   `SwipeToDismissBox(onDismiss)` and `rememberSwipeToDismissBoxState(initialValue)` (#408).
 - Known difference (U51): a custom slot that branches on a remote state's observed field lags a moving gesture
   by one frame; use the host widget for a visual that must track it (#408).
+- Added `WideNavigationRail`, `WideNavigationRailItem` and `rememberWideNavigationRailState` to the generated
+  Compose API (core); `NavigationItemIconPosition` (Start/Top) as a recorded call (#411).
+- Editor: reads `SegmentedButtonDefaults.itemShape`, `*Defaults` colour/position-provider factories,
+  scope-receiving widgets nested under wrappers, and `Modifier.semantics {}`/`clearAndSetSemantics {}`/`testTag`
+  (#412).
+- Slider's `valueRange` and `RangeSlider(value, onValueChange, valueRange, steps)` are generated (a float range
+  crosses as `FloatRangeWire`; the guest uses Kotlin's own `ClosedFloatingPointRange<Float>`) (#414).
+- Guest scopes (`RowScope`, `ColumnScope`, `BoxScope`, `FlowRowScope`, the lazy item scopes) carry Compose's DSL
+  markers: an outer receiver behind an inner scope of the same marker is a compile error in a guest, as in
+  Compose (#414).
+- `AnimatedContent` and `Crossfade` in the generated core group, on the host's real
+  `AnimatedContent`/`Crossfade`; host feature `keliver.animatedContent@1` (#415).
+- `*Defaults` constants (`ButtonDefaults.IconSize`, `SwitchDefaults.IconSize`,
+  `FloatingActionButtonDefaults.LargeIconSize`, `InputChipDefaults.AvatarSize`, the `…ContentPadding` values, …)
+  are available to guest code with Compose's values and deprecation warnings (#417).
+- Debug-only audit for animated values on open: a guest whose host declares `keliver.animationAudit@1` gets one
+  advisory when more than two animated values (`animate*AsState`, `updateTransition`,
+  `rememberInfiniteTransition`) are first composed in one pass (the threshold is provisional). `animate*AsState`
+  call sites keep their wire reference between recompositions, about 6% off a first composition of animated
+  rows in QuickJS. No wire or API change (#421).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)
