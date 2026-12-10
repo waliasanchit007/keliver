@@ -222,6 +222,98 @@ if [ -z "$UPGRADED" ]; then
   read -r PUBLISH_TASK PUBLISH_OUTPUT < "$STAGE/variant" || fail "validation wrote no publish settings."
 fi
 
+# MS4-32 R1 (design §33.1, KNOWN_BUGS U50): from Keliver 0.5.0 the guest applies dev.keliver.compose-manifest, which
+# writes the generated groups' levels (keliver.compose) into the manifest the signing block signs, and an app with
+# app components (key 100) names that key itself (requiredKeys). A guest without the plugin carries no field, and
+# only a host that renders the legacy schema admits it. The plugin writes NO field for a guest that uses no generated
+# group (every legacy guest today), so this adds nothing to such a bundle's manifest. Staged with the rest: all or nothing.
+STAGED_EXTRA=""
+COMPOSE_KV="$(python3 -c "import json,sys
+try:
+    d = json.load(open(sys.argv[1], encoding='utf-8'))
+    v = d['appRuntime']['keliverVersion']
+    print(v.strip() if isinstance(v, str) else '')
+except Exception:
+    print('')" "$APP/keliver.portal.json" 2>/dev/null || true)"
+if [ -n "$COMPOSE_KV" ] && [ -f "$HERE/keliver-runtime-line.sh" ]; then
+  # shellcheck source=keliver-runtime-line.sh
+  . "$HERE/keliver-runtime-line.sh"
+  if keliver_zipline_line "$COMPOSE_KV" 2>/dev/null && [ "$KELIVER_ZIPLINE_FORK" = true ]; then
+    cat > "$STAGE/compose.py" <<'PY'
+import os, re, shutil, sys
+app, stage, kv, zid = sys.argv[1:5]
+PLUGIN = 'dev.keliver.compose-manifest'
+SKIP = {'build', '.gradle', '.git', 'node_modules', '.idea', 'Pods'}
+
+def names(text, ident):
+    return re.search(r"[\x22\x27]" + re.escape(ident) + r"[\x22\x27:]", text) is not None
+
+def declares(text, ident):
+    # settings.gradle declares the plugin only on an id line: a repository filter (includeGroup('<id>'), the
+    # local-maven route's pluginManagement) names the same string and must not count.
+    return re.search(r"\bid\s*\(?\s*[\x22\x27]" + re.escape(ident) + r"[\x22\x27]", text) is not None
+
+def has_components():
+    # An app with app components keeps the group's lock beside the module that applies the plugin, and applies it.
+    for root, dirs, files in os.walk(app):
+        dirs[:] = [d for d in dirs if d not in SKIP and not d.startswith('.keliver-publish-target')]
+        for f in files:
+            if f == 'keliver-app.lock.json':
+                return True
+            if f.startswith('build.gradle') or f.endswith('.gradle.kts') or f.endswith('.gradle'):
+                try:
+                    if 'dev.keliver.app-components' in open(os.path.join(root, f), encoding='utf-8').read():
+                        return True
+                except (OSError, UnicodeDecodeError):
+                    pass
+    return False
+
+bp = os.path.join(stage, 'build.gradle')
+sp = os.path.join(app, 'settings.gradle')
+build = open(bp, encoding='utf-8').read()
+settings = open(sp, encoding='utf-8').read() if os.path.isfile(sp) else ''
+changed = []
+if not names(build, PLUGIN):
+    m = re.search(r"(?:^|\n)plugins \{.*?\n\}", build, re.S)
+    anchor = re.search(r"\n(\s*)id '" + re.escape(zid) + r"' version '[^']+'", settings)
+    if not m or not anchor:
+        print("skipped: build.gradle has no plugins block, or settings.gradle no `id '%s' version '...'` line, to anchor "
+              "the plugin. Apply id '%s' to the guest by hand (docs/USAGE.md, App components)." % (zid, PLUGIN))
+        sys.exit(0)
+    block = m.group(0)
+    build = build.replace(block, block[:-1] + "  id '" + PLUGIN + "'\n}", 1)
+    if not declares(settings, PLUGIN):
+        settings = settings.replace(anchor.group(0), anchor.group(0) + "\n" + anchor.group(1) + "id '" + PLUGIN + "' version '" + kv + "'", 1)
+        with open(os.path.join(stage, 'settings.gradle'), 'w', encoding='utf-8') as f:
+            f.write(settings)
+        shutil.copymode(sp, os.path.join(stage, 'settings.gradle'))
+        changed.append('settings.gradle')
+    changed.append('build.gradle')
+if has_components() and not re.search(r"requiredKeys\.add\(\s*['\x22]100['\x22]\s*\)", build):
+    m = re.search(r"(?:^|\n)plugins \{.*?\n\}", build, re.S)
+    if m:
+        build = build.replace(m.group(0), m.group(0) + "\n\n// MS4-32 R1: this app has app components (key 100): name it, so a guest whose group did not reach the\n"
+                              "// classpath fails the build instead of shipping a bundle no host can gate (design 33.1).\n"
+                              "keliverComposeManifest {\n  requiredKeys.add('100')\n}", 1)
+        if 'build.gradle' not in changed:
+            changed.append('build.gradle')
+if 'build.gradle' in changed:
+    with open(bp, 'w', encoding='utf-8') as f:
+        f.write(build)
+print('ok ' + ' '.join(changed))
+PY
+    COMPOSE_OUT="$(python3 "$STAGE/compose.py" "$APP" "$STAGE" "$COMPOSE_KV" "$ZIPLINE_PLUGIN_ID" 2>"$STAGE/compose.err")" \
+      || fail "the compose-manifest step failed: $(tail -1 "$STAGE/compose.err" 2>/dev/null)"
+    case "$COMPOSE_OUT" in
+      ok*) [ "$COMPOSE_OUT" = "ok " ] || STAGED_EXTRA="${COMPOSE_OUT#ok }" ;;
+      skipped*) echo "note: ${COMPOSE_OUT}" >&2 ;;
+      *) fail "unexpected compose-manifest output: $COMPOSE_OUT" ;;
+    esac
+  fi
+fi
+# build.gradle is already in the plan; settings.gradle joins it when the plugin's version was added there.
+case " $STAGED_EXTRA " in *" settings.gradle "*) PLAN="$PLAN settings.gradle" ;; esac
+
 # Write: each file is replaced by a rename from the same directory, with its
 # mode kept. Nothing above this line touched the app. The two renames are not
 # one atomic step; keliver.portal.json goes first, so if the second fails, a
@@ -229,6 +321,7 @@ fi
 for f in ${PLAN#ok }; do
   mv -f "$STAGE/$f" "$APP/$f"
 done
+[ -z "$STAGED_EXTRA" ] || echo "==> dev.keliver.compose-manifest applied to the guest (${STAGED_EXTRA}); it writes keliver.compose only for a guest that uses generated groups"
 
 if [ -n "$UPGRADED" ] && [ "$UPGRADED" != signing-0.3.6.gradle ]; then
   echo "==> the signing block in $APP/build.gradle (${UPGRADED%.gradle}) was replaced by the current one"
