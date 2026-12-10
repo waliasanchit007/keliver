@@ -180,6 +180,18 @@ abstract interface dev.keliver.compose.core.modifier/GenBoxScopeAlign1 : dev.kel
 
 abstract interface dev.keliver.compose.core.modifier/GenBoxScopeMatchParentSize1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenBoxScopeMatchParentSize1|null[0]
 
+abstract interface dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskBorder1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskBorder1|null[0]
+    abstract val border // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskBorder1.border|{}border[0]
+        abstract fun <get-border>(): dev.keliver.compose.foundation/BorderStroke // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskBorder1.border.<get-border>|<get-border>(){}[0]
+    abstract val shape // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskBorder1.shape|{}shape[0]
+        abstract fun <get-shape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskBorder1.shape.<get-shape>|<get-shape>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskClip1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskClip1|null[0]
+    abstract val shape // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskClip1.shape|{}shape[0]
+        abstract fun <get-shape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.core.modifier/GenCarouselItemScopeMaskClip1.shape.<get-shape>|<get-shape>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenClickable1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenClickable1|null[0]
     abstract val enabled // dev.keliver.compose.core.modifier/GenClickable1.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenClickable1.enabled.<get-enabled>|<get-enabled>(){}[0]

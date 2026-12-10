@@ -128,9 +128,10 @@ class CorpusEmitTest {
       // WideNavigationRailState (full with the rail) and the two factories WideNavigationRailDefaults.colors and
       // WideNavigationRailItemDefaults.colors (full; `iconPositionFor` is an error stub, `NavigationItemIconPosition` is a recorded call): 270 full, 7 partial.
       // MS4-17c: RangeSlider joins (full): 271.
-      // MS4-51b (§37): the two `progress = { }` indicators and `offset { }`/`absoluteOffset { }` (a constant lambda each; PerFrameTest
-      // follows animations): 275 full.
-      listOf(275, 7, 0, 16),
+      // MS4-50b (§35): the three carousels, CarouselState with them, and the scope's two modifiers (maskClip, maskBorder), 6 samples: 277 full.
+      // MS4-51b (§37) on top: the two `progress = { }` indicators and `offset { }`/`absoluteOffset { }` (a constant lambda each;
+      // PerFrameTest follows animations): 281 full.
+      listOf(281, 7, 0, 16),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -394,7 +395,7 @@ class CorpusEmitTest {
         assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
       }
     }
-    assertEquals(16, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
+    assertEquals(17, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
   }
 
   /** Item 11: a factory argument that was not sent and has no default (a Boolean `enabled`) still runs Compose's factory. */

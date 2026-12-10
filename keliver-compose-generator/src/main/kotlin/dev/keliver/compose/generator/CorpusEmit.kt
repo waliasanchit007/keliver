@@ -63,6 +63,7 @@ class CorpusEmitter(
     val pkg = packageOf(fq)
     return when (name) {
       "PagerState" -> arg("rememberPagerState { 3 }", "$pkg.rememberPagerState")
+      "CarouselState" -> arg("rememberCarouselState { 5 }", "$pkg.rememberCarouselState")
       "DrawerState" -> arg("rememberDrawerState(DrawerValue.Closed)", "$pkg.rememberDrawerState", "androidx.compose.material3.DrawerValue")
       // Compose has no remember function for it (`remember { SnackbarHostState() }`); the guest's proxy has one of its own.
       "SnackbarHostState" -> null
@@ -226,6 +227,9 @@ class CorpusEmitter(
       )
       "androidx.compose.ui.unit.Dp" -> arg(
         when {
+          // MS4-50b (§35): a multi-browse carousel's preferred item width: 16 dp (the default) with 16 dp spacing, 24 dp padding and a
+          // 96 dp small item leaves no valid keyline arrangement and Compose draws nothing, so the sample says a width that has one.
+          name == "preferredItemWidth" -> "120.dp"
           name.startsWith("max") -> "96.dp"
           // Larger than the 24 dp child the hosted box wraps, so a minimum shows.
           name.startsWith("min") -> "40.dp"
@@ -399,6 +403,10 @@ class CorpusEmitter(
         "LazyStaggeredGridItemScope" ->
           "LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { $inner } }" to
             frame + setOf("androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid", "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells")
+        // MS4-50b (§35): an item of a carousel, in the carousel it is drawn for (its first of five items).
+        "CarouselItemScope" ->
+          "HorizontalUncontainedCarousel(rememberCarouselState { 5 }, itemWidth = 120.dp, modifier = Modifier.size(160.dp, 120.dp)) { _ -> $inner }" to
+            frame + setOf("androidx.compose.material3.carousel.HorizontalUncontainedCarousel", "androidx.compose.material3.carousel.rememberCarouselState")
         else -> error("${decl.spec}: no wrapper for the scope ${decl.owner}")
       }
     }

@@ -120,6 +120,15 @@ public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeAli
 public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeMatchParentSize1 : dev/keliver/Modifier$ScopedElement {
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenCarouselItemScopeMaskBorder1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCarouselItemScopeMaskClip1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenClickable1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getOnClick ()I

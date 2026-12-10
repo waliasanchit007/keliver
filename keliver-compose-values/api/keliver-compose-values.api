@@ -1846,7 +1846,6 @@ public final class dev/keliver/compose/material3/ProgressIndicatorDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/ProgressIndicatorDefaults;
 	public final fun getCircularColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getCircularDeterminateStrokeCap ()Ljava/lang/Void;
-	public final fun getCircularDeterminateTrackColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getCircularIndeterminateStrokeCap ()Ljava/lang/Void;
 	public final fun getCircularIndeterminateTrackColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getCircularIndicatorTrackGapSize-2cwfqtY ()F
@@ -2281,27 +2280,13 @@ public final class dev/keliver/compose/material3/WideNavigationRailItemDefaults 
 	public final fun colors-eYLPywQ (JJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationItemColors;
 }
 
-public final class dev/keliver/compose/perframe/PerFrameLambdaException : java/lang/IllegalArgumentException {
+public final class dev/keliver/compose/material3/carousel/CarouselDefaults {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;)V
-}
-
-public final class dev/keliver/compose/perframe/PerFrameProbeKt {
-	public static final fun perFrameDebugHost (Landroidx/compose/runtime/Composer;I)Z
-	public static final fun perFrameFloat (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/wire/PerFrameForm;
-	public static final fun perFrameFloat (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/Boolean;)Ldev/keliver/compose/wire/PerFrameForm;
-	public static final fun perFrameIntOffset (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/wire/PerFrameForm;
-	public static final fun perFrameIntOffset (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Boolean;)Ldev/keliver/compose/wire/PerFrameForm;
-	public static final fun perFrameRefusalsPending ()Z
-	public static final fun settlePerFrameRefusals (Z)V
-}
-
-public final class dev/keliver/compose/perframe/PerFrameProbeStats {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/perframe/PerFrameProbeStats;
-	public final fun getLastCalls ()I
-	public final fun getRuns ()I
-	public final fun getTotalCalls ()J
+	public static final field INSTANCE Ldev/keliver/compose/material3/carousel/CarouselDefaults;
+	public final fun getMaxSmallItemSize-2cwfqtY ()F
+	public final fun getMinSmallItemSize-2cwfqtY ()F
+	public final fun noSnapFlingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun singleAdvanceFlingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/remote/CommandLedger {
@@ -3216,9 +3201,6 @@ public final class dev/keliver/compose/ui/text/style/TextOverflowCodec : dev/kel
 	public fun toJson-Q4kaCsI (I)Lkotlinx/serialization/json/JsonElement;
 }
 
-public abstract interface class dev/keliver/compose/ui/unit/Density {
-}
-
 public final class dev/keliver/compose/ui/unit/Dp : java/lang/Comparable {
 	public static final field Companion Ldev/keliver/compose/ui/unit/Dp$Companion;
 	public static final synthetic fun box-impl (F)Ldev/keliver/compose/ui/unit/Dp;
@@ -3446,17 +3428,6 @@ public final class dev/keliver/compose/wire/CallRecordWire$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/keliver/compose/wire/CompiledPerFrameForm {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/wire/PerFrameInput;Ljava/util/List;Ljava/lang/String;[F)V
-	public final fun eval (IF)F
-	public final fun evalInt (IF)I
-	public final fun getComponents ()Ljava/util/List;
-	public final fun getCtor ()Ljava/lang/String;
-	public final fun getFallback ()[F
-	public final fun getInput ()Ldev/keliver/compose/wire/PerFrameInput;
-}
-
 public final class dev/keliver/compose/wire/DefaultsCall {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/wire/DefaultsCall$Companion;
@@ -3580,86 +3551,5 @@ public final class dev/keliver/compose/wire/KeyboardActionsWire$Codec : dev/keli
 
 public final class dev/keliver/compose/wire/KeyboardActionsWire$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public abstract class dev/keliver/compose/wire/PerFrameComponent {
-	public static final field $stable I
-	public abstract fun eval (F)F
-	public fun evalInt (F)I
-}
-
-public final class dev/keliver/compose/wire/PerFrameComponent$Constant : dev/keliver/compose/wire/PerFrameComponent {
-	public static final field $stable I
-	public fun <init> (F)V
-	public fun eval (F)F
-	public final fun getValue ()F
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/wire/PerFrameComponent$Lines : dev/keliver/compose/wire/PerFrameComponent {
-	public static final field $stable I
-	public fun <init> ([F[F[F[ZZ)V
-	public fun eval (F)F
-	public fun evalInt (F)I
-	public final fun getConstant ()[Z
-	public final fun getCuts ()[F
-	public final fun getIntercepts ()[F
-	public final fun getRounded ()Z
-	public final fun getSlopes ()[F
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/wire/PerFrameComponent$PassThrough : dev/keliver/compose/wire/PerFrameComponent {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/wire/PerFrameComponent$PassThrough;
-	public fun eval (F)F
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/wire/PerFrameForm {
-	public static final field $stable I
-	public static final field CTOR_INT_OFFSET Ljava/lang/String;
-	public static final field Companion Ldev/keliver/compose/wire/PerFrameForm$Companion;
-	public static final field INPUT_DP Ljava/lang/String;
-	public static final field INPUT_FLOAT Ljava/lang/String;
-	public static final field VERSION I
-	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
-	public final fun compile ()Ldev/keliver/compose/wire/CompiledPerFrameForm;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun fallback ()[F
-	public final fun getJson ()Lkotlinx/serialization/json/JsonElement;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/wire/PerFrameForm$Codec : dev/keliver/compose/wire/JsonCodec {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/wire/PerFrameForm$Codec;
-	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/PerFrameForm;
-	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
-	public fun toJson (Ldev/keliver/compose/wire/PerFrameForm;)Lkotlinx/serialization/json/JsonElement;
-	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
-}
-
-public final class dev/keliver/compose/wire/PerFrameForm$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class dev/keliver/compose/wire/PerFrameFormException : java/lang/IllegalArgumentException {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;)V
-}
-
-public final class dev/keliver/compose/wire/PerFrameFormKt {
-	public static final fun perFrameFormJson (Ldev/keliver/compose/wire/PerFrameInput;Ljava/util/List;Ljava/lang/String;[F)Ldev/keliver/compose/wire/PerFrameForm;
-	public static final fun toJson (Ldev/keliver/compose/wire/PerFrameComponent;)Lkotlinx/serialization/json/JsonElement;
-}
-
-public final class dev/keliver/compose/wire/PerFrameInput {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;F)V
-	public final fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
-	public final fun getTarget ()F
-	public final fun getType ()Ljava/lang/String;
 }
 

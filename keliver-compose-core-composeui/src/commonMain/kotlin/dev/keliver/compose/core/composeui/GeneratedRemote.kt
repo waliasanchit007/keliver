@@ -328,6 +328,31 @@ internal object WideNavigationRailStateRemote : RemoteDispatcher<androidx.compos
   }
 }
 
+/** Host dispatcher for `androidx.compose.material3.carousel.CarouselState`: reads a field and runs a command on the real state, by tag. */
+internal object CarouselStateRemote : RemoteDispatcher<androidx.compose.material3.carousel.CarouselState> {
+  override fun read(state: androidx.compose.material3.carousel.CarouselState, member: Int): JsonElement? = when (member) {
+    1 -> kotlinx.serialization.json.JsonPrimitive(state.isScrollInProgress)
+    2 -> kotlinx.serialization.json.JsonPrimitive(state.currentItem)
+    5 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollForward)
+    6 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollBackward)
+    7 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledForward)
+    8 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledBackward)
+    else -> null
+  }
+
+  override suspend fun invoke(state: androidx.compose.material3.carousel.CarouselState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
+    3 -> {
+      state.scrollToItem(item = args.getValue("item").jsonPrimitive.int)
+      JsonNull
+    }
+    4 -> {
+      state.animateScrollToItem(item = args.getValue("item").jsonPrimitive.int)
+      JsonNull
+    }
+    else -> null
+  }
+}
+
 /** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */
 internal object GeneratedRemoteObjects {
   /**
@@ -347,6 +372,7 @@ internal object GeneratedRemoteObjects {
     14 -> hostSnackbarHostState(wire, report)
     15 -> hostPullToRefreshState(wire, report)
     16 -> hostWideNavigationRailState(wire, report)
+    17 -> hostCarouselState(wire, report)
     else -> null
   }
 
@@ -508,6 +534,21 @@ internal object GeneratedRemoteObjects {
             initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.WideNavigationRailValue.Collapsed
       )
       RemoteHost(wire, state, WideNavigationRailStateRemote, report)
+      state
+    }
+  }
+
+  /** The real `androidx.compose.material3.carousel.CarouselState` for [wire] (class tag 17), or null when [wire] is another class. */
+  @Composable
+  fun hostCarouselState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.carousel.CarouselState? {
+    if (wire.type != 17) return null
+    return key(wire.id) {
+      val init = rememberUpdatedState(wire.init)
+      val state = androidx.compose.material3.carousel.rememberCarouselState(
+            initialItem = (wire.init["initialItem"] as? JsonPrimitive)?.intOrNull ?: 0,
+            itemCount = { (init.value["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0 }
+      )
+      RemoteHost(wire, state, CarouselStateRemote, report)
       state
     }
   }

@@ -111,6 +111,16 @@ object TypeMap {
   const val PAGER_SCOPE = "androidx.compose.foundation.pager.PagerScope"
 
   /**
+   * Scopes whose member modifiers are applied at their place in the guest's chain (not first, as the parent's other
+   * scoped modifiers are), on the nearest enclosing slot scope of that type (MS4-50b, design §35): the carousel's
+   * `maskClip` and `maskBorder` draw, so `padding(8.dp).maskClip(s)` and `maskClip(s).padding(8.dp)` differ.
+   */
+  val inPlaceScopes: Set<String> = setOf("CarouselItemScope")
+
+  /** A carousel's `content` (`@Composable CarouselItemScope.(itemIndex: Int) -> Unit`): windowed as a pager's pages are (MS4-50b). */
+  const val CAROUSEL_SCOPE = "androidx.compose.material3.carousel.CarouselItemScope"
+
+  /**
    * The windowed contents (design §16; grids and pagers MS4-38): each scope with the guest's window
    * factory a generated stub calls, and the host state the window follows (the widget's `state`).
    */
@@ -123,6 +133,7 @@ object TypeMap {
       "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState",
     ),
     LazyScope(PAGER_SCOPE, "dev.keliver.compose.foundation.pager.rememberPagerWindow", "androidx.compose.foundation.pager.PagerState"),
+    LazyScope(CAROUSEL_SCOPE, "dev.keliver.compose.material3.carousel.rememberCarouselWindow", "androidx.compose.material3.carousel.CarouselState"),
   ).associateBy { it.scope }
 
   /**
@@ -361,8 +372,8 @@ fun slotArg(t: TypeRef): SlotArg? {
 
 /** A windowed content's scope (TypeMap.lazyScopes): the guest's [window] factory and the [state] class it follows. */
 data class LazyScope(val scope: String, val window: String, val state: String) {
-  /** A pager's pages: the content is a composable taking the page, not a DSL block. */
-  val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE
+  /** A pager's pages or a carousel's items: the content is a composable taking the index, not a DSL block. */
+  val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE || scope == TypeMap.CAROUSEL_SCOPE
 }
 
 /**

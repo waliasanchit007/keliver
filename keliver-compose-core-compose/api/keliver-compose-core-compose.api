@@ -129,6 +129,11 @@ public final class dev/keliver/compose/core/compose/GenCard2Kt {
 	public static final fun GenCard2 (Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/CardColors;Ldev/keliver/compose/material3/CardElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public abstract interface class dev/keliver/compose/core/compose/GenCarouselItemScope {
+	public fun genCarouselItemScopeMaskBorder1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public fun genCarouselItemScopeMaskClip1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+}
+
 public final class dev/keliver/compose/core/compose/GenCenterAlignedTopAppBar1Kt {
 	public static final fun GenCenterAlignedTopAppBar1-iZIEvcI (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -245,12 +250,24 @@ public final class dev/keliver/compose/core/compose/GenFlowRow1Kt {
 public abstract interface class dev/keliver/compose/core/compose/GenFlowRowScope {
 }
 
+public final class dev/keliver/compose/core/compose/GenHorizontalCenteredHeroCarousel1Kt {
+	public static final fun GenHorizontalCenteredHeroCarousel1-FGNbVJw (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;FFZLdev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class dev/keliver/compose/core/compose/GenHorizontalDivider1Kt {
 	public static final fun GenHorizontalDivider1-mmL7et0 (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/keliver/compose/core/compose/GenHorizontalMultiBrowseCarousel1Kt {
+	public static final fun GenHorizontalMultiBrowseCarousel1-FGNbVJw (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;FFZLdev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class dev/keliver/compose/core/compose/GenHorizontalPager1Kt {
 	public static final fun GenHorizontalPager1-96TOJ9E (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Vertical;ZZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/core/compose/GenHorizontalUncontainedCarousel1Kt {
+	public static final fun GenHorizontalUncontainedCarousel1-xeXJIfo (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;FFZLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenIcon1Kt {
@@ -1803,6 +1820,55 @@ public final class dev/keliver/compose/material3/WideNavigationRailValue : java/
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/WideNavigationRailValue;
 	public static fun values ()[Ldev/keliver/compose/material3/WideNavigationRailValue;
+}
+
+public final class dev/keliver/compose/material3/carousel/CarouselDslKt {
+	public static final fun rememberCarouselWindow (Ldev/keliver/compose/material3/carousel/CarouselState;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/lazy/LazyWindow;
+}
+
+public abstract interface class dev/keliver/compose/material3/carousel/CarouselItemScope {
+	public fun maskBorder (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public fun maskClip (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/material3/carousel/CarouselItemScopeInstance : dev/keliver/compose/material3/carousel/CarouselItemScope {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/carousel/CarouselItemScopeInstance;
+}
+
+public final class dev/keliver/compose/material3/carousel/CarouselState {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun animateScrollToItem (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun dispatchRawDelta ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun dispatchRawDelta$default (Ldev/keliver/compose/material3/carousel/CarouselState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public final fun getCanScrollBackward ()Z
+	public final fun getCanScrollForward ()Z
+	public final fun getCurrentItem ()I
+	public final fun getLastScrolledBackward ()Z
+	public final fun getLastScrolledForward ()Z
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getScrollIndicatorState ()Ljava/lang/Void;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun isScrollInProgress ()Z
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun scroll ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun scroll$default (Ldev/keliver/compose/material3/carousel/CarouselState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public final fun scrollToItem (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/compose/material3/carousel/GeneratedKt {
+	public static final fun HorizontalCenteredHeroCarousel-_08oEms (Ldev/keliver/compose/material3/carousel/CarouselState;Ldev/keliver/Modifier;FFLdev/keliver/compose/foundation/gestures/TargetedFlingBehavior;ZFFLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HorizontalCenteredHeroCarousel-xLu6pyU (Ldev/keliver/compose/material3/carousel/CarouselState;Ldev/keliver/Modifier;FFZFFLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HorizontalMultiBrowseCarousel-M_RCYWA (Ldev/keliver/compose/material3/carousel/CarouselState;FLdev/keliver/Modifier;FLdev/keliver/compose/foundation/gestures/TargetedFlingBehavior;ZFFLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HorizontalMultiBrowseCarousel-kL32Awk (Ldev/keliver/compose/material3/carousel/CarouselState;FLdev/keliver/Modifier;FZFFLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HorizontalUncontainedCarousel-UKFNGYo (Ldev/keliver/compose/material3/carousel/CarouselState;FLdev/keliver/Modifier;FZLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HorizontalUncontainedCarousel-l-BLe1M (Ldev/keliver/compose/material3/carousel/CarouselState;FLdev/keliver/Modifier;FLdev/keliver/compose/foundation/gestures/TargetedFlingBehavior;ZLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3/carousel/GeneratedRemoteKt {
+	public static final fun rememberCarouselState (ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/carousel/CarouselState;
 }
 
 public final class dev/keliver/compose/material3/pulltorefresh/GeneratedKt {

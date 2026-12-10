@@ -1195,20 +1195,48 @@
     <event tag="7" name="onValueChangeFinished" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
-  <widget tag="117" type="dev.keliver.compose.core.GenCircularProgressIndicator2">
-    <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
-    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
-    <property tag="4" name="strokeWidth" type="dev.keliver.compose.ui.unit.Dp?" />
-    <property tag="5" name="trackColor" type="dev.keliver.compose.ui.graphics.Color?" />
-    <property tag="7" name="gapSize" type="dev.keliver.compose.ui.unit.Dp?" />
+  <widget tag="117" type="dev.keliver.compose.core.GenHorizontalMultiBrowseCarousel1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="2" name="preferredItemWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="4" name="itemSpacing" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="6" name="userScrollEnabled" type="kotlin.Boolean" />
+    <property tag="7" name="minSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="8" name="maxSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="11" name="contentBefore" type="kotlin.Int" />
+    <property tag="12" name="contentAfter" type="kotlin.Int" />
+    <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="14" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="10" name="content" />
   </widget>
-  <widget tag="118" type="dev.keliver.compose.core.GenLinearProgressIndicator2">
-    <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
-    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
-    <property tag="4" name="trackColor" type="dev.keliver.compose.ui.graphics.Color?" />
-    <property tag="6" name="gapSize" type="dev.keliver.compose.ui.unit.Dp?" />
+  <widget tag="118" type="dev.keliver.compose.core.GenHorizontalUncontainedCarousel1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="2" name="itemWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="4" name="itemSpacing" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="6" name="userScrollEnabled" type="kotlin.Boolean" />
+    <property tag="7" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="9" name="contentBefore" type="kotlin.Int" />
+    <property tag="10" name="contentAfter" type="kotlin.Int" />
+    <event tag="11" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="12" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="119" type="dev.keliver.compose.core.GenHorizontalCenteredHeroCarousel1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="maxItemWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="4" name="itemSpacing" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="6" name="userScrollEnabled" type="kotlin.Boolean" />
+    <property tag="7" name="minSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="8" name="maxSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="11" name="contentBefore" type="kotlin.Int" />
+    <property tag="12" name="contentAfter" type="kotlin.Int" />
+    <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="14" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="10" name="content" />
   </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
@@ -1485,11 +1513,12 @@
     <property name="minDurationMs" type="kotlin.Long" />
     <property name="minFractionVisible" type="kotlin.Float" />
   </modifier>
-  <modifier tag="69" type="dev.keliver.compose.core.GenOffset2">
-    <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
+  <modifier tag="69" type="dev.keliver.compose.core.GenCarouselItemScopeMaskClip1">
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
   </modifier>
-  <modifier tag="70" type="dev.keliver.compose.core.GenAbsoluteOffset1">
-    <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
+  <modifier tag="70" type="dev.keliver.compose.core.GenCarouselItemScopeMaskBorder1">
+    <property name="border" type="dev.keliver.compose.foundation.BorderStroke" />
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
   </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="param" type="kotlin.String" />
