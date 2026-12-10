@@ -34,8 +34,8 @@ import dev.keliver.compose.ui.autofill.fillableDataOf
  *
  * Left out (no guest mirror, listed in KNOWN_BUGS U54): `getTextLayoutResult`, `scrollByOffset`,
  * `getScrollViewportLength`, `indexForKey` (the host asks the guest and needs the answer in the same call),
- * `onImeAction` (its `ImeAction` argument; permanent gaps for 0.5.0, K13 and U54) and the scroll axis ranges
- * (scheduled, MS4-45's remainder).
+ * `onImeAction` (its `ImeAction` argument; permanent gaps for 0.5.0, K13 and U54). The scroll axis ranges
+ * (MS4-45's remainder) are in, as numbers the guest evaluates (see [ScrollAxisRange]).
  */
 
 /** One action (or the fill data) a block set: [kind] names Compose's member, [label] is its optional label. */
@@ -85,6 +85,10 @@ internal class ActionWords(private val words: IntArray, private var at: Int) {
 /** The actions of the block that is running, in the order set; a kind set again replaces the earlier one (Compose's map does). */
 internal class SemanticsActionRecording(val scope: SemanticsPropertyReceiver) {
   val entries = ArrayList<SemanticsActionEntry>()
+
+  /** The scroll axis ranges the block set (MS4-45's remainder): evaluated by [dev.keliver.compose.ui.semantics.semantics] after the block. */
+  var horizontalRange: ScrollAxisRange? = null
+  var verticalRange: ScrollAxisRange? = null
 
   fun set(entry: SemanticsActionEntry) {
     if (entry.kind == CUSTOM) entries.removeAll { it.kind == CUSTOM } else entries.removeAll { it.kind == entry.kind }
@@ -183,6 +187,40 @@ public var SemanticsPropertyReceiver.fillableData: FillableData
     val recording = SemanticsActionRecording.current
     check(recording != null && recording.scope === this) { "Keliver: `fillableData` is only available inside a semantics block." }
     recording.set(SemanticsActionEntry("fillableData", null, null, text = value.textValue?.toString() ?: ""))
+  }
+
+/**
+ * Compose's `ScrollAxisRange`: where a custom scroller is on one axis, for TalkBack's and VoiceOver's "scroll forward/backward"
+ * and their scroll position announcements. MS4-45's remainder (§34): [value] and [maxValue] are lambdas the accessibility
+ * service reads on the host, synchronously (K13), so the guest evaluates both where the semantics block is written (a state
+ * they read recomposes that writer) and sends the numbers; the host's lambdas return the LAST numbers it received, a frame
+ * behind the guest's state. A scroller whose position is a host-backed scroll state (`verticalScroll(rememberScrollState())`,
+ * the lazy lists) needs none of this: Compose's own modifier sets the range on the host.
+ */
+public class ScrollAxisRange(
+  public val value: () -> Float,
+  public val maxValue: () -> Float,
+  public val reverseScrolling: Boolean = false,
+)
+
+/** `horizontalScrollAxisRange = ScrollAxisRange({ offset }, { max })`: see [ScrollAxisRange]. Pair it with `scrollBy { x, y -> … }`. */
+public var SemanticsPropertyReceiver.horizontalScrollAxisRange: ScrollAxisRange
+  @Deprecated("Keliver: `SemanticsPropertyReceiver.horizontalScrollAxisRange` cannot be read in the guest: it is a setter.", level = DeprecationLevel.ERROR)
+  get() = kotlin.error("not readable")
+  set(value) {
+    val recording = SemanticsActionRecording.current
+    check(recording != null && recording.scope === this) { "Keliver: `horizontalScrollAxisRange` is only available inside a semantics block." }
+    recording.horizontalRange = value
+  }
+
+/** `verticalScrollAxisRange = ScrollAxisRange({ offset }, { max })`: see [ScrollAxisRange]. */
+public var SemanticsPropertyReceiver.verticalScrollAxisRange: ScrollAxisRange
+  @Deprecated("Keliver: `SemanticsPropertyReceiver.verticalScrollAxisRange` cannot be read in the guest: it is a setter.", level = DeprecationLevel.ERROR)
+  get() = kotlin.error("not readable")
+  set(value) {
+    val recording = SemanticsActionRecording.current
+    check(recording != null && recording.scope === this) { "Keliver: `verticalScrollAxisRange` is only available inside a semantics block." }
+    recording.verticalRange = value
   }
 
 /** `toggleableState = ToggleableState.On` (with `role = Role.Checkbox` on a merged custom row): the node's tri-state. */
