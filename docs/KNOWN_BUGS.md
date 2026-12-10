@@ -977,8 +977,7 @@ Also recorded for the generated rail (MS4-50):
 - **Permanent gaps for 0.5.0** (error stubs whose messages say so): `getTextLayoutResult`, `scrollByOffset`,
   `getScrollViewportLength`, `indexForKey` (the host needs the guest's answer in the same call; the host's own Text and
   lists set them), `onImeAction` and `performImeAction` (the host's text fields carry their own IME action; Compose
-  deprecates the second). **Scheduled:** the two scroll axis ranges (MS4-45's remainder: without one, TalkBack does not
-  offer scroll forward/backward for a guest scroller). **Backlog:** the non-text kinds of `FillableData`
+  deprecates the second). **Built (MS4-45's remainder, design §34):** the two scroll axis ranges, as numbers. **Backlog:** the non-text kinds of `FillableData`
   (`createFromBoolean`, list index, date). `toggleableState` is built (slice 2's fix round).
 - **Text is text only.** `setText`, `insertTextAtCursor`, `onAutofillText`, `setTextSubstitution` hand the guest
   `AnnotatedString(text)` without spans; `onFillData` hands text data, and a `FillableData` of another kind arrives with
@@ -987,6 +986,14 @@ Also recorded for the generated rail (MS4-50):
   them in: `SemanticsWireJsonTest`). A host from before the fields decodes the element with Zipline's own Json, which
   ignores the two unknown keys (`SemanticsWireJsonTest`), so it applies the properties and silently DROPS the actions.
   After the 0.5.0 freeze a change of this kind needs a new tag.
+- **Scroll axis ranges are a frame behind the guest's state** (MS4-45's remainder): `horizontalScrollAxisRange` and
+  `verticalScrollAxisRange` take a `ScrollAxisRange(value, maxValue, reverseScrolling)` whose lambdas the guest
+  evaluates where the block is written (a state they read recomposes that writer) and sends as numbers; the host's lambdas
+  return the LAST numbers received, so TalkBack/VoiceOver may read the position one guest frame or message old, and a
+  scroller that moves every frame resends the modifier every frame. A lambda answering NaN crosses as 0 and an infinity as
+  the largest finite float. Only a custom scroller needs this: a guest `verticalScroll`, `horizontalScroll` or lazy list
+  is Compose's own on the host, whose range is exact (`ScrollAxisRangeTest`). A host from before the fields ignores
+  them (no range, as before); a bundle from before sends none. Wire: eight fields with defaults on `ExtraSemantics` (511).
 - **`SwitchDefaults.IconSize`** (a design-token constant) is not built: a general Defaults token-constant mechanism is
   MS4-45c (after MS4-50); see U49. A screen with `semantics { onClick { … } }` stays RawCode in the editor (D14; MS4-17i).
 
@@ -1028,6 +1035,7 @@ Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
   (MS4-50 generates the rail: design §35): the collapsed, expanded and responsive samples now need only the icons
   (MS4-19: `FavoriteBorder`, `MenuOpen`, …); the two modal samples need `ModalWideNavigationRail` (the overlays group, not
   generated). All stay in `samples.manifest` with their reasons.
+- MS4-45's remainder closed the scroll axis ranges (U54 says how, and that they lag the guest's state by a frame).
 - K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
   perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
 - FIXED by MS4-17i: a screen with `Modifier.semantics { … }`, `clearAndSetSemantics { … }` or `testTag(…)` ingests with 0 RawCode

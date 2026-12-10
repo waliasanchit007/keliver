@@ -1811,9 +1811,24 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   - **What is out (KNOWN_BUGS U54), rulings of 2026-12-08:** permanent gaps for 0.5.0: `getTextLayoutResult`,
     `scrollByOffset` (suspending), `getScrollViewportLength` and `indexForKey` (the host would ask the guest and need the
     answer in the same call: K13 has no answer for a value), `onImeAction` (needs an `ImeAction` argument) and
-    `performImeAction` (deprecated in Compose). Scheduled (MS4-45's remainder): `horizontalScrollAxisRange` and
-    `verticalScrollAxisRange`. Backlog: the non-text kinds of `FillableData`. They stay error stubs, whose messages
-    say which. `excluded` is guarded: a generator test fails when an excluded name has no hand declaration.
+    `performImeAction` (deprecated in Compose). Backlog: the non-text kinds of `FillableData`. They stay error stubs,
+    whose messages say which (the scroll axis ranges, scheduled in slice 2, are built: next bullet). `excluded` is guarded: a
+    generator test fails when an excluded name has no hand declaration.
+  - **Scroll axis ranges (MS4-45's remainder, decided: the guest evaluates and sends numbers).** `ScrollAxisRange(value: () -> Float,
+    maxValue: () -> Float, reverseScrolling)`'s lambdas are read by the accessibility service on the host, synchronously (K13).
+    (a) **Built:** the guest runs both lambdas where the semantics block is written, in the writer's composition (the same
+    place the block's own reads are tracked, so a state they read recomposes the writer), and sends the numbers as new
+    `ExtraSemantics` properties (`hasHorizontalRange`, `horizontalValue`, `horizontalMaxValue`, `horizontalReverse` and the four
+    vertical ones, all with defaults, so an old bundle sends none and an old host ignores them; no new tag, no lock change).
+    The host's lambdas answer the last numbers received (`rememberUpdatedState`, so a new number does not rebuild the node):
+    a frame or a message behind the guest's state, recorded in KNOWN_BUGS U54/U49. A NaN crosses as 0 and an infinity as the
+    largest finite float (JSON has neither). (b) a lambda reading a host-backed scroll state's field binding to the host
+    state directly (MS4-51b's remote-object inputs, not landed, not built): (a) leaves room for it, because the new properties
+    are plain values with `has…` flags; (b) would add a binding handle per axis as further defaulted properties and the host
+    would prefer it over the number, with no change to the guest's declaration. `ScrollAxisRange` is a hand class
+    (`excludeTypes`) and the two properties are hand extension `var`s in `SemanticsActions.kt` (`excluded`). A guest
+    `verticalScroll`, `horizontalScroll` or lazy list needs none of it: Compose's own modifier sets the range on the host
+    (`ScrollAxisRangeTest.aGuestVerticalScrollHasTheHostsOwnRange`). The oracle now compares both ranges (their lambdas' answers).
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
