@@ -27,17 +27,9 @@ public fun Draggable2DState(onDelta: Any?): Nothing = throw UnsupportedOperation
 @dev.keliver.compose.KeliverErrorStub
 public fun DraggableAnchors(builder: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DraggableState` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DraggableState(onDelta: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: 'consumeScrollDelta': `(androidx.compose.ui.geometry.Offset)->androidx.compose.ui.geometry.Offset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Scrollable2DState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'consumeScrollDelta': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ScrollableState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TransformableState` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -54,6 +46,10 @@ public fun dev.keliver.compose.ui.Modifier.anchoredDraggable(state: Any?, revers
 @Deprecated("Keliver: `anchoredDraggable` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.anchoredDraggable(state: Any?, orientation: Any?, enabled: Any? = null, interactionSource: Any? = null, overscrollEffect: Any? = null, flingBehavior: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `animateScrollBy` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.foundation.gestures.ScrollableState.animateScrollBy(value: Any?, animationSpec: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -95,10 +91,6 @@ public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectTransfor
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectVerticalDragGestures(onDragStart: Any? = null, onDragEnd: Any? = null, onDragCancel: Any? = null, onVerticalDrag: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `draggable` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.draggable(state: Any?, orientation: Any?, enabled: Any? = null, interactionSource: Any? = null, startDragImmediately: Any? = null, onDragStarted: Any? = null, onDragStopped: Any? = null, reverseDirection: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `draggable2D` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.draggable2D(state: Any?, enabled: Any? = null, interactionSource: Any? = null, startDragImmediately: Any? = null, onDragStarted: Any? = null, onDragStopped: Any? = null, reverseDirection: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -115,33 +107,25 @@ public fun dev.keliver.compose.ui.Modifier.onDrag(enabled: Any? = null, matcher:
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberDraggable2DState(onDelta: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberDraggableState` (composable function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberDraggableState(onDelta: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: 'consumeScrollDelta': `(androidx.compose.ui.geometry.Offset)->androidx.compose.ui.geometry.Offset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberScrollable2DState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'consumeScrollDelta': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberScrollableState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberTransformableState` (composable function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberTransformableState(onTransformation: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `scrollBy` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.scrollable(state: Any?, orientation: Any?, enabled: Any? = null, reverseDirection: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.scrollable(state: Any?, orientation: Any?, overscrollEffect: Any?, enabled: Any? = null, reverseDirection: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+public fun dev.keliver.compose.foundation.gestures.ScrollableState.scrollBy(value: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `scrollable2D` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollable2D(state: Any?, enabled: Any? = null, overscrollEffect: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `stopScroll` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.foundation.gestures.ScrollableState.stopScroll(scrollPriority: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `transformable` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -192,17 +176,9 @@ public interface DraggableAnchors<T>
 @dev.keliver.compose.KeliverErrorStub
 public class DraggableAnchorsConfig<T> private constructor()
 
-@Deprecated("Keliver: `DraggableState` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface DraggableState
-
 @Deprecated("Keliver: `GestureCancellationException` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class GestureCancellationException private constructor()
-
-@Deprecated("Keliver: `Orientation` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class Orientation private constructor()
 
 @Deprecated("Keliver: `PressGestureScope` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -219,10 +195,6 @@ public interface ScrollScope
 @Deprecated("Keliver: `Scrollable2DState` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface Scrollable2DState
-
-@Deprecated("Keliver: `ScrollableState` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface ScrollableState
 
 @Deprecated("Keliver: `TransformScope` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

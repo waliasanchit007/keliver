@@ -256,6 +256,35 @@ public data class ExtraProgressSemantics(
   val indeterminate: Boolean,
 )
 
+/**
+ * `Modifier.draggable(state, orientation, …)` (MS4-47, docs/COMPOSE_GENERATOR_DESIGN.md §41). The gesture runs on the
+ * host in Compose's own `draggable`; [onEvent] is the event handle each report is sent with, as payload words then
+ * this handle (as `onFocusChanged`): word 0 the kind (0 a delta, 1 the drag started, 2 the drag stopped), then
+ * the values as two 16-bit words per float, exact (a delta; the start position's x and y; the stop velocity). A
+ * report is sent only when [onStarted] / [onStopped] say the guest has the callback; deltas always (the state
+ * has one). [orientation] is Compose's ordinal (0 Vertical, 1 Horizontal). Hand-written, outside the lock.
+ */
+@Modifier(513)
+public data class ExtraDraggable(
+  val orientation: Int,
+  val enabled: Boolean,
+  val startDragImmediately: Boolean,
+  val reverseDirection: Boolean,
+  val onStarted: Boolean,
+  val onStopped: Boolean,
+  val onEvent: Int,
+)
+
+/**
+ * `Modifier.nestedScroll(connection)` with a connection the HOST made (MS4-47, §41; Material's scroll behaviours):
+ * [connection] names it in the host's registry. A guest-implemented connection is never sent. Hand-written, outside
+ * the lock.
+ */
+@Modifier(514)
+public data class ExtraNestedScroll(
+  val connection: String,
+)
+
 /*
  * MS4-20c, AnimatedContent and Crossfade (docs/COMPOSE_GENERATOR_DESIGN.md §36). The guest composes only the TARGET's
  * content: [key] names the target it is the content of (the guest's `contentKey`, typed as a lazy item's key) and the

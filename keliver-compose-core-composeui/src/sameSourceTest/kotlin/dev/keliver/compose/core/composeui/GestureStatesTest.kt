@@ -1,0 +1,245 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.core.composeui.gestures.guest.DragReadout as GuestDragReadout
+import dev.keliver.compose.core.composeui.gestures.guest.DragRecorder as GuestDragRecorder
+import dev.keliver.compose.core.composeui.gestures.guest.NestedScrollHost as GuestNestedScrollHost
+import dev.keliver.compose.core.composeui.gestures.guest.ReversedDragRecorder as GuestReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.native.DragReadout as NativeDragReadout
+import dev.keliver.compose.core.composeui.gestures.native.DragRecorder as NativeDragRecorder
+import dev.keliver.compose.core.composeui.gestures.native.NestedScrollHost as NativeNestedScrollHost
+import dev.keliver.compose.core.composeui.gestures.native.ReversedDragRecorder as NativeReversedDragRecorder
+import dev.keliver.compose.ui.input.nestedscroll.HostNestedScrollConnection
+import dev.keliver.compose.ui.input.nestedscroll.KeliverGuestNestedScrollConnection
+import dev.keliver.compose.ui.input.nestedscroll.NestedScrollConnection as GuestNestedScrollConnection
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * MS4-47 (design §41): `Modifier.draggable` with `rememberDraggableState`. The gesture is Compose's own on the host;
+ * each delta, the start and the stop cross to the guest as an event (payload words, then the handle) and call the guest's
+ * lambdas. The same injected drag, against native Compose and against the guest on the host, gives the same sequence of
+ * reports, to the bit, in the same order.
+ */
+@OptIn(ExperimentalTestApi::class)
+class GestureStatesTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeGuests() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+  }
+
+  private fun ComposeUiTest.settle(host: GuestOnHost?) {
+    repeat(3) {
+      waitForIdle()
+      host?.pump()
+    }
+    waitForIdle()
+  }
+
+  private fun ComposeUiTest.drag(host: GuestOnHost?, from: Offset, to: Offset) {
+    onNodeWithTag("slot").performTouchInput {
+      down(from)
+      moveTo(Offset((from.x + to.x) / 2, (from.y + to.y) / 2))
+      moveTo(to)
+      up()
+    }
+    settle(host)
+  }
+
+  private fun ComposeUiTest.nativeLog(content: (MutableList<String>) -> Unit, from: Offset, to: Offset): List<String> {
+    val log = mutableListOf<String>()
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { content(log) } } }
+    waitForIdle()
+    drag(null, from, to)
+    return log
+  }
+
+  private fun ComposeUiTest.guestLog(content: (MutableList<String>) -> Unit, from: Offset, to: Offset, tap: EventTap? = null): List<String> {
+    val log = mutableListOf<String>()
+    val host = guestOnHost(tap) { content(log) }.also { hosts += it }
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+    settle(host)
+    drag(host, from, to)
+    return log
+  }
+
+  @Test fun aHorizontalDragGivesTheGuestTheDeltasNativeComposeGives() = runComposeUiTest {
+    val from = Offset(20f, 100f)
+    val to = Offset(180f, 100f)
+    val native = nativeLog({ NativeDragRecorder(it) }, from, to)
+    val guest = guestLog({ GuestDragRecorder(it) }, from, to)
+    assertTrue(native.count { it.startsWith("delta") } >= 2, "the drag produced deltas: $native")
+    assertTrue(native.any { it.startsWith("start") } && native.any { it.startsWith("stop") }, "and a start and a stop: $native")
+    assertEquals(native.filter { it.startsWith("delta") }, guest.filter { it.startsWith("delta") }, "the same deltas, bit for bit")
+    assertEquals(native.filter { it.startsWith("start") }, guest.filter { it.startsWith("start") }, "the same start position")
+    assertEquals(native.filter { it.startsWith("stop") }, guest.filter { it.startsWith("stop") }, "the same release velocity")
+    assertEquals(native, guest, "and in the same order")
+  }
+
+  @Test fun aReversedVerticalDragWithDeltasOnlyGivesTheSameDeltas() = runComposeUiTest {
+    val from = Offset(100f, 20f)
+    val to = Offset(100f, 170f)
+    val native = nativeLog({ NativeReversedDragRecorder(it) }, from, to)
+    val guest = guestLog({ GuestReversedDragRecorder(it) }, from, to)
+    assertTrue(native.isNotEmpty() && native.all { it.startsWith("delta") }, "deltas only: $native")
+    assertTrue(native.all { it.removePrefix("delta ").toFloat() < 0f }, "reversed: a drag down is negative: $native")
+    assertEquals(native, guest)
+  }
+
+  @Test fun aDragAcrossAMovementTheWrongWayGivesNothing() = runComposeUiTest {
+    // A horizontal draggable ignores a vertical drag, natively and in the guest.
+    val native = nativeLog({ NativeDragRecorder(it) }, Offset(100f, 20f), Offset(100f, 170f))
+    val guest = guestLog({ GuestDragRecorder(it) }, Offset(100f, 20f), Offset(100f, 170f))
+    assertEquals(emptyList(), native)
+    assertEquals(native, guest)
+  }
+
+  @Test fun eachReportIsFewEventsOnTheModifierEventChannel() = runComposeUiTest {
+    val tap = EventTap()
+    val guest = guestLog({ GuestDragRecorder(it) }, Offset(20f, 100f), Offset(180f, 100f), tap)
+    val deltas = guest.count { it.startsWith("delta") }
+    // A delta: its kind and two words, then the handle. The start: the kind, four words, the handle. The stop: the kind, two words, the handle.
+    assertEquals(deltas * 4 + 6 + 4, tap.sent.size, "events: ${tap.sent.size}")
+    assertTrue(tap.sent.all { it.tag.value == 1000 }, "every report travels on the modifier-event channel")
+  }
+
+  @Test fun theTextThatFollowsTheDragDrawsTheSameAsNative() = runComposeUiTest {
+    var showGuest by mutableStateOf(false)
+    val host = guestOnHost { GuestDragReadout() }.also { hosts += it }
+    setContent {
+      MaterialTheme {
+        Box(Modifier.size(200.dp, 240.dp).testTag("slot")) {
+          if (showGuest) Box(Modifier.testTag("guest")) { host.root.Render(null) } else NativeDragReadout()
+        }
+      }
+    }
+    waitForIdle()
+    val from = Offset(20f, 60f)
+    val to = Offset(150f, 60f)
+    drag(null, from, to)
+    val nativeImage = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    settle(host)
+    drag(host, from, to)
+    val guestImage = onNodeWithTag("slot").captureToImage()
+    saveImage("ms4-47/drag-readout-native.png", nativeImage)
+    saveImage("ms4-47/drag-readout-guest.png", guestImage)
+    assertEquals(0, differingPixels(nativeImage, guestImage, "ms4-47/drag-readout-diff.png"), "pixels that differ between native Compose and the guest after the same drag")
+  }
+
+  // ---- nestedScroll (§41): only host-resolved connections are sent ---------------------------------------------------
+
+  private class Recording(val log: MutableList<String>) : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+      log += "pre ${available.y} $source"
+      return Offset.Zero
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+      log += "post ${consumed.y} ${available.y} $source"
+      return Offset.Zero
+    }
+  }
+
+  private fun ComposeUiTest.scrollUp() {
+    onNodeWithTag("slot").performTouchInput { swipe(Offset(100f, 160f), Offset(100f, 40f), 300) }
+  }
+
+  private fun ComposeUiTest.nativeScrolls(): List<String> {
+    val log = mutableListOf<String>()
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { NativeNestedScrollHost(Recording(log)) } } }
+    waitForIdle()
+    scrollUp()
+    waitForIdle()
+    return log
+  }
+
+  @OptIn(KeliverGeneratedApi::class)
+  @Test fun theGuestNamesAHostConnectionAndTheHostAppliesIt() = runComposeUiTest {
+    val nativeLog = nativeScrolls()
+    assertTrue(nativeLog.isNotEmpty(), "the native scroll reached its connection: $nativeLog")
+
+    val guestLog = mutableListOf<String>()
+    val registry = HostNestedScrollRegistry().also { it.register("conn", Recording(guestLog)) }
+    val host = guestOnHost { GuestNestedScrollHost(HostNestedScrollConnection("conn")) }.also { hosts += it }
+    setContent {
+      MaterialTheme {
+        CompositionLocalProvider(LocalHostNestedScrolls provides registry) {
+          Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) }
+        }
+      }
+    }
+    settle(host)
+    scrollUp()
+    settle(host)
+    assertEquals(nativeLog, guestLog, "the real connection, named by the guest, got the scrolls native Compose gave its own")
+  }
+
+  @OptIn(KeliverGeneratedApi::class)
+  @Test fun aKeyTheHostDoesNotKnowIsLeftOutAndReportedNotThrown() = runComposeUiTest {
+    val host = guestOnHost { GuestNestedScrollHost(HostNestedScrollConnection("nobody")) }.also { hosts += it }
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+    settle(host)
+    scrollUp()
+    settle(host)
+  }
+
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGuestNestedScrollConnection::class)
+  @Test fun aGuestObjectIsLeftOutInReleaseAndFailsInDebug() = runComposeUiTest {
+    val guestConnection = object : GuestNestedScrollConnection {}
+    // Release (no audit feature): the composition goes on, the connection is left out and nothing reaches it.
+    val host = guestOnHost { GuestNestedScrollHost(guestConnection) }.also { hosts += it }
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+    settle(host)
+    scrollUp()
+    settle(host)
+    // Debug (the host declares keliver.animationAudit@1): the composition that writes the modifier throws.
+    val failure = runCatching {
+      guestOnHost {
+        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.ANIMATION_AUDIT_1)) { GuestNestedScrollHost(guestConnection) }
+      }.also { hosts += it }
+    }.exceptionOrNull()
+    assertTrue(failure != null && "cannot work" in failure.message.orEmpty() && "scrollBehavior.nestedScrollConnection" in failure.message.orEmpty(), "debug throws the message: $failure")
+  }
+}

@@ -233,6 +233,18 @@ public class ModifierFeatureElement(
   override fun hashCode(): Int = element.hashCode()
 }
 
+/**
+ * What `Modifier.nestedScroll` leaves in the chain for a connection the guest implemented (MS4-47, K13): never sent.
+ * [rememberModifierEvents], which runs in the stub's composition, fails it there: a debug host (one that declares
+ * `keliver.animationAudit@1`) throws, any other reports [message] once; the split drops the element either way.
+ */
+public class ModifierGuestConnectionElement(public val message: String) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean = other is ModifierGuestConnectionElement && other.message == message
+  override fun hashCode(): Int = message.hashCode()
+}
+
+private val reportedGuestConnections = HashSet<String>()
+
 /** A widget's chain without lambdas, and the event sink that calls them by handle. */
 public class SplitModifier(public val modifier: Modifier, public val events: ((Int) -> Unit)?)
 
@@ -260,6 +272,13 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
 public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
   var needsFeature = false
   modifier.forEach { if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true }
+  var guestConnection: ModifierGuestConnectionElement? = null
+  modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
+  guestConnection?.let { e ->
+    // K13: debug builds fail where the connection is passed; release builds say so once and go on without it.
+    if (KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current) throw IllegalStateException(e.message)
+    if (reportedGuestConnections.add(e.message)) println(e.message)
+  }
   // The one state read every stub makes: null until a screen asks for LocalFocusManager.
   // The scope is this composition's (its composer is the key), so two compositions of one guest each
   // carry their own manager.
@@ -341,7 +360,8 @@ private fun split(modifier: Modifier, features: Set<String>?, append: ModifierRe
     if (it is ModifierEventElement ||
       it is ModifierEventPairElement ||
       it is ModifierRecordedElement ||
-      it is ModifierNeedsFeature
+      it is ModifierNeedsFeature ||
+      it is ModifierGuestConnectionElement
     ) {
       hasEvents = true
     }
@@ -408,6 +428,7 @@ private fun split(modifier: Modifier, features: Set<String>?, append: ModifierRe
       }
       is ModifierRemoteElement -> remote(e)
       is ModifierFeatureElement -> e.element
+      is ModifierGuestConnectionElement -> Modifier
       else -> e
     }
   }

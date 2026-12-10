@@ -218,7 +218,7 @@ class GeneratorTest {
     // ...and the recorded draw scopes (MS4-22, G3) and focus (MS4-44), which the prototype never had.
     assertEquals(
       gatea.extraModifiers,
-      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics"),
+      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll"),
     )
     // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")

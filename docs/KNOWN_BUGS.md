@@ -897,6 +897,24 @@ property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndica
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
 `.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
 
+### U64. A guest `draggable` reaches its callbacks one guest frame late, and what a native drag consumes or cancels does not cross — OPEN, RECORDED (found 2026-12-10, MS4-47 slice 1; design §41)
+
+`Modifier.draggable(rememberDraggableState { delta -> … })` runs the gesture on the host and sends each delta, the start and the
+stop to the guest as events, so (1) the guest's state changes **at least one guest frame after the finger moved**: a visual that
+follows the drag reads guest state and lags it (`offset { … }` binds through MS4-51b), where native Compose's state changes in the
+same frame; (2) `onDragStarted` and `onDragStopped` are `suspend` lambdas Compose launches in the modifier node's scope: the guest
+launches them in a scope of its own (`Dispatchers.Unconfined`), so they are **not cancelled** when the modifier leaves the
+composition or the drag is cancelled (Compose cancels them with the node); (3) the guest's `DraggableState` has only
+`dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is not in the guest, and a custom
+`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's type is a placeholder);
+(5) the host sends no report for an `onDragStarted` / `onDragStopped` left at its default (no event, no cost).
+**Not in the guest, by K13 (errors that name the alternative):** `rememberScrollableState { delta -> consumed }`,
+`ScrollableState(…)` and `Modifier.scrollable` (every overload; `scrollable(rememberScrollState(), …)` too, until a host-owned
+state can carry it), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
+naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
+host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
+once. The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
+
 ### U61. Each animated value costs about 0.12 ms of guest time on an opening screen (an estimated 1.5 ms on the A12): the headroom is thin, and the audit's K = 2 is provisional — OPEN, MEASURED ON THE MAC, AUDITED (found 2026-12-05 in MS4-20b; measured and partly reduced in MS4-20d, 2026-12-09)
 
 **Symptom.** A first composition reading N animated values (`animate*AsState`, transitions) costs
