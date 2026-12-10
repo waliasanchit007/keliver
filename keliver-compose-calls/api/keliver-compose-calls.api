@@ -3753,7 +3753,6 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun getContentType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/autofill/ContentType;
 	public static final fun getEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
 	public static final fun getFocused (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
-	public static final fun getHorizontalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/Object;
 	public static final fun getImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/input/ImeAction;
 	public static final fun getInputText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
 	public static final fun getInputTextSuggestionState (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
@@ -3775,7 +3774,6 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun getTextSelectionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/TextRange;
 	public static final fun getTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
 	public static final fun getTraversalIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)F
-	public static final fun getVerticalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/Object;
 	public static final fun heading (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun hideFromAccessibility (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun indexForKey (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
@@ -3804,7 +3802,6 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setEditable (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
 	public static final fun setFocused (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
-	public static final fun setHorizontalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static final fun setImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/input/ImeAction;)V
 	public static final fun setInputText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
 	public static final fun setInputTextSuggestionState (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;)V
@@ -3825,7 +3822,6 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
 	public static final fun setTraversalGroup (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setTraversalIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;F)V
-	public static final fun setVerticalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static final fun textEntryKey (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 }
 
