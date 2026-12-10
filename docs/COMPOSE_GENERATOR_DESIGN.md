@@ -1609,6 +1609,34 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
   events, in the same order, as natively.
 
+### 30.1 MS4-17c: `ClosedFloatingPointRange<Float>` (a slider's `valueRange`, `RangeSlider`)
+
+`Slider(value, onValueChange, valueRange = 0f..100f, steps = …)` (the most-used overload) and `RangeSlider(value = a..b,
+onValueChange)` were error stubs: the type was unmapped, and a required one blocked the declaration.
+
+- **No guest mirror.** A float range IS Kotlin's `ClosedFloatingPointRange<Float>` (the `..` operator), so `0f..100f`
+  compiles in a guest unchanged and the guest's stubs take and give the stdlib type. A call-record mirror would have
+  needed a `rangeTo` producer the values run does not read; a hand codec such as `TextFieldLineLimits` would have
+  needed a guest class, which `0f..100f` could not build. The mapping is therefore the generator's own
+  (`TypeMap.isFloatRange`), not a values-run mirror.
+- **The wire.** `FloatRangeWire` (keliver-compose-values): `[start, endInclusive]`, an array. A property sends
+  `floatRangeWire(valueRange)`; it is case 3 of §5 for a default (`valueRange: … = 0f..1f`: null when the guest's value
+  equals Compose's default expression). The host reads `p_valueRange.toRange()` and Compose's default when not sent.
+- **The event.** `RangeSlider.onValueChange` carries a range: the host sends `FloatRangeWire(a.start, a.endInclusive)`
+  and the guest's stub calls the screen's lambda with `w.toRange()`.
+- **Still errors, by design (K7).** `Slider(state)`, `RangeSlider(state)` and the `thumb`/`track` slots: Compose hands a
+  `SliderState` to the slot every drag frame. The stub message says so and names the generated overloads.
+- **Editor.** The canvas takes a range's stub default (as it does a call record); a required one (`RangeSlider`'s
+  `value`) leaves the branch (no node value codec yet). The editor's value form for a float range (`a..b` literals) is MS4-29's, before 0.5.0
+  (MS4_PLAN, MS4-29's "Must also read"); until then every `RangeSlider` and any `Slider` with a non-default `valueRange` is
+  raw code in the editor (write-back is safe: unread code stays verbatim).
+- **Lock.** Core level 23 (RangeSlider is widget tag 116): `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps
+  (the parameters keep their position tags); nothing is removed or renumbered. The values lock is unchanged.
+- **One difference.** A slider's `value` reaches the host a message after a drag frame reaches the guest, as for every
+  controlled widget (K13): a slider that has not yet seen the guest's new value reports the same drag position once more,
+  so the guest can get a repeat of a value (`slider:75, slider:75`) where native Compose's own state stops it. The sequence
+  of distinct values and the steps are native's (`SliderRangeTest` compares them with consecutive repeats collapsed).
+
 ## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
 
 (§31 is MS4-17b's scope receivers.)
@@ -1840,9 +1868,18 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   (`AnimatedVisibility`, `Column`, `Box`, lazy items) and through a kept scope (`with(row)`). `NestedScopesTest` compares the
   first and the tooltip case with native Compose, 0 differing pixels.
 - **What is not drawn.** No enclosing slot gives the scope (the root, a retained entry, a scope captured and used after its
-  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink). The guest's scope
-  mirrors carry no `@LayoutScopeMarker`, so an outer receiver behind a same-marker scope compiles in the guest where Compose
-  refuses it (the host then draws it): copying each Compose scope's own marker is MS4_PLAN's small row.
+  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink).
+- **DSL markers (MS4-17g).** Each generated guest scope carries the `@DslMarker` annotation its Compose scope has, so an
+  outer receiver behind an inner scope of the same marker is refused in the guest as in Compose (a `Row { … }` inside a
+  `Column { … }` cannot call the `ColumnScope`'s members unlabelled). The marker is READ from Compose's class files
+  (`ApiReader.dslMarker`: the class annotation whose own class is `@DslMarker`), not chosen by the generator:
+  `LayoutScopeMarker` on the layout scopes (`BoxScope`, `ColumnScope`, `RowScope`, `FlowRowScope`), `LazyScopeMarker`,
+  `LazyGridScopeMarker` and `LazyStaggeredGridScopeMarker` on the lazy item scopes, none on `AnimatedVisibilityScope`
+  (Compose has none). The generator declares each marker as a real `@DslMarker public annotation class` in the guest
+  package (replacing the error placeholder the generic stubs wrote for it). The hand-written windowed scopes
+  (`LazyListScope`, `LazyGridScope`, `LazyStaggeredGridScope`) are annotated by hand with the same names, and
+  `ScopeMarkerTest` compares each with Compose's. The gate is a compile-fail fixture built from the generated marker text:
+  an outer member behind an inner scope fails, its labelled form and the innermost scope's members compile.
 - **The editor (MS4-17i update).** The ingest now reads `itemShape` (Int literals), `*Defaults` factory calls (the generator's editor
   metadata lists `factories` with the lock's tags; the document keeps the `DefaultsCall` wire), a scoped function's receiver, and
   scope-receiving widgets nested under wrappers (the recognizer matches the nearest enclosing scope, as Kotlin does). Only the
@@ -2216,3 +2253,49 @@ host's real `AnimatedContent` keeps the outgoing one alive.
     The corpus has the carousel samples. **Google's five carousel samples stay `android-only`**
     (`R.drawable`, `stringResource`, an `activity` reference): they are not the gate, and each is listed in
     `samples.manifest` with its first blocker.
+
+## 39. MS4-45c: `*Defaults` constants (`SwitchDefaults.IconSize`)
+
+Until now the guest's mirror of a `*Defaults` object (§5–§7) held only the members a generated parameter's default named. A guest
+that wrote Compose's own `modifier = Modifier.size(ButtonDefaults.IconSize)` met "unresolved reference" (nine of Google's material3
+samples: `IconSize` ×6, `LargeIconSize`, `ButtonWithIconContentPadding`, `AvatarSize`). Adopters meet `ButtonDefaults.IconSize` first.
+
+**What counts as a constant.** A public property of a mirrored object with no receiver, no setter and no `@Composable` getter
+(`DefaultsMirror.mirrorConstants`, after every default has been resolved). "Mirrored object" means one the generator already
+mirrors: the sweep adds members to those objects and creates no new object. A `@Composable` getter (`ButtonDefaults.shape`,
+a colour from `MaterialTheme`) is not a constant: it is mirrored only when a default names it, as a theme reference the host
+resolves where the widget renders, exactly as before.
+
+**How the value is read.** As the mirror already reads a snapshot: the object's getter, by reflection on the jar (the value-class
+form `getIconSize-D9Ej5fM` included). A design token (`SwitchDefaults.IconSize = SwitchTokens.IconHandleSize`) needs no token
+table: the getter returns the number. A `const val` has no getter, so the sweep reads its static field (a parameter's default
+keeps its old answer: reading `PagerDefaults.BeyondViewportPageCount` would have turned an unreachable Pager parameter into a wire
+property, and that is not this change's to do). Types written: `Dp`, `PaddingValues`, `Float`, `Int`, `Boolean`, `String`,
+`Color` (sRGB) and now `TextUnit` (as `TextUnit(14f, TextUnitType.Sp)`, in Compose's own packing). A constant `Shape` (rare:
+`PullToRefreshDefaults.indicatorShape`) is a reference like a composable one, resolved by the host by reading Compose's member by name,
+and it keeps Compose's getter kind: `@Composable` only where Compose's getter is (a theme colour), so guest code reads a constant
+shape outside composition (a helper, `remember {}`, `drawBehind {}`) as it does in Compose (rv-417 M1).
+
+**Deprecation.** The sweep follows Compose's `@Deprecated` on a property as functions do: a WARNING is carried on the guest's constant
+with its message and `ReplaceWith` (today `TextFieldDefaults.FocusedBorderThickness`/`UnfocusedBorderThickness`,
+`SearchBarDefaults.Elevation`, `PullToRefreshDefaults.shape`; the generator's run lists them), an ERROR is an error stub with
+Compose's message, HIDDEN is not mirrored (the class metadata does not carry the level, so it is read from the source). Read
+failures name the exception class (`its value could not be read (LibraryLoadException)`); `SliderDefaults` cannot be loaded here
+(a field needs Skiko), so its `TickSize` and `TrackStopIndicatorSize` are the design token their initialiser names, read as a
+snapshot. A `const val` a parameter's default names (`PagerDefaults.BeyondViewportPageCount`) stays an error stub that says so:
+deferred, because reading it would make `beyondViewportPageCount` a wire property.
+
+**What is excluded, and how it is said.** A constant whose type does not cross (`SpringSpec`, `StrokeCap`, `IntRange`,
+`SelectableDates`, `DpSize`, `ModalWideNavigationRailProperties`), or whose value could not be read, becomes the same ERROR stub a
+non-crossing member always was (it names the constant and the reason), and the generator prints it, with its reason, under
+"`*Defaults` constants not mirrored" in its run. Nothing is silently dropped.
+
+**Wire and locks.** None. A snapshot is a guest value: as a parameter's default it never travels (the host evaluates its own);
+a guest that passes it sends a `Dp` or `PaddingValues`, types that already cross. No tag, no `core.lock.json` or
+`values.lock.json` line, no `ComposeApi` level. The host gains two `defaultsShape` entries (`PullToRefreshDefaults.shape` and
+`.indicatorShape`), generated code only. Those two names cross the wire as strings, **unversioned**: a host that lacks an entry (an
+older host, or a name added later) draws `RectangleShape` for an unknown name, silently. That is harmless before the 0.5.0 freeze
+(guest and host ship together); after it a new constant shape needs a host that knows the name (rv-417 L5).
+
+**Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
+out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.

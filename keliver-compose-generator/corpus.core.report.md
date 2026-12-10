@@ -107,8 +107,6 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRailItemDefaults.colors()` | factory | full | 1 | as `colors` of WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource) |
 | `BoxScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `BoxScope.matchParentSize()` | modifier | full | 1 | no optional parameter: one sample |
-| `CarouselItemScope.maskBorder(border,shape)` | modifier | full | 1 | no optional parameter: one sample |
-| `CarouselItemScope.maskClip(shape)` | modifier | full | 1 | no optional parameter: one sample |
 | `ColumnScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `ColumnScope.weight(weight,fill)` | modifier | full | 2 |  |
 | `LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
@@ -175,7 +173,6 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `wrapContentHeight(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentSize(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentWidth(align,unbounded)` | modifier | full | 2 |  |
-| `CarouselState` | remote object | full | 2 | as the state of HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content) |
 | `DrawerState` | remote object | full | 2 | as the state of DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content) |
 | `LazyGridState` | remote object | full | 2 | as the state of LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content) |
 | `LazyStaggeredGridState` | remote object | full | 2 | as the state of LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content) |
@@ -227,11 +224,8 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `FlowColumn(modifier,verticalArrangement,horizontalArrangement,itemHorizontalAlignment,maxItemsInEachColumn,maxLines,overflow,content)` | widget | full | 2 | not crossing (an error stub): overflow: androidx.compose.foundation.layout.FlowColumnOverflow |
 | `FlowRow(modifier,horizontalArrangement,verticalArrangement,itemVerticalAlignment,maxItemsInEachRow,maxLines,overflow,content)` | widget | full | 2 | not crossing (an error stub): overflow: androidx.compose.foundation.layout.FlowRowOverflow |
-| `HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)` | widget | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.TargetedFlingBehavior |
 | `HorizontalDivider(modifier,thickness,color)` | widget | full | 2 |  |
-| `HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)` | widget | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.TargetedFlingBehavior |
 | `HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)` | widget | full | 2 | not crossing (an error stub): beyondViewportPageCount: kotlin.Int; flingBehavior: androidx.compose.foundation.gestures.TargetedFlingBehavior; key: ((kotlin.Int)->kotlin.Any)?; pageNestedScrollConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection; snapPosition: androidx.compose.foundation.gestures.snapping.SnapPosition; overscrollEffect: androidx.compose.foundation.OverscrollEffect? |
-| `HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)` | widget | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.TargetedFlingBehavior |
 | `Icon(imageVector,contentDescription,modifier,tint)` | widget | full | 2 |  |
 | `Icon(painter,contentDescription,modifier,tint)` | widget | full | 2 |  |
 | `IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
@@ -273,6 +267,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit |
 | `PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)` | widget | full | 2 |  |
 | `RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
+| `RangeSlider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors)` | widget | full | 2 |  |
 | `Row(modifier,horizontalArrangement,verticalAlignment,content)` | widget | full | 2 |  |
 | `RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
 | `RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
@@ -280,7 +275,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit |
 | `SingleChoiceSegmentedButtonRow(modifier,space,content)` | widget | full | 2 |  |
 | `SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?; icon: @Composable ()->kotlin.Unit |
-| `Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)` | widget | full | 2 | not crossing (an error stub): valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource |
+| `Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource |
 | `SmallFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)` | widget | full | 2 |  |
 | `SnackbarHost(hostState,modifier,snackbar)` | widget | none | 0 | its required `hostState` is a remote object (SnackbarHostState) the guest registers with `rememberSnackbarHostState()`, which a generated sample cannot build as a native twin (`remember { SnackbarHostState() }`, see the exempt entry above); ContainersTest's M3SnackbarCommands is the same-source sample, a guest `showSnackbar` reaching the host's real SnackbarHost |
@@ -305,4 +300,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors; not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 
-299 entries: 276 full, 7 partial, 0 defaults only, 16 none (each with its reason); 0 uncovered (no sample and no reason).
+294 entries: 271 full, 7 partial, 0 defaults only, 16 none (each with its reason); 0 uncovered (no sample and no reason).

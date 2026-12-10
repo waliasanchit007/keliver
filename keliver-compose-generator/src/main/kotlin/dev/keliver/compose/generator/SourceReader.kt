@@ -120,7 +120,17 @@ class SourceReader(sourceJars: List<File>) {
       val p = obj.declarations.filterIsInstance<KtProperty>().firstOrNull { it.name == name } ?: continue
       val composable = p.getter?.annotationEntries.orEmpty().any { it.shortName?.asString() == "Composable" } ||
         p.annotationEntries.any { it.shortName?.asString() == "Composable" && it.useSiteTarget?.text == "get" }
-      return SourceProperty(composable, imports(file), p.initializer?.text ?: p.getter?.bodyExpression?.text)
+      // MS4-45c (rv-417 M2): the property's own `@Deprecated`, as a function's is read above (level, message, `ReplaceWith`).
+      val deprecated = p.annotationEntries.firstOrNull { it.shortName?.asString() == "Deprecated" }?.let { d ->
+        val args = d.valueArguments
+        val level = args.firstOrNull { it.getArgumentName()?.asName?.asString() == "level" }?.getArgumentExpression()?.text?.substringAfterLast('.')
+        val message = (args.firstOrNull { it.getArgumentName()?.asName?.asString() == "message" } ?: args.firstOrNull { it.getArgumentName() == null })
+          ?.getArgumentExpression()?.text?.let(::stringLiteral)
+        val replace = (args.firstOrNull { it.getArgumentName()?.asName?.asString() == "replaceWith" } ?: args.getOrNull(1)?.takeIf { it.getArgumentName() == null })
+          ?.getArgumentExpression()?.text?.let { Regex("""ReplaceWith\(\s*("(?:[^"\\]|\\.)*")""").find(it)?.groupValues?.get(1) }?.let(::stringLiteral)
+        PropertyDeprecation(level ?: "WARNING", message, replace)
+      }
+      return SourceProperty(composable, imports(file), p.initializer?.text ?: p.getter?.bodyExpression?.text, deprecated)
     }
     return null
   }
@@ -159,7 +169,10 @@ class SourceReader(sourceJars: List<File>) {
   }.toMap()
 }
 
-class SourceProperty(val composableGetter: Boolean, val imports: Map<String, String>, val initializer: String?)
+class SourceProperty(val composableGetter: Boolean, val imports: Map<String, String>, val initializer: String?, val deprecated: PropertyDeprecation? = null)
+
+/** A property's `@Deprecated`: [level] is `WARNING`, `ERROR` or `HIDDEN`; [replaceWith] is the `ReplaceWith` expression, if any. */
+data class PropertyDeprecation(val level: String, val message: String?, val replaceWith: String?)
 
 /** The text of a Kotlin string literal expression (concatenations joined), without quotes. */
 internal fun stringLiteral(expr: String): String =

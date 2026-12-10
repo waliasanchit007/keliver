@@ -184,6 +184,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
 	public fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
 	public fun GenRadioButton1 ()Ldev/keliver/compose/core/widget/GenRadioButton1;
+	public fun GenRangeSlider1 ()Ldev/keliver/compose/core/widget/GenRangeSlider1;
 	public synthetic fun GenRequiredHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V
 	public fun GenRequiredHeight1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V
 	public synthetic fun GenRequiredHeight2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight2;)V

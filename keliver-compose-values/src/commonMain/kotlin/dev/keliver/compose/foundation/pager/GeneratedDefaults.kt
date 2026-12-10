@@ -7,9 +7,9 @@ package dev.keliver.compose.foundation.pager
 
 /** The guest's `androidx.compose.foundation.pager.PagerDefaults`: the members the generated API names (design §5–§7). */
 public object PagerDefaults {
-  @Deprecated("Keliver: `PagerDefaults.BeyondViewportPageCount`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `PagerDefaults.BeyondViewportPageCount`: deferred: a `const val` is read only by the constant sweep; as a parameter's default it would make that parameter travel (a wire property, a lock line of its own) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val BeyondViewportPageCount: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `PagerDefaults.BeyondViewportPageCount`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    get() = throw UnsupportedOperationException("Keliver: `PagerDefaults.BeyondViewportPageCount`: deferred: a `const val` is read only by the constant sweep; as a parameter's default it would make that parameter travel (a wire property, a lock line of its own) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   @Deprecated("Keliver: `PagerDefaults.flingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun flingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `PagerDefaults.flingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
