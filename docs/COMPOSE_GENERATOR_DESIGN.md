@@ -2124,6 +2124,45 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   the publisher's and the relay's readings of `constraints.compose` for an empty value are unchecked, and it would
   change the signed metadata of every bundle, including a guest that uses no generated group. Left for MS4-32, which
   can ask for it if its refusal needs the distinction.
+- **R1 (MS4-32): what was built, and what waits.**
+  - *Scaffolder.* `keliver-new-publish-target` (0.5 line only, where the plugin exists) adds `id 'dev.keliver.compose-manifest'`
+    to the guest's `plugins {}` and its version beside the zipline plugin's in `settings.gradle`, staged with the signing
+    block (all or nothing). It writes `keliverComposeManifest { requiredKeys.add('100') }` when the app has components,
+    which it tells by a `keliver-app.lock.json` under the app or any build file applying `dev.keliver.app-components`.
+    The plugin writes the field whenever a generated group's `ComposeApi` item is on the guest's JS classpath: for a
+    legacy guest (keliver-material only) it writes none, but for **an app with components** (its group depends on core,
+    so the field is `10@N,100@M`, and `requiredKeys` makes sure of it) and for any 0.5 guest written against the
+    generated API, it does.
+  - *Host gate.* `HostFeatures.servesLegacySchema` (both lines, true) feeds `HostFacts.legacy` and
+    `ManifestPinningHttpClient.legacy`. With it false, `manifestComposeProblem(null, …)` refuses with
+    `compose refused: the bundle carries no keliver.compose; …` (report reason `compose-legacy`: the fix is the guest's, not the host's; network, kept copy and
+    cache start) and the index lookup skips an entry with no `compose` constraint. With it true and the host rendering
+    generated groups, `legacyOnlyBundle` says the bundle gets the legacy widget system and protocol alone.
+  - *Not always writing the field:* not needed. "No field" on a generated-only host means legacy or no plugin, and both
+    are refused; the one case lost is a generated guest using no group, which renders nothing.
+  - *Waits for the rest of MS4-32:* the declarations (`generatedLevels()` in the 0.5 `HostFeatures.kt`, key 100 from the
+    app's own composeui constants) need a host that SHIPS the groups; the widget system is still the legacy root, and
+    declaring a level it does not render would admit bundles it cannot draw. `HostFeaturesTemplateTest` fails the day a
+    host references the generated root without declaring. Setting `servesLegacySchema` false waits on the open
+    legacy-retirement question.
+  - *Limits of detection (U50):* the scaffolder misses an app whose lock was renamed (`lock = …`), one that applies the
+    plugin through a version-catalog alias, and one that applies it from a binary convention plugin; it then writes no
+    `requiredKeys` (the plugin still writes `100@M` when the group is on the classpath; only the fail-closed check is
+    lost). A wrongly detected app fails its build loudly, and the line is removed by hand.
+  - *Freeze (§33) — what this change does, and the guard (maintainer's ruling 2026-12-09; the owner may overturn).* After
+    this change a scaffolded 0.5 app with components, and any 0.5 guest with a generated group on its classpath, publishes
+    bundles carrying `keliver.compose`; there is no publish-side refusal. The guard is: (i) no 0.5 libraries reach Maven
+    Central before 0.5.0, whose release IS the freeze, so such a bundle can only come from local-maven or snapshot builds
+    (CI and the owner's dev apps); (ii) **at the freeze** every channel that may hold one is reset (MS4_PLAN C3a); (iii) a
+    0.5 host that declares levels today would admit them, so **MS4-32's declarations must not admit a bundle built before
+    the freeze** (they come with the frozen locks, after the reset). Today no template declares a level, so every 0.5 host
+    refuses such a bundle.
+
+### At the freeze
+
+Before `"frozen": true` is set at v0.5.0, reset every channel that may hold a bundle with `keliver.compose` (CI's
+local-maven stores, dev apps on local-maven or snapshot 0.5 libraries): delete the bundles or republish them from the
+frozen locks. This is the 0.5.0 release checklist's row C3a (MS4_PLAN). The MS4-32 declarations land after it.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
 
@@ -2196,7 +2235,7 @@ host's real `AnimatedContent` keeps the outgoing one alive.
 - **Known difference (U53).** The outgoing content is the host's copy of what the guest last composed for that key: it stops
   following the guest's state while it leaves.
 
-## 35. MS4-50: Material 3 1.4's additions (WideNavigationRail; carousels and loading indicators not yet)
+## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
 
 - **What the pinned Compose has.** The stack's Material 3 is the JetBrains `material3` 1.9.0 artifact (on CMP 1.12.2), which
   carries AndroidX material3 1.4.0's API. It has `WideNavigationRail`,
@@ -2220,17 +2259,54 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   commands. Colours and the item's `iconPosition` follow the existing factory rules (`WideNavigationRailDefaults.colors`,
   `WideNavigationRailItemDefaults.colors` and `.iconPositionFor` are factories in the lock). `windowInsets`, `arrangement`
   and `interactionSource` stay host-side or error overloads, as for the other navigation widgets.
-- **The carousels are not in this slice.** `HorizontalMultiBrowseCarousel` and `HorizontalUncontainedCarousel` take
-  `content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit`. The classifier calls that K5 (guest data), a slot
-  type with no producer. A carousel is a windowed collection like `HorizontalPager` (the host decides which items it
-  lays out): it needs a `CarouselItemScope` entry in `TypeMap.lazyScopes` with a hand-written guest window
-  (`rememberCarouselWindow`, as `PagerDsl.kt`'s), the item count read from `rememberCarouselState`'s sampled
-  `itemCount`, `CarouselState` (`initialItem=currentItem`) as a remote object, and the scope's member modifiers
-  (`maskClip`, `maskBorder`; `carouselItemInfo` is a synchronous read and stays excluded). A first generator run with
-  those config lines produced the state, the scope and its two modifiers and left the two widgets as error stubs naming
-  K5; the config was taken out again so no half-feature ships. Google's five carousel samples are `android-only` (they use
-  `R.drawable` and `stringResource`), so they cannot be the gate; the corpus sample must be generated. Costed at about
-  1.5 agent-days (window and host renderer 1, command tests and pixels 0.5).
+- **The carousels (MS4-50b).** `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel` and
+  `HorizontalCenteredHeroCarousel` (as cheap as the other two: one more declaration line) take
+  `content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit`. By its type alone that is K5 (guest data), a slot
+  kind with no producer; but the host, not the guest, decides which items a carousel lays out, as it does for a pager's
+  pages. So `CarouselItemScope` joins `HOST_CHOOSES` (K7) and `TypeMap.lazyScopes` (K9 windowed content), and the
+  carousel is built exactly as `HorizontalPager` is (§16, MS4-38): the generator's `LazyScope.pager` flag (now "pages or
+  items") picks the indexed form.
+  - **The guest's window.** `rememberCarouselWindow(state, content)` (`CarouselDsl.kt`, hand-written like
+    `PagerDsl.kt`) makes a `LazyWindow` that composes the items around the one the host reports laid out, each an
+    `ExtraLazyItem`; items outside it are placeholders. The item count is the one the screen gave
+    `rememberCarouselState(initialItem, itemCount)`: the generated proxy samples that lambda and sends it, and the
+    window reads it from the proxy's wire (`itemCount`), so both sides count the same items. The initial item is the
+    `currentItem` field, peeked. The wire's synthetic properties are the lazy ones (`content.before`, `.after`,
+    `.viewport`) and `state.report`.
+  - **The host's renderer.** The generated widget calls the real carousel with
+    `content = { item -> lazyPage(…) }`, where `CarouselItemScope.lazyPage` (in `LazyRuntime.kt`) renders the guest's item
+    in the carousel's **real** `CarouselItemScope`, so `maskClip` and `maskBorder` (the scope's two member modifiers,
+    generated as scoped modifiers whose host conversion runs `with(scope)`) are the real ones. The guest's scope
+    interface carries the same two members and forwards each as a recorded modifier; nothing about the mask is computed
+    in the guest. **The viewport.** `CarouselState` has no public layout info (its `pagerState` is internal), so
+    `CarouselSource` takes the viewport from the items the carousel composed (each item registers in a
+    `DisposableEffect`) widened to `currentItem`, and is `currentItem` alone before the first layout. There is no fling
+    prediction (the pager has `targetPage`; the carousel has nothing like it): the multi-browse and centered hero carousels
+    advance one item per fling, but the uncontained carousel's default is a free, non-snapping fling, so an ordinary fling
+    there can show placeholders at the leading edge until the window follows the host's reports (U52). The range runs from the
+    lowest to the highest composed item, so a pinned item far away would widen the guest's window (U52).
+  - **Where a mask applies (review-419, M1 and M2).** The carousel's two scope modifiers are the first **in-place** scoped
+    modifiers (`TypeMap.inPlaceScopes`): the group's `applyGenerated` walks the guest's whole chain in order
+    (`Modifier.forEach`) and applies `maskClip`/`maskBorder` at their place in it, on the nearest enclosing slot scope of
+    that type (`nearestScope`, the carousel's scope registered with `ScopeChain.need`), so `padding(8.dp).maskClip(s)` and
+    `background(X).maskClip(s)` draw what Compose draws and a mask on a widget nested in the item finds the item's scope.
+    A mask composed where no enclosing slot gives that scope reports once and is not applied. **Every other scoped modifier
+    (`weight`, `align`, `matchParentSize`, the lazy and pager item modifiers) is applied as before, first, ahead of the
+    unscoped ones**; moving them to their place in the chain is a follow-up (it matters for the layout ones, such as
+    `padding().fillParentMaxWidth()`), listed in U52.
+  - **`CarouselState` is a G2 remote object** (`initialItem=currentItem`, so the item survives save/restore). Observed
+    fields: `isScrollInProgress`, `currentItem`, `canScrollForward`, `canScrollBackward`, `lastScrolledForward`,
+    `lastScrolledBackward`; awaited commands: `scrollToItem`, `animateScrollToItem` (its `animationSpec` is left to
+    Compose's default). `dispatchRawDelta`/`scroll` (a lambda) and `scrollIndicatorState` are error stubs.
+  - **Excluded, with reasons.** `carouselItemDrawInfo` (the scope's synchronous read of the item's size and mask, a
+    K13 answer: error stub); `rememberMaskShape`; a custom `flingBehavior` (the pager's rule: the carousel's own fling
+    applies; the overload that takes one is an error naming it); `contentPadding` and the item widths cross as values.
+  - **Gate.** `CarouselTest`: each carousel draws the same pixels natively and as a guest at rest and after a tap whose
+    handler sends `scrollToItem(3)` (0 differing); over the real protocol a 500-item carousel composes a window of the
+    items, its two commands reach the real widget and `currentItem` / `canScrollBackward` come back, the window follows.
+    The corpus has the carousel samples. **Google's five carousel samples stay `android-only`**
+    (`R.drawable`, `stringResource`, an `activity` reference): they are not the gate, and each is listed in
+    `samples.manifest` with its first blocker.
 
 ## 39. MS4-45c: `*Defaults` constants (`SwitchDefaults.IconSize`)
 

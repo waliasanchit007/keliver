@@ -27,5 +27,23 @@ internal object HostFeatures {
     "keliver.focus@1",
     // MS4-20c: AnimatedContent and Crossfade (widget tags 505 and 506).
     "keliver.animatedContent@1",
-  )
+  ) + generatedLevels()
+
+  /**
+   * MS4-32 R1: one entry per generated group this host SHIPS, from that group's generated constants in the host, as
+   * `KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` (core, coil, pickers, overlays and values from their
+   * composeui modules; the app's own components, key 100, from its own composeui module's `ComposeApi`). Add one only
+   * when the group's module is a dependency AND the widget system renders it: a declared level admits the bundles that
+   * need it. None is shipped yet (the widget system is still the legacy root; the rest of MS4-32 changes that), so none
+   * is declared and every bundle that names `keliver.compose` is refused.
+   */
+  private fun generatedLevels(): Set<String> = emptySet()
+
+  /**
+   * Whether this host renders the legacy schema (keliver-material) too. A host that renders only generated groups
+   * sets this to false: it then refuses a bundle without `keliver.compose` (BundleIndex.kt's manifestComposeProblem),
+   * which it can render nothing of. A host that renders both limits such a bundle to the legacy schema
+   * (legacyOnlyBundle). Retiring the legacy schema (an open owner question) sets it to false on every host.
+   */
+  val servesLegacySchema: Boolean = true
 }

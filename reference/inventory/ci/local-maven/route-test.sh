@@ -57,6 +57,10 @@ for want in "id 'dev.keliver.zipline'" "'dev.keliver.zipline:zipline:$TOOLCHAIN_
             "compilerOptions.freeCompilerArgs.add('-Xes-long-as-bigint')"; do
   has "$B" "$want" && case_ok || case_bad "build.gradle lacks: $want"
 done
+# MS4-32 R1: plugins resolve from the local repository too (pluginManagement), the plugin and its marker group only.
+[ "$(grep -c "keliverLocalMavenPlugins" "$S")" = 1 ] && has "$S" "includeGroup('dev.keliver.compose-manifest')" \
+  && [ "$(awk '/^pluginManagement/{f=1} f&&/exclusiveContent/{print "y"; exit} /^dependencyResolutionManagement/{exit}' "$S")" = y ] \
+  && case_ok || case_bad "settings.gradle: the plugin repository is not in pluginManagement exactly once"
 grep -qE "['\"]app\.cash\.zipline['\":]" "$S" "$B" && case_bad "upstream Zipline is still named" || case_ok
 [ "$(grep -oE "'dev\.keliver:[a-z0-9-]+:[^']+'" "$B" | grep -vc ":$V'")" = 0 ] && case_ok || case_bad "a Keliver library is not at $V"
 has "$A/gradle/wrapper/gradle-wrapper.properties" "gradle-$TOOLCHAIN_GRADLE-bin.zip" && case_ok || case_bad "the wrapper is not Gradle $TOOLCHAIN_GRADLE"
@@ -69,6 +73,8 @@ A3="$T/app3"; mkdir -p "$A3/src/jsMain/kotlin/device"; cp "$S" "$B" "$A/keliver.
 cp "$REF/app/src/jsMain/kotlin/device/Main.kt" "$A3/src/jsMain/kotlin/device/"   # the bundle's entry point, which it requires
 if ( cd "$A3" && "$(lm_publish_target)" ) > "$T/publish-target.log" 2>&1; then case_ok
 else case_bad "lm_publish_target refused the moved app: $(grep -v '^$' "$T/publish-target.log" | head -2 | tr '\n' ' ')"; fi
+has "$A3/build.gradle" "id 'dev.keliver.compose-manifest'" && has "$A3/settings.gradle" "id 'dev.keliver.compose-manifest' version '$V'" && case_ok \
+  || case_bad "lm_publish_target did not apply dev.keliver.compose-manifest at $V"
 has "$A3/build.gradle" "ZiplineCompileTask" && has "$A3/keliver.portal.json" '"publishTask"' && case_ok \
   || case_bad "lm_publish_target wrote no signing block or publishTask"
 
