@@ -2281,7 +2281,7 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   regenerate at integration (the lock is append-only).
 - **The editor leaves them out.** The ingest's catalog skips a widget whose first parameter is an `annotatedString`, so
   `Text("x")` binds to the String overload as before and a `Text(buildAnnotatedString { … })` stays RawCode (MS4-29).
-- **Old hosts.** A host from before this level does not know tag 116/117 or 507: MS4-23 refuses a bundle that names the
+- **Old hosts.** A host from before this level does not know tag 117/118 or 507: MS4-23 refuses a bundle that names the
   widgets on the core level (the level is the manifest's), and an unchecked host takes MS4-04's path (an unknown widget is
   reported and skipped, so the text is missing). The wire itself is forward-compatible on a host that has it: a host skips
   and reports once an annotation kind it does not know, or one whose range is outside the text
