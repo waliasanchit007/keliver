@@ -1073,7 +1073,7 @@ public data class GenLinearProgressIndicator1(
 )
 
 /** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
-@Widget(117)
+@Widget(120)
 public data class GenCircularProgressIndicator2(
   @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
@@ -1084,7 +1084,7 @@ public data class GenCircularProgressIndicator2(
 )
 
 /** `androidx.compose.material3.LinearProgressIndicator`: [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
-@Widget(118)
+@Widget(121)
 public data class GenLinearProgressIndicator2(
   @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
@@ -2268,13 +2268,13 @@ public data class GenOffset1(
 )
 
 /** `androidx.compose.foundation.layout.offset`: Offset the content by [offset] px. */
-@Modifier(69)
+@Modifier(71)
 public data class GenOffset2(
   val offset: dev.keliver.compose.wire.PerFrameForm,
 )
 
 /** `androidx.compose.foundation.layout.absoluteOffset`: Offset the content by [offset] px. */
-@Modifier(70)
+@Modifier(72)
 public data class GenAbsoluteOffset1(
   val offset: dev.keliver.compose.wire.PerFrameForm,
 )
