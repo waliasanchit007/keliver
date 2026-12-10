@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.InlineContentPanel as GuestInlineContentPanel
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel as GuestPressedLinkPanel
 import dev.keliver.compose.core.composeui.samples.guest.RichTextPanel as GuestRichTextPanel
-import dev.keliver.compose.core.composeui.samples.native.PressedLinkPanel as NativePressedLinkPanel
 import dev.keliver.compose.core.composeui.samples.native.InlineContentPanel as NativeInlineContentPanel
+import dev.keliver.compose.core.composeui.samples.native.PressedLinkPanel as NativePressedLinkPanel
 import dev.keliver.compose.core.composeui.samples.native.RichTextPanel as NativeRichTextPanel
 import dev.keliver.compose.foundation.text.appendInlineContent
 import dev.keliver.compose.ui.text.AnnotatedString as GuestAnnotatedString
