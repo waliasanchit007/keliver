@@ -107,7 +107,7 @@ internal object SemanticsOracle {
     // MS4-45's remainder: the lambdas' answers now (a guest custom scroller's are the numbers it sent last).
     Prop(SemanticsProperties.VerticalScrollAxisRange, "verticalScrollAxisRange=") { "${it.value()} of ${it.maxValue()}, reverse ${it.reverseScrolling}" },
     Prop(SemanticsProperties.HorizontalScrollAxisRange, "horizontalScrollAxisRange=") { "${it.value()} of ${it.maxValue()}, reverse ${it.reverseScrolling}" },
-    Prop(SemanticsProperties.CollectionItemInfo,"collectionItemInfo=") { "row ${it.rowIndex} span ${it.rowSpan}, column ${it.columnIndex} span ${it.columnSpan}" },
+    Prop(SemanticsProperties.CollectionItemInfo, "collectionItemInfo=") { "row ${it.rowIndex} span ${it.rowSpan}, column ${it.columnIndex} span ${it.columnSpan}" },
   )
 
   /** `SemanticsProperties` keys the oracle does not compare, each with why. Asserted exactly by `SemanticsOracleCoverageTest`. */
