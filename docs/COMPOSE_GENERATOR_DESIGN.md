@@ -2262,3 +2262,47 @@ older host, or a name added later) draws `RectangleShape` for an unknown name, s
 
 **Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
 out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.
+
+## 40. MS4-17h: call records as factory arguments, member widgets, scoped modifiers of a based group (plan; nothing generated yet)
+
+This section is the costed plan the first MS4-17h session left; no generator code changed. It records what the code
+reading found, so the next session starts from it.
+
+**Where each feature meets the code.**
+
+1. *Call record as a `*Defaults` factory argument.* `planFactories` (`Plan.kt`, the `callRecord` check) is the only refusal.
+   The wire is already there: `defaultsArg(callRecordWire(x))` on the guest and `call.arg<CallRecordWire>(tag)?.replayAs<T>()`
+   on the host (§30; `Emit.factoryStub` / `factoryCall` read `TypeMap.wireType` and `?.toCompose()` for non-primitives, so a
+   record branch is needed in both). Three obstacles, in order of cost:
+   - **Module order.** The guest mirrors of `*Defaults` objects live in `keliver-compose-values`, and the call mirrors
+     (`dev.keliver.calls.compose.material3.TooltipAnchorPosition`) in `keliver-compose-calls`, which depends on values. A
+     `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition, …)` stub cannot be declared in values.
+     The §32 mechanism (an object whose members need another module is written whole by the guest that can see them,
+     `objectMemberOwners`) is the precedent; `TooltipDefaults` would be written by the overlays guest, and core's `extraFactories`
+     entry for it moves with it (a lock move, `LockBuilder.move`, not a renumber).
+   - **The widget-API name.** `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` are not in `values.json`'s
+     `widgetAliases` (`FabPosition` and `NavigationItemIconPosition` are, which is the precedent): add both, so the typealiases
+     and `Companion` constants exist under `dev.keliver.material3`. The values lock is unchanged (the producers 227–229 and 291–296
+     exist).
+   - **The host.** `replayAs` lives in core-composeui; the overlays host module must reach it (it already depends on
+     core-composeui and calls-composeui), so it needs `@RedwoodCodegenApi` visibility if it is internal.
+   The three spacing-only providers stay, with Compose's WARNING deprecation carried as `propertyDeprecation` carries a
+   property's.
+2. *Member widgets.* `ExposedDropdownMenuBoxScope.ExposedDropdownMenu` is a member of a sealed class. The reader (`SourceReader`,
+   which already knows object-member widgets, §32) needs a member-of-scope-class form; the guest's scope class is generated
+   open to the guest (Compose's is sealed, so the guest's cannot be constructed by a screen) with the member as a method of
+   Compose's signature, and the renderer calls it on the real scope (`ScopeReceiving`, §31) as `scope.ExposedDropdownMenu(…)`.
+3. *Scoped modifier of a based group.* `Emit.kt`'s `applyScoped` (core) switches on the scoped modifiers of core's
+   own scopes. A based group adds modifiers by being handed to it: core's `applyScoped` falls through to a handler registered
+   by the group (the way `ScopeChain.need` registers scope types, §31), keyed by the modifier's lock tag in the group's
+   range. No core lock line is needed if the dispatch is a runtime registry; a core entry is needed only if the modifier is
+   to travel in core's modifier wire. The recommended form is the registry.
+4. *`ExposedDropdownMenuBox` itself* then needs only the group config line, its corpus samples and the pixel test (closed and
+   open; the menu's width equals the anchor's; taps reach `onExpandedChange` and an item's `onClick`), on the JVM and
+   `iosSimulatorArm64Test`.
+
+**Locks.** One new level of `material3-overlays.lock.json` (level 4), the next free tags only; core's lock stays unchanged
+if (3) is a registry and `TooltipDefaults` moves by `LockBuilder.move` (that move is itself a core lock line: confirm with
+the owner before the freeze).
+
+**Cost.** (1) 1 agent-day (the module move is the risk), (2) 0.75, (3) 0.5, (4) 0.75 including the samples and iOS runs.
