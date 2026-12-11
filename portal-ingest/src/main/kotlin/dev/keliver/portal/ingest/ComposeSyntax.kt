@@ -179,6 +179,8 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
   /** The receiver scope of the content a node of [parentType] holds (`…RowScope`), or null. */
   fun scopeOf(parentType: String?): String? {
     parentType ?: return null
+    // MS4-29c: an `item { }` / `items { }` block's content is a `LazyItemScope` (`fillParentMaxWidth`, `animateItem`).
+    if (parentType.startsWith("lazy:")) return LAZY_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     val slot = parentType.substringAfter('/', "")
     val entry = catalog.widget(parentType.substringBefore('/')) ?: return null
     return if (slot.isEmpty()) entry.singleContentSlot?.scope else entry.param(slot)?.scope
@@ -187,6 +189,8 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
 
 /** MS4-29c: a lazy list's content parameter's kind in the editor metadata (`LazyColumn(content: LazyListScope.() -> Unit)`). */
 internal const val LAZY_CONTENT = "lazy-content"
+
+internal const val LAZY_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.LazyItemScope"
 
 /** The `LazyListScope` calls a lazy list's content may hold; each is a `lazy:<name>` node. */
 internal val LAZY_BLOCKS = setOf("item", "items", "itemsIndexed")

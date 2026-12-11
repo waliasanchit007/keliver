@@ -150,7 +150,7 @@ class EditorFormsIngestTest {
       Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).animateContentSize()) {
         Text("Inbox", Modifier.horizontalScroll(rememberScrollState(), enabled = false))
         LazyColumn(state = rememberLazyListState(), contentPadding = PaddingValues(8.dp)) {
-          item { Text("Header") }
+          item { Text("Header", Modifier.fillParentMaxWidth()) }
           items(b.messages, key = { it.title }) { m ->
             Text(m.title)
           }
@@ -202,7 +202,7 @@ class EditorFormsIngestTest {
     val original = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
     val edited = original.apply(DocOp.SetProp(header.handle, "text", PropValue.Lit("s", s = "Welcome"))).doc
     val out = WriteBack.attempt(listScreen, edited, fileName = "S.kt", base = original)
-    assertEquals(listScreen.replace("item { Text(\"Header\") }", "item { Text(\"Welcome\") }"), (out as? WriteBack.Outcome.Merged)?.text ?: error("refused: $out"))
+    assertEquals(listScreen.replace("Text(\"Header\",", "Text(\"Welcome\","), (out as? WriteBack.Outcome.Merged)?.text ?: error("refused: $out"))
   }
 
   @Test fun editingTheListsOwnPropertyAndAnotherWidgetLeavesTheBlocksAlone() {
