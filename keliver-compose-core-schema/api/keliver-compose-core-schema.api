@@ -43,6 +43,29 @@ public final class dev/keliver/compose/core/ExtraCrossfade {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraDraggable {
+	public fun <init> (IZZZZZI)V
+	public final fun component1 ()I
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()I
+	public final fun copy (IZZZZZI)Ldev/keliver/compose/core/ExtraDraggable;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraDraggable;IZZZZZIILjava/lang/Object;)Ldev/keliver/compose/core/ExtraDraggable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getOnEvent ()I
+	public final fun getOnStarted ()Z
+	public final fun getOnStopped ()Z
+	public final fun getOrientation ()I
+	public final fun getReverseDirection ()Z
+	public final fun getStartDragImmediately ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraDrawBehind {
 	public fun <init> (Ljava/lang/String;I)V
 	public final fun component1 ()Ljava/lang/String;
@@ -155,6 +178,17 @@ public final class dev/keliver/compose/core/ExtraLazyItem {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Lkotlin/jvm/functions/Function1;
 	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/ExtraNestedScroll {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/keliver/compose/core/ExtraNestedScroll;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraNestedScroll;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraNestedScroll;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnection ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
