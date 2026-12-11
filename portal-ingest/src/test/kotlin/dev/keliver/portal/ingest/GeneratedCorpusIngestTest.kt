@@ -64,6 +64,9 @@ class GeneratedCorpusIngestTest {
     "TooltipsPanel.kt" to listOf("TooltipsPanel"),
     // MS4-17b (fix round): scope-receiving widgets under a wrapper with a scope of its own.
     "NestedScopesPanel.kt" to listOf("NestedScopesPanel"),
+    // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
+    // (MS4-29's "Must also read").
+    "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameCurvePanel"),
   )
 
   /**
@@ -90,19 +93,23 @@ class GeneratedCorpusIngestTest {
       // table" row, 3 "not an action" rows): 419/821.
       // MS4-17c: + RangeSlider's two samples (a float range is a value outside the ED0 table: two more rows): 421/823.
       // MS4-50b on top: + the carousels' samples (8 functions, 8 widgets read; 8 more "not in the ED0 value table" rows): 429/831.
+      // MS4-51b: + the per-frame overloads' 6 samples (CircularProgressIndicator and LinearProgressIndicator with
+      // `progress = { … }`, `offset(offset = { … })`, `absoluteOffset(offset = { … })`): 6 more "matches no generated
+      // overload" rows, because the recognizer does not read a per-frame lambda yet (MS4-29): 435/837.
       // MS4-29c: + float ranges, `remember<X>State` factories (the state samples), the lazy lists' item/items content and
-      // animateContentSize()/Int colours: 429/924 (93 more widgets read; "has no value type" and "takes no trailing lambda" are gone,
-      // 9 fewer "not in the ED0 value table" rows, 17 fewer "matches no generated overload" rows; "is not an action" +3 where a
-      // lazy item's content now reaches its `onClick = {}`).
-      functions = 429,
-      widgets = 924,
+      // animateContentSize()/Int colours: 93 more widgets read; "has no value type" is gone, 9 fewer "not in the ED0 value table"
+      // rows, fewer "matches no generated overload" rows; "is not an action" +3 where a lazy item's content now reaches its
+      // `onClick = {}`. A pager's or carousel's content block is not a lazy list's: it keeps "takes no trailing lambda" (7).
+      functions = 435,
+      widgets = 930,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 148,
         "is not in the ED0 value table" to 28,
         "is outside the Compose ingest subset" to 1,
-        "matches no generated overload" to 66,
+        "matches no generated overload" to 72,
+        "takes no trailing lambda" to 7,
       ),
     ),
     // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
@@ -211,12 +218,17 @@ class GeneratedCorpusIngestTest {
     val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
       .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
       .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
-    // The inventory as the resource spells it, for re-recording from test output (never hand-edit the resource).
-    java.io.File("build/generated-compose-raw-expectations.actual.json").apply { parentFile.mkdirs() }.writeText(
-      actual.joinToString(",\n", "[\n", "\n]\n") { r ->
-        listOf(r.file, r.function, r.text, r.reason).joinToString(",", "[", "]") { kotlinx.serialization.json.JsonPrimitive(it).toString() }
-      },
-    )
+    if (expected != actual) {
+      // The actual inventory, in the resource's format, for review (a changed sample needs its rows re-recorded).
+      val out = java.io.File("build/generated-compose-raw-actual.json")
+      out.parentFile.mkdirs()
+      out.writeText(
+        actual.joinToString(",\n", "[\n", "\n]\n") { r ->
+          kotlinx.serialization.json.JsonArray(listOf(r.file, r.function, r.text, r.reason).map { kotlinx.serialization.json.JsonPrimitive(it) }).toString()
+        },
+      )
+      println("MS4-29: the actual RawCode inventory is in ${out.absolutePath}")
+    }
     // Row by row first, so a failure names the first changed row instead of dumping both lists.
     for (i in 0 until minOf(expected.size, actual.size)) assertEquals(expected[i], actual[i], "RawCode row $i changed")
     assertEquals(expected.size, actual.size, "number of RawCode rows")
