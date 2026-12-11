@@ -1,0 +1,24 @@
+#!/bin/bash
+# keliver-migrate — rewrite legacy keliver-material / RedwoodLayout / RedwoodLazyLayout guest
+# screens to the generated Compose API (MS4-31, docs/MIGRATION_TOOL.md). Ships in
+# keliver-portal-tools; needs Java 17+.
+#
+#   keliver-migrate [--write] [--accept-rawcode] [--recipes-package <pkg>] <screen.kt | dir> ...
+#   keliver-migrate --list-members <keliver checkout>
+#
+# Without --write the converted source goes to stdout and a report to stderr; with --write each
+# file is rewritten in place. A call the tool cannot convert exactly is left as written and
+# reported, never guessed.
+#
+# Exit status: 0 everything converted; 2 some calls were reported and left as written (convert
+# them by hand); 1 usage or I/O error. `keliver-migrate --help` prints the tool's own help.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BUNDLE="$(cd "$HERE/.." && pwd)"
+# The tools bundle's migrate install holds the JVM entry point; KELIVER_MIGRATE_HOME points at
+# another install (portal-migrate's installDist in a Keliver checkout).
+JVM="${KELIVER_MIGRATE_HOME:-$BUNDLE/migrate}/bin/portal-migrate"
+[ -x "$JVM" ] || { echo "keliver-migrate: $JVM not found (run from an unpacked keliver-portal-tools)" >&2; exit 1; }
+
+exec "$JVM" "$@"

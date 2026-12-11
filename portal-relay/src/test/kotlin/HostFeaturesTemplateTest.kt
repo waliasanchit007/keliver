@@ -79,7 +79,7 @@ class HostFeaturesTemplateTest {
 
   /**
    * MS4-32 R1: a template declares a generated-API level only for a group its widget system renders. Today both hosts'
-   * widget systems are the legacy root (ComposeUiKeliverMaterialWidgetSystem), none ships a generated group, so none is
+   * widget systems are the legacy root (ComposeUiKeliverMaterialWidgetSystem, reached through each line's KeliverLine.kt), none ships a generated group, so none is
    * declared; the day one ships, this test fails until the declaration (from the group's `ComposeApi` constants) and
    * the shipped group agree. Both lines render the legacy schema.
    */
@@ -92,7 +92,9 @@ class HostFeaturesTemplateTest {
       "production-host/src/main/kotlin/KeliverScreen.kt",
       "production-host/src/main/kotlin/KeliverHost.kt",
       "ios-host/src/iosMain/kotlin/MainViewController.kt",
-    ).map { File(templates, it).readText() }
+    ).map { File(templates, it).readText() } +
+      // MS4-32: the widget system is chosen in each line's KeliverLine.kt (lineWidgetSystem), so the scan reads them all.
+      tableLines.map { File(templates, "production-host/src/line-$it/kotlin/KeliverLine.kt").readText() }
     for (text in hosts) {
       assertFalse("keliverComposeWidgetSystem" in text, "a host renders the generated root: declare its groups' levels (HostFeatures.kt's generatedLevels)")
       assertFalse(".composeui.api.ComposeApi" in text, "a host reads a group's ComposeApi: declare it in HostFeatures.kt")
@@ -121,6 +123,19 @@ class HostFeaturesTemplateTest {
       // MS4-04: the hosts' code-load listeners extend it on every line.
       assertTrue("internal abstract class KeliverEventListener : EventListener() {" in text, file.path)
       assertTrue(File(templates, "production-host/src/line-$line/kotlin/HostFeatures.kt").isFile, "no HostFeatures.kt for the $line line")
+      // MS4-32: the line's widget libraries (the scaffolders fill the build files' @@LINE_DEPENDENCIES@@ from it) and the seam.
+      val dependencies = File(templates, "production-host/src/line-$line/dependencies")
+      assertTrue(dependencies.isFile, "no dependency list for the $line line")
+      assertEquals(
+        listOf(
+          "implementation 'dev.keliver:keliver-material-composeui:@@KELIVER_VERSION@@'",
+          "implementation 'dev.keliver:keliver-material-protocol-host-web:@@KELIVER_VERSION@@'",
+        ),
+        dependencies.readLines(),
+        "the $line line's dependencies",
+      )
+      assertTrue("internal fun lineWidgetSystem(imageLoader: ImageLoader)" in text, file.path)
+      assertTrue("internal val LINE_HOST_PROTOCOL_FACTORY =" in text, file.path)
     }
     val old = File(templates, "production-host/src/line-0.4/kotlin/KeliverLine.kt").readText()
     assertFalse("hostFeatures" in old, "the 0.4 line's Treehouse has no host features")

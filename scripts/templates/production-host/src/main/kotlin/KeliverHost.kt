@@ -113,7 +113,6 @@ import app.cash.zipline.loader.asZiplineHttpClient
 import coil3.ImageLoader
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.protocol.host.KeliverMaterialHostProtocol
 import dev.keliver.portal.sql.HostSqlDriver
 import dev.keliver.treehouse.EventListener
 import dev.keliver.treehouse.MemoryStateStore
@@ -1327,7 +1326,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       concurrentDownloads = 4,
       stateStore = MemoryStateStore(),
       leakDetector = LeakDetector.none(),
-      hostProtocolFactory = KeliverMaterialHostProtocol.Factory,
+      hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
     )
 
   /**
@@ -2007,11 +2006,8 @@ private class AcceptCachedBundle(
   override fun isFresh(manifest: ZiplineManifest, freshAtEpochMs: Long): Boolean {
     // So does B4's bridge check, on the verified metadata, and NF2's engine check (a host updated
     // to another engine must not run the bundle its old engine cached).
-    val problem = cachedBundleProblem(manifestSequence(manifest.metadata), floor(), crash)
-      ?: manifestBridgeProblem(manifest.metadata[BRIDGES_METADATA_KEY], bridges)
-      ?: engineProblem(manifest.metadata[ENGINE_METADATA_KEY], engine)
-      ?: manifestComposeProblem(manifest.metadata[COMPOSE_METADATA_KEY], HOST_COMPOSE_LEVELS) // MS4-23: a generated group (or level) it lacks
-      ?: return true
+    // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
+    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine) ?: return true
     Log.e(TAG, "cached bundle refused: $problem")
     return false
   }

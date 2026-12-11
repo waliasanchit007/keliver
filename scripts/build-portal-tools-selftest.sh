@@ -95,6 +95,42 @@ if grep -qE '^zipline[[:space:]]*=[[:space:]]*\{[[:space:]]*module[[:space:]]*=[
 fi
 run_case "this checkout (expected rc $expect_rc, \"$expect_text\")" "$ROOT" "$expect_rc" "$expect_text"
 
+echo "=== bin/keliver-migrate (MS4-32): the launcher the zip carries beside keliver-publish"
+# The build stages :portal-migrate's installDist as migrate/ and the launcher as bin/keliver-migrate.
+grep -q ':portal-migrate:installDist' "$ROOT/scripts/build-portal-tools.sh" \
+  && grep -q 'cp scripts/keliver-publish scripts/keliver-migrate "\$STAGE/bin/"' "$ROOT/scripts/build-portal-tools.sh" \
+  && grep -q 'portal-migrate/build/install/portal-migrate/\. "\$STAGE/migrate/"' "$ROOT/scripts/build-portal-tools.sh" \
+  && ok "build-portal-tools.sh builds and stages portal-migrate's install and the launcher" \
+  || bad "build-portal-tools.sh does not stage portal-migrate's install and bin/keliver-migrate"
+grep -q 'bin/keliver-migrate' "$ROOT/docs/PORTAL_TOOLS_README.md" \
+  && ok "the bundle's README names bin/keliver-migrate" || bad "the bundle's README (docs/PORTAL_TOOLS_README.md) does not name bin/keliver-migrate"
+B="$RUN/bundle"; mkdir -p "$B/bin"; cp "$ROOT/scripts/keliver-migrate" "$B/bin/"; chmod +x "$B/bin/keliver-migrate"
+rc=0; out="$(env -u KELIVER_MIGRATE_HOME "$B/bin/keliver-migrate" --help 2>&1)" || rc=$?
+if [ "$rc" = 1 ] && grep -qF "keliver-migrate: $B/migrate/bin/portal-migrate not found" <<<"$out"; then
+  ok "a bundle with no migrate/ install: refused (1), naming the path"
+else
+  bad "a bundle with no migrate/ install (rc=$rc): $out"
+fi
+# The launcher on the tool's own legacy fixture needs the module's installDist (Gradle): run when it was built
+# (the build script's stage has it; so does ./gradlew :portal-migrate:installDist), skipped otherwise.
+INSTALL="$ROOT/portal-migrate/build/install/portal-migrate"
+FIXTURE="$ROOT/portal-migrate/src/legacyFixtures/widgets.kt"
+if [ -x "$INSTALL/bin/portal-migrate" ] && [ -f "$FIXTURE" ]; then
+  mkdir -p "$B/migrate" && cp -R "$INSTALL/." "$B/migrate/"
+  before="$(shasum "$FIXTURE")"
+  rc=0; "$B/bin/keliver-migrate" "$FIXTURE" > "$RUN/migrate.out" 2> "$RUN/migrate.err" || rc=$?
+  # Without --write: the converted source on stdout, the report on stderr, the fixture untouched. The fixture
+  # holds calls the tool reports and leaves as written (exit 2), so a clean 0 or an I/O error (1) is a change.
+  if [ "$rc" = 2 ] && grep -qE "widgets\.kt: [0-9]+ converted, [0-9]+ reported" "$RUN/migrate.err" \
+    && [ -s "$RUN/migrate.out" ] && [ "$(shasum "$FIXTURE")" = "$before" ]; then
+    ok "bin/keliver-migrate on legacyFixtures/widgets.kt: exit 2, the report on stderr ($(grep -E 'widgets\.kt:' "$RUN/migrate.err" | head -1 | sed -E 's/^.*widgets\.kt: //')), the source on stdout, no --write, the fixture unchanged"
+  else
+    bad "bin/keliver-migrate on widgets.kt (rc=$rc): $(head -3 "$RUN/migrate.err" | tr '\n' ' ')"
+  fi
+else
+  echo "skip bin/keliver-migrate on legacyFixtures/widgets.kt: no portal-migrate installDist (run ./gradlew :portal-migrate:installDist first)"
+fi
+
 rm -rf "$RUN"
-echo "build-portal-tools-selftest: $pass passed, $fail failed"
+echo "build-portal-tools-selftest:$pass passed, $fail failed"
 [ "$fail" = 0 ]

@@ -15,10 +15,13 @@
  */
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
+import hosttemplate.COMPOSE_METADATA_KEY
+import hosttemplate.ENGINE_METADATA_KEY
 import hosttemplate.HOST_COMPOSE_LEVELS
 import hosttemplate.HostFacts
 import hosttemplate.KeptBundle
 import hosttemplate.ManifestPinningHttpClient
+import hosttemplate.cachedManifestProblem
 import hosttemplate.composeLevelsOf
 import hosttemplate.composeProblem
 import hosttemplate.legacyOnlyBundle
@@ -214,6 +217,40 @@ class ComposeGateTest {
     val url = "https://cdn.example/bundles/v4/manifest.zipline.json"
     val m = """{"modules":{},"metadata":{"keliver.sequence":"4"}}""".encodeUtf8()
     assertEquals(m, ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex(), compose = host, legacy = true).download(url, emptyList()))
+  }
+
+  /**
+   * MS4-32 slice 1 (low 3): the cache start (both hosts' AcceptCachedBundle) is one function, so this pins what a host
+   * does with a manifest Zipline's cache holds: before, each host spelled the chain out and nothing ran it.
+   */
+  @Test
+  fun theCacheStartRefusesAndAdmitsByTheSameGate() {
+    val engine = "quickjs-2021"
+    fun problem(compose: String?, legacy: Boolean, levels: Map<String, Int> = host): String? {
+      val metadata = buildMap {
+        put("keliver.sequence", "4")
+        if (compose != null) put(COMPOSE_METADATA_KEY, compose)
+      }
+      return cachedManifestProblem(metadata, floor = 0, crash = null, bridges = emptyMap(), engine = engine, compose = levels, legacy = legacy)
+    }
+    // No field, on a host that renders only the generated API: refused.
+    assertEquals(
+      "compose refused: the bundle carries no keliver.compose; this host renders only the generated API (rebuild the guest with dev.keliver.compose-manifest)",
+      problem(null, legacy = false),
+    )
+    // A level the host lacks (a group it was built without, or a level above its own): refused.
+    assertEquals("compose refused: the bundle needs 19@1; this host has level 0", problem("10@19,19@1", legacy = false))
+    assertEquals("compose refused: the bundle needs 10@20; this host has level 19", problem("10@20", legacy = true))
+    // A level the host meets: admitted; and no field on a host that also renders the legacy schema.
+    assertNull(problem("10@19,100@3", legacy = false))
+    assertNull(problem(null, legacy = true))
+    // The earlier checks still come first: the floor, and the engine.
+    val belowFloor = cachedManifestProblem(mapOf("keliver.sequence" to "4"), floor = 9, crash = null, bridges = emptyMap(), engine = engine, compose = host, legacy = true)
+    assertTrue(belowFloor != null && "rollback refused" in belowFloor, belowFloor)
+    val otherEngine = cachedManifestProblem(mapOf("keliver.sequence" to "4", ENGINE_METADATA_KEY to "quickjs-2026"), floor = 0, crash = null, bridges = emptyMap(), engine = engine, compose = host, legacy = true)
+    assertTrue(otherEngine != null && "engine refused" in otherEngine, otherEngine)
+    // Today's templates: a legacy host that declares no group admits a bundle with no field.
+    assertNull(cachedManifestProblem(mapOf("keliver.sequence" to "4"), floor = 0, crash = null, bridges = emptyMap(), engine = engine))
   }
 
   /** The shipped templates render the legacy schema and no generated group: nothing changes for them, and nothing is limited. */

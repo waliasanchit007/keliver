@@ -100,19 +100,24 @@ echo "==> gradle: relay + mcp installDist, editor wasm dist, device host APK"
 ./gradlew -q -Pkeliver.devOnlyHost=true -Pkeliver.genericEditor=true \
   :portal-relay:installDist \
   :portal-mcp:installDist \
+  :portal-migrate:installDist \
   :web-spike:wasmJsBrowserDistribution \
   :portal-device-android:assembleDebug
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/relay" "$STAGE/mcp" "$STAGE/editor" "$STAGE/bin" "$STAGE/wrapper/gradle/wrapper" "$STAGE/host"
+mkdir -p "$STAGE/relay" "$STAGE/mcp" "$STAGE/migrate" "$STAGE/editor" "$STAGE/bin" "$STAGE/wrapper/gradle/wrapper" "$STAGE/host"
 
 cp -R portal-relay/build/install/portal-relay/. "$STAGE/relay/"
 cp -R portal-mcp/build/install/portal-mcp/. "$STAGE/mcp/"
+# MS4-31/32: the migration tool (legacy screens to the generated Compose API), installed as the
+# relay is; bin/keliver-migrate is its launcher.
+cp -R portal-migrate/build/install/portal-migrate/. "$STAGE/migrate/"
+[ -x "$STAGE/migrate/bin/portal-migrate" ] || { echo "migrate/bin/portal-migrate is missing from the migrate install" >&2; exit 1; }
 cp -R web-spike/build/dist/wasmJs/productionExecutable/. "$STAGE/editor/"
 cp scripts/keliver-portal scripts/keliver-init "$STAGE/bin/"
 # W3: publish without the relay, into a static layout (relay/bin/keliver-publish-jvm
 # is its JVM entry point, installed with the relay above).
-cp scripts/keliver-publish "$STAGE/bin/"
+cp scripts/keliver-publish scripts/keliver-migrate "$STAGE/bin/"
 [ -x "$STAGE/relay/bin/keliver-publish-jvm" ] || { echo "relay/bin/keliver-publish-jvm is missing from the relay install" >&2; exit 1; }
 # WS5: keliver-check (compile, editor ingest, unsupported APIs, bundle budget);
 # relay/bin/keliver-check-jvm is its file-reading half.
@@ -154,7 +159,7 @@ cp -R scripts/templates/guest "$STAGE/templates/"
 # refusal is printed from.
 cp scripts/keliver-store-path.sh scripts/keliver-record-http.sh \
    scripts/keliver-adopt-legacy-store.sh scripts/keliver-store-recover.sh "$STAGE/bin/"
-chmod +x "$STAGE/bin/keliver-portal" "$STAGE/bin/keliver-init" "$STAGE/bin/keliver-publish" "$STAGE/bin/keliver-check" \
+chmod +x "$STAGE/bin/keliver-portal" "$STAGE/bin/keliver-init" "$STAGE/bin/keliver-publish" "$STAGE/bin/keliver-migrate" "$STAGE/bin/keliver-check" \
   "$STAGE/bin/keliver-new-screen.sh" "$STAGE/bin/keliver-new-component.sh" "$STAGE/bin/keliver-new-editor.sh" \
   "$STAGE/bin/keliver-new-device-target.sh" "$STAGE/bin/keliver-install-device-host.sh" \
   "$STAGE/bin/keliver-new-production-host.sh" "$STAGE/bin/keliver-new-publish-target.sh" \
