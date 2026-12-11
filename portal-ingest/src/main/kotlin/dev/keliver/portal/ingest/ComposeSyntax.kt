@@ -240,7 +240,8 @@ internal object ComposeSyntax {
     // MS4-29c: Kotlin 2 prefers the candidate that leaves fewer defaults unused (OverloadResolutionProbeTest runs the compiler on it).
     // That is read here only where one overload's parameters are a prefix of every other's (`animateContentSize(spec)` against
     // `animateContentSize(spec, alignment)`): `padding(horizontal, vertical)` against `padding(start, top, end, bottom)` stays ambiguous.
-    fun Binding.names() = entry.params.map { it.name }
+    // (The parameters that cannot cross, `finishedListener`, are error stubs in the guest: they are not candidates' parameters.)
+    fun Binding.names() = entry.params.filter { it.kind != "unsupported" }.map { it.name }
     val prefixOfAll = tied.filter { c -> tied.all { o -> o === c || o.names().take(c.names().size) == c.names() } }
     if (prefixOfAll.size == 1) return Bound.Ok(prefixOfAll.single())
     return Bound.No("`$shown(…)` is ambiguous between overloads ${tied.joinToString { "#${it.entry.tag}" }}")

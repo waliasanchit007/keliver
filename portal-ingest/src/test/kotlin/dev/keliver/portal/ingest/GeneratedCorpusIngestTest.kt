@@ -172,6 +172,8 @@ class GeneratedCorpusIngestTest {
   }
 
   @Test fun generatedFilesKeepTheirTotals() {
+    // Every file is compared before the assertion, so a change that moves several totals is re-recorded from one run.
+    val changed = mutableListOf<String>()
     for ((name, expected) in generatedTotals) {
       val source = java.io.File(corpus, name).readText()
       val names = topLevelComposables(name, source)
@@ -187,8 +189,9 @@ class GeneratedCorpusIngestTest {
         }
       }
       val actual = Totals(names.size, widgets, raws)
-      assertEquals(expected, actual, "$name totals")
+      if (expected != actual) changed += "$name totals: expected $expected but was $actual"
     }
+    assertEquals(emptyList(), changed)
   }
 
   @Test fun everyTopLevelComposableHasOnlyTheExactKnownRawCodeGaps() {
@@ -206,6 +209,12 @@ class GeneratedCorpusIngestTest {
     val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
       .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
       .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
+    // The inventory as the resource spells it, for re-recording from test output (never hand-edit the resource).
+    java.io.File("build/generated-compose-raw-expectations.actual.json").apply { parentFile.mkdirs() }.writeText(
+      actual.joinToString(",\n", "[\n", "\n]\n") { r ->
+        listOf(r.file, r.function, r.text, r.reason).joinToString(",", "[", "]") { kotlinx.serialization.json.JsonPrimitive(it).toString() }
+      },
+    )
     // Row by row first, so a failure names the first changed row instead of dumping both lists.
     for (i in 0 until minOf(expected.size, actual.size)) assertEquals(expected[i], actual[i], "RawCode row $i changed")
     assertEquals(expected.size, actual.size, "number of RawCode rows")

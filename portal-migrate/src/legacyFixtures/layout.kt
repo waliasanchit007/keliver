@@ -79,7 +79,7 @@ fun LayoutScreen(b: LayoutBindings) {
     LazyColumn(width = Constraint.Fill) {
       items(b.names) { Text(text = it) }
     }
-    LazyRow {
+    LazyRow(height = Constraint.Fill) {
       items(b.names) { Text(text = it) }
     }
   }
