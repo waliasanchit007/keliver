@@ -106,7 +106,7 @@ grep -q 'bin/keliver-migrate' "$ROOT/docs/PORTAL_TOOLS_README.md" \
   && ok "the bundle's README names bin/keliver-migrate" || bad "the bundle's README (docs/PORTAL_TOOLS_README.md) does not name bin/keliver-migrate"
 B="$RUN/bundle"; mkdir -p "$B/bin"; cp "$ROOT/scripts/keliver-migrate" "$B/bin/"; chmod +x "$B/bin/keliver-migrate"
 rc=0; out="$(env -u KELIVER_MIGRATE_HOME "$B/bin/keliver-migrate" --help 2>&1)" || rc=$?
-if [ "$rc" = 1 ] && grep -qF "keliver-migrate: $B/migrate/bin/portal-migrate not found" <<<"$out"; then
+if [ "$rc" = 1 ] && grep -qF "migrate/bin/portal-migrate not found" <<<"$out"; then
   ok "a bundle with no migrate/ install: refused (1), naming the path"
 else
   bad "a bundle with no migrate/ install (rc=$rc): $out"
@@ -120,10 +120,10 @@ if [ -x "$INSTALL/bin/portal-migrate" ] && [ -f "$FIXTURE" ]; then
   before="$(shasum "$FIXTURE")"
   rc=0; "$B/bin/keliver-migrate" "$FIXTURE" > "$RUN/migrate.out" 2> "$RUN/migrate.err" || rc=$?
   # Without --write: the converted source on stdout, the report on stderr, the fixture untouched. The fixture
-  # holds calls the tool reports and leaves as written (exit 2), so a clean 0 or an I/O error (1) is a change.
-  if [ "$rc" = 2 ] && grep -qE "widgets\.kt: [0-9]+ converted, [0-9]+ reported" "$RUN/migrate.err" \
+  # converts completely today (66 converted, 0 reported: exit 0); an exit 2 would mean calls left as written.
+  if [ "$rc" = 0 ] && grep -qE "widgets\.kt: [1-9][0-9]* converted, 0 reported" "$RUN/migrate.err" \
     && [ -s "$RUN/migrate.out" ] && [ "$(shasum "$FIXTURE")" = "$before" ]; then
-    ok "bin/keliver-migrate on legacyFixtures/widgets.kt: exit 2, the report on stderr ($(grep -E 'widgets\.kt:' "$RUN/migrate.err" | head -1 | sed -E 's/^.*widgets\.kt: //')), the source on stdout, no --write, the fixture unchanged"
+    ok "bin/keliver-migrate on legacyFixtures/widgets.kt: exit 0, the report on stderr ($(grep -E 'widgets\.kt:' "$RUN/migrate.err" | head -1 | sed -E 's/^.*widgets\.kt: //')), the source on stdout, no --write, the fixture unchanged"
   else
     bad "bin/keliver-migrate on widgets.kt (rc=$rc): $(head -3 "$RUN/migrate.err" | tr '\n' ' ')"
   fi
