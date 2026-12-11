@@ -99,7 +99,8 @@ class GeneratedCorpusIngestTest {
       // MS4-29c: + float ranges, `remember<X>State` factories (the state samples), the lazy lists' item/items content and
       // animateContentSize()/Int colours: 93 more widgets read; "has no value type" is gone, 9 fewer "not in the ED0 value table"
       // rows, fewer "matches no generated overload" rows; "is not an action" +3 where a lazy item's content now reaches its
-      // `onClick = {}`. A pager's or carousel's content block is not a lazy list's: it keeps "takes no trailing lambda" (7).
+      // `onClick = {}`. The 7 "takes no trailing lambda" rows were the lazy lists' `{ item … }` blocks: they read now. A pager's
+      // or carousel's content block is not read as a lazy list's (LazyColumn and LazyRow only).
       functions = 435,
       widgets = 930,
       raws = mapOf(
@@ -109,7 +110,6 @@ class GeneratedCorpusIngestTest {
         "is not in the ED0 value table" to 28,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 72,
-        "takes no trailing lambda" to 7,
       ),
     ),
     // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
