@@ -914,6 +914,60 @@ differs from Compose, each a compile error or a documented difference, not a sil
   `onTextLayout`: error stubs (or missing) with the usual message.
 - **The editor reads none of it.** A screen that builds an `AnnotatedString` is RawCode in the editor (MS4-29's list).
 
+### U57. Per-frame value lambdas: what slice 1 of the binding leaves — OPEN, KNOWN DIFFERENCE (found 2026-12-09, MS4-51b slice 1)
+
+`LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
+`Modifier.absoluteOffset { … }` take the lambda; the guest probes it and the host evaluates its form each frame
+(COMPOSE_GENERATOR_DESIGN.md §37). What still differs from native Compose:
+- (Fixed in the review round of #422, recorded for the next reader.) The progress gate's 2 differing frames of 31 (352 ms:
+  11 pixels, 400 ms: 33) were the test's, not the binding's: native and guest were drawn 200 px apart in one window, and
+  Skia rasterises an arc's edge pixels by its window position. `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` draws
+  native Compose against itself 200 px apart and gets exactly those frames and counts; drawn at the same position (two
+  sessions), the gate is 31 frames, 0 differing, on the JVM and the iOS simulator.
+- **An unrecognised form throws only in a debug build** (the maintainer's ruling, 2026-12-09): a host that declares
+  `keliver.animationAudit@1` (debug builds) has `PerFrameLambdaException` thrown at the composition; any other host gets
+  the value at rest as a constant (no animation) and one report through `AnimationMismatches`. The build is the host's
+  for every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write; fixed after the verify review
+  of #422): a widget stub (`LinearProgressIndicator(progress = { … })`) reads the host's features and throws there; a
+  `Modifier.offset { … }` is made outside a composable call, so its refusal is thrown (or reported) by the widget stub the
+  modifier is passed to, in the same composition. A modifier made outside any composition waits for the next widget
+  stub. The debug-build sampled check is MS4-51b's remainder.
+- **Silent wrong pixels, by design of the probe** (review of #422): a lambda that is wrong only between probe points (a
+  narrow branch or spike that is continuous where probed), that depends on inputs beyond about ±2^24, or that overflows
+  an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
+- **Side effects outside snapshot state run 230–440 times per probe** (a log line, a counter, analytics), with no error;
+  snapshot writes are refused. Every message says so.
+- **The probe runs on every recomposition of the caller**, not only when the state it reads changes (the stubs do not
+  remember the form): cost for MS4-20d. Remembering it keyed on the states it read is the remainder's (0.5 day, with
+  probes after the first frame and the per-site budget). Its time on QuickJS and on a device is not measured.
+- **A widget that appears mid-animation starts at the target.** Each host widget runs its own copy of the input's
+  animation (as MS4-20's animated parameters do: a first composition's `animate*AsState` starts at its target), so an
+  indicator or offset that enters while the guest's animation is running, or a lambda that starts reading the value
+  mid-way, shows the target where native Compose shows the value in flight.
+- **A rounded component may be one pixel off** where the exact value is within 4 ULPs of a half (`roundToInt()` of a
+  fitted line: the probe test measured 9 of 6 002 inputs for `-120x + 24.4`). The gate's frames never land there.
+- **`Density` has no members in the guest**: `offset { IntOffset(8.dp.roundToPx(), 0) }` does not compile; write pixels.
+- **The guest probes in its engine's arithmetic**: on Kotlin/JS a `Float` is a double until its bits are taken, so the
+  probed values follow the guest's double arithmetic, not native `float32`. On Node, `p * 0.3f + 0.1f` (one rounding in
+  the lambda, two in the host's `Float` multiply and add) differs from the lambda by an ULP at 1 431 inputs of the dense
+  sweep, within the tolerance; the snap still chose `0.3f` and `0.1f`, so the host computes what native Compose computes
+  and the ULP is the guest's own. The QuickJS check (the remainder) measures it on the guest's engine.
+- **The editor reads a per-frame lambda as RawCode** (`PerFrameIngestTest`): the screen round-trips byte for byte and other
+  properties edit surgically, but `progress = { … }` and `offset { … }` cannot be edited in the portal. MS4-29 owns it.
+- **A remote object's field is refused** (the maintainer's ruling, 2026-12-09): `{ state.progress }`, alone or with an
+  animated read, throws its own message in a debug host and draws the field's value at rest with one report in a release
+  host (`PerFrameTest.aRemoteFieldOnlyLambda*`). Remote-object fields as inputs are the remainder.
+- **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
+  `() -> Dp`/`() -> Color`/`() -> Int` parameters.
+- **`Modifier.absoluteOffset()` with no arguments** gets Kotlin's "no value passed for parameter `x`", not Keliver's
+  message: the error stub for the `Dp` overload (`absoluteOffset(x: Any?, y: Any? = null)`) keeps its first parameter
+  required because the name is taken (the generic rule, `ErrorStubs.functionStub`, which avoids ties with the real
+  overload), and its message still says `absoluteOffset` is not in the generated API although the lambda overload is.
+  Passing `x` reaches the message. Narrowing the rule to names whose real overload is callable without arguments is a
+  generator change for MS4-51b's remainder.
+
+Owner: MS4-51b's remainder (the MS4_PLAN row).
+
 ### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
 
 The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)
@@ -975,14 +1029,32 @@ Costed at about 1 day each with a frame-by-frame test. **They wait for B1's A12 
 ruling, 2026-12-09; SHOW_BEFORE_COMPUTE.md): if the A12 shows the headroom binds, the fast path is built
 first, then fewer snapshot writes, and K is set again from the same measurement.
 
-### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
+### U52. The Material 3 carousels — CLOSED by MS4-50b (found 2026-12-08, MS4-50); what stays different is listed here
 
-Their `content: @Composable CarouselItemScope.(Int) -> Unit` is classified K5 (no producer), and a carousel is a windowed collection
-that needs its own guest window and host renderer like `HorizontalPager`'s (design §35). Until then a guest that calls them gets the
-generic unresolved-reference error (the package is not in the generated API at all). Google's five carousel samples are also
-`android-only`. Remainder, about 1.5 agent-days: `CarouselItemScope` in `TypeMap.lazyScopes`, `rememberCarouselWindow`,
-`CarouselState` as a remote object, `maskClip`/`maskBorder`, then command tests and same-source pixels. `LoadingIndicator` and
-`ContainedLoadingIndicator` are not in the pinned material3 (nothing to do until a Compose bump). Row MS4-50b owns the carousels.
+`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel` and `HorizontalCenteredHeroCarousel` are generated (design §35): a guest
+window (`rememberCarouselWindow`) and a host renderer in the carousel's real `CarouselItemScope`, `CarouselState` as a G2 remote object.
+What stays different from Compose:
+- `carouselItemDrawInfo` (a synchronous read of the item's size and mask) and `rememberMaskShape` are error stubs; `maskClip` and
+  `maskBorder` work, on the host's real scope.
+- A custom `flingBehavior` is an error (the carousel's own applies). `CarouselState.scroll` and `dispatchRawDelta` (a lambda, a
+  synchronous answer) and `scrollIndicatorState` are error stubs; `animateScrollToItem`'s `animationSpec` is Compose's default.
+- `CarouselState` has no public layout info, so the guest's window follows the items the host composed (widened to `currentItem`): a
+  very fast fling shows placeholders until the window's report arrives (the pager's and the staggered grid's behaviour).
+- **No fling prediction (review-419, L2).** The uncontained carousel's default fling does not snap, so an ordinary fling there
+  (not only a very fast one) can show placeholders at the leading edge until the window follows; predicting from `itemWidth` is a
+  follow-up. The multi-browse and centered hero carousels advance one item per fling.
+- **A pinned item widens the window (L4).** The host's viewport runs from the lowest to the highest composed item, so an item pinned
+  far away (a focused one) makes the guest compose every item in between. `visible()` also counts items composed beyond the
+  viewport as laid out, which NF5's recorder reads.
+- **The offset fraction is lost on restore (L5).** `initialItem=currentItem` restores the item, not an uncontained carousel's
+  position inside it: it comes back at the item's start.
+- **Other scoped modifiers still apply first (M2).** Only the carousel's masks apply at their place in the guest's chain; `weight`,
+  `align`, `matchParentSize` and the lazy and pager item modifiers (`fillParentMax*`, `animateItem`) still apply ahead of the
+  unscoped ones, so `padding(8.dp).fillParentMaxWidth()` differs from Compose. A follow-up moves them (design §35).
+- `CarouselDefaults.multiBrowseFlingBehavior` has no named error stub: a guest that calls it gets an unresolved reference, not
+  the message (not checked against the jar; `noSnapFlingBehavior` and `singleAdvanceFlingBehavior` have stubs).
+- Google's five carousel samples stay `android-only` (`R.drawable`, `stringResource`, `activity`); same-source tests stand in.
+- `LoadingIndicator` and `ContainedLoadingIndicator` are not in the pinned material3 (nothing to do until a Compose bump).
 
 Also recorded for the generated rail (MS4-50):
 - Its explicit `colors(...)` overloads (`WideNavigationRailDefaults.colors(containerColor, …)`, the item's likewise) are error
@@ -1042,6 +1114,22 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
 - Closed in two parts: the scaffolders and docs add `id 'dev.keliver.compose-manifest'` to the guest build, and write
   `requiredKeys.add("100")` for an app with components (R1/R5, MS5's tools release); and MS4-32's host refuses a bundle that
   needs a generated group but carries no field (a host that also serves the legacy schema limits such a bundle to it).
+
+- **MS4-32 R1 (PR in review): partly closed.** The scaffolder (`keliver-new-publish-target`) applies the plugin and writes
+  `requiredKeys.add('100')` for an app with components, on the 0.5 line only; the templates' gate refuses a bundle with no
+  field on a host that renders only generated groups, and limits it to legacy on a host that renders both (design §33.1,
+  "R1"). **Still open:** no shipped host renders a generated group, so today the refusal is dormant, and a legacy-only host
+  still admits a guest built without the plugin ungated (it renders no generated group, so nothing is lost). **A host that
+  renders both** limits a generated guest built WITHOUT the plugin to legacy (it looks like a legacy bundle), so its
+  generated parts draw nothing.
+- **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
+  on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before
+  0.5.0 (the freeze), so such bundles come only from local-maven or snapshot builds; every channel that may hold one is reset
+  at the freeze (MS4_PLAN C3a), and MS4-32's declarations must not admit a bundle built before it.
+- **Detection misses (low):** the scaffolder's "this app has components" misses a renamed lock (`lock = …`), a version-catalog
+  plugin alias and a binary convention plugin; it then writes no `requiredKeys` (the plugin still writes the field when the
+  group is on the classpath; only the fail-closed check is lost). Fix when it matters: read the lock's path from the
+  plugin's setting, or have the plugin require key 100 itself.
 
 Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
 

@@ -26,6 +26,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -97,6 +98,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItemDefaults
+import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.runtime.Composable
@@ -144,6 +146,7 @@ import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraSemantics
+import dev.keliver.compose.core.modifier.GenAbsoluteOffset1
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize2
@@ -153,6 +156,8 @@ import dev.keliver.compose.core.modifier.GenBorder1
 import dev.keliver.compose.core.modifier.GenBorder2
 import dev.keliver.compose.core.modifier.GenBoxScopeAlign1
 import dev.keliver.compose.core.modifier.GenBoxScopeMatchParentSize1
+import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskBorder1
+import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskClip1
 import dev.keliver.compose.core.modifier.GenClickable1
 import dev.keliver.compose.core.modifier.GenClip1
 import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
@@ -175,6 +180,7 @@ import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxSize1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxWidth1
 import dev.keliver.compose.core.modifier.GenLazyStaggeredGridItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenOffset1
+import dev.keliver.compose.core.modifier.GenOffset2
 import dev.keliver.compose.core.modifier.GenOnFirstVisible1
 import dev.keliver.compose.core.modifier.GenOnGloballyPositioned1
 import dev.keliver.compose.core.modifier.GenOnPlaced1
@@ -214,7 +220,6 @@ import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
 import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraCrossfade
-import dev.keliver.compose.core.widget.ExtraInlineContent
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
@@ -225,7 +230,6 @@ import dev.keliver.compose.core.widget.GenAssistChip1
 import dev.keliver.compose.core.widget.GenBadge1
 import dev.keliver.compose.core.widget.GenBadgedBox1
 import dev.keliver.compose.core.widget.GenBasicText1
-import dev.keliver.compose.core.widget.GenBasicText2
 import dev.keliver.compose.core.widget.GenBasicTextField1
 import dev.keliver.compose.core.widget.GenBasicTextField2
 import dev.keliver.compose.core.widget.GenBottomAppBar1
@@ -239,6 +243,7 @@ import dev.keliver.compose.core.widget.GenCard2
 import dev.keliver.compose.core.widget.GenCenterAlignedTopAppBar1
 import dev.keliver.compose.core.widget.GenCheckbox1
 import dev.keliver.compose.core.widget.GenCircularProgressIndicator1
+import dev.keliver.compose.core.widget.GenCircularProgressIndicator2
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenColumnScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenDismissibleDrawerSheet1
@@ -261,8 +266,11 @@ import dev.keliver.compose.core.widget.GenFilterChip1
 import dev.keliver.compose.core.widget.GenFloatingActionButton1
 import dev.keliver.compose.core.widget.GenFlowColumn1
 import dev.keliver.compose.core.widget.GenFlowRow1
+import dev.keliver.compose.core.widget.GenHorizontalCenteredHeroCarousel1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
+import dev.keliver.compose.core.widget.GenHorizontalMultiBrowseCarousel1
 import dev.keliver.compose.core.widget.GenHorizontalPager1
+import dev.keliver.compose.core.widget.GenHorizontalUncontainedCarousel1
 import dev.keliver.compose.core.widget.GenIcon1
 import dev.keliver.compose.core.widget.GenIcon2
 import dev.keliver.compose.core.widget.GenIconButton1
@@ -280,6 +288,7 @@ import dev.keliver.compose.core.widget.GenLazyVerticalGrid1
 import dev.keliver.compose.core.widget.GenLazyVerticalStaggeredGrid1
 import dev.keliver.compose.core.widget.GenLeadingIconTab1
 import dev.keliver.compose.core.widget.GenLinearProgressIndicator1
+import dev.keliver.compose.core.widget.GenLinearProgressIndicator2
 import dev.keliver.compose.core.widget.GenListItem1
 import dev.keliver.compose.core.widget.GenMediumTopAppBar1
 import dev.keliver.compose.core.widget.GenModalDrawerSheet1
@@ -327,7 +336,6 @@ import dev.keliver.compose.core.widget.GenSwitch1
 import dev.keliver.compose.core.widget.GenTab1
 import dev.keliver.compose.core.widget.GenTab2
 import dev.keliver.compose.core.widget.GenText1
-import dev.keliver.compose.core.widget.GenText2
 import dev.keliver.compose.core.widget.GenTextButton1
 import dev.keliver.compose.core.widget.GenTextField1
 import dev.keliver.compose.core.widget.GenTextField2
@@ -673,134 +681,6 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
         minLines = minLines,
         style = style,
         onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenText1.hooks().textLayoutListener(frameListening) else null,
-      )
-    }
-  }
-}
-
-/** Calls the real `androidx.compose.material3.Text`. */
-internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
-  private var version by mutableIntStateOf(0)
-  override var modifier: KeliverModifier = KeliverModifier
-    set(value) { if (field != value) { field = value; version++ } }
-  override var modifierEventSink: ((Int) -> Unit)? = null
-  override var frameHooks: FrameHooks? = null
-  private var p_text: Any? = Unset
-  override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
-  private var p_textEvent: ((kotlin.Int) -> Unit)? = null
-  override fun textEvent(textEvent: ((kotlin.Int) -> Unit)?) { p_textEvent = textEvent }
-  private var p_color: Any? = null
-  override fun color(color: dev.keliver.compose.ui.graphics.Color) { if (p_color != color) { p_color = color; version++ } }
-  private var p_fontSize: Any? = null
-  override fun fontSize(fontSize: dev.keliver.compose.ui.unit.TextUnit) { if (p_fontSize != fontSize) { p_fontSize = fontSize; version++ } }
-  private var p_fontStyle: Any? = null
-  override fun fontStyle(fontStyle: dev.keliver.compose.ui.text.font.FontStyle?) { if (p_fontStyle != fontStyle) { p_fontStyle = fontStyle; version++ } }
-  private var p_fontWeight: Any? = null
-  override fun fontWeight(fontWeight: dev.keliver.compose.ui.text.font.FontWeight?) { if (p_fontWeight != fontWeight) { p_fontWeight = fontWeight; version++ } }
-  private var p_fontFamily: Any? = null
-  override fun fontFamily(fontFamily: dev.keliver.compose.ui.text.font.FontFamily?) { if (p_fontFamily != fontFamily) { p_fontFamily = fontFamily; version++ } }
-  private var p_letterSpacing: Any? = null
-  override fun letterSpacing(letterSpacing: dev.keliver.compose.ui.unit.TextUnit) { if (p_letterSpacing != letterSpacing) { p_letterSpacing = letterSpacing; version++ } }
-  private var p_textDecoration: Any? = null
-  override fun textDecoration(textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?) { if (p_textDecoration != textDecoration) { p_textDecoration = textDecoration; version++ } }
-  private var p_textAlign: Any? = null
-  override fun textAlign(textAlign: dev.keliver.compose.ui.text.style.TextAlign?) { if (p_textAlign != textAlign) { p_textAlign = textAlign; version++ } }
-  private var p_lineHeight: Any? = null
-  override fun lineHeight(lineHeight: dev.keliver.compose.ui.unit.TextUnit) { if (p_lineHeight != lineHeight) { p_lineHeight = lineHeight; version++ } }
-  private var p_overflow: Any? = null
-  override fun overflow(overflow: dev.keliver.compose.ui.text.style.TextOverflow) { if (p_overflow != overflow) { p_overflow = overflow; version++ } }
-  private var p_softWrap: Any? = null
-  override fun softWrap(softWrap: kotlin.Boolean) { if (p_softWrap != softWrap) { p_softWrap = softWrap; version++ } }
-  private var p_maxLines: Any? = null
-  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
-  private var p_minLines: Any? = null
-  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
-  override val inlineContent: ScopedChildren = ScopedChildren()
-  private var p_style: Any? = null
-  override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
-    version
-    if (p_text !== Unset) {
-      val text = rememberHostAnnotatedString(p_text as dev.keliver.compose.wire.AnnotatedStringWire?) { code -> p_textEvent?.invoke(code) }
-      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: Color.Unspecified
-      val fontSize = (p_fontSize as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
-      val fontStyle = (p_fontStyle as dev.keliver.compose.ui.text.font.FontStyle?)?.toCompose()
-      val fontWeight = (p_fontWeight as dev.keliver.compose.ui.text.font.FontWeight?)?.toCompose()
-      val fontFamily = (p_fontFamily as dev.keliver.compose.ui.text.font.FontFamily?)?.toCompose()
-      val letterSpacing = (p_letterSpacing as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
-      val textDecoration = (p_textDecoration as dev.keliver.compose.ui.text.style.TextDecoration?)?.toCompose()
-      val textAlign = (p_textAlign as dev.keliver.compose.ui.text.style.TextAlign?)?.toCompose()
-      val lineHeight = (p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
-      val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
-      val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
-      val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
-      androidx.compose.material3.Text(
-        text = text,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText2),
-        color = color,
-        fontSize = fontSize,
-        fontStyle = fontStyle,
-        fontWeight = fontWeight,
-        fontFamily = fontFamily,
-        letterSpacing = letterSpacing,
-        textDecoration = textDecoration,
-        textAlign = textAlign,
-        lineHeight = lineHeight,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        inlineContent = rememberHostInlineContent(this@ComposeUiGenText2.inlineContent),
-        style = style,
-      )
-    }
-  }
-}
-
-/** Calls the real `androidx.compose.foundation.text.BasicText`. */
-internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
-  private var version by mutableIntStateOf(0)
-  override var modifier: KeliverModifier = KeliverModifier
-    set(value) { if (field != value) { field = value; version++ } }
-  override var modifierEventSink: ((Int) -> Unit)? = null
-  override var frameHooks: FrameHooks? = null
-  private var p_text: Any? = Unset
-  override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
-  private var p_textEvent: ((kotlin.Int) -> Unit)? = null
-  override fun textEvent(textEvent: ((kotlin.Int) -> Unit)?) { p_textEvent = textEvent }
-  private var p_style: Any? = null
-  override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
-  private var p_overflow: Any? = null
-  override fun overflow(overflow: dev.keliver.compose.ui.text.style.TextOverflow) { if (p_overflow != overflow) { p_overflow = overflow; version++ } }
-  private var p_softWrap: Any? = null
-  override fun softWrap(softWrap: kotlin.Boolean) { if (p_softWrap != softWrap) { p_softWrap = softWrap; version++ } }
-  private var p_maxLines: Any? = null
-  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
-  private var p_minLines: Any? = null
-  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
-  override val inlineContent: ScopedChildren = ScopedChildren()
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
-    version
-    if (p_text !== Unset) {
-      val text = rememberHostAnnotatedString(p_text as dev.keliver.compose.wire.AnnotatedStringWire?) { code -> p_textEvent?.invoke(code) }
-      val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
-      val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
-      val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
-      androidx.compose.foundation.text.BasicText(
-        text = text,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText2),
-        style = style,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        inlineContent = rememberHostInlineContent(this@ComposeUiGenBasicText2.inlineContent),
       )
     }
   }
@@ -3108,6 +2988,78 @@ internal class ComposeUiGenLinearProgressIndicator1 : GenLinearProgressIndicator
   }
 }
 
+/** Calls the real `androidx.compose.material3.CircularProgressIndicator`. */
+internal class ComposeUiGenCircularProgressIndicator2 : GenCircularProgressIndicator2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_progress: Any? = Unset
+  override fun progress(progress: dev.keliver.compose.wire.PerFrameForm) { if (p_progress != progress) { p_progress = progress; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  private var p_strokeWidth: Any? = null
+  override fun strokeWidth(strokeWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_strokeWidth != strokeWidth) { p_strokeWidth = strokeWidth; version++ } }
+  private var p_trackColor: Any? = null
+  override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_progress !== Unset) {
+      val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularColor
+      val strokeWidth = (p_strokeWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularStrokeWidth
+      val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularDeterminateTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+      androidx.compose.material3.CircularProgressIndicator(
+        progress = progress,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCircularProgressIndicator2),
+        color = color,
+        strokeWidth = strokeWidth,
+        trackColor = trackColor,
+        gapSize = gapSize,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.LinearProgressIndicator`. */
+internal class ComposeUiGenLinearProgressIndicator2 : GenLinearProgressIndicator2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_progress: Any? = Unset
+  override fun progress(progress: dev.keliver.compose.wire.PerFrameForm) { if (p_progress != progress) { p_progress = progress; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  private var p_trackColor: Any? = null
+  override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_progress !== Unset) {
+      val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearColor
+      val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+      androidx.compose.material3.LinearProgressIndicator(
+        progress = progress,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLinearProgressIndicator2),
+        color = color,
+        trackColor = trackColor,
+        gapSize = gapSize,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.Checkbox`. */
 internal class ComposeUiGenCheckbox1 : GenCheckbox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -4543,6 +4495,181 @@ internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<
   }
 }
 
+/** Calls the real `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`. */
+internal class ComposeUiGenHorizontalMultiBrowseCarousel1 : GenHorizontalMultiBrowseCarousel1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_preferredItemWidth: Any? = Unset
+  override fun preferredItemWidth(preferredItemWidth: dev.keliver.compose.ui.unit.Dp) { if (p_preferredItemWidth != preferredItemWidth) { p_preferredItemWidth = preferredItemWidth; version++ } }
+  private var p_itemSpacing: Any? = null
+  override fun itemSpacing(itemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_itemSpacing != itemSpacing) { p_itemSpacing = itemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_minSmallItemWidth: Any? = null
+  override fun minSmallItemWidth(minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minSmallItemWidth != minSmallItemWidth) { p_minSmallItemWidth = minSmallItemWidth; version++ } }
+  private var p_maxSmallItemWidth: Any? = null
+  override fun maxSmallItemWidth(maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_maxSmallItemWidth != maxSmallItemWidth) { p_maxSmallItemWidth = maxSmallItemWidth; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset && p_preferredItemWidth !== Unset) {
+      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val preferredItemWidth = (p_preferredItemWidth as dev.keliver.compose.ui.unit.Dp).toCompose()
+      val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val minSmallItemWidth = (p_minSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MinSmallItemSize
+      val maxSmallItemWidth = (p_maxSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MaxSmallItemSize
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalMultiBrowseCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(
+        state = state,
+        preferredItemWidth = preferredItemWidth,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalMultiBrowseCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalMultiBrowseCarousel1),
+        itemSpacing = itemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        minSmallItemWidth = minSmallItemWidth,
+        maxSmallItemWidth = maxSmallItemWidth,
+        contentPadding = contentPadding,
+        content = { page -> lazyPage(this@ComposeUiGenHorizontalMultiBrowseCarousel1.content, count_contentBefore, page, lazyHost_content) },
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`. */
+internal class ComposeUiGenHorizontalUncontainedCarousel1 : GenHorizontalUncontainedCarousel1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_itemWidth: Any? = Unset
+  override fun itemWidth(itemWidth: dev.keliver.compose.ui.unit.Dp) { if (p_itemWidth != itemWidth) { p_itemWidth = itemWidth; version++ } }
+  private var p_itemSpacing: Any? = null
+  override fun itemSpacing(itemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_itemSpacing != itemSpacing) { p_itemSpacing = itemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset && p_itemWidth !== Unset) {
+      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val itemWidth = (p_itemWidth as dev.keliver.compose.ui.unit.Dp).toCompose()
+      val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalUncontainedCarousel1.hooks().registerLazyRows(8) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.material3.carousel.HorizontalUncontainedCarousel(
+        state = state,
+        itemWidth = itemWidth,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalUncontainedCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalUncontainedCarousel1),
+        itemSpacing = itemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        contentPadding = contentPadding,
+        content = { page -> lazyPage(this@ComposeUiGenHorizontalUncontainedCarousel1.content, count_contentBefore, page, lazyHost_content) },
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`. */
+internal class ComposeUiGenHorizontalCenteredHeroCarousel1 : GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_maxItemWidth: Any? = null
+  override fun maxItemWidth(maxItemWidth: dev.keliver.compose.ui.unit.Dp) { if (p_maxItemWidth != maxItemWidth) { p_maxItemWidth = maxItemWidth; version++ } }
+  private var p_itemSpacing: Any? = null
+  override fun itemSpacing(itemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_itemSpacing != itemSpacing) { p_itemSpacing = itemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_minSmallItemWidth: Any? = null
+  override fun minSmallItemWidth(minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minSmallItemWidth != minSmallItemWidth) { p_minSmallItemWidth = minSmallItemWidth; version++ } }
+  private var p_maxSmallItemWidth: Any? = null
+  override fun maxSmallItemWidth(maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_maxSmallItemWidth != maxSmallItemWidth) { p_maxSmallItemWidth = maxSmallItemWidth; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val maxItemWidth = (p_maxItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: Dp.Unspecified
+      val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val minSmallItemWidth = (p_minSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MinSmallItemSize
+      val maxSmallItemWidth = (p_maxSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MaxSmallItemSize
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalCenteredHeroCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalCenteredHeroCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalCenteredHeroCarousel1),
+        maxItemWidth = maxItemWidth,
+        itemSpacing = itemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        minSmallItemWidth = minSmallItemWidth,
+        maxSmallItemWidth = maxSmallItemWidth,
+        contentPadding = contentPadding,
+        content = { page -> lazyPage(this@ComposeUiGenHorizontalCenteredHeroCarousel1.content, count_contentBefore, page, lazyHost_content) },
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.PrimaryTabRow`. */
 internal class ComposeUiGenPrimaryTabRow1 : GenPrimaryTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -5457,7 +5584,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
   init {
-    ScopeChain.need(androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class)
+    ScopeChain.need(androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)
   }
 
   override fun GenBox1(): GenBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBox1()
@@ -5469,8 +5596,6 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenFlowColumn1(): GenFlowColumn1<@Composable (Modifier) -> Unit> = ComposeUiGenFlowColumn1()
   override fun GenBasicText1(): GenBasicText1<@Composable (Modifier) -> Unit> = ComposeUiGenBasicText1()
   override fun GenText1(): GenText1<@Composable (Modifier) -> Unit> = ComposeUiGenText1()
-  override fun GenText2(): GenText2<@Composable (Modifier) -> Unit> = ComposeUiGenText2()
-  override fun GenBasicText2(): GenBasicText2<@Composable (Modifier) -> Unit> = ComposeUiGenBasicText2()
   override fun GenIcon1(): GenIcon1<@Composable (Modifier) -> Unit> = ComposeUiGenIcon1()
   override fun GenImage1(): GenImage1<@Composable (Modifier) -> Unit> = ComposeUiGenImage1()
   override fun GenImage2(): GenImage2<@Composable (Modifier) -> Unit> = ComposeUiGenImage2()
@@ -5523,6 +5648,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenBadgedBox1(): GenBadgedBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBadgedBox1()
   override fun GenCircularProgressIndicator1(): GenCircularProgressIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenCircularProgressIndicator1()
   override fun GenLinearProgressIndicator1(): GenLinearProgressIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenLinearProgressIndicator1()
+  override fun GenCircularProgressIndicator2(): GenCircularProgressIndicator2<@Composable (Modifier) -> Unit> = ComposeUiGenCircularProgressIndicator2()
+  override fun GenLinearProgressIndicator2(): GenLinearProgressIndicator2<@Composable (Modifier) -> Unit> = ComposeUiGenLinearProgressIndicator2()
   override fun GenCheckbox1(): GenCheckbox1<@Composable (Modifier) -> Unit> = ComposeUiGenCheckbox1()
   override fun GenTriStateCheckbox1(): GenTriStateCheckbox1<@Composable (Modifier) -> Unit> = ComposeUiGenTriStateCheckbox1()
   override fun GenSwitch1(): GenSwitch1<@Composable (Modifier) -> Unit> = ComposeUiGenSwitch1()
@@ -5553,6 +5680,9 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenNavigationRailItem1(): GenNavigationRailItem1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationRailItem1()
   override fun GenWideNavigationRail1(): GenWideNavigationRail1<@Composable (Modifier) -> Unit> = ComposeUiGenWideNavigationRail1()
   override fun GenWideNavigationRailItem1(): GenWideNavigationRailItem1<@Composable (Modifier) -> Unit> = ComposeUiGenWideNavigationRailItem1()
+  override fun GenHorizontalMultiBrowseCarousel1(): GenHorizontalMultiBrowseCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalMultiBrowseCarousel1()
+  override fun GenHorizontalUncontainedCarousel1(): GenHorizontalUncontainedCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalUncontainedCarousel1()
+  override fun GenHorizontalCenteredHeroCarousel1(): GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalCenteredHeroCarousel1()
   override fun GenPrimaryTabRow1(): GenPrimaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryTabRow1()
   override fun GenSecondaryTabRow1(): GenSecondaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryTabRow1()
   override fun GenTab1(): GenTab1<@Composable (Modifier) -> Unit> = ComposeUiGenTab1()
@@ -5584,7 +5714,6 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraSlotPlaceholder(): ExtraSlotPlaceholder<@Composable (Modifier) -> Unit> = ComposeUiExtraSlotPlaceholder()
   override fun ExtraAnimatedContent(): ExtraAnimatedContent<@Composable (Modifier) -> Unit> = ComposeUiExtraAnimatedContent()
   override fun ExtraCrossfade(): ExtraCrossfade<@Composable (Modifier) -> Unit> = ComposeUiExtraCrossfade()
-  override fun ExtraInlineContent(): ExtraInlineContent<@Composable (Modifier) -> Unit> = ComposeUiExtraInlineContent()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
@@ -5630,6 +5759,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenAlpha1(value: @Composable (Modifier) -> Unit, modifier: GenAlpha1) {}
   override fun GenShadow1(value: @Composable (Modifier) -> Unit, modifier: GenShadow1) {}
   override fun GenOffset1(value: @Composable (Modifier) -> Unit, modifier: GenOffset1) {}
+  override fun GenOffset2(value: @Composable (Modifier) -> Unit, modifier: GenOffset2) {}
+  override fun GenAbsoluteOffset1(value: @Composable (Modifier) -> Unit, modifier: GenAbsoluteOffset1) {}
   override fun GenRotate1(value: @Composable (Modifier) -> Unit, modifier: GenRotate1) {}
   override fun GenScale1(value: @Composable (Modifier) -> Unit, modifier: GenScale1) {}
   override fun GenAnimateContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize1) {}
@@ -5660,10 +5791,12 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
 @Composable
 @dev.keliver.RedwoodCodegenApi
 public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {
-  val elements = ArrayList<KeliverModifier.UnscopedElement>()
-  chain.forEachUnscoped { elements += it }
+  val elements = ArrayList<KeliverModifier.Element>()
+  var hasInPlace = false
+  chain.forEachScoped { if (it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) hasInPlace = true }
+  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
-  val paired = ArrayList<Pair<KeliverModifier.UnscopedElement, List<ExtraAnimated>>>()
+  val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()
   for (e in elements) {
     if (e is ExtraAnimated) {
@@ -5721,6 +5854,8 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); m.alpha(alpha = alpha) }
         is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
         is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); m.offset(x = x, y = y) }
+        is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.offset(offset) }
+        is GenAbsoluteOffset1 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.absoluteOffset(offset) }
         is GenRotate1 -> run { val degrees = e.degrees.animated(pending, "degrees"); m.rotate(degrees = degrees) }
         is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); m.scale(scale = scale) }
         is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
@@ -5732,6 +5867,14 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenOnPlaced1 -> run { val handle = e.onPlaced; val report = rememberHostWords(owner); m.onPlaced(onPlaced = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnVisibilityChanged1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; val report = rememberHostWords(owner); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenCarouselItemScopeMaskClip1 -> run {
+          val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
+          if (scope == null) { reportMissingScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }
+        }
+        is GenCarouselItemScopeMaskBorder1 -> run {
+          val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
+          if (scope == null) { reportMissingScope("CarouselItemScope.maskBorder", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.maskBorder(border = border, shape = shape) } }
+        }
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
         is ExtraDrawWithContent -> m.applyExtraDrawWithContent(e, owner)
@@ -6086,6 +6229,7 @@ internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = 
   "ProgressIndicatorDefaults.circularIndeterminateTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.circularIndeterminateTrackColor
   "ProgressIndicatorDefaults.linearColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearColor
   "ProgressIndicatorDefaults.linearTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearTrackColor
+  "ProgressIndicatorDefaults.circularDeterminateTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.circularDeterminateTrackColor
   "BottomAppBarDefaults.containerColor" -> androidx.compose.material3.BottomAppBarDefaults.containerColor
   "NavigationBarDefaults.containerColor" -> androidx.compose.material3.NavigationBarDefaults.containerColor
   "NavigationRailDefaults.ContainerColor" -> androidx.compose.material3.NavigationRailDefaults.ContainerColor

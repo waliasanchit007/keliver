@@ -111,6 +111,16 @@ object TypeMap {
   const val PAGER_SCOPE = "androidx.compose.foundation.pager.PagerScope"
 
   /**
+   * Scopes whose member modifiers are applied at their place in the guest's chain (not first, as the parent's other
+   * scoped modifiers are), on the nearest enclosing slot scope of that type (MS4-50b, design §35): the carousel's
+   * `maskClip` and `maskBorder` draw, so `padding(8.dp).maskClip(s)` and `maskClip(s).padding(8.dp)` differ.
+   */
+  val inPlaceScopes: Set<String> = setOf("CarouselItemScope")
+
+  /** A carousel's `content` (`@Composable CarouselItemScope.(itemIndex: Int) -> Unit`): windowed as a pager's pages are (MS4-50b). */
+  const val CAROUSEL_SCOPE = "androidx.compose.material3.carousel.CarouselItemScope"
+
+  /**
    * The windowed contents (design §16; grids and pagers MS4-38): each scope with the guest's window
    * factory a generated stub calls, and the host state the window follows (the widget's `state`).
    */
@@ -123,6 +133,7 @@ object TypeMap {
       "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState",
     ),
     LazyScope(PAGER_SCOPE, "dev.keliver.compose.foundation.pager.rememberPagerWindow", "androidx.compose.foundation.pager.PagerState"),
+    LazyScope(CAROUSEL_SCOPE, "dev.keliver.compose.material3.carousel.rememberCarouselWindow", "androidx.compose.material3.carousel.CarouselState"),
   ).associateBy { it.scope }
 
   /**
@@ -156,6 +167,27 @@ object TypeMap {
 
   /** The wire class a binding's parameter crosses as. */
   fun bindingWire(fq: String): String = if (fq == ANNOTATED_STRING) ANNOTATED_STRING_WIRE else ACTION_BINDING_WIRE
+
+  /**
+   * MS4-51b (design §37), its own emitter class: per-frame value lambdas (K12) the binding serves, by canonical shape. The
+   * guest's stub sends the lambda's probed form ([PER_FRAME_WIRE], from [PerFrameBinding.probe] in keliver-compose-values)
+   * and the host's renderer passes Compose a lambda that evaluates it each frame ([PerFrameBinding.host], core-composeui's
+   * PerFrame.kt). Only for a group that sets `perFrameBindings` ([perFrameEnabled], reset by every run); elsewhere the
+   * shapes stay K12 error stubs.
+   */
+  class PerFrameBinding(val probe: String, val host: String)
+
+  val perFrame: Map<String, PerFrameBinding> = mapOf(
+    "()->kotlin.Float" to PerFrameBinding("dev.keliver.compose.perframe.perFrameFloat", "rememberHostPerFrameFloat"),
+    "androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset" to
+      PerFrameBinding("dev.keliver.compose.perframe.perFrameIntOffset", "rememberHostPerFrameIntOffset"),
+  )
+  const val PER_FRAME_WIRE = "dev.keliver.compose.wire.PerFrameForm"
+  var perFrameEnabled: Boolean = false
+
+  /** The binding of a per-frame lambda parameter of type [t], or null (not bound: the K12 error stub stays). */
+  fun perFrameOf(t: TypeRef): PerFrameBinding? =
+    if (perFrameEnabled && t.isFunction && !t.composable && !t.suspend && !t.nullable) perFrame[t.canonical()] else null
 
   /**
    * MS4-17c (design §30): a `ClosedFloatingPointRange<Float>` crosses as [FLOAT_RANGE_WIRE] (`[start, endInclusive]`).
@@ -267,17 +299,24 @@ object TypeMap {
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
   /** The type as the guest and the schema write it. */
-  fun wireType(t: TypeRef, nullable: Boolean): String = when (t.fq) {
-    IMAGE_MODEL -> "kotlin.String?"
-    in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
-    in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
-    in actionBinding -> "${bindingWire(t.fq)}?"
-    FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
-    else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+  fun wireType(t: TypeRef, nullable: Boolean): String = if (perFrameOf(t) != null) {
+    PER_FRAME_WIRE
+  } else {
+    when (t.fq) {
+      IMAGE_MODEL -> "kotlin.String?"
+      in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
+      in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
+      in actionBinding -> "${bindingWire(t.fq)}?"
+      FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
+      else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+    }
   }
 
-  /** Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. */
-  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset")
+  /**
+   * Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. `Density` (MS4-51b) is
+   * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37).
+   */
+  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Density")
 
   /** Parameter types an animated reference can stand for (`animate*AsState`, Gate B-e). */
   val animatable: Set<String> = setOf("kotlin.Float", "androidx.compose.ui.unit.Dp", "androidx.compose.ui.graphics.Color")
@@ -352,8 +391,8 @@ fun slotArg(t: TypeRef): SlotArg? {
 
 /** A windowed content's scope (TypeMap.lazyScopes): the guest's [window] factory and the [state] class it follows. */
 data class LazyScope(val scope: String, val window: String, val state: String) {
-  /** A pager's pages: the content is a composable taking the page, not a DSL block. */
-  val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE
+  /** A pager's pages or a carousel's items: the content is a composable taking the index, not a DSL block. */
+  val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE || scope == TypeMap.CAROUSEL_SCOPE
 }
 
 /**
@@ -425,6 +464,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
       // K11: a widget's event may carry a host value with a reverse decoder (its own property); a modifier's
       // event a primitive, or (MS4-46) a host value with a payload-word codec (`onSizeChanged`'s IntSize).
       t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) || TypeMap.isWordsArg(it) } -> ParamKind.EVENT
+    // MS4-51b (§37): a per-frame value lambda the binding serves crosses as its probed form (a widget's or a modifier's).
+    decl.kind != DeclKind.SCOPED_MODIFIER && TypeMap.perFrameOf(t) != null -> ParamKind.VALUE
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
     // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
@@ -449,6 +490,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     kind != ParamKind.VALUE || !p.hasDefault -> DefaultCase.NONE
     t.fq in TypeMap.hostState || t.fq in TypeMap.remoteState -> DefaultCase.LITERAL // a handle: always sent
     t.fq in TypeMap.actionBinding -> DefaultCase.LITERAL // a binding: always sent
+    TypeMap.perFrameOf(t) != null -> DefaultCase.LITERAL // a form: always sent
     isLiteralDefault(p.defaultText ?: error("${decl.spec}: ${p.name} has a default but no source text")) -> DefaultCase.LITERAL
     else -> DefaultCase.EXPRESSION
   }

@@ -131,6 +131,8 @@
     "androidx.compose.material3.BadgedBox(badge,modifier,content)",
     "androidx.compose.material3.CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
     "androidx.compose.material3.LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)",
+    "androidx.compose.material3.CircularProgressIndicator(progress,modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
+    "androidx.compose.material3.LinearProgressIndicator(progress,modifier,color,trackColor,strokeCap,gapSize,drawStopIndicator)",
     "androidx.compose.material3.Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)",
     "androidx.compose.material3.TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)",
     "androidx.compose.material3.Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)",
@@ -149,6 +151,8 @@
     "androidx.compose.foundation.layout.BoxWithConstraints(modifier,contentAlignment,propagateMinConstraints,content)",
     "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)",
     "androidx.compose.foundation.layout.offset(x,y)",
+    "androidx.compose.foundation.layout.offset(offset)",
+    "androidx.compose.foundation.layout.absoluteOffset(offset)",
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)",
     "androidx.compose.animation.AnimatedVisibility(visible,modifier,enter,exit,label,content)",
@@ -173,6 +177,11 @@
     "androidx.compose.material3.NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)",
     "androidx.compose.material3.WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)",
     "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)",
+    "androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)",
+    "androidx.compose.material3.carousel.CarouselItemScope#maskClip(shape)",
+    "androidx.compose.material3.carousel.CarouselItemScope#maskBorder(border,shape)",
     "androidx.compose.material3.PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)",
@@ -226,6 +235,7 @@
     "androidx.compose.foundation.lazy.grid",
     "androidx.compose.foundation.lazy.staggeredgrid",
     "androidx.compose.foundation.pager",
+    "androidx.compose.material3.carousel",
     "androidx.compose.foundation.selection",
     "androidx.compose.foundation.shape",
     "androidx.compose.foundation.style",
@@ -247,8 +257,8 @@
     "androidx.compose.ui.unit"
   ],
   "stubMessages": [
-    {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "notYet",
-     "message": "not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
+    {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "never",
+     "message": "this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
     {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "never",
      "message": "not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
@@ -313,7 +323,7 @@
     "androidx.compose.ui.graphics.Brush": "brushes are Gate B. Use a solid Color.",
     "androidx.compose.foundation.gestures.FlingBehavior": "custom fling behaviour runs per frame on the host.",
     "androidx.compose.foundation.OverscrollEffect": "custom overscroll runs per frame on the host.",
-    "androidx.compose.foundation.gestures.TargetedFlingBehavior": "custom fling behaviour runs per frame on the host. The pager snaps with its own.",
+    "androidx.compose.foundation.gestures.TargetedFlingBehavior": "custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling).",
     "androidx.compose.ui.input.nestedscroll.NestedScrollConnection": "a nested-scroll connection runs per scroll delta on the host. The pager's own applies.",
     "androidx.compose.foundation.interaction.MutableInteractionSource": "interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.",
     "androidx.compose.foundation.Indication": "custom indications run per frame on the host. Leave it out: the theme's ripple applies.",
@@ -337,7 +347,8 @@
     "androidx.compose.material3.DrawerState|initialValue=currentValue",
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState",
-    "androidx.compose.material3.WideNavigationRailState|initialValue=currentValue"
+    "androidx.compose.material3.WideNavigationRailState|initialValue=currentValue",
+    "androidx.compose.material3.carousel.CarouselState|initialItem=currentItem"
   ],
   "dropParams": [
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
@@ -381,6 +392,7 @@
     "androidx.compose.material3.FabPosition",
     "androidx.compose.material3.NavigationItemIconPosition"
   ],
+  "perFrameBindings": true,
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],
   "extraFactories": [
@@ -486,6 +498,9 @@
     "androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)",
     "androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)",
     "androidx.compose.foundation.pager.HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)",
-    "androidx.compose.foundation.pager.VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)"
+    "androidx.compose.foundation.pager.VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)",
+    "androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)"
   ]
 }

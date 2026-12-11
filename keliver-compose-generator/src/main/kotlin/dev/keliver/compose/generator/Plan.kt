@@ -163,6 +163,13 @@ class Config(
    */
   val callRecordTypes: List<String> = emptyList(),
   /**
+   * MS4-51b (design §37): the group's widget and modifier parameters of a per-frame lambda shape the binding serves
+   * ([TypeMap.perFrame]: `() -> Float`, `Density.() -> IntOffset`) cross as their probed form instead of being error
+   * stubs. The guest's probe is keliver-compose-values'; the host's evaluator is core's runtime, so a group with a base
+   * may not set it.
+   */
+  val perFrameBindings: Boolean = false,
+  /**
    * SIZE_OPTIONS step 3: declarations this group gave to another group before the freeze, each
    * `widget <spec>` or `remote <fq>` and the group that owns it now. The lock drops the entry and records
    * the move ([LockBuilder.move]); a frozen lock refuses it. The declaration is no longer in

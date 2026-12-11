@@ -70,19 +70,15 @@ public fun resolveDefaults(style: Any?, direction: Any?): Nothing = throw Unsupp
 
 @Deprecated("Keliver: `toLowerCase` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.text.AnnotatedString.toLowerCase(localeList: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `toLowerCase` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
 public fun kotlin.String.toLowerCase(locale: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `toUpperCase` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.text.AnnotatedString.toUpperCase(localeList: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `toUpperCase` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
 public fun kotlin.String.toUpperCase(locale: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `AnnotatedString` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class AnnotatedString private constructor()
 
 @Deprecated("Keliver: `Bullet` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -108,6 +104,14 @@ public class FontSmoothing private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public annotation class InternalTextApi
 
+@Deprecated("Keliver: `LinkAnnotation` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class LinkAnnotation private constructor()
+
+@Deprecated("Keliver: `LinkInteractionListener` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface LinkInteractionListener
+
 @Deprecated("Keliver: `MultiParagraph` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class MultiParagraph private constructor()
@@ -124,6 +128,18 @@ public interface Paragraph
 @dev.keliver.compose.KeliverErrorStub
 public interface ParagraphIntrinsics
 
+@Deprecated("Keliver: `ParagraphStyle` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class ParagraphStyle private constructor()
+
+@Deprecated("Keliver: `Placeholder` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class Placeholder private constructor()
+
+@Deprecated("Keliver: `PlaceholderVerticalAlign` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class PlaceholderVerticalAlign private constructor()
+
 @Deprecated("Keliver: `PlatformParagraphStyle` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PlatformParagraphStyle private constructor()
@@ -135,6 +151,10 @@ public class PlatformSpanStyle private constructor()
 @Deprecated("Keliver: `PlatformTextStyle` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PlatformTextStyle private constructor()
+
+@Deprecated("Keliver: `SpanStyle` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class SpanStyle private constructor()
 
 @Deprecated("Keliver: `StringAnnotation` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -155,6 +175,10 @@ public interface TextInclusionStrategy
 @Deprecated("Keliver: `TextLayoutInput` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TextLayoutInput private constructor()
+
+@Deprecated("Keliver: `TextLinkStyles` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class TextLinkStyles private constructor()
 
 @Deprecated("Keliver: `TextMeasurer` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

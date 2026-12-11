@@ -73,6 +73,10 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics
 	public abstract fun getOnAction ()I
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenAbsoluteOffset1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOffset ()Ldev/keliver/compose/wire/PerFrameForm;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenAlpha1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getAlpha ()F
 }
@@ -114,6 +118,15 @@ public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeAli
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeMatchParentSize1 : dev/keliver/Modifier$ScopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCarouselItemScopeMaskBorder1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCarouselItemScopeMaskClip1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenClickable1 : dev/keliver/Modifier$UnscopedElement {
@@ -204,6 +217,10 @@ public abstract interface class dev/keliver/compose/core/modifier/GenLazyStagger
 public abstract interface class dev/keliver/compose/core/modifier/GenOffset1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getX-2cwfqtY ()F
 	public abstract fun getY-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenOffset2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOffset ()Ldev/keliver/compose/wire/PerFrameForm;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenOnFirstVisible1 : dev/keliver/Modifier$UnscopedElement {

@@ -24,8 +24,6 @@ import dev.keliver.schema.Widget
     GenFlowColumn1::class,
     GenBasicText1::class,
     GenText1::class,
-    GenText2::class,
-    GenBasicText2::class,
     GenIcon1::class,
     GenImage1::class,
     GenImage2::class,
@@ -78,6 +76,8 @@ import dev.keliver.schema.Widget
     GenBadgedBox1::class,
     GenCircularProgressIndicator1::class,
     GenLinearProgressIndicator1::class,
+    GenCircularProgressIndicator2::class,
+    GenLinearProgressIndicator2::class,
     GenCheckbox1::class,
     GenTriStateCheckbox1::class,
     GenSwitch1::class,
@@ -108,6 +108,9 @@ import dev.keliver.schema.Widget
     GenNavigationRailItem1::class,
     GenWideNavigationRail1::class,
     GenWideNavigationRailItem1::class,
+    GenHorizontalMultiBrowseCarousel1::class,
+    GenHorizontalUncontainedCarousel1::class,
+    GenHorizontalCenteredHeroCarousel1::class,
     GenPrimaryTabRow1::class,
     GenSecondaryTabRow1::class,
     GenTab1::class,
@@ -139,7 +142,6 @@ import dev.keliver.schema.Widget
     ExtraSlotPlaceholder::class,
     ExtraAnimatedContent::class,
     ExtraCrossfade::class,
-    ExtraInlineContent::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -197,6 +199,8 @@ import dev.keliver.schema.Widget
     GenLazyGridItemScopeAnimateItem1::class,
     GenLazyStaggeredGridItemScopeAnimateItem1::class,
     GenOffset1::class,
+    GenOffset2::class,
+    GenAbsoluteOffset1::class,
     GenRotate1::class,
     GenScale1::class,
     GenAnimateContentSize1::class,
@@ -208,6 +212,8 @@ import dev.keliver.schema.Widget
     GenOnPlaced1::class,
     GenOnVisibilityChanged1::class,
     GenOnFirstVisible1::class,
+    GenCarouselItemScopeMaskClip1::class,
+    GenCarouselItemScopeMaskBorder1::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
@@ -265,6 +271,9 @@ public object GenSingleChoiceSegmentedButtonRowScope
 
 /** The schema's marker for `androidx.compose.material3.TextFieldLabelScope`. */
 public object GenTextFieldLabelScope
+
+/** The schema's marker for `androidx.compose.material3.carousel.CarouselItemScope`. */
+public object GenCarouselItemScope
 
 /** `androidx.compose.foundation.layout.Box`: A layout composable with [content]. */
 @Widget(1)
@@ -359,43 +368,6 @@ public data class GenText1(
   @Property(15) val maxLines: kotlin.Int,
   @Property(16) val minLines: kotlin.Int,
   @Property(18) val style: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
-@Widget(117)
-public data class GenText2(
-  @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
-  @Property(20) val textEvent: ((kotlin.Int) -> Unit)?,
-  @Property(3) val color: dev.keliver.compose.ui.graphics.Color,
-  @Property(5) val fontSize: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(6) val fontStyle: dev.keliver.compose.ui.text.font.FontStyle?,
-  @Property(7) val fontWeight: dev.keliver.compose.ui.text.font.FontWeight?,
-  @Property(8) val fontFamily: dev.keliver.compose.ui.text.font.FontFamily?,
-  @Property(9) val letterSpacing: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(10) val textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?,
-  @Property(11) val textAlign: dev.keliver.compose.ui.text.style.TextAlign?,
-  @Property(12) val lineHeight: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(13) val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
-  @Property(14) val softWrap: kotlin.Boolean,
-  @Property(15) val maxLines: kotlin.Int,
-  @Property(16) val minLines: kotlin.Int,
-  @Children(17) val inlineContent: () -> Unit,
-  @Property(19) val style: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
-@Widget(118)
-public data class GenBasicText2(
-  @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
-  @Property(12) val textEvent: ((kotlin.Int) -> Unit)?,
-  @Property(3) val style: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(5) val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
-  @Property(6) val softWrap: kotlin.Boolean,
-  @Property(7) val maxLines: kotlin.Int,
-  @Property(8) val minLines: kotlin.Int,
-  @Children(9) val inlineContent: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1100,6 +1072,27 @@ public data class GenLinearProgressIndicator1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
+/** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Widget(120)
+public data class GenCircularProgressIndicator2(
+  @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LinearProgressIndicator`: [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Widget(121)
+public data class GenLinearProgressIndicator2(
+  @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
 /** `androidx.compose.material3.Checkbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @Widget(72)
 public data class GenCheckbox1(
@@ -1554,6 +1547,58 @@ public data class GenWideNavigationRailItem1(
   @Property(7) val enabled: kotlin.Boolean,
   @Property(8) val iconPosition: dev.keliver.compose.wire.CallRecordWire?,
   @Property(9) val colors: dev.keliver.compose.material3.NavigationItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
+@Widget(117)
+public data class GenHorizontalMultiBrowseCarousel1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(14) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) val preferredItemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) val userScrollEnabled: kotlin.Boolean,
+  @Property(7) val minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) val maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) val contentBefore: kotlin.Int,
+  @Property(12) val contentAfter: kotlin.Int,
+  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
+@Widget(118)
+public data class GenHorizontalUncontainedCarousel1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(12) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) val itemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) val userScrollEnabled: kotlin.Boolean,
+  @Property(7) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(8) val content: () -> Unit,
+  @Property(9) val contentBefore: kotlin.Int,
+  @Property(10) val contentAfter: kotlin.Int,
+  @Property(11) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
+@Widget(119)
+public data class GenHorizontalCenteredHeroCarousel1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(14) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val maxItemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) val userScrollEnabled: kotlin.Boolean,
+  @Property(7) val minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) val maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) val contentBefore: kotlin.Int,
+  @Property(12) val contentAfter: kotlin.Int,
+  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -2222,6 +2267,18 @@ public data class GenOffset1(
   val y: dev.keliver.compose.ui.unit.Dp,
 )
 
+/** `androidx.compose.foundation.layout.offset`: Offset the content by [offset] px. */
+@Modifier(71)
+public data class GenOffset2(
+  val offset: dev.keliver.compose.wire.PerFrameForm,
+)
+
+/** `androidx.compose.foundation.layout.absoluteOffset`: Offset the content by [offset] px. */
+@Modifier(72)
+public data class GenAbsoluteOffset1(
+  val offset: dev.keliver.compose.wire.PerFrameForm,
+)
+
 /** `androidx.compose.ui.draw.rotate`: Sets the degrees the view is rotated around the center of the composable. */
 @Modifier(32)
 public data class GenRotate1(
@@ -2289,5 +2346,18 @@ public data class GenOnFirstVisible1(
   val minDurationMs: kotlin.Long,
   val minFractionVisible: kotlin.Float,
   val callback: kotlin.Int,
+)
+
+/** `androidx.compose.material3.carousel.CarouselItemScope.maskClip`: Clips the composable to the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
+@Modifier(69, GenCarouselItemScope::class)
+public data class GenCarouselItemScopeMaskClip1(
+  val shape: dev.keliver.compose.ui.graphics.Shape,
+)
+
+/** `androidx.compose.material3.carousel.CarouselItemScope.maskBorder`: Draw a border on the composable using the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
+@Modifier(70, GenCarouselItemScope::class)
+public data class GenCarouselItemScopeMaskBorder1(
+  val border: dev.keliver.compose.foundation.BorderStroke,
+  val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 

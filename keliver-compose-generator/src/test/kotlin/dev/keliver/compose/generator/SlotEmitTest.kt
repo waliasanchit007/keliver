@@ -118,6 +118,32 @@ class SlotEmitTest {
     assertEquals(old.level + 1, now.level)
   }
 
+  /**
+   * MS4-51b (design §37): in a group with `perFrameBindings`, a K12 value lambda the binding serves is a value whose wire
+   * type is the probed form: the guest stub probes it, the host renderer evaluates it. Without the flag (every other
+   * group) it stays MS4-09's error stub; a K12 type the binding does not serve stays one either way.
+   */
+  @Test fun aPerFrameLambdaIsBoundOnlyInAGroupThatOptsIn() {
+    val progress = param("progress", fn(composable = false, ret = TypeRef("kotlin.Float")))
+    val dpLambda = param("p", fn(composable = false, ret = TypeRef("androidx.compose.ui.unit.Dp")))
+    assertTrue(plan(config, listOf(widget(progress)), LockBuilder(Lock("g"))).single() is Plan.ErrorStub, "off by default")
+    TypeMap.perFrameEnabled = true
+    try {
+      val (schema, guest, host) = emit(progress)
+      assertTrue("val progress: dev.keliver.compose.wire.PerFrameForm," in schema, schema)
+      // The widget stub passes its host's build, so a refusal throws in a debug host whatever the lambda reads (verify of #422).
+      assertTrue(
+        "dev.keliver.compose.perframe.perFrameFloat(\"Probe(progress = { … })\", progress, dev.keliver.compose.perframe.perFrameDebugHost())" in guest,
+        guest,
+      )
+      assertTrue("val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)" in host, host)
+      val unbound = plan(config, listOf(widget(dpLambda)), LockBuilder(Lock("g"))).single()
+      assertTrue(unbound is Plan.ErrorStub && "K12" in unbound.message, "a () -> Dp is not bound in this slice")
+    } finally {
+      TypeMap.perFrameEnabled = false
+    }
+  }
+
   @Test fun everyKindOfFunctionThatIsNotBuiltFailsWithItsOwnMessage() {
     fun message(type: TypeRef, name: String = "p") = slotMessage(name, type).orEmpty()
     val k12 = message(fn(composable = false, ret = TypeRef("kotlin.Float")), "progress")

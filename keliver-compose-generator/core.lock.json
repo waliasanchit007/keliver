@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 24,
-  "nextWidgetTag": 119,
-  "nextModifierTag": 69,
+  "level": 25,
+  "nextWidgetTag": 122,
+  "nextModifierTag": 73,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -482,35 +482,6 @@
         "state.report": 6
       }
     },
-    "androidx.compose.foundation.text/BasicText(text:androidx.compose.ui.text.AnnotatedString,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,inlineContent:kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent>,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
-      "tag": 118,
-      "name": "GenBasicText2",
-      "params": {
-        "text": 1,
-        "modifier": 2,
-        "style": 3,
-        "onTextLayout": 4,
-        "overflow": 5,
-        "softWrap": 6,
-        "maxLines": 7,
-        "minLines": 8,
-        "inlineContent": 9,
-        "color": 10,
-        "autoSize": 11,
-        "text.event": 12
-      },
-      "since": 24,
-      "wire": {
-        "text": 24,
-        "style": 24,
-        "overflow": 24,
-        "softWrap": 24,
-        "maxLines": 24,
-        "minLines": 24,
-        "inlineContent": 24,
-        "text.event": 24
-      }
-    },
     "androidx.compose.foundation.text/BasicText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
       "tag": 29,
       "name": "GenBasicText1",
@@ -655,6 +626,107 @@
         "contentScale": 1,
         "alpha": 1,
         "colorFilter": 1
+      }
+    },
+    "androidx.compose.material3.carousel/HorizontalCenteredHeroCarousel(state:androidx.compose.material3.carousel.CarouselState,modifier:androidx.compose.ui.Modifier,maxItemWidth:androidx.compose.ui.unit.Dp,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,minSmallItemWidth:androidx.compose.ui.unit.Dp,maxSmallItemWidth:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 119,
+      "name": "GenHorizontalCenteredHeroCarousel1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "maxItemWidth": 3,
+        "itemSpacing": 4,
+        "flingBehavior": 5,
+        "userScrollEnabled": 6,
+        "minSmallItemWidth": 7,
+        "maxSmallItemWidth": 8,
+        "contentPadding": 9,
+        "content": 10,
+        "content.before": 11,
+        "content.after": 12,
+        "content.viewport": 13,
+        "state.report": 14
+      },
+      "since": 24,
+      "wire": {
+        "state": 24,
+        "maxItemWidth": 24,
+        "itemSpacing": 24,
+        "userScrollEnabled": 24,
+        "minSmallItemWidth": 24,
+        "maxSmallItemWidth": 24,
+        "contentPadding": 24,
+        "content": 24,
+        "content.before": 24,
+        "content.after": 24,
+        "content.viewport": 24,
+        "state.report": 24
+      }
+    },
+    "androidx.compose.material3.carousel/HorizontalMultiBrowseCarousel(state:androidx.compose.material3.carousel.CarouselState,preferredItemWidth:androidx.compose.ui.unit.Dp,modifier:androidx.compose.ui.Modifier,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,minSmallItemWidth:androidx.compose.ui.unit.Dp,maxSmallItemWidth:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 117,
+      "name": "GenHorizontalMultiBrowseCarousel1",
+      "params": {
+        "state": 1,
+        "preferredItemWidth": 2,
+        "modifier": 3,
+        "itemSpacing": 4,
+        "flingBehavior": 5,
+        "userScrollEnabled": 6,
+        "minSmallItemWidth": 7,
+        "maxSmallItemWidth": 8,
+        "contentPadding": 9,
+        "content": 10,
+        "content.before": 11,
+        "content.after": 12,
+        "content.viewport": 13,
+        "state.report": 14
+      },
+      "since": 24,
+      "wire": {
+        "state": 24,
+        "preferredItemWidth": 24,
+        "itemSpacing": 24,
+        "userScrollEnabled": 24,
+        "minSmallItemWidth": 24,
+        "maxSmallItemWidth": 24,
+        "contentPadding": 24,
+        "content": 24,
+        "content.before": 24,
+        "content.after": 24,
+        "content.viewport": 24,
+        "state.report": 24
+      }
+    },
+    "androidx.compose.material3.carousel/HorizontalUncontainedCarousel(state:androidx.compose.material3.carousel.CarouselState,itemWidth:androidx.compose.ui.unit.Dp,modifier:androidx.compose.ui.Modifier,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 118,
+      "name": "GenHorizontalUncontainedCarousel1",
+      "params": {
+        "state": 1,
+        "itemWidth": 2,
+        "modifier": 3,
+        "itemSpacing": 4,
+        "flingBehavior": 5,
+        "userScrollEnabled": 6,
+        "contentPadding": 7,
+        "content": 8,
+        "content.before": 9,
+        "content.after": 10,
+        "content.viewport": 11,
+        "state.report": 12
+      },
+      "since": 24,
+      "wire": {
+        "state": 24,
+        "itemWidth": 24,
+        "itemSpacing": 24,
+        "userScrollEnabled": 24,
+        "contentPadding": 24,
+        "content": 24,
+        "content.before": 24,
+        "content.after": 24,
+        "content.viewport": 24,
+        "state.report": 24
       }
     },
     "androidx.compose.material3.pulltorefresh/PullToRefreshBox(isRefreshing:kotlin.Boolean,onRefresh:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,state:androidx.compose.material3.pulltorefresh.PullToRefreshState,contentAlignment:androidx.compose.ui.Alignment,indicator:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit,content:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit)": {
@@ -943,6 +1015,27 @@
         "strokeWidth": 10,
         "trackColor": 10,
         "gapSize": 10
+      }
+    },
+    "androidx.compose.material3/CircularProgressIndicator(progress:()->kotlin.Float,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,strokeWidth:androidx.compose.ui.unit.Dp,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp)": {
+      "tag": 120,
+      "name": "GenCircularProgressIndicator2",
+      "params": {
+        "progress": 1,
+        "modifier": 2,
+        "color": 3,
+        "strokeWidth": 4,
+        "trackColor": 5,
+        "strokeCap": 6,
+        "gapSize": 7
+      },
+      "since": 25,
+      "wire": {
+        "progress": 25,
+        "color": 25,
+        "strokeWidth": 25,
+        "trackColor": 25,
+        "gapSize": 25
       }
     },
     "androidx.compose.material3/DismissibleDrawerSheet(drawerState:androidx.compose.material3.DrawerState,modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -1613,6 +1706,26 @@
         "color": 10,
         "trackColor": 10,
         "gapSize": 10
+      }
+    },
+    "androidx.compose.material3/LinearProgressIndicator(progress:()->kotlin.Float,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp,drawStopIndicator:androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit)": {
+      "tag": 121,
+      "name": "GenLinearProgressIndicator2",
+      "params": {
+        "progress": 1,
+        "modifier": 2,
+        "color": 3,
+        "trackColor": 4,
+        "strokeCap": 5,
+        "gapSize": 6,
+        "drawStopIndicator": 7
+      },
+      "since": 25,
+      "wire": {
+        "progress": 25,
+        "color": 25,
+        "trackColor": 25,
+        "gapSize": 25
       }
     },
     "androidx.compose.material3/ListItem(headlineContent:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,overlineContent:(@Composable ()->kotlin.Unit)?,supportingContent:(@Composable ()->kotlin.Unit)?,leadingContent:(@Composable ()->kotlin.Unit)?,trailingContent:(@Composable ()->kotlin.Unit)?,colors:androidx.compose.material3.ListItemColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp)": {
@@ -2696,52 +2809,6 @@
         "icon.present": 17
       }
     },
-    "androidx.compose.material3/Text(text:androidx.compose.ui.text.AnnotatedString,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,inlineContent:kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent>,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,style:androidx.compose.ui.text.TextStyle)": {
-      "tag": 117,
-      "name": "GenText2",
-      "params": {
-        "text": 1,
-        "modifier": 2,
-        "color": 3,
-        "autoSize": 4,
-        "fontSize": 5,
-        "fontStyle": 6,
-        "fontWeight": 7,
-        "fontFamily": 8,
-        "letterSpacing": 9,
-        "textDecoration": 10,
-        "textAlign": 11,
-        "lineHeight": 12,
-        "overflow": 13,
-        "softWrap": 14,
-        "maxLines": 15,
-        "minLines": 16,
-        "inlineContent": 17,
-        "onTextLayout": 18,
-        "style": 19,
-        "text.event": 20
-      },
-      "since": 24,
-      "wire": {
-        "text": 24,
-        "color": 24,
-        "fontSize": 24,
-        "fontStyle": 24,
-        "fontWeight": 24,
-        "fontFamily": 24,
-        "letterSpacing": 24,
-        "textDecoration": 24,
-        "textAlign": 24,
-        "lineHeight": 24,
-        "overflow": 24,
-        "softWrap": 24,
-        "maxLines": 24,
-        "minLines": 24,
-        "inlineContent": 24,
-        "style": 24,
-        "text.event": 24
-      }
-    },
     "androidx.compose.material3/Text(text:kotlin.String,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,style:androidx.compose.ui.text.TextStyle)": {
       "tag": 7,
       "name": "GenText1",
@@ -3156,6 +3223,17 @@
         "fill": 1
       }
     },
+    "androidx.compose.foundation.layout/absoluteOffset(offset:androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset)": {
+      "tag": 72,
+      "name": "GenAbsoluteOffset1",
+      "params": {
+        "offset": 1
+      },
+      "since": 25,
+      "wire": {
+        "offset": 25
+      }
+    },
     "androidx.compose.foundation.layout/aspectRatio(ratio:kotlin.Float,matchHeightConstraintsFirst:kotlin.Boolean)": {
       "tag": 54,
       "name": "GenAspectRatio1",
@@ -3249,6 +3327,17 @@
       "wire": {
         "min": 3,
         "max": 3
+      }
+    },
+    "androidx.compose.foundation.layout/offset(offset:androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset)": {
+      "tag": 71,
+      "name": "GenOffset2",
+      "params": {
+        "offset": 1
+      },
+      "since": 25,
+      "wire": {
+        "offset": 25
       }
     },
     "androidx.compose.foundation.layout/offset(x:androidx.compose.ui.unit.Dp,y:androidx.compose.ui.unit.Dp)": {
@@ -3778,6 +3867,30 @@
         "state": 1,
         "enabled": 1,
         "reverseScrolling": 1
+      }
+    },
+    "androidx.compose.material3.carousel/CarouselItemScope#maskBorder(border:androidx.compose.foundation.BorderStroke,shape:androidx.compose.ui.graphics.Shape)": {
+      "tag": 70,
+      "name": "GenCarouselItemScopeMaskBorder1",
+      "params": {
+        "border": 1,
+        "shape": 2
+      },
+      "since": 24,
+      "wire": {
+        "border": 24,
+        "shape": 24
+      }
+    },
+    "androidx.compose.material3.carousel/CarouselItemScope#maskClip(shape:androidx.compose.ui.graphics.Shape)": {
+      "tag": 69,
+      "name": "GenCarouselItemScopeMaskClip1",
+      "params": {
+        "shape": 1
+      },
+      "since": 24,
+      "wire": {
+        "shape": 24
       }
     },
     "androidx.compose.ui.draw/alpha(alpha:kotlin.Float)": {
@@ -5586,7 +5699,7 @@
       "wire": {}
     }
   },
-  "nextRemoteTag": 17,
+  "nextRemoteTag": 18,
   "remotes": {
     "androidx.compose.foundation.lazy.grid.LazyGridState": {
       "tag": 2,
@@ -5950,6 +6063,43 @@
         "toggle()": "kotlin.Unit",
         "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": "kotlin.Unit",
         "@init.initialValue": "androidx.compose.material3.WideNavigationRailValue"
+      }
+    },
+    "androidx.compose.material3.carousel.CarouselState": {
+      "tag": 17,
+      "name": "CarouselState",
+      "params": {
+        "isScrollInProgress": 1,
+        "currentItem": 2,
+        "scrollToItem(item:kotlin.Int)": 3,
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 4,
+        "canScrollForward": 5,
+        "canScrollBackward": 6,
+        "lastScrolledForward": 7,
+        "lastScrolledBackward": 8
+      },
+      "since": 24,
+      "wire": {
+        "isScrollInProgress": 24,
+        "currentItem": 24,
+        "scrollToItem(item:kotlin.Int)": 24,
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 24,
+        "canScrollForward": 24,
+        "canScrollBackward": 24,
+        "lastScrolledForward": 24,
+        "lastScrolledBackward": 24
+      },
+      "types": {
+        "isScrollInProgress": "kotlin.Boolean",
+        "currentItem": "kotlin.Int",
+        "scrollToItem(item:kotlin.Int)": "kotlin.Unit",
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": "kotlin.Unit",
+        "canScrollForward": "kotlin.Boolean",
+        "canScrollBackward": "kotlin.Boolean",
+        "lastScrolledForward": "kotlin.Boolean",
+        "lastScrolledBackward": "kotlin.Boolean",
+        "@init.initialItem": "kotlin.Int",
+        "@init.itemCount": "()->kotlin.Int"
       }
     },
     "androidx.compose.material3.pulltorefresh.PullToRefreshState": {

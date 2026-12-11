@@ -93,6 +93,55 @@ out="$( cd "$DISP/forkline" && "$SCAFFOLD" 2>&1 )"; rc=$?
   && grep -q 'keliver: PUBLISH SIGNING' "$DISP/forkline/build.gradle" \
   && ok "NF2: an app on 0.5.0 (plugin dev.keliver.zipline, Keliver's Zipline fork) is wired for publishing" \
   || bad "NF2: an app on 0.5.0: rc=$rc $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# MS4-32 R1 (design 33.1, U50): from 0.5.0 the guest applies dev.keliver.compose-manifest (its version in settings.gradle,
+# beside the zipline plugin's), and an app with app components names key 100; a 0.4 app gets neither (the plugin is not
+# in 0.4's libraries).
+grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/forkline/build.gradle" \
+  && grep -q "id 'dev.keliver.compose-manifest' version '0.5.0'" "$DISP/forkline/settings.gradle" \
+  && ! grep -q 'requiredKeys' "$DISP/forkline/build.gradle" \
+  && printf '%s' "$out" | grep -q 'dev.keliver.compose-manifest applied to the guest' \
+  && ok "MS4-32 R1: an app on 0.5.0 without components applies dev.keliver.compose-manifest and names no key" \
+  || bad "MS4-32 R1: an app on 0.5.0 without components: plugin not applied, or a key written"
+# Only an id line declares the plugin in settings.gradle: a repository filter that names its group (the local-maven
+# route's pluginManagement, includeGroup('dev.keliver.compose-manifest')) does not, so the version line is still written.
+KELIVER_VERSION=0.5.0 make_app filtered device
+printf "\n// pluginManagement filter: includeGroup('dev.keliver.compose-manifest')\n" >> "$DISP/filtered/settings.gradle"
+( cd "$DISP/filtered" && "$SCAFFOLD" > /dev/null 2>&1 )
+grep -q "id 'dev.keliver.compose-manifest' version '0.5.0'" "$DISP/filtered/settings.gradle" \
+  && ok "MS4-32 R1: a settings.gradle that names the plugin's group in a repository filter still gets the plugin's version" \
+  || bad "MS4-32 R1: a repository filter naming the plugin's group was taken for its declaration (no version line)"
+KELIVER_VERSION=0.5.0 make_app withcomp device
+mkdir -p "$DISP/withcomp/components"
+printf '{ "widgets": [] }\n' > "$DISP/withcomp/components/keliver-app.lock.json"
+( cd "$DISP/withcomp" && "$SCAFFOLD" > /dev/null 2>&1 )
+grep -q "requiredKeys.add('100')" "$DISP/withcomp/build.gradle" \
+  && grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/withcomp/build.gradle" \
+  && [ "$(grep -c "requiredKeys.add('100')" "$DISP/withcomp/build.gradle")" = 1 ] \
+  && ok "MS4-32 R1: an app with app components (a keliver-app.lock.json) names key 100" \
+  || bad "MS4-32 R1: an app with components: key 100 not written"
+before="$(snapshot "$DISP/withcomp")"
+( cd "$DISP/withcomp" && "$SCAFFOLD" > /dev/null 2>&1 )
+[ "$before" = "$(snapshot "$DISP/withcomp")" ] \
+  && ok "MS4-32 R1: a second run changes nothing (it refuses, the block is there)" || bad "MS4-32 R1: a second run changed the app"
+KELIVER_VERSION=0.5.0 make_app withplugin device
+mkdir -p "$DISP/withplugin/components"
+printf "plugins { id 'dev.keliver.app-components' }\n" > "$DISP/withplugin/components/build.gradle"
+( cd "$DISP/withplugin" && "$SCAFFOLD" > /dev/null 2>&1 )
+grep -q "requiredKeys.add('100')" "$DISP/withplugin/build.gradle" \
+  && ok "MS4-32 R1: an app whose module applies dev.keliver.app-components names key 100 (no lock yet)" \
+  || bad "MS4-32 R1: an app that applies the app components plugin: key 100 not written"
+KELIVER_VERSION=0.5.0 make_app firstline device
+PL="$(grep -n '^plugins {' "$DISP/firstline/build.gradle" | head -1 | cut -d: -f1)"
+tail -n +"$PL" "$DISP/firstline/build.gradle" > "$DISP/firstline/build.gradle.new" && mv "$DISP/firstline/build.gradle.new" "$DISP/firstline/build.gradle"
+( cd "$DISP/firstline" && "$SCAFFOLD" > /dev/null 2>&1 )
+grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/firstline/build.gradle" \
+  && ok "MS4-32 R1: a build.gradle whose plugins { is its first line gets the plugin too" \
+  || bad "MS4-32 R1: plugins { on the first line: the plugin was not applied"
+make_app old04 device
+( cd "$DISP/old04" && "$SCAFFOLD" > /dev/null 2>&1 )
+! grep -q 'compose-manifest' "$DISP/old04/build.gradle" "$DISP/old04/settings.gradle" \
+  && ok "MS4-32 R1: an app on 0.4 gets no compose-manifest plugin (it is not in 0.4's libraries)" \
+  || bad "MS4-32 R1: a 0.4 app got the compose-manifest plugin"
 make_app othertask device
 python3 - "$DISP/othertask/keliver.portal.json" <<'PY'
 import json, sys
