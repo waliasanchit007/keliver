@@ -33,6 +33,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -183,12 +186,8 @@ class GestureStatesTest {
   }
 
   private fun ComposeUiTest.scrollUp() {
-    onNodeWithTag("slot").performTouchInput {
-      down(Offset(100f, 160f))
-      moveTo(Offset(100f, 100f))
-      moveTo(Offset(100f, 40f))
-      up()
-    }
+    // The wheel: a desktop host scrolls a list by wheel (a touch drag only on a touch platform), and the connection sees it as UserInput.
+    onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
   }
 
   private fun ComposeUiTest.nativeScrolls(): List<String> {
