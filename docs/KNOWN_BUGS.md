@@ -3365,3 +3365,15 @@ a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossf
 Do: put a state that must keep running in the leaving content on the host (an animated reference), keep guest state that must
 survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
 records it; a fix would keep the leaving content alive in the guest for the exit's duration (the host would report its end).
+
+### U62. `ExposedDropdownMenuDefaults` and `Modifier.exposedDropdownSize` are not in the generated API — OPEN (MS4-17h, found 2026-12-12)
+
+`ExposedDropdownMenuBox`, its member `ExposedDropdownMenu` and `Modifier.menuAnchor(type, enabled)` generate (design §40), but the scope
+class's other members and `ExposedDropdownMenuDefaults` do not: `ExposedDropdownMenuDefaults.TrailingIcon(expanded)` (an object-member
+widget, §32), `.textFieldColors()` (a factory), `.ItemContentPadding` (a constant) and `Modifier.exposedDropdownSize()` are unresolved
+references or error stubs in a guest. A screen written like Compose's samples needs the first three (and `setTextAndPlaceCursorAtEnd`),
+so Google's three exposed-dropdown samples still do not compile; a screen that spells the field and its icon itself does.
+
+Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
+menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
+factory and the scope's second modifier; no new generator feature is expected).

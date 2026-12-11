@@ -2394,3 +2394,13 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **Not done.** `ExposedDropdownMenuDefaults` (`TrailingIcon`, `textFieldColors`, `ItemContentPadding`) and `Modifier.exposedDropdownSize`
   stay error stubs / absent: Compose's own samples use them (and `setTextAndPlaceCursorAtEnd`), so none of the three Google samples
   compiles yet (KNOWN_BUGS U62). The editor reads a member widget as raw code (MS4-29's list).
+- **Compose's own samples.** Seven more of Google's material3 samples compile as guest code and match natively (material3: 63 to 70
+  compile, 58 to 65 match; `report.md`): the four tooltip samples (`PlainTooltipSample`, `PlainTooltipWithManualInvocationSample`,
+  `RichTooltipSample`, `RichTooltipWithManualInvocationSample`) and the three app-bar samples (`SimpleTopAppBar`,
+  `SimpleCenterAlignedTopAppBar`, `SimpleBottomAppBar`), which named `TooltipAnchorPosition`. The three exposed-dropdown samples do not
+  compile yet: they need `ExposedDropdownMenuDefaults.TrailingIcon` / `textFieldColors` / `ItemContentPadding` and
+  `setTextAndPlaceCursorAtEnd`.
+- **The editor (MS4-29).** A screen using the box is raw code in the editor (`ExposedDropdownPanel.kt`: its stateful locals and
+  `expanded` binding are the grammar's known limits, as the other hand-written stateful screens), and the three TooltipBox corpus samples
+  that use the modern position provider stop at `positioning`, a call record the ED0 value table does not read as a factory's argument.
+  Both are recorded in `GeneratedCorpusIngestTest`'s expectations; write-back leaves unread code verbatim.
