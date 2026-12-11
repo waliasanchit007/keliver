@@ -135,4 +135,27 @@
     <children tag="3" name="action" />
     <children tag="10" name="text" />
   </widget>
+  <widget tag="12" type="dev.keliver.compose.material3overlays.GenExposedDropdownMenuBox1">
+    <property tag="1" name="expanded" type="kotlin.Boolean" />
+    <event tag="2" name="onExpandedChange" params="kotlin.Boolean" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="4" name="content" />
+  </widget>
+  <widget tag="13" type="dev.keliver.compose.material3overlays.GenExposedDropdownMenuBoxScopeExposedDropdownMenu1">
+    <property tag="1" name="expanded" type="kotlin.Boolean" />
+    <property tag="4" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
+    <property tag="5" name="matchAnchorWidth" type="kotlin.Boolean" />
+    <property tag="6" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="7" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="8" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="shadowElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="10" name="border" type="dev.keliver.compose.foundation.BorderStroke?" />
+    <event tag="2" name="onDismissRequest" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="11" name="content" />
+  </widget>
+  <modifier tag="1" type="dev.keliver.compose.material3overlays.GenExposedDropdownMenuBoxScopeMenuAnchor1">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="type" type="dev.keliver.compose.wire.CallRecordWire" />
+  </modifier>
 </schema>

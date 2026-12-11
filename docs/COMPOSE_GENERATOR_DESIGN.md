@@ -2339,46 +2339,58 @@ older host, or a name added later) draws `RectangleShape` for an unknown name, s
 **Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
 out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.
 
-## 40. MS4-17h: call records as factory arguments, member widgets, scoped modifiers of a based group (plan; nothing generated yet)
 
-This section is the costed plan the first MS4-17h session left; no generator code changed. It records what the code
-reading found, so the next session starts from it.
+## 40. MS4-17h: call records as factory arguments, member widgets, scoped modifiers of a based group, `ExposedDropdownMenuBox`
 
-**Where each feature meets the code.**
+Four generator features, each blocking the one after it, and then the widget they were for. §31's "Not done: `ExposedDropdownMenuBox`"
+is done by this section.
 
-1. *Call record as a `*Defaults` factory argument.* `planFactories` (`Plan.kt`, the `callRecord` check) is the only refusal.
-   The wire is already there: `defaultsArg(callRecordWire(x))` on the guest and `call.arg<CallRecordWire>(tag)?.replayAs<T>()`
-   on the host (§30; `Emit.factoryStub` / `factoryCall` read `TypeMap.wireType` and `?.toCompose()` for non-primitives, so a
-   record branch is needed in both). Three obstacles, in order of cost:
-   - **Module order.** The guest mirrors of `*Defaults` objects live in `keliver-compose-values`, and the call mirrors
-     (`dev.keliver.calls.compose.material3.TooltipAnchorPosition`) in `keliver-compose-calls`, which depends on values. A
-     `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition, …)` stub cannot be declared in values.
-     The §32 mechanism (an object whose members need another module is written whole by the guest that can see them,
-     `objectMemberOwners`) is the precedent; `TooltipDefaults` would be written by the overlays guest, and core's `extraFactories`
-     entry for it moves with it (a lock move, `LockBuilder.move`, not a renumber).
-   - **The widget-API name.** `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` are not in `values.json`'s
-     `widgetAliases` (`FabPosition` and `NavigationItemIconPosition` are, which is the precedent): add both, so the typealiases
-     and `Companion` constants exist under `dev.keliver.material3`. The values lock is unchanged (the producers 227–229 and 291–296
-     exist).
-   - **The host.** `replayAs` lives in core-composeui; the overlays host module must reach it (it already depends on
-     core-composeui and calls-composeui), so it needs `@RedwoodCodegenApi` visibility if it is internal.
-   The three spacing-only providers stay, with Compose's WARNING deprecation carried as `propertyDeprecation` carries a
-   property's.
-2. *Member widgets.* `ExposedDropdownMenuBoxScope.ExposedDropdownMenu` is a member of a sealed class. The reader (`SourceReader`,
-   which already knows object-member widgets, §32) needs a member-of-scope-class form; the guest's scope class is generated
-   open to the guest (Compose's is sealed, so the guest's cannot be constructed by a screen) with the member as a method of
-   Compose's signature, and the renderer calls it on the real scope (`ScopeReceiving`, §31) as `scope.ExposedDropdownMenu(…)`.
-3. *Scoped modifier of a based group.* `Emit.kt`'s `applyScoped` (core) switches on the scoped modifiers of core's
-   own scopes. A based group adds modifiers by being handed to it: core's `applyScoped` falls through to a handler registered
-   by the group (the way `ScopeChain.need` registers scope types, §31), keyed by the modifier's lock tag in the group's
-   range. No core lock line is needed if the dispatch is a runtime registry; a core entry is needed only if the modifier is
-   to travel in core's modifier wire. The recommended form is the registry.
-4. *`ExposedDropdownMenuBox` itself* then needs only the group config line, its corpus samples and the pixel test (closed and
-   open; the menu's width equals the anchor's; taps reach `onExpandedChange` and an item's `onClick`), on the JVM and
-   `iosSimulatorArm64Test`.
+**(1) A call record as a `*Defaults` factory's argument.** `planFactories` no longer refuses a call-record parameter (a nullable one
+still: a factory's wire has no explicit-null form for it). The guest sends the record its mirror holds, as a widget's parameter does
+(§30): `defaultsArg(callRecordWire(positioning))`; the host's branch reads `call.arg<CallRecordWire>(tag)?.replayAs<T>()` and, for a
+record it cannot make (a producer a newer guest knows), reports once and does not make the factory, so Compose's default applies where
+the provider renders (the converter's existing "unknown factory" path). `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` join
+`values.json`'s `widgetAliases` (their producers, lock tags 227–229 and 291–296, existed; the values lock is unchanged).
+- **Where `TooltipDefaults` lives.** The calls module (the mirrors) depends on keliver-compose-values, so a stub taking
+  `TooltipAnchorPosition` cannot be declared in values, where every `*Defaults` mirror was. The new config key `guestDefaultsOwners`
+  (core.json, the values owner's) names owners whose mirror object core writes into its GUEST module (keliver-compose-core-compose),
+  which sees the mirrors, instead of values: `TooltipDefaults` only. The decision that differs from the maintainer's ruling: the
+  object moved to core's guest module, not the overlays group's, because the factories' tags and host replay are core's (the values
+  owner's lock) and a based group would have had to write an object whose members another group's lock numbers; core-compose is always
+  linked, as values was, so no adopter gains or loses a module. Same-source code is unaffected (`TooltipDefaults` is in the same
+  package `dev.keliver.compose.material3` and has Compose's members). No lock entry moved: no `LockBuilder.move`.
+- **Deprecation.** Compose WARNING-deprecates the three spacing-only providers; the guest carries it (`deprecatedWarning`, now written
+  on every non-error factory stub; only these three changed), the modern overload is not deprecated.
+- **Lock.** Core: one new factory entry (`TooltipDefaults.rememberTooltipPositionProvider(positioning, spacing…)`, factory tag 101),
+  one level (**25** on the stack of #419's 24).
+- **Core's host.** `replayAs` is public (`@RedwoodCodegenApi`, with `reportMismatchOnce` `@PublishedApi`), so a based group's generated
+  code can replay a record.
 
-**Locks.** One new level of `material3-overlays.lock.json` (level 4), the next free tags only; core's lock stays unchanged
-if (3) is a registry and `TooltipDefaults` moves by `LockBuilder.move` (that move is itself a core lock line: confirm with
-the owner before the freeze).
+**(2) A member widget of a scope class.** `ExposedDropdownMenuBoxScope.ExposedDropdownMenu` is a member of an abstract class. The spec
+`pkg.Scope#name(…)` for a composable that returns Unit and is not a member of an `object` is read as a scope member
+(`DeclInfo.isScopeMember`): a scope-receiving widget (§31) whose receiver is the scope. The guest declares it as a MEMBER of the scope's
+mirror (a call needs no import, as in Compose); the host calls `receiver.ExposedDropdownMenu(…)` on the real scope as a member (no
+aliased import).
+- **A group with a base may declare a scope of its own (`ownScopes`).** The mirror interface carries members only this group has, so
+  the group writes the interface, its instance, and the schema marker; core's error placeholders for the names step aside because core
+  skips every name a sibling guest declares (so generation runs core, overlays, core once for a new owner; checkComposeApi checks the
+  fixpoint).
 
-**Cost.** (1) 1 agent-day (the module move is the risk), (2) 0.75, (3) 0.5, (4) 0.75 including the samples and iOS runs.
+**(3) A scoped modifier of a based group.** `Modifier.menuAnchor(type, enabled)` is a scoped modifier of `ExposedDropdownMenuBoxScope`.
+A group with a base may now declare scoped modifiers of its `ownScopes`; elements are applied by a handler the group's widget factory
+registers (`ScopedModifiers.register`, core-composeui's `Runtime.kt`, `@RedwoodCodegenApi`) and core's generated `applyScoped` asks each
+registered handler about an element it does not know (`else -> ScopedModifiers.apply(m, e, scope)`), so **core's lock does not change
+for this**: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
+host cannot make leaves the modifier off (reported once). The group gets a `-modifiers` module
+(`keliver-compose-material3-overlays-modifiers`, wired into the group's widget module and the root protocol host).
+
+**(4) `ExposedDropdownMenuBox` in material3-overlays.** `ExposedDropdownMenuBox(expanded, onExpandedChange, modifier, content)` with the
+member `ExposedDropdownMenu` (Compose's parameters), `menuAnchor`, and the call-record type. The overlays lock gets **one level (4)**:
+widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1 (`menuAnchor`).
+- **Tests.** Generator: `CallRecordFactoryArgTest`, `ScopeMemberTest`; `ExposedDropdownTest` (core-composeui, same-source, JVM and iOS
+  simulator): the closed, open and picked states draw 0 differing pixels from native Compose; the open menu's item rectangle equals
+  native's, has the anchor's width, starts at its left edge and is below it; a tap on the field reaches the guest's `onExpandedChange`,
+  a tap on an item its `onClick`.
+- **Not done.** `ExposedDropdownMenuDefaults` (`TrailingIcon`, `textFieldColors`, `ItemContentPadding`) and `Modifier.exposedDropdownSize`
+  stay error stubs / absent: Compose's own samples use them (and `setTextAndPlaceCursorAtEnd`), so none of the three Google samples
+  compiles yet (KNOWN_BUGS U62). The editor reads a member widget as raw code (MS4-29's list).

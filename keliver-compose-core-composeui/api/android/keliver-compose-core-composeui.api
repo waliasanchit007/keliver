@@ -270,6 +270,10 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenWrapContentWidth1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenWrapContentWidth1;)V
 }
 
+public final class dev/keliver/compose/core/composeui/ConvertersKt {
+	public static final fun reportMismatchOnce (Ljava/lang/String;)V
+}
+
 public abstract interface class dev/keliver/compose/core/composeui/GeneratedWidget {
 	public abstract fun getModifierEventSink ()Lkotlin/jvm/functions/Function1;
 	public abstract fun setModifierEventSink (Lkotlin/jvm/functions/Function1;)V

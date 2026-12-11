@@ -374,7 +374,7 @@ fun generate(
     // `applyScoped` reaches through the handler the group's factory registers (`ScopedModifiers`).
     val modifiers = plans.filterIsInstance<Plan.Generated>().filter { it.decl.kind != DeclKind.WIDGET }
       .filterNot { it.decl.kind == DeclKind.SCOPED_MODIFIER && "${it.decl.pkg}.${it.decl.owner}" in config.ownScopes }.map { it.decl.spec }
-    require(modifiers.isEmpty()) { "${config.group}: a group with a base has widgets only (and scoped modifiers of its own scopes); it declares modifiers $modifiers" }
+    require(modifiers.isEmpty()) { "${config.group}: a group with a base has widgets only; it declares modifiers $modifiers (the scoped modifiers of its own scopes are the one exception, design §40)" }
     // MS4-17d: the IME-action bindings' host factories (`rememberHostKeyboardActions`) are core's, internal to it.
     val bound = plans.filterIsInstance<Plan.Generated>().flatMap { p -> p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }.map { "${p.decl.spec}#${it.param.name}" } }
     require(bound.isEmpty()) { "${config.group}: a group with a base cannot take IME-action bindings (design §30): $bound" }
