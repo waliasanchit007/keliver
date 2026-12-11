@@ -212,6 +212,15 @@ public abstract interface class dev/keliver/compose/core/widget/GenCircularProgr
 	public abstract fun trackColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenCircularProgressIndicator2 : dev/keliver/widget/Widget {
+	public abstract fun color-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun gapSize-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun progress (Ldev/keliver/compose/wire/PerFrameForm;)V
+	public abstract fun strokeWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun trackColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenColumn1 : dev/keliver/widget/Widget {
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalAlignment (Ldev/keliver/compose/ui/Alignment$Horizontal;)V
@@ -713,6 +722,14 @@ public abstract interface class dev/keliver/compose/core/widget/GenLinearProgres
 	public abstract fun color-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun gapSize-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun trackColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenLinearProgressIndicator2 : dev/keliver/widget/Widget {
+	public abstract fun color-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun gapSize-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun progress (Ldev/keliver/compose/wire/PerFrameForm;)V
 	public abstract fun trackColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 }
 
@@ -1417,6 +1434,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public abstract fun GenAbsoluteOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public abstract fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
 	public abstract fun GenAnimateContentSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAnimateContentSize1;)V
 	public abstract fun GenAnimateContentSize2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAnimateContentSize2;)V
@@ -1442,6 +1460,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenCenterAlignedTopAppBar1 ()Ldev/keliver/compose/core/widget/GenCenterAlignedTopAppBar1;
 	public abstract fun GenCheckbox1 ()Ldev/keliver/compose/core/widget/GenCheckbox1;
 	public abstract fun GenCircularProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenCircularProgressIndicator1;
+	public abstract fun GenCircularProgressIndicator2 ()Ldev/keliver/compose/core/widget/GenCircularProgressIndicator2;
 	public abstract fun GenClickable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClickable1;)V
 	public abstract fun GenClip1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClip1;)V
 	public abstract fun GenColumn1 ()Ldev/keliver/compose/core/widget/GenColumn1;
@@ -1499,6 +1518,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenLazyVerticalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalStaggeredGrid1;
 	public abstract fun GenLeadingIconTab1 ()Ldev/keliver/compose/core/widget/GenLeadingIconTab1;
 	public abstract fun GenLinearProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenLinearProgressIndicator1;
+	public abstract fun GenLinearProgressIndicator2 ()Ldev/keliver/compose/core/widget/GenLinearProgressIndicator2;
 	public abstract fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public abstract fun GenMediumTopAppBar1 ()Ldev/keliver/compose/core/widget/GenMediumTopAppBar1;
 	public abstract fun GenModalDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenModalDrawerSheet1;
@@ -1511,6 +1531,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenNavigationRail1 ()Ldev/keliver/compose/core/widget/GenNavigationRail1;
 	public abstract fun GenNavigationRailItem1 ()Ldev/keliver/compose/core/widget/GenNavigationRailItem1;
 	public abstract fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
+	public abstract fun GenOffset2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset2;)V
 	public abstract fun GenOnFirstVisible1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnFirstVisible1;)V
 	public abstract fun GenOnGloballyPositioned1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnGloballyPositioned1;)V
 	public abstract fun GenOnPlaced1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnPlaced1;)V

@@ -125,6 +125,8 @@ abstract interface dev.keliver.compose.ui.graphics.drawscope/DrawScope { // dev.
     }
 }
 
+abstract interface dev.keliver.compose.ui.unit/Density // dev.keliver.compose.ui.unit/Density|null[0]
+
 abstract interface dev.keliver.compose.ui/Alignment { // dev.keliver.compose.ui/Alignment|null[0]
     abstract val horizontalBias // dev.keliver.compose.ui/Alignment.horizontalBias|{}horizontalBias[0]
         abstract fun <get-horizontalBias>(): kotlin/Float // dev.keliver.compose.ui/Alignment.horizontalBias.<get-horizontalBias>|<get-horizontalBias>(){}[0]
@@ -1452,6 +1454,10 @@ final class dev.keliver.compose.material3/WideNavigationRailColors : dev.keliver
     }
 }
 
+final class dev.keliver.compose.perframe/PerFrameLambdaException : kotlin/IllegalArgumentException { // dev.keliver.compose.perframe/PerFrameLambdaException|null[0]
+    constructor <init>(kotlin/String) // dev.keliver.compose.perframe/PerFrameLambdaException.<init>|<init>(kotlin.String){}[0]
+}
+
 final class dev.keliver.compose.remote/RemoteCommand { // dev.keliver.compose.remote/RemoteCommand|null[0]
     constructor <init>(kotlin/Int, kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteCommand.<init>|<init>(kotlin.Int;kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
 
@@ -1986,6 +1992,22 @@ final class dev.keliver.compose.wire/CallRecordWire { // dev.keliver.compose.wir
     }
 }
 
+final class dev.keliver.compose.wire/CompiledPerFrameForm { // dev.keliver.compose.wire/CompiledPerFrameForm|null[0]
+    constructor <init>(dev.keliver.compose.wire/PerFrameInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray) // dev.keliver.compose.wire/CompiledPerFrameForm.<init>|<init>(dev.keliver.compose.wire.PerFrameInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
+
+    final val components // dev.keliver.compose.wire/CompiledPerFrameForm.components|{}components[0]
+        final fun <get-components>(): kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent> // dev.keliver.compose.wire/CompiledPerFrameForm.components.<get-components>|<get-components>(){}[0]
+    final val ctor // dev.keliver.compose.wire/CompiledPerFrameForm.ctor|{}ctor[0]
+        final fun <get-ctor>(): kotlin/String? // dev.keliver.compose.wire/CompiledPerFrameForm.ctor.<get-ctor>|<get-ctor>(){}[0]
+    final val fallback // dev.keliver.compose.wire/CompiledPerFrameForm.fallback|{}fallback[0]
+        final fun <get-fallback>(): kotlin/FloatArray // dev.keliver.compose.wire/CompiledPerFrameForm.fallback.<get-fallback>|<get-fallback>(){}[0]
+    final val input // dev.keliver.compose.wire/CompiledPerFrameForm.input|{}input[0]
+        final fun <get-input>(): dev.keliver.compose.wire/PerFrameInput? // dev.keliver.compose.wire/CompiledPerFrameForm.input.<get-input>|<get-input>(){}[0]
+
+    final fun eval(kotlin/Int, kotlin/Float): kotlin/Float // dev.keliver.compose.wire/CompiledPerFrameForm.eval|eval(kotlin.Int;kotlin.Float){}[0]
+    final fun evalInt(kotlin/Int, kotlin/Float): kotlin/Int // dev.keliver.compose.wire/CompiledPerFrameForm.evalInt|evalInt(kotlin.Int;kotlin.Float){}[0]
+}
+
 final class dev.keliver.compose.wire/DefaultsCall { // dev.keliver.compose.wire/DefaultsCall|null[0]
     constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/Int, kotlinx.serialization.json/JsonElement> = ...) // dev.keliver.compose.wire/DefaultsCall.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.Int,kotlinx.serialization.json.JsonElement>){}[0]
 
@@ -2055,6 +2077,52 @@ final class dev.keliver.compose.wire/KeyboardActionsWire { // dev.keliver.compos
     final object Companion { // dev.keliver.compose.wire/KeyboardActionsWire.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/KeyboardActionsWire> // dev.keliver.compose.wire/KeyboardActionsWire.Companion.serializer|serializer(){}[0]
     }
+}
+
+final class dev.keliver.compose.wire/PerFrameForm { // dev.keliver.compose.wire/PerFrameForm|null[0]
+    constructor <init>(kotlinx.serialization.json/JsonElement) // dev.keliver.compose.wire/PerFrameForm.<init>|<init>(kotlinx.serialization.json.JsonElement){}[0]
+
+    final val json // dev.keliver.compose.wire/PerFrameForm.json|{}json[0]
+        final fun <get-json>(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/PerFrameForm.json.<get-json>|<get-json>(){}[0]
+
+    final fun compile(): dev.keliver.compose.wire/CompiledPerFrameForm // dev.keliver.compose.wire/PerFrameForm.compile|compile(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/PerFrameForm.equals|equals(kotlin.Any?){}[0]
+    final fun fallback(): kotlin/FloatArray? // dev.keliver.compose.wire/PerFrameForm.fallback|fallback(){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/PerFrameForm.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameForm.toString|toString(){}[0]
+
+    final object Codec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.wire/PerFrameForm> { // dev.keliver.compose.wire/PerFrameForm.Codec|null[0]
+        final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/PerFrameForm.Codec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+        final fun toJson(dev.keliver.compose.wire/PerFrameForm): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/PerFrameForm.Codec.toJson|toJson(dev.keliver.compose.wire.PerFrameForm){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/PerFrameForm.Companion|null[0]
+        final const val CTOR_INT_OFFSET // dev.keliver.compose.wire/PerFrameForm.Companion.CTOR_INT_OFFSET|{}CTOR_INT_OFFSET[0]
+            final fun <get-CTOR_INT_OFFSET>(): kotlin/String // dev.keliver.compose.wire/PerFrameForm.Companion.CTOR_INT_OFFSET.<get-CTOR_INT_OFFSET>|<get-CTOR_INT_OFFSET>(){}[0]
+        final const val INPUT_DP // dev.keliver.compose.wire/PerFrameForm.Companion.INPUT_DP|{}INPUT_DP[0]
+            final fun <get-INPUT_DP>(): kotlin/String // dev.keliver.compose.wire/PerFrameForm.Companion.INPUT_DP.<get-INPUT_DP>|<get-INPUT_DP>(){}[0]
+        final const val INPUT_FLOAT // dev.keliver.compose.wire/PerFrameForm.Companion.INPUT_FLOAT|{}INPUT_FLOAT[0]
+            final fun <get-INPUT_FLOAT>(): kotlin/String // dev.keliver.compose.wire/PerFrameForm.Companion.INPUT_FLOAT.<get-INPUT_FLOAT>|<get-INPUT_FLOAT>(){}[0]
+        final const val VERSION // dev.keliver.compose.wire/PerFrameForm.Companion.VERSION|{}VERSION[0]
+            final fun <get-VERSION>(): kotlin/Int // dev.keliver.compose.wire/PerFrameForm.Companion.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/PerFrameForm> // dev.keliver.compose.wire/PerFrameForm.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.wire/PerFrameFormException : kotlin/IllegalArgumentException { // dev.keliver.compose.wire/PerFrameFormException|null[0]
+    constructor <init>(kotlin/String) // dev.keliver.compose.wire/PerFrameFormException.<init>|<init>(kotlin.String){}[0]
+}
+
+final class dev.keliver.compose.wire/PerFrameInput { // dev.keliver.compose.wire/PerFrameInput|null[0]
+    constructor <init>(dev.keliver.compose.animation.core/AnimatedRef, kotlin/String, kotlin/Float) // dev.keliver.compose.wire/PerFrameInput.<init>|<init>(dev.keliver.compose.animation.core.AnimatedRef;kotlin.String;kotlin.Float){}[0]
+
+    final val ref // dev.keliver.compose.wire/PerFrameInput.ref|{}ref[0]
+        final fun <get-ref>(): dev.keliver.compose.animation.core/AnimatedRef // dev.keliver.compose.wire/PerFrameInput.ref.<get-ref>|<get-ref>(){}[0]
+    final val target // dev.keliver.compose.wire/PerFrameInput.target|{}target[0]
+        final fun <get-target>(): kotlin/Float // dev.keliver.compose.wire/PerFrameInput.target.<get-target>|<get-target>(){}[0]
+    final val type // dev.keliver.compose.wire/PerFrameInput.type|{}type[0]
+        final fun <get-type>(): kotlin/String // dev.keliver.compose.wire/PerFrameInput.type.<get-type>|<get-type>(){}[0]
 }
 
 final value class dev.keliver.compose.ui.graphics/BlendMode { // dev.keliver.compose.ui.graphics/BlendMode|null[0]
@@ -2392,6 +2460,45 @@ open class <#A: dev.keliver.compose.wire/DefaultsValue> dev.keliver.compose.wire
 }
 
 sealed class dev.keliver.compose.animation.core/AnimationVector // dev.keliver.compose.animation.core/AnimationVector|null[0]
+
+sealed class dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose.wire/PerFrameComponent|null[0]
+    abstract fun eval(kotlin/Float): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.eval|eval(kotlin.Float){}[0]
+    open fun evalInt(kotlin/Float): kotlin/Int // dev.keliver.compose.wire/PerFrameComponent.evalInt|evalInt(kotlin.Float){}[0]
+
+    final class Constant : dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose.wire/PerFrameComponent.Constant|null[0]
+        constructor <init>(kotlin/Float) // dev.keliver.compose.wire/PerFrameComponent.Constant.<init>|<init>(kotlin.Float){}[0]
+
+        final val value // dev.keliver.compose.wire/PerFrameComponent.Constant.value|{}value[0]
+            final fun <get-value>(): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.Constant.value.<get-value>|<get-value>(){}[0]
+
+        final fun eval(kotlin/Float): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.Constant.eval|eval(kotlin.Float){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameComponent.Constant.toString|toString(){}[0]
+    }
+
+    final class Lines : dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose.wire/PerFrameComponent.Lines|null[0]
+        constructor <init>(kotlin/FloatArray, kotlin/FloatArray, kotlin/FloatArray, kotlin/BooleanArray, kotlin/Boolean) // dev.keliver.compose.wire/PerFrameComponent.Lines.<init>|<init>(kotlin.FloatArray;kotlin.FloatArray;kotlin.FloatArray;kotlin.BooleanArray;kotlin.Boolean){}[0]
+
+        final val constant // dev.keliver.compose.wire/PerFrameComponent.Lines.constant|{}constant[0]
+            final fun <get-constant>(): kotlin/BooleanArray // dev.keliver.compose.wire/PerFrameComponent.Lines.constant.<get-constant>|<get-constant>(){}[0]
+        final val cuts // dev.keliver.compose.wire/PerFrameComponent.Lines.cuts|{}cuts[0]
+            final fun <get-cuts>(): kotlin/FloatArray // dev.keliver.compose.wire/PerFrameComponent.Lines.cuts.<get-cuts>|<get-cuts>(){}[0]
+        final val intercepts // dev.keliver.compose.wire/PerFrameComponent.Lines.intercepts|{}intercepts[0]
+            final fun <get-intercepts>(): kotlin/FloatArray // dev.keliver.compose.wire/PerFrameComponent.Lines.intercepts.<get-intercepts>|<get-intercepts>(){}[0]
+        final val rounded // dev.keliver.compose.wire/PerFrameComponent.Lines.rounded|{}rounded[0]
+            final fun <get-rounded>(): kotlin/Boolean // dev.keliver.compose.wire/PerFrameComponent.Lines.rounded.<get-rounded>|<get-rounded>(){}[0]
+        final val slopes // dev.keliver.compose.wire/PerFrameComponent.Lines.slopes|{}slopes[0]
+            final fun <get-slopes>(): kotlin/FloatArray // dev.keliver.compose.wire/PerFrameComponent.Lines.slopes.<get-slopes>|<get-slopes>(){}[0]
+
+        final fun eval(kotlin/Float): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.Lines.eval|eval(kotlin.Float){}[0]
+        final fun evalInt(kotlin/Float): kotlin/Int // dev.keliver.compose.wire/PerFrameComponent.Lines.evalInt|evalInt(kotlin.Float){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameComponent.Lines.toString|toString(){}[0]
+    }
+
+    final object PassThrough : dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose.wire/PerFrameComponent.PassThrough|null[0]
+        final fun eval(kotlin/Float): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.PassThrough.eval|eval(kotlin.Float){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameComponent.PassThrough.toString|toString(){}[0]
+    }
+}
 
 final object dev.keliver.compose.animation.core/AnimatedReadLog { // dev.keliver.compose.animation.core/AnimatedReadLog|null[0]
     final var unloggedDepth // dev.keliver.compose.animation.core/AnimatedReadLog.unloggedDepth|{}unloggedDepth[0]
@@ -3119,6 +3226,8 @@ final object dev.keliver.compose.material3/ProgressIndicatorDefaults { // dev.ke
         final fun <get-ProgressAnimationSpec>(): kotlin/Nothing // dev.keliver.compose.material3/ProgressIndicatorDefaults.ProgressAnimationSpec.<get-ProgressAnimationSpec>|<get-ProgressAnimationSpec>(){}[0]
     final val circularColor // dev.keliver.compose.material3/ProgressIndicatorDefaults.circularColor|{}circularColor[0]
         final fun <get-circularColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/ProgressIndicatorDefaults.circularColor.<get-circularColor>|<get-circularColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final val circularDeterminateTrackColor // dev.keliver.compose.material3/ProgressIndicatorDefaults.circularDeterminateTrackColor|{}circularDeterminateTrackColor[0]
+        final fun <get-circularDeterminateTrackColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/ProgressIndicatorDefaults.circularDeterminateTrackColor.<get-circularDeterminateTrackColor>|<get-circularDeterminateTrackColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val circularIndeterminateTrackColor // dev.keliver.compose.material3/ProgressIndicatorDefaults.circularIndeterminateTrackColor|{}circularIndeterminateTrackColor[0]
         final fun <get-circularIndeterminateTrackColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/ProgressIndicatorDefaults.circularIndeterminateTrackColor.<get-circularIndeterminateTrackColor>|<get-circularIndeterminateTrackColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val linearColor // dev.keliver.compose.material3/ProgressIndicatorDefaults.linearColor|{}linearColor[0]
@@ -3391,6 +3500,15 @@ final object dev.keliver.compose.material3/WideNavigationRailDefaults { // dev.k
 final object dev.keliver.compose.material3/WideNavigationRailItemDefaults { // dev.keliver.compose.material3/WideNavigationRailItemDefaults|null[0]
     final fun colors(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.material3/NavigationItemColors // dev.keliver.compose.material3/WideNavigationRailItemDefaults.colors|colors(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun colors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/NavigationItemColors // dev.keliver.compose.material3/WideNavigationRailItemDefaults.colors|colors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+}
+
+final object dev.keliver.compose.perframe/PerFrameProbeStats { // dev.keliver.compose.perframe/PerFrameProbeStats|null[0]
+    final var lastCalls // dev.keliver.compose.perframe/PerFrameProbeStats.lastCalls|{}lastCalls[0]
+        final fun <get-lastCalls>(): kotlin/Int // dev.keliver.compose.perframe/PerFrameProbeStats.lastCalls.<get-lastCalls>|<get-lastCalls>(){}[0]
+    final var runs // dev.keliver.compose.perframe/PerFrameProbeStats.runs|{}runs[0]
+        final fun <get-runs>(): kotlin/Int // dev.keliver.compose.perframe/PerFrameProbeStats.runs.<get-runs>|<get-runs>(){}[0]
+    final var totalCalls // dev.keliver.compose.perframe/PerFrameProbeStats.totalCalls|{}totalCalls[0]
+        final fun <get-totalCalls>(): kotlin/Long // dev.keliver.compose.perframe/PerFrameProbeStats.totalCalls.<get-totalCalls>|<get-totalCalls>(){}[0]
 }
 
 final object dev.keliver.compose.remote/CommandLedger { // dev.keliver.compose.remote/CommandLedger|null[0]
@@ -3798,6 +3916,8 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNaviga
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop|#static{}dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop|#static{}dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop|#static{}dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop|#static{}dev_keliver_compose_perframe_PerFrameLambdaException$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop|#static{}dev_keliver_compose_perframe_PerFrameProbeStats$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop|#static{}dev_keliver_compose_remote_CommandLedger$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop|#static{}dev_keliver_compose_remote_RemoteCommand$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop|#static{}dev_keliver_compose_remote_RemoteCommandException$stableprop[0]
@@ -3891,6 +4011,7 @@ final val dev.keliver.compose.wire/WireJson // dev.keliver.compose.wire/WireJson
     final fun <get-WireJson>(): kotlinx.serialization.json/Json // dev.keliver.compose.wire/WireJson.<get-WireJson>|<get-WireJson>(){}[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop|#static{}dev_keliver_compose_wire_CallRecordWire$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop|#static{}dev_keliver_compose_wire_CallRecordWire_Codec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_CompiledPerFrameForm$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_CompiledPerFrameForm$stableprop|#static{}dev_keliver_compose_wire_CompiledPerFrameForm$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop|#static{}dev_keliver_compose_wire_DefaultsCall$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop|#static{}dev_keliver_compose_wire_DefaultsValue$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop|#static{}dev_keliver_compose_wire_DefaultsValueCodec$stableprop[0]
@@ -3900,12 +4021,21 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stable
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop|#static{}dev_keliver_compose_wire_JsonCodec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop|#static{}dev_keliver_compose_wire_KeyboardActionsWire$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop|#static{}dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop|#static{}dev_keliver_compose_wire_PerFrameForm$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop|#static{}dev_keliver_compose_wire_PerFrameFormException$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop|#static{}dev_keliver_compose_wire_PerFrameForm_Codec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop|#static{}dev_keliver_compose_wire_PerFrameInput$stableprop[0]
 
 final fun (dev.keliver.compose.animation.core/AnimationSpecWire).dev.keliver.compose.animation.core/decode(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/decode|decode@dev.keliver.compose.animation.core.AnimationSpecWire(){}[0]
 final fun (dev.keliver.compose.animation.core/InfiniteTransition).dev.keliver.compose.animation.core/animateFloat(kotlin/Float, kotlin/Float, dev.keliver.compose.animation.core/InfiniteRepeatableSpec<kotlin/Float>, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<kotlin/Float> // dev.keliver.compose.animation.core/animateFloat|animateFloat@dev.keliver.compose.animation.core.InfiniteTransition(kotlin.Float;kotlin.Float;dev.keliver.compose.animation.core.InfiniteRepeatableSpec<kotlin.Float>;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun (dev.keliver.compose.animation.core/InfiniteTransition).dev.keliver.compose.animation/animateColor(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.animation.core/InfiniteRepeatableSpec<dev.keliver.compose.ui.graphics/Color>, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation/animateColor|animateColor@dev.keliver.compose.animation.core.InfiniteTransition(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.animation.core.InfiniteRepeatableSpec<dev.keliver.compose.ui.graphics.Color>;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun (dev.keliver.compose.animation/EnterTransition).dev.keliver.compose.animation/togetherWith(dev.keliver.compose.animation/ExitTransition): dev.keliver.compose.animation/ContentTransform // dev.keliver.compose.animation/togetherWith|togetherWith@dev.keliver.compose.animation.EnterTransition(dev.keliver.compose.animation.ExitTransition){}[0]
 final fun (dev.keliver.compose.material3/ColorScheme).dev.keliver.compose.material3/contentColorFor(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/contentColorFor|contentColorFor@dev.keliver.compose.material3.ColorScheme(dev.keliver.compose.ui.graphics.Color){}[0]
+final fun (dev.keliver.compose.wire/PerFrameComponent).dev.keliver.compose.wire/toJson(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/toJson|toJson@dev.keliver.compose.wire.PerFrameComponent(){}[0]
 final fun (kotlin/Float).dev.keliver.compose.ui.unit/times(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/times|times@kotlin.Float(dev.keliver.compose.ui.unit.Dp){}[0]
 final fun (kotlin/Int).dev.keliver.compose.ui.unit/times(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/times|times@kotlin.Int(dev.keliver.compose.ui.unit.Dp){}[0]
 final fun <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVector> dev.keliver.compose.animation.core/TwoWayConverter(kotlin/Function1<#A, #B>, kotlin/Function1<#B, #A>): dev.keliver.compose.animation.core/TwoWayConverter<#A, #B> // dev.keliver.compose.animation.core/TwoWayConverter|TwoWayConverter(kotlin.Function1<0:0,0:1>;kotlin.Function1<0:1,0:0>){0§<kotlin.Any?>;1§<dev.keliver.compose.animation.core.AnimationVector>}[0]
@@ -4161,6 +4291,15 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNaviga
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop_getter|dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop_getter|dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop_getter|dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop_getter|dev_keliver_compose_perframe_PerFrameLambdaException$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter|dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/perFrameDebugHost(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Boolean // dev.keliver.compose.perframe/perFrameDebugHost|perFrameDebugHost(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.keliver.compose.perframe/perFrameFloat(kotlin/String, kotlin/Function0<kotlin/Float>): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameFloat|perFrameFloat(kotlin.String;kotlin.Function0<kotlin.Float>){}[0]
+final fun dev.keliver.compose.perframe/perFrameFloat(kotlin/String, kotlin/Function0<kotlin/Float>, kotlin/Boolean?): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameFloat|perFrameFloat(kotlin.String;kotlin.Function0<kotlin.Float>;kotlin.Boolean?){}[0]
+final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/Function1<dev.keliver.compose.ui.unit/Density, dev.keliver.compose.ui.unit/IntOffset>): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameIntOffset|perFrameIntOffset(kotlin.String;kotlin.Function1<dev.keliver.compose.ui.unit.Density,dev.keliver.compose.ui.unit.IntOffset>){}[0]
+final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/Function1<dev.keliver.compose.ui.unit/Density, dev.keliver.compose.ui.unit/IntOffset>, kotlin/Boolean?): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameIntOffset|perFrameIntOffset(kotlin.String;kotlin.Function1<dev.keliver.compose.ui.unit.Density,dev.keliver.compose.ui.unit.IntOffset>;kotlin.Boolean?){}[0]
+final fun dev.keliver.compose.perframe/perFrameRefusalsPending(): kotlin/Boolean // dev.keliver.compose.perframe/perFrameRefusalsPending|perFrameRefusalsPending(){}[0]
+final fun dev.keliver.compose.perframe/settlePerFrameRefusals(kotlin/Boolean) // dev.keliver.compose.perframe/settlePerFrameRefusals|settlePerFrameRefusals(kotlin.Boolean){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter|dev_keliver_compose_remote_CommandLedger$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter|dev_keliver_compose_remote_RemoteCommand$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop_getter|dev_keliver_compose_remote_RemoteCommandException$stableprop_getter(){}[0]
@@ -4228,6 +4367,7 @@ final fun dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter|dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter|dev_keliver_compose_wire_CallRecordWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter|dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CompiledPerFrameForm$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CompiledPerFrameForm$stableprop_getter|dev_keliver_compose_wire_CompiledPerFrameForm$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter|dev_keliver_compose_wire_DefaultsCall$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop_getter|dev_keliver_compose_wire_DefaultsValue$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter|dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(){}[0]
@@ -4237,6 +4377,15 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stable
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter|dev_keliver_compose_wire_JsonCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter|dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop_getter|dev_keliver_compose_wire_KeyboardActionsWire_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_Constant$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_Lines$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop_getter|dev_keliver_compose_wire_PerFrameForm$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop_getter|dev_keliver_compose_wire_PerFrameFormException$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop_getter|dev_keliver_compose_wire_PerFrameForm_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter|dev_keliver_compose_wire_PerFrameInput$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/floatRangeWire(kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>): dev.keliver.compose.wire/FloatRangeWire // dev.keliver.compose.wire/floatRangeWire|floatRangeWire(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>){}[0]
+final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
 final inline fun <#A: reified kotlin/Any?> (dev.keliver.compose.wire/DefaultsCall).dev.keliver.compose.wire/arg(kotlin/Int): #A? // dev.keliver.compose.wire/arg|arg@dev.keliver.compose.wire.DefaultsCall(kotlin.Int){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> dev.keliver.compose.wire/defaultsArg(#A): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/defaultsArg|defaultsArg(0:0){0§<kotlin.Any?>}[0]

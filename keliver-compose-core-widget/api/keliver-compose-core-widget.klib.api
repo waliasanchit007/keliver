@@ -262,6 +262,15 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenCircularP
     abstract fun trackColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenCircularProgressIndicator1.trackColor|trackColor(dev.keliver.compose.ui.graphics.Color?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenCircularProgressIndicator2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenCircularProgressIndicator2|null[0]
+    abstract fun color(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenCircularProgressIndicator2.color|color(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun gapSize(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenCircularProgressIndicator2.gapSize|gapSize(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenCircularProgressIndicator2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun progress(dev.keliver.compose.wire/PerFrameForm) // dev.keliver.compose.core.widget/GenCircularProgressIndicator2.progress|progress(dev.keliver.compose.wire.PerFrameForm){}[0]
+    abstract fun strokeWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenCircularProgressIndicator2.strokeWidth|strokeWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun trackColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenCircularProgressIndicator2.trackColor|trackColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenColumn1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenColumn1|null[0]
     abstract val content // dev.keliver.compose.core.widget/GenColumn1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenColumn1.content.<get-content>|<get-content>(){}[0]
@@ -855,6 +864,14 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenLinearPro
     abstract fun gapSize(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenLinearProgressIndicator1.gapSize|gapSize(dev.keliver.compose.ui.unit.Dp?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenLinearProgressIndicator1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun trackColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenLinearProgressIndicator1.trackColor|trackColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenLinearProgressIndicator2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenLinearProgressIndicator2|null[0]
+    abstract fun color(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenLinearProgressIndicator2.color|color(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun gapSize(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenLinearProgressIndicator2.gapSize|gapSize(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenLinearProgressIndicator2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun progress(dev.keliver.compose.wire/PerFrameForm) // dev.keliver.compose.core.widget/GenLinearProgressIndicator2.progress|progress(dev.keliver.compose.wire.PerFrameForm){}[0]
+    abstract fun trackColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenLinearProgressIndicator2.trackColor|trackColor(dev.keliver.compose.ui.graphics.Color?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenListItem1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenListItem1|null[0]
@@ -1705,6 +1722,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun ExtraSemantics(#A, dev.keliver.compose.core.modifier/ExtraSemantics) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSemantics|ExtraSemantics(1:0;dev.keliver.compose.core.modifier.ExtraSemantics){}[0]
     abstract fun ExtraShimmer(): dev.keliver.compose.core.widget/ExtraShimmer<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraShimmer|ExtraShimmer(){}[0]
     abstract fun ExtraSlotPlaceholder(): dev.keliver.compose.core.widget/ExtraSlotPlaceholder<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSlotPlaceholder|ExtraSlotPlaceholder(){}[0]
+    abstract fun GenAbsoluteOffset1(#A, dev.keliver.compose.core.modifier/GenAbsoluteOffset1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenAbsoluteOffset1|GenAbsoluteOffset1(1:0;dev.keliver.compose.core.modifier.GenAbsoluteOffset1){}[0]
     abstract fun GenAlpha1(#A, dev.keliver.compose.core.modifier/GenAlpha1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenAlpha1|GenAlpha1(1:0;dev.keliver.compose.core.modifier.GenAlpha1){}[0]
     abstract fun GenAnimateContentSize1(#A, dev.keliver.compose.core.modifier/GenAnimateContentSize1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenAnimateContentSize1|GenAnimateContentSize1(1:0;dev.keliver.compose.core.modifier.GenAnimateContentSize1){}[0]
     abstract fun GenAnimateContentSize2(#A, dev.keliver.compose.core.modifier/GenAnimateContentSize2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenAnimateContentSize2|GenAnimateContentSize2(1:0;dev.keliver.compose.core.modifier.GenAnimateContentSize2){}[0]
@@ -1730,6 +1748,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenCenterAlignedTopAppBar1(): dev.keliver.compose.core.widget/GenCenterAlignedTopAppBar1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenCenterAlignedTopAppBar1|GenCenterAlignedTopAppBar1(){}[0]
     abstract fun GenCheckbox1(): dev.keliver.compose.core.widget/GenCheckbox1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenCheckbox1|GenCheckbox1(){}[0]
     abstract fun GenCircularProgressIndicator1(): dev.keliver.compose.core.widget/GenCircularProgressIndicator1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenCircularProgressIndicator1|GenCircularProgressIndicator1(){}[0]
+    abstract fun GenCircularProgressIndicator2(): dev.keliver.compose.core.widget/GenCircularProgressIndicator2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenCircularProgressIndicator2|GenCircularProgressIndicator2(){}[0]
     abstract fun GenClickable1(#A, dev.keliver.compose.core.modifier/GenClickable1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenClickable1|GenClickable1(1:0;dev.keliver.compose.core.modifier.GenClickable1){}[0]
     abstract fun GenClip1(#A, dev.keliver.compose.core.modifier/GenClip1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenClip1|GenClip1(1:0;dev.keliver.compose.core.modifier.GenClip1){}[0]
     abstract fun GenColumn1(): dev.keliver.compose.core.widget/GenColumn1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenColumn1|GenColumn1(){}[0]
@@ -1787,6 +1806,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenLazyVerticalStaggeredGrid1(): dev.keliver.compose.core.widget/GenLazyVerticalStaggeredGrid1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLazyVerticalStaggeredGrid1|GenLazyVerticalStaggeredGrid1(){}[0]
     abstract fun GenLeadingIconTab1(): dev.keliver.compose.core.widget/GenLeadingIconTab1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLeadingIconTab1|GenLeadingIconTab1(){}[0]
     abstract fun GenLinearProgressIndicator1(): dev.keliver.compose.core.widget/GenLinearProgressIndicator1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLinearProgressIndicator1|GenLinearProgressIndicator1(){}[0]
+    abstract fun GenLinearProgressIndicator2(): dev.keliver.compose.core.widget/GenLinearProgressIndicator2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLinearProgressIndicator2|GenLinearProgressIndicator2(){}[0]
     abstract fun GenListItem1(): dev.keliver.compose.core.widget/GenListItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenListItem1|GenListItem1(){}[0]
     abstract fun GenMediumTopAppBar1(): dev.keliver.compose.core.widget/GenMediumTopAppBar1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenMediumTopAppBar1|GenMediumTopAppBar1(){}[0]
     abstract fun GenModalDrawerSheet1(): dev.keliver.compose.core.widget/GenModalDrawerSheet1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenModalDrawerSheet1|GenModalDrawerSheet1(){}[0]
@@ -1799,6 +1819,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenNavigationRail1(): dev.keliver.compose.core.widget/GenNavigationRail1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationRail1|GenNavigationRail1(){}[0]
     abstract fun GenNavigationRailItem1(): dev.keliver.compose.core.widget/GenNavigationRailItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationRailItem1|GenNavigationRailItem1(){}[0]
     abstract fun GenOffset1(#A, dev.keliver.compose.core.modifier/GenOffset1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenOffset1|GenOffset1(1:0;dev.keliver.compose.core.modifier.GenOffset1){}[0]
+    abstract fun GenOffset2(#A, dev.keliver.compose.core.modifier/GenOffset2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenOffset2|GenOffset2(1:0;dev.keliver.compose.core.modifier.GenOffset2){}[0]
     abstract fun GenOnFirstVisible1(#A, dev.keliver.compose.core.modifier/GenOnFirstVisible1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenOnFirstVisible1|GenOnFirstVisible1(1:0;dev.keliver.compose.core.modifier.GenOnFirstVisible1){}[0]
     abstract fun GenOnGloballyPositioned1(#A, dev.keliver.compose.core.modifier/GenOnGloballyPositioned1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenOnGloballyPositioned1|GenOnGloballyPositioned1(1:0;dev.keliver.compose.core.modifier.GenOnGloballyPositioned1){}[0]
     abstract fun GenOnPlaced1(#A, dev.keliver.compose.core.modifier/GenOnPlaced1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenOnPlaced1|GenOnPlaced1(1:0;dev.keliver.compose.core.modifier.GenOnPlaced1){}[0]

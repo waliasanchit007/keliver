@@ -264,7 +264,15 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
-  val target = this
+  return animatedFloatState(ref, this).value
+}
+
+/**
+ * The host's animation of [ref] towards [target], as the State Compose returns (MS4-51b reads it in a later phase: a
+ * per-frame form's input, PerFrame.kt): `animateFloatAsState`, an infinite transition's value, or a transition's.
+ */
+@Composable
+internal fun animatedFloatState(ref: AnimatedRef, target: Float): State<Float> {
   val threshold = ref.visibilityThreshold ?: 0.01f
   // One call whatever the spec: two branches would be two composition groups, and a parameter whose
   // reference switches between the default spec and an explicit one would restart at its target.
@@ -274,12 +282,12 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
-    return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label).value
+    return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label)
   }
   // MS4-20e: a transition's value (a parameter whose reference switches between a transition's and another kind
   // changes branch, so it starts again at its target, as a parameter switching to an infinite transition does).
-  if (ref.transition != 0) return animateTransitionValue(target, Float.VectorConverter, spec, floatInterruption).value
-  return animateFloatAsState(target, spec, threshold, label).value
+  if (ref.transition != 0) return animateTransitionValue(target, Float.VectorConverter, spec, floatInterruption)
+  return animateFloatAsState(target, spec, threshold, label)
 }
 
 @Composable
@@ -287,12 +295,17 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
-  val target = this
+  return animatedDpState(ref, this).value
+}
+
+/** As [animatedFloatState], for a `Dp`. */
+@Composable
+internal fun animatedDpState(ref: AnimatedRef, target: Dp): State<Dp> {
   // The default is Compose's dpDefaultSpring: spring(visibilityThreshold = Dp.VisibilityThreshold).
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
   val label = ref.label ?: "DpAnimation"
-  if (ref.transition != 0) return animateTransitionValue(target, Dp.VectorConverter, spec, dpInterruption).value
-  return animateDpAsState(target, spec, label).value
+  if (ref.transition != 0) return animateTransitionValue(target, Dp.VectorConverter, spec, dpInterruption)
+  return animateDpAsState(target, spec, label)
 }
 
 @Composable
