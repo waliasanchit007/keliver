@@ -87,7 +87,7 @@ class GestureStatesTest {
     settle(host)
   }
 
-  private fun ComposeUiTest.nativeLog(content: (MutableList<String>) -> Unit, from: Offset, to: Offset): List<String> {
+  private fun ComposeUiTest.nativeLog(content: @androidx.compose.runtime.Composable (MutableList<String>) -> Unit, from: Offset, to: Offset): List<String> {
     val log = mutableListOf<String>()
     setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { content(log) } } }
     waitForIdle()
@@ -95,7 +95,7 @@ class GestureStatesTest {
     return log
   }
 
-  private fun ComposeUiTest.guestLog(content: (MutableList<String>) -> Unit, from: Offset, to: Offset, tap: EventTap? = null): List<String> {
+  private fun ComposeUiTest.guestLog(content: @androidx.compose.runtime.Composable (MutableList<String>) -> Unit, from: Offset, to: Offset, tap: EventTap? = null): List<String> {
     val log = mutableListOf<String>()
     val host = guestOnHost(tap) { content(log) }.also { hosts += it }
     setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
@@ -183,7 +183,12 @@ class GestureStatesTest {
   }
 
   private fun ComposeUiTest.scrollUp() {
-    onNodeWithTag("slot").performTouchInput { swipe(Offset(100f, 160f), Offset(100f, 40f), 300) }
+    onNodeWithTag("slot").performTouchInput {
+      down(Offset(100f, 160f))
+      moveTo(Offset(100f, 100f))
+      moveTo(Offset(100f, 40f))
+      up()
+    }
   }
 
   private fun ComposeUiTest.nativeScrolls(): List<String> {
