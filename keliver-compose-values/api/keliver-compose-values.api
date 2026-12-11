@@ -2280,6 +2280,15 @@ public final class dev/keliver/compose/material3/WideNavigationRailItemDefaults 
 	public final fun colors-eYLPywQ (JJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationItemColors;
 }
 
+public final class dev/keliver/compose/material3/carousel/CarouselDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/carousel/CarouselDefaults;
+	public final fun getMaxSmallItemSize-2cwfqtY ()F
+	public final fun getMinSmallItemSize-2cwfqtY ()F
+	public final fun noSnapFlingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun singleAdvanceFlingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
+}
+
 public final class dev/keliver/compose/remote/CommandLedger {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/remote/CommandLedger;

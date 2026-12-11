@@ -270,13 +270,14 @@ class RemoteObjectEmitTest {
     println(report)
     // The numbers the PR and docs/MS4_PLAN.md's MS4-43 row quote: observed, awaited, not awaited, setters, error stubs.
     assertEquals(19, STATES.size)
-    assertEquals(16, generated.size) // MS4-50 adds WideNavigationRailState (not one of the 19 surveyed classes)
+    assertEquals(17, generated.size) // MS4-50 adds WideNavigationRailState and MS4-50b CarouselState (not among the 19 surveyed classes)
     // MS4-39: public enums cross by name (the error stubs fell from 71 to 59 and the observed fields rose from 71 to 79), and
     // DrawerState and SnackbarHostState are classified with their enum members.
     assertEquals(listOf(79, 22, 8, 13, 59), totals.toList(), "classified over the 19 classes")
     // MS4-50: WideNavigationRailState adds 3 observed fields (isAnimating, targetValue, currentValue) and 4 awaited commands
     // (expand, collapse, toggle, snapTo): 69, 25.
-    assertEquals(listOf(69, 25, 7, 13, 38), generatedTotals.toList(), "generated over the 16 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState)")
+    // MS4-50b's CarouselState: 6 observed, 2 awaited (scrollToItem, animateScrollToItem), 3 error stubs.
+    assertEquals(listOf(75, 27, 7, 13, 41), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
     // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
     // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState

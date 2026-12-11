@@ -11,8 +11,8 @@ public object PagerDefaults {
   public val BeyondViewportPageCount: Nothing
     get() = throw UnsupportedOperationException("Keliver: `PagerDefaults.BeyondViewportPageCount`: deferred: a `const val` is read only by the constant sweep; as a parameter's default it would make that parameter travel (a wire property, a lock line of its own) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
-  @Deprecated("Keliver: `PagerDefaults.flingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public fun flingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `PagerDefaults.flingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  @Deprecated("Keliver: `PagerDefaults.flingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun flingBehavior(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `PagerDefaults.flingBehavior`: custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   @Deprecated("Keliver: `PagerDefaults.pageNestedScrollConnection`: a nested-scroll connection runs per scroll delta on the host. The pager's own applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun pageNestedScrollConnection(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `PagerDefaults.pageNestedScrollConnection`: a nested-scroll connection runs per scroll delta on the host. The pager's own applies (docs/COMPOSE_GENERATOR_DESIGN.md §5).")

@@ -491,8 +491,8 @@ keliverComposeManifest {
 ```
 
 If no klib on the bundle module's JS classpath carries the key-100 item, the build fails and says where the
-item should have come from, instead of producing a bundle that no host can gate. (`keliver-new-publish-target`
-does not write this yet: the scaffolder will, for an app with components, with the 0.5.0 templates.)
+item should have come from, instead of producing a bundle that no host can gate. (`keliver-new-publish-target` writes the plugin and this block for an app on 0.5.0 or later that has app components;
+an app on 0.4 does not get them, the plugin is not in 0.4's libraries.)
 
 `generateKeliverAppComponents` writes the group and appends to its lock, `keliver-app.lock.json`,
 which you commit beside the module. `checkKeliverAppComponents` runs as part of `check`. It fails

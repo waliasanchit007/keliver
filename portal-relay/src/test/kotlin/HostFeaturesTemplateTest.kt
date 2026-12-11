@@ -77,6 +77,31 @@ class HostFeaturesTemplateTest {
     }
   }
 
+  /**
+   * MS4-32 R1: a template declares a generated-API level only for a group its widget system renders. Today both hosts'
+   * widget systems are the legacy root (ComposeUiKeliverMaterialWidgetSystem), none ships a generated group, so none is
+   * declared; the day one ships, this test fails until the declaration (from the group's `ComposeApi` constants) and
+   * the shipped group agree. Both lines render the legacy schema.
+   */
+  @Test
+  fun aTemplateDeclaresALevelOnlyForAGroupItShips() {
+    for ((line, names) in declared) {
+      assertEquals(emptySet(), names.filter { KeliverHostFeatures.isComposeLevel(it) }.toSet(), "the $line line declares a generated level")
+    }
+    val hosts = listOf(
+      "production-host/src/main/kotlin/KeliverScreen.kt",
+      "production-host/src/main/kotlin/KeliverHost.kt",
+      "ios-host/src/iosMain/kotlin/MainViewController.kt",
+    ).map { File(templates, it).readText() }
+    for (text in hosts) {
+      assertFalse("keliverComposeWidgetSystem" in text, "a host renders the generated root: declare its groups' levels (HostFeatures.kt's generatedLevels)")
+      assertFalse(".composeui.api.ComposeApi" in text, "a host reads a group's ComposeApi: declare it in HostFeatures.kt")
+    }
+    assertTrue(hostline_0_4.HostFeatures.servesLegacySchema)
+    assertTrue(hostline_0_5.HostFeatures.servesLegacySchema)
+    assertEquals(hostline_0_5.HostFeatures.servesLegacySchema, hosttemplate.HostFeatures.servesLegacySchema)
+  }
+
   /** The host code compiled into these tests (BundleIndex.kt and the rest, package hosttemplate) reads this checkout's line. */
   @Test
   fun theHostCodeReadsTheDeclarationOfTheLineThisCheckoutBuilds() {
