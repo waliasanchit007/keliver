@@ -48,14 +48,22 @@ class Material3Part1Test {
     }
   }
 
-  /** The `progress = { }` overloads stay error stubs; their message names MS4-51b and the indeterminate alternative. */
-  @Test fun determinateProgressStaysAStubNamingMS4_51b() {
+  /**
+   * MS4-51b: the `progress = { }` overloads with `gapSize` are generated and take the lambda (the guest sends its probed
+   * form); the overloads Material 3 deprecates stay error stubs naming the generated one and the indeterminate alternative.
+   */
+  @Test fun determinateProgressTakesTheLambdaAndTheDeprecatedOverloadsNameIt() {
     for (name in listOf("LinearProgressIndicator", "CircularProgressIndicator")) {
+      val generatedOverload = Regex("""public fun $name\(\s*progress: \(\) -> kotlin\.Float,[^)]*gapSize""").find(guest)
+      assertTrue(generatedOverload != null, "$name(progress: () -> Float, …, gapSize) is generated")
       val stubs = Regex("""@Deprecated\("([^"\n]*(?:\\"[^"\n]*)*)", level = DeprecationLevel\.ERROR\)\s+@dev\.keliver\.compose\.KeliverErrorStub\s+public fun $name\(progress: Any\?""")
         .findAll(guest).toList()
-      assertTrue(stubs.isNotEmpty(), "$name(progress = …) is an error stub")
+      assertTrue(stubs.isNotEmpty(), "the deprecated $name(progress = …) overloads are error stubs")
       for (s in stubs) {
-        assertTrue("MS4-51b" in s.groupValues[1] && "indeterminate" in s.groupValues[1], "the stub names MS4-51b and the indeterminate indicator: ${s.groupValues[1]}")
+        assertTrue(
+          "gapSize" in s.groupValues[1] && "MS4-51b" in s.groupValues[1] && "indeterminate" in s.groupValues[1],
+          "the stub names the generated overload and the indeterminate indicator: ${s.groupValues[1]}",
+        )
       }
     }
   }

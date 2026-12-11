@@ -57,23 +57,40 @@ class SlotStubMessageTest {
       import dev.keliver.compose.material3.LinearProgressIndicator
       import dev.keliver.compose.material3.TabRow
       import dev.keliver.compose.ui.Modifier
-      fun bad() {
+      import dev.keliver.compose.ui.graphics.Color
+      import dev.keliver.compose.ui.graphics.takeOrElse
+      import dev.keliver.compose.ui.unit.IntOffset
+      @androidx.compose.runtime.Composable fun bad() {
         LinearProgressIndicator(progress = { 0.4f })
-        Modifier.offset { error("") }
+        Modifier.offset { IntOffset(8, 4) }
         TabRow(selectedTabIndex = 0, indicator = {}) {}
+        Color.Red.takeOrElse { Color.Blue }
       }
       """.trimIndent(),
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
-    // K12, a Float: MS4-16 generates the indeterminate indicators, and this Material 3 hides the plain-value overload,
-    // so the message names the indeterminate ones, animateFloatAsState and MS4-51b.
-    assertTrue(Regex("""Snippet\.kt:6:.*Keliver: not yet.*'progress'.*\(K12\).*MS4-51b.*animateFloatAsState.*indeterminate""").containsMatchIn(text), text)
-    // K12, an IntOffset: Dp values (not a Float), and no mention of 0.4f.
-    val offsetLine = text.lines().first { "Snippet.kt:7:" in it }
-    assertTrue("Keliver: 'offset'" in offsetLine && "(K12)" in offsetLine && "Modifier.offset(x = 8.dp, y = 4.dp)" in offsetLine && "0.4f" !in offsetLine, offsetLine)
-    assertTrue("reads host measurements synchronously" !in offsetLine, "MS4-07's text for a per-frame value was wrong: $offsetLine")
-    // K7: a composable the host chooses.
-    assertTrue(Regex("""Snippet\.kt:8:.*If you pass 'indicator':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    // MS4-51b binds these two K12 parameters: they compile (the guest probes the lambda at its first composition).
+    assertTrue(text.lines().none { "Snippet.kt:9:" in it || "Snippet.kt:10:" in it }, "progress = { } and offset { } compile: $text")
+    // K7: a composable the host chooses, still a compile error (MS4-51b's gate).
+    assertTrue(Regex("""Snippet\.kt:11:.*If you pass 'indicator':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    // A K12 parameter this slice does not bind (a `() -> Color`) keeps its message, with the alternative in its own type.
+    val colorLine = text.lines().firstOrNull { "Snippet.kt:12:" in it }
+    assertTrue(colorLine != null && "'block'" in colorLine && "(K12)" in colorLine && "animateColorAsState" in colorLine && "0.4f" !in colorLine, text)
+  }
+
+  /** MS4-51b's gate: a K7 slot whose TYPE has a host-state parameter (a custom slider thumb) still fails to compile with its message. */
+  @Test fun aSlotWhoseTypeHasAHostStateParameterStillFailsToCompile() {
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.material3.Slider
+      @androidx.compose.runtime.Composable fun bad() {
+        Slider(value = 0.5f, onValueChange = {}, thumb = { })
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    // The message is MS4-17c's (#414): the K7 slot stays an error by design.
+    assertTrue(Regex("""Snippet\.kt:3:.*Keliver: not generated, by design \(K7\):.*thumb/track slot that is handed one""").containsMatchIn(text), text)
   }
 
   /**

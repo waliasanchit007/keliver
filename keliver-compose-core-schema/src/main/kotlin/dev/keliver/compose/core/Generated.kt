@@ -76,6 +76,8 @@ import dev.keliver.schema.Widget
     GenBadgedBox1::class,
     GenCircularProgressIndicator1::class,
     GenLinearProgressIndicator1::class,
+    GenCircularProgressIndicator2::class,
+    GenLinearProgressIndicator2::class,
     GenCheckbox1::class,
     GenTriStateCheckbox1::class,
     GenSwitch1::class,
@@ -197,6 +199,8 @@ import dev.keliver.schema.Widget
     GenLazyGridItemScopeAnimateItem1::class,
     GenLazyStaggeredGridItemScopeAnimateItem1::class,
     GenOffset1::class,
+    GenOffset2::class,
+    GenAbsoluteOffset1::class,
     GenRotate1::class,
     GenScale1::class,
     GenAnimateContentSize1::class,
@@ -1065,6 +1069,27 @@ public data class GenLinearProgressIndicator1(
   @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(3) val trackColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Widget(120)
+public data class GenCircularProgressIndicator2(
+  @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LinearProgressIndicator`: [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Widget(121)
+public data class GenLinearProgressIndicator2(
+  @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val gapSize: dev.keliver.compose.ui.unit.Dp?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -2240,6 +2265,18 @@ public object GenLazyStaggeredGridItemScopeAnimateItem1
 public data class GenOffset1(
   val x: dev.keliver.compose.ui.unit.Dp,
   val y: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.offset`: Offset the content by [offset] px. */
+@Modifier(71)
+public data class GenOffset2(
+  val offset: dev.keliver.compose.wire.PerFrameForm,
+)
+
+/** `androidx.compose.foundation.layout.absoluteOffset`: Offset the content by [offset] px. */
+@Modifier(72)
+public data class GenAbsoluteOffset1(
+  val offset: dev.keliver.compose.wire.PerFrameForm,
 )
 
 /** `androidx.compose.ui.draw.rotate`: Sets the degrees the view is rotated around the center of the composable. */
