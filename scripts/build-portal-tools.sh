@@ -100,25 +100,25 @@ echo "==> gradle: relay + mcp installDist, editor wasm dist, device host APK"
 ./gradlew -q -Pkeliver.devOnlyHost=true -Pkeliver.genericEditor=true \
   :portal-relay:installDist \
   :portal-mcp:installDist \
-  :portal-migrate:installDist \
   :web-spike:wasmJsBrowserDistribution \
   :portal-device-android:assembleDebug
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/relay" "$STAGE/mcp" "$STAGE/migrate" "$STAGE/editor" "$STAGE/bin" "$STAGE/wrapper/gradle/wrapper" "$STAGE/host"
+mkdir -p "$STAGE/relay" "$STAGE/mcp" "$STAGE/editor" "$STAGE/bin" "$STAGE/wrapper/gradle/wrapper" "$STAGE/host"
 
 cp -R portal-relay/build/install/portal-relay/. "$STAGE/relay/"
 cp -R portal-mcp/build/install/portal-mcp/. "$STAGE/mcp/"
-# MS4-31/32: the migration tool (legacy screens to the generated Compose API), installed as the
-# relay is; bin/keliver-migrate is its launcher.
-cp -R portal-migrate/build/install/portal-migrate/. "$STAGE/migrate/"
-[ -x "$STAGE/migrate/bin/portal-migrate" ] || { echo "migrate/bin/portal-migrate is missing from the migrate install" >&2; exit 1; }
 cp -R web-spike/build/dist/wasmJs/productionExecutable/. "$STAGE/editor/"
 cp scripts/keliver-portal scripts/keliver-init "$STAGE/bin/"
 # W3: publish without the relay, into a static layout (relay/bin/keliver-publish-jvm
 # is its JVM entry point, installed with the relay above).
-cp scripts/keliver-publish scripts/keliver-migrate "$STAGE/bin/"
+cp scripts/keliver-publish "$STAGE/bin/"
 [ -x "$STAGE/relay/bin/keliver-publish-jvm" ] || { echo "relay/bin/keliver-publish-jvm is missing from the relay install" >&2; exit 1; }
+# MS4-31/32: keliver-migrate (legacy screens to the generated Compose API); relay/bin/keliver-migrate-jvm
+# runs portal-migrate's main, whose jar rides in relay/lib.
+cp scripts/keliver-migrate "$STAGE/bin/"
+[ -x "$STAGE/relay/bin/keliver-migrate-jvm" ] || { echo "relay/bin/keliver-migrate-jvm is missing from the relay install" >&2; exit 1; }
+ls "$STAGE"/relay/lib/portal-migrate*.jar > /dev/null 2>&1 || { echo "portal-migrate's jar is missing from relay/lib" >&2; exit 1; }
 # WS5: keliver-check (compile, editor ingest, unsupported APIs, bundle budget);
 # relay/bin/keliver-check-jvm is its file-reading half.
 cp scripts/keliver-check "$STAGE/bin/"

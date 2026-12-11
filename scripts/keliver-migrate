@@ -16,9 +16,10 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUNDLE="$(cd "$HERE/.." && pwd)"
-# The tools bundle's migrate install holds the JVM entry point; KELIVER_MIGRATE_HOME points at
-# another install (portal-migrate's installDist in a Keliver checkout).
-JVM="${KELIVER_MIGRATE_HOME:-$BUNDLE/migrate}/bin/portal-migrate"
+# As keliver-publish and keliver-check: the tools bundle's relay install holds the JVM entry point
+# (the tool's own jar rides in relay/lib); KELIVER_RELAY_HOME points at another install
+# (portal-relay's installDist in a Keliver checkout).
+JVM="${KELIVER_RELAY_HOME:-$BUNDLE/relay}/bin/keliver-migrate-jvm"
 [ -x "$JVM" ] || { echo "keliver-migrate: $JVM not found (run from an unpacked keliver-portal-tools)" >&2; exit 1; }
 
 exec "$JVM" "$@"

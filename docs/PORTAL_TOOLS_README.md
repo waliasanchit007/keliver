@@ -29,7 +29,7 @@ bin/keliver-adopt-legacy-store.sh  # copy the old shared ~/.keliver-portal store
 bin/keliver-record-http.sh         # local client for recording HostHttp fixtures
 relay/bin/portal-relay             # the portal server alone
 mcp/bin/portal-mcp                 # stdio MCP surface (for AI agents)
-migrate/bin/portal-migrate         # the migration tool alone (bin/keliver-migrate runs it)
+relay/bin/keliver-migrate-jvm      # the migration tool's JVM entry point (bin/keliver-migrate runs it)
 editor/                            # the wasm editor (static)
 host/                              # the development-only device host APK (below)
 templates/, wrapper/               # what the scaffolders copy into your app

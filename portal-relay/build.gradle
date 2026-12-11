@@ -42,6 +42,9 @@ dependencies {
   implementation projects.portalDocument // V2 M1: live document + op engine
   implementation projects.portalIngest   // V2 M3: recognizer + reconciler
   implementation libs.kotlinx.serialization.json // DocJson wire
+  // MS4-32: bin/keliver-migrate runs portal-migrate's main from relay/lib (below); its own jar is the only
+  // addition (portal-ingest's compiler, serialization and the rest are the relay's already).
+  runtimeOnly projects.portalMigrate
   implementation libs.okhttp // #16 H2: bounded, DNS-pinned secure recording transport
   implementation 'io.methvin:directory-watcher:0.19.0' // V2 M3: fsevents file-watch (JDK WatchService = 2s polling on macOS)
   testImplementation libs.junit
@@ -75,6 +78,17 @@ def keliverCheckStartScripts = tasks.register('keliverCheckStartScripts', Create
   classpath = tasks.named('startScripts').get().classpath
 }
 distributions { main { contents { from(keliverCheckStartScripts) { into 'bin' } } } }
+
+// MS4-32: keliver-migrate (the MS4-31 migration tool), the same way: portal-migrate's own jar rides in
+// lib/ (runtimeOnly above), and this start script runs its main on the relay's classpath, so the tools
+// bundle carries no second copy of the Kotlin compiler. bin/keliver-migrate runs it.
+def keliverMigrateStartScripts = tasks.register('keliverMigrateStartScripts', CreateStartScripts) {
+  mainClass = 'dev.keliver.portal.migrate.MainKt'
+  applicationName = 'keliver-migrate-jvm'
+  outputDir = layout.buildDirectory.dir('keliver-migrate-scripts').get().asFile
+  classpath = tasks.named('startScripts').get().classpath
+}
+distributions { main { contents { from(keliverMigrateStartScripts) { into 'bin' } } } }
 
 // The production hosts' index reader, bridge binding and crash rollback (scripts/templates/*/
 // BundleIndex.kt, Bridges.kt and CrashRollback.kt) are template source with a @@PACKAGE@@
