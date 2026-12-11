@@ -64,6 +64,8 @@ class GeneratedCorpusIngestTest {
     "TooltipsPanel.kt" to listOf("TooltipsPanel"),
     // MS4-17b (fix round): scope-receiving widgets under a wrapper with a scope of its own.
     "NestedScopesPanel.kt" to listOf("NestedScopesPanel"),
+    // MS4-17h (§40): an exposed dropdown box (a read-only field with `menuAnchor`, a member menu): stateful, like the other hand-written screens.
+    "ExposedDropdownPanel.kt" to listOf("ExposedDropdownPanel"),
   )
 
   /**
@@ -118,13 +120,17 @@ class GeneratedCorpusIngestTest {
     "GeneratedCorpusOverlays.kt" to Totals(
       // MS4-17b adds the tooltips' ten samples (TooltipBox, the two tooltips, their colours and position providers, TooltipState): 29/37.
       // The raw rows now differ in their causes (the popups' states, factories and scopes are values outside the ED0 table).
-      functions = 29,
-      widgets = 37,
+      // MS4-17h (§40) adds ExposedDropdownMenuBox, its member menu, `menuAnchor` and the modern position provider (7 samples: 36/44). The
+      // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
+      // (MS4-29: the editor's value table reading a call record as a factory's argument).
+      functions = 36,
+      widgets = 44,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
-        "is not an action" to 16,
-        "is not in the ED0 value table" to 11,
+        "is not an action" to 22,
+        "is not in the ED0 value table" to 9,
         "is outside the Compose ingest subset" to 2,
+        "other: `TooltipBox(…)`: `positionProvider`: `TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPo…` matches no overload of TooltipDefaults.rememberTooltipPositionProvider with arguments the ED0 value table reads" to 3,
       ),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),

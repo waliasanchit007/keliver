@@ -1436,6 +1436,26 @@ material3-overlays dev.keliver.compose.material3.DropdownMenuItem#6
   colors: menuItemColors = MenuDefaults.itemColors() (doc)
   contentPadding: paddingValues = MenuDefaults.DropdownMenuItemContentPadding (doc)
   interactionSource: unsupported = null (doc)
+material3-overlays dev.keliver.compose.material3.ExposedDropdownMenu#13
+  expanded: boolean (doc)
+  onDismissRequest: event (doc)
+  modifier: modifier (doc)
+  scrollState: scrollState = rememberScrollState() (doc)
+  matchAnchorWidth: boolean = true (doc)
+  shape: shape = MenuDefaults.shape (doc)
+  containerColor: color = MenuDefaults.containerColor (doc)
+  tonalElevation: dp = MenuDefaults.TonalElevation (doc)
+  shadowElevation: dp = MenuDefaults.ShadowElevation (doc)
+  border: borderStroke = null (doc)
+  content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
+material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBox#12 optIn=androidx.compose.material3.ExperimentalMaterial3Api
+  expanded: boolean (doc)
+  onExpandedChange: event (doc)
+  modifier: modifier (doc)
+  content: slot [scope dev.keliver.compose.material3.ExposedDropdownMenuBoxScope] (doc)
+material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBoxScope.menuAnchor#1
+  type: exposedDropdownMenuAnchorType (doc)
+  enabled: boolean = true (doc)
 material3-overlays dev.keliver.compose.material3.ModalBottomSheet#1 optIn=androidx.compose.material3.ExperimentalMaterial3Api
   onDismissRequest: event (doc)
   modifier: modifier (doc)
