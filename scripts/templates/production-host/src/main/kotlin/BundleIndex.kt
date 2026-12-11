@@ -196,6 +196,12 @@ internal data class HostFacts(
    * [HOST_COMPOSE_LEVELS]). An entry whose `compose` constraint needs more is skipped.
    */
   val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
+  /**
+   * MS4-32 R1: whether this host renders the legacy schema ([HostFeatures.servesLegacySchema]). When it does not, an
+   * entry without a `compose` constraint (a bundle with no `keliver.compose`: legacy, or a guest built without
+   * dev.keliver.compose-manifest) is skipped, because the host can render nothing of it.
+   */
+  val legacy: Boolean = HOST_SERVES_LEGACY,
 )
 
 /** A bridge this host serves: its contract version and shape (a generated `<Name>Bridge`'s VERSION and SHAPE). */
@@ -322,6 +328,9 @@ internal fun composeLevelsOf(features: Set<String>): Map<String, Int> {
 /** The generated-API levels this host renders: what its one declaration says (HostFeatures.kt). */
 internal val HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }
 
+/** Whether this host renders the legacy schema too: what its one declaration says (HostFeatures.kt). */
+internal val HOST_SERVES_LEGACY: Boolean get() = HostFeatures.servesLegacySchema
+
 /**
  * The levels in a `keliver.compose` value (`10@19,18@2,values@1`), or null when it is malformed (an
  * unknown form, a key twice, a tag above 2000). An empty value needs none.
@@ -350,12 +359,28 @@ internal fun composeProblem(needed: Map<String, Int>, have: Map<String, Int>): S
   return null
 }
 
-/** The same check on a manifest's `keliver.compose` [value] (null: the bundle needs no generated group). */
-internal fun manifestComposeProblem(value: String?, have: Map<String, Int>): String? {
-  if (value == null) return null
+/**
+ * The same check on a manifest's `keliver.compose` [value] (null: no field). No field means a legacy bundle, or a guest
+ * built without dev.keliver.compose-manifest (KNOWN_BUGS U50), and it is refused here when the host renders no legacy
+ * schema ([legacy] false): it can render nothing of it. A host that renders both admits it and limits it to the legacy
+ * schema ([legacyOnlyBundle]).
+ */
+internal fun manifestComposeProblem(value: String?, have: Map<String, Int>, legacy: Boolean = HOST_SERVES_LEGACY): String? {
+  if (value == null) {
+    return if (legacy) null else "compose refused: the bundle carries no $COMPOSE_METADATA_KEY; this host renders only the generated API (rebuild the guest with dev.keliver.compose-manifest)"
+  }
   val needed = parseCompose(value) ?: return "compose refused: malformed $COMPOSE_METADATA_KEY"
   return composeProblem(needed, have)
 }
+
+/**
+ * MS4-32 R1: whether a bundle with this `keliver.compose` [value] runs on the legacy schema ONLY, on a host that renders
+ * both: it carries no field, and the host renders generated groups ([have] not empty). Such a host must give the bundle
+ * the legacy widget system and protocol alone, never a generated group. (No shipped template renders both yet; the
+ * widget system that does picks its factory with this.)
+ */
+internal fun legacyOnlyBundle(value: String?, have: Map<String, Int>, legacy: Boolean = HOST_SERVES_LEGACY): Boolean =
+  value == null && legacy && have.isNotEmpty()
 
 /** A manifest's `keliver.compose`, read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestCompose(manifestJson: String): String? = runCatching {
@@ -462,6 +487,8 @@ private fun usable(e: JsonObject, capabilities: Collection<String>, widgetVersio
     is JsonObject -> c.takeIf { KNOWN_CONSTRAINTS.containsAll(c.keys) && admits(c, sequence, facts) } ?: return null
     else -> return null
   }
+  // MS4-32 R1: a host that renders only generated groups takes no entry that carries no `compose` constraint.
+  if (!facts.legacy && constraints?.containsKey("compose") != true) return null
   // NF2: only an entry for this host's engine; one that names none is for DEFAULT_ENGINE.
   if (indexEngine(constraints) != facts.engine) return null
   val wv = (e["widgetVersion"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return null
@@ -582,6 +609,8 @@ internal class ManifestPinningHttpClient(
   private val engine: String = DEFAULT_ENGINE,
   /** MS4-23: the generated-API levels this host renders; a manifest needing more is refused (composeProblem). */
   private val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
+  /** MS4-32 R1: whether this host renders the legacy schema; when not, a manifest without `keliver.compose` is refused. */
+  private val legacy: Boolean = HOST_SERVES_LEGACY,
   private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
 ) : ZiplineHttpClient() {
   /** Manifest URL -> the sha256 the index holds it to (null: the floor only). Copied on write. */
@@ -633,7 +662,7 @@ internal class ManifestPinningHttpClient(
     local[url]?.let { kept ->
       if (manifestSequence(kept.manifest) != kept.sequence) throw IOException("the kept manifest for $url is not sequence ${kept.sequence}")
       manifestBridgeProblem(manifestBridges(kept.manifest), bridges())?.let { throw IOException(it) }
-      manifestComposeProblem(manifestCompose(kept.manifest), compose)?.let { throw IOException(it) }
+      manifestComposeProblem(manifestCompose(kept.manifest), compose, legacy)?.let { throw IOException(it) }
       engineProblem(manifestEngine(kept.manifest), engine)?.let { throw IOException(it) }
       return kept.manifest.encodeUtf8().also { served = served + (url to it) }
     }
@@ -651,7 +680,7 @@ internal class ManifestPinningHttpClient(
       crash?.setAsideProblem(sequence)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(json), bridges())?.let { throw IOException(it) }
       // MS4-23: before Zipline downloads any module, which this host could not render.
-      manifestComposeProblem(manifestCompose(json), compose)?.let { throw IOException(it) }
+      manifestComposeProblem(manifestCompose(json), compose, legacy)?.let { throw IOException(it) }
       // NF2: before Zipline downloads any module, which this engine could not load.
       engineProblem(manifestEngine(json), engine)?.let { throw IOException(it) }
       served = served + (url to body)
@@ -710,6 +739,8 @@ internal fun reportReason(outcome: String, detail: String): String {
     "bridge bind failed" in d -> "bridge-bind"
     "bridge refused: the bundle was built against another" in d -> "bridge-shape"
     "bridge refused" in d -> "bridge-missing"
+    // MS4-32 R1: no keliver.compose on a host that renders only generated groups: the fix is the guest's (the plugin), not the host's.
+    "compose refused: the bundle carries no" in d -> "compose-legacy"
     // MS4-23: a generated group (or level) this host does not render, or a malformed keliver.compose.
     "compose refused" in d -> "compose-missing"
     "engine refused" in d -> "engine"

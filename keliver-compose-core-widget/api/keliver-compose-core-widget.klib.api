@@ -551,10 +551,46 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenFlowRow1 
     abstract fun verticalArrangement(dev.keliver.compose.foundation.layout/Arrangement.Vertical) // dev.keliver.compose.core.widget/GenFlowRow1.verticalArrangement|verticalArrangement(dev.keliver.compose.foundation.layout.Arrangement.Vertical){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun contentAfter(kotlin/Int) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.contentAfter|contentAfter(kotlin.Int){}[0]
+    abstract fun contentBefore(kotlin/Int) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.contentBefore|contentBefore(kotlin.Int){}[0]
+    abstract fun contentPadding(dev.keliver.compose.foundation.layout/PaddingValues?) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.contentPadding|contentPadding(dev.keliver.compose.foundation.layout.PaddingValues?){}[0]
+    abstract fun contentViewport(kotlin/Function3<kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.contentViewport|contentViewport(kotlin.Function3<kotlin.Int,kotlin.Int,kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun itemSpacing(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.itemSpacing|itemSpacing(dev.keliver.compose.ui.unit.Dp){}[0]
+    abstract fun maxItemWidth(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.maxItemWidth|maxItemWidth(dev.keliver.compose.ui.unit.Dp){}[0]
+    abstract fun maxSmallItemWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.maxSmallItemWidth|maxSmallItemWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun minSmallItemWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.minSmallItemWidth|minSmallItemWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun userScrollEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1.userScrollEnabled|userScrollEnabled(kotlin.Boolean){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenHorizontalDivider1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenHorizontalDivider1|null[0]
     abstract fun color(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenHorizontalDivider1.color|color(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalDivider1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun thickness(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenHorizontalDivider1.thickness|thickness(dev.keliver.compose.ui.unit.Dp?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun contentAfter(kotlin/Int) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.contentAfter|contentAfter(kotlin.Int){}[0]
+    abstract fun contentBefore(kotlin/Int) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.contentBefore|contentBefore(kotlin.Int){}[0]
+    abstract fun contentPadding(dev.keliver.compose.foundation.layout/PaddingValues?) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.contentPadding|contentPadding(dev.keliver.compose.foundation.layout.PaddingValues?){}[0]
+    abstract fun contentViewport(kotlin/Function3<kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.contentViewport|contentViewport(kotlin.Function3<kotlin.Int,kotlin.Int,kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun itemSpacing(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.itemSpacing|itemSpacing(dev.keliver.compose.ui.unit.Dp){}[0]
+    abstract fun maxSmallItemWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.maxSmallItemWidth|maxSmallItemWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun minSmallItemWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.minSmallItemWidth|minSmallItemWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun preferredItemWidth(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.preferredItemWidth|preferredItemWidth(dev.keliver.compose.ui.unit.Dp){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun userScrollEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1.userScrollEnabled|userScrollEnabled(kotlin.Boolean){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenHorizontalPager1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenHorizontalPager1|null[0]
@@ -573,6 +609,22 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenHorizonta
     abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalPager1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
     abstract fun userScrollEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenHorizontalPager1.userScrollEnabled|userScrollEnabled(kotlin.Boolean){}[0]
     abstract fun verticalAlignment(dev.keliver.compose.ui/Alignment.Vertical) // dev.keliver.compose.core.widget/GenHorizontalPager1.verticalAlignment|verticalAlignment(dev.keliver.compose.ui.Alignment.Vertical){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun contentAfter(kotlin/Int) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.contentAfter|contentAfter(kotlin.Int){}[0]
+    abstract fun contentBefore(kotlin/Int) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.contentBefore|contentBefore(kotlin.Int){}[0]
+    abstract fun contentPadding(dev.keliver.compose.foundation.layout/PaddingValues?) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.contentPadding|contentPadding(dev.keliver.compose.foundation.layout.PaddingValues?){}[0]
+    abstract fun contentViewport(kotlin/Function3<kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.contentViewport|contentViewport(kotlin.Function3<kotlin.Int,kotlin.Int,kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun itemSpacing(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.itemSpacing|itemSpacing(dev.keliver.compose.ui.unit.Dp){}[0]
+    abstract fun itemWidth(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.itemWidth|itemWidth(dev.keliver.compose.ui.unit.Dp){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun userScrollEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1.userScrollEnabled|userScrollEnabled(kotlin.Boolean){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenIcon1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenIcon1|null[0]
@@ -1710,9 +1762,12 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenHeight1(#A, dev.keliver.compose.core.modifier/GenHeight1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHeight1|GenHeight1(1:0;dev.keliver.compose.core.modifier.GenHeight1){}[0]
     abstract fun GenHeight2(#A, dev.keliver.compose.core.modifier/GenHeight2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHeight2|GenHeight2(1:0;dev.keliver.compose.core.modifier.GenHeight2){}[0]
     abstract fun GenHeightIn1(#A, dev.keliver.compose.core.modifier/GenHeightIn1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHeightIn1|GenHeightIn1(1:0;dev.keliver.compose.core.modifier.GenHeightIn1){}[0]
+    abstract fun GenHorizontalCenteredHeroCarousel1(): dev.keliver.compose.core.widget/GenHorizontalCenteredHeroCarousel1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHorizontalCenteredHeroCarousel1|GenHorizontalCenteredHeroCarousel1(){}[0]
     abstract fun GenHorizontalDivider1(): dev.keliver.compose.core.widget/GenHorizontalDivider1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHorizontalDivider1|GenHorizontalDivider1(){}[0]
+    abstract fun GenHorizontalMultiBrowseCarousel1(): dev.keliver.compose.core.widget/GenHorizontalMultiBrowseCarousel1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHorizontalMultiBrowseCarousel1|GenHorizontalMultiBrowseCarousel1(){}[0]
     abstract fun GenHorizontalPager1(): dev.keliver.compose.core.widget/GenHorizontalPager1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHorizontalPager1|GenHorizontalPager1(){}[0]
     abstract fun GenHorizontalScroll1(#A, dev.keliver.compose.core.modifier/GenHorizontalScroll1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHorizontalScroll1|GenHorizontalScroll1(1:0;dev.keliver.compose.core.modifier.GenHorizontalScroll1){}[0]
+    abstract fun GenHorizontalUncontainedCarousel1(): dev.keliver.compose.core.widget/GenHorizontalUncontainedCarousel1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenHorizontalUncontainedCarousel1|GenHorizontalUncontainedCarousel1(){}[0]
     abstract fun GenIcon1(): dev.keliver.compose.core.widget/GenIcon1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenIcon1|GenIcon1(){}[0]
     abstract fun GenIcon2(): dev.keliver.compose.core.widget/GenIcon2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenIcon2|GenIcon2(){}[0]
     abstract fun GenIconButton1(): dev.keliver.compose.core.widget/GenIconButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenIconButton1|GenIconButton1(){}[0]

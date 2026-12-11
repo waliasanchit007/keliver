@@ -2649,6 +2649,16 @@ final object dev.keliver.compose.material.icons/Icons { // dev.keliver.compose.m
     final object Rounded // dev.keliver.compose.material.icons/Icons.Rounded|null[0]
 }
 
+final object dev.keliver.compose.material3.carousel/CarouselDefaults { // dev.keliver.compose.material3.carousel/CarouselDefaults|null[0]
+    final val MaxSmallItemSize // dev.keliver.compose.material3.carousel/CarouselDefaults.MaxSmallItemSize|{}MaxSmallItemSize[0]
+        final fun <get-MaxSmallItemSize>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3.carousel/CarouselDefaults.MaxSmallItemSize.<get-MaxSmallItemSize>|<get-MaxSmallItemSize>(){}[0]
+    final val MinSmallItemSize // dev.keliver.compose.material3.carousel/CarouselDefaults.MinSmallItemSize|{}MinSmallItemSize[0]
+        final fun <get-MinSmallItemSize>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3.carousel/CarouselDefaults.MinSmallItemSize.<get-MinSmallItemSize>|<get-MinSmallItemSize>(){}[0]
+
+    final fun noSnapFlingBehavior(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.material3.carousel/CarouselDefaults.noSnapFlingBehavior|noSnapFlingBehavior(kotlin.Array<out|kotlin.Any?>...){}[0]
+    final fun singleAdvanceFlingBehavior(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.material3.carousel/CarouselDefaults.singleAdvanceFlingBehavior|singleAdvanceFlingBehavior(kotlin.Array<out|kotlin.Any?>...){}[0]
+}
+
 final object dev.keliver.compose.material3/AlertDialogDefaults { // dev.keliver.compose.material3/AlertDialogDefaults|null[0]
     final val TonalElevation // dev.keliver.compose.material3/AlertDialogDefaults.TonalElevation|{}TonalElevation[0]
         final fun <get-TonalElevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/AlertDialogDefaults.TonalElevation.<get-TonalElevation>|<get-TonalElevation>(){}[0]
@@ -3678,6 +3688,7 @@ final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop|#static{}dev_keliver_compose_material_icons_Icons_Filled$stableprop[0]
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop|#static{}dev_keliver_compose_material_icons_Icons_Outlined$stableprop[0]
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop|#static{}dev_keliver_compose_material_icons_Icons_Rounded$stableprop[0]
+final val dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop // dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop|#static{}dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop|#static{}dev_keliver_compose_material3_AlertDialogDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop|#static{}dev_keliver_compose_material3_AssistChipDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_BadgeDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_BadgeDefaults$stableprop|#static{}dev_keliver_compose_material3_BadgeDefaults$stableprop[0]
@@ -4039,6 +4050,7 @@ final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop_getter|dev_keliver_compose_material_icons_Icons_Filled$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop_getter|dev_keliver_compose_material_icons_Icons_Outlined$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop_getter|dev_keliver_compose_material_icons_Icons_Rounded$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop_getter|dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/contentColorFor(dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/contentColorFor|contentColorFor(dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop_getter|dev_keliver_compose_material3_AlertDialogDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop_getter|dev_keliver_compose_material3_AssistChipDefaults$stableprop_getter(){}[0]

@@ -173,8 +173,9 @@ if [ "$LIBRARIES" = local-maven ]; then PUB_TARGET="$(lm_publish_target)"; PUB_T
   || { bad "keliver-new-publish-target.sh failed"; cat "$EV/publish-target.log"; exit 1; }
 cp "$APP/build.gradle" "$EV/app-build.gradle"
 # Committed, as an adopter would: D2 asserts that a layout edit changes exactly
-# one tracked file.
-( cd "$APP" && git add build.gradle keliver.portal.json \
+# one tracked file. settings.gradle too: from 0.5.0 the scaffolder writes
+# dev.keliver.compose-manifest's version there (MS4-32 R1).
+( cd "$APP" && git add build.gradle settings.gradle keliver.portal.json \
     && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "keliver-new-publish-target.sh" ) \
   || { bad "could not commit the publish wiring"; exit 1; }
 
