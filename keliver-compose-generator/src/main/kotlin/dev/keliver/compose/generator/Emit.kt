@@ -616,6 +616,12 @@ class Emitter(
           c.param.type.fq in TypeMap.remoteState -> append("    $n = ${n}Wire,\n    ${n}Report = $n::onHostReport,\n")
           // MS4-17d (§30): IME-action handlers stay in the guest; what crosses is which actions have one.
           c.param.type.fq in TypeMap.actionBinding -> append("    $n = ${n}Binding.wire,\n    ${n}Event = ${n}Binding::onEvent,\n")
+          // MS4-51b (§37): the lambda is probed here, in composition, and its form crosses; a guest state it reads
+          // recomposes this call, which probes again.
+          TypeMap.perFrameOf(c.param.type) != null -> {
+            append("    $n = ${perFrameSend(c, "${d.name}($n = { … })", composable = true)},\n")
+            generatedApiPkgs += d.mirrorPkg
+          }
           c.param.type.fq == TypeMap.IMAGE_MODEL -> append("    $n = dev.keliver.compose.internal.imageModel($n),\n")
           c.explicitNull -> append("    $n = if ($n == default_$n) null else ($n ?: ${mirrorFq(c.param.type.fq)}.ExplicitNull),\n")
           c.defaultCase == DefaultCase.EXPRESSION -> append("    $n = if ($n == default_$n) null else ${TypeMap.sendExpr(c.param.type, n)},\n")
@@ -661,6 +667,13 @@ class Emitter(
       for (c in p.params) {
         val n = c.param.name
         when (c.kind) {
+          // MS4-51b (§37): probed when the modifier is made (in composition, so a guest state the lambda reads recomposes
+          // the caller, which makes the modifier again).
+          ParamKind.VALUE if TypeMap.perFrameOf(c.param.type) != null -> {
+            val site = if (p.params.count { it.kind != ParamKind.DROP } == 1) "Modifier.${d.name} { … }" else "Modifier.${d.name}($n = { … })"
+            add("$n = ${perFrameSend(c, site, composable = false)}")
+            generatedApiPkgs += d.mirrorPkg
+          }
           ParamKind.VALUE -> if (c.defaultCase == DefaultCase.EXPRESSION) {
             append("  val default_$n = ${c.param.defaultText}\n")
             add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
@@ -719,6 +732,17 @@ class Emitter(
     } else {
       append("  return ${before}then($construct)\n}\n")
     }
+  }
+
+  /**
+   * MS4-51b (§37): the guest's probe of a per-frame lambda parameter; [site] names it in the probe's messages. A widget
+   * stub ([composable]) passes whether its host is a debug build, so every refusal throws there (the verify review of
+   * #422); a modifier is made outside a composable call, and its refusal waits for the next widget stub.
+   */
+  private fun perFrameSend(c: Classified, site: String, composable: Boolean): String {
+    val b = TypeMap.perFrameOf(c.param.type)!!
+    val debug = if (composable) ", dev.keliver.compose.perframe.perFrameDebugHost()" else ""
+    return "${b.probe}(\"${site.replace("\"", "\\\"")}\", ${c.param.name}$debug)"
   }
 
   /** The Float, Dp and Color parameters of a declaration configured as `animated` (Gate B-e). */
@@ -1270,6 +1294,10 @@ class Emitter(
       val factory = TypeMap.actionBinding.getValue(t.fq).second
       return "val $n = $factory(p_$n as ${TypeMap.ACTION_BINDING_WIRE}?) { code -> p_${n}Event?.invoke(code) }"
     }
+    // MS4-51b (§37): a lambda Compose reads in its own phase, evaluating the form against the host's input each frame.
+    if (c.kind == ParamKind.VALUE) {
+      TypeMap.perFrameOf(t)?.let { b -> return "val $n = ${b.host}(p_$n as ${TypeMap.PER_FRAME_WIRE}?)" }
+    }
     return when (c.kind) {
       ParamKind.VALUE -> {
         val sentNullable = t.nullable || c.defaultCase == DefaultCase.EXPRESSION
@@ -1351,6 +1379,11 @@ class Emitter(
       val n = c.param.name
       val t = c.param.type
       when (c.kind) {
+        // MS4-51b (§37): the form, evaluated in the phase Compose reads the lambda in.
+        ParamKind.VALUE if TypeMap.perFrameOf(t) != null -> {
+          locals += "val $n = ${TypeMap.perFrameOf(t)!!.host}(e.$n)"
+          args += "$n"
+        }
         ParamKind.VALUE -> {
           val conv = if (TypeMap.isPrimitive(t)) "" else "." + hostConversion(t)
           // The guest's animated reference (`animate*AsState`) runs here, as the real one (Gate B-e).
@@ -1776,7 +1809,8 @@ class Emitter(
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
     // A call record (MS4-17d) has no document codec yet: the stub's default. Nor IME-action handlers (guest code).
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t)) {
+    // A per-frame lambda (MS4-51b) has no document value either: guest code.
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.perFrameOf(t) != null) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"

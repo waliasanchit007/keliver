@@ -150,6 +150,8 @@ core dev.keliver.compose.foundation.layout.RowScope.weight#12
   fill: boolean = true (doc)
 core dev.keliver.compose.foundation.layout.Spacer#5
   modifier: modifier (doc)
+core dev.keliver.compose.foundation.layout.absoluteOffset#72
+  offset: function0
 core dev.keliver.compose.foundation.layout.aspectRatio#54
   ratio: float (doc)
   matchHeightConstraintsFirst: boolean = false (doc)
@@ -172,6 +174,8 @@ core dev.keliver.compose.foundation.layout.heightIn#50
 core dev.keliver.compose.foundation.layout.offset#31
   x: dp = 0.dp
   y: dp = 0.dp
+core dev.keliver.compose.foundation.layout.offset#71
+  offset: function0
 core dev.keliver.compose.foundation.layout.padding#1
   all: dp
 core dev.keliver.compose.foundation.layout.padding#2
@@ -511,6 +515,14 @@ core dev.keliver.compose.material3.CircularProgressIndicator#66
   trackColor: color = ProgressIndicatorDefaults.circularIndeterminateTrackColor (doc)
   strokeCap: unsupported = ProgressIndicatorDefaults.CircularIndeterminateStrokeCap (doc)
   gapSize: dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize (doc)
+core dev.keliver.compose.material3.CircularProgressIndicator#120
+  progress: function0 (doc)
+  modifier: modifier (doc)
+  color: color = ProgressIndicatorDefaults.circularColor (doc)
+  strokeWidth: dp = ProgressIndicatorDefaults.CircularStrokeWidth (doc)
+  trackColor: color = ProgressIndicatorDefaults.circularDeterminateTrackColor (doc)
+  strokeCap: unsupported = ProgressIndicatorDefaults.CircularDeterminateStrokeCap (doc)
+  gapSize: dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize (doc)
 core dev.keliver.compose.material3.DismissibleDrawerSheet#105
   modifier: modifier (doc)
   drawerShape: shape = RectangleShape (doc)
@@ -763,6 +775,14 @@ core dev.keliver.compose.material3.LinearProgressIndicator#67
   trackColor: color = ProgressIndicatorDefaults.linearTrackColor (doc)
   strokeCap: unsupported = ProgressIndicatorDefaults.LinearStrokeCap (doc)
   gapSize: dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize (doc)
+core dev.keliver.compose.material3.LinearProgressIndicator#121
+  progress: function0 (doc)
+  modifier: modifier (doc)
+  color: color = ProgressIndicatorDefaults.linearColor (doc)
+  trackColor: color = ProgressIndicatorDefaults.linearTrackColor (doc)
+  strokeCap: unsupported = ProgressIndicatorDefaults.LinearStrokeCap (doc)
+  gapSize: dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize (doc)
+  drawStopIndicator: unsupported = { drawStopIndicator( drawScope = this, stopSize = ProgressIndicatorDefaults.LinearTrackStopIndicatorSize, color = color, strokeCap = strokeCap, ) } (doc)
 core dev.keliver.compose.material3.ListItem#32
   headlineContent: slot (doc)
   modifier: modifier (doc)

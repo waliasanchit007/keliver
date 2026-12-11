@@ -5,9 +5,6 @@
 package dev.keliver.compose.ui.unit
 
 
-/** Placeholder: Compose's `Density` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class Density private constructor()
-
 @Deprecated("Keliver: `Constraints` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: Any? = null, maxHeight: Any? = null): Nothing = throw UnsupportedOperationException()
