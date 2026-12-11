@@ -241,6 +241,7 @@ internal object ComposeSyntax {
     val withoutDefaults = ok.filter { !it.usesDefaults }
     if (withoutDefaults.size == 1) return Bound.Ok(withoutDefaults.single())
     val tied = withoutDefaults.ifEmpty { ok }
+
     // MS4-29c: Kotlin 2 prefers the candidate that leaves fewer defaults unused (OverloadResolutionProbeTest runs the compiler on it).
     // That is read here only where one overload's parameters are a prefix of every other's (`animateContentSize(spec)` against
     // `animateContentSize(spec, alignment)`): `padding(horizontal, vertical)` against `padding(start, top, end, bottom)` stays ambiguous.
