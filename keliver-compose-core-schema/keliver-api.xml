@@ -1582,4 +1582,16 @@
     <property name="steps" type="kotlin.Int" />
     <property name="value" type="kotlin.Float" />
   </modifier>
+  <modifier tag="513" type="dev.keliver.compose.core.ExtraDraggable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="onEvent" type="kotlin.Int" />
+    <property name="onStarted" type="kotlin.Boolean" />
+    <property name="onStopped" type="kotlin.Boolean" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Boolean" />
+    <property name="startDragImmediately" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="514" type="dev.keliver.compose.core.ExtraNestedScroll">
+    <property name="connection" type="kotlin.String" />
+  </modifier>
 </schema>
