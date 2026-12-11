@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -46,7 +47,13 @@ import dev.keliver.compose.foundation.layout.height as guestHeight
 import dev.keliver.compose.foundation.rememberScrollState as guestRememberScrollState
 import dev.keliver.compose.foundation.verticalScroll as guestVerticalScroll
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.TextButton as GuestTextButton
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.semantics.ScrollAxisRange as GuestScrollAxisRange
+import dev.keliver.compose.ui.semantics.horizontalScrollAxisRange
+import dev.keliver.compose.ui.semantics.semantics as guestSemantics
+import dev.keliver.compose.ui.semantics.testTag
+import dev.keliver.compose.ui.semantics.verticalScrollAxisRange
 import dev.keliver.compose.ui.unit.dp as guestDp
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -131,5 +138,45 @@ class ScrollAxisRangeTest {
     )
     assertTrue("verticalScrollAxisRange=0.0 of " in nativeTree, nativeTree)
     assertEquals("", SemanticsOracle.difference(nativeTree, guestTree()), "a guest's own verticalScroll needs nothing from this row")
+  }
+
+  /** Review 2026-12-12 (Low 5): a `maxValue` that changes reaches the host on both axes (the update path of vMax/hMax). */
+  @Test fun aMaxValueThatChangesFollowsOnBothAxesOnTheHost() = runComposeUiTest {
+    val host = guestOnHost {
+      var max by remember { mutableStateOf(200f) }
+      GuestColumn(
+        GuestModifier.guestSemantics {
+          testTag = "grow"
+          verticalScrollAxisRange = GuestScrollAxisRange({ 10f }, { max })
+          horizontalScrollAxisRange = GuestScrollAxisRange({ 20f }, { max / 2f })
+        },
+      ) {
+        GuestTextButton(onClick = { max += 100f }) { GuestText("grow") }
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    fun config() = onNodeWithTag("grow", useUnmergedTree = true).fetchSemanticsNode().config
+    assertEquals(200f, config()[SemanticsProperties.VerticalScrollAxisRange].maxValue())
+    assertEquals(100f, config()[SemanticsProperties.HorizontalScrollAxisRange].maxValue())
+    onNodeWithText("grow").performClick()
+    settle(host)
+    assertEquals(300f, config()[SemanticsProperties.VerticalScrollAxisRange].maxValue())
+    assertEquals(150f, config()[SemanticsProperties.HorizontalScrollAxisRange].maxValue())
+    assertEquals(10f, config()[SemanticsProperties.VerticalScrollAxisRange].value())
+  }
+
+  /** Review 2026-12-12 (Low 5): a semantics block WITHOUT ranges next to a guest `verticalScroll` keeps the host's own range (the `hasVerticalRange` guard). */
+  @Test fun aBlockWithoutRangesOnAGuestVerticalScrollKeepsTheHostsOwnRange() = runComposeUiTest {
+    val host = guestOnHost {
+      val state = guestRememberScrollState()
+      GuestColumn(GuestModifier.guestHeight(80.guestDp).guestVerticalScroll(state).guestSemantics { testTag = "plain" }) {
+        repeat(8) { GuestText("row $it", GuestModifier.guestHeight(30.guestDp)) }
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    val range = onNodeWithTag("plain", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+    assertTrue(range.maxValue() > 0f, "the host's own range, not a zeroed one: max ${range.maxValue()}")
   }
 }

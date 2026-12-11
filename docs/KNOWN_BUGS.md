@@ -1007,10 +1007,30 @@ Also recorded for the generated rail (MS4-50):
 - **Scroll axis ranges are a frame behind the guest's state** (MS4-45's remainder): `horizontalScrollAxisRange` and
   `verticalScrollAxisRange` take a `ScrollAxisRange(value, maxValue, reverseScrolling)` whose lambdas the guest
   evaluates where the block is written (a state they read recomposes that writer) and sends as numbers; the host's lambdas
-  return the LAST numbers received, so TalkBack/VoiceOver may read the position one guest frame or message old, and a
-  scroller that moves every frame resends the modifier every frame. A lambda answering NaN crosses as 0 and an infinity as
-  the largest finite float. Only a custom scroller needs this: a guest `verticalScroll`, `horizontalScroll` or lazy list
-  is Compose's own on the host, whose range is exact (`ScrollAxisRangeTest`). A host from before the fields ignores
+  return the LAST numbers received, so TalkBack/VoiceOver may read the position one guest frame or message old.
+  - **What freezes (native stays right).** The numbers are read ONCE per run of the block, in the writer's composition. A
+    range whose modifier is built where that composition does not track the reads keeps its FIRST numbers: a
+    `remember { Modifier.semantics { verticalScrollAxisRange = … } }`, a hoisted `val`, a modifier built in a callback, or a
+    lambda that reads a value that is not snapshot state (a plain field). Native Compose reads the lambda each time the service
+    asks, so it stays right; the guest leaves TalkBack/VoiceOver with a stale position and a wrong "scroll forward/backward"
+    offer at rest (at the end of the content it still offers forward). **Workaround:** build the semantics modifier in
+    composition (not inside `remember`, not hoisted) and read snapshot state (`mutableStateOf`) in the lambdas. Not reported
+    at run time in this PR; reporting it the way #422's per-frame refusals do (a modifier made outside a composable call) is
+    a possible follow-up.
+  - **Cost, unmeasured.** The writer recomposes on every frame a read state moves (native never does), and each time the
+    whole modifier chain of the node is resent, `block` and `actions` included. A scroller that moves every frame pays this
+    every frame; U61's guest-time headroom is already thin. A range lambda that reads an input #422 binds per frame (§37)
+    brings that per-frame recomposition back, against §37's "nothing crosses while the input moves".
+  - **Non-finite numbers.** A NaN crosses as 0 and an infinity as the largest finite float (JSON has neither). NaN to 0 is not
+    equivalent for `value`: Android offers scroll forward only when `value < maxValue`, NaN never is and 0 can be, so a guest
+    whose `value` is NaN is offered scroll forward where native offers none. ±infinity to ±`Float.MAX_VALUE` is equivalent on
+    Android (both clamp to the same integer, the percentage is about 0) but is not oracle-identical (`Infinity` against
+    `3.4028235E38`).
+  - **Editor.** A semantics block with a range is RawCode in the editor (`SemanticsBlocks.kt`: a lambda value is not a
+    recorded command), like one with an action.
+  - Only a custom scroller needs this: a guest `verticalScroll`, `horizontalScroll` or lazy list
+  is Compose's own on the host, whose range is exact (`ScrollAxisRangeTest`; a block WITHOUT ranges on a guest
+  `verticalScroll` keeps the host's own range, tested). A host from before the fields ignores
   them (no range, as before); a bundle from before sends none. Wire: eight fields with defaults on `ExtraSemantics` (511).
 - **`SwitchDefaults.IconSize`** (a design-token constant) is not built: a general Defaults token-constant mechanism is
   MS4-45c (after MS4-50); see U49. A screen with `semantics { onClick { … } }` stays RawCode in the editor (D14; MS4-17i).
@@ -1069,7 +1089,7 @@ Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
   (MS4-50 generates the rail: design §35): the collapsed, expanded and responsive samples now need only the icons
   (MS4-19: `FavoriteBorder`, `MenuOpen`, …); the two modal samples need `ModalWideNavigationRail` (the overlays group, not
   generated). All stay in `samples.manifest` with their reasons.
-- MS4-45's remainder closed the scroll axis ranges (U54 says how, and that they lag the guest's state by a frame).
+- MS4-45's remainder closed the scroll axis ranges (U54 says how, that they lag the guest's state by a frame, what freezes, the per-frame recomposition and chain-resend cost (unmeasured) and the non-finite cases).
 - K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
   perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
 - FIXED by MS4-17i: a screen with `Modifier.semantics { … }`, `clearAndSetSemantics { … }` or `testTag(…)` ingests with 0 RawCode

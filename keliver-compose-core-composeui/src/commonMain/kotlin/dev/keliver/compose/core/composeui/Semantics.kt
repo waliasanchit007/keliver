@@ -105,7 +105,9 @@ internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWid
     }
   }
   // K13: the accessibility service reads a scroll axis range's lambdas on the host, synchronously; they answer the numbers the
-  // guest evaluated and sent last (a frame behind its state), read when asked, so a new value does not rebuild the node.
+  // guest evaluated and sent last (a frame behind its state). They read State objects, so the answer is the latest numbers even
+  // for a node built earlier (every message does bring a new `s` and so rebuilds the node's semantics; the States are what a
+  // service that holds the older node still reads).
   val hValue = rememberUpdatedState(s.horizontalValue)
   val hMax = rememberUpdatedState(s.horizontalMaxValue)
   val vValue = rememberUpdatedState(s.verticalValue)
