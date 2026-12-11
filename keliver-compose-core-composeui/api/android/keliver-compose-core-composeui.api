@@ -116,10 +116,13 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenHeight2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenHeight2;)V
 	public synthetic fun GenHeightIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeightIn1;)V
 	public fun GenHeightIn1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenHeightIn1;)V
+	public fun GenHorizontalCenteredHeroCarousel1 ()Ldev/keliver/compose/core/widget/GenHorizontalCenteredHeroCarousel1;
 	public fun GenHorizontalDivider1 ()Ldev/keliver/compose/core/widget/GenHorizontalDivider1;
+	public fun GenHorizontalMultiBrowseCarousel1 ()Ldev/keliver/compose/core/widget/GenHorizontalMultiBrowseCarousel1;
 	public fun GenHorizontalPager1 ()Ldev/keliver/compose/core/widget/GenHorizontalPager1;
 	public synthetic fun GenHorizontalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHorizontalScroll1;)V
 	public fun GenHorizontalScroll1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenHorizontalScroll1;)V
+	public fun GenHorizontalUncontainedCarousel1 ()Ldev/keliver/compose/core/widget/GenHorizontalUncontainedCarousel1;
 	public fun GenIcon1 ()Ldev/keliver/compose/core/widget/GenIcon1;
 	public fun GenIcon2 ()Ldev/keliver/compose/core/widget/GenIcon2;
 	public fun GenIconButton1 ()Ldev/keliver/compose/core/widget/GenIconButton1;

@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 24,
-  "nextWidgetTag": 117,
-  "nextModifierTag": 69,
+  "level": 25,
+  "nextWidgetTag": 120,
+  "nextModifierTag": 71,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -626,6 +626,107 @@
         "contentScale": 1,
         "alpha": 1,
         "colorFilter": 1
+      }
+    },
+    "androidx.compose.material3.carousel/HorizontalCenteredHeroCarousel(state:androidx.compose.material3.carousel.CarouselState,modifier:androidx.compose.ui.Modifier,maxItemWidth:androidx.compose.ui.unit.Dp,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,minSmallItemWidth:androidx.compose.ui.unit.Dp,maxSmallItemWidth:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 119,
+      "name": "GenHorizontalCenteredHeroCarousel1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "maxItemWidth": 3,
+        "itemSpacing": 4,
+        "flingBehavior": 5,
+        "userScrollEnabled": 6,
+        "minSmallItemWidth": 7,
+        "maxSmallItemWidth": 8,
+        "contentPadding": 9,
+        "content": 10,
+        "content.before": 11,
+        "content.after": 12,
+        "content.viewport": 13,
+        "state.report": 14
+      },
+      "since": 24,
+      "wire": {
+        "state": 24,
+        "maxItemWidth": 24,
+        "itemSpacing": 24,
+        "userScrollEnabled": 24,
+        "minSmallItemWidth": 24,
+        "maxSmallItemWidth": 24,
+        "contentPadding": 24,
+        "content": 24,
+        "content.before": 24,
+        "content.after": 24,
+        "content.viewport": 24,
+        "state.report": 24
+      }
+    },
+    "androidx.compose.material3.carousel/HorizontalMultiBrowseCarousel(state:androidx.compose.material3.carousel.CarouselState,preferredItemWidth:androidx.compose.ui.unit.Dp,modifier:androidx.compose.ui.Modifier,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,minSmallItemWidth:androidx.compose.ui.unit.Dp,maxSmallItemWidth:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 117,
+      "name": "GenHorizontalMultiBrowseCarousel1",
+      "params": {
+        "state": 1,
+        "preferredItemWidth": 2,
+        "modifier": 3,
+        "itemSpacing": 4,
+        "flingBehavior": 5,
+        "userScrollEnabled": 6,
+        "minSmallItemWidth": 7,
+        "maxSmallItemWidth": 8,
+        "contentPadding": 9,
+        "content": 10,
+        "content.before": 11,
+        "content.after": 12,
+        "content.viewport": 13,
+        "state.report": 14
+      },
+      "since": 24,
+      "wire": {
+        "state": 24,
+        "preferredItemWidth": 24,
+        "itemSpacing": 24,
+        "userScrollEnabled": 24,
+        "minSmallItemWidth": 24,
+        "maxSmallItemWidth": 24,
+        "contentPadding": 24,
+        "content": 24,
+        "content.before": 24,
+        "content.after": 24,
+        "content.viewport": 24,
+        "state.report": 24
+      }
+    },
+    "androidx.compose.material3.carousel/HorizontalUncontainedCarousel(state:androidx.compose.material3.carousel.CarouselState,itemWidth:androidx.compose.ui.unit.Dp,modifier:androidx.compose.ui.Modifier,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 118,
+      "name": "GenHorizontalUncontainedCarousel1",
+      "params": {
+        "state": 1,
+        "itemWidth": 2,
+        "modifier": 3,
+        "itemSpacing": 4,
+        "flingBehavior": 5,
+        "userScrollEnabled": 6,
+        "contentPadding": 7,
+        "content": 8,
+        "content.before": 9,
+        "content.after": 10,
+        "content.viewport": 11,
+        "state.report": 12
+      },
+      "since": 24,
+      "wire": {
+        "state": 24,
+        "itemWidth": 24,
+        "itemSpacing": 24,
+        "userScrollEnabled": 24,
+        "contentPadding": 24,
+        "content": 24,
+        "content.before": 24,
+        "content.after": 24,
+        "content.viewport": 24,
+        "state.report": 24
       }
     },
     "androidx.compose.material3.pulltorefresh/PullToRefreshBox(isRefreshing:kotlin.Boolean,onRefresh:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,state:androidx.compose.material3.pulltorefresh.PullToRefreshState,contentAlignment:androidx.compose.ui.Alignment,indicator:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit,content:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit)": {
@@ -3705,6 +3806,30 @@
         "reverseScrolling": 1
       }
     },
+    "androidx.compose.material3.carousel/CarouselItemScope#maskBorder(border:androidx.compose.foundation.BorderStroke,shape:androidx.compose.ui.graphics.Shape)": {
+      "tag": 70,
+      "name": "GenCarouselItemScopeMaskBorder1",
+      "params": {
+        "border": 1,
+        "shape": 2
+      },
+      "since": 24,
+      "wire": {
+        "border": 24,
+        "shape": 24
+      }
+    },
+    "androidx.compose.material3.carousel/CarouselItemScope#maskClip(shape:androidx.compose.ui.graphics.Shape)": {
+      "tag": 69,
+      "name": "GenCarouselItemScopeMaskClip1",
+      "params": {
+        "shape": 1
+      },
+      "since": 24,
+      "wire": {
+        "shape": 24
+      }
+    },
     "androidx.compose.ui.draw/alpha(alpha:kotlin.Float)": {
       "tag": 25,
       "name": "GenAlpha1",
@@ -5440,10 +5565,10 @@
         "positioning": 1,
         "spacingBetweenTooltipAndAnchor": 2
       },
-      "since": 24,
+      "since": 25,
       "wire": {
-        "positioning": 24,
-        "spacingBetweenTooltipAndAnchor": 24
+        "positioning": 25,
+        "spacingBetweenTooltipAndAnchor": 25
       }
     },
     "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
@@ -5524,7 +5649,7 @@
       "wire": {}
     }
   },
-  "nextRemoteTag": 17,
+  "nextRemoteTag": 18,
   "remotes": {
     "androidx.compose.foundation.lazy.grid.LazyGridState": {
       "tag": 2,
@@ -5888,6 +6013,43 @@
         "toggle()": "kotlin.Unit",
         "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": "kotlin.Unit",
         "@init.initialValue": "androidx.compose.material3.WideNavigationRailValue"
+      }
+    },
+    "androidx.compose.material3.carousel.CarouselState": {
+      "tag": 17,
+      "name": "CarouselState",
+      "params": {
+        "isScrollInProgress": 1,
+        "currentItem": 2,
+        "scrollToItem(item:kotlin.Int)": 3,
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 4,
+        "canScrollForward": 5,
+        "canScrollBackward": 6,
+        "lastScrolledForward": 7,
+        "lastScrolledBackward": 8
+      },
+      "since": 24,
+      "wire": {
+        "isScrollInProgress": 24,
+        "currentItem": 24,
+        "scrollToItem(item:kotlin.Int)": 24,
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 24,
+        "canScrollForward": 24,
+        "canScrollBackward": 24,
+        "lastScrolledForward": 24,
+        "lastScrolledBackward": 24
+      },
+      "types": {
+        "isScrollInProgress": "kotlin.Boolean",
+        "currentItem": "kotlin.Int",
+        "scrollToItem(item:kotlin.Int)": "kotlin.Unit",
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": "kotlin.Unit",
+        "canScrollForward": "kotlin.Boolean",
+        "canScrollBackward": "kotlin.Boolean",
+        "lastScrolledForward": "kotlin.Boolean",
+        "lastScrolledBackward": "kotlin.Boolean",
+        "@init.initialItem": "kotlin.Int",
+        "@init.itemCount": "()->kotlin.Int"
       }
     },
     "androidx.compose.material3.pulltorefresh.PullToRefreshState": {

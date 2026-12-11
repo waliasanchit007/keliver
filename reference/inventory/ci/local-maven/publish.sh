@@ -29,8 +29,10 @@ DIR="${1:?usage: $0 <maven-dir> <android|ios> <evidence-dir>}"
 PLATFORM="${2:?}"
 EV="${3:?}"
 case "$PLATFORM" in
-  android) PUBLICATIONS=kotlinMultiplatform,js,jvm,androidRelease,maven ;;
-  ios)     PUBLICATIONS=kotlinMultiplatform,js,iosSimulatorArm64,maven ;;
+  # pluginMaven and the compose-manifest plugin's marker (java-gradle-plugin's publications of
+  # :keliver-gradle-plugin; MS4-32 R1: the scaffolder applies dev.keliver.compose-manifest to the guest).
+  android) PUBLICATIONS=kotlinMultiplatform,js,jvm,androidRelease,maven,pluginMaven,keliverComposeManifestPluginMarkerMaven ;;
+  ios)     PUBLICATIONS=kotlinMultiplatform,js,iosSimulatorArm64,maven,pluginMaven,keliverComposeManifestPluginMarkerMaven ;;
   *) echo "publish.sh: the platform is android or ios, not $PLATFORM" >&2; exit 2 ;;
 esac
 [ ! -e "$DIR" ] || { echo "publish.sh: $DIR already exists; the repository must be a fresh directory" >&2; exit 2; }
@@ -50,6 +52,8 @@ MODULES="$(
   { grep -hoE "dev\.keliver:[a-z0-9-]+:" "$REPO/reference/inventory/app/build.gradle" \
       "$REPO/scripts/templates/production-host/build.gradle" "$REPO/scripts/templates/ios-host/build.gradle"
     echo "dev.keliver:keliver-image:"
+    # The guest's build applies dev.keliver.compose-manifest (the 0.5 line's scaffolder): the plugin and its marker.
+    echo "dev.keliver:keliver-gradle-plugin:"
   } | cut -d: -f2 | sort -u | while read -r m; do
     if [ -f "$REPO/$m/build.gradle" ] || [ -f "$REPO/$m/build.gradle.kts" ]; then echo ":$m"; fi
   done | paste -sd, -

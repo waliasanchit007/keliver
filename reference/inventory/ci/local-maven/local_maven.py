@@ -57,6 +57,29 @@ def add_repo(text, repo, fname):
     return text[:rep.end()] + block + text[rep.end():].lstrip(' ')
 
 
+PLUGIN_MARK = "// local-maven route: Keliver's Gradle plugins (dev.keliver.compose-manifest) ONLY from this checkout's libraries"
+
+
+def add_plugin_repo(text, repo, fname):
+    """The same exclusive repository for plugin resolution: the plugin's implementation (dev.keliver) and its
+    marker (dev.keliver.compose-manifest) resolve ONLY from <repo>, never from the Plugin Portal or Maven Central."""
+    if PLUGIN_MARK in text:
+        return text
+    if "'" in repo or "\\" in repo or not repo.startswith('/'):
+        fail(f"{fname}: the local repository must be an absolute path without quotes or backslashes: {repo}")
+    pm = re.search(r"pluginManagement\s*\{", text)
+    rep = re.compile(r"\n([ \t]*)repositories\s*\{").search(text, pm.end()) if pm else None
+    if not rep:
+        fail(fname + ": no pluginManagement block with a repositories block to add the local repository to")
+    ind = rep.group(1) + "  "
+    block = (f"\n{ind}{PLUGIN_MARK}\n"
+             f"{ind}exclusiveContent {{\n"
+             f"{ind}  forRepository {{ maven {{ name = 'keliverLocalMavenPlugins'; url = new File('{repo}').toURI() }} }}\n"
+             f"{ind}  filter {{ includeGroup('dev.keliver'); includeGroup('dev.keliver.compose-manifest') }}\n"
+             f"{ind}}}\n{ind}")
+    return text[:rep.end()] + block + text[rep.end():].lstrip(' ')
+
+
 def move_app(app, kv, repo, fork, zg, zid, zv, kotlin, compose, coroutines, serialization):
     fork = fork == 'true'
     pj = os.path.join(app, 'keliver.portal.json')
@@ -74,6 +97,7 @@ def move_app(app, kv, repo, fork, zg, zid, zv, kotlin, compose, coroutines, seri
     s = sub(s, r"(id 'org\.jetbrains\.compose' version ')[^']+(')", r"\g<1>" + compose + r"\g<2>", 'settings.gradle', exactly=1)
     s = sub(s, r"id '(app\.cash|dev\.keliver)\.zipline' version '[^']+'", f"id '{zid}' version '{zv}'", 'settings.gradle', exactly=1)
     s = add_repo(s, repo, 'settings.gradle')
+    s = add_plugin_repo(s, repo, 'settings.gradle')
 
     b = sub(b, r"id '(app\.cash|dev\.keliver)\.zipline'(\s*\n)", f"id '{zid}'" + r"\g<2>", 'build.gradle', exactly=1)
     b = sub(b, r"'(app\.cash|dev\.keliver)\.zipline:zipline:[^']+'", f"'{zg}:zipline:{zv}'", 'build.gradle', exactly=1)
