@@ -824,12 +824,14 @@ internal object ComposeValues {
   private fun isStateType(type: String): Boolean =
     type.removeSuffix("?").substringAfterLast('.').let { it.endsWith("State") && it.length > "State".length }
 
-  /** A number, a string without a template, a Boolean or `null` (with a leading minus on a number). */
+  /** A number, a string without a template, a Boolean, `null` (with a leading minus on a number) or a constant named through its type. */
   private fun isLiteral(e: KtExpression): Boolean {
     val x = unparen(e)
     return when {
       x is KtPrefixExpression -> x.operationToken == KtTokens.MINUS && x.baseExpression?.let { it is KtConstantExpression } == true
       x is KtConstantExpression -> true
+      // A constant named through its type (`DrawerValue.Closed`, `SheetValue.Hidden`): no binding, local or item variable.
+      x is KtDotQualifiedExpression -> path(x)?.let { p -> p.size >= 2 && p.first().first().isUpperCase() } == true
       x is org.jetbrains.kotlin.psi.KtStringTemplateExpression -> x.entries.all { it is org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry || it is org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry }
       else -> false
     }

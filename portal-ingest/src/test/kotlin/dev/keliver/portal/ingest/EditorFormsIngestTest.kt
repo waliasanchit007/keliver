@@ -303,7 +303,10 @@ class EditorFormsIngestTest {
     // (i) other content into a LazyColumn; (ii) an item block out of it; the item variable and the item scope out of their block.
     assertTrue("holds `item { }`" in doc.tryApply(DocOp.MoveNode(inbox.handle, list.handle, null)).error.orEmpty())
     assertTrue("belongs directly in a LazyColumn" in doc.tryApply(DocOp.MoveNode(item.handle, column.handle, null)).error.orEmpty())
-    assertTrue("item of an items block" in doc.tryApply(DocOp.MoveNode(bound.handle, column.handle, null)).error.orEmpty())
+    // The item variable's move is the editor's DeclarationScope check (the forEach's check, extended to items blocks).
+    val leaving = DeclarationScope.problem(doc, doc.apply(DocOp.MoveNode(bound.handle, column.handle, null)).doc)
+    assertTrue(leaving != null && "item `m` of an items block" in leaving, leaving.toString())
+    assertEquals(null, DeclarationScope.problem(doc, doc.apply(DocOp.MoveNode(bound.handle, items.handle, null)).doc))
     assertTrue("LazyItemScope modifier" in doc.tryApply(DocOp.MoveNode(header.handle, column.handle, null)).error.orEmpty())
     // Legitimate: reordering the blocks of the list, and a Text moved from one item block to another.
     assertEquals(null, doc.tryApply(DocOp.MoveNode(item.handle, list.handle, items.handle)).error)
@@ -314,10 +317,11 @@ class EditorFormsIngestTest {
     val rec = ingest(listScreen)
     val doc = document(rec)
     val bound = node(rec) { it.type == "lazy:items" }.children.filterIsInstance<DocNode.Widget>().single()
-    val inbox = node(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Inbox" }
-    // `m.title` is read inside `items { m -> }` (no false "outside a Repeat" refusal) and not outside it.
+    // `m.title` is read inside `items { m -> }`: the document layer does not call it "outside a Repeat".
     assertEquals(null, doc.tryApply(DocOp.SetProp(bound.handle, "text", PropValue.Bind("m.title"))).error)
-    assertTrue("outside a Repeat over `m`" in doc.tryApply(DocOp.SetProp(inbox.handle, "text", PropValue.Bind("m.title"))).error.orEmpty())
+    // The index of `itemsIndexed { i, m -> }` is declared by its block too.
+    val indexed = node(rec) { it.type == "lazy:itemsIndexed" }
+    assertEquals(PropValue.Lit("s", s = "i"), indexed.props["index"])
   }
 
   @Test fun anEditInsideTheSecondOfTwoIdenticalItemTextsLandsOnThatOne() {
