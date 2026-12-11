@@ -244,9 +244,11 @@ internal object ComposeSyntax {
 
     // MS4-29c: Kotlin 2 prefers the candidate that leaves fewer defaults unused (OverloadResolutionProbeTest runs the compiler on it).
     // That is read here only where one overload's parameters are a prefix of every other's (`animateContentSize(spec)` against
-    // `animateContentSize(spec, alignment)`): `padding(horizontal, vertical)` against `padding(start, top, end, bottom)` stays ambiguous.
+    // `animateContentSize(spec, alignment)`), with the same NAME AND TYPE on every shared parameter (a name alone is not the
+    // compiler's test: an argument the recognizer cannot type, a binding, would be picked by type there). Anything else stays
+    // ambiguous, `padding(horizontal, vertical)` against `padding(start, top, end, bottom)` included (U63).
     // (The parameters that cannot cross, `finishedListener`, are error stubs in the guest: they are not candidates' parameters.)
-    fun Binding.names() = entry.params.filter { it.kind != "unsupported" }.map { it.name }
+    fun Binding.names() = entry.params.filter { it.kind != "unsupported" }.map { it.name to it.type }
     val prefixOfAll = tied.filter { c -> tied.all { o -> o === c || o.names().take(c.names().size) == c.names() } }
     if (prefixOfAll.size == 1) return Bound.Ok(prefixOfAll.single())
     return Bound.No("`$shown(…)` is ambiguous between overloads ${tied.joinToString { "#${it.entry.tag}" }}")
@@ -275,7 +277,7 @@ internal object ComposeSyntax {
     for (arg in call.valueArguments) {
       val p = when {
         arg is KtLambdaArgument -> params.lastOrNull()
-          ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" || it.kind == LAZY_CONTENT }
+          ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" || (it.kind == LAZY_CONTENT && isLazyListType(e.type)) }
           ?: return Bound.No("overload #${e.tag} takes no trailing lambda")
         arg.getArgumentName() != null -> {
           val n = arg.getArgumentName()!!.asName.asString()
@@ -286,6 +288,9 @@ internal object ComposeSyntax {
       if (p.name in out) return Bound.No("`${p.name}` is passed twice for overload #${e.tag}")
       if (arg.isSpread) return Bound.No("a spread argument is not grammar")
       if (p.kind == "unsupported") return Bound.No("`${p.name}` cannot cross to the host in the generated API")
+      if (p.kind == LAZY_CONTENT && !isLazyListType(e.type)) {
+        return Bound.No("`${p.name}` is ${e.name}'s content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only")
+      }
       fits(p, arg)?.let { return Bound.No("`${p.name}`: $it") }
       out[p.name] = arg
     }

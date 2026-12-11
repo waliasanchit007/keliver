@@ -223,7 +223,7 @@ internal object ComposeValues {
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
-    if (j is JsonObject && CODE_KEY in j) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
+    if (j is JsonObject && CODE_KEY in j && isStateType(type)) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
     if (type == FLOAT_RANGE) return FloatRangeWire.Codec.fromJson(j).let { Spelled("${floatText(it.start)}..${floatText(it.endInclusive)}", emptySet()) }
     if (j is JsonObject && "f" in j) spellFactory(type, j)?.let { return it }
     if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
@@ -797,17 +797,42 @@ internal object ComposeValues {
   }
 
   /**
-   * MS4-29c: `rememberScrollState()`, `rememberLazyListState(initialFirstVisibleItemIndex = 3)`, `rememberPagerState { 3 }`: the
-   * `remember<X>` factory of a state handle of type `<X>` (`ScrollState`, `LazyListState`, …) is a code reference. It rides as
+   * MS4-29c: `rememberScrollState()`, `rememberLazyListState(initialFirstVisibleItemIndex = 3)`, `rememberTimePickerState(12, 30)`: the
+   * `remember<X>State` factory of a state handle of type `<X>State` (`ScrollState`, `LazyListState`, …) is a code reference, read
+   * ONLY when every argument is a literal (a number, a string without a template, a Boolean, `null`) or there are none. It rides as
    * `{"code":"<source text>"}` and is spelled back as that text, so the editor keeps the call as the author wrote it. It is not
-   * evaluated: the handle exists on the guest only, and the host never sees a value for it.
+   * evaluated: the handle exists on the guest only, and the host never sees a value for it. An argument naming a binding, a local or an
+   * item variable is not read (it would name something out of scope after a move or a copy), nor is a call with a trailing lambda
+   * (`rememberPagerState { 3 }`): both stay RawCode, with the reason.
    */
   private fun rememberedState(x: KtExpression, type: String): Read? {
+    if (!isStateType(type)) return null
     val simple = type.removeSuffix("?").substringAfterLast('.')
-    if (!simple.endsWith("State") || simple.length <= "State".length) return null
     val c = call(x) ?: return null
     if (c.receiver != null || c.name != "remember$simple") return null
+    val shown = "`${x.text.oneLine()}`"
+    for (arg in c.args) {
+      val e = arg.getArgumentExpression()
+      if (arg is org.jetbrains.kotlin.psi.KtLambdaArgument || e == null || !isLiteral(e)) {
+        return Read.No("$shown: `${arg.text.oneLine()}` is not a literal; a state factory is kept as written only when its arguments are literals (a binding, local or item variable may be out of scope after a move)")
+      }
+    }
     return Read.Ok(Json.encodeToString(JsonElement.serializer(), buildJsonObject { put(CODE_KEY, JsonPrimitive(x.text.trim())) }))
+  }
+
+  /** A guest type `<X>State` (the types a `remember<X>State` factory makes). */
+  private fun isStateType(type: String): Boolean =
+    type.removeSuffix("?").substringAfterLast('.').let { it.endsWith("State") && it.length > "State".length }
+
+  /** A number, a string without a template, a Boolean or `null` (with a leading minus on a number). */
+  private fun isLiteral(e: KtExpression): Boolean {
+    val x = unparen(e)
+    return when {
+      x is KtPrefixExpression -> x.operationToken == KtTokens.MINUS && x.baseExpression?.let { it is KtConstantExpression } == true
+      x is KtConstantExpression -> true
+      x is org.jetbrains.kotlin.psi.KtStringTemplateExpression -> x.entries.all { it is org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry || it is org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry }
+      else -> false
+    }
   }
 
   private const val CODE_KEY = "code"

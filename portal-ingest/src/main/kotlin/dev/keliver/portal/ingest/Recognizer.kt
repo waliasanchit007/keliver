@@ -834,7 +834,7 @@ object Recognizer {
         }
       }
       // MS4-29c: a `LazyListScope` block's `item { }` / `items(list) { }` calls are this node's children.
-      e.params.firstOrNull { it.kind == LAZY_CONTENT }?.let { p ->
+      e.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(e.type) }?.let { p ->
         val lambda = ComposeSyntax.lambdaOf(b.args.getValue(p.name))!!
         val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope) }
         return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)

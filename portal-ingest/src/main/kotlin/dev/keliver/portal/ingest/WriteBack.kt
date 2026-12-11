@@ -92,6 +92,8 @@ object WriteBack {
     // maintains the Bindings interface as a separate pass after every write.
 
     val targetRoot = target.root as? DocNode.Widget ?: return no("the document's root is not a widget")
+    // MS4-29c: lazy-list structure and scope are checked on the whole document before anything is written (the file stays untouched).
+    LazyPlacement.misfit(targetRoot)?.let { return no(it) }
     if (rec.bindingsParam == null && needsBindings(targetRoot)) {
       return no(
         "`${rec.screenName}` takes no bindings parameter, which a bound value, action, condition or list needs " +
@@ -545,7 +547,7 @@ object WriteBack {
       }
     }
     if (parsed.children.isEmpty() && target.children.isEmpty()) return true
-    entry.params.firstOrNull { it.kind == LAZY_CONTENT }?.let { content ->
+    entry.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(entry.type) }?.let { content ->
       val block = ComposeWriteBack.binding(call, entry)[content.name]?.let(ComposeSyntax::lambdaOf)?.bodyExpression
         ?: return bail("${entry.name}'s `${content.name}` block was not found")
       return mergeChildren(parsed.children, target.children, block, psi, factory, components, parsed.type)

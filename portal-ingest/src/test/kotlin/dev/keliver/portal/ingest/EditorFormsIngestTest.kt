@@ -190,7 +190,14 @@ class EditorFormsIngestTest {
     assertEquals(PropValue.Lit("c", s = "{\"code\":\"rememberLazyListState()\"}"), list.props["state"])
     assertEquals(PropValue.Bind("m.title"), lazy[1].children.filterIsInstance<DocNode.Widget>().single().props["text"])
     // `animateContentSize()` picked the one overload that takes no argument beyond the spec.
-    assertTrue(column.modifiers.keys.any { it.contains("animateContentSize#") }, column.modifiers.keys.toString())
+    val chosen = column.modifiers.keys.filter { it.contains("animateContentSize#") && '.' !in it }
+    assertEquals(1, chosen.size, column.modifiers.keys.toString())
+    val tag = chosen.single().substringAfter('#').toInt()
+    val overloads = ComposeIngest.catalog().modifiersNamed("animateContentSize")
+    assertEquals(listOf(34, 35), overloads.map { it.tag }.sorted())
+    // Tag 34 takes the animation spec alone; tag 35 adds the alignment.
+    assertEquals(34, tag)
+    assertEquals(null, overloads.single { it.tag == 34 }.param("alignment"))
   }
 
   @Test fun editingATextInsideAnItemsBlockChangesOnlyThatText() {
@@ -222,7 +229,7 @@ class EditorFormsIngestTest {
     val items = widgets(rec.root).first { it.type == "lazy:items" }
     val edited = original.apply(DocOp.SetProp(items.handle, "items", PropValue.Lit("s", s = "b.others"))).doc
     val out = WriteBack.attempt(listScreen, edited, fileName = "S.kt", base = original)
-    assertTrue(out !is WriteBack.Outcome.Merged, out.toString())
+    assertTrue(out is WriteBack.Outcome.NotSurgical && "code the editor keeps as written" in out.reason, out.toString())
   }
 
   @Test fun aStateFactoryReadsAsCodeAndSpellsBackVerbatim() {
@@ -231,6 +238,201 @@ class EditorFormsIngestTest {
     assertEquals("rememberScrollState(initial = 120)", ComposeValues.spell(scroll, read.json).text)
     assertTrue(ComposeValues.read(expr("someOtherState"), scroll) is ComposeValues.Read.No)
     assertTrue(ComposeValues.read(expr("rememberLazyListState()"), scroll) is ComposeValues.Read.No)
+  }
+
+  // ── Review fixes (2026-12-12): lazy placement, literal-only state factories, byte-for-byte range spellings ──
+
+  private fun document(rec: Recognized) = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+
+  private fun node(rec: Recognized, match: (DocNode.Widget) -> Boolean): DocNode.Widget = widgets(rec.root).first(match)
+
+  /** [root] with the node [handle] rewritten by [f] (a document a client could send, which the document layer's ops would refuse). */
+  private fun rewrite(root: DocNode, handle: dev.keliver.portal.document.Handle, f: (DocNode.Widget) -> DocNode.Widget): DocNode = when {
+    root !is DocNode.Widget -> root
+    root.handle == handle -> f(root)
+    else -> root.copy(children = root.children.map { rewrite(it, handle, f) })
+  }
+
+  private fun refused(source: String, rec: Recognized, root: DocNode): String {
+    val target = UiDocument("s", root, rec.contract, version = 0, nextHandle = 1000)
+    val out = WriteBack.attempt(source, target, fileName = "S.kt", base = document(rec))
+    return (out as? WriteBack.Outcome.NotSurgical)?.reason ?: error("expected a refusal, got $out")
+  }
+
+  @Test fun writeBackRefusesContentThatIsNotAnItemBlockInsideALazyList() {
+    val rec = ingest(listScreen)
+    val list = node(rec) { it.type.contains(".LazyColumn#") }
+    val inbox = node(rec) { it.type.contains(".Text#") }
+    val reason = refused(listScreen, rec, rewrite(rec.root, list.handle) { it.copy(children = it.children + inbox.copy(handle = dev.keliver.portal.document.Handle(900))) })
+    assertTrue("holds `item { }`" in reason, reason)
+  }
+
+  @Test fun writeBackRefusesAnItemBlockOutsideALazyList() {
+    val rec = ingest(listScreen)
+    val column = node(rec) { it.type.contains(".Column#") }
+    val item = node(rec) { it.type == "lazy:item" }
+    val reason = refused(listScreen, rec, rewrite(rec.root, column.handle) { it.copy(children = it.children + item.copy(handle = dev.keliver.portal.document.Handle(901))) })
+    assertTrue("outside a LazyColumn/LazyRow's content" in reason, reason)
+  }
+
+  @Test fun writeBackRefusesAnItemVariableReadOutsideItsItemsBlock() {
+    val rec = ingest(listScreen)
+    val inbox = node(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Inbox" }
+    val reason = refused(listScreen, rec, rewrite(rec.root, inbox.handle) { it.copy(props = it.props + ("text" to PropValue.Bind("m.title"))) })
+    assertTrue("reads `m`, the item of an items block" in reason, reason)
+  }
+
+  @Test fun writeBackRefusesALazyItemScopeModifierOutsideAnItem() {
+    val rec = ingest(listScreen)
+    val inItem = node(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Header" }
+    val inbox = node(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Inbox" }
+    val reason = refused(listScreen, rec, rewrite(rec.root, inbox.handle) { it.copy(modifiers = inItem.modifiers) })
+    assertTrue("LazyItemScope modifier" in reason, reason)
+  }
+
+  @Test fun theEditorRefusesTheSameMovesAndNotTheLegitimateOnes() {
+    val rec = ingest(listScreen)
+    val doc = document(rec)
+    val list = node(rec) { it.type.contains(".LazyColumn#") }
+    val column = node(rec) { it.type.contains(".Column#") }
+    val inbox = node(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Inbox" }
+    val header = node(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Header" }
+    val items = node(rec) { it.type == "lazy:items" }
+    val bound = items.children.filterIsInstance<DocNode.Widget>().single()
+    val item = node(rec) { it.type == "lazy:item" }
+    // (i) other content into a LazyColumn; (ii) an item block out of it; the item variable and the item scope out of their block.
+    assertTrue("holds `item { }`" in doc.tryApply(DocOp.MoveNode(inbox.handle, list.handle, null)).error.orEmpty())
+    assertTrue("belongs directly in a LazyColumn" in doc.tryApply(DocOp.MoveNode(item.handle, column.handle, null)).error.orEmpty())
+    assertTrue("item of an items block" in doc.tryApply(DocOp.MoveNode(bound.handle, column.handle, null)).error.orEmpty())
+    assertTrue("LazyItemScope modifier" in doc.tryApply(DocOp.MoveNode(header.handle, column.handle, null)).error.orEmpty())
+    // Legitimate: reordering the blocks of the list, and a Text moved from one item block to another.
+    assertEquals(null, doc.tryApply(DocOp.MoveNode(item.handle, list.handle, items.handle)).error)
+    assertEquals(null, doc.tryApply(DocOp.MoveNode(header.handle, items.handle, null)).error)
+  }
+
+  @Test fun anItemVariableIsInScopeInsideItsItemsBlockForTheDocumentLayer() {
+    val rec = ingest(listScreen)
+    val doc = document(rec)
+    val bound = node(rec) { it.type == "lazy:items" }.children.filterIsInstance<DocNode.Widget>().single()
+    val inbox = node(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "Inbox" }
+    // `m.title` is read inside `items { m -> }` (no false "outside a Repeat" refusal) and not outside it.
+    assertEquals(null, doc.tryApply(DocOp.SetProp(bound.handle, "text", PropValue.Bind("m.title"))).error)
+    assertTrue("outside a Repeat over `m`" in doc.tryApply(DocOp.SetProp(inbox.handle, "text", PropValue.Bind("m.title"))).error.orEmpty())
+  }
+
+  @Test fun anEditInsideTheSecondOfTwoIdenticalItemTextsLandsOnThatOne() {
+    val rec = ingest(listScreen)
+    val original = document(rec)
+    // `items(b.messages) { m -> Text(m.title) }` and `itemsIndexed(b.messages) { i, m -> Text(m.title) }`: two identical statements.
+    val second = widgets(rec.root).filter { it.type.contains(".Text#") && it.props["text"] == PropValue.Bind("m.title") }.last()
+    val edited = original.apply(DocOp.SetProp(second.handle, "maxLines", PropValue.Lit("i", i = 2))).doc
+    val merged = (WriteBack.attempt(listScreen, edited, fileName = "S.kt", base = original) as? WriteBack.Outcome.Merged)?.text ?: error("refused")
+    val at = listScreen.lastIndexOf("Text(m.title)")
+    assertEquals(listScreen.substring(0, at) + "Text(m.title, maxLines = 2)" + listScreen.substring(at + "Text(m.title)".length), merged)
+    assertEquals(1, Regex(Regex.escape("Text(m.title)")).findAll(merged).count()) // the first, unedited, is still there once
+  }
+
+  private val spelledRanges = header(
+    "import dev.keliver.compose.foundation.layout.Column",
+    "import dev.keliver.compose.material3.ExperimentalMaterial3Api",
+    "import dev.keliver.compose.material3.RangeSlider",
+    "import dev.keliver.compose.material3.Text",
+  ) + """
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    fun S(b: SBindings) {
+      Column {
+        Text("Price")
+        RangeSlider(value = 0F..1F, onValueChange = { b.moved() }, valueRange = -1f..-0.5f)
+      }
+    }
+
+    interface SBindings {
+      fun moved()
+    }
+  """.trimIndent().let { "\n$it\n" }
+
+  @Test fun rangesAreKeptByteForByteBesideASiblingEdit() {
+    val rec = ingest(spelledRanges)
+    val slider = widgets(rec.root).single { it.type.contains(".RangeSlider#") }
+    assertEquals("[0,1]", (slider.props.getValue("value") as PropValue.Lit).s)
+    assertEquals("[-1,-0.5]", (slider.props.getValue("valueRange") as PropValue.Lit).s)
+    val merged = editText(spelledRanges, rec, "Text", "text", PropValue.Lit("s", s = "Budget"))
+    assertEquals(spelledRanges.replace("Text(\"Price\")", "Text(\"Budget\")"), merged)
+    assertTrue("0F..1F" in merged && "-1f..-0.5f" in merged)
+  }
+
+  @Test fun aStateFactoryIsReadOnlyWhenEveryArgumentIsALiteral() {
+    val scroll = "dev.keliver.compose.foundation.ScrollState"
+    val lazy = "dev.keliver.compose.foundation.lazy.LazyListState"
+    for (ok in listOf("rememberScrollState()", "rememberScrollState(initial = 120)", "rememberScrollState(-1)")) {
+      assertTrue(ComposeValues.read(expr(ok), scroll) is ComposeValues.Read.Ok, ok)
+    }
+    val no = ComposeValues.read(expr("rememberLazyListState(initialFirstVisibleItemIndex = b.start)"), lazy) as ComposeValues.Read.No
+    assertTrue("is not a literal" in no.why && "out of scope after a move" in no.why, no.why)
+    assertTrue(ComposeValues.read(expr("rememberScrollState(initial = start)"), scroll) is ComposeValues.Read.No)
+    assertTrue(ComposeValues.read(expr("rememberScrollState(\"\$x\".length)"), scroll) is ComposeValues.Read.No)
+    // A trailing lambda is no literal either: `rememberPagerState { 3 }` is not read.
+    assertTrue(ComposeValues.read(expr("rememberPagerState { 3 }"), "dev.keliver.compose.foundation.pager.PagerState") is ComposeValues.Read.No)
+    // The `{"code":…}` spelling is for `<X>State` types only.
+    val json = (ComposeValues.read(expr("rememberScrollState()"), scroll) as ComposeValues.Read.Ok).json
+    assertTrue(runCatching { ComposeValues.spell("dev.keliver.compose.ui.unit.Dp", json) }.isFailure)
+  }
+
+  @Test fun aBindingArgumentOfAStateFactoryStaysRawCodeInAScreen() {
+    val source = listScreen.replace("rememberLazyListState()", "rememberLazyListState(initialFirstVisibleItemIndex = b.messages.size)")
+    val rec = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")
+    assertTrue(rec.rawReasons.any { "is not a literal" in it && "rememberLazyListState" in it }, rec.rawReasons.toString())
+  }
+
+  @Test fun pagerContentIsNotReadWithTheLazyListRules() {
+    val source = header(
+      "import dev.keliver.compose.foundation.pager.HorizontalPager",
+      "import dev.keliver.compose.foundation.pager.rememberPagerState",
+      "import dev.keliver.compose.material3.Text",
+    ) + """
+
+      @Composable
+      fun S(b: SBindings) {
+        HorizontalPager(state = rememberPagerState { 3 }) { page -> Text("p") }
+      }
+
+      interface SBindings {
+        fun moved()
+      }
+    """.trimIndent().let { "\n$it\n" }
+    val rec = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")
+    assertTrue(raws(rec.root).isNotEmpty())
+    assertTrue(rec.rawReasons.none { "lazy list" in it }, rec.rawReasons.toString())
+    assertTrue(widgets(rec.root).none { it.type.startsWith("lazy:") })
+  }
+
+  @Test fun theOverloadPrefixRuleNeedsTheSameTypesOnTheSharedParameters() {
+    fun catalog(secondType: String): ComposeCatalog {
+      val extra = ComposeCatalog.parse(
+        """{"group": "fx", "widgets": [], "modifiers": [
+        {"name": "wobble", "compose": "x.wobble", "guest": "dev.keliver.compose.ui.wobble", "tag": 901, "params": [
+          {"name": "spec", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}]},
+        {"name": "wobble", "compose": "x.wobble", "guest": "dev.keliver.compose.ui.wobble", "tag": 902, "params": [
+          {"name": "spec", "kind": "$secondType", "type": "kotlin.${secondType.replaceFirstChar { it.uppercase() }}", "default": "0", "defaultCase": "literal"},
+          {"name": "alignment", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}]}
+      ]}""",
+      )
+      val base = ComposeIngest.catalog()
+      return ComposeCatalog(base.widgets, base.modifiers + extra.modifiers, base.factories)
+    }
+    fun reasons(c: ComposeCatalog) = ComposeIngest.with(c) {
+      val src = header(
+        "import dev.keliver.compose.ui.wobble",
+        "import dev.keliver.compose.ui.Modifier",
+        "import dev.keliver.compose.foundation.layout.Column",
+      ) + "\n\n@Composable\nfun S(b: SBindings) {\n  Column(Modifier.wobble()) {}\n}\n\ninterface SBindings { fun moved() }\n"
+      Recognizer.recognize("app/screens/S.kt", src)?.rawReasons.orEmpty()
+    }
+    // Same names and types: the shorter overload wins. Same names, a different type: still ambiguous.
+    assertTrue(reasons(catalog("int")).none { "ambiguous" in it }, reasons(catalog("int")).toString())
+    assertTrue(reasons(catalog("boolean")).any { "ambiguous between overloads #901, #902" in it }, reasons(catalog("boolean")).toString())
   }
 
   // ── (5) an Int colour ───────────────────────────────────────────────────────────────────────
