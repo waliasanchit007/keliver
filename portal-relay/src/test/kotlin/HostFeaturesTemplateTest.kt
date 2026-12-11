@@ -77,37 +77,109 @@ class HostFeaturesTemplateTest {
     }
   }
 
+  /** The levels the generated groups' own constants give (what a host that ships them declares; MS4-23, design 33). */
+  private fun level(key: String, level: Int) = KeliverHostFeatures.compose(key, level)
+
+  private val coreLevels = level(dev.keliver.compose.core.composeui.api.ComposeApi.KEY, dev.keliver.compose.core.composeui.api.ComposeApi.LEVEL)
+  private val coilLevels = level(dev.keliver.compose.coil.composeui.api.ComposeApi.KEY, dev.keliver.compose.coil.composeui.api.ComposeApi.LEVEL)
+  private val valuesLevels = level(dev.keliver.calls.composeui.api.ComposeApi.KEY, dev.keliver.calls.composeui.api.ComposeApi.LEVEL)
+  private val pickersLevels =
+    level(dev.keliver.compose.material3pickers.composeui.api.ComposeApi.KEY, dev.keliver.compose.material3pickers.composeui.api.ComposeApi.LEVEL)
+  private val overlaysLevels =
+    level(dev.keliver.compose.material3overlays.composeui.api.ComposeApi.KEY, dev.keliver.compose.material3overlays.composeui.api.ComposeApi.LEVEL)
+
   /**
-   * MS4-32 R1: a template declares a generated-API level only for a group its widget system renders. Today both hosts'
-   * widget systems are the legacy root (ComposeUiKeliverMaterialWidgetSystem, reached through each line's KeliverLine.kt), none ships a generated group, so none is
-   * declared; the day one ships, this test fails until the declaration (from the group's `ComposeApi` constants) and
-   * the shipped group agree. Both lines render the legacy schema.
+   * MS4-32 R1 and slice 2: a template declares a generated-API level only for a group its widget system renders. The 0.4
+   * line renders the legacy root (ComposeUiKeliverMaterialWidgetSystem, through its KeliverLine.kt) and declares none; the
+   * 0.5 line renders the generated root, and declares, from each group's own `ComposeApi` constants, core, coil and the
+   * values lock, plus pickers and overlays only when the scaffolder shipped them (D4). A group added to the widget system
+   * without its declaration fails here.
    */
   @Test
   fun aTemplateDeclaresALevelOnlyForAGroupItShips() {
-    for ((line, names) in declared) {
-      assertEquals(emptySet(), names.filter { KeliverHostFeatures.isComposeLevel(it) }.toSet(), "the $line line declares a generated level")
-    }
-    val hosts = listOf(
+    fun levelsOf(names: Set<String>) = names.filter { KeliverHostFeatures.isComposeLevel(it) }.toSet()
+    assertEquals(emptySet(), levelsOf(declared.getValue("0.4")), "the 0.4 line declares a generated level")
+    assertEquals(coreLevels + coilLevels + valuesLevels, levelsOf(declared.getValue("0.5")), "the 0.5 line's default host")
+    assertEquals(
+      coreLevels + coilLevels + valuesLevels + pickersLevels + overlaysLevels,
+      levelsOf(hostline_0_5_groups.HostFeatures.implemented),
+      "the 0.5 line's host with --pickers --overlays",
+    )
+    // The shared host files never name a widget library or a group's constants: only each line's own files do.
+    for (shared in listOf(
       "production-host/src/main/kotlin/KeliverScreen.kt",
       "production-host/src/main/kotlin/KeliverHost.kt",
       "ios-host/src/iosMain/kotlin/MainViewController.kt",
-    ).map { File(templates, it).readText() } +
-      // MS4-32: the widget system is chosen in each line's KeliverLine.kt (lineWidgetSystem), so the scan reads them all.
-      tableLines.map { File(templates, "production-host/src/line-$it/kotlin/KeliverLine.kt").readText() }
-    for (text in hosts) {
-      assertFalse("keliverComposeWidgetSystem" in text, "a host renders the generated root: declare its groups' levels (HostFeatures.kt's generatedLevels)")
-      assertFalse(".composeui.api.ComposeApi" in text, "a host reads a group's ComposeApi: declare it in HostFeatures.kt")
+    )) {
+      val text = File(templates, shared).readText()
+      assertFalse("keliverComposeWidgetSystem" in text, "$shared chooses the widget system: it belongs in a line's KeliverLine.kt")
+      assertFalse(".composeui.api.ComposeApi" in text, "$shared reads a group's ComposeApi: declare it in HostFeatures.kt")
     }
+    // KeliverLine.kt (the widget system) and HostFeatures.kt (the declaration) agree, line by line.
+    val old = File(templates, "production-host/src/line-0.4/kotlin/KeliverLine.kt").readText()
+    assertFalse("keliverComposeWidgetSystem" in old)
+    val current = File(templates, "production-host/src/line-0.5/kotlin/KeliverLine.kt").readText()
+    assertTrue("keliverComposeWidgetSystem(" in current, "the 0.5 line renders the generated root")
+    assertFalse(".composeui.api.ComposeApi" in current, "a line's KeliverLine.kt reads no ComposeApi: HostFeatures.kt declares")
+    assertFalse("dev.keliver.material" in current, "the 0.5 line carries no legacy keliver-material (Q17 (iii))")
+    val declaration = File(templates, "production-host/src/line-0.5/kotlin/HostFeatures.kt").readText()
+    // Each group the widget system is handed has its declaration (core is always the root's; coil, pickers, overlays by name).
+    assertTrue("ComposeUiKeliverComposeCoilWidgetFactory()" in current && "KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL)" in declaration)
+    assertTrue("material3Pickers = pickersFactory()" in current && "pickersLevels()" in declaration)
+    assertTrue("material3Overlays = overlaysFactory()" in current && "overlaysLevels()" in declaration)
+    assertTrue("KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL)" in declaration)
+    assertTrue("KeliverHostFeatures.compose(ValuesApi.KEY, ValuesApi.LEVEL)" in declaration)
+    // D1: the 0.4 line renders the legacy schema, the 0.5 line the generated API only; the host code reads this checkout's line.
     assertTrue(hostline_0_4.HostFeatures.servesLegacySchema)
-    assertTrue(hostline_0_5.HostFeatures.servesLegacySchema)
-    assertEquals(hostline_0_5.HostFeatures.servesLegacySchema, hosttemplate.HostFeatures.servesLegacySchema)
+    assertFalse(hostline_0_5.HostFeatures.servesLegacySchema)
+    assertFalse(hostline_0_5_groups.HostFeatures.servesLegacySchema)
+    assertEquals(hostline_0_4.HostFeatures.servesLegacySchema, hosttemplate.HostFeatures.servesLegacySchema)
   }
 
-  /** The host code compiled into these tests (BundleIndex.kt and the rest, package hosttemplate) reads this checkout's line. */
+  /** What each line's dependency list names (the scaffolders fill the build files' @@LINE_DEPENDENCIES@@ from it). */
   @Test
-  fun theHostCodeReadsTheDeclarationOfTheLineThisCheckoutBuilds() {
-    assertEquals(declared.getValue("0.5"), hosttemplate.HostFeatures.implemented)
+  fun eachLinesDependenciesAreItsWidgetLibraries() {
+    fun lines(name: String) = File(templates, "production-host/src/$name").readLines()
+    assertEquals(
+      listOf(
+        "implementation 'dev.keliver:keliver-material-composeui:@@KELIVER_VERSION@@'",
+        "implementation 'dev.keliver:keliver-material-protocol-host-web:@@KELIVER_VERSION@@'",
+      ),
+      lines("line-0.4/dependencies"),
+    )
+    assertFalse(File(templates, "production-host/src/line-0.4/groups").exists(), "the 0.4 line has no optional groups")
+    fun artifacts(name: String) = lines(name).map { Regex("""implementation 'dev\.keliver:([a-z0-9-]+):@@KELIVER_VERSION@@'""").matchEntire(it)!!.groupValues[1] }
+    assertEquals(
+      listOf(
+        "keliver-compose-root-composeui", "keliver-compose-root-protocol-host", "keliver-compose-core-composeui",
+        "keliver-compose-coil-composeui", "keliver-compose-calls-composeui", "keliver-compose-icons-core-composeui", "keliver-compose",
+      ),
+      artifacts("line-0.5/dependencies"),
+    )
+    assertEquals(listOf("keliver-compose-material3-pickers-composeui"), artifacts("line-0.5/dependencies-pickers"))
+    assertEquals(listOf("keliver-compose-material3-overlays-composeui"), artifacts("line-0.5/dependencies-overlays"))
+    // The iOS host's shared source set (it compiles for the JVM target too) reads the constants: the libraries HostFeatures.kt names.
+    assertEquals(
+      listOf("keliver-compose", "keliver-compose-core-composeui", "keliver-compose-coil-composeui", "keliver-compose-calls-composeui"),
+      artifacts("line-0.5/dependencies-common"),
+    )
+    // Every group file of the line has its default (no-) twin and a level file.
+    for (g in listOf("pickers", "overlays")) {
+      for (f in listOf("$g.kt", "$g-level.kt", "no-$g.kt", "no-$g-level.kt")) {
+        assertTrue(File(templates, "production-host/src/line-0.5/groups/$f").isFile, "no groups/$f")
+      }
+    }
+  }
+
+  /**
+   * The host code compiled into these tests (BundleIndex.kt and the rest, package hosttemplate: the same Kotlin on every line)
+   * reads the 0.4 line's declaration, the neutral one: a legacy host with no generated group, which the shared code's own
+   * tests (lookups, engine and bridge gates, rollback) were written against. The 0.5 line's is held by this class and
+   * ComposeGateTest through hostline_0_5.
+   */
+  @Test
+  fun theSharedHostCodeIsTestedAgainstTheNeutralLine() {
+    assertEquals(declared.getValue("0.4"), hosttemplate.HostFeatures.implemented)
   }
 
   /** Every line has its KeliverLine.kt; only lines with host features hand them over. */
@@ -123,17 +195,8 @@ class HostFeaturesTemplateTest {
       // MS4-04: the hosts' code-load listeners extend it on every line.
       assertTrue("internal abstract class KeliverEventListener : EventListener() {" in text, file.path)
       assertTrue(File(templates, "production-host/src/line-$line/kotlin/HostFeatures.kt").isFile, "no HostFeatures.kt for the $line line")
-      // MS4-32: the line's widget libraries (the scaffolders fill the build files' @@LINE_DEPENDENCIES@@ from it) and the seam.
-      val dependencies = File(templates, "production-host/src/line-$line/dependencies")
-      assertTrue(dependencies.isFile, "no dependency list for the $line line")
-      assertEquals(
-        listOf(
-          "implementation 'dev.keliver:keliver-material-composeui:@@KELIVER_VERSION@@'",
-          "implementation 'dev.keliver:keliver-material-protocol-host-web:@@KELIVER_VERSION@@'",
-        ),
-        dependencies.readLines(),
-        "the $line line's dependencies",
-      )
+      // MS4-32: the line's widget libraries (eachLinesDependenciesAreItsWidgetLibraries) and the seam.
+      assertTrue(File(templates, "production-host/src/line-$line/dependencies").isFile, "no dependency list for the $line line")
       assertTrue("internal fun lineWidgetSystem(imageLoader: ImageLoader)" in text, file.path)
       assertTrue("internal val LINE_HOST_PROTOCOL_FACTORY =" in text, file.path)
     }

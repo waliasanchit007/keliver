@@ -17,14 +17,12 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import hosttemplate.COMPOSE_METADATA_KEY
 import hosttemplate.ENGINE_METADATA_KEY
-import hosttemplate.HOST_COMPOSE_LEVELS
 import hosttemplate.HostFacts
 import hosttemplate.KeptBundle
 import hosttemplate.ManifestPinningHttpClient
 import hosttemplate.cachedManifestProblem
 import hosttemplate.composeLevelsOf
 import hosttemplate.composeProblem
-import hosttemplate.legacyOnlyBundle
 import hosttemplate.manifestCompose
 import hosttemplate.manifestComposeProblem
 import hosttemplate.parseCompose
@@ -161,16 +159,37 @@ class ComposeGateTest {
     assertEquals("compose refused: the bundle needs 10@20; this host has level 19", e.message)
   }
 
-  /** This checkout's templates render the legacy root (MS4-32 makes the generated root theirs): no generated group, so every compose bundle is refused. */
+  /**
+   * This checkout's templates render the generated root (MS4-32 slice 2): the default host declares core, coil and the
+   * values lock (from their own `ComposeApi` constants), and not the optional pickers and overlays, so a bundle that needs
+   * those is refused as `compose-missing` and one that needs only what the host has is admitted.
+   */
   @Test
-  fun todaysTemplatesDeclareNoGeneratedGroupAndRefuseEveryComposeBundle() = runBlocking {
-    assertEquals(emptyMap(), HOST_COMPOSE_LEVELS)
-    assertEquals(emptyMap(), HostFacts(installId = "", hostVersion = null, floor = 0).compose, "the lookup's default is the declaration")
-    assertEquals(1L, pickFromIndex(index(entry(1, null), entry(2, """{"10":1}""")), emptyList()).getOrThrow().sequence)
+  fun todaysTemplatesDeclareTheDefaultGeneratedGroupsAndRefuseABundleNeedingAnother() = runBlocking {
+    val core = dev.keliver.compose.core.composeui.api.ComposeApi
+    val coil = dev.keliver.compose.coil.composeui.api.ComposeApi
+    val values = dev.keliver.calls.composeui.api.ComposeApi
+    // The 0.5 line's declaration (the shared host code under test reads the 0.4 line's, the neutral one: portal-relay's build.gradle).
+    val declared = hostline_0_5.HostFeatures
+    val levels = composeLevelsOf(declared.implemented)
+    assertEquals(mapOf(core.KEY to core.LEVEL, coil.KEY to coil.LEVEL, values.KEY to values.LEVEL), levels)
+    assertEquals(false, declared.servesLegacySchema)
+    val facts = HostFacts(installId = "", hostVersion = null, floor = 0, compose = levels, legacy = declared.servesLegacySchema)
+    // The lookup (a generated-only host) takes the entry that names what the host renders, and skips one that needs a group it lacks.
+    val pickers = dev.keliver.compose.material3pickers.composeui.api.ComposeApi.KEY
+    val needsCore = """{"${core.KEY}":${core.LEVEL},"${values.KEY}":${values.LEVEL}}"""
+    fun pickGenerated(vararg entries: String) = pickFromIndex(index(*entries), emptyList(), facts = facts).getOrThrow().sequence
+    assertEquals(2L, pickGenerated(entry(1, """{"${core.KEY}":1}"""), entry(2, needsCore)))
+    assertEquals(1L, pickGenerated(entry(1, """{"${core.KEY}":1}"""), entry(2, """{"${core.KEY}":1,"$pickers":1}""")))
+    assertEquals(1L, pickGenerated(entry(1, """{"${core.KEY}":1}"""), entry(2, """{"${core.KEY}":${core.LEVEL + 1}}""")))
+    assertEquals(1L, pickGenerated(entry(1, """{"${core.KEY}":1}"""), entry(2, null)), "a bundle without the field: a generated-only host skips it")
     val url = "https://cdn.example/bundles/v2/manifest.zipline.json"
-    val m = """{"modules":{},"metadata":{"keliver.compose":"10@1"}}""".encodeUtf8()
-    val e = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex()).download(url, emptyList()) }
-    assertTrue(e.message!!.startsWith("compose refused:"), e.message)
+    val ok = """{"modules":{},"metadata":{"keliver.compose":"${core.KEY}@${core.LEVEL}"}}""".encodeUtf8()
+    assertEquals(ok, ManifestPinningHttpClient(Fake(mapOf(url to ok)), url, ok.sha256().hex(), compose = levels, legacy = false).download(url, emptyList()))
+    val m = """{"modules":{},"metadata":{"keliver.compose":"${core.KEY}@1,$pickers@1"}}""".encodeUtf8()
+    val e = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex(), compose = levels, legacy = false).download(url, emptyList()) }
+    assertEquals("compose refused: the bundle needs $pickers@1; this host has level 0", e.message)
+    assertEquals("compose-missing", reportReason("not-loaded", e.message!!))
   }
 
   // MS4-32 R1 (design §33.1, KNOWN_BUGS U50): a bundle WITHOUT keliver.compose, per kind of host.
@@ -203,15 +222,14 @@ class ComposeGateTest {
     assertNull(manifestComposeProblem(null, host, true))
   }
 
-  /** A host that renders both schemas admits a bundle with no field, and limits it to the legacy schema. */
+  /**
+   * The 0.4 line's hosts render the legacy schema only and carry no generated group: a bundle with no field is admitted.
+   * (No host renders both: D1, MS4-32 slice 2, the 0.5 line is generated-only; `legacyOnlyBundle`, the limit a host
+   * that rendered both would have applied, has no caller and no test.)
+   */
   @Test
-  fun aHostThatRendersBothLimitsABundleWithoutTheFieldToTheLegacySchema() = runBlocking {
+  fun aLegacyHostAdmitsABundleWithoutTheField() = runBlocking {
     assertNull(manifestComposeProblem(null, host, legacy = true))
-    assertTrue(legacyOnlyBundle(null, host, legacy = true))
-    assertTrue(!legacyOnlyBundle("10@19", host, legacy = true), "a bundle with the field is generated")
-    assertTrue(!legacyOnlyBundle("", host, legacy = true), "an empty field is a generated guest that uses no group")
-    assertTrue(!legacyOnlyBundle(null, emptyMap(), legacy = true), "a host with no generated group is legacy for every bundle: nothing to limit")
-    assertTrue(!legacyOnlyBundle(null, host, legacy = false), "a generated-only host refuses it instead")
     val both = HostFacts(installId = "", hostVersion = null, floor = 0, compose = host, legacy = true)
     assertEquals(2L, pickFromIndex(index(entry(1, """{"10":1}"""), entry(2, null)), emptyList(), facts = both).getOrThrow().sequence)
     val url = "https://cdn.example/bundles/v4/manifest.zipline.json"
@@ -249,17 +267,31 @@ class ComposeGateTest {
     assertTrue(belowFloor != null && "rollback refused" in belowFloor, belowFloor)
     val otherEngine = cachedManifestProblem(mapOf("keliver.sequence" to "4", ENGINE_METADATA_KEY to "quickjs-2026"), floor = 0, crash = null, bridges = emptyMap(), engine = engine, compose = host, legacy = true)
     assertTrue(otherEngine != null && "engine refused" in otherEngine, otherEngine)
-    // Today's templates: a legacy host that declares no group admits a bundle with no field.
+    // The shared host code under test reads the 0.4 line's declaration: a legacy host that declares no group admits a bundle with no field.
     assertNull(cachedManifestProblem(mapOf("keliver.sequence" to "4"), floor = 0, crash = null, bridges = emptyMap(), engine = engine))
+    // The 0.5 line's declaration (MS4-32 slice 2, generated-only): no field is refused; the default groups' levels are admitted.
+    val declared = hostline_0_5.HostFeatures
+    val levels = composeLevelsOf(declared.implemented)
+    val noField = cachedManifestProblem(mapOf("keliver.sequence" to "4"), 0, null, emptyMap(), engine, levels, declared.servesLegacySchema)
+    assertTrue(noField != null && "carries no keliver.compose" in noField, noField)
+    val core = dev.keliver.compose.core.composeui.api.ComposeApi
+    assertNull(
+      cachedManifestProblem(
+        mapOf("keliver.sequence" to "4", COMPOSE_METADATA_KEY to "${core.KEY}@${core.LEVEL}"),
+        0, null, emptyMap(), engine, levels, declared.servesLegacySchema,
+      ),
+    )
   }
 
-  /** The shipped templates render the legacy schema and no generated group: nothing changes for them, and nothing is limited. */
+  /** The 0.5 line's templates render the generated API only (D1) and the 0.4 line's the legacy schema only; the shared code under test is the 0.4 line's. */
   @Test
-  fun todaysTemplatesAreLegacyHosts() = runBlocking {
-    assertTrue(hosttemplate.HOST_SERVES_LEGACY)
-    assertTrue(HostFacts(installId = "", hostVersion = null, floor = 0).legacy)
-    assertNull(manifestComposeProblem(null, HOST_COMPOSE_LEVELS))
-    assertTrue(!legacyOnlyBundle(null, HOST_COMPOSE_LEVELS))
+  fun todaysTemplatesAreGeneratedOnlyOnTheCurrentLine() = runBlocking {
+    assertTrue(!hostline_0_5.HostFeatures.servesLegacySchema)
+    assertTrue(hostline_0_4.HostFeatures.servesLegacySchema)
+    assertTrue(hosttemplate.HOST_SERVES_LEGACY, "portal-relay's build.gradle compiles the 0.4 line's declaration for the shared host code")
+    val levels = composeLevelsOf(hostline_0_5.HostFeatures.implemented)
+    assertTrue(manifestComposeProblem(null, levels, legacy = false)!!.startsWith("compose refused: the bundle carries no keliver.compose"))
+    assertNull(manifestComposeProblem("", levels, legacy = false), "an empty field is a generated guest that uses no group")
   }
 
   @Test

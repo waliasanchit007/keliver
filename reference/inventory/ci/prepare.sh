@@ -121,6 +121,18 @@ echo "APP=$APP" > "$WORK/env"; echo "KP=$KP" >> "$WORK/env"
 # local-maven: the app moves onto this checkout's libraries, committed so the D2 edit below still
 # changes exactly one tracked file. local-maven-app.diff is that move.
 if [ "$LIBRARIES" = local-maven ]; then
+  # MS4-32 slice 2: the app on this route is its PORT onto the generated API (app-0.5: the two screens as
+  # portal-migrate writes them, device/Main.kt, build.gradle), laid over the legacy app before it moves.
+  # local-maven-port.diff is that, the move's own diff (local-maven-app.diff) comes after.
+  if lm_apply_port "$APP"; then
+    ( cd "$APP" && git diff > "$EV/local-maven-port.diff" \
+        && git add build.gradle src \
+        && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "local-maven: the port onto the generated API (app-0.5)" ) \
+      && ok "local-maven: the app is the port onto the generated API ($(lm_port_files | tr '\n' ' ')); local-maven-port.diff" \
+      || { bad "local-maven: the port's diff could not be written"; exit 1; }
+  else
+    bad "local-maven: the app could not be ported onto the generated API: $LM_ERROR"; exit 1
+  fi
   if lm_move_app "$APP"; then
     ( cd "$APP" && git diff > "$EV/local-maven-app.diff" \
         && git add keliver.portal.json settings.gradle build.gradle gradle/wrapper/gradle-wrapper.properties \

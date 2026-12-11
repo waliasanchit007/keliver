@@ -28,6 +28,11 @@
 #   lm_publish_target               the publish wiring's scaffolder on this route (this checkout's)
 #   lm_relay_kit <dir> <log>        this checkout's keliver-portal and relay, laid out in <dir> (its
 #                                   bin/keliver-portal is the route's portal); 1 with LM_ERROR set
+#   lm_port_files                   the files of the port (reference/inventory/app-0.5), one path per line,
+#                                   relative to an app's root: the app's two screens as the migration tool
+#                                   writes them, device/Main.kt and build.gradle on the generated libraries
+#   lm_apply_port <app-dir>         MS4-32 slice 2: lays the port over a bootstrapped app (the app is
+#                                   the legacy one until this runs), BEFORE lm_move_app; 1 with LM_ERROR set
 #   lm_move_app <app-dir>           moves a bootstrapped app onto KELIVER_LOCAL_VERSION and its line,
 #                                   dev.keliver from the local repository only; 1 with LM_ERROR set
 #   lm_add_repository <settings.gradle>
@@ -99,7 +104,7 @@ lm_load() {
 }
 
 lm_route_label() {
-  echo "local-maven: this checkout's scripts/, relay (portal-relay) and libraries (dev.keliver:*:$KELIVER_LOCAL_VERSION from $KELIVER_LOCAL_MAVEN; the $KELIVER_LINE line: $ZIPLINE_GROUP $TOOLCHAIN_ZIPLINE, Kotlin $TOOLCHAIN_KOTLIN)"
+  echo "local-maven: this checkout's scripts/, relay (portal-relay) and libraries (dev.keliver:*:$KELIVER_LOCAL_VERSION from $KELIVER_LOCAL_MAVEN; the $KELIVER_LINE line: $ZIPLINE_GROUP $TOOLCHAIN_ZIPLINE, Kotlin $TOOLCHAIN_KOTLIN); the app is its port onto the generated API (app-0.5)"
 }
 
 lm_marker() {
@@ -132,6 +137,29 @@ lm_relay_kit() {
     && printf '<!doctype html><title>keliver</title><p>No editor on the local-maven route.</p>\n' > "$d/editor/index.html" \
     || { LM_ERROR="could not lay out the relay kit in $d"; return 1; }
   [ -x "$d/relay/bin/portal-relay" ] || { LM_ERROR="$d has no relay/bin/portal-relay"; return 1; }
+  return 0
+}
+
+# The port (MS4-32 slice 2, docs/REFERENCE_APP.md): app/ stays the legacy app (the published-only proof,
+# tools 0.3.18, Keliver 0.3.3); on this route the app is its port onto the generated API, which only the
+# 0.5 libraries carry. app-0.5/ holds exactly the files that differ: the two screens, as portal-migrate
+# writes them (PortOverlayTest pins them to the tool's output), device/Main.kt (no StyledText, the generated
+# root's protocol factory) and build.gradle (the generated guest libraries). The logic/ files, the
+# presenters, are the legacy app's own: they use no widget library.
+lm_port_files() {
+  printf '%s\n' build.gradle src/jsMain/kotlin/device/Main.kt src/jsMain/kotlin/screens/inventory.kt src/jsMain/kotlin/screens/item.kt
+}
+
+lm_apply_port() {
+  local app="${1:?app dir}" port="$LM_REPO/reference/inventory/app-0.5" f
+  LM_ERROR=""
+  for f in $(lm_port_files); do
+    [ -f "$port/$f" ] || { LM_ERROR="the port has no $f ($port)"; return 1; }
+    [ -f "$app/$f" ] || { LM_ERROR="the app has no $f to port"; return 1; }
+  done
+  for f in $(lm_port_files); do
+    cp "$port/$f" "$app/$f" || { LM_ERROR="could not copy $f into $app"; return 1; }
+  done
   return 0
 }
 

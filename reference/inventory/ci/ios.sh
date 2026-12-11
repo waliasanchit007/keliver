@@ -148,6 +148,9 @@ PUB_TARGET_FROM="tools $LABEL"
            src/jsMain/kotlin/device/Main.kt src/jsMain/kotlin/device/KeliverTiming.kt; do cp "$REF/app/$f" "$f"; done
   # local-maven: onto this checkout's libraries, their version and line (route.sh).
   if [ "$LIBRARIES" = local-maven ]; then
+    # MS4-32 slice 2: the app on this route is its port onto the generated API (app-0.5), before it moves.
+    lm_apply_port "$APP" || { echo "local-maven: the app could not be ported onto the generated API: $LM_ERROR"; exit 1; }
+    echo "local-maven: the app is the port onto the generated API: $(lm_port_files | tr '\n' ' ')"
     lm_move_app "$APP" || { echo "local-maven: the app could not be moved onto Keliver $KELIVER_LOCAL_VERSION: $LM_ERROR"; exit 1; }
     echo "local-maven: the app is on Keliver $KELIVER_LOCAL_VERSION, dev.keliver only from $KELIVER_LOCAL_MAVEN"
     # This checkout's publish wiring: the 0.3.18 zip's knows only upstream Zipline's plugin.
