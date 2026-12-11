@@ -54,7 +54,7 @@ class Migrator(
   private val table: MappingTable = MappingTable.load(),
   /** The package the adopter copied the recipes into (their guest stubs are `dev.keliver.<this>`); the table's default when null. */
   recipesPackage: String? = null,
-  /** Convert `Overflow.Scroll` although the portal reads the result as RawCode (off: it is reported). */
+  /** Convert a refreshable lazy list (the recipe) although the portal reads the result as RawCode (off: it is reported). */
   private val allowRawCode: Boolean = false,
 ) {
   private val recipesPackage: String = recipesPackage ?: table.recipesPackage
@@ -515,12 +515,14 @@ private class Run(
   private fun layoutWidget(call: KtCallExpression, name: String, entry: Entry, convert: Convert): String {
     val args = named(call, entry)
     val kind = convert.layout!!
-    if (kind == "lazy" && !allowRawCode) {
-      throw Unconvertible("a LazyList: LazyColumn/LazyRow compile in the generated API, but the portal reads the call as RawCode (its LazyListScope content is not a slot); convert by hand, or run with --accept-rawcode")
+    val refreshable = kind == "lazy" && args.keys.any { it in setOf("refreshing", "onRefresh", "pullRefreshContentColor") }
+    // MS4-29c: the portal reads LazyColumn/LazyRow content (item / items) and a scroll state, so those convert; only the
+    // refreshable list stays gated: its recipe is an app component, and a LazyListScope block cannot cross one.
+    if (refreshable && !allowRawCode) {
+      throw Unconvertible("a refreshable LazyList: the recipe RefreshableLazyColumn compiles, but the portal reads the call as RawCode (its LazyListScope content cannot cross an app component); convert by hand, or run with --accept-rawcode")
     }
     val mods = mutableListOf<String>()
     val extra = mutableListOf<String>()
-    val refreshable = kind == "lazy" && args.keys.any { it in setOf("refreshing", "onRefresh", "pullRefreshContentColor") }
     var userModifier: KtExpression? = null
     fun width(e: KtExpression, dim: String) {
       when (constantOf(e, "Constraint")) {
@@ -544,12 +546,8 @@ private class Run(
         "onScroll" -> throw Unconvertible("onScroll has no Compose counterpart on $name (use a scroll state)")
         "overflow" -> when (constantOf(e, "Overflow")) {
           "Clip" -> Unit
-          "Scroll" ->
-            if (allowRawCode) {
-              scroll = true
-            } else {
-              throw Unconvertible("Overflow.Scroll: verticalScroll(rememberScrollState()) compiles, but the portal reads it as RawCode (a ScrollState is not in the editor's value table); convert by hand, or run with --scroll to accept that")
-            }
+          // MS4-29c: the editor reads `verticalScroll(rememberScrollState())` (a state factory is a code reference).
+          "Scroll" -> scroll = true
           else -> throw Unconvertible("overflow = `${e.text.take(40)}` is not Overflow.Clip or Overflow.Scroll")
         }
         "horizontalAlignment", "verticalAlignment" -> Unit

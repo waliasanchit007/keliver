@@ -63,6 +63,7 @@ import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import dev.keliver.compose.ui.unit.em
 import dev.keliver.compose.ui.unit.sp
+import dev.keliver.compose.wire.FloatRangeWire
 import dev.keliver.compose.wire.JsonCodec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -76,6 +77,8 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -109,6 +112,8 @@ internal object ComposeValues {
     handValueAlias(type)?.let { return read(e, it) }
     val x = unparen(e)
     if (x.text == "null") return Read.No("`null` is not a ${type.substringAfterLast('.')}")
+    if (type == FLOAT_RANGE) return floatRange(x)
+    rememberedState(x, type)?.let { return it }
     val handValue: Any? = try {
       when (type) {
         DP -> dp(x)
@@ -218,6 +223,8 @@ internal object ComposeValues {
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
+    if (j is JsonObject && CODE_KEY in j) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
+    if (type == FLOAT_RANGE) return FloatRangeWire.Codec.fromJson(j).let { Spelled("${floatText(it.start)}..${floatText(it.endInclusive)}", emptySet()) }
     if (j is JsonObject && "f" in j) spellFactory(type, j)?.let { return it }
     if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
       return GeneratedComposeValueTable.spell(type, json) ?: error("no spelling for $type")
@@ -775,6 +782,45 @@ internal object ComposeValues {
     return Regex("""\d+(\.\d+)?[fF]?""").matchEntire(t)?.let { t.trimEnd('f', 'F').toFloat() }
   }
 
+  /**
+   * MS4-29c: a `ClosedFloatingPointRange<Float>` written `a..b` with Float literals (`0f..100f`, `-1f..1f`, `0.5f..1.5f`), as the
+   * wire [FloatRangeWire] (`[start, endInclusive]`). `rangeTo(…)`, a variable bound and an Int range (`0..10`, a different type) are
+   * not read.
+   */
+  private fun floatRange(x: KtExpression): Read {
+    val shown = "`${x.text.oneLine()}`"
+    if (x !is KtBinaryExpression || x.operationToken != KtTokens.RANGE) return Read.No("$shown is not a Float range written `a..b`")
+    fun bound(side: KtExpression?): Float? = side?.let(::signedFloatLiteral)
+    val start = bound(x.left) ?: return Read.No("$shown: the start is not a Float literal (`1f`)")
+    val end = bound(x.right) ?: return Read.No("$shown: the end is not a Float literal (`1f`)")
+    return Read.Ok(Json.encodeToString(JsonElement.serializer(), FloatRangeWire.Codec.toJson(FloatRangeWire(start, end))))
+  }
+
+  /**
+   * MS4-29c: `rememberScrollState()`, `rememberLazyListState(initialFirstVisibleItemIndex = 3)`, `rememberPagerState { 3 }`: the
+   * `remember<X>` factory of a state handle of type `<X>` (`ScrollState`, `LazyListState`, …) is a code reference. It rides as
+   * `{"code":"<source text>"}` and is spelled back as that text, so the editor keeps the call as the author wrote it. It is not
+   * evaluated: the handle exists on the guest only, and the host never sees a value for it.
+   */
+  private fun rememberedState(x: KtExpression, type: String): Read? {
+    val simple = type.removeSuffix("?").substringAfterLast('.')
+    if (!simple.endsWith("State") || simple.length <= "State".length) return null
+    val c = call(x) ?: return null
+    if (c.receiver != null || c.name != "remember$simple") return null
+    return Read.Ok(Json.encodeToString(JsonElement.serializer(), buildJsonObject { put(CODE_KEY, JsonPrimitive(x.text.trim())) }))
+  }
+
+  private const val CODE_KEY = "code"
+
+  private fun signedFloatLiteral(e: KtExpression): Float? {
+    val x = unparen(e)
+    if (x is KtPrefixExpression && x.operationToken == KtTokens.MINUS) return x.baseExpression?.let(::floatLiteral)?.let { -it }
+    return floatLiteral(x)
+  }
+
+  /** A Float literal's Kotlin text: `0` → `0f`, `0.5` → `0.5f`. */
+  private fun floatText(f: Float): String = num(f) + "f"
+
   private fun floatArgument(e: KtExpression): Float? {
     floatLiteral(e)?.let { return it }
     return when (path(e)) {
@@ -829,6 +875,8 @@ internal object ComposeValues {
     val c = call(e) ?: return null
     if (c.receiver == null && c.name == "Color" && c.args.size == 1 && c.args[0].getArgumentName() == null) {
       val t = c.args[0].getArgumentExpression()!!.text.trim()
+      // MS4-29c: an Int colour (`Color(-1)`, `Color(-16777216)`) is the ARGB bits of the Int, as `Color(color: Int)` reads it.
+      Regex("""-?\d+""").matchEntire(t)?.let { decimal -> return decimal.value.toIntOrNull()?.let { Color((it.toLong() and 0xFFFFFFFFL)) } }
       val hex = Regex("""0[xX]([0-9a-fA-F]{1,8})L?""").matchEntire(t)?.groupValues?.get(1) ?: return null
       return Color(hex.toLong(16))
     }
@@ -1165,6 +1213,9 @@ internal object ComposeValues {
   const val CONTENT_SCALE = "dev.keliver.compose.ui.layout.ContentScale"
   const val IMAGE_VECTOR = "dev.keliver.compose.ui.graphics.vector.ImageVector"
   const val FILTER_QUALITY = "dev.keliver.compose.ui.graphics.FilterQuality"
+
+  /** MS4-29c: Kotlin's own `ClosedFloatingPointRange<Float>` (no guest mirror: design section 30.1); its wire is [FloatRangeWire]. */
+  const val FLOAT_RANGE = "kotlin.ranges.ClosedFloatingPointRange"
 
   private val HAND_VALUE_TYPES = setOf(
     DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,

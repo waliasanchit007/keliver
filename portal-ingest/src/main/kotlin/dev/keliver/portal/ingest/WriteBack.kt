@@ -469,6 +469,8 @@ object WriteBack {
       catalog.widget(parsed.type)?.let { return mergeCompose(parsed, target, it, catalog, psi, factory, components) }
     }
 
+    // MS4-29c: an `item { }` / `items(…) { }` block of a lazy list: its statements merge like any block's.
+    if (parsed.type.startsWith("lazy:")) return mergeLazyBlock(parsed, target, psi, factory, components)
     if (parsed.type == "Condition") return mergeCondition(parsed, target, psi, factory, components, parentType)
     // M5 logic nodes (forEach): props change → full regen (bail); else recurse children.
     if (parsed.type == "Repeat") {
@@ -543,6 +545,11 @@ object WriteBack {
       }
     }
     if (parsed.children.isEmpty() && target.children.isEmpty()) return true
+    entry.params.firstOrNull { it.kind == LAZY_CONTENT }?.let { content ->
+      val block = ComposeWriteBack.binding(call, entry)[content.name]?.let(ComposeSyntax::lambdaOf)?.bodyExpression
+        ?: return bail("${entry.name}'s `${content.name}` block was not found")
+      return mergeChildren(parsed.children, target.children, block, psi, factory, components, parsed.type)
+    }
     val single = entry.singleContentSlot
     if (single != null) {
       val block = ComposeWriteBack.binding(call, entry)[single.name]?.let(ComposeSyntax::lambdaOf)?.bodyExpression
@@ -560,6 +567,28 @@ object WriteBack {
       if (!mergeChildren(p.children, t.children, block, psi, factory, components, "${parsed.type}/${p.type.removePrefix("slot:")}")) return false
     }
     return true
+  }
+
+  /**
+   * MS4-29c: a lazy list's `item { }`, `items(list) { }` or `itemsIndexed(list) { }` block. Its list, `key`, `contentType` and the
+   * item's names are code the author wrote and the editor keeps: a change to one is not written (it is refused, with the reason). The
+   * block's statements merge as any block's do.
+   */
+  private fun mergeLazyBlock(
+    parsed: DocNode.Widget,
+    target: DocNode.Widget,
+    psi: MutableMap<Long, KtExpression>,
+    factory: KtPsiFactory,
+    components: dev.keliver.portal.ComponentRegistry,
+  ): Boolean {
+    if (parsed.props != target.props) return bail("the list, key or item name of a `${parsed.type.removePrefix("lazy:")}` block is code the editor keeps as written (change it in the source)")
+    if (parsed.children.isEmpty() && target.children.isEmpty()) return true
+    val call = psi[parsed.handle.v] as? KtCallExpression ?: return bail("the `${parsed.type.removePrefix("lazy:")}` call was not found")
+    val lambda = call.lambdaArguments.firstOrNull()?.getLambdaExpression()
+      ?: call.valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString().let { n -> n == "itemContent" || n == "content" } }
+        ?.let(ComposeSyntax::lambdaOf)
+    val block = lambda?.bodyExpression ?: return bail("the `${parsed.type.removePrefix("lazy:")}` block has no `{ … }` body in the file")
+    return mergeChildren(parsed.children, target.children, block, psi, factory, components, parsed.type)
   }
 
   /** [call] (`Column { … }`) given [target]'s arguments in a new list after its name, on one line when short. */

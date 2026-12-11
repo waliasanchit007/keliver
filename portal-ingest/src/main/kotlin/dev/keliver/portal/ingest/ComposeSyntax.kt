@@ -185,6 +185,12 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
   }
 }
 
+/** MS4-29c: a lazy list's content parameter's kind in the editor metadata (`LazyColumn(content: LazyListScope.() -> Unit)`). */
+internal const val LAZY_CONTENT = "lazy-content"
+
+/** The `LazyListScope` calls a lazy list's content may hold; each is a `lazy:<name>` node. */
+internal val LAZY_BLOCKS = setOf("item", "items", "itemsIndexed")
+
 internal object ComposeSyntax {
   /** A call's arguments bound to one overload's parameters. */
   class Binding(val entry: ComposeCatalog.Entry, val args: Map<String, KtValueArgument>) {
@@ -231,6 +237,12 @@ internal object ComposeSyntax {
     val withoutDefaults = ok.filter { !it.usesDefaults }
     if (withoutDefaults.size == 1) return Bound.Ok(withoutDefaults.single())
     val tied = withoutDefaults.ifEmpty { ok }
+    // MS4-29c: Kotlin 2 prefers the candidate that leaves fewer defaults unused (OverloadResolutionProbeTest runs the compiler on it).
+    // That is read here only where one overload's parameters are a prefix of every other's (`animateContentSize(spec)` against
+    // `animateContentSize(spec, alignment)`): `padding(horizontal, vertical)` against `padding(start, top, end, bottom)` stays ambiguous.
+    fun Binding.names() = entry.params.map { it.name }
+    val prefixOfAll = tied.filter { c -> tied.all { o -> o === c || o.names().take(c.names().size) == c.names() } }
+    if (prefixOfAll.size == 1) return Bound.Ok(prefixOfAll.single())
     return Bound.No("`$shown(…)` is ambiguous between overloads ${tied.joinToString { "#${it.entry.tag}" }}")
   }
 
@@ -257,7 +269,7 @@ internal object ComposeSyntax {
     for (arg in call.valueArguments) {
       val p = when {
         arg is KtLambdaArgument -> params.lastOrNull()
-          ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" }
+          ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" || it.kind == LAZY_CONTENT }
           ?: return Bound.No("overload #${e.tag} takes no trailing lambda")
         arg.getArgumentName() != null -> {
           val n = arg.getArgumentName()!!.asName.asString()

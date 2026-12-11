@@ -829,9 +829,15 @@ object Recognizer {
         val arg = b.args[p.name] ?: continue
         when (p.kind) {
           "modifier" -> modifiers = composeChain(arg.getArgumentExpression(), scope, itemScope)!!
-          "slot" -> {}
+          "slot", LAZY_CONTENT -> {}
           else -> props[p.name] = composeArg(p, arg, itemScope)!!
         }
+      }
+      // MS4-29c: a `LazyListScope` block's `item { }` / `items(list) { }` calls are this node's children.
+      e.params.firstOrNull { it.kind == LAZY_CONTENT }?.let { p ->
+        val lambda = ComposeSyntax.lambdaOf(b.args.getValue(p.name))!!
+        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope) }
+        return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)
       }
       val single = e.singleContentSlot
       val slotArgs = b.args.filterKeys { e.param(it)?.kind == "slot" }.entries.sortedBy { it.value.textOffset }
@@ -865,12 +871,86 @@ object Recognizer {
       return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)
     }
 
+    /**
+     * MS4-29c: one statement of a lazy list's content. `item { … }`, `items(source) { x -> … }` and `itemsIndexed(source) { i, x -> … }`
+     * are nodes of the types `lazy:item` / `lazy:items` / `lazy:itemsIndexed` that hold the block's statements as children. The source,
+     * `key` and `contentType` stay code references (a String literal of the source text, as a `Repeat`'s list does), and the item's
+     * names are `item` / `index`. Anything else in the block is RawCode with the reason.
+     */
+    private fun lazyBlock(st: KtExpression, itemScope: Set<String>): DocNode {
+      val call = st as? KtCallExpression
+        ?: return raw(st, "a lazy list's content holds `item { }`, `items(…) { }` and `itemsIndexed(…) { }` calls only")
+      val name = call.calleeExpression?.text.orEmpty()
+      if (name !in LAZY_BLOCKS || call.typeArgumentList != null) {
+        return raw(st, "`${call.calleeExpression?.text}(…)` is not `item { }`, `items(…) { }` or `itemsIndexed(…) { }`")
+      }
+      val props = LinkedHashMap<String, PropValue>()
+      var lambda: KtLambdaExpression? = call.lambdaArguments.firstOrNull()?.getLambdaExpression()
+      // `item(key, contentType)` and `items(source, key, contentType)`, positional or named.
+      val order = if (name == "item") listOf("key", "contentType") else listOf("items", "key", "contentType")
+      var position = 0
+      for (arg in call.valueArguments) {
+        if (arg is org.jetbrains.kotlin.psi.KtLambdaArgument) continue
+        val expression = arg.getArgumentExpression() ?: return raw(st, "`$name(…)` has an empty argument")
+        val given = arg.getArgumentName()?.asName?.asString()
+        val key = given ?: order.getOrNull(position++) ?: return raw(st, "`$name(…)` has more positional arguments than its parameters")
+        when (key) {
+          "itemContent", "content" -> lambda = ComposeSyntax.lambdaOf(arg) ?: return raw(st, "`$key` is not a `{ … }` lambda")
+          "items", "count" -> props["items"] = PropValue.Lit("s", s = expression.text.trim())
+          "key", "contentType" -> props[key] = PropValue.Lit("s", s = expression.text.trim())
+          else -> return raw(st, "`$name(…)` argument `$key` is outside the lazy-list subset")
+        }
+      }
+      if (lambda == null) return raw(st, "`$name(…)` has no `{ … }` content")
+      if (name != "item" && "items" !in props) return raw(st, "`$name(…)` has no list")
+      val params = lambda.valueParameters
+      val expected = when (name) {
+        "item" -> 0
+        "items" -> 1
+        else -> 2
+      }
+      if (params.size > expected) return raw(st, "`$name` content takes at most $expected parameter(s)")
+      val names = params.map { it.name }
+      if (names.any { it == null }) return raw(st, "a destructured parameter of `$name` content is outside the Compose ingest subset")
+      val declared = names.filterNotNull().filter { it != "_" }
+      val implicit = if (name == "items" && params.isEmpty()) listOf("it") else emptyList()
+      val itemName: String?
+      when (name) {
+        "items" -> itemName = names.firstOrNull() ?: "it"
+        "itemsIndexed" -> {
+          itemName = names.getOrNull(1) ?: "it"
+          props["index"] = PropValue.Lit("s", s = names.getOrNull(0) ?: "_")
+        }
+        else -> itemName = null
+      }
+      if (itemName != null) props["item"] = PropValue.Lit("s", s = itemName)
+      val scope = itemScope + declared + implicit
+      // K4: the item's members are typed by the list's element type, when the source is a declared field.
+      val field = props["items"]?.let { (it as PropValue.Lit).s }?.let { source ->
+        when (ctx) {
+          is NameCtx.Screen -> ctx.bindingsParam?.let { Regex("^${Regex.escape(it)}\\.([A-Za-z_][A-Za-z0-9_]*)$").find(source)?.groupValues?.get(1) }
+          is NameCtx.Component -> source.takeIf { it in ctx.valueParams }
+        }
+      }
+      val typed = if (itemName != null && field != null) itemName else null
+      val had = typed != null && typed in itemTypes
+      val outer = typed?.let { itemTypes[it] }
+      if (typed != null) itemTypes[typed] = itemMemberTypes(field!!)
+      val children = try {
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "lazy:$name") }
+      } finally {
+        if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
+      }
+      return DocNode.Widget(track(nextTemp(), call), "lazy:$name", props, children = children)
+    }
+
     /** Null when [arg] reads as [p]'s kind; else why not. */
     private fun composeFits(p: ComposeCatalog.Param, arg: org.jetbrains.kotlin.psi.KtValueArgument, scope: String?, itemScope: Set<String>): String? {
       composeWhy = null
       return when (p.kind) {
         "modifier" -> if (composeChain(arg.getArgumentExpression(), scope, itemScope) != null) null else composeWhy
         "slot" -> if (ComposeSyntax.lambdaOf(arg) != null) null else "a slot takes a `{ … }` lambda"
+        LAZY_CONTENT -> if (ComposeSyntax.lambdaOf(arg) != null) null else "a lazy list's content takes a `{ … }` lambda"
         "block" -> if (composeArg(p, arg, itemScope) != null) null else composeWhy
         else -> if (composeArg(p, arg, itemScope) != null) null else composeWhy ?: "`${arg.text.oneLine()}` is outside the grammar"
       }
