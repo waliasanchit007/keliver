@@ -206,6 +206,12 @@ class RedwoodBuildPlugin : Plugin<Project> {
               // daemon did, so a pull request passed what main's CI rejected (#377, 2026-12-04).
               // "intellij_idea" is the style the effective properties already showed.
               "ktlint_code_style" to "intellij_idea",
+              // Named, not left to ktlint's default: left unset, ktlint 1.3.1 ran `condition-wrapping`
+              // in some fresh JVMs and not in others (the same file passed and failed alternately, locally
+              // and on CI, with or without the daemon or the build cache: #420's SpanStyle.kt, 2026-12-12;
+              // #377's Defaults.kt was the same rule). Disabled, as intellij_idea leaves it: an `&&` chain
+              // may wrap several operands per line, and a chain already one operand per line still passes.
+              "ktlint_standard_condition-wrapping" to "disabled",
               // Lowercase names are great for grouping multiple functions and/or types.
               "ktlint_standard_filename" to "disabled",
               // Making something an expression body should be a choice around readability.
