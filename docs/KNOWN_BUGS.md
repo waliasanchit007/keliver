@@ -951,6 +951,14 @@ property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndica
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
 `.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
 
+### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
+
+`OverloadResolutionProbeTest` runs the compiler on an overload pair of `padding`'s shape, `g(h = 0, v = 0)` against
+`g(s = 0, t = 0, e = 0, b = 0)`: a no-argument call compiles and takes the overload that leaves fewer defaults unused. The recognizer
+reads the same call as RawCode ("ambiguous between overloads"), because it applies the compiler's rule only where one overload's
+parameters are a prefix of the other's with the same names and types (`animateContentSize()`). Cost: RawCode, never a wrong pick.
+If it is ever widened, follow the compiler's rule (fewest unused defaults) and only for overloads whose parameter types are equal.
+
 ### U61. Each animated value costs about 0.12 ms of guest time on an opening screen (an estimated 1.5 ms on the A12): the headroom is thin, and the audit's K = 2 is provisional — OPEN, MEASURED ON THE MAC, AUDITED (found 2026-12-05 in MS4-20b; measured and partly reduced in MS4-20d, 2026-12-09)
 
 **Symptom.** A first composition reading N animated values (`animate*AsState`, transitions) costs

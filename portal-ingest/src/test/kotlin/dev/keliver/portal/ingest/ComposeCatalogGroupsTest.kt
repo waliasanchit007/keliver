@@ -128,9 +128,11 @@ class ComposeCatalogGroupsTest {
       }
     """.trimIndent()
     val r = ComposeIngest.with(catalog) { Recognizer.recognize("app/screens/TimeScreen.kt", src) } ?: error("no screen")
-    val reason = r.rawReasons.single()
-    assertTrue("`TimeInput(…)`" in reason && "TimePickerState" in reason && "not in the ED0 value table" in reason, reason)
-    assertEquals(1, ComposeFixtures.raws(r.root).size)
+    // MS4-29c: `rememberTimePickerState()` is a `remember<X>State` factory, a code-reference value the editor keeps verbatim.
+    assertEquals(emptyList(), r.rawReasons)
+    assertEquals(0, ComposeFixtures.raws(r.root).size)
+    val node = ComposeFixtures.widgets(r.root).single { it.type.startsWith("${entry.guest}#") }
+    assertEquals(dev.keliver.portal.document.PropValue.Lit("c", s = "{\"code\":\"rememberTimePickerState()\"}"), node.props["state"])
   }
 
   @Test fun anUnmatchedRootDependencyFailsLoudly() {
