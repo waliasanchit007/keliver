@@ -134,7 +134,7 @@ class GeneratedCorpusIngestTest {
       // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
       // (MS4-29: the editor's value table reading a call record as a factory's argument).
       functions = 36,
-      widgets = 110,
+      widgets = 104,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
         "is not an action" to 22,
