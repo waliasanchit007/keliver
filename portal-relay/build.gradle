@@ -32,6 +32,11 @@ tasks.withType(Test).configureEach {
   def testStore = layout.buildDirectory.dir("test-store/${name}").get().asFile
   environment('PORTAL_STORE', testStore.absolutePath)
   doFirst { testStore.deleteDir() }
+  // Tests that read the host templates and the line table through File() (HostFeaturesTemplateTest: each
+  // line's KeliverLine.kt, HostFeatures.kt, dependencies*, groups/): declared, so a change to only those files
+  // reruns them instead of leaving the task UP-TO-DATE or FROM-CACHE (KNOWN_BUGS: undeclared test inputs).
+  inputs.dir(rootProject.file('scripts/templates')).withPropertyName('hostTemplates').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(rootProject.file('scripts/keliver-runtime-line.sh')).withPropertyName('runtimeLineTable')
 }
 
 dependencies {

@@ -697,10 +697,10 @@ subst() { # <src> <dst>
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$AGP_VERSION" "$CHANNEL" \
     "$DEBUG_LINK_SCHEME" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
-    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
-    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps = sys.argv[1:26]
+    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed = sys.argv[1:27]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -713,6 +713,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'DEBUG_LINK_SCHEME': link_scheme, 'ZIPLINE_GROUP': zg, 'ZIPLINE_PLUGIN_ID': zid,
              'COMPILE_SDK': csdk, 'TARGET_SDK': tsdk, 'JDK': jdk,
              'KOTLIN_ANDROID_APPLY': kapply, 'EMBED_KOTLIN_PLUGIN': ekplugin,
+             'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'OKHTTP_VERSION': okhttp, 'COROUTINES_VERSION': coroutines}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src

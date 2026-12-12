@@ -52,6 +52,24 @@ LM_ERROR=""
 # are gradle/libs.versions.toml's. KELIVER_VERSION is the LAST release until a release bumps it
 # (0.4.1, on the 0.4 line, while main builds the 0.5 line), so when its line's toolchain is not the
 # catalog's the version is the first of the newest line that has it: 0.5.0-local.<commit> today.
+# The artifacts the app, its port and its hosts name, as the checkout's project paths, one per line
+# (publish.sh publishes them and what they need): the legacy app's and the 0.5 port's build files,
+# the hosts' templates and each line's widget libraries (dependencies, dependencies-*).
+lm_publish_modules() {
+  local root="${1:?checkout}"
+  {
+    grep -hoE "dev\.keliver:[a-z0-9-]+:" "$root/reference/inventory/app/build.gradle" \
+      "$root/reference/inventory/app-0.5/build.gradle" \
+      "$root/scripts/templates/production-host/build.gradle" "$root/scripts/templates/ios-host/build.gradle" \
+      "$root"/scripts/templates/production-host/src/line-*/dependencies*
+    echo "dev.keliver:keliver-image:"
+    # The guest's build applies dev.keliver.compose-manifest (the 0.5 line's scaffolder): the plugin and its marker.
+    echo "dev.keliver:keliver-gradle-plugin:"
+  } | cut -d: -f2 | sort -u | while read -r m; do
+    if [ -f "$root/$m/build.gradle" ] || [ -f "$root/$m/build.gradle.kts" ]; then echo ":$m"; fi
+  done
+}
+
 lm_publish_version() {
   local root="${1:?checkout}" commit="${2:?commit}" kv kotlin zipline base="" i
   local -a lines

@@ -2102,8 +2102,8 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   then **a guest that does not apply the plugin gets no `keliver.compose`, and a host admits it ungated** (KNOWN_BUGS
   U50). The closure is MS4-32's (R1), in two parts: the scaffolder and docs apply the plugin to the guest and write
   `requiredKeys.add("100")` for an app with components; and a host that serves only generated groups refuses a
-  bundle without `keliver.compose` (it can render nothing of it), while a host that also serves the legacy schema
-  limits such a bundle to the legacy schema (tied to the open question of retiring it).
+  bundle without `keliver.compose` (it can render nothing of it). (No host serves both schemas: owner decision D1,
+  2026-12-12, the 0.5 line's host is generated-only; the 0.4 line's host stays legacy-only.)
 - **Not done: always writing the field.** The plugin could write an explicit empty value, so "plugin applied" is
   distinguishable from "plugin not applied". The hosts' parser accepts it (`parseCompose("")` is an empty need), but
   the publisher's and the relay's readings of `constraints.compose` for an empty value are unchecked, and it would
@@ -2118,18 +2118,19 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     legacy guest (keliver-material only) it writes none, but for **an app with components** (its group depends on core,
     so the field is `10@N,100@M`, and `requiredKeys` makes sure of it) and for any 0.5 guest written against the
     generated API, it does.
-  - *Host gate.* `HostFeatures.servesLegacySchema` (both lines, true) feeds `HostFacts.legacy` and
+  - *Host gate.* `HostFeatures.servesLegacySchema` (true on the 0.4 line, false on the 0.5 line since MS4-32 slice 2) feeds `HostFacts.legacy` and
     `ManifestPinningHttpClient.legacy`. With it false, `manifestComposeProblem(null, …)` refuses with
     `compose refused: the bundle carries no keliver.compose; …` (report reason `compose-legacy`: the fix is the guest's, not the host's; network, kept copy and
-    cache start) and the index lookup skips an entry with no `compose` constraint. With it true and the host rendering
-    generated groups, `legacyOnlyBundle` says the bundle gets the legacy widget system and protocol alone.
+    cache start) and the index lookup skips an entry with no `compose` constraint. With it true (the 0.4 line) a bundle
+    without the field is admitted as legacy. No host renders both schemas, so there is no "legacy-only bundle" limit
+    (`legacyOnlyBundle` was removed with D1).
   - *Not always writing the field:* not needed. "No field" on a generated-only host means legacy or no plugin, and both
     are refused; the one case lost is a generated guest using no group, which renders nothing.
-  - *Waits for the rest of MS4-32:* the declarations (`generatedLevels()` in the 0.5 `HostFeatures.kt`, key 100 from the
-    app's own composeui constants) need a host that SHIPS the groups; the widget system is still the legacy root, and
-    declaring a level it does not render would admit bundles it cannot draw. `HostFeaturesTemplateTest` fails the day a
-    host references the generated root without declaring. Setting `servesLegacySchema` false waits on the open
-    legacy-retirement question.
+  - *Done in slice 2:* the 0.5 host is the generated root (core, coil, values and icons-core shipped; pickers and
+    overlays only with the scaffolder flags), its `HostFeatures.kt` declares the levels of the groups it ships
+    (core, coil, values; key 100 from the app's own composeui constants is slice 3), and `servesLegacySchema` is
+    false (D1). `HostFeaturesTemplateTest` fails the day a host references a group's renderers without declaring its
+    level.
   - *Limits of detection (U50):* the scaffolder misses an app whose lock was renamed (`lock = …`), one that applies the
     plugin through a version-catalog alias, and one that applies it from a binary convention plugin; it then writes no
     `requiredKeys` (the plugin still writes `100@M` when the group is on the classpath; only the fail-closed check is
@@ -2139,9 +2140,10 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     bundles carrying `keliver.compose`; there is no publish-side refusal. The guard is: (i) no 0.5 libraries reach Maven
     Central before 0.5.0, whose release IS the freeze, so such a bundle can only come from local-maven or snapshot builds
     (CI and the owner's dev apps); (ii) **at the freeze** every channel that may hold one is reset (MS4_PLAN C3a); (iii) a
-    0.5 host that declares levels today would admit them, so **MS4-32's declarations must not admit a bundle built before
-    the freeze** (they come with the frozen locks, after the reset). Today no template declares a level, so every 0.5 host
-    refuses such a bundle.
+    0.5 host that declares levels would admit them, so **MS4-32's declarations must not admit a bundle built before
+    the freeze**. Owner decision D2 (2026-12-12) amends this: the declarations land before the freeze, on the conditions
+    in "At the freeze" below (the channels that may hold such a bundle are reset, MS4_PLAN C3a), so today the 0.5 line's
+    host declares the levels of the groups it ships.
 
 ### At the freeze
 

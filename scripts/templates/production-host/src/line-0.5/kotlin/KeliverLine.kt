@@ -1,7 +1,7 @@
 /*
  * What this host's Keliver line has that an older line's libraries do not: the 0.5 line. The
  * scaffolders (keliver-new-production-host.sh, keliver-new-ios-host.sh) copy the files of the app's
- * line (this one, HostFeatures.kt and the optional groups' groups/*.kt: pickers and overlays, in the
+ * line (this one, HostFeatures.kt and the optional groups' groups/ files: pickers and overlays, in the
  * form their --pickers / --overlays flags choose; appRuntime.keliverVersion, keliver-runtime-line.sh), so every
  * other file of the host is the same Kotlin on every line. The Android and iOS hosts ship the same
  * file.
@@ -30,22 +30,29 @@ import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.widget.WidgetSystem
 
+/** Whether this host owns the process's Coil singleton: true for the standalone host, false for an `--embed` host. */
+private val OWNS_COIL_SINGLETON: Boolean = @@OWNS_COIL_SINGLETON@@
+
 /** The Keliver line this host was scaffolded for. */
 internal const val KELIVER_LINE = "0.5"
 
 /**
  * The widget system the host renders with (MS4-32's seam): the generated root's (docs/MS4_PLAN.md,
  * MS4-32 slice 2): core's renderers, coil, and the optional groups the scaffolder shipped (pickers and
- * overlays: groups/*.kt, each null without its flag), with the icons-core names. It carries no legacy
+ * overlays: the groups/ files, each null without its flag), with the icons-core names. It carries no legacy
  * Keliver Material system (Q17 (iii)). The line's `dependencies` file names the libraries it comes
  * from; every other file of the host asks this function and [LINE_HOST_PROTOCOL_FACTORY], never a
  * widget library.
  *
- * Coil's renderers draw through Coil's singleton loader, so the host's one [imageLoader] is made that
- * singleton here (the same instance on every call).
+ * Coil's renderers draw through Coil's singleton loader. The standalone host owns its process, so its one
+ * [imageLoader] is made that singleton here (the same instance on every call). An `--embed` host
+ * ([OWNS_COIL_SINGLETON] false) never touches the singleton: it is the embedding app's (its own loader, or its
+ * `Application`'s `SingletonImageLoader.Factory`), and the guest's images load through it (KNOWN_BUGS: the coil
+ * renderers take no loader of the host's). Coil's `setSafe` does not serve: it replaces a factory that was set
+ * before it and wins over the `Application`'s.
  */
 internal fun lineWidgetSystem(imageLoader: ImageLoader): WidgetSystem<@Composable (Modifier) -> Unit> {
-  SingletonImageLoader.setUnsafe(imageLoader)
+  if (OWNS_COIL_SINGLETON) SingletonImageLoader.setUnsafe(imageLoader)
   return keliverComposeWidgetSystem(
     coil = ComposeUiKeliverComposeCoilWidgetFactory(),
     material3Pickers = pickersFactory(),

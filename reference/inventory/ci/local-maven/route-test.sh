@@ -164,6 +164,19 @@ has "$P/build.gradle" "'dev.keliver:keliver-compose-core-compose:$V'" && ! has "
 rm "$T/ported/src/jsMain/kotlin/device/Main.kt"
 lm_apply_port "$P" && case_bad "lm_apply_port took an app without device/Main.kt" || { case "$LM_ERROR" in *"no src/jsMain/kotlin/device/Main.kt to port"*) case_ok ;; *) case_bad "lm_apply_port: $LM_ERROR" ;; esac; }
 
+# H2 (the slice 2 review): the ported guest's libraries are in the publish list. Only app-0.5/build.gradle
+# (and the lines' dependencies-* files) name them; no host module's closure carries them.
+PUBLISH_LIST="$(lm_publish_modules "$REPO")"
+for m in keliver-compose-core-compose keliver-compose-icons-core-compose keliver-compose-root-protocol-guest \
+    keliver-compose-root-composeui; do
+  printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":$m" && case_ok || case_bad "publish list lacks :$m"
+done
+
+# Every script of the route parses (slice 1 shipped one that did not).
+for f in "$HERE"/*.sh; do
+  /bin/bash -n "$f" 2>/dev/null && case_ok || case_bad "bash -n $(basename "$f")"
+done
+
 if [ "$fail" -eq 0 ]; then
   echo "local-maven route-test: $pass cases hold"
 else

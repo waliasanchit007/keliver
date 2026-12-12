@@ -775,7 +775,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   # NF5 H0: the 0.5 line's KeliverLine.kt hands Treehouse the host features that line's
   # HostFeatures.kt declares, and passes TreehouseContent's back gate through.
   KF="$APPF/host-android/src/main/kotlin/com/example/demo/host/KeliverLine.kt"
-  [ -n "$PHL" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
+  [ -n "$PHL" ] && sed -e 's/@@PACKAGE@@/com.example.demo.host/' -e 's/@@OWNS_COIL_SINGLETON@@/true/' "$PHL/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
     && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.implemented' "$KF" \
     && grep -q '    backEnabled = backEnabled,' "$KF" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "${KF%/*}/HostFeatures.kt" \
@@ -926,6 +926,11 @@ LF="$EXF/keliver-host/build.gradle"
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
   && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.0+, keliver-image and OkHttp 5.5.1" \
   || bad "0.5 line: --embed's toolchain: $(grep -hE "kotlin.android|Kotlin:|compileSdk" "$LF" | tr -s ' ' | tr '\n' '|') $(printf '%s' "$out" | grep note: | head -1)"
+# M1 (the slice 2 review): an embedded host never replaces the app's own Coil singleton; the standalone host owns it.
+grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_COIL_SINGLETON: Boolean = true' "$EXF/keliver-host/src/main" \
+  && grep -q 'OWNS_COIL_SINGLETON: Boolean = true$' "$KF" \
+  && ok "M1: an --embed host leaves the app's Coil singleton alone (the standalone host owns it)" \
+  || bad "M1: the Coil singleton ownership of the embedded / standalone 0.5 host"
 printf '%s' "$out" | grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" \
   && printf '%s' "$out" | grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" \
   && ! printf '%s' "$out" | grep -q "could not read .*AGP version" \

@@ -767,7 +767,7 @@ HF="$APPF/host-ios/build.gradle"
 # NF5 H0: the 0.5 line's files (the Android host's): host features handed over, the back gate
 # passed through, and that line's declaration of the host features.
 KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
-[ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
+[ -n "$PH" ] && sed -e 's/@@PACKAGE@@/com.example.demo.host/' -e 's/@@OWNS_COIL_SINGLETON@@/true/' "$PH/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
   && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.implemented' "$KF" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && ok "NF5 H0: an app on 0.5.0 gets the 0.5 line's KeliverLine.kt and HostFeatures.kt in its iOS host" \
@@ -846,6 +846,16 @@ keliver_require_isolated_store "$DISP" "$A41" > /dev/null || { echo "isolation g
   && check_manifest "0.4.1, the iOS host" "$A41/host-ios" "$MF/ios.sha256" || bad "0.4.1: the iOS scaffold failed"
 ( cd "$A41" && "$SCAFFOLD" --embed --into "$DISP/line-0.4.1-existing" --bundle-server https://bundles.example --channel beta --public-key-file "$KEY" > /dev/null 2>&1 ) \
   && check_manifest "0.4.1, the iOS --embed" "$DISP/line-0.4.1-existing/keliver-host-ios" "$MF/ios-embed.sha256" || bad "0.4.1: the iOS --embed scaffold failed"
+# L4 (the slice 2 review): the 0.4 line's iOS scaffold refuses --pickers and --overlays, and writes nothing.
+for flag in --pickers --overlays; do
+  A41F="$DISP/line-0.4.1-flag$flag"; mkdir -p "$A41F/src/jsMain/kotlin/screens"
+  cp "$DISP/portal.json.good" "$A41F/keliver.portal.json"; cp "$APP/settings.gradle" "$A41F/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$A41F/src/jsMain/kotlin/screens/"
+  bash "$ROOT/scripts/keliver-app-wrapper.sh" "$A41F" > /dev/null
+  keliver_require_isolated_store "$DISP" "$A41F" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+  out="$( cd "$A41F" && "$SCAFFOLD" "$flag" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+  [ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "--pickers and --overlays are for Keliver 0.5 and later" && [ ! -e "$A41F/host-ios" ] \
+    && ok "MS4-32 (D4): the 0.4 line's iOS scaffold refuses $flag and writes nothing" || bad "MS4-32 (D4): $flag on the 0.4 line's iOS scaffold (rc=$rc)"
+done
 E41="$DISP/line-0.4.1-existing/keliver-host-ios"
 cmp -s "$A41/gradlew" "$E41/gradlew" && cmp -s "$A41/gradle/wrapper/gradle-wrapper.jar" "$E41/gradle/wrapper/gradle-wrapper.jar" && [ -x "$E41/gradlew" ] \
   && ok "0.4.1, the iOS --embed: gradlew and gradle-wrapper.jar are the app's (not hashed: they follow the wrapper)" \

@@ -1029,15 +1029,19 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
   removes the marker (design §33.1's table).
 - Closed in two parts: the scaffolders and docs add `id 'dev.keliver.compose-manifest'` to the guest build, and write
   `requiredKeys.add("100")` for an app with components (R1/R5, MS5's tools release); and MS4-32's host refuses a bundle that
-  needs a generated group but carries no field (a host that also serves the legacy schema limits such a bundle to it).
+  needs a generated group but carries no field (the 0.5 line's host serves only the generated API, MS4-32 D1).
 
 - **MS4-32 R1 (PR in review): partly closed.** The scaffolder (`keliver-new-publish-target`) applies the plugin and writes
   `requiredKeys.add('100')` for an app with components, on the 0.5 line only; the templates' gate refuses a bundle with no
-  field on a host that renders only generated groups, and limits it to legacy on a host that renders both (design §33.1,
-  "R1"). **Still open:** no shipped host renders a generated group, so today the refusal is dormant, and a legacy-only host
-  still admits a guest built without the plugin ungated (it renders no generated group, so nothing is lost). **A host that
-  renders both** limits a generated guest built WITHOUT the plugin to legacy (it looks like a legacy bundle), so its
-  generated parts draw nothing.
+  field on a host that renders only generated groups (design §33.1, "R1"; since MS4-32 slice 2 the 0.5 line's host is
+  that host, `servesLegacySchema=false`, owner decision D1). **Still open:** the 0.4 line's legacy-only host still admits
+  a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
+- **The coil renderers use the process's Coil singleton (MS4-32 slice 2, library backlog).** The generated coil group's
+  `AsyncImage` renderers load through `SingletonImageLoader`, so the 0.5 host's `lineWidgetSystem` sets one for the
+  process. The standalone host does that with `setUnsafe` (it owns the process); an `--embed` host uses `setSafe`, which
+  leaves an app's own singleton (or its `Application`'s `SingletonImageLoader.Factory`) alone, so the embedded guest's
+  images then load through the app's loader (its interceptors, cache, authentication). The real fix, renderers that take
+  the host's `ImageLoader`, is a library change and a backlog item.
 - **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
   on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before
   0.5.0 (the freeze), so such bundles come only from local-maven or snapshot builds; every channel that may hold one is reset

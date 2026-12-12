@@ -120,6 +120,11 @@ class HostFeaturesTemplateTest {
     assertFalse("keliverComposeWidgetSystem" in old)
     val current = File(templates, "production-host/src/line-0.5/kotlin/KeliverLine.kt").readText()
     assertTrue("keliverComposeWidgetSystem(" in current, "the 0.5 line renders the generated root")
+    assertTrue(
+      "if (OWNS_COIL_SINGLETON) SingletonImageLoader.setUnsafe(imageLoader)" in current &&
+        "private val OWNS_COIL_SINGLETON: Boolean = @@OWNS_COIL_SINGLETON@@" in current,
+      "only a host that owns its process (not --embed) sets Coil's singleton (M1 of the slice 2 review)",
+    )
     assertFalse(".composeui.api.ComposeApi" in current, "a line's KeliverLine.kt reads no ComposeApi: HostFeatures.kt declares")
     assertFalse("dev.keliver.material" in current, "the 0.5 line carries no legacy keliver-material (Q17 (iii))")
     val declaration = File(templates, "production-host/src/line-0.5/kotlin/HostFeatures.kt").readText()

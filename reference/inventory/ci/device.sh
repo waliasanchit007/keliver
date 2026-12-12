@@ -237,12 +237,20 @@ portal_up "$APP" "$EV/relay-A-1.log" && ok "the relay for this app is up" || bad
 ( cd "$APP/src/jsMain/kotlin/logic" && sha256 *.kt ) > "$EV/logic-before.sha256"
 ( cd "$APP" && git status --porcelain ) > "$EV/git-status-before-edit.txt"
 V="$(curl -sf "http://localhost:$RELAY_PORT/doc?project=default&screen=inventory" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+# The size edit, in the shape the screen's code takes: the legacy StyledText has an Int fontSize; the
+# ported route's generated Text has a TextUnit one, which the ingest's codec carries as the JSON text of
+# its wire form ("30sp", quotes included) in a "c" literal (the legacy legs keep the Int).
+if [ "$LIBRARIES" = local-maven ]; then
+  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "c", "s": "\"30sp\""}'; FS_SRC='fontSize = 30.sp,'
+else
+  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'; FS_SRC='fontSize = 30,'
+fi
 cat > "$WORK/op-title.json" <<EOF
 {"baseVersion": $V, "envelope": {"session": "reference-app", "atMillis": 0}, "ops": [
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "text",
   "value": {"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "s", "s": "Stockroom"}},
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "fontSize",
-  "value": {"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}}]}
+  "value": $FS_LIT}]}
 EOF
 curl -s -X POST --data-binary @"$WORK/op-title.json" "http://localhost:$RELAY_PORT/ops?project=default&screen=inventory" > "$EV/ops-title.json"
 grep -q '"ok":true' "$EV/ops-title.json" && ok "D2: the relay applied the title edit: $(cat "$EV/ops-title.json")" || bad "D2: the edit was rejected: $(cat "$EV/ops-title.json")"
@@ -254,7 +262,7 @@ cat "$EV/d14-screen.diff" | sed 's/^/    /'
 [ "$(cat "$EV/d14-numstat.txt")" = "$(printf '2\t2\tsrc/jsMain/kotlin/screens/inventory.kt')" ] \
   && ok "D2: the source change is 2 lines in screens/inventory.kt and nothing else tracked" \
   || bad "D2: unexpected change set: $(tr '\n' ';' < "$EV/d14-numstat.txt")"
-grep -q '^+      text = "Stockroom",' "$EV/d14-screen.diff" && grep -q '^+      fontSize = 30,' "$EV/d14-screen.diff" \
+grep -q '^+      text = "Stockroom",' "$EV/d14-screen.diff" && grep -qF "+      $FS_SRC" "$EV/d14-screen.diff" \
   && ok "D2: the diff is exactly the title text and size" || bad "D2: the diff is not the edit"
 grep -q 'Compiled_inventory.kt' "$EV/git-status-after-edit.txt" && ok "D2: the Compiled_inventory.kt stamp appeared" || bad "D2: no version stamp"
 ( cd "$APP/src/jsMain/kotlin/logic" && sha256 *.kt ) > "$EV/logic-after.sha256"

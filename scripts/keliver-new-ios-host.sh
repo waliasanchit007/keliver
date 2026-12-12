@@ -368,7 +368,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'COROUTINES_VERSION': coroutines, 'SERIALIZATION_VERSION': serialization,
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'KEY_HEX': key.lower(),
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
-             'DEBUG_LINK_SCHEME': link_scheme,
+             'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'true',
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)

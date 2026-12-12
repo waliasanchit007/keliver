@@ -460,9 +460,13 @@ slice 3 lands, so the overlay spells those calls as `Text(fontSize = N.sp, fontW
 
 **The legacy-to-Compose comparison (owner decision D3).** A job in each workflow (`compare` in `reference-app.yml` and
 `ios-host.yml`) reads the two legs of one run (a pull request, the nightly run, or a dispatch with `libraries=both`) and
-compares, for P2 "Inventory", P3's list and item screen, and P4/P6 "Stockroom", the visible strings in order: on Android
-the view hierarchy `drive.py` keeps, on iOS `ci/ocr.swift`'s OCR of the screenshot. Equal strings in the same order is the
-gate; a per-screen similarity score is recorded and never gates (`ci/compare/compare_legs.py`; the known differences are in
+compares, for P2 "Inventory", P3's list and item screen, and P4/P6 "Stockroom", the visible strings in order. **Android
+reads the view hierarchy's visible text and iOS uses OCR** (D3 names OCR; the Ubuntu runner has none, and the hierarchy
+is deterministic): on Android the `uiautomator dump` that `drive.py` keeps, counting only nodes whose rectangle is
+non-empty and inside the screen (hidden, zero-size or off-screen text cannot pass); on iOS `ci/ocr.swift`'s OCR of the
+screenshot, with the simulator's status bar overridden to a fixed one, status-bar lines dropped, and lines ordered by
+rows (overlapping vertical extents, left to right) so a few dp of layout shift cannot swap a headline and its trailing
+text. A leg that read no strings fails. Equal strings in the same order is the gate; a per-screen similarity score is recorded and never gates (`ci/compare/compare_legs.py`; the known differences are in
 `docs/MIGRATION_TOOL.md`). The M0 and W3 rows (T0-T4, S17*) still run on the central legs only (slice 4).
 
 **Developers on `/bundles/latest`:** a dev host on the legacy route silently keeps the previous bundle once a guest is

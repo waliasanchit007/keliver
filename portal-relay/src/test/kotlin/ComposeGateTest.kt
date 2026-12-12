@@ -224,8 +224,7 @@ class ComposeGateTest {
 
   /**
    * The 0.4 line's hosts render the legacy schema only and carry no generated group: a bundle with no field is admitted.
-   * (No host renders both: D1, MS4-32 slice 2, the 0.5 line is generated-only; `legacyOnlyBundle`, the limit a host
-   * that rendered both would have applied, has no caller and no test.)
+   * (No host renders both: D1, MS4-32 slice 2, the 0.5 line is generated-only.)
    */
   @Test
   fun aLegacyHostAdmitsABundleWithoutTheField() = runBlocking {
