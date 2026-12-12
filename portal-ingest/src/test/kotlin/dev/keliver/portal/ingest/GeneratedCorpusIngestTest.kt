@@ -66,6 +66,9 @@ class GeneratedCorpusIngestTest {
     "NestedScopesPanel.kt" to listOf("NestedScopesPanel"),
     // MS4-17h (§40): an exposed dropdown box (a read-only field with `menuAnchor`, a member menu): stateful, like the other hand-written screens.
     "ExposedDropdownPanel.kt" to listOf("ExposedDropdownPanel"),
+    // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
+    // (MS4-29's "Must also read").
+    "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameCurvePanel"),
   )
 
   /**
@@ -92,8 +95,11 @@ class GeneratedCorpusIngestTest {
       // table" row, 3 "not an action" rows): 419/821.
       // MS4-17c: + RangeSlider's two samples (a float range is a value outside the ED0 table: two more rows): 421/823.
       // MS4-50b on top: + the carousels' samples (8 functions, 8 widgets read; 8 more "not in the ED0 value table" rows): 429/831.
-      functions = 429,
-      widgets = 831,
+      // MS4-51b: + the per-frame overloads' 6 samples (CircularProgressIndicator and LinearProgressIndicator with
+      // `progress = { … }`, `offset(offset = { … })`, `absoluteOffset(offset = { … })`): 6 more "matches no generated
+      // overload" rows, because the recognizer does not read a per-frame lambda yet (MS4-29): 435/837.
+      functions = 435,
+      widgets = 837,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
@@ -101,7 +107,7 @@ class GeneratedCorpusIngestTest {
         "is not an action" to 145,
         "is not in the ED0 value table" to 37,
         "is outside the Compose ingest subset" to 1,
-        "matches no generated overload" to 83,
+        "matches no generated overload" to 89,
         "takes no trailing lambda" to 7,
       ),
     ),
@@ -212,6 +218,17 @@ class GeneratedCorpusIngestTest {
     val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
       .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
       .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
+    if (expected != actual) {
+      // The actual inventory, in the resource's format, for review (a changed sample needs its rows re-recorded).
+      val out = java.io.File("build/generated-compose-raw-actual.json")
+      out.parentFile.mkdirs()
+      out.writeText(
+        actual.joinToString(",\n", "[\n", "\n]\n") { r ->
+          kotlinx.serialization.json.JsonArray(listOf(r.file, r.function, r.text, r.reason).map { kotlinx.serialization.json.JsonPrimitive(it) }).toString()
+        },
+      )
+      println("MS4-29: the actual RawCode inventory is in ${out.absolutePath}")
+    }
     // Row by row first, so a failure names the first changed row instead of dumping both lists.
     for (i in 0 until minOf(expected.size, actual.size)) assertEquals(expected[i], actual[i], "RawCode row $i changed")
     assertEquals(expected.size, actual.size, "number of RawCode rows")

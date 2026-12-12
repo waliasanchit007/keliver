@@ -9,11 +9,11 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | material3 | 179 | 70 | 68 | 65 | 84 | 0 | 1 | 6 | 2 | 16 | 0 |
 | foundation | 165 | 29 | 29 | 28 | 56 | 4 | 14 | 45 | 0 | 17 | 0 |
-| foundation-layout | 124 | 33 | 33 | 33 | 54 | 9 | 0 | 5 | 0 | 23 | 0 |
-| animation | 49 | 5 | 5 | 5 | 24 | 2 | 7 | 1 | 0 | 10 | 0 |
+| foundation-layout | 124 | 35 | 35 | 35 | 52 | 9 | 0 | 5 | 0 | 23 | 0 |
+| animation | 49 | 5 | 5 | 3 | 24 | 2 | 7 | 1 | 0 | 10 | 0 |
 | animation-core | 37 | 6 | 3 | 2 | 20 | 3 | 0 | 4 | 0 | 4 | 0 |
 | ui | 141 | 23 | 20 | 20 | 30 | 3 | 1 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 166 | 158 | 153 | 268 | 21 | 23 | 121 | 5 | 91 | 0 |
+| **all** | 695 | 168 | 160 | 153 | 266 | 21 | 23 | 121 | 5 | 91 | 0 |
 
 **70 of 179 material3 samples compile; 65 match.**
 

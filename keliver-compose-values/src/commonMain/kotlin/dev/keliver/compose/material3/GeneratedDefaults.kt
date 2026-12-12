@@ -2017,6 +2017,11 @@ public object ProgressIndicatorDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.circularColor")
 
+  /** A reference: the host reads `ProgressIndicatorDefaults.circularDeterminateTrackColor` where the widget renders. */
+  public val circularDeterminateTrackColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.circularDeterminateTrackColor")
+
   /** A reference: the host reads `ProgressIndicatorDefaults.circularIndeterminateTrackColor` where the widget renders. */
   public val circularIndeterminateTrackColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable

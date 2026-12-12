@@ -154,6 +154,8 @@ public class RemoteObject(
    * on, once the binding's effect has recorded it: this writes no Compose state.
    */
   public fun read(member: Int): JsonElement? {
+    // MS4-51b: a per-frame lambda may not read a remote field (refused with its own message, design §37).
+    dev.keliver.compose.perframe.PerFrameProbes.current?.let { it.remoteRead = name }
     if (member !in seen && queued.add(member)) signal.trySend(Unit)
     return fields[member] ?: seeds[member]
   }

@@ -130,9 +130,11 @@ class CorpusEmitTest {
       // WideNavigationRailItemDefaults.colors (full; `iconPositionFor` is an error stub, `NavigationItemIconPosition` is a recorded call): 270 full, 7 partial.
       // MS4-17c: RangeSlider joins (full): 271.
       // MS4-50b (§35): the three carousels, CarouselState with them, and the scope's two modifiers (maskClip, maskBorder), 6 samples: 277 full.
+      // MS4-51b (§37) on top: the two `progress = { }` indicators and `offset { }`/`absoluteOffset { }` (a constant lambda each;
+      // PerFrameTest follows animations): 281 full.
       // MS4-17h (§40): the modern TooltipDefaults.rememberTooltipPositionProvider(positioning, …) is a generated factory now (its record
       // argument crosses), exempt here like the other three and sampled in the overlays report: 17 none.
-      listOf(277, 7, 0, 17),
+      listOf(281, 7, 0, 17),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

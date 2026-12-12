@@ -129,6 +129,8 @@
     "androidx.compose.material3.BadgedBox(badge,modifier,content)",
     "androidx.compose.material3.CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
     "androidx.compose.material3.LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)",
+    "androidx.compose.material3.CircularProgressIndicator(progress,modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
+    "androidx.compose.material3.LinearProgressIndicator(progress,modifier,color,trackColor,strokeCap,gapSize,drawStopIndicator)",
     "androidx.compose.material3.Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)",
     "androidx.compose.material3.TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)",
     "androidx.compose.material3.Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)",
@@ -147,6 +149,8 @@
     "androidx.compose.foundation.layout.BoxWithConstraints(modifier,contentAlignment,propagateMinConstraints,content)",
     "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)",
     "androidx.compose.foundation.layout.offset(x,y)",
+    "androidx.compose.foundation.layout.offset(offset)",
+    "androidx.compose.foundation.layout.absoluteOffset(offset)",
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)",
     "androidx.compose.animation.AnimatedVisibility(visible,modifier,enter,exit,label,content)",
@@ -251,8 +255,8 @@
     "androidx.compose.ui.unit"
   ],
   "stubMessages": [
-    {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "notYet",
-     "message": "not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
+    {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "never",
+     "message": "this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
     {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "never",
      "message": "not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
@@ -388,6 +392,7 @@
     "androidx.compose.material3.TooltipAnchorPosition"
   ],
   "guestDefaultsOwners": ["androidx.compose.material3.TooltipDefaults"],
+  "perFrameBindings": true,
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],
   "extraFactories": [

@@ -884,6 +884,60 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U57. Per-frame value lambdas: what slice 1 of the binding leaves — OPEN, KNOWN DIFFERENCE (found 2026-12-09, MS4-51b slice 1)
+
+`LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
+`Modifier.absoluteOffset { … }` take the lambda; the guest probes it and the host evaluates its form each frame
+(COMPOSE_GENERATOR_DESIGN.md §37). What still differs from native Compose:
+- (Fixed in the review round of #422, recorded for the next reader.) The progress gate's 2 differing frames of 31 (352 ms:
+  11 pixels, 400 ms: 33) were the test's, not the binding's: native and guest were drawn 200 px apart in one window, and
+  Skia rasterises an arc's edge pixels by its window position. `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` draws
+  native Compose against itself 200 px apart and gets exactly those frames and counts; drawn at the same position (two
+  sessions), the gate is 31 frames, 0 differing, on the JVM and the iOS simulator.
+- **An unrecognised form throws only in a debug build** (the maintainer's ruling, 2026-12-09): a host that declares
+  `keliver.animationAudit@1` (debug builds) has `PerFrameLambdaException` thrown at the composition; any other host gets
+  the value at rest as a constant (no animation) and one report through `AnimationMismatches`. The build is the host's
+  for every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write; fixed after the verify review
+  of #422): a widget stub (`LinearProgressIndicator(progress = { … })`) reads the host's features and throws there; a
+  `Modifier.offset { … }` is made outside a composable call, so its refusal is thrown (or reported) by the widget stub the
+  modifier is passed to, in the same composition. A modifier made outside any composition waits for the next widget
+  stub. The debug-build sampled check is MS4-51b's remainder.
+- **Silent wrong pixels, by design of the probe** (review of #422): a lambda that is wrong only between probe points (a
+  narrow branch or spike that is continuous where probed), that depends on inputs beyond about ±2^24, or that overflows
+  an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
+- **Side effects outside snapshot state run 230–440 times per probe** (a log line, a counter, analytics), with no error;
+  snapshot writes are refused. Every message says so.
+- **The probe runs on every recomposition of the caller**, not only when the state it reads changes (the stubs do not
+  remember the form): cost for MS4-20d. Remembering it keyed on the states it read is the remainder's (0.5 day, with
+  probes after the first frame and the per-site budget). Its time on QuickJS and on a device is not measured.
+- **A widget that appears mid-animation starts at the target.** Each host widget runs its own copy of the input's
+  animation (as MS4-20's animated parameters do: a first composition's `animate*AsState` starts at its target), so an
+  indicator or offset that enters while the guest's animation is running, or a lambda that starts reading the value
+  mid-way, shows the target where native Compose shows the value in flight.
+- **A rounded component may be one pixel off** where the exact value is within 4 ULPs of a half (`roundToInt()` of a
+  fitted line: the probe test measured 9 of 6 002 inputs for `-120x + 24.4`). The gate's frames never land there.
+- **`Density` has no members in the guest**: `offset { IntOffset(8.dp.roundToPx(), 0) }` does not compile; write pixels.
+- **The guest probes in its engine's arithmetic**: on Kotlin/JS a `Float` is a double until its bits are taken, so the
+  probed values follow the guest's double arithmetic, not native `float32`. On Node, `p * 0.3f + 0.1f` (one rounding in
+  the lambda, two in the host's `Float` multiply and add) differs from the lambda by an ULP at 1 431 inputs of the dense
+  sweep, within the tolerance; the snap still chose `0.3f` and `0.1f`, so the host computes what native Compose computes
+  and the ULP is the guest's own. The QuickJS check (the remainder) measures it on the guest's engine.
+- **The editor reads a per-frame lambda as RawCode** (`PerFrameIngestTest`): the screen round-trips byte for byte and other
+  properties edit surgically, but `progress = { … }` and `offset { … }` cannot be edited in the portal. MS4-29 owns it.
+- **A remote object's field is refused** (the maintainer's ruling, 2026-12-09): `{ state.progress }`, alone or with an
+  animated read, throws its own message in a debug host and draws the field's value at rest with one report in a release
+  host (`PerFrameTest.aRemoteFieldOnlyLambda*`). Remote-object fields as inputs are the remainder.
+- **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
+  `() -> Dp`/`() -> Color`/`() -> Int` parameters.
+- **`Modifier.absoluteOffset()` with no arguments** gets Kotlin's "no value passed for parameter `x`", not Keliver's
+  message: the error stub for the `Dp` overload (`absoluteOffset(x: Any?, y: Any? = null)`) keeps its first parameter
+  required because the name is taken (the generic rule, `ErrorStubs.functionStub`, which avoids ties with the real
+  overload), and its message still says `absoluteOffset` is not in the generated API although the lambda overload is.
+  Passing `x` reaches the message. Narrowing the rule to names whose real overload is callable without arguments is a
+  generator change for MS4-51b's remainder.
+
+Owner: MS4-51b's remainder (the MS4_PLAN row).
+
 ### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
 
 The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)

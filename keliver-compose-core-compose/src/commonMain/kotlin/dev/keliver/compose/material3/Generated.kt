@@ -17,6 +17,7 @@ import dev.keliver.compose.core.compose.GenCard2
 import dev.keliver.compose.core.compose.GenCenterAlignedTopAppBar1
 import dev.keliver.compose.core.compose.GenCheckbox1
 import dev.keliver.compose.core.compose.GenCircularProgressIndicator1
+import dev.keliver.compose.core.compose.GenCircularProgressIndicator2
 import dev.keliver.compose.core.compose.GenDismissibleDrawerSheet1
 import dev.keliver.compose.core.compose.GenDismissibleDrawerSheet2
 import dev.keliver.compose.core.compose.GenDismissibleNavigationDrawer1
@@ -45,6 +46,7 @@ import dev.keliver.compose.core.compose.GenLargeFloatingActionButton1
 import dev.keliver.compose.core.compose.GenLargeTopAppBar1
 import dev.keliver.compose.core.compose.GenLeadingIconTab1
 import dev.keliver.compose.core.compose.GenLinearProgressIndicator1
+import dev.keliver.compose.core.compose.GenLinearProgressIndicator2
 import dev.keliver.compose.core.compose.GenListItem1
 import dev.keliver.compose.core.compose.GenMediumTopAppBar1
 import dev.keliver.compose.core.compose.GenModalDrawerSheet1
@@ -1788,6 +1790,79 @@ public fun LinearProgressIndicator(
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
 ): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@androidx.compose.runtime.Composable
+public fun CircularProgressIndicator(
+  progress: () -> kotlin.Float,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularColor,
+  strokeWidth: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularDeterminateTrackColor,
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_color = ProgressIndicatorDefaults.circularColor
+  val default_strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth
+  val default_trackColor = ProgressIndicatorDefaults.circularDeterminateTrackColor
+  val default_gapSize = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+  GenCircularProgressIndicator2(
+    progress = dev.keliver.compose.perframe.perFrameFloat("CircularProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
+    color = if (color == default_color) null else color,
+    strokeWidth = if (strokeWidth == default_strokeWidth) null else strokeWidth,
+    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    gapSize = if (gapSize == default_gapSize) null else gapSize,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun CircularProgressIndicator(
+  progress: () -> kotlin.Float,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularColor,
+  strokeWidth: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularDeterminateTrackColor,
+  strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@androidx.compose.runtime.Composable
+public fun LinearProgressIndicator(
+  progress: () -> kotlin.Float,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearColor,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_color = ProgressIndicatorDefaults.linearColor
+  val default_trackColor = ProgressIndicatorDefaults.linearTrackColor
+  val default_gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+  GenLinearProgressIndicator2(
+    progress = dev.keliver.compose.perframe.perFrameFloat("LinearProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
+    color = if (color == default_color) null else color,
+    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    gapSize = if (gapSize == default_gapSize) null else gapSize,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun LinearProgressIndicator(
+  progress: () -> kotlin.Float,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearColor,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
+  strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
+  drawStopIndicator: dev.keliver.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit = TODO("unreachable"),
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
 
 /** [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @androidx.compose.runtime.Composable
@@ -3871,11 +3946,7 @@ public fun BottomAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset
 @dev.keliver.compose.KeliverErrorStub
 public fun Checkbox(checked: Any?, onCheckedChange: Any?, checkmarkStroke: Any?, outlineStroke: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null, gapSize: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -3899,11 +3970,7 @@ public fun Icon(bitmap: Any?, contentDescription: Any?, modifier: Any? = null, t
 @dev.keliver.compose.KeliverErrorStub
 public fun Label(label: Any?, modifier: Any? = null, interactionSource: Any? = null, isPersistent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null, gapSize: Any? = null, drawStopIndicator: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 

@@ -32,6 +32,7 @@ import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
 import dev.keliver.compose.core.widget.GenIcon1
 import dev.keliver.compose.core.widget.GenLinearProgressIndicator1
+import dev.keliver.compose.core.widget.GenLinearProgressIndicator2
 import dev.keliver.compose.core.widget.GenListItem1
 import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenSurface1
@@ -192,6 +193,18 @@ private class FaultyCoreFactory(
     val real = inner.GenLinearProgressIndicator1()
     return if (fault == HostFault.LinearProgressIgnoresTrackColor) {
       object : GenLinearProgressIndicator1<@Composable (Modifier) -> Unit> by real {
+        override fun trackColor(trackColor: Color?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  // MS4-51b: the per-frame overload (`progress = { … }`) has a track colour too.
+  override fun GenLinearProgressIndicator2(): GenLinearProgressIndicator2<@Composable (Modifier) -> Unit> {
+    val real = inner.GenLinearProgressIndicator2()
+    return if (fault == HostFault.LinearProgressIgnoresTrackColor) {
+      object : GenLinearProgressIndicator2<@Composable (Modifier) -> Unit> by real {
         override fun trackColor(trackColor: Color?) = Unit
       }
     } else {

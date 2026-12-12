@@ -157,6 +157,14 @@ class CorpusEmitter(
           else -> arg("${lambdaHead(t.functionParams.size)}Text(\"$name\") }", *textImports.toTypedArray())
         }
       }
+      // MS4-51b: a per-frame value lambda (design §37) takes a constant one here; the same-source PerFrameTest follows animations.
+      TypeMap.perFrameOf(t)?.let {
+        return when (t.functionReturn?.fq) {
+          "kotlin.Float" -> arg("{ 0.4f }")
+          "androidx.compose.ui.unit.IntOffset" -> arg("{ IntOffset(8, 4) }", "androidx.compose.ui.unit.IntOffset")
+          else -> null
+        }
+      }
       if (t.functionReturn?.fq != "kotlin.Unit") return null
       return arg("${lambdaHead(t.functionParams.size)}}")
     }
