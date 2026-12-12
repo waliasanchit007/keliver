@@ -884,6 +884,36 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U58. `AnnotatedString`: what the guest's rich text does not carry yet — OPEN, RECORDED (found 2026-12-09, MS4-49)
+
+`Text(AnnotatedString)` and `BasicText(AnnotatedString)` with `buildAnnotatedString`, span styles, `LinkAnnotation.Url` and
+`Clickable` (with their listeners in the guest) and `InlineTextContent` are built (docs/COMPOSE_GENERATOR_DESIGN.md §38). What
+differs from Compose, each a compile error or a documented difference, not a silent one:
+
+- **Hand mirrors with fewer fields.** `SpanStyle` has `color`, `fontSize`, `fontWeight`, `fontStyle`, `fontFamily`,
+  `letterSpacing`, `textDecoration` and `background`; `ParagraphStyle` has `textAlign` and `lineHeight`; `TextLinkStyles` has
+  the four states. A brush, shadow, baseline shift, locale, geometric transform, text indent, line-height style or
+  hyphenation is a missing parameter (the guest does not compile). Cost to add: one field each in `SpanStyle.kt` and the host's
+  `toCompose` (about a quarter of an agent-day for the set).
+- **A listener runs a message after the tap.** The host sends the link's id; Compose's handler has returned by then
+  (K13: nothing the listener returns could cross). A `Url` link with a listener does not open its URL (as natively).
+- **The listener table is the last composition's.** A tap on a link of a string the guest has just replaced (before the
+  host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire. Remedy, guest
+  only and no wire change (the host treats ids as opaque): give each string version its own id range and drop a tap that
+  carries an old id.
+- **A `Url` listener cannot open the URL from the guest.** Compose's usual pattern (a listener that logs, then calls
+  `LocalUriHandler.current.openUri`) does not compile in the guest: `LocalUriHandler` is an error stub there. A `Url` with no
+  listener is opened by the host.
+- **MS4-49b (before 0.5.0, 0.25 agent-day, L1): the remaining style fields.** `SpanStyle`: `fontSynthesis`,
+  `fontFeatureSettings`, `baselineShift`, `textGeometricTransform`, `localeList`, `shadow`, `brush`/`alpha`, `drawStyle`,
+  `platformStyle`, `merge`/`plus`; `ParagraphStyle`: `textDirection`, `textIndent`, `lineHeightStyle`, `lineBreak`,
+  `hyphens`, `textMotion`. They must land before the freeze: a field added after 0.5.0 is dropped silently by every 0.5.0 host
+  (the host reports it, once).
+- **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
+  `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
+  `onTextLayout`: error stubs (or missing) with the usual message.
+- **The editor reads none of it.** A screen that builds an `AnnotatedString` is RawCode in the editor (MS4-29's list).
+
 ### U57. Per-frame value lambdas: what slice 1 of the binding leaves — OPEN, KNOWN DIFFERENCE (found 2026-12-09, MS4-51b slice 1)
 
 `LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
