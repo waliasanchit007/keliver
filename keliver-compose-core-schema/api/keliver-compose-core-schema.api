@@ -146,25 +146,6 @@ public final class dev/keliver/compose/core/ExtraGraphicsLayer {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/keliver/compose/core/ExtraInlineContent {
-	public synthetic fun <init> (Ljava/lang/String;JJILkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2-AVA18sc ()J
-	public final fun component3-AVA18sc ()J
-	public final fun component4 ()I
-	public final fun component5 ()Lkotlin/jvm/functions/Function0;
-	public final fun copy-bV889no (Ljava/lang/String;JJILkotlin/jvm/functions/Function0;)Ldev/keliver/compose/core/ExtraInlineContent;
-	public static synthetic fun copy-bV889no$default (Ldev/keliver/compose/core/ExtraInlineContent;Ljava/lang/String;JJILkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraInlineContent;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAlign ()I
-	public final fun getContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getHeight-AVA18sc ()J
-	public final fun getId ()Ljava/lang/String;
-	public final fun getWidth-AVA18sc ()J
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/keliver/compose/core/ExtraLazyItem {
 	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -263,21 +244,37 @@ public final class dev/keliver/compose/core/ExtraRetainedEntry {
 }
 
 public final class dev/keliver/compose/core/ExtraSemantics {
-	public fun <init> (Ljava/lang/String;ZZLjava/lang/String;I)V
-	public synthetic fun <init> (Ljava/lang/String;ZZLjava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZZLjava/lang/String;IZFFZZFFZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZZLjava/lang/String;IZFFZZFFZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Z
+	public final fun component11 ()F
+	public final fun component12 ()F
+	public final fun component13 ()Z
 	public final fun component2 ()Z
 	public final fun component3 ()Z
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()I
-	public final fun copy (Ljava/lang/String;ZZLjava/lang/String;I)Ldev/keliver/compose/core/ExtraSemantics;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraSemantics;Ljava/lang/String;ZZLjava/lang/String;IILjava/lang/Object;)Ldev/keliver/compose/core/ExtraSemantics;
+	public final fun component6 ()Z
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;ZZLjava/lang/String;IZFFZZFFZ)Ldev/keliver/compose/core/ExtraSemantics;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraSemantics;Ljava/lang/String;ZZLjava/lang/String;IZFFZZFFZILjava/lang/Object;)Ldev/keliver/compose/core/ExtraSemantics;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActions ()Ljava/lang/String;
 	public final fun getBlock ()Ljava/lang/String;
 	public final fun getClear ()Z
+	public final fun getHasHorizontalRange ()Z
+	public final fun getHasVerticalRange ()Z
+	public final fun getHorizontalMaxValue ()F
+	public final fun getHorizontalReverse ()Z
+	public final fun getHorizontalValue ()F
 	public final fun getMergeDescendants ()Z
 	public final fun getOnAction ()I
+	public final fun getVerticalMaxValue ()F
+	public final fun getVerticalReverse ()Z
+	public final fun getVerticalValue ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -498,34 +495,6 @@ public final class dev/keliver/compose/core/GenBasicText1 {
 	public final fun getSoftWrap ()Z
 	public final fun getStyle ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenBasicText2 {
-	public synthetic fun <init> (Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/text/TextStyle;IZIILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/text/TextStyle;IZIILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/wire/AnnotatedStringWire;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun component3 ()Ldev/keliver/compose/ui/text/TextStyle;
-	public final fun component4-vMczOZc ()I
-	public final fun component5 ()Z
-	public final fun component6 ()I
-	public final fun component7 ()I
-	public final fun component8 ()Lkotlin/jvm/functions/Function0;
-	public final fun component9 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-Z-unZa8 (Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/text/TextStyle;IZIILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenBasicText2;
-	public static synthetic fun copy-Z-unZa8$default (Ldev/keliver/compose/core/GenBasicText2;Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/text/TextStyle;IZIILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenBasicText2;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getInlineContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getMaxLines ()I
-	public final fun getMinLines ()I
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public final fun getOverflow-vMczOZc ()I
-	public final fun getSoftWrap ()Z
-	public final fun getStyle ()Ldev/keliver/compose/ui/text/TextStyle;
-	public final fun getText ()Ldev/keliver/compose/wire/AnnotatedStringWire;
-	public final fun getTextEvent ()Lkotlin/jvm/functions/Function1;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -4037,52 +4006,6 @@ public final class dev/keliver/compose/core/GenText1 {
 	public final fun getText ()Ljava/lang/String;
 	public final fun getTextAlign-1CihQzA ()Ldev/keliver/compose/ui/text/style/TextAlign;
 	public final fun getTextDecoration ()Ldev/keliver/compose/ui/text/style/TextDecoration;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenText2 {
-	public synthetic fun <init> (Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;JJLdev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/text/style/TextAlign;JIZIILkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;JJLdev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/text/style/TextAlign;JIZIILkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/wire/AnnotatedStringWire;
-	public final fun component10-1CihQzA ()Ldev/keliver/compose/ui/text/style/TextAlign;
-	public final fun component11-AVA18sc ()J
-	public final fun component12-vMczOZc ()I
-	public final fun component13 ()Z
-	public final fun component14 ()I
-	public final fun component15 ()I
-	public final fun component16 ()Lkotlin/jvm/functions/Function0;
-	public final fun component17 ()Ldev/keliver/compose/ui/text/TextStyle;
-	public final fun component18 ()Lkotlin/jvm/functions/Function1;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun component3-G4xQfSE ()J
-	public final fun component4-AVA18sc ()J
-	public final fun component5-myZOwXQ ()Ldev/keliver/compose/ui/text/font/FontStyle;
-	public final fun component6 ()Ldev/keliver/compose/ui/text/font/FontWeight;
-	public final fun component7 ()Ldev/keliver/compose/ui/text/font/FontFamily;
-	public final fun component8-AVA18sc ()J
-	public final fun component9 ()Ldev/keliver/compose/ui/text/style/TextDecoration;
-	public final fun copy-9o1YgxI (Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;JJLdev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/text/style/TextAlign;JIZIILkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenText2;
-	public static synthetic fun copy-9o1YgxI$default (Ldev/keliver/compose/core/GenText2;Ldev/keliver/compose/wire/AnnotatedStringWire;Lkotlin/jvm/functions/Function1;JJLdev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/text/style/TextAlign;JIZIILkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenText2;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getColor-G4xQfSE ()J
-	public final fun getFontFamily ()Ldev/keliver/compose/ui/text/font/FontFamily;
-	public final fun getFontSize-AVA18sc ()J
-	public final fun getFontStyle-myZOwXQ ()Ldev/keliver/compose/ui/text/font/FontStyle;
-	public final fun getFontWeight ()Ldev/keliver/compose/ui/text/font/FontWeight;
-	public final fun getInlineContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getLetterSpacing-AVA18sc ()J
-	public final fun getLineHeight-AVA18sc ()J
-	public final fun getMaxLines ()I
-	public final fun getMinLines ()I
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public final fun getOverflow-vMczOZc ()I
-	public final fun getSoftWrap ()Z
-	public final fun getStyle ()Ldev/keliver/compose/ui/text/TextStyle;
-	public final fun getText ()Ldev/keliver/compose/wire/AnnotatedStringWire;
-	public final fun getTextAlign-1CihQzA ()Ldev/keliver/compose/ui/text/style/TextAlign;
-	public final fun getTextDecoration ()Ldev/keliver/compose/ui/text/style/TextDecoration;
-	public final fun getTextEvent ()Lkotlin/jvm/functions/Function1;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

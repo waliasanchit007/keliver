@@ -249,6 +249,12 @@ public data class ExtraFocusManager(
  * payload words (the action number, then its arguments; numbers as two 16-bit words, text as a length and one word
  * per UTF-16 unit), then this handle (as `onFocusChanged`). -1 when the block set no action. An older bundle does not
  * send the two fields.
+ *
+ * MS4-45's remainder adds the scroll axis ranges, also before the freeze (§34): per axis, [hasHorizontalRange] says the
+ * block set `horizontalScrollAxisRange`, and its [horizontalValue], [horizontalMaxValue] and [horizontalReverse] are the
+ * numbers the guest evaluated from the range's lambdas where the block was written (K13: the host's lambdas return the
+ * last numbers received). The vertical four are the same. An older bundle does not send them (no range); an older host
+ * ignores them (no range, as before).
  */
 @Modifier(511)
 public data class ExtraSemantics(
@@ -257,6 +263,14 @@ public data class ExtraSemantics(
   val clear: Boolean,
   val actions: String = "[]",
   val onAction: Int = -1,
+  val hasHorizontalRange: Boolean = false,
+  val horizontalValue: Float = 0f,
+  val horizontalMaxValue: Float = 0f,
+  val horizontalReverse: Boolean = false,
+  val hasVerticalRange: Boolean = false,
+  val verticalValue: Float = 0f,
+  val verticalMaxValue: Float = 0f,
+  val verticalReverse: Boolean = false,
 )
 
 /**

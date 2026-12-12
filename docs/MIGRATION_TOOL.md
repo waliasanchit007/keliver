@@ -83,7 +83,7 @@ is MS4-32's first step, because MS4-32 is its first consumer outside this reposi
 | `MainAxisAlignment` (Row `horizontalAlignment`, Column `verticalAlignment`) | `Arrangement.Start/Top, Center, End/Bottom, SpaceBetween, SpaceAround, SpaceEvenly` |
 | `CrossAxisAlignment` (Row `verticalAlignment`, Column `horizontalAlignment`) | `Alignment.Top/CenterVertically/Bottom`, `Alignment.Start/CenterHorizontally/End`. **`Stretch` is refused**: Compose has no stretch |
 | A Box's two `CrossAxisAlignment`s | `contentAlignment = Alignment.TopStart … BottomEnd` |
-| `Overflow.Scroll` | `Modifier.verticalScroll(rememberScrollState())` (Column) / `horizontalScroll` (Row); `Clip` nothing; a Box refuses it. **Reported unless `--accept-rawcode`** (the portal reads a ScrollState as RawCode) |
+| `Overflow.Scroll` | `Modifier.verticalScroll(rememberScrollState())` (Column) / `horizontalScroll` (Row); `Clip` nothing; a Box refuses it. **Converted since MS4-29c** (the editor reads the `rememberScrollState()` call as a code reference) |
 | `onScroll` | refused: no Compose counterpart on a Column |
 | `Flex(v)` | flex-grow `v`, shrink 1, **basis 0**: exactly `weight(v)` (fill = true). Noted so the screen is checked against the screenshot. `v <= 0` is refused |
 | `Grow(v)` | flex-grow `v`, no shrink, auto basis (content size plus the free space): `weight(v)` too. Exact for one grower, which is the push-apart idiom `Spacer(modifier = Modifier.grow(1.0))` (a `fill = false` weight would leave it 0 wide); with several growers of different content sizes the shares differ. Noted |
@@ -194,11 +194,11 @@ names the line, the member and the reason.
   the generated overload that takes a value is an error stub until MS4-51b or MS4-20), a child `Margin` or `Size` of a
   Box (M2: the legacy host ignored it), and the entries with no `convert` yet.
 - **What compiles but ingests as RawCode is reported, not emitted** (the M5 gate found each of these, and the tool never
-  emits a screen that would fail D14's 0-RawCode bar): `Overflow.Scroll` (`verticalScroll(rememberScrollState())`: a
-  ScrollState is not in the editor's value table), a `LazyList` and a refreshable one (`LazyColumn`/`LazyRow`: the
-  `LazyListScope` content is not a slot) and `animateContentSize()` (the recognizer cannot pick between its two
-  overloads); MS4-29 owns reading them. `--accept-rawcode` converts the scroll and the lazy lists anyway
-  (the pinned tests show their output). **The reported members that wait on MS4-29** (slice 2 probed each generated
+  emits a screen that would fail D14's 0-RawCode bar). **MS4-29c made the editor read `Overflow.Scroll`'s
+  `verticalScroll(rememberScrollState())`, `LazyColumn`/`LazyRow` content (`item`/`items`/`itemsIndexed`),
+  `animateContentSize()` and `Color(-1)`, so the tool now converts the first three** (the fixtures hold them,
+  compiled and ingested at 0 RawCode). What stays reported: a **refreshable** lazy list (the recipe is an app component and
+  its `LazyListScope` content cannot cross one; `--accept-rawcode` still converts it). **The reported members that wait on MS4-29** (slice 2 probed each generated
   target through the recognizer; the reason is in the table's `reported` field and in the report): `AsyncImage` and
   `IconButton` (the recognizer finds `AsyncImage` ambiguous between two overloads; `colorFilter` is not in the value
   table), `LazyVerticalGrid`/`LazyHorizontalGrid` (a `GridCells` value), `HorizontalPager`/`VerticalPager` (a
@@ -208,7 +208,7 @@ names the line, the member and the reason.
   allowlist). **A literal Button colour is no longer reported (slice 2):** MS4-17i's ingest reads
   `ButtonDefaults.buttonColors(..)`, so `containerArgb`/`contentArgb` (0 = the theme's, adds nothing) and
   `cornerRadiusDp` convert; only a colour or radius that is a variable or an expression is reported. A colour literal is written in the hex form the editor reads
-  (`-1` becomes `Color(0xFFFFFFFF)`; `Color(-1)` is RawCode), and a literal `rotate(5)`, `alpha(50)` or `scale(110)`
+  (`-1` becomes `Color(0xFFFFFFFF)`; `Color(-1)` reads too since MS4-29c), and a literal `rotate(5)`, `alpha(50)` or `scale(110)`
   becomes `5f`, `0.5f`, `1.1f`.
 
 ## What the slice-2 conversions write (and what differs from the legacy screen)
@@ -248,10 +248,9 @@ and `checkKeliverAppComponents` passes with it present.
   `flex`/`grow`/`shrink`, `width`/`height`/`size`, a chain with background and margin), are converted by the command,
   compiled against the generated guest API and ingested at 0 RawCode;
   `EndToEndTest.theFixturesUseEveryConvertEntryOfTheTable` fails when a table `convert` entry has no use in them.
-  Exempt, with their reasons: RichText (its `spans` list is reported), the LazyList and `Overflow.Scroll` (reported, see
-  above; pinned by `MigratorTest` and `EndToEndTest.aScrollingContainerIsRawCode…`) and `animateContentSize`.
-  The gate paid for itself on the day: it found the RawCode of `Color(-1)`, scroll, lazy lists and
-  `animateContentSize`, none of which the nine converted screens of the first slice could have shown.
+  Exempt: RichText (its `spans` list is reported). Since MS4-29c the fixtures also hold the scrolling column, a
+  `LazyColumn` and `LazyRow` and `animateContentSize()` (`layout.kt`), which the gate once found as RawCode (with
+  `Color(-1)`), none of which the nine converted screens of the first slice could have shown.
 - **Slice 2:** the fixtures also hold the coloured Button, `TextField`, `OutlinedTextField`, `ListItem`, `Icon`, `Chip`,
   tabs, both dialogs and a positional `Text`; each is converted by the command, compiled and ingested at 0 RawCode, and
   `theFixturesUseEveryConvertEntryOfTheTable` covers them. The probe behind the "still reported" list (every generated
