@@ -1660,7 +1660,13 @@ class Emitter(
       val t = c.param.type
       val n = c.param.name
       val read = "call.arg<${TypeMap.wireType(t, false)}>(${f.entry!!.params.getValue(n)})" +
-        if (TypeMap.isPrimitive(t)) "" else if (t.fq in TypeMap.callRecord) "?.${hostConversion(t)}" else "?.toCompose()"
+        if (TypeMap.isPrimitive(t)) {
+          ""
+        } else if (t.fq in TypeMap.callRecord) {
+          "?.${hostConversion(t)}"
+        } else {
+          "?.toCompose()"
+        }
       // A Boolean `enabled` with no default (`outlinedIconButtonBorder(enabled)`) that was not sent falls back to `true`
       // (reported once: only a version-skewed guest omits it), so the factory still runs and returns Compose's own value
       // (a border), not a null that renders as no border. Only `enabled`: another Boolean (`selected`) has no safe stand-in.
