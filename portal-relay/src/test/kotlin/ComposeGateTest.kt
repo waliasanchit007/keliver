@@ -278,7 +278,12 @@ class ComposeGateTest {
     assertNull(
       cachedManifestProblem(
         mapOf("keliver.sequence" to "4", COMPOSE_METADATA_KEY to "${core.KEY}@${core.LEVEL}"),
-        0, null, emptyMap(), engine, levels, declared.servesLegacySchema,
+        0,
+        null,
+        emptyMap(),
+        engine,
+        levels,
+        declared.servesLegacySchema,
       ),
     )
   }

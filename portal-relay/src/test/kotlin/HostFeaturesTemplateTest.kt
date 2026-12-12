@@ -151,8 +151,13 @@ class HostFeaturesTemplateTest {
     fun artifacts(name: String) = lines(name).map { Regex("""implementation 'dev\.keliver:([a-z0-9-]+):@@KELIVER_VERSION@@'""").matchEntire(it)!!.groupValues[1] }
     assertEquals(
       listOf(
-        "keliver-compose-root-composeui", "keliver-compose-root-protocol-host", "keliver-compose-core-composeui",
-        "keliver-compose-coil-composeui", "keliver-compose-calls-composeui", "keliver-compose-icons-core-composeui", "keliver-compose",
+        "keliver-compose-root-composeui",
+        "keliver-compose-root-protocol-host",
+        "keliver-compose-core-composeui",
+        "keliver-compose-coil-composeui",
+        "keliver-compose-calls-composeui",
+        "keliver-compose-icons-core-composeui",
+        "keliver-compose",
       ),
       artifacts("line-0.5/dependencies"),
     )
