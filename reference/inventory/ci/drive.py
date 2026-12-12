@@ -61,6 +61,9 @@ def dump(tag):
         adb("shell", "input", "tap", str(wait[0]), str(wait[1]), check=False)
         time.sleep(5)
         root = dump_once(tag)
+    if wait_button_center(root) is not None:
+        print(f"  ANR   the dialog was still there after {ANR_RETRIES} waits at {tag}: giving up, "
+              f"the dump with the dialog is the state's own")
     return root
 
 

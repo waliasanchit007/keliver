@@ -4,6 +4,8 @@
 fixtures/anr-system-ui.xml is a uiautomator dump of AOSP's "System UI isn't responding" dialog (its
 resource ids aerr_close / aerr_wait), written by hand from the dialog's layout: the run's own dump
 (48940330709) was not available when this was written."""
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -35,6 +37,12 @@ class AnrDialogTest(unittest.TestCase):
     def test_the_typographic_apostrophe_matches_too(self):
         text = open(FIXTURE, encoding="utf-8").read().replace("isn't", "isn’t")
         self.assertEqual((540, 1290), anr_dialog.wait_button_center(parse(text)))
+
+    def test_the_system_ui_package_counts_and_an_apps_own_package_does_not(self):
+        text = open(FIXTURE, encoding="utf-8").read()
+        self.assertEqual((540, 1290), anr_dialog.wait_button_center(parse(text.replace('package="android"', 'package="com.android.systemui"'))))
+        self.assertIsNone(anr_dialog.wait_button_center(parse(text.replace('package="android"', 'package="com.example.inventory"'))))
+        self.assertIsNone(anr_dialog.wait_button_center(parse(text.replace(' package="android"', ""))))
 
     def test_a_dialog_with_no_wait_button_yields_none(self):
         text = open(FIXTURE, encoding="utf-8").read().replace("aerr_wait", "other").replace('text="Wait"', 'text="Cancel"')
@@ -79,15 +87,21 @@ class DriveRetryTest(unittest.TestCase):
     def test_it_gives_up_after_two_waits(self):
         dialog = open(FIXTURE, encoding="utf-8").read()
         ns, taps, ev, queue = self.load([dialog] * 4)
-        root = ns["dump"]("title")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            root = ns["dump"]("title")
+        self.assertIn("giving up", out.getvalue())
         self.assertEqual(2, len(taps))
         self.assertEqual(1, len(queue))  # the third dump was never taken
         self.assertIsNotNone(anr_dialog.wait_button_center(root))
 
     def test_no_dialog_no_tap(self):
         ns, taps, ev, queue = self.load([APP])
-        ns["dump"]("title")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ns["dump"]("title")
         self.assertEqual([], taps)
+        self.assertNotIn("giving up", out.getvalue())
 
 
 if __name__ == "__main__":

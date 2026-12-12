@@ -306,7 +306,7 @@ tap_build || bad "P3: the tap driver (ci/m0/ios-tap) did not build: $(grep -E ' 
 # ax_dump <label>: for a state the legacy-to-Compose comparison reads (compare/compare_legs.py), the strings
 # the RUNNING host's accessibility tree shows, beside the screenshot: <label>.ax.tsv. The OCR stays as a
 # diagnostic; the comparison gates on this. A failed dump is logged, not a P-row: the comparison reports
-# the state MISSING.
+# the state EMPTY or DIFFERENT (or MISSING when no file at all); it fails either way.
 ax_dump(){
   case "$1" in P2-v1|P3|P4-v2|P6-recover) ;; *) return 0 ;; esac
   if tap_dump "$1"; then printf '    %s: %s strings from the accessibility tree\n' "$1" "$(grep -c . "$EV/$1.ax.tsv")"

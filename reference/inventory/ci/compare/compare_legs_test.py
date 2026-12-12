@@ -87,8 +87,9 @@ class CompareTest(unittest.TestCase):
             # A label's tabs and newlines are written as the two characters \t and \n, as AddOne.swift's DumpStrings does.
             f.write("\n".join("\t".join([str(v) for v in r[:5]] + [str(r[5]).replace("\t", "\\t").replace("\n", "\\n")]) for r in rows) + "\n")
 
-    IOS = (("P2-v1", ["Inventory", "8 items"]), ("P3", ["Espresso beans", "On hand: 15"]),
-           ("P4-v2", ["Stockroom"]), ("P6-recover", ["Stockroom"]))
+    ROW = "Espresso beans, dark roast 1kg"
+    IOS = (("P2-v1", ["Inventory", ROW]), ("P3", ["Espresso beans", "On hand: 15"]),
+           ("P4-v2", ["Stockroom", ROW]), ("P6-recover", ["Stockroom", ROW]))
 
     def ios_leg(self, d, screens=None):
         for name, lines in screens or self.IOS:
@@ -118,6 +119,48 @@ class CompareTest(unittest.TestCase):
         r = {x["state"]: x for x in c.compare("ios", self.legacy, self.ported)}
         self.assertEqual("MISSING", r["P6"]["result"])
         self.assertEqual(1, c.main(["x", "ios", self.legacy, self.ported, os.path.join(self.t.name, "out")]))
+
+    def test_ios_a_leg_whose_rows_read_only_the_icon_description_is_incomplete_and_fails(self):
+        self.ios_leg(self.legacy)
+        self.ios_leg(self.ported)
+        # The ported tree reports each row only as its chevron's description: the same on both sides would
+        # match, but the item headline is missing.
+        self.ax(self.ported, "P2-v1", [(20, 100, 370, 130, "staticText", "Inventory"),
+                                       (20, 140, 370, 170, "button", "KeyboardArrowRight")])
+        self.ax(self.legacy, "P2-v1", [(20, 100, 370, 130, "staticText", "Inventory"),
+                                       (20, 140, 370, 170, "button", "KeyboardArrowRight")])
+        r = {x["state"]: x for x in c.compare("ios", self.legacy, self.ported)}
+        self.assertEqual("INCOMPLETE", r["P2"]["result"])
+        self.assertIn("legacy leg lacks", r["P2"]["why"])
+        self.assertIn("ported leg lacks", r["P2"]["why"])
+        self.assertIn('"Espresso beans"', r["P2"]["why"])
+        self.assertEqual("EQUAL", r["P4"]["result"])
+        out = os.path.join(self.t.name, "out")
+        self.assertEqual(1, c.main(["x", "ios", self.legacy, self.ported, out]))
+        with open(out + ".md", encoding="utf-8") as f:
+            self.assertIn("INCOMPLETE", f.read())
+        with open(out + ".json", encoding="utf-8") as f:
+            self.assertIn("INCOMPLETE", f.read())
+
+    def test_ios_a_full_reading_is_equal_and_the_item_headline_may_be_a_piece_of_a_merged_row(self):
+        self.ios_leg(self.legacy)
+        self.ios_leg(self.ported)
+        self.ax(self.ported, "P2-v1", [(20, 100, 370, 130, "staticText", "Inventory"),
+                                       (20, 140, 370, 170, "staticText", "Espresso beans"),
+                                       (20, 175, 370, 200, "staticText", "dark roast 1kg")])
+        r = {x["state"]: x for x in c.compare("ios", self.legacy, self.ported)}
+        self.assertEqual("EQUAL", r["P2"]["result"])
+        self.assertEqual(0, c.main(["x", "ios", self.legacy, self.ported, os.path.join(self.t.name, "out")]))
+
+    def test_android_a_reading_without_its_screens_strings_is_incomplete_and_fails(self):
+        android_leg(self.legacy, SCREENS)
+        broken = [(l, t, ["KeyboardArrowRight"] if (l, t) == ("P3", "prod-item") else x) for l, t, x in SCREENS]
+        android_leg(self.ported, broken)
+        r = {x["state"]: x for x in self.run_android()}
+        self.assertEqual("INCOMPLETE", r["P3-item"]["result"])
+        self.assertIn('"On hand: 12"', r["P3-item"]["why"])
+        self.assertEqual("EQUAL", r["P2"]["result"])
+        self.assertEqual(1, c.main(["x", "android", self.legacy, self.ported, os.path.join(self.t.name, "out")]))
 
     def test_ios_a_merged_row_is_split_the_same_way_as_separate_elements(self):
         # One leg: a row node whose label merges its lines; the other: the lines as elements of their own.

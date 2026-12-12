@@ -277,7 +277,11 @@ if the system's "isn't responding" dialog covers the emulator, the reading taps 
 twice, logged); on iOS an XCUITest (`DumpStrings`, beside `AddOne` in `reference/inventory/ci/m0/ios-tap`) attached to
 the running host dumps each element's label, frame and type at the compared state (`<state>.ax.tsv`, beside the
 screenshot): elements with a label, a non-empty frame and a place on the screen (the status bar is not in the app's
-tree), pictures dropped, lines ordered by rows. A label that a leg merged is split into its lines and at `, ` the same
+tree), elements typed image or icon dropped, lines ordered by rows (a row-level label that is an icon's
+description, such as `KeyboardArrowRight` on a button, is NOT dropped: it stays a string and must match on both legs).
+Each state must also contain its own strings on both legs (P2 `Inventory`; P4 and P6 `Stockroom`; on iOS an item
+headline too; P3 an item headline, or `On hand: 12` / `Espresso beans` and `On hand: 15`), or it fails as `INCOMPLETE`,
+so a reading of only icon descriptions cannot pass as equal. A label that a leg merged is split into its lines and at `, ` the same
 way on both platforms and both legs, and a parent that only repeats its children counts once. **Why not OCR on iOS
 (the first version):** where the two layouts differ, Vision read an icon as text. The legacy iOS host draws a `ListItem`
 as wide as its content, so its chevron sat next to the text and was read into the line (`Paper cups 80z (sleeve of 50) >`,

@@ -7,8 +7,9 @@ The two legs of one workflow run: the central leg (the legacy app, published-onl
 leg (the app ported onto the generated API, app-0.5). For the same states (P2 "Inventory", the list and the
 item screen of P3, P4/P6 "Stockroom") it reads the strings each screen showed, in order, and compares:
 
-  GATE   the same visible strings in the same order. A state that differs, or that either leg did not
-         capture, fails the comparison (exit 1).
+  GATE   the same visible strings in the same order, each reading containing its screen's own strings
+         (REQUIRED below). A state that differs (DIFFERENT), that either leg did not capture (MISSING,
+         EMPTY), or whose reading lacks a required string (INCOMPLETE) fails the comparison (exit 1).
   RECORD a per-screen similarity score (difflib's ratio over the two string lists), written to the
          results; it never gates (the known differences, docs/MIGRATION_TOOL.md: line height 19 -> 24sp,
          the tab underline, ListItem 72dp, change how a screen looks, not what it says).
@@ -46,7 +47,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 # state id -> how each platform names its evidence. Android: (label, tag) of drive.py's dumps.
-# iOS: the OCR file's name (ios.sh's label).
+# iOS: the file-name stem of ios.sh's label (<stem>.ax.tsv, and the OCR's <stem>.ocr.*).
 ANDROID_STATES = [
     ("P2", "P2 the signed v1: Inventory", "P2", "title"),
     ("P3-list", "P3 the list in production", "P3", "prod-list"),
@@ -60,6 +61,24 @@ IOS_STATES = [
     ("P4", "P4 the second signed version: Stockroom", "P4-v2"),
     ("P6", "P6 recovered: Stockroom", "P6-recover"),
 ]
+
+
+# The strings a reading must contain for its state, on BOTH legs (pieces, after the same normalise/split as
+# the comparison). A reading without them proves nothing about the screen (the iOS hosts can label a
+# ListItem row only by its trailing icon, "KeyboardArrowRight", so every row would "match" without its text):
+# the state is INCOMPLETE. An Android title dump holds only the top of the screen, so it needs only the title.
+ITEM = "Espresso beans"
+REQUIRED = {
+    ("android", "P2"): ["Inventory"],
+    ("android", "P3-list"): [ITEM],
+    ("android", "P3-item"): ["On hand: 12"],
+    ("android", "P4"): ["Stockroom"],
+    ("android", "P6"): ["Stockroom"],
+    ("ios", "P2"): ["Inventory", ITEM],
+    ("ios", "P3-item"): [ITEM, "On hand: 15"],
+    ("ios", "P4"): ["Stockroom", ITEM],
+    ("ios", "P6"): ["Stockroom", ITEM],
+}
 
 
 def normalise(strings):
@@ -144,13 +163,17 @@ def order_rows(boxes):
 # Element types the accessibility dump (AddOne.swift's DumpStrings) names that are pictures, not text: an
 # icon's description ("KeyboardArrowRight") is not a string the screen shows.
 AX_PICTURES = {"image", "icon"}
+# Only elements TYPED image or icon are dropped. A row-level label that is an icon's description (a button
+# labelled "KeyboardArrowRight") is still a string here; it must match on both legs, and REQUIRED makes a
+# reading that holds only such labels INCOMPLETE.
 
 
 def ios_strings(directory, name):
     """The strings the app's accessibility tree showed in a state (ios.sh's ax_dump -> <name>.ax.tsv, one
     element per line: minX, minY, maxX, maxY in points (y down), type, label), or None. The dump already
     holds only elements with a label, a non-empty frame, inside the screen; the status bar is not in the
-    app's tree. Here: pictures dropped; a label split into its lines and at ", " (the same split as
+    app's tree. Here: elements typed image or icon dropped (not a button or row whose label is an icon's
+    description: that stays a string, see AX_PICTURES); a label split into its lines and at ", " (the same split as
     Android's merged nodes, so a leg that merges a row's children into one node and a leg that keeps them
     apart read alike); a container whose strings are all given by the elements inside it dropped (a leg
     may report a merged parent AND its children); the rest ordered by rows like the OCR."""
@@ -224,6 +247,13 @@ def compare(platform, legacy_dir, ported_dir):
             # Two empty lists would compare as equal: a leg that read nothing proves nothing.
             r["result"] = "EMPTY"
             r["why"] = "no strings read in the legacy leg"
+            r["similarity"] = None
+        elif any(s not in reading for reading in (legacy, ported) for s in REQUIRED[(platform, sid)]):
+            r["result"] = "INCOMPLETE"
+            r["why"] = "; ".join(
+                f"the {n} leg lacks " + ", ".join(f'"{s}"' for s in missing)
+                for n, reading in (("legacy", legacy), ("ported", ported))
+                for missing in [[s for s in REQUIRED[(platform, sid)] if s not in reading]] if missing)
             r["similarity"] = None
         else:
             r["similarity"] = round(difflib.SequenceMatcher(None, legacy, ported).ratio(), 3)
