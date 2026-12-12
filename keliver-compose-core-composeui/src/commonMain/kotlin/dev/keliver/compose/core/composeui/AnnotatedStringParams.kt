@@ -19,6 +19,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.DrawStyle
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -26,12 +37,39 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextMotion
+import dev.keliver.compose.ui.graphics.Brush as K_Brush
+import dev.keliver.compose.ui.graphics.BrushCodec
+import dev.keliver.compose.ui.graphics.Shadow as K_Shadow
+import dev.keliver.compose.ui.graphics.StrokeCap as K_StrokeCap
+import dev.keliver.compose.ui.graphics.StrokeJoin as K_StrokeJoin
+import dev.keliver.compose.ui.graphics.TileMode as K_TileMode
+import dev.keliver.compose.ui.graphics.drawscope.DrawStyle as K_DrawStyle
+import dev.keliver.compose.ui.graphics.drawscope.Fill as K_Fill
+import dev.keliver.compose.ui.graphics.drawscope.Stroke as K_Stroke
 import dev.keliver.compose.ui.text.ParagraphStyle as K_ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle as K_SpanStyle
 import dev.keliver.compose.ui.text.SpanStyleCodec
 import dev.keliver.compose.ui.text.TextLinkStyles as K_TextLinkStyles
 import dev.keliver.compose.ui.text.TextLinkStylesCodec
+import dev.keliver.compose.ui.text.font.FontSynthesis as K_FontSynthesis
+import dev.keliver.compose.ui.text.style.Hyphens as K_Hyphens
+import dev.keliver.compose.ui.text.style.LineBreak as K_LineBreak
+import dev.keliver.compose.ui.text.style.LineHeightStyle as K_LineHeightStyle
+import dev.keliver.compose.ui.text.style.TextDirection as K_TextDirection
+import dev.keliver.compose.ui.text.style.TextMotion as K_TextMotion
+import dev.keliver.compose.ui.text.style.isUnspecified
 import dev.keliver.compose.wire.AnnotatedStringWire
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -173,21 +211,167 @@ internal class ParsedAnnotatedString private constructor(
 }
 
 @Composable
-private fun K_SpanStyle.toCompose(): SpanStyle = SpanStyle(
-  color = color.toCompose(),
-  fontSize = fontSize.toCompose(),
-  fontWeight = fontWeight?.toCompose(),
-  fontStyle = fontStyle?.toCompose(),
-  fontFamily = fontFamily?.toCompose(),
-  letterSpacing = letterSpacing.toCompose(),
-  textDecoration = textDecoration?.toCompose(),
-  background = background.toCompose(),
-)
+private fun K_SpanStyle.toCompose(): SpanStyle {
+  val fontSynthesis = fontSynthesis?.toCompose()
+  val fontFamily = fontFamily?.toCompose()
+  val baselineShift = baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { BaselineShift(it.multiplier) }
+  val textGeometricTransform = textGeometricTransform?.let { TextGeometricTransform(it.scaleX, it.skewX) }
+  val localeList = localeList?.let { list -> LocaleList(list.localeList.map { Locale(it.languageTag) }) }
+  val shadow = shadow?.toCompose()
+  val drawStyle = drawStyle?.toCompose()
+  val brush = brush?.toCompose()
+  // `platformStyle` carries no field: the platform's own defaults draw the span (KNOWN_BUGS U58).
+  return if (brush != null) {
+    SpanStyle(
+      brush = brush,
+      alpha = alpha,
+      fontSize = fontSize.toCompose(),
+      fontWeight = fontWeight?.toCompose(),
+      fontStyle = fontStyle?.toCompose(),
+      fontSynthesis = fontSynthesis,
+      fontFamily = fontFamily,
+      fontFeatureSettings = fontFeatureSettings,
+      letterSpacing = letterSpacing.toCompose(),
+      baselineShift = baselineShift,
+      textGeometricTransform = textGeometricTransform,
+      localeList = localeList,
+      background = background.toCompose(),
+      textDecoration = textDecoration?.toCompose(),
+      shadow = shadow,
+      drawStyle = drawStyle,
+    )
+  } else {
+    SpanStyle(
+      color = color.toCompose(),
+      fontSize = fontSize.toCompose(),
+      fontWeight = fontWeight?.toCompose(),
+      fontStyle = fontStyle?.toCompose(),
+      fontSynthesis = fontSynthesis,
+      fontFamily = fontFamily,
+      fontFeatureSettings = fontFeatureSettings,
+      letterSpacing = letterSpacing.toCompose(),
+      baselineShift = baselineShift,
+      textGeometricTransform = textGeometricTransform,
+      localeList = localeList,
+      background = background.toCompose(),
+      textDecoration = textDecoration?.toCompose(),
+      shadow = shadow,
+      drawStyle = drawStyle,
+    )
+  }
+}
 
 private fun K_ParagraphStyle.toCompose(): ParagraphStyle = ParagraphStyle(
   textAlign = textAlign.toCompose(),
+  textDirection = textDirection.toCompose(),
   lineHeight = lineHeight.toCompose(),
+  textIndent = textIndent?.let { TextIndent(it.firstLine.toCompose(), it.restLine.toCompose()) },
+  lineHeightStyle = lineHeightStyle?.toCompose(),
+  lineBreak = lineBreak.toCompose(),
+  hyphens = hyphens.toCompose(),
+  textMotion = textMotion?.let { if (it == K_TextMotion.Animated) TextMotion.Animated else TextMotion.Static },
 )
+
+private fun K_FontSynthesis.toCompose(): FontSynthesis = when (this) {
+  K_FontSynthesis.All -> FontSynthesis.All
+  K_FontSynthesis.Weight -> FontSynthesis.Weight
+  K_FontSynthesis.Style -> FontSynthesis.Style
+  else -> FontSynthesis.None
+}
+
+private fun K_TextDirection.toCompose(): TextDirection = when (this) {
+  K_TextDirection.Ltr -> TextDirection.Ltr
+  K_TextDirection.Rtl -> TextDirection.Rtl
+  K_TextDirection.Content -> TextDirection.Content
+  K_TextDirection.ContentOrLtr -> TextDirection.ContentOrLtr
+  K_TextDirection.ContentOrRtl -> TextDirection.ContentOrRtl
+  else -> TextDirection.Unspecified
+}
+
+private fun K_Hyphens.toCompose(): Hyphens = when (this) {
+  K_Hyphens.None -> Hyphens.None
+  K_Hyphens.Auto -> Hyphens.Auto
+  else -> Hyphens.Unspecified
+}
+
+private fun K_LineBreak.toCompose(): LineBreak = when (this) {
+  K_LineBreak.Simple -> LineBreak.Simple
+  K_LineBreak.Heading -> LineBreak.Heading
+  K_LineBreak.Paragraph -> LineBreak.Paragraph
+  else -> LineBreak.Unspecified
+}
+
+private fun K_LineHeightStyle.toCompose(): LineHeightStyle = LineHeightStyle(
+  alignment = LineHeightStyle.Alignment(alignment.topRatio),
+  trim = when (trim) {
+    K_LineHeightStyle.Trim.FirstLineTop -> LineHeightStyle.Trim.FirstLineTop
+    K_LineHeightStyle.Trim.LastLineBottom -> LineHeightStyle.Trim.LastLineBottom
+    K_LineHeightStyle.Trim.Both -> LineHeightStyle.Trim.Both
+    else -> LineHeightStyle.Trim.None
+  },
+  mode = when (mode) {
+    K_LineHeightStyle.Mode.Minimum -> LineHeightStyle.Mode.Minimum
+    K_LineHeightStyle.Mode.Tight -> LineHeightStyle.Mode.Tight
+    else -> LineHeightStyle.Mode.Fixed
+  },
+)
+
+@Composable
+private fun K_Shadow.toCompose(): Shadow = Shadow(color = color.toCompose(), offset = offset, blurRadius = blurRadius)
+
+private fun K_DrawStyle.toCompose(): DrawStyle = when (this) {
+  K_Fill -> Fill
+  is K_Stroke -> Stroke(
+    width = width,
+    miter = miter,
+    cap = when (cap) {
+      K_StrokeCap.Round -> StrokeCap.Round
+      K_StrokeCap.Square -> StrokeCap.Square
+      else -> StrokeCap.Butt
+    },
+    join = when (join) {
+      K_StrokeJoin.Round -> StrokeJoin.Round
+      K_StrokeJoin.Bevel -> StrokeJoin.Bevel
+      else -> StrokeJoin.Miter
+    },
+  )
+}
+
+private fun hostTileMode(value: K_TileMode): TileMode = when (value) {
+  K_TileMode.Repeated -> TileMode.Repeated
+  K_TileMode.Mirror -> TileMode.Mirror
+  K_TileMode.Decal -> TileMode.Decal
+  else -> TileMode.Clamp
+}
+
+/** A gradient's coordinate: null is the infinite one (JSON has no infinity). */
+private fun Float?.orInfinity(): Float = this ?: Float.POSITIVE_INFINITY
+
+@Composable
+private fun K_Brush.toCompose(): Brush {
+  val p = BrushCodec.parts(this)
+  val colors = p.colors.map { it.toCompose() }
+  val stops = p.stops
+  val tile = hostTileMode(p.tileMode)
+  fun stopped(): Array<Pair<Float, Color>> = Array(colors.size) { stops!![it] to colors[it] }
+  return when (p.kind) {
+    "s" -> SolidColor(colors.single())
+    "l" -> {
+      val start = Offset(p.points[0].orInfinity(), p.points[1].orInfinity())
+      val end = Offset(p.points[2].orInfinity(), p.points[3].orInfinity())
+      if (stops != null) Brush.linearGradient(*stopped(), start = start, end = end, tileMode = tile) else Brush.linearGradient(colors, start, end, tile)
+    }
+    "r" -> {
+      val center = if (p.points.isEmpty()) Offset.Unspecified else Offset(p.points[0].orInfinity(), p.points[1].orInfinity())
+      val radius = p.radius.orInfinity()
+      if (stops != null) Brush.radialGradient(*stopped(), center = center, radius = radius, tileMode = tile) else Brush.radialGradient(colors, center, radius, tile)
+    }
+    else -> {
+      val center = if (p.points.isEmpty()) Offset.Unspecified else Offset(p.points[0].orInfinity(), p.points[1].orInfinity())
+      if (stops != null) Brush.sweepGradient(*stopped(), center = center) else Brush.sweepGradient(colors, center)
+    }
+  }
+}
 
 @Composable
 private fun K_TextLinkStyles.toCompose(): TextLinkStyles = TextLinkStyles(

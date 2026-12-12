@@ -21,7 +21,6 @@ import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import dev.keliver.compose.ui.unit.sp
 import kotlin.jvm.JvmInline
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -103,87 +102,44 @@ public object TextMotionCodec {
 }
 
 /**
- * The guest mirror of `androidx.compose.ui.text.style.LineBreak`: a strategy, a strictness and a word break (Compose's
- * `LineBreak.Simple`, `Heading` and `Paragraph` are the usual three). Wire: `[strategy, strictness, wordBreak]`.
+ * The guest mirror of `androidx.compose.ui.text.style.LineBreak`: the three presets Compose's public API has (`Simple`,
+ * `Heading`, `Paragraph`) and `Unspecified`. Compose's strategy, strictness and word-break parts are not public API, so
+ * they are not mirrored. Wire: 1 Simple, 2 Heading, 3 Paragraph.
  */
 @Immutable
-public class LineBreak(
-  public val strategy: Strategy,
-  public val strictness: Strictness,
-  public val wordBreak: WordBreak,
-) {
-  public fun copy(
-    strategy: Strategy = this.strategy,
-    strictness: Strictness = this.strictness,
-    wordBreak: WordBreak = this.wordBreak,
-  ): LineBreak = LineBreak(strategy, strictness, wordBreak)
-
-  override fun equals(other: Any?): Boolean = other is LineBreak &&
-    other.strategy == strategy &&
-    other.strictness == strictness &&
-    other.wordBreak == wordBreak
-
-  override fun hashCode(): Int = (strategy.value * 31 + strictness.value) * 31 + wordBreak.value
-  override fun toString(): String = "LineBreak(strategy=$strategy, strictness=$strictness, wordBreak=$wordBreak)"
-
-  @JvmInline
-  public value class Strategy internal constructor(internal val value: Int) {
-    public companion object {
-      @Stable public val Simple: Strategy = Strategy(1)
-
-      @Stable public val HighQuality: Strategy = Strategy(2)
-
-      @Stable public val Balanced: Strategy = Strategy(3)
-
-      @Stable public val Unspecified: Strategy = Strategy(0)
-    }
-  }
-
-  @JvmInline
-  public value class Strictness internal constructor(internal val value: Int) {
-    public companion object {
-      @Stable public val Default: Strictness = Strictness(1)
-
-      @Stable public val Loose: Strictness = Strictness(2)
-
-      @Stable public val Normal: Strictness = Strictness(3)
-
-      @Stable public val Strict: Strictness = Strictness(4)
-
-      @Stable public val Unspecified: Strictness = Strictness(0)
-    }
-  }
-
-  @JvmInline
-  public value class WordBreak internal constructor(internal val value: Int) {
-    public companion object {
-      @Stable public val Default: WordBreak = WordBreak(1)
-
-      @Stable public val Phrase: WordBreak = WordBreak(2)
-
-      @Stable public val Unspecified: WordBreak = WordBreak(0)
-    }
+public class LineBreak private constructor(internal val code: Int) {
+  override fun equals(other: Any?): Boolean = other is LineBreak && other.code == code
+  override fun hashCode(): Int = code
+  override fun toString(): String = when (code) {
+    1 -> "LineBreak.Simple"
+    2 -> "LineBreak.Heading"
+    3 -> "LineBreak.Paragraph"
+    else -> "LineBreak.Unspecified"
   }
 
   public companion object {
-    @Stable public val Simple: LineBreak = LineBreak(Strategy.Simple, Strictness.Strict, WordBreak.Default)
+    @Stable public val Simple: LineBreak = LineBreak(1)
 
-    @Stable public val Heading: LineBreak = LineBreak(Strategy.Balanced, Strictness.Strict, WordBreak.Phrase)
+    @Stable public val Heading: LineBreak = LineBreak(2)
 
-    @Stable public val Paragraph: LineBreak = LineBreak(Strategy.HighQuality, Strictness.Strict, WordBreak.Default)
+    @Stable public val Paragraph: LineBreak = LineBreak(3)
 
-    @Stable public val Unspecified: LineBreak = LineBreak(Strategy.Unspecified, Strictness.Unspecified, WordBreak.Unspecified)
+    @Stable public val Unspecified: LineBreak = LineBreak(0)
+
+    internal fun of(code: Int): LineBreak = when (code) {
+      1 -> Simple
+      2 -> Heading
+      3 -> Paragraph
+      else -> Unspecified
+    }
   }
 }
 
 public val LineBreak.isUnspecified: Boolean get() = this == LineBreak.Unspecified
 
 public object LineBreakCodec {
-  public fun toJson(value: LineBreak): JsonElement = JsonArray(listOf(JsonPrimitive(value.strategy.value), JsonPrimitive(value.strictness.value), JsonPrimitive(value.wordBreak.value)))
-  public fun fromJson(json: JsonElement): LineBreak {
-    val a = json.jsonArray
-    return LineBreak(LineBreak.Strategy(a[0].jsonPrimitive.int), LineBreak.Strictness(a[1].jsonPrimitive.int), LineBreak.WordBreak(a[2].jsonPrimitive.int))
-  }
+  public fun toJson(value: LineBreak): JsonElement = JsonPrimitive(value.code)
+  public fun fromJson(json: JsonElement): LineBreak = LineBreak.of(json.jsonPrimitive.int)
 }
 
 /** The guest mirror of `androidx.compose.ui.text.style.TextIndent`. Wire: `{"firstLine":…,"restLine":…}` (`TextUnit`s). */
