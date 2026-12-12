@@ -157,8 +157,16 @@ object TypeMap {
       ("dev.keliver.compose.internal.rememberKeyboardActionsBinding" to "rememberHostKeyboardActions"),
     "androidx.compose.foundation.text.input.KeyboardActionHandler" to
       ("dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding" to "rememberHostKeyboardActionHandler"),
+    // MS4-49 (design §38): an `AnnotatedString` whose links' listeners stay in the guest; a link's tap comes back as the event.
+    ANNOTATED_STRING to
+      ("dev.keliver.compose.internal.rememberAnnotatedStringBinding" to "rememberHostAnnotatedString"),
   )
+  const val ANNOTATED_STRING = "androidx.compose.ui.text.AnnotatedString"
   const val ACTION_BINDING_WIRE = "dev.keliver.compose.wire.KeyboardActionsWire"
+  const val ANNOTATED_STRING_WIRE = "dev.keliver.compose.wire.AnnotatedStringWire"
+
+  /** The wire class a binding's parameter crosses as. */
+  fun bindingWire(fq: String): String = if (fq == ANNOTATED_STRING) ANNOTATED_STRING_WIRE else ACTION_BINDING_WIRE
 
   /**
    * MS4-51b (design §37), its own emitter class: per-frame value lambdas (K12) the binding serves, by canonical shape. The
@@ -298,7 +306,7 @@ object TypeMap {
       IMAGE_MODEL -> "kotlin.String?"
       in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
       in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
-      in actionBinding -> "$ACTION_BINDING_WIRE?"
+      in actionBinding -> "${bindingWire(t.fq)}?"
       FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
       else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
     }
@@ -333,7 +341,17 @@ enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK }
  * - [PLACER]: a composable to place (`decorationBox`'s `innerTextField`, K8): the guest composes a
  *   placeholder child the host fills with the real one.
  */
-enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER }
+enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE }
+
+/**
+ * MS4-49 (design §38): `inlineContent: Map<String, InlineTextContent>` of a text widget. Not a function, but a slot: the
+ * guest composes each entry's content as a child (an `ExtraInlineContent` carrying the id and the placeholder's metrics),
+ * and the host's renderer makes the map from those children.
+ */
+const val INLINE_TEXT_CONTENT = "androidx.compose.foundation.text.InlineTextContent"
+
+fun isInlineContentMap(t: TypeRef): Boolean = !t.isFunction && !t.nullable && t.fq == "kotlin.collections.Map" &&
+  t.args.size == 2 && t.args[0].fq == "kotlin.String" && t.args[1].fq == INLINE_TEXT_CONTENT
 
 /** The scope whose measured values come back to the guest as an event ([SlotArg.CONSTRAINTS]). */
 const val BOX_WITH_CONSTRAINTS_SCOPE = "androidx.compose.foundation.layout.BoxWithConstraintsScope"
@@ -344,6 +362,7 @@ const val PADDING_VALUES = "androidx.compose.foundation.layout.PaddingValues"
 
 /** What [t] (a function-typed parameter) is as a generated slot, or null when the generator does not build it. */
 fun slotArg(t: TypeRef): SlotArg? {
+  if (isInlineContentMap(t)) return SlotArg.INLINE
   if (!t.isFunction || !t.composable || t.suspend || t.functionReturn?.fq != "kotlin.Unit") return null
   val params = t.functionParams
   return when (slotKind(t)) {
