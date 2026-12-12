@@ -51,7 +51,7 @@ VERSION="$LM_PUBLISH_VERSION"
 MODULES="$(
   { grep -hoE "dev\.keliver:[a-z0-9-]+:" "$REPO/reference/inventory/app/build.gradle" \
       "$REPO/scripts/templates/production-host/build.gradle" "$REPO/scripts/templates/ios-host/build.gradle" \
-      "$REPO"/scripts/templates/production-host/src/line-*/dependencies   # MS4-32: each line's widget libraries
+      "$REPO"/scripts/templates/production-host/src/line-*/dependencies   # MS4-32: the widget libraries of each line
     echo "dev.keliver:keliver-image:"
     # The guest's build applies dev.keliver.compose-manifest (the 0.5 line's scaffolder): the plugin and its marker.
     echo "dev.keliver:keliver-gradle-plugin:"

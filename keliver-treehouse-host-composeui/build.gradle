@@ -47,6 +47,10 @@ kotlin {
         implementation libs.assertk
         implementation libs.jetbrains.compose.ui.test
         implementation rootProject.ext.skikoHostRuntime()
+        // MS4-32: the line file now names the line's widget system and host protocol (the seam), so
+        // compiling it here needs that line's widget libraries (the 0.5 line: keliver-material today).
+        implementation projects.keliverMaterialComposeui
+        implementation projects.keliverMaterialProtocolHostWeb
       }
     }
   }
