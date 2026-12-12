@@ -64,8 +64,13 @@ public class SpanStyle(
   ): SpanStyle = SpanStyle(color, fontSize, fontWeight, fontStyle, fontFamily, letterSpacing, textDecoration, background)
 
   override fun equals(other: Any?): Boolean = other is SpanStyle &&
-    other.color == color && other.fontSize == fontSize && other.fontWeight == fontWeight && other.fontStyle == fontStyle &&
-    other.fontFamily == fontFamily && other.letterSpacing == letterSpacing && other.textDecoration == textDecoration &&
+    other.color == color &&
+    other.fontSize == fontSize &&
+    other.fontWeight == fontWeight &&
+    other.fontStyle == fontStyle &&
+    other.fontFamily == fontFamily &&
+    other.letterSpacing == letterSpacing &&
+    other.textDecoration == textDecoration &&
     other.background == background
 
   override fun hashCode(): Int = listOf(color, fontSize, fontWeight, fontStyle, fontFamily, letterSpacing, textDecoration, background).hashCode()
@@ -148,8 +153,11 @@ public class TextLinkStyles(
   public val hoveredStyle: SpanStyle? = null,
   public val pressedStyle: SpanStyle? = null,
 ) {
-  override fun equals(other: Any?): Boolean = other is TextLinkStyles && other.style == style && other.focusedStyle == focusedStyle &&
-    other.hoveredStyle == hoveredStyle && other.pressedStyle == pressedStyle
+  override fun equals(other: Any?): Boolean = other is TextLinkStyles &&
+    other.style == style &&
+    other.focusedStyle == focusedStyle &&
+    other.hoveredStyle == hoveredStyle &&
+    other.pressedStyle == pressedStyle
 
   override fun hashCode(): Int = listOf(style, focusedStyle, hoveredStyle, pressedStyle).hashCode()
   override fun toString(): String = "TextLinkStyles(style=$style, …)"
