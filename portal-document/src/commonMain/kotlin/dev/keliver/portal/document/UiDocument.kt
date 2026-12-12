@@ -212,6 +212,8 @@ public data class UiDocument(
           return err("anchor ${op.after.v} is not a child of ${op.newParent.v}")
         }
         elseMisfit(target, node, moving = op.target)?.let { return err(it) }
+        // MS4-29c: lazy-list content is `item`/`items` blocks only, and an item's variable and scope stay inside it.
+        lazyMoveMisfit(deleted.apply(InsertExisting(op.newParent, op.after, node)).doc.root, node, target)?.let { return err("cannot move: $it") }
         // K1: the node's (and, through Condition/Repeat, its children's) scope may change.
         val stripped = LinkedHashMap<Long, Map<String, PropValue>>()
         val moved = sanitize(node, deleted.childScope(target), deep = false, stripped = stripped)
@@ -605,15 +607,55 @@ private fun conditionMisfitAt(root: DocNode, h: Handle, key: String?, fields: Ma
   return null
 }
 
-/** The item variables in scope at node [h]: each enclosing Repeat's `item`. */
+/**
+ * The item variables in scope at node [h]: each enclosing Repeat's `item`, and (MS4-29c) the item of each enclosing lazy list's
+ * `items(list) { m -> }` / `itemsIndexed(list) { i, m -> }` block (a `lazy:items` / `lazy:itemsIndexed` node's `item`).
+ */
 private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
   val out = HashSet<String>()
   var p = parentOf(root, h)
   while (p != null) {
-    if (p.type == "Repeat") out += (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() } ?: "item"
+    if (p.type == "Repeat" || p.type == LAZY_ITEMS || p.type == LAZY_ITEMS_INDEXED) {
+      out += (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() } ?: "item"
+    }
     p = parentOf(root, p.handle)
   }
   return out
+}
+
+private const val LAZY_PREFIX = "lazy:"
+private const val LAZY_ITEMS = "lazy:items"
+private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
+
+/** The generated `LazyColumn` / `LazyRow` (a widget type `…foundation.lazy.LazyColumn#<tag>`): the parents of `lazy:*` blocks. */
+private fun isLazyListType(type: String): Boolean =
+  type.substringBefore('#').let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") }
+
+/** The `LazyItemScope` modifiers (`Modifier.fillParentMaxWidth()` …) only an `item { }` block's content may use. */
+private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem")
+
+/**
+ * MS4-29c: what a move into [newParent] would write that does not compile: an `item`/`items` block anywhere but directly in a
+ * LazyColumn/LazyRow, other content directly in one, or a `LazyItemScope` modifier outside an item. [after] is the document with
+ * the node at its new place.
+ */
+private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Widget): String? {
+  if (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) {
+    if (!isLazyListType(newParent.type)) return "a `${node.type.removePrefix(LAZY_PREFIX)}` block belongs directly in a LazyColumn or LazyRow, not in ${newParent.type}"
+  } else if (node is DocNode.Widget && isLazyListType(newParent.type)) {
+    return "a LazyColumn/LazyRow holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only: put ${node.type} inside one of them"
+  }
+  // (An item variable read out of its block is refused by the editor's DeclarationScope, with the forEach's: it needs the whole move.)
+  fun usesItemScope(n: DocNode): Boolean {
+    if (n !is DocNode.Widget) return false
+    if (n.modifiers.keys.any { key -> key.substringAfter(':').substringBefore('#') in LAZY_ITEM_MODIFIERS }) return true
+    // A lazy list inside the subtree has its own items.
+    return !isLazyListType(n.type) && n.children.any(::usesItemScope)
+  }
+  val inItem = (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) ||
+    generateSequence(parentOf(after, node.handle)) { parentOf(after, it.handle) }.any { it.type.startsWith(LAZY_PREFIX) }
+  if (!inItem && usesItemScope(node)) return "it uses a LazyItemScope modifier (fillParentMaxWidth, animateItem), which only an item block's content may"
+  return null
 }
 
 /**

@@ -50,8 +50,26 @@ private fun semanticsModifier(mergeDescendants: Boolean, clear: Boolean, propert
     SemanticsActionRecording.current = outer
   }
   val block = scope.recorded.toString()
+  // The scroll axis ranges' lambdas run HERE, in the writer's composition, so a state they read recomposes the writer and the
+  // new numbers cross with the chain (§34, K13: the host cannot call a guest lambda synchronously).
+  val h = recording.horizontalRange
+  val v = recording.verticalRange
+  val hasH = h != null
+  val hasV = v != null
+  val hValue = h?.value?.invoke().finiteOrZero()
+  val hMax = h?.maxValue?.invoke().finiteOrZero()
+  val vValue = v?.value?.invoke().finiteOrZero()
+  val vMax = v?.maxValue?.invoke().finiteOrZero()
+  val hReverse = h?.reverseScrolling ?: false
+  val vReverse = v?.reverseScrolling ?: false
   if (recording.entries.isEmpty()) {
-    return Modifier.then(ExtraSemanticsImpl(block = block, mergeDescendants = mergeDescendants, clear = clear, actions = "[]", onAction = -1))
+    return Modifier.then(
+      ExtraSemanticsImpl(
+        block = block, mergeDescendants = mergeDescendants, clear = clear, actions = "[]", onAction = -1,
+        hasHorizontalRange = hasH, horizontalValue = hValue, horizontalMaxValue = hMax, horizontalReverse = hReverse,
+        hasVerticalRange = hasV, verticalValue = vValue, verticalMaxValue = vMax, verticalReverse = vReverse,
+      ),
+    )
   }
   val actions = recording.toJson()
   return Modifier.then(
@@ -59,8 +77,22 @@ private fun semanticsModifier(mergeDescendants: Boolean, clear: Boolean, propert
       feature = null,
       what = "Modifier.semantics",
       lambda = { words -> recording.dispatch(words) },
-    ) { handle -> ExtraSemanticsImpl(block = block, mergeDescendants = mergeDescendants, clear = clear, actions = actions, onAction = handle) },
+    ) { handle ->
+      ExtraSemanticsImpl(
+        block = block, mergeDescendants = mergeDescendants, clear = clear, actions = actions, onAction = handle,
+        hasHorizontalRange = hasH, horizontalValue = hValue, horizontalMaxValue = hMax, horizontalReverse = hReverse,
+        hasVerticalRange = hasV, verticalValue = vValue, verticalMaxValue = vMax, verticalReverse = vReverse,
+      )
+    },
   )
+}
+
+/** A range a lambda returns NaN or infinity for does not cross as JSON: 0 for NaN, the largest finite float for an infinity. */
+private fun Float?.finiteOrZero(): Float = when {
+  this == null || isNaN() -> 0f
+  this == Float.POSITIVE_INFINITY -> Float.MAX_VALUE
+  this == Float.NEGATIVE_INFINITY -> -Float.MAX_VALUE
+  else -> this
 }
 
 /** `Modifier.semantics`: the properties the block sets (`contentDescription = "…"`) are the node's semantics. */

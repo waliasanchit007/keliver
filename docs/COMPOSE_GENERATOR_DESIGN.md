@@ -1811,9 +1811,37 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   - **What is out (KNOWN_BUGS U54), rulings of 2026-12-08:** permanent gaps for 0.5.0: `getTextLayoutResult`,
     `scrollByOffset` (suspending), `getScrollViewportLength` and `indexForKey` (the host would ask the guest and need the
     answer in the same call: K13 has no answer for a value), `onImeAction` (needs an `ImeAction` argument) and
-    `performImeAction` (deprecated in Compose). Scheduled (MS4-45's remainder): `horizontalScrollAxisRange` and
-    `verticalScrollAxisRange`. Backlog: the non-text kinds of `FillableData`. They stay error stubs, whose messages
-    say which. `excluded` is guarded: a generator test fails when an excluded name has no hand declaration.
+    `performImeAction` (deprecated in Compose). Backlog: the non-text kinds of `FillableData`. They stay error stubs,
+    whose messages say which (the scroll axis ranges, scheduled in slice 2, are built: next bullet). `excluded` is guarded: a
+    generator test fails when an excluded name has no hand declaration.
+  - **Scroll axis ranges (MS4-45's remainder, decided: the guest evaluates and sends numbers).** `ScrollAxisRange(value: () -> Float,
+    maxValue: () -> Float, reverseScrolling)`'s lambdas are read by the accessibility service on the host, synchronously (K13).
+    (a) **Built:** the guest runs both lambdas where the semantics block is written, in the writer's composition (the same
+    place the block's own reads are tracked, so a state they read recomposes the writer), and sends the numbers as new
+    `ExtraSemantics` properties (`hasHorizontalRange`, `horizontalValue`, `horizontalMaxValue`, `horizontalReverse` and the four
+    vertical ones, all with defaults, so an old bundle sends none and an old host ignores them; no new tag, no lock change).
+    The host's lambdas answer the last numbers received (`rememberUpdatedState`; a new message also rebuilds the node's
+    semantics, the States are what a service holding an older node still reads):
+    a frame or a message behind the guest's state, recorded in KNOWN_BUGS U54/U49. A NaN crosses as 0 and an infinity as the
+    largest finite float (JSON has neither; NaN to 0 can offer scroll forward where native offers none, infinity to
+    `Float.MAX_VALUE` is equivalent on Android but not oracle-identical).
+    **What freezes:** the numbers are read once per run of the block, in the writer's composition, so a range whose modifier is
+    `remember`ed, hoisted or built in a callback, or whose lambda reads a non-snapshot value, keeps its first numbers (native
+    reads the lambda on every ask and stays right; TalkBack/VoiceOver then offer a stale position and a wrong forward/backward
+    at rest); the workaround is to build the modifier in composition and read snapshot state. Not reported in this PR (a
+    follow-up could, as #422's per-frame refusals do). **Cost, unmeasured:** the writer recomposes every frame a read state
+    moves (native never does) and the whole modifier chain, `block` and `actions` included, is resent each time.
+    (b) a lambda reading a host-backed scroll state's field binding to the host
+    state directly (the per-frame bindings of §37, MS4-51b): (a) leaves room for it, because the new properties
+    are plain values with `has…` flags; (b) would add a binding handle per axis as further defaulted properties and the host
+    would prefer it over the number, with no change to the guest's declaration. It needs no new tag after the freeze, though
+    the rule above says a change of this kind does: an old 0.5.0 host ignores the handle and falls back to the numbers, which a new
+    guest still sends, so the degradation is harmless. A range lambda that reads an input §37 binds per frame brings the
+    per-frame recomposition back (against §37's "nothing crosses while the input moves").
+    `ScrollAxisRange` is a hand class
+    (`excludeTypes`) and the two properties are hand extension `var`s in `SemanticsActions.kt` (`excluded`). A guest
+    `verticalScroll`, `horizontalScroll` or lazy list needs none of it: Compose's own modifier sets the range on the host
+    (`ScrollAxisRangeTest.aGuestVerticalScrollHasTheHostsOwnRange`). The oracle now compares both ranges (their lambdas' answers).
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a

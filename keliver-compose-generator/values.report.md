@@ -12,7 +12,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.text.AnnotatedString#flatMapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,List<AnnotatedString.Range<AnnotatedString.Annotation>>>)`
 - `androidx.compose.ui.text.AnnotatedString#mapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,AnnotatedString.Range<AnnotatedString.Annotation>>)`
 
-### a required parameter's type has no producer (72)
+### a required parameter's type has no producer (71)
 
 - `androidx.compose.animation.SplineBasedFloatDecayAnimationSpec#<init>(density:Density)`
 - `androidx.compose.animation.core.PathEasing#<init>(path:Path)`
@@ -58,7 +58,6 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.layout.onVisibilityChangedNode(minDurationMs:Long,minFractionVisible:Float,viewportBounds:LayoutBoundsHolder?,callback:Function1<Boolean,Unit>)`
 - `androidx.compose.ui.semantics.CustomAccessibilityAction#<init>(label:String,action:Function0<Boolean>)`
 - `androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)`
-- `androidx.compose.ui.semantics.ScrollAxisRange#<init>(value:Function0<Float>,maxValue:Function0<Float>,reverseScrolling:Boolean)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,constraints:Constraints,density:Density,fontFamilyResolver:FontFamily.Resolver,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,overflow:TextOverflow)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,ellipsis:Boolean,width:Float,density:Density,resourceLoader:Font.ResourceLoader)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,width:Float,density:Density,fontFamilyResolver:FontFamily.Resolver,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,ellipsis:Boolean)`
@@ -170,11 +169,6 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.graphics.drawscope.DrawScope#layoutDirection`
 - `androidx.compose.ui.graphics.drawscope.DrawTransform#center`
 
-### recorded scope, an extension property that does not cross, so an error stub: its type (ScrollAxisRange) does not cross (2)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#horizontalScrollAxisRange`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#verticalScrollAxisRange`
-
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Density, Canvas) (1)
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#draw(density:Density,layoutDirection:LayoutDirection,canvas:Canvas,size:Size,graphicsLayer:GraphicsLayer?,block:Function1<DrawScope,Unit>)`
@@ -272,7 +266,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setTextSubstitution(label:String?,action:Function1<AnnotatedString,Boolean>?)`
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#showTextSubstitution(label:String?,action:Function1<Boolean,Boolean>?)`
 
-### the type is nested, hidden, excluded or a hand codec (336)
+### the type is nested, hidden, excluded or a hand codec (337)
 
 - `androidx.compose.animation.core.Animatable#<init>(initialValue:T,typeConverter:TwoWayConverter<T,T>,visibilityThreshold:T?,label:String)`
 - `androidx.compose.animation.core.AnimationResult#<init>(endState:AnimationState<T,T>,endReason:AnimationEndReason)`
@@ -556,6 +550,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.semantics.Role.Companion#Switch`
 - `androidx.compose.ui.semantics.Role.Companion#Tab`
 - `androidx.compose.ui.semantics.Role.Companion#ValuePicker`
+- `androidx.compose.ui.semantics.ScrollAxisRange#<init>(value:Function0<Float>,maxValue:Function0<Float>,reverseScrolling:Boolean)`
 - `androidx.compose.ui.semantics.SemanticsConfiguration#<init>()`
 - `androidx.compose.ui.semantics.SemanticsPropertyKey#<init>(name:String,mergePolicy:Function2<T?,T,T?>)`
 - `androidx.compose.ui.text.Bullet.Companion#DefaultIndentation`

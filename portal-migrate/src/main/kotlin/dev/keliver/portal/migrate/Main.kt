@@ -25,9 +25,9 @@ usage: keliver-migrate [--write] [--accept-rawcode] [--recipes-package <pkg>] <s
 
   Without --write the converted source goes to stdout and the report to stderr. With --write each file is rewritten
   in place. A file or directory argument is searched for .kt files.
-  --accept-rawcode also converts what compiles but that the portal's recognizer reads as RawCode today
-  (Overflow.Scroll as verticalScroll(rememberScrollState()), a LazyList as LazyColumn/LazyRow); without it the tool
-  reports those, so its output never breaks D14's 0-RawCode bar.
+  --accept-rawcode also converts what compiles but that the portal's recognizer reads as RawCode today (a refreshable
+  LazyList, as the RefreshableLazyColumn recipe); without it the tool reports that, so its output never breaks D14's
+  0-RawCode bar. (Overflow.Scroll, LazyColumn/LazyRow and animateContentSize() convert without it since MS4-29c.)
   --recipes-package is the package the app copied the recipes into (default legacy.recipes): a recipe's call keeps
   its name and its import becomes dev.keliver.<pkg>.<Recipe>, the app group's guest stub.
   Exit status: 0 = everything converted, 2 = some calls were REPORTED and left as written (convert them by hand),

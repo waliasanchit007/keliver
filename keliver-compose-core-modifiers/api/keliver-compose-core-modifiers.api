@@ -83,8 +83,16 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics
 	public abstract fun getActions ()Ljava/lang/String;
 	public abstract fun getBlock ()Ljava/lang/String;
 	public abstract fun getClear ()Z
+	public abstract fun getHasHorizontalRange ()Z
+	public abstract fun getHasVerticalRange ()Z
+	public abstract fun getHorizontalMaxValue ()F
+	public abstract fun getHorizontalReverse ()Z
+	public abstract fun getHorizontalValue ()F
 	public abstract fun getMergeDescendants ()Z
 	public abstract fun getOnAction ()I
+	public abstract fun getVerticalMaxValue ()F
+	public abstract fun getVerticalReverse ()Z
+	public abstract fun getVerticalValue ()F
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenAbsoluteOffset1 : dev/keliver/Modifier$UnscopedElement {

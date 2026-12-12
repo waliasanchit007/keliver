@@ -1593,8 +1593,16 @@
     <property name="actions" type="kotlin.String" />
     <property name="block" type="kotlin.String" />
     <property name="clear" type="kotlin.Boolean" />
+    <property name="hasHorizontalRange" type="kotlin.Boolean" />
+    <property name="hasVerticalRange" type="kotlin.Boolean" />
+    <property name="horizontalMaxValue" type="kotlin.Float" />
+    <property name="horizontalReverse" type="kotlin.Boolean" />
+    <property name="horizontalValue" type="kotlin.Float" />
     <property name="mergeDescendants" type="kotlin.Boolean" />
     <property name="onAction" type="kotlin.Int" />
+    <property name="verticalMaxValue" type="kotlin.Float" />
+    <property name="verticalReverse" type="kotlin.Boolean" />
+    <property name="verticalValue" type="kotlin.Float" />
   </modifier>
   <modifier tag="512" type="dev.keliver.compose.core.ExtraProgressSemantics">
     <property name="indeterminate" type="kotlin.Boolean" />

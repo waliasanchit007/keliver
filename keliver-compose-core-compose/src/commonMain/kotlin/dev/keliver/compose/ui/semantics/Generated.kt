@@ -42,10 +42,6 @@ public class LiveRegionMode private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class ProgressBarRangeInfo private constructor()
 
-@Deprecated("Keliver: `ScrollAxisRange` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ScrollAxisRange private constructor()
-
 @Deprecated("Keliver: `SemanticsActions` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object SemanticsActions

@@ -55,11 +55,6 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.focu
     recordCommand(923, kotlinx.serialization.json.buildJsonObject { put("focused", kotlinx.serialization.json.JsonPrimitive(value)) }, null)
   }
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.horizontalScrollAxisRange` is not recorded: its type (ScrollAxisRange) does not cross. Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then.", level = DeprecationLevel.ERROR)
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.horizontalScrollAxisRange: kotlin.Any?
-  get() = kotlin.error("not recorded")
-  set(value) = kotlin.error("not recorded")
-
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#imeAction=`, recorded (lock tag 924) and replayed on the host's real scope. */
 public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction
   @Deprecated("Keliver: `SemanticsPropertyReceiver.imeAction` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
@@ -213,11 +208,6 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.trav
   set(value) {
     recordCommand(945, kotlinx.serialization.json.buildJsonObject { put("traversalIndex", dev.keliver.calls.runtime.floatWire(value)) }, null)
   }
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.verticalScrollAxisRange` is not recorded: its type (ScrollAxisRange) does not cross. Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then.", level = DeprecationLevel.ERROR)
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.verticalScrollAxisRange: kotlin.Any?
-  get() = kotlin.error("not recorded")
-  set(value) = kotlin.error("not recorded")
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#heading()`, recorded (lock tag 946) and replayed on the host's real scope. */
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.heading() {

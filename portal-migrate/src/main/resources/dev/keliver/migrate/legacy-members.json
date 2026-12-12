@@ -425,7 +425,8 @@
       "schema": "KeliverMaterial", "member": "AnimateContentSize", "kind": "modifier", "route": "generated",
       "imports": ["dev.keliver.compose.animation.animateContentSize", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier"],
       "generated": ["Box(Modifier.animateContentSize())"],
-      "rule": "no arguments: animateContentSize(). It compiles, but the recognizer cannot pick an overload for it (`animateContentSize(…)` is ambiguous between two generated overloads), so a converted call would ingest as RawCode: the tool REPORTS it (no `convert`) until the ingest resolves the overload (slice 2)."
+      "convert": {"modifier": "animateContentSize", "imports": ["dev.keliver.compose.animation.animateContentSize"], "args": []},
+      "rule": "no arguments: animateContentSize(). MS4-29c: the recognizer resolves the call to the overload Kotlin picks for it (the one that takes the fewest arguments), so the output ingests at 0 RawCode and the tool converts it."
     },
     {
       "schema": "KeliverMaterial", "member": "SelectionTag", "kind": "modifier", "route": "dropped",
@@ -657,7 +658,7 @@
       "schema": "RedwoodLazyLayout", "member": "RefreshableLazyList", "kind": "widget", "route": "recipe", "recipe": "RefreshableLazyColumn",
       "imports": ["dev.keliver.compose.foundation.lazy.items", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.graphics.Color"],
       "generated": ["RefreshableLazyColumn(isRefreshing = false, onRefresh = {}, pullRefreshContentColor = Color(0xFF000000)) { items(listOf(\"a\")) { Text(it) } }"],
-      "rule": "RefreshableLazyColumn (GUEST code in migration-recipes-group/compose, compiled against the real generated API since slice 2; its LazyListScope content cannot cross an app component): PullToRefreshBox(isRefreshing, onRefresh, state = rememberPullToRefreshState(), indicator = { PullToRefreshDefaults.Indicator(state = state, isRefreshing = isRefreshing, modifier = Modifier.align(Alignment.TopCenter), color = pullRefreshContentColor) }) around a LazyColumn. refreshing -> isRefreshing; onRefresh (nullable) -> {} when absent; pullRefreshContentColor (a UInt ARGB literal) -> Color(0x..). The tool converts it with the lazy list, so only under --accept-rawcode (the LazyListScope content is RawCode on ingest: MS4-29); a horizontal refreshable list has no recipe, and horizontalAlignment is not supported by it."
+      "rule": "RefreshableLazyColumn (GUEST code in migration-recipes-group/compose, compiled against the real generated API since slice 2; its LazyListScope content cannot cross an app component): PullToRefreshBox(isRefreshing, onRefresh, state = rememberPullToRefreshState(), indicator = { PullToRefreshDefaults.Indicator(state = state, isRefreshing = isRefreshing, modifier = Modifier.align(Alignment.TopCenter), color = pullRefreshContentColor) }) around a LazyColumn. refreshing -> isRefreshing; onRefresh (nullable) -> {} when absent; pullRefreshContentColor (a UInt ARGB literal) -> Color(0x..). The plain lazy list converts by default since MS4-29c (the editor reads its item/items content); this one converts only under --accept-rawcode, because the recipe is an app component and its LazyListScope content cannot cross one (RawCode on ingest); a horizontal refreshable list has no recipe, and horizontalAlignment is not supported by it."
     }
   ]
 }
