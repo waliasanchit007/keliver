@@ -108,7 +108,7 @@ public object ScopeChain {
 public interface ScopedModifierHandler {
   /** [m] with [element] applied on [scope], or null when this handler does not know the element (or its scope). */
   @Composable
-  public fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier?
+  public fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier?
 }
 
 /** The registered [ScopedModifierHandler]s; registering one twice is one registration. */
@@ -121,9 +121,9 @@ public object ScopedModifiers {
   }
 
   @Composable
-  internal fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier {
-    for (h in handlers) h.apply(m, element, scope)?.let { return it }
-    return m
+  internal fun apply(modifier: Modifier = Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier {
+    for (h in handlers) h.apply(modifier, element, scope)?.let { return it }
+    return modifier
   }
 }
 

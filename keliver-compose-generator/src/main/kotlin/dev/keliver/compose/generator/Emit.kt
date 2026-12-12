@@ -1083,8 +1083,8 @@ class Emitter(
     body.append("}\n")
     if (ownScoped.isNotEmpty()) {
       body.append("\n/** This group's scoped modifiers, applied by the base's `applyScoped` on the real scope the parent's slot gave (design §40). */\n")
-      body.append("private object $handler : ScopedModifierHandler {\n  @Composable\n  override fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {\n")
-      body.append("    val e = element\n    return when {\n")
+      body.append("private object $handler : ScopedModifierHandler {\n  @Composable\n  override fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {\n")
+      body.append("    val m = modifier\n    val e = element\n    return when {\n")
       for (mod in ownScoped) {
         imports += "$schemaPkg.modifier.${mod.entry.name}"
         val scopeFq = "${mod.decl.pkg}.${mod.decl.owner}"

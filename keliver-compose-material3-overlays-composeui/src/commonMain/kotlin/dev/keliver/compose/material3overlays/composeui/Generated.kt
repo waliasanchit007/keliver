@@ -695,7 +695,8 @@ public class ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : KeliverComp
 /** This group's scoped modifiers, applied by the base's `applyScoped` on the real scope the parent's slot gave (design §40). */
 private object KeliverComposeMaterial3OverlaysScopedModifiers : ScopedModifierHandler {
   @Composable
-  override fun apply(m: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {
+  override fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {
+    val m = modifier
     val e = element
     return when {
       e is GenExposedDropdownMenuBoxScopeMenuAnchor1 && scope is androidx.compose.material3.ExposedDropdownMenuBoxScope -> with(scope) { run { val type = e.type.replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m; val enabled = e.enabled; m.menuAnchor(type = type, enabled = enabled) } }
