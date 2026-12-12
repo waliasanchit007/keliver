@@ -84,7 +84,8 @@ class CompareTest(unittest.TestCase):
         """An ios.sh ax_dump file: rows of (minX, minY, maxX, maxY, type, label), points, y down."""
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, name + ".ax.tsv"), "w", encoding="utf-8") as f:
-            f.write("\n".join("\t".join(str(v) for v in r) for r in rows) + "\n")
+            # A label's tabs and newlines are written as the two characters \t and \n, as AddOne.swift's DumpStrings does.
+            f.write("\n".join("\t".join([str(v) for v in r[:5]] + [str(r[5]).replace("\t", "\\t").replace("\n", "\\n")]) for r in rows) + "\n")
 
     IOS = (("P2-v1", ["Inventory", "8 items"]), ("P3", ["Espresso beans", "On hand: 15"]),
            ("P4-v2", ["Stockroom"]), ("P6-recover", ["Stockroom"]))
