@@ -66,6 +66,9 @@ class GeneratedCorpusIngestTest {
     "NestedScopesPanel.kt" to listOf("NestedScopesPanel"),
     // MS4-17h (§40): an exposed dropdown box (a read-only field with `menuAnchor`, a member menu): stateful, like the other hand-written screens.
     "ExposedDropdownPanel.kt" to listOf("ExposedDropdownPanel"),
+    // MS4-17h review fix: anchors in a wrapper and a trailing icon, a visible tooltip with a non-default position (stateful, like the above).
+    "ExposedDropdownNestedPanel.kt" to listOf("ExposedDropdownNestedPanel"),
+    "TooltipPositionPanel.kt" to listOf("TooltipPositionPanel"),
     // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
     // (MS4-29's "Must also read").
     "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameCurvePanel"),

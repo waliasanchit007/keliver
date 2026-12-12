@@ -2531,7 +2531,8 @@ the provider renders (the converter's existing "unknown factory" path). `Tooltip
 - **Deprecation.** Compose WARNING-deprecates the three spacing-only providers; the guest carries it (`deprecatedWarning`, now written
   on every non-error factory stub; only these three changed), the modern overload is not deprecated.
 - **Lock.** Core: one new factory entry (`TooltipDefaults.rememberTooltipPositionProvider(positioning, spacing…)`, factory tag 101),
-  one level (**25** on the stack of #419's 24).
+  one level (**26** on main as of 2026-12-12; #420 also claims core level 26 and, if it merges first, this entry is regenerated at
+  **27** with the next free factory tag, still 101, since #420 adds widgets only).
 - **Core's host.** `replayAs` is public (`@RedwoodCodegenApi`, with `reportMismatchOnce` `@PublishedApi`), so a based group's generated
   code can replay a record.
 
