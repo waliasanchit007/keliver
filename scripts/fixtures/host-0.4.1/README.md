@@ -93,7 +93,7 @@ Changes since:
   Recomputed once more when the design section was renumbered (#403 took 32, so the gate's is 33):
   `BundleIndex.kt`'s header comment names it, so its hash moved in all four manifests, and nothing else did.
 - All four, MS4-32 R1 (PR #423): the gate for a bundle without `keliver.compose` lives in the same shared
-  `BundleIndex.kt` (`HostFacts.legacy`, `manifestComposeProblem(…, legacy)`, `legacyOnlyBundle`, the `compose-legacy`
+  `BundleIndex.kt` (`HostFacts.legacy`, `manifestComposeProblem(…, legacy)`, `legacyOnlyBundle` (removed again, see the last entry), the `compose-legacy`
   reason), and it reads `HostFeatures.servesLegacySchema`, so the 0.4 line's `HostFeatures.kt` declares it (`true`: a 0.4 host
   renders the legacy schema only). Two files move in each manifest, `BundleIndex.kt` and `HostFeatures.kt`; no behaviour
   changes on the 0.4 line (`true` is the old rule: no field means legacy and is admitted). Recomputed from the selftests'
@@ -106,3 +106,8 @@ Changes since:
   `MainViewController.kt` in the two iOS ones. No `build.gradle` changed (the line's `dependencies`
   file fills the same two lines at the same indent) and nothing else moved. No behaviour change on
   the 0.4 line: the same classes are called, and the cache start's checks run in the same order.
+- All four, MS4-32 slice 2's fix round (owner decision D1, "removed"): `legacyOnlyBundle` is deleted from the shared
+  `BundleIndex.kt` (and one KDoc sentence that named it). It could never return true on a 0.4 host (`legacy` true with
+  no declared group means "nothing to limit") and no host renders both schemas, so nothing behaves differently. One
+  file moves, `BundleIndex.kt`, one line in each of the four manifests, and nothing else. Recomputed from the
+  selftests' own output (`KELIVER_HOST_MANIFEST_WRITE=1`).

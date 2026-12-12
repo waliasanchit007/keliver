@@ -443,6 +443,35 @@ to `google_apis` would close D14's screenshot leg for this app (once a person
 has looked at the PNGs). It is a larger image; the switch is left as a decision,
 not made here.
 
+## The ported app (MS4-32 slice 2)
+
+`app/` is the legacy app: the published-only proof (tools 0.3.18, Keliver 0.3.3), run by the central legs. The local-maven
+legs (this checkout's libraries, the 0.5 line) run its **port onto the generated API**, `reference/inventory/app-0.5/`:
+the two screens as `portal-migrate` writes them (held to its output by `PortOverlayTest`, whose inputs are declared),
+`device/Main.kt` on `Text` and the generated root's `KeliverComposeProtocolWidgetSystemFactory` (the MS4-04 probe in
+`ci/ms4-04` delegates to it), and a `build.gradle` on the generated guest libraries. `ci/local-maven/route.sh`'s
+`lm_apply_port` lays it over the bootstrapped app before `lm_move_app` (`local-maven-port.diff`); `bootstrap.sh` and
+`hand-edits.diff` are unchanged. The production hosts on that route are the 0.5 line's: generated-only, core, coil,
+values and icons-core (pickers and overlays are opt-in flags of the scaffolders).
+
+One gap: the tool writes the legacy `StyledText` as its recipe, an app component (key 100) a host renders only once
+slice 3 lands, so the overlay spells those calls as `Text(fontSize = N.sp, fontWeight = Bold)` (the one rewrite
+`PortOverlayTest` applies to the tool's output).
+
+**The legacy-to-Compose comparison (owner decision D3).** A job in each workflow (`compare` in `reference-app.yml` and
+`ios-host.yml`) reads the two legs of one run (a pull request, the nightly run, or a dispatch with `libraries=both`) and
+compares, for P2 "Inventory", P3's list and item screen, and P4/P6 "Stockroom", the visible strings in order. **Android
+reads the view hierarchy's visible text and iOS uses OCR** (D3 names OCR; the Ubuntu runner has none, and the hierarchy
+is deterministic): on Android the `uiautomator dump` that `drive.py` keeps, counting only nodes whose rectangle is
+non-empty and inside the screen (hidden, zero-size or off-screen text cannot pass); on iOS `ci/ocr.swift`'s OCR of the
+screenshot, with the simulator's status bar overridden to a fixed one, status-bar lines dropped, and lines ordered by
+rows (overlapping vertical extents, left to right) so a few dp of layout shift cannot swap a headline and its trailing
+text. A leg that read no strings fails. Equal strings in the same order is the gate; a per-screen similarity score is recorded and never gates (`ci/compare/compare_legs.py`; the known differences are in
+`docs/MIGRATION_TOOL.md`). The M0 and W3 rows (T0-T4, S17*) still run on the central legs only (slice 4).
+
+**Developers on `/bundles/latest`:** a dev host on the legacy route silently keeps the previous bundle once a guest is
+generated (see `PORTAL_USAGE.md`, "Start the stack").
+
 ## Reproducing
 
 ```bash

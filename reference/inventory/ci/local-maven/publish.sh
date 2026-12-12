@@ -48,17 +48,7 @@ lm_publish_version "$REPO" "$COMMIT" || { echo "publish.sh: $LM_ERROR" >&2; exit
 VERSION="$LM_PUBLISH_VERSION"
 
 # The artifacts the app and its hosts name, as this checkout's project paths.
-MODULES="$(
-  { grep -hoE "dev\.keliver:[a-z0-9-]+:" "$REPO/reference/inventory/app/build.gradle" \
-      "$REPO/scripts/templates/production-host/build.gradle" "$REPO/scripts/templates/ios-host/build.gradle" \
-      "$REPO"/scripts/templates/production-host/src/line-*/dependencies   # MS4-32: the widget libraries of each line
-    echo "dev.keliver:keliver-image:"
-    # The guest's build applies dev.keliver.compose-manifest (the 0.5 line's scaffolder): the plugin and its marker.
-    echo "dev.keliver:keliver-gradle-plugin:"
-  } | cut -d: -f2 | sort -u | while read -r m; do
-    if [ -f "$REPO/$m/build.gradle" ] || [ -f "$REPO/$m/build.gradle.kts" ]; then echo ":$m"; fi
-  done | paste -sd, -
-)"
+MODULES="$(lm_publish_modules "$REPO" | paste -sd, -)"
 [ -n "$MODULES" ] || { echo "publish.sh: found no modules to publish" >&2; exit 1; }
 
 echo "==> local-maven: publishing this checkout's libraries ($PLATFORM) as $VERSION into $DIR"

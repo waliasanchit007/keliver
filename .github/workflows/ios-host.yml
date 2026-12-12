@@ -110,6 +110,10 @@ on:
       # checkout's publish wiring, keliver-portal and the WHOLE relay (lm_relay_kit
       # builds portal-relay; the central legs run the zip's).
       - "reference/inventory/ci/local-maven/**"
+      # MS4-32 slice 2: the local-maven leg's app is the port onto the generated API, and the comparison
+      # job reads both legs' OCR.
+      - "reference/inventory/app-0.5/**"
+      - "reference/inventory/ci/compare/**"
       - "reference/inventory/ci/annotate-failures.sh"
       - "scripts/keliver-new-publish-target.sh"
       - "scripts/keliver-portal"
@@ -149,6 +153,10 @@ on:
       # checkout's publish wiring, keliver-portal and the WHOLE relay (lm_relay_kit
       # builds portal-relay; the central legs run the zip's).
       - "reference/inventory/ci/local-maven/**"
+      # MS4-32 slice 2: the local-maven leg's app is the port onto the generated API, and the comparison
+      # job reads both legs' OCR.
+      - "reference/inventory/app-0.5/**"
+      - "reference/inventory/ci/compare/**"
       - "reference/inventory/ci/annotate-failures.sh"
       - "scripts/keliver-new-publish-target.sh"
       - "scripts/keliver-portal"
@@ -163,9 +171,9 @@ on:
       # pull request this workflow's paths trigger, and the nightly run, run both
       # legs of the OTA job; a library-only pull request does not trigger it).
       libraries:
-        description: "central (the published-only proof), or local-maven: this checkout's libraries, from a local Maven repository"
+        description: "central (the published-only proof), local-maven: this checkout's libraries, from a local Maven repository, or both (the two legs, then the legacy-to-Compose comparison job)"
         type: choice
-        options: [central, local-maven]
+        options: [central, local-maven, both]
         default: central
 permissions:
   contents: read
@@ -267,7 +275,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule') && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
+        libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
     # Observed 99-175 minutes with M0 and T2 (runner speed varies: one run took
     # 366, and run 42691755854 was cut off at 200 minutes, every phase about 1.6x
@@ -485,5 +493,46 @@ jobs:
         with:
           name: ios-host${{ matrix.libraries == 'local-maven' && '-local-maven' || '' }}-evidence-${{ github.run_id }}
           path: ios-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+  # MS4-32 slice 2 (owner decision D3, 2026-12-12): the legacy app (the central leg, published-only) against its
+  # port onto the generated API (the local-maven leg), by OCR (ci/ocr.swift's reading of each leg's simulator
+  # screenshot) for the same states (P2 "Inventory", the item screen of P3, P4 and P6 "Stockroom"). The gate is
+  # the same visible strings in the same order on each screen; a per-screen similarity score is recorded and
+  # never gates. It needs both legs of one run (a pull request, the nightly run, or a run by hand with
+  # libraries=both), and only reads their text files: no simulator, no build.
+  compare:
+    name: ios-host (legacy-to-Compose comparison)
+    needs: ios-host
+    if: ${{ !cancelled() && !github.event.pull_request.draft && (github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: The two legs' evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-host-evidence-${{ github.run_id }}
+          path: legacy
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-host-local-maven-evidence-${{ github.run_id }}
+          path: ported
+      - name: Compare the strings each screen showed
+        run: |
+          set -o pipefail
+          mkdir -p comparison
+          python3 -I reference/inventory/ci/compare/compare_legs_test.py
+          python3 -I reference/inventory/ci/compare/compare_legs.py ios legacy ported comparison/compare-ios \
+            | tee comparison/compare-ios.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-host-comparison-${{ github.run_id }}
+          path: comparison/
           if-no-files-found: warn
           retention-days: 30

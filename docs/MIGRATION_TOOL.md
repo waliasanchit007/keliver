@@ -268,3 +268,10 @@ recipes the report names into the app's commonMain (the tool names them: the con
 `generateKeliverAppComponents`, fixes by hand what the report left (its list is the work list), and checks the app on
 MS4-35's route. MS7's 13 private screens go the same way. After the legacy library is deleted (MS6), the tool reads a
 frozen copy of the legacy catalog; the table does not depend on the schemas at run time.
+
+**The comparison's reading (MS4-32 slice 2, owner decision D3).** The reference app's legacy-to-Compose comparison
+(`reference/inventory/ci/compare/compare_legs.py`, the `compare` jobs) gates the same visible strings in the same order.
+**Android reads the view hierarchy's visible text and iOS uses OCR**: on Android the `uiautomator dump`, counting only
+nodes with a non-empty rectangle inside the screen (the Ubuntu runner has no OCR, and the hierarchy is deterministic);
+on iOS the OCR of the simulator screenshot, status bar fixed and dropped, lines ordered by rows. The line-height,
+underline and `ListItem` differences listed above change how a screen looks, not the strings, so they do not gate.

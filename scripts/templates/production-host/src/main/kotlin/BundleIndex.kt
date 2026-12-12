@@ -362,8 +362,7 @@ internal fun composeProblem(needed: Map<String, Int>, have: Map<String, Int>): S
 /**
  * The same check on a manifest's `keliver.compose` [value] (null: no field). No field means a legacy bundle, or a guest
  * built without dev.keliver.compose-manifest (KNOWN_BUGS U50), and it is refused here when the host renders no legacy
- * schema ([legacy] false): it can render nothing of it. A host that renders both admits it and limits it to the legacy
- * schema ([legacyOnlyBundle]).
+ * schema ([legacy] false): it can render nothing of it. No host renders both (MS4-32 D1: the 0.5 line is generated-only).
  */
 internal fun manifestComposeProblem(value: String?, have: Map<String, Int>, legacy: Boolean = HOST_SERVES_LEGACY): String? {
   if (value == null) {
@@ -372,15 +371,6 @@ internal fun manifestComposeProblem(value: String?, have: Map<String, Int>, lega
   val needed = parseCompose(value) ?: return "compose refused: malformed $COMPOSE_METADATA_KEY"
   return composeProblem(needed, have)
 }
-
-/**
- * MS4-32 R1: whether a bundle with this `keliver.compose` [value] runs on the legacy schema ONLY, on a host that renders
- * both: it carries no field, and the host renders generated groups ([have] not empty). Such a host must give the bundle
- * the legacy widget system and protocol alone, never a generated group. (No shipped template renders both yet; the
- * widget system that does picks its factory with this.)
- */
-internal fun legacyOnlyBundle(value: String?, have: Map<String, Int>, legacy: Boolean = HOST_SERVES_LEGACY): Boolean =
-  value == null && legacy && have.isNotEmpty()
 
 /** A manifest's `keliver.compose`, read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestCompose(manifestJson: String): String? = runCatching {

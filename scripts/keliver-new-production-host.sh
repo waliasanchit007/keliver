@@ -10,9 +10,11 @@
 #                                  [--application-id ID]
 #                                  [--public-key-file PATH]
 #                                  [--channel NAME]
+#                                  [--pickers] [--overlays]
 #   keliver-new-production-host.sh --embed --into DIR [--module NAME]
 #                                  --bundle-server URL [--api-base-url URL]
 #                                  [--public-key-file PATH] [--channel NAME]
+#                                  [--pickers] [--overlays]
 #
 # Run from the APP repo root (the directory holding keliver.portal.json).
 #
@@ -25,6 +27,13 @@
 #   --channel          default: stable. The release channel this host takes from
 #                      bundles/index.json besides stable (W4.4), e.g. beta for
 #                      testers: lower-case letters, digits and '-'.
+#   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
+#   --overlays         Material 3 pickers group (TimePicker and the picker states) or
+#                      overlays group (sheets, tooltips). A 0.5 host ships core, values,
+#                      icons-core and coil by default and these two only on request, as
+#                      each adds code and a declared level; a bundle that needs a group
+#                      the host lacks is refused (compose-missing). The 0.4 line has no
+#                      such groups: the flags are refused there.
 #   --embed            W2: write the host as a LIBRARY module into an EXISTING
 #                      Android app instead: DIR/NAME (default keliver-host),
 #                      with KeliverHost, KeliverScreen and KeliverView, the
@@ -91,7 +100,7 @@ done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
 BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
-EMBED=false; INTO=""; MODULE="keliver-host"
+EMBED=false; INTO=""; MODULE="keliver-host"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -101,9 +110,11 @@ while [ $# -gt 0 ]; do
     --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
+    --pickers)         PICKERS=true; shift ;;
+    --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,79p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,89p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -204,6 +215,28 @@ LINE_SRC="$TEMPLATES/src/line-$KELIVER_LINE/kotlin"
 # at the templates' @@LINE_DEPENDENCIES@@. Both lines' are the legacy Keliver Material ones for now.
 [ -f "$LINE_SRC/../dependencies" ] || fail "these templates have no dependency list for the $KELIVER_LINE line ($LINE_SRC/../dependencies)."
 LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
+# MS4-32 slice 2 (D4): the 0.5 line's optional groups (src/line-<line>/groups/): pickers and overlays,
+# shipped only on request (--pickers, --overlays). The line's KeliverLine.kt and HostFeatures.kt call
+# pickersFactory()/overlaysFactory() and pickersLevels()/overlaysLevels(), which the staged group file
+# answers (the real group, or none). The 0.4 line has no groups directory, and its output is unchanged.
+GROUP_FILES=""
+if [ -d "$LINE_SRC/../groups" ]; then
+  for g in pickers overlays; do
+    want=false; [ "$g" = pickers ] && want=$PICKERS; [ "$g" = overlays ] && want=$OVERLAYS
+    p="no-"
+    if $want; then
+      p=""
+      [ -f "$LINE_SRC/../dependencies-$g" ] || fail "these templates have no $g group for the $KELIVER_LINE line."
+      LINE_DEPENDENCIES="$LINE_DEPENDENCIES"$'\n'"$(cat "$LINE_SRC/../dependencies-$g")"
+    fi
+    # <g>.kt: the renderers (Android: src/main; iOS: iosMain); <g>-level.kt: the level (pure Kotlin; iOS: commonMain).
+    [ -f "$LINE_SRC/../groups/$p$g.kt" ] && [ -f "$LINE_SRC/../groups/$p$g-level.kt" ] \
+      || fail "these templates have no $g group files for the $KELIVER_LINE line."
+    GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
+  done
+elif $PICKERS || $OVERLAYS; then
+  fail "--pickers and --overlays are for Keliver 0.5 and later; the $KELIVER_LINE line's host has no such groups."
+fi
 # The line's toolchain (keliver-runtime-line.sh's table): its Zipline, Kotlin, Compose and AGP
 # (overridable), and its compileSdk, targetSdk and JDK.
 ZIPLINE_VERSION="${KELIVER_HOST_ZIPLINE_VERSION:-$TOOLCHAIN_ZIPLINE}"
@@ -664,10 +697,10 @@ subst() { # <src> <dst>
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$AGP_VERSION" "$CHANNEL" \
     "$DEBUG_LINK_SCHEME" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
-    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
-    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps = sys.argv[1:26]
+    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed = sys.argv[1:27]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -680,6 +713,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'DEBUG_LINK_SCHEME': link_scheme, 'ZIPLINE_GROUP': zg, 'ZIPLINE_PLUGIN_ID': zid,
              'COMPILE_SDK': csdk, 'TARGET_SDK': tsdk, 'JDK': jdk,
              'KOTLIN_ANDROID_APPLY': kapply, 'EMBED_KOTLIN_PLUGIN': ekplugin,
+             'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'OKHTTP_VERSION': okhttp, 'COROUTINES_VERSION': coroutines}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
@@ -711,6 +745,10 @@ done
 # NF5 H0: the app's line's files (checked above).
 for f in KeliverLine.kt HostFeatures.kt; do
   subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"
+done
+# MS4-32 slice 2: the optional groups' files (the chosen form of each), under the names without "no-".
+for f in $GROUP_FILES; do
+  subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"
 done
 # ED3: the debug link, in the debug source set only (its activity, its check and its intent
 # filter): a release build compiles and merges none of it. The library's debug variant is the

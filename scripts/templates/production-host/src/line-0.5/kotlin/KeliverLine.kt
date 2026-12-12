@@ -1,7 +1,8 @@
 /*
  * What this host's Keliver line has that an older line's libraries do not: the 0.5 line. The
  * scaffolders (keliver-new-production-host.sh, keliver-new-ios-host.sh) copy the files of the app's
- * line (this one and HostFeatures.kt; appRuntime.keliverVersion, keliver-runtime-line.sh), so every
+ * line (this one, HostFeatures.kt and the optional groups' groups/ files: pickers and overlays, in the
+ * form their --pickers / --overlays flags choose; appRuntime.keliverVersion, keliver-runtime-line.sh), so every
  * other file of the host is the same Kotlin on every line. The Android and iOS hosts ship the same
  * file.
  */
@@ -12,11 +13,13 @@ package @@PACKAGE@@
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
-import dev.keliver.material.protocol.host.KeliverMaterialHostProtocol
+import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
+import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.EventListener
@@ -27,18 +30,38 @@ import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.widget.WidgetSystem
 
+/** Whether this host owns the process's Coil singleton: true for the standalone host, false for an `--embed` host. */
+private val OWNS_COIL_SINGLETON: Boolean = @@OWNS_COIL_SINGLETON@@
+
 /** The Keliver line this host was scaffolded for. */
 internal const val KELIVER_LINE = "0.5"
 
 /**
- * The widget system the host renders with (MS4-32's seam): this line's legacy Keliver Material
- * widgets. The line's `dependencies` file names the libraries it comes from; every other file of the
- * host asks this function and [LINE_HOST_PROTOCOL_FACTORY], never a widget library.
+ * The widget system the host renders with (MS4-32's seam): the generated root's (docs/MS4_PLAN.md,
+ * MS4-32 slice 2): core's renderers, coil, and the optional groups the scaffolder shipped (pickers and
+ * overlays: the groups/ files, each null without its flag), with the icons-core names. It carries no legacy
+ * Keliver Material system (Q17 (iii)). The line's `dependencies` file names the libraries it comes
+ * from; every other file of the host asks this function and [LINE_HOST_PROTOCOL_FACTORY], never a
+ * widget library.
+ *
+ * Coil's renderers draw through Coil's singleton loader. The standalone host owns its process, so its one
+ * [imageLoader] is made that singleton here (the same instance on every call). An `--embed` host
+ * ([OWNS_COIL_SINGLETON] false) never touches the singleton: it is the embedding app's (its own loader, or its
+ * `Application`'s `SingletonImageLoader.Factory`), and the guest's images load through it (KNOWN_BUGS: the coil
+ * renderers take no loader of the host's). Coil's `setSafe` does not serve: it replaces a factory that was set
+ * before it and wins over the `Application`'s.
  */
-internal fun lineWidgetSystem(imageLoader: ImageLoader) = ComposeUiKeliverMaterialWidgetSystem(imageLoader)
+internal fun lineWidgetSystem(imageLoader: ImageLoader): WidgetSystem<@Composable (Modifier) -> Unit> {
+  if (OWNS_COIL_SINGLETON) SingletonImageLoader.setUnsafe(imageLoader)
+  return keliverComposeWidgetSystem(
+    coil = ComposeUiKeliverComposeCoilWidgetFactory(),
+    material3Pickers = pickersFactory(),
+    material3Overlays = overlaysFactory(),
+  )
+}
 
-/** The protocol the host speaks to the guest's widgets: the legacy Keliver Material schema's. */
-internal val LINE_HOST_PROTOCOL_FACTORY = KeliverMaterialHostProtocol.Factory
+/** The protocol the host speaks to the guest's widgets: the generated root's, every group's. */
+internal val LINE_HOST_PROTOCOL_FACTORY = KeliverComposeHostProtocol.Factory
 
 /** The host's Treehouse spec: it hands the guest the host features this host implements (this line's HostFeatures.kt). */
 internal abstract class KeliverSpec<A : AppService> : TreehouseApp.Spec<A>() {

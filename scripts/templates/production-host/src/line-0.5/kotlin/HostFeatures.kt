@@ -4,7 +4,15 @@
  * keliver-new-ios-host.sh) copy the file of the app's line (appRuntime.keliverVersion,
  * keliver-runtime-line.sh); the Android and iOS hosts ship the same file.
  */
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+
 package @@PACKAGE@@
+
+import dev.keliver.calls.composeui.api.ComposeApi as ValuesApi
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.coil.composeui.api.ComposeApi as CoilApi
+import dev.keliver.compose.core.composeui.api.ComposeApi as CoreApi
 
 /**
  * What this host implements of the optional host features, by name: the set its Treehouse hands
@@ -30,20 +38,30 @@ internal object HostFeatures {
   ) + generatedLevels()
 
   /**
-   * MS4-32 R1: one entry per generated group this host SHIPS, from that group's generated constants in the host, as
-   * `KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` (core, coil, pickers, overlays and values from their
-   * composeui modules; the app's own components, key 100, from its own composeui module's `ComposeApi`). Add one only
-   * when the group's module is a dependency AND the widget system renders it: a declared level admits the bundles that
-   * need it. None is shipped yet (the widget system is still the legacy root; the rest of MS4-32 changes that), so none
-   * is declared and every bundle that names `keliver.compose` is refused.
+   * MS4-32 R1 and slice 2 (design 33.1): one entry per generated group this host SHIPS, from that group's generated
+   * constants in the host, as `KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)`: core, coil and the
+   * values lock (calls-composeui) always, and pickers and overlays only when the scaffolder's --pickers and
+   * --overlays shipped them (groups/pickers.kt, groups/overlays.kt: each says its own level, or none); the app's own
+   * components, key 100, come from its own composeui module's `ComposeApi` (slice 3). Add one only when the group's
+   * module is a dependency AND the widget system renders it (KeliverLine.kt): a declared level admits the bundles that
+   * need it. icons-core has no level (it installs with the root).
+   *
+   * These land BEFORE the freeze under conditions (owner, 2026-12-12; design 33.1 "At the freeze"): no 0.5 artifact or
+   * tools release ships before 0.5.0, and no 0.5 host is pointed at a persistent channel (the C3a row of
+   * docs/MS4_PLAN.md lists every channel to reset at the freeze). A level a lock later changes is declared here by the
+   * constant, never by number.
    */
-  private fun generatedLevels(): Set<String> = emptySet()
+  private fun generatedLevels(): Set<String> =
+    KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL) +
+      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +
+      KeliverHostFeatures.compose(ValuesApi.KEY, ValuesApi.LEVEL) +
+      pickersLevels() +
+      overlaysLevels()
 
   /**
-   * Whether this host renders the legacy schema (keliver-material) too. A host that renders only generated groups
-   * sets this to false: it then refuses a bundle without `keliver.compose` (BundleIndex.kt's manifestComposeProblem),
-   * which it can render nothing of. A host that renders both limits such a bundle to the legacy schema
-   * (legacyOnlyBundle). Retiring the legacy schema (an open owner question) sets it to false on every host.
+   * Whether this host renders the legacy schema (keliver-material) too. The 0.5 line renders the generated API only (it
+   * carries no keliver-material: Q17 (iii), owner D1 2026-12-12), so it refuses a bundle without `keliver.compose`
+   * (BundleIndex.kt's manifestComposeProblem), which it can render nothing of. The 0.4 line's HostFeatures.kt says true.
    */
-  val servesLegacySchema: Boolean = true
+  val servesLegacySchema: Boolean = false
 }

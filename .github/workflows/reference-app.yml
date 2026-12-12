@@ -102,9 +102,9 @@ on:
       # (a pull request this workflow's paths trigger, and the nightly run, run
       # both legs; a library-only pull request does not trigger it).
       libraries:
-        description: "central (the published-only proof), or local-maven: this checkout's libraries, from a local Maven repository"
+        description: "central (the published-only proof), local-maven: this checkout's libraries, from a local Maven repository, or both (the two legs, then the legacy-to-Compose comparison job)"
         type: choice
-        options: [central, local-maven]
+        options: [central, local-maven, both]
         default: central
       device_route:
         # W7: physical rehearses the USB-phone route on this emulator: the hosts
@@ -144,7 +144,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule') && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
+        libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
     runs-on: ubuntu-latest
     # local-maven: the publish adds about a cold build of 35 modules; it skips the rows after P7.
     timeout-minutes: ${{ matrix.libraries == 'local-maven' && 130 || 100 }}
@@ -338,5 +338,46 @@ jobs:
         with:
           name: reference-app${{ matrix.libraries == 'local-maven' && '-local-maven' || '' }}-evidence-${{ github.run_id }}
           path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+  # MS4-32 slice 2 (owner decision D3, 2026-12-12): the legacy app (the central leg, published-only) against its
+  # port onto the generated API (the local-maven leg), for the same states (P2 "Inventory", the list and the item
+  # screen of P3, P4 and P6 "Stockroom"). The gate is the same visible strings in the same order on each screen;
+  # a per-screen similarity score is recorded and never gates (the known differences are in docs/MIGRATION_TOOL.md).
+  # It reads the two legs' evidence (the view hierarchies drive.py keeps), so it needs both legs of one run: a pull
+  # request, the nightly run, and a run started by hand with libraries=both. Cheap: no emulator, no build.
+  compare:
+    name: reference-app (legacy-to-Compose comparison)
+    needs: reference-app
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: The two legs' evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: reference-app-evidence-${{ github.run_id }}
+          path: legacy
+      - uses: actions/download-artifact@v4
+        with:
+          name: reference-app-local-maven-evidence-${{ github.run_id }}
+          path: ported
+      - name: Compare the strings each screen showed
+        run: |
+          set -o pipefail
+          mkdir -p comparison
+          python3 -I reference/inventory/ci/compare/compare_legs_test.py
+          python3 -I reference/inventory/ci/compare/compare_legs.py android legacy ported comparison/compare-android \
+            | tee comparison/compare-android.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-app-comparison-${{ github.run_id }}
+          path: comparison/
           if-no-files-found: warn
           retention-days: 30

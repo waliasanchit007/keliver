@@ -11,9 +11,16 @@
 #                           [--bundle-id ID]
 #                           [--public-key-file PATH]
 #                           [--channel NAME]
+#                           [--pickers] [--overlays]
 #   keliver-new-ios-host.sh --embed --into DIR [--module NAME]
 #                           --bundle-server URL [--api-base-url URL]
 #                           [--public-key-file PATH] [--channel NAME]
+#                           [--pickers] [--overlays]
+#   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
+#   --overlays         Material 3 pickers group or the overlays group (sheets, tooltips).
+#                      A 0.5 host ships core, values, icons-core and coil by default and
+#                      these only on request; a bundle that needs a group the host lacks
+#                      is refused (compose-missing). Refused on the 0.4 line.
 #
 # Run from the APP repo root (the directory holding keliver.portal.json). Needs
 # macOS with Xcode to build; scaffolding itself needs only bash and python3.
@@ -78,7 +85,7 @@ done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
 BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
-EMBED=false; INTO=""; MODULE="keliver-host-ios"
+EMBED=false; INTO=""; MODULE="keliver-host-ios"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -88,9 +95,11 @@ while [ $# -gt 0 ]; do
     --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
+    --pickers)         PICKERS=true; shift ;;
+    --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,69p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,76p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -201,6 +210,31 @@ LINE_SRC="$PH_SRC/line-$KELIVER_LINE/kotlin"
 # artifacts on both hosts), one build.gradle line each, at the template's @@LINE_DEPENDENCIES@@.
 [ -f "$LINE_SRC/../dependencies" ] || fail "these templates have no dependency list for the $KELIVER_LINE line ($LINE_SRC/../dependencies)."
 LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
+# MS4-32 slice 2 (D4): the line's generated-API libraries the shared source set (HostFeatures.kt, which reads
+# each group's `ComposeApi` constants; compiled for the JVM target's checks too) needs, and the optional
+# groups (the Android host's src/line-<line>/groups/): pickers and overlays, only on request. The 0.4 line has
+# neither, and its output is unchanged.
+LINE_COMMON_DEPENDENCIES=""
+GROUP_FILES=""
+if [ -d "$LINE_SRC/../groups" ]; then
+  [ -f "$LINE_SRC/../dependencies-common" ] || fail "these templates have no common dependency list for the $KELIVER_LINE line."
+  LINE_COMMON_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies-common")"
+  for g in pickers overlays; do
+    want=false; [ "$g" = pickers ] && want=$PICKERS; [ "$g" = overlays ] && want=$OVERLAYS
+    p="no-"
+    if $want; then
+      p=""
+      [ -f "$LINE_SRC/../dependencies-$g" ] || fail "these templates have no $g group for the $KELIVER_LINE line."
+      LINE_DEPENDENCIES="$LINE_DEPENDENCIES"$'\n'"$(cat "$LINE_SRC/../dependencies-$g")"
+      LINE_COMMON_DEPENDENCIES="$LINE_COMMON_DEPENDENCIES"$'\n'"$(cat "$LINE_SRC/../dependencies-$g")"
+    fi
+    [ -f "$LINE_SRC/../groups/$p$g.kt" ] && [ -f "$LINE_SRC/../groups/$p$g-level.kt" ] \
+      || fail "these templates have no $g group files for the $KELIVER_LINE line."
+    GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
+  done
+elif $PICKERS || $OVERLAYS; then
+  fail "--pickers and --overlays are for Keliver 0.5 and later; the $KELIVER_LINE line's host has no such groups."
+fi
 # The line's toolchain (keliver-runtime-line.sh's table), each overridable.
 ZIPLINE_VERSION="${KELIVER_HOST_ZIPLINE_VERSION:-$TOOLCHAIN_ZIPLINE}"
 KOTLIN_VERSION="${KELIVER_HOST_KOTLIN_VERSION:-$TOOLCHAIN_KOTLIN}"
@@ -311,11 +345,18 @@ subst() { # <src> <dst>
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
-    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps, line_deps = sys.argv[1:25]
+    coroutines, serialization, image_deps, line_deps, common_deps = sys.argv[1:26]
 s = open(src, encoding='utf-8').read()
+# The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
+# placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
+s = re.sub(r'(?m)^([ \t]*)@@LINE_COMMON_DEPENDENCIES@@\n',
+           lambda m: ('%scommonMain {\n%s  dependencies {\n%s%s  }\n%s}\n' % (
+               m.group(1), m.group(1),
+               ''.join(m.group(1) + '    ' + d + '\n' for d in common_deps.splitlines()), m.group(1), m.group(1)))
+           if common_deps else '', s)
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)
@@ -327,7 +368,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'COROUTINES_VERSION': coroutines, 'SERIALIZATION_VERSION': serialization,
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'KEY_HEX': key.lower(),
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
-             'DEBUG_LINK_SCHEME': link_scheme,
+             'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'true',
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)
@@ -376,7 +417,17 @@ for set in commonMain jvmTest iosTest; do
 done
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
-subst "$PH_SRC/test/kotlin/HostFeaturesTest.kt" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/HostFeaturesTest.kt"
+# MS4-32 slice 2: a line with its own HostFeaturesTest (the 0.5 line's: it accepts a generated level's name) uses it.
+HOST_FEATURES_TEST="$PH_SRC/test/kotlin/HostFeaturesTest.kt"
+[ -f "$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt" ] && HOST_FEATURES_TEST="$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt"
+subst "$HOST_FEATURES_TEST" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/HostFeaturesTest.kt"
+# The optional groups: the renderers in iosMain, the levels (pure Kotlin) in commonMain beside HostFeatures.kt.
+for f in $GROUP_FILES; do
+  case "$f" in
+    *-level.kt) subst "$f" "$STAGE/src/commonMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/')" ;;
+    *) subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')" ;;
+  esac
+done
 # Timing marks (M0), the guest frame profile (M4) and the memory profile (M5): the real ones when Xcode's KELIVER_TIMING
 # is YES (Debug, Benchmark), a no-op otherwise.
 for set in timing notiming debuglink nodebuglink; do

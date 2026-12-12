@@ -148,6 +148,9 @@ PUB_TARGET_FROM="tools $LABEL"
            src/jsMain/kotlin/device/Main.kt src/jsMain/kotlin/device/KeliverTiming.kt; do cp "$REF/app/$f" "$f"; done
   # local-maven: onto this checkout's libraries, their version and line (route.sh).
   if [ "$LIBRARIES" = local-maven ]; then
+    # MS4-32 slice 2: the app on this route is its port onto the generated API (app-0.5), before it moves.
+    lm_apply_port "$APP" || { echo "local-maven: the app could not be ported onto the generated API: $LM_ERROR"; exit 1; }
+    echo "local-maven: the app is the port onto the generated API: $(lm_port_files | tr '\n' ' ')"
     lm_move_app "$APP" || { echo "local-maven: the app could not be moved onto Keliver $KELIVER_LOCAL_VERSION: $LM_ERROR"; exit 1; }
     echo "local-maven: the app is on Keliver $KELIVER_LOCAL_VERSION, dev.keliver only from $KELIVER_LOCAL_MAVEN"
     # This checkout's publish wiring: the 0.3.18 zip's knows only upstream Zipline's plugin.
@@ -289,6 +292,11 @@ SIM_NAME="keliver-ios-ci-local"
 UDID="$(xcrun simctl create "$SIM_NAME" ${SIM#* } ${SIM% *})" || { bad "could not create a simulator ($SIM)"; exit 1; }
 echo "simulator: $UDID ($SIM)" | tee "$EV/simulator.txt"
 xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1
+# The status bar is the same on every run and on both legs of the legacy-to-Compose comparison (the clock would
+# otherwise differ between the two legs' screenshots): a fixed time, a full battery, full bars.
+xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
+  --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3 --dataNetwork wifi > /dev/null 2>&1 \
+  || echo "    (the simulator's status bar could not be overridden; the comparison drops the status-bar inset anyway)"
 xcrun simctl install "$UDID" "$APPB" && ok "P1: the host installed as its own app ($BID)" || bad "P1: install failed"
 # The tap driver for P3 and M0's T3, built once.
 # shellcheck source=m0/ios-tap/tap.sh
@@ -319,7 +327,7 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
   xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
   # A failed reading must not let a "never appeared" check pass.
-  if swift "$HERE/ocr.swift" "$EV/$label.png" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
+  if swift "$HERE/ocr.swift" "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
     printf '    %s: %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
   else
     bad "$label: the screenshot could not be read ($(head -1 "$EV/$label.ocr.err"))"
@@ -335,7 +343,8 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     sleep 15
     mv "$EV/$label.png" "$EV/$label.first.png"; mv "$EV/$label.ocr.txt" "$EV/$label.first.ocr.txt"
     xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
-    swift "$HERE/ocr.swift" "$EV/$label.png" > "$EV/$label.ocr.txt" 2>>"$EV/$label.ocr.err"
+    mv "$EV/$label.ocr.boxes.tsv" "$EV/$label.first.ocr.boxes.tsv" 2>/dev/null || true
+    swift "$HERE/ocr.swift" "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>>"$EV/$label.ocr.err"
     printf '    %s (again): %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
   fi
 }
@@ -391,7 +400,7 @@ if [ -n "$TAP_BUILT" ]; then
   tap_run P3 3 12; P3_RC=$?
   xcrun simctl io "$UDID" screenshot "$EV/P3.png" > /dev/null 2>&1
   kill "$P3_PID" 2>/dev/null; wait "$P3_PID" 2>/dev/null
-  swift "$HERE/ocr.swift" "$EV/P3.png" > "$EV/P3.ocr.txt" 2>"$EV/P3.ocr.err"
+  swift "$HERE/ocr.swift" "$EV/P3.png" "$EV/P3.ocr.boxes.tsv" > "$EV/P3.ocr.txt" 2>"$EV/P3.ocr.err"
   printf '    P3: %s\n' "$(grep 'On hand' "$EV/P3.ocr.txt" | head -1)"
   # P2 ran v1 from the network; this launch may start it from the cache (start policy parallel),
   # shown once the lookup confirms that same v1, or load it again (network-first).
@@ -407,12 +416,19 @@ fi
 
 # --- P4 -------------------------------------------------------------------------
 V="$(curl -sf "http://localhost:$RELAY_PORT/doc?project=default&screen=inventory" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+# The size edit: the legacy StyledText has an Int fontSize; the ported route's generated Text has a
+# TextUnit one, which the ingest carries as a "c" literal holding its wire JSON text ("30sp", quotes included).
+if [ "$LIBRARIES" = local-maven ]; then
+  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "c", "s": "\"30sp\""}'
+else
+  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'
+fi
 cat > "$WORK/op-title.json" <<EOF
 {"baseVersion": $V, "envelope": {"session": "reference-app-ios", "atMillis": 0}, "ops": [
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "text",
   "value": {"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "s", "s": "Stockroom"}},
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "fontSize",
-  "value": {"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}}]}
+  "value": $FS_LIT}]}
 EOF
 curl -s -X POST --data-binary @"$WORK/op-title.json" "http://localhost:$RELAY_PORT/ops?project=default&screen=inventory" > "$EV/ops-title.json"
 grep -q '"ok":true' "$EV/ops-title.json" && ok "P4: the relay applied the title edit" || bad "P4: the edit was rejected: $(cat "$EV/ops-title.json")"

@@ -118,6 +118,24 @@ def convertScreens = tasks.register('convertScreens', JavaExec) {
 }
 sourceSets.test.kotlin.srcDir(convertedDir)
 tasks.named('compileTestKotlin') { dependsOn(convertScreens) }
+
+// MS4-32 slice 2: the reference app's port (reference/inventory/app-0.5, laid over the legacy app by the local-maven
+// route) is held to the tool's output by PortOverlayTest, and compiled here against the generated guest API: its two
+// screens, copied under another package (inventory.port.screens: the converted copies above are inventory.screens).
+def portOverlay = rootProject.file('reference/inventory/app-0.5')
+def portScreensDir = layout.buildDirectory.dir('generated/port-overlay-screens')
+def copyPortOverlay = tasks.register('copyPortOverlay', Copy) {
+  from(new File(portOverlay, 'src/jsMain/kotlin/screens'))
+  into(portScreensDir)
+  filter { line -> line.replace('package inventory.screens', 'package inventory.port.screens') }
+}
+sourceSets.test.kotlin.srcDir(portScreensDir)
+tasks.named('compileTestKotlin') { dependsOn(copyPortOverlay) }
+tasks.named('test').configure {
+  systemProperty('dev.keliver.migrate.portOverlay', portOverlay.absolutePath)
+  // The overlay's files are inputs: a test that reads checked-in files through File() is otherwise UP-TO-DATE / FROM-CACHE.
+  inputs.dir(portOverlay).withPropertyName('portOverlay').withPathSensitivity(PathSensitivity.RELATIVE)
+}
 tasks.named('test').configure {
   def recipesEditor = rootProject.file('migration-recipes-group/schema/legacyrecipes.editor.json')
   systemProperty('dev.keliver.migrate.recipesEditor', recipesEditor.absolutePath)
