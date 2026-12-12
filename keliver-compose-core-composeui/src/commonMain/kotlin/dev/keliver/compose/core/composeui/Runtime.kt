@@ -101,22 +101,19 @@ public object ScopeChain {
 
 /**
  * MS4-17h (design §40): a group based on core declares scoped modifiers of its own (`ExposedDropdownMenuBoxScope.menuAnchor`
- * in material3-overlays), which core's generated code cannot name. The group's widget factory registers one handler. Its
- * elements are applied IN PLACE, at their position in the guest's chain, by core's `applyGenerated` (as the carousel's masks
- * are, §35), on the nearest enclosing slot scope of the type the handler names (so a field wrapped in a `Column`, or an icon in
- * a `trailingIcon` slot, still finds the box's scope, as Kotlin resolves an implicit receiver).
+ * in material3-overlays), which core's generated `applyScoped` cannot name. The group's widget factory registers one handler;
+ * `applyScoped` asks each for an element it does not know. The handler resolves the element's scope as [nearestScope] does (the
+ * parent slot's scope, else the nearest enclosing slot's of its type), so a field wrapped in a `Column`, or an icon in a
+ * `trailingIcon` slot, still finds the box's scope, as Kotlin resolves an implicit receiver.
  */
 @RedwoodCodegenApi
 public interface ScopedModifierHandler {
-  /** Whether [element] is one this handler applies. */
-  public fun claims(element: KeliverModifier.Element): Boolean
-
   /**
    * [modifier] with [element] applied on the nearest scope of its type; with no such scope the element is reported once
-   * ([reportMissingScope]) and [modifier] is returned as is.
+   * ([reportMissingScope]) and [modifier] is returned as is. Null when this handler does not know the element.
    */
   @Composable
-  public fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement): Modifier
+  public fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier?
 }
 
 /**
@@ -132,13 +129,13 @@ public object ScopedModifiers {
     if (handler !in handlers) handlers = handlers + handler
   }
 
-  internal fun claims(element: KeliverModifier.Element): Boolean = handlers.any { it.claims(element) }
-
-  /** [modifier] with [element] applied by the handler that claims it; an element no handler claims is reported once, never dropped silently. */
+  /**
+   * [modifier] with [element] applied by the handler that knows it. An element no handler knows is core's own scoped element
+   * whose scope is not the parent's (as before), so it is left off here; a handler's own element with no scope is reported by it.
+   */
   @Composable
-  internal fun apply(element: KeliverModifier.ScopedElement, modifier: Modifier): Modifier {
-    for (h in handlers) if (h.claims(element)) return h.apply(modifier, element)
-    reportMismatchOnce("${element::class.simpleName}: a scoped modifier no registered group applies; nothing applied (design §40)")
+  internal fun apply(element: KeliverModifier.ScopedElement, scope: Any?, modifier: Modifier = Modifier): Modifier {
+    for (h in handlers) h.apply(modifier, element, scope)?.let { return it }
     return modifier
   }
 }

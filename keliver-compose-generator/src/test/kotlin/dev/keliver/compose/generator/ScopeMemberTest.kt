@@ -83,11 +83,10 @@ class ScopeMemberTest {
     assertTrue("receiver.ExposedDropdownMenu(" in host)
     assertFalse("OnScopeExposedDropdownMenu" in host, "a member needs no aliased import")
     assertTrue("ScopedModifiers.register(KeliverComposeMaterial3OverlaysScopedModifiers)" in host)
-    assertTrue("nearestScope(null, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope" in host, "the box's scope is the nearest enclosing one, not the direct parent's")
+    assertTrue("nearestScope(scope, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope" in host, "the box's scope is the nearest enclosing one, not the direct parent's")
     assertTrue("reportMissingScope(\"ExposedDropdownMenuBoxScope.menuAnchor\"" in host, "no scope at all is reported, never dropped silently")
     assertTrue(".replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m" in host, "a record this host cannot make leaves the modifier off")
-    assertTrue("ScopedModifiers.claims(it)" in coreHost, "core's applyGenerated walks a handler's elements in the guest's chain order")
-    assertTrue("is KeliverModifier.ScopedElement -> ScopedModifiers.apply(e, m)" in coreHost, "and applies them in place")
+    assertTrue("else -> ScopedModifiers.apply(e, scope, m)" in coreHost, "core's applyScoped asks the registered handlers about an element it does not know")
     assertTrue("ScopeChain.need(androidx.compose.material3.ExposedDropdownMenuBoxScope::class" in host || "ExposedDropdownMenuBoxScope::class" in host)
   }
 

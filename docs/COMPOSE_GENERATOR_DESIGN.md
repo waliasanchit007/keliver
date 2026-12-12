@@ -2523,9 +2523,9 @@ the provider renders (the converter's existing "unknown factory" path). `Tooltip
 - **Where `TooltipDefaults` lives.** The calls module (the mirrors) depends on keliver-compose-values, so a stub taking
   `TooltipAnchorPosition` cannot be declared in values, where every `*Defaults` mirror was. The new config key `guestDefaultsOwners`
   (core.json, the values owner's) names owners whose mirror object core writes into its GUEST module (keliver-compose-core-compose),
-  which sees the mirrors, instead of values: `TooltipDefaults` only. The decision that differs from the maintainer's ruling: the
-  object moved to core's guest module, not the overlays group's, because the factories' tags and host replay are core's (the values
-  owner's lock) and a based group would have had to write an object whose members another group's lock numbers; core-compose is always
+  which sees the mirrors, instead of values: `TooltipDefaults` only. The maintainer's ruling 1 (2026-12-12, after the review) keeps it
+  there: the object is in core's guest module, not the overlays group's, because the factories' tags and host replay are core's (the
+  values owner's lock) and a based group would have had to write an object whose members another group's lock numbers; core-compose is always
   linked, as values was, so no adopter gains or loses a module. Same-source code is unaffected (`TooltipDefaults` is in the same
   package `dev.keliver.compose.material3` and has Compose's members). No lock entry moved: no `LockBuilder.move`.
 - **Deprecation.** Compose WARNING-deprecates the three spacing-only providers; the guest carries it (`deprecatedWarning`, now written
@@ -2547,9 +2547,15 @@ aliased import).
 
 **(3) A scoped modifier of a based group.** `Modifier.menuAnchor(type, enabled)` is a scoped modifier of `ExposedDropdownMenuBoxScope`.
 A group with a base may now declare scoped modifiers of its `ownScopes`; elements are applied by a handler the group's widget factory
-registers (`ScopedModifiers.register`, core-composeui's `Runtime.kt`, `@RedwoodCodegenApi`) and core's generated `applyScoped` asks each
-registered handler about an element it does not know (`else -> ScopedModifiers.apply(m, e, scope)`), so **core's lock does not change
-for this**: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
+registers (`ScopedModifiers.register`, core-composeui's `Runtime.kt`, `@RedwoodCodegenApi`). **The nearest scope (review fix 2026-12-12):**
+the handler resolves the box's scope with `nearestScope(scope, Scope::class)` (the parent slot's scope, else the nearest enclosing
+slot's of that type; the type is registered with `ScopeChain`), so `ExposedDropdownMenuBox { Column { TextField(…menuAnchor(t)) } }`
+and an icon anchor in `trailingIcon` (`menuAnchor(SecondaryEditable)`) work as in Compose. With no such scope the element is
+reported once (`reportMissingScope`), never dropped silently. **Position in the chain:** the handler still applies the element
+through `applyScoped`, i.e. at the front of the widget's modifier chain, not at its place (as the carousel's masks are, §35). An
+attempt to apply it in place from `applyGenerated` compiled and found the scope, but a tap on the anchor then no longer reached
+`onExpandedChange` (the cause was not found in the time box), so it was dropped (KNOWN_BUGS U62). A same-source sample with
+`Modifier.padding(16.dp).menuAnchor(t)` matches native (menu bounds and pixels), so no difference was observed. The base's lock does not change for this: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
 host cannot make leaves the modifier off (reported once). The group gets a `-modifiers` module
 (`keliver-compose-material3-overlays-modifiers`, wired into the group's widget module and the root protocol host).
 
@@ -2559,7 +2565,10 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **Tests.** Generator: `CallRecordFactoryArgTest`, `ScopeMemberTest`; `ExposedDropdownTest` (core-composeui, same-source, JVM and iOS
   simulator): the closed, open and picked states draw 0 differing pixels from native Compose; the open menu's item rectangle equals
   native's, has the anchor's width, starts at its left edge and is below it; a tap on the field reaches the guest's `onExpandedChange`,
-  a tap on an item its `onClick`.
+  a tap on an item its `onClick`. Review fixes: `ExposedDropdownNestedPanel` (a field in a `Column` after `padding(16.dp)`, and an
+  icon anchor `menuAnchor(SecondaryEditable)` in `trailingIcon`) matches native in four states with the same bounds, and
+  `TooltipPositionPanel` (a visible tooltip positioned by `rememberTooltipPositionProvider(Below)`) matches native with the tooltip
+  below its anchor.
 - **Not done.** `ExposedDropdownMenuDefaults` (`TrailingIcon`, `textFieldColors`, `ItemContentPadding`) and `Modifier.exposedDropdownSize`
   stay error stubs / absent: Compose's own samples use them (and `setTextAndPlaceCursorAtEnd`), so none of the three Google samples
   compiles yet (KNOWN_BUGS U62). The editor reads a member widget as raw code (MS4-29's list).

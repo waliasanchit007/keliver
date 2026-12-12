@@ -3464,6 +3464,15 @@ widget, §32), `.textFieldColors()` (a factory), `.ItemContentPadding` (a consta
 references or error stubs in a guest. A screen written like Compose's samples needs the first three (and `setTextAndPlaceCursorAtEnd`),
 so Google's three exposed-dropdown samples still do not compile; a screen that spells the field and its icon itself does.
 
+A scoped modifier of a based group (`menuAnchor`) is applied at the FRONT of its widget's modifier chain, not at its place in the chain
+(core's carousel masks are in place). Compose applies `Modifier.padding(16.dp).menuAnchor(t)` with the anchor inside the padding; the
+sample `ExposedDropdownNestedPanel` (a padded field) matched native here, so the difference was not seen, but a chain whose earlier
+elements change the anchor's bounds or hit area may differ. An in-place attempt (from `applyGenerated`) made taps stop reaching
+`onExpandedChange` and was dropped.
+
+Compose's deprecated no-argument `Modifier.menuAnchor()` (still in material3 1.9) is not generated either: older code that calls it
+gets an unresolved reference; use `menuAnchor(type)`.
+
 Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).

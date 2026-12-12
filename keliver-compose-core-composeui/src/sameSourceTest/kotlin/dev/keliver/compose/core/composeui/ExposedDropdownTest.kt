@@ -26,17 +26,21 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownNestedPanel as GuestExposedDropdownNestedPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownPanel as GuestExposedDropdownPanel
+import dev.keliver.compose.core.composeui.samples.native.ExposedDropdownNestedPanel as NativeExposedDropdownNestedPanel
 import dev.keliver.compose.core.composeui.samples.native.ExposedDropdownPanel as NativeExposedDropdownPanel
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -104,7 +108,8 @@ class ExposedDropdownTest {
     val n = native!!
     val g = guest!!
     // The menu is a popup: a native image of the field alone would equal a guest one that drew no menu, so the native one must differ.
-    assertTrue(differingPixels(n.closed, n.open, "ms4-17h/exposed-native-open-vs-closed.png") > 0, "the native open menu is drawn")
+    // (Compared below the field: the status line above it changes with the state, which would pass this check on its own.)
+    assertTrue(differingBelow(n.closed, n.open, n.field.bottom.toInt() + 1) > 0, "the native open menu is drawn below the field")
     for ((step, images) in listOf("closed" to (n.closed to g.closed), "open" to (n.open to g.open), "picked" to (n.picked to g.picked))) {
       saveImage("ms4-17h/exposed-$step-native.png", images.first)
       saveImage("ms4-17h/exposed-$step-guest.png", images.second)
@@ -117,6 +122,69 @@ class ExposedDropdownTest {
     assertEquals(g.field.left, g.menuItem.left, "the open menu starts at its anchor's left edge")
     assertTrue(g.menuItem.top >= g.field.bottom - 1f, "the open menu is below its anchor: item ${g.menuItem}, field ${g.field}")
     assertNotEquals(g.field.top, g.menuItem.top)
+  }
+
+  private fun differingBelow(a: ImageBitmap, b: ImageBitmap, fromY: Int): Int {
+    val pa = a.toPixelMap()
+    val pb = b.toPixelMap()
+    var count = 0
+    for (y in fromY until pa.height) for (x in 0 until pa.width) if (pa[x, y] != pb[x, y]) count++
+    return count
+  }
+
+  private class NestedRun(val shots: List<ImageBitmap>, val menus: List<Rect>, val anchors: List<Rect>)
+
+  private fun SkikoComposeUiTest.nested(host: GuestOnHost?): NestedRun {
+    mainClock.autoAdvance = false
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp)) {
+          if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else NativeExposedDropdownNestedPanel()
+        }
+      }
+    }
+    advance(host)
+    onAllNodesWithText("A Apple false, B Red false").assertCountEquals(1)
+    val shots = mutableListOf(captureToImage())
+    val anchorA = onNodeWithText("Apple", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    // A tap on the padded field (anchor in a Column, after padding) reaches the box's onExpandedChange.
+    onNodeWithText("Apple", useUnmergedTree = true).performClick()
+    advance(host)
+    onAllNodesWithText("A Apple true, B Red false").assertCountEquals(1)
+    shots += captureToImage()
+    val menuA = onNodeWithText("Banana").fetchSemanticsNode().boundsInRoot
+    onNodeWithText("Banana").performClick()
+    advance(host)
+    onAllNodesWithText("A Banana false, B Red false").assertCountEquals(1)
+    // (A SecondaryEditable anchor carries Compose's own description, "Toggle drop-down menu", in place of the icon's.)
+    val anchorB = onNodeWithContentDescription("Toggle drop-down menu", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    // A tap on the trailing icon (SecondaryEditable anchor, in the field's slot) opens the box's menu.
+    onNodeWithContentDescription("Toggle drop-down menu", useUnmergedTree = true).performClick()
+    advance(host)
+    onAllNodesWithText("A Banana false, B Red true").assertCountEquals(1)
+    shots += captureToImage()
+    val menuB = onNodeWithText("Green").fetchSemanticsNode().boundsInRoot
+    onNodeWithText("Green").performClick()
+    advance(host)
+    onAllNodesWithText("A Banana false, B Green false").assertCountEquals(1)
+    shots += captureToImage()
+    return NestedRun(shots, listOf(menuA, menuB), listOf(anchorA, anchorB))
+  }
+
+  @Test fun anAnchorInAWrapperAndInATrailingIconAndAfterPaddingMatchesNative() {
+    var native: NestedRun? = null
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) { native = nested(null) }
+    var guest: NestedRun? = null
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) { guest = nested(guestOnHost { GuestExposedDropdownNestedPanel() }.also { hosts += it }) }
+    val n = native!!
+    val g = guest!!
+    for ((i, name) in listOf("closed", "openA", "openB", "pickedB").withIndex()) {
+      saveImage("ms4-17h/exposed-nested-$name-native.png", n.shots[i])
+      saveImage("ms4-17h/exposed-nested-$name-guest.png", g.shots[i])
+      assertEquals(0, differingPixels(n.shots[i], g.shots[i], "ms4-17h/exposed-nested-$name-diff.png"), "the $name state: pixels that differ between native Compose and the guest")
+    }
+    assertEquals(n.menus, g.menus, "the open menus' item bounds")
+    assertEquals(n.anchors, g.anchors, "the anchors' bounds")
   }
 
   @Composable

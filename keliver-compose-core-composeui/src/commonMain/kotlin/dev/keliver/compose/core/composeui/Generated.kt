@@ -5793,8 +5793,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
 public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {
   val elements = ArrayList<KeliverModifier.Element>()
   var hasInPlace = false
-  chain.forEachScoped { if (it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1 || ScopedModifiers.claims(it)) hasInPlace = true }
-  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1 || ScopedModifiers.claims(it)) elements += it } else chain.forEachUnscoped { elements += it }
+  chain.forEachScoped { if (it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) hasInPlace = true }
+  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
   val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()
@@ -5887,7 +5887,6 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
         is ExtraSemantics -> m.applyExtraSemantics(e, owner)
         is ExtraProgressSemantics -> m.applyExtraProgressSemantics(e, owner)
-        is KeliverModifier.ScopedElement -> ScopedModifiers.apply(e, m)
         else -> m
       }
     }
@@ -5915,7 +5914,7 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { m.animateItem() }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { m.animateItem() }
-      else -> m
+      else -> ScopedModifiers.apply(e, scope, m)
     }
   }
   return m
