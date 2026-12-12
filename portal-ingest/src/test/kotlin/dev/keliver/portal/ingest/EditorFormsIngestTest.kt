@@ -409,7 +409,7 @@ class EditorFormsIngestTest {
     val rec = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")
     assertTrue(raws(rec.root).isNotEmpty())
     // The state reads (a literal argument), so the call reaches the content block, whose own reason says why it is not read.
-    assertTrue(rec.rawReasons.any { "`content` is HorizontalPager's content block" in it && "LazyColumn and LazyRow only" in it }, rec.rawReasons.toString())
+    assertTrue(rec.rawReasons.any { "`pageContent` is HorizontalPager's content block" in it && "LazyColumn and LazyRow only" in it }, rec.rawReasons.toString())
     assertTrue(rec.rawReasons.none { "takes no trailing lambda" in it || "lazy list's content" in it }, rec.rawReasons.toString())
     assertTrue(widgets(rec.root).none { it.type.startsWith("lazy:") })
   }
