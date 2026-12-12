@@ -94,7 +94,7 @@ arguments, natively and as a guest through the real protocol (the generated corp
 `CorpusHarness.kt`), and compares the pixels (0 differing) and the unmerged semantics trees
 (`SemanticsOracle`: roles, content and state descriptions, text, the actions present and custom action
 labels, toggleable and selected state, disabled, test tag, heading, traversal index, error, max text length,
-content type, progress range, traversal group, password, live region, pane title, hide-from-accessibility and
+content type, progress range, the two scroll axis ranges (their lambdas' answers), traversal group, password, live region, pane title, hide-from-accessibility and
 the collection infos; structure-matched; every other `SemanticsProperties` key is on an ignored list with a
 reason, which `SemanticsOracleCoverageTest` keeps exact). A difference is allowed only when
 [`expected-differences.txt`](expected-differences.txt) lists it EXACTLY (the oracle's difference text, or a

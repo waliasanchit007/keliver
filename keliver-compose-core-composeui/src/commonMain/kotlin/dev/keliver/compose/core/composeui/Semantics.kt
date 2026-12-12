@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.FillableData
 import androidx.compose.ui.autofill.createFromText
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.clearTextSubstitution
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.cutText
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.fillableData
+import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.insertTextAtCursor
 import androidx.compose.ui.semantics.onAutofillText
 import androidx.compose.ui.semantics.onClick
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.semantics.setTextSubstitution
 import androidx.compose.ui.semantics.showTextSubstitution
 import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import dev.keliver.calls.composeui.replaySemanticsPropertyReceiver
@@ -101,9 +104,19 @@ internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWid
       }
     }
   }
+  // K13: the accessibility service reads a scroll axis range's lambdas on the host, synchronously; they answer the numbers the
+  // guest evaluated and sent last (a frame behind its state). They read State objects, so the answer is the latest numbers even
+  // for a node built earlier (every message does bring a new `s` and so rebuilds the node's semantics; the States are what a
+  // service that holds the older node still reads).
+  val hValue = rememberUpdatedState(s.horizontalValue)
+  val hMax = rememberUpdatedState(s.horizontalMaxValue)
+  val vValue = rememberUpdatedState(s.verticalValue)
+  val vMax = rememberUpdatedState(s.verticalMaxValue)
   val replay: SemanticsPropertyReceiver.() -> Unit = {
     commands?.let { replaySemanticsPropertyReceiver(it) }
     applySemanticsActions(actions, fire)
+    if (s.hasHorizontalRange) horizontalScrollAxisRange = ScrollAxisRange({ hValue.value }, { hMax.value }, s.horizontalReverse)
+    if (s.hasVerticalRange) verticalScrollAxisRange = ScrollAxisRange({ vValue.value }, { vMax.value }, s.verticalReverse)
   }
   return if (s.clear) clearAndSetSemantics(replay) else semantics(mergeDescendants = s.mergeDescendants, properties = replay)
 }
