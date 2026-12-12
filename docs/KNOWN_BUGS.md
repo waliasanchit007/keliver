@@ -956,18 +956,24 @@ property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndica
 `Modifier.draggable(rememberDraggableState { delta -> … })` runs the gesture on the host and sends each delta, the start and the
 stop to the guest as events, so (1) the guest's state changes **at least one guest frame after the finger moved**: a visual that
 follows the drag reads guest state and lags it (`offset { … }` binds through MS4-51b), where native Compose's state changes in the
-same frame; (2) `onDragStarted` and `onDragStopped` are `suspend` lambdas Compose launches in the modifier node's scope: the guest
-launches them in a scope of its own (`Dispatchers.Unconfined`), so they are **not cancelled** when the modifier leaves the
-composition or the drag is cancelled (Compose cancels them with the node); (3) the guest's `DraggableState` has only
-`dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is not in the guest, and a custom
-`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's type is a placeholder);
-(5) the host sends no report for an `onDragStarted` / `onDragStopped` left at its default (no event, no cost).
+same frame; (2) `onDragStarted` and `onDragStopped` run in the composition's own scope (the widget stub's: it has the guest's
+frame clock and is cancelled when the modifier leaves the chain, undispatched so started still runs before the first delta; fixed
+in the review round of #429), but that scope is shared by the widget's scoped modifiers and is cancelled as a whole, and a drag the
+host cancels does not cancel a callback still suspended (the host sends no cancel report); (3) the guest's `DraggableState` has only
+`dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is an ERROR stub, and a custom
+`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's type is a placeholder) and
+`ExtraDraggable` (513) carries no handle for it, so a guest `collectIsDraggedAsState` cannot work: **a gap to add after the freeze
+as a defaulted property (nothing is reserved now; one line for the 0.5.0 freeze checklist)**; (5) the host sends no report for an
+`onDragStarted` / `onDragStopped` left at its default (no event, no cost); (6) **handles are positions in the widget's chain**, so
+an event in flight after the guest drops `draggable` (a stream of deltas makes the window real) can reach whichever event element
+now has that index (`onSizeChanged` would read the drag's words as a size). The idea: a generation number in the chain's
+handles, checked by the sink; not built.
 **Not in the guest, by K13 (errors that name the alternative):** `rememberScrollableState { delta -> consumed }`,
-`ScrollableState(…)` and `Modifier.scrollable` (every overload; `scrollable(rememberScrollState(), …)` too, until a host-owned
-state can carry it), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
+`ScrollableState(…)` and `Modifier.scrollable` (every overload; `scrollable(rememberScrollState(), …)` has its own "not yet,
+MS4-47 remainder" message, until a host-owned state can carry it), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
 naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
-once. The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
+once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
 

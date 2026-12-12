@@ -43,8 +43,9 @@ import kotlin.jvm.JvmInline
     "Offset in the same call to a scroll that runs on the host (K13), and an observe-only connection that consumed nothing " +
     "would silently differ from Compose. Use a host-side connection: Material's scroll behaviours " +
     "(Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), TopAppBarDefaults.pinnedScrollBehavior and the other " +
-    "top app bar and bottom app bar behaviours), or, to observe a scroll, read the scroll state's observed fields " +
-    "(ScrollState.value, LazyListState.firstVisibleItemIndex, isScrollInProgress). (docs/COMPOSE_GENERATOR_DESIGN.md §41)",
+    "top app bar and bottom app bar behaviours), or, to observe a scroll, read a lazy list's " +
+    "LazyListState.firstVisibleItemIndex and firstVisibleItemScrollOffset, or react to a drag with Modifier.draggable. " +
+    "(docs/COMPOSE_GENERATOR_DESIGN.md §41)",
 )
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS)
@@ -93,7 +94,7 @@ private const val GUEST_CONNECTION =
   "Keliver: Modifier.nestedScroll was given a NestedScrollConnection the guest implemented, which cannot work: its " +
     "onPreScroll and onPostScroll would have to return the consumed Offset in the same call to a scroll that runs on the " +
     "host (K13). It was left out, so it receives nothing. Use a host-side connection (Material's " +
-    "scrollBehavior.nestedScrollConnection) or read the scroll state's observed fields. " +
+    "scrollBehavior.nestedScrollConnection) or read LazyListState.firstVisibleItemIndex. " +
     "(docs/COMPOSE_GENERATOR_DESIGN.md §41)"
 
 /**

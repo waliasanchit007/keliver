@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.draggable
@@ -38,6 +39,7 @@ import dev.keliver.compose.ui.input.nestedscroll.NestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.nestedScroll
 import dev.keliver.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.awaitCancellation
 
 // MS4-47's same-source samples: `draggable` with `rememberDraggableState`, whose gesture only the host has. The guest copy
 // differs only in imports (SameSourceFilesTest.onlyImportsDiffer).
@@ -97,4 +99,46 @@ fun NestedScrollHost(connection: NestedScrollConnection) {
       repeat(12) { Box(Modifier.size(50.dp).background(Color(0xFFE8DEF8))) }
     }
   }
+}
+
+/** A callback that waits for a frame, as the usual settle after a drag does: it needs the node's frame clock. */
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
+@Composable
+fun DragSettles(log: MutableList<String>) {
+  Box(
+    Modifier.size(200.dp)
+      .background(Color(0xFFE8DEF8))
+      .draggable(
+        state = rememberDraggableState { },
+        orientation = Orientation.Horizontal,
+        onDragStopped = {
+          log += "stopped"
+          withFrameNanos { }
+          log += "settled"
+        },
+      ),
+  )
+}
+
+/** A callback still suspended when the modifier leaves the composition: it is cancelled. */
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
+@Composable
+fun DragCancelled(log: MutableList<String>, present: () -> Boolean) {
+  val modifier = if (present()) {
+    Modifier.draggable(
+      state = rememberDraggableState { },
+      orientation = Orientation.Horizontal,
+      onDragStarted = {
+        log += "started"
+        try {
+          awaitCancellation()
+        } finally {
+          log += "cancelled"
+        }
+      },
+    )
+  } else {
+    Modifier
+  }
+  Box(Modifier.size(200.dp).background(Color(0xFFE8DEF8)).then(modifier))
 }

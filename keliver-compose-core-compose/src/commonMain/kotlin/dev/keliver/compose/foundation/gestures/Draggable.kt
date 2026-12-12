@@ -20,12 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.core.compose.ExtraDraggableImpl
+import dev.keliver.compose.foundation.MutatePriority
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.internal.ModifierWordsEventElement
 import dev.keliver.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 /*
@@ -68,13 +68,18 @@ public fun rememberDraggableState(onDelta: (Float) -> Unit): DraggableState {
 private val NoDragStarted: suspend CoroutineScope.(Offset) -> Unit = {}
 private val NoDragStopped: suspend CoroutineScope.(Float) -> Unit = {}
 
-/**
- * Where [draggable]'s `onDragStarted` and `onDragStopped` run: Compose launches them in the modifier node's scope,
- * concurrently with the drag (it never waits for them), so the guest launches them in a scope of its own, on
- * `Dispatchers.Unconfined` (up to its first suspension each runs inside the event). One that is still running when the
- * modifier leaves the composition is not cancelled (KNOWN_BUGS U64).
- */
-private val gestureScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+private const val DRAG_BLOCK =
+  "Keliver: DraggableState.drag { } (a suspend block with a DragScope and a MutatePriority) is not in the guest: a drag " +
+    "runs on the host and its deltas reach dispatchRawDelta as events. Use rememberDraggableState { delta -> … } " +
+    "(KNOWN_BUGS U64, docs/COMPOSE_GENERATOR_DESIGN.md §41)"
+
+/** Compose's `DraggableState.drag { }`: an error here, with its signature, so a call says why (the types are the error stubs'). */
+@Suppress("DEPRECATION_ERROR")
+@Deprecated(DRAG_BLOCK, level = DeprecationLevel.ERROR)
+public suspend fun DraggableState.drag(
+  dragPriority: MutatePriority = throw UnsupportedOperationException(DRAG_BLOCK),
+  block: suspend DragScope.() -> Unit,
+): Nothing = throw UnsupportedOperationException(DRAG_BLOCK)
 
 private const val KIND_DELTA = 0
 private const val KIND_STARTED = 1
@@ -86,7 +91,7 @@ private fun IntArray.float(at: Int): Float = Float.fromBits((this[at] shl 16) or
 /**
  * Compose's `Modifier.draggable` (the overload with `startDragImmediately: Boolean`). [state] gets each delta; [onDragStarted]
  * and [onDragStopped] are called when the drag starts (with its start position) and ends (with its release velocity), and
- * run in the guest as launched coroutines ([gestureScope]). A callback left at its default is not asked for: the host sends
+ * run in the guest as coroutines of the composition (undispatched; cancelled when the modifier leaves). A callback left at its default is not asked for: the host sends
  * only the reports that are wanted.
  */
 public fun Modifier.draggable(
@@ -102,17 +107,22 @@ public fun Modifier.draggable(
   ModifierWordsEventElement(
     feature = null,
     what = "Modifier.draggable",
-    lambda = { words ->
+    // onDragStarted/onDragStopped run in the composition's scope (the widget stub's, from rememberModifierEvents), as Compose
+    // runs them in the node's: it has the guest's frame clock (a settle after the drag may await a frame) and it is
+    // cancelled when the modifier leaves. UNDISPATCHED: each runs inside the event up to its first suspension, so the
+    // started callback still runs before the first delta.
+    lambda = {},
+    scopedLambda = { words, scope ->
       if (words.isNotEmpty()) {
         when (words[0]) {
           KIND_DELTA -> if (words.size >= 3) state.dispatchRawDelta(words.float(1))
           KIND_STARTED -> if (words.size >= 5) {
             val position = Offset(words.float(1), words.float(3))
-            gestureScope.launch { onDragStarted(position) }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { onDragStarted(position) }
           }
           KIND_STOPPED -> if (words.size >= 3) {
             val velocity = words.float(1)
-            gestureScope.launch { onDragStopped(velocity) }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { onDragStopped(velocity) }
           }
         }
       }

@@ -40,17 +40,23 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.core.composeui.gestures.guest.DragCancelled as GuestDragCancelled
 import dev.keliver.compose.core.composeui.gestures.guest.DragReadout as GuestDragReadout
 import dev.keliver.compose.core.composeui.gestures.guest.DragRecorder as GuestDragRecorder
+import dev.keliver.compose.core.composeui.gestures.guest.DragSettles as GuestDragSettles
 import dev.keliver.compose.core.composeui.gestures.guest.NestedScrollHost as GuestNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.guest.ReversedDragRecorder as GuestReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.native.DragCancelled as NativeDragCancelled
 import dev.keliver.compose.core.composeui.gestures.native.DragReadout as NativeDragReadout
 import dev.keliver.compose.core.composeui.gestures.native.DragRecorder as NativeDragRecorder
+import dev.keliver.compose.core.composeui.gestures.native.DragSettles as NativeDragSettles
 import dev.keliver.compose.core.composeui.gestures.native.NestedScrollHost as NativeNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.native.ReversedDragRecorder as NativeReversedDragRecorder
 import dev.keliver.compose.ui.input.nestedscroll.HostNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.KeliverGuestNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.NestedScrollConnection as GuestNestedScrollConnection
+import dev.keliver.compose.ui.input.nestedscroll.NestedScrollSource as GuestNestedScrollSource
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -224,29 +230,104 @@ class GestureStatesTest {
   @OptIn(KeliverGeneratedApi::class)
   @Test
   fun aKeyTheHostDoesNotKnowIsLeftOutAndReportedNotThrown() = runComposeUiTest {
-    val host = guestOnHost { GuestNestedScrollHost(HostNestedScrollConnection("nobody")) }.also { hosts += it }
-    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
-    settle(host)
-    scrollUp()
-    settle(host)
+    val reports = mutableListOf<String>()
+    val oldSink = GeneratedMismatches.sink
+    GeneratedMismatches.reset()
+    GeneratedMismatches.sink = { reports += it }
+    try {
+      val host = guestOnHost { GuestNestedScrollHost(HostNestedScrollConnection("nobody")) }.also { hosts += it }
+      setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+      settle(host)
+      scrollUp()
+      settle(host)
+      assertEquals(1, reports.count { "no connection named 'nobody'" in it && "left out" in it }, "reported once through the sink: $reports")
+    } finally {
+      GeneratedMismatches.sink = oldSink
+      GeneratedMismatches.reset()
+    }
   }
 
-  @OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGuestNestedScrollConnection::class)
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGuestNestedScrollConnection::class, KeliverGeneratedApi::class)
   @Test
   fun aGuestObjectIsLeftOutInReleaseAndFailsInDebug() = runComposeUiTest {
-    val guestConnection = object : GuestNestedScrollConnection {}
-    // Release (no audit feature): the composition goes on, the connection is left out and nothing reaches it.
-    val host = guestOnHost { GuestNestedScrollHost(guestConnection) }.also { hosts += it }
-    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+    val received = mutableListOf<String>()
+    val guestConnection = object : GuestNestedScrollConnection {
+      override fun onPreScroll(available: Offset, source: GuestNestedScrollSource): Offset {
+        received += "pre"
+        return Offset.Zero
+      }
+
+      override fun onPostScroll(consumed: Offset, available: Offset, source: GuestNestedScrollSource): Offset {
+        received += "post"
+        return Offset.Zero
+      }
+    }
+    val reports = mutableListOf<String>()
+    val oldSink = AnimationMismatches.sink
+    AnimationMismatches.reset()
+    AnimationMismatches.sink = { reports += it }
+    try {
+      // Release (no audit feature): the composition goes on, the connection is left out, nothing reaches it, and the
+      // report goes to the same channel as the per-frame refusals (#422).
+      val host = guestOnHost { GuestNestedScrollHost(guestConnection) }.also { hosts += it }
+      setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+      settle(host)
+      scrollUp()
+      settle(host)
+      assertEquals(emptyList(), received, "the guest object received nothing")
+      assertEquals(1, reports.count { "cannot work" in it && "scrollBehavior.nestedScrollConnection" in it }, "reported once through the sink: $reports")
+      // Debug (the host declares keliver.animationAudit@1): the composition that writes the modifier throws.
+      val failure = runCatching {
+        guestOnHost {
+          CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.ANIMATION_AUDIT_1)) { GuestNestedScrollHost(guestConnection) }
+        }.also { hosts += it }
+      }.exceptionOrNull()
+      assertTrue(failure != null && "cannot work" in failure.message.orEmpty() && "scrollBehavior.nestedScrollConnection" in failure.message.orEmpty(), "debug throws the message: $failure")
+      assertEquals(emptyList(), received, "and still nothing reached it")
+    } finally {
+      AnimationMismatches.sink = oldSink
+      AnimationMismatches.reset()
+    }
+  }
+
+  // ---- the callbacks' scope (review of #429, High 1) ------------------------------------------------------------------
+
+  @Test fun aCallbackThatAwaitsAFrameRunsAsInComposeAfterTheDrag() = runComposeUiTest {
+    val from = Offset(20f, 100f)
+    val to = Offset(180f, 100f)
+    val native = nativeLog({ NativeDragSettles(it) }, from, to)
+    val guest = guestLog({ GuestDragSettles(it) }, from, to)
+    assertEquals(listOf("stopped", "settled"), native, "native: the callback waited for a frame and went on")
+    assertEquals(native, guest, "the guest's callback has the frame clock too")
+  }
+
+  private fun ComposeUiTest.cancelLog(guest: Boolean): List<String> {
+    val log = mutableListOf<String>()
+    var present by mutableStateOf(true)
+    val host = if (guest) guestOnHost { GuestDragCancelled(log) { present } }.also { hosts += it } else null
+    setContent {
+      MaterialTheme {
+        Box(Modifier.size(200.dp).testTag("slot")) { if (host != null) host.root.Render(null) else NativeDragCancelled(log) { present } }
+      }
+    }
     settle(host)
-    scrollUp()
+    onNodeWithTag("slot").performTouchInput {
+      down(Offset(20f, 100f))
+      moveTo(Offset(100f, 100f))
+      moveTo(Offset(180f, 100f))
+    }
     settle(host)
-    // Debug (the host declares keliver.animationAudit@1): the composition that writes the modifier throws.
-    val failure = runCatching {
-      guestOnHost {
-        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.ANIMATION_AUDIT_1)) { GuestNestedScrollHost(guestConnection) }
-      }.also { hosts += it }
-    }.exceptionOrNull()
-    assertTrue(failure != null && "cannot work" in failure.message.orEmpty() && "scrollBehavior.nestedScrollConnection" in failure.message.orEmpty(), "debug throws the message: $failure")
+    assertEquals(listOf("started"), log.toList(), "the callback is suspended while the drag goes on")
+    present = false
+    settle(host)
+    onNodeWithTag("slot").performTouchInput { up() }
+    settle(host)
+    return log
+  }
+
+  @Test fun aCallbackStillSuspendedWhenTheModifierLeavesIsCancelledAsInCompose() = runComposeUiTest {
+    val native = cancelLog(guest = false)
+    assertEquals(listOf("started", "cancelled"), native)
+    assertEquals(native, cancelLog(guest = true))
   }
 }

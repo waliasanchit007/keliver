@@ -26,8 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import dev.keliver.Modifier
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -37,6 +39,9 @@ import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.ui.focus.FocusManagerHolder
 import dev.keliver.compose.ui.focus.FocusManagerProxy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.JsonNull
 
 /**
@@ -190,6 +195,13 @@ public class ModifierWordsEventElement(
   public val lambda: (IntArray) -> Unit,
   /** The user's callback, when [lambda] is an adapter built on each call: compared in its place. */
   public val identity: Any? = null,
+  /**
+   * MS4-47: when set, called instead of [lambda] with a scope of the composition of the widget that carries the modifier
+   * (the scope of [rememberModifierEvents], with the guest's frame clock, cancelled when the modifier leaves the chain):
+   * for a callback that launches the user's suspend lambdas (`draggable`'s). Not part of equality (the callback's own
+   * identity is, as for [lambda]). Called outside composition ([splitModifierEvents]), the scope is a global one.
+   */
+  public val scopedLambda: ((IntArray, CoroutineScope) -> Unit)? = null,
   public val factory: (handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
   ModifierNeedsFeature {
@@ -198,7 +210,7 @@ public class ModifierWordsEventElement(
 
   override fun hashCode(): Int = 31 * what.hashCode() + key.hashCode()
 
-  private val key: Any get() = identity ?: lambda
+  private val key: Any get() = identity ?: scopedLambda ?: lambda
 }
 
 /**
@@ -243,7 +255,8 @@ public class ModifierGuestConnectionElement(public val message: String) : Modifi
   override fun hashCode(): Int = message.hashCode()
 }
 
-private val reportedGuestConnections = HashSet<String>()
+/** The scope a [ModifierWordsEventElement.scopedLambda] gets outside composition (no frame clock, never cancelled). */
+private val outsideCompositionScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
 /** A widget's chain without lambdas, and the event sink that calls them by handle. */
 public class SplitModifier(public val modifier: Modifier, public val events: ((Int) -> Unit)?)
@@ -280,10 +293,16 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
   var guestConnection: ModifierGuestConnectionElement? = null
   modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
   guestConnection?.let { e ->
-    // K13: debug builds fail where the connection is passed; release builds say so once and go on without it.
+    // K13: debug builds fail where the connection is passed; release builds say so once (MS4-04's channel, as the
+    // per-frame refusals) and go on without it.
     if (KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current) throw IllegalStateException(e.message)
-    if (reportedGuestConnections.add(e.message)) println(e.message)
+    AnimationMismatches.report(e.message)
   }
+  // MS4-47: the scope of the callbacks that launch the user's suspend lambdas (`draggable`); only while the chain has one,
+  // so it is cancelled when the last such modifier leaves.
+  var hasScoped = false
+  modifier.forEach { if (it is ModifierWordsEventElement && it.scopedLambda != null) hasScoped = true }
+  val gestureScope = if (hasScoped) rememberCoroutineScope() else null
   // The one state read every stub makes: null until a screen asks for LocalFocusManager.
   // The scope is this composition's (its composer is the key), so two compositions of one guest each
   // carry their own manager.
@@ -295,7 +314,7 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
     if (scope.carrier == null) scope.carrier = claim
     if (scope.carrier === claim) manager = scope.proxy
   }
-  if (!needsFeature && manager == null) return split(modifier, features = null, append = null)
+  if (!needsFeature && manager == null) return split(modifier, features = null, append = null, scope = gestureScope)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   modifier.forEach { e -> if (e is ModifierRemoteElement) remotes += e.remote }
@@ -327,7 +346,7 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
   } else {
     null
   }
-  return split(modifier, features, append)
+  return split(modifier, features, append, gestureScope)
 }
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
@@ -359,7 +378,12 @@ private fun DropCommandsOnce(remote: RemoteObject) {
  * The split itself. [features]: the host features the stub's host declares, or null to send every
  * element as if declared. [append]: an element for the end of the chain (the composition's FocusManager).
  */
-private fun split(modifier: Modifier, features: Set<String>?, append: ModifierRemoteElement?): SplitModifier {
+private fun split(
+  modifier: Modifier,
+  features: Set<String>?,
+  append: ModifierRemoteElement?,
+  scope: CoroutineScope? = null,
+): SplitModifier {
   var hasEvents = append != null
   modifier.forEach {
     if (it is ModifierEventElement ||
@@ -428,12 +452,17 @@ private fun split(modifier: Modifier, features: Set<String>?, append: ModifierRe
         e.factory(e.block.json, lambdas.size - 1)
       }
       is ModifierWordsEventElement -> {
-        lambdas += words(e.lambda)
+        val scoped = e.scopedLambda
+        lambdas += if (scoped != null) words { w -> scoped(w, scope ?: outsideCompositionScope) } else words(e.lambda)
         e.factory(lambdas.size - 1)
       }
       is ModifierRemoteElement -> remote(e)
       is ModifierFeatureElement -> e.element
-      is ModifierGuestConnectionElement -> Modifier
+      is ModifierGuestConnectionElement -> {
+        // Outside composition the host's build is unknown, so this only reports (rememberModifierEvents throws in a debug host).
+        if (scope == null) AnimationMismatches.report(e.message)
+        Modifier
+      }
       else -> e
     }
   }
