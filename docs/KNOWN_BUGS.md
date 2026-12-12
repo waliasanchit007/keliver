@@ -1127,10 +1127,13 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
   a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
 - **The coil renderers use the process's Coil singleton (MS4-32 slice 2, library backlog).** The generated coil group's
   `AsyncImage` renderers load through `SingletonImageLoader`, so the 0.5 host's `lineWidgetSystem` sets one for the
-  process. The standalone host does that with `setUnsafe` (it owns the process); an `--embed` host uses `setSafe`, which
-  leaves an app's own singleton (or its `Application`'s `SingletonImageLoader.Factory`) alone, so the embedded guest's
-  images then load through the app's loader (its interceptors, cache, authentication). The real fix, renderers that take
-  the host's `ImageLoader`, is a library change and a backlog item.
+  process. The standalone host does that with `setUnsafe` (it owns the process). An Android `--embed` host never touches the
+  singleton (`OWNS_COIL_SINGLETON` is false; Coil's `setSafe` would still replace a factory set earlier and win over an
+  `Application`'s `SingletonImageLoader.Factory`), so the embedded guest's images load through the app's loader (its
+  interceptors, cache, authentication), or through Coil's default loader when the app sets none (the embed library ships
+  `coil-network-okhttp`). **An iOS `--embed` host still calls `setUnsafe`** (`keliver-new-ios-host.sh` writes the same
+  line file): harmless in a Swift app, but it replaces the singleton of a Compose Multiplatform app that uses Coil. The
+  real fix, renderers that take the host's `ImageLoader`, is a library change and a backlog item.
 - **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
   on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before
   0.5.0 (the freeze), so such bundles come only from local-maven or snapshot builds; every channel that may hold one is reset

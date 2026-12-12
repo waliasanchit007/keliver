@@ -15,6 +15,9 @@
 # toolchain (keliver-runtime-line.sh): Kotlin, Compose, Keliver's Zipline fork, -Xes-long-as-bigint
 # and the Gradle wrapper. The edits themselves are local_maven.py's.
 #
+#   lm_publish_modules <checkout>    prints the project paths publish.sh publishes (with what they need):
+#                                   the artifacts the legacy app, the 0.5 port, the hosts' templates and
+#                                   each line's widget libraries name
 #   lm_publish_version <checkout> <commit>
 #                                   sets LM_PUBLISH_VERSION, the version publish.sh gives the libraries:
 #                                   KELIVER_VERSION (RedwoodBuildPlugin.kt) on the line this checkout
@@ -45,13 +48,6 @@ LM_HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 LM_REPO="$(cd "$LM_HERE/../../../.." && pwd -P)"
 LM_ERROR=""
 
-# The version is KELIVER_VERSION, the build's own default (RedwoodBuildPlugin.kt; no CHANGELOG
-# heading is read), without a suffix. Its number is only a label; its LINE is what matters, since
-# the scaffolders and lm_load give the app that line's toolchain (keliver-runtime-line.sh). So the
-# line must be the one this checkout's libraries are built with: the one whose Kotlin and Zipline
-# are gradle/libs.versions.toml's. KELIVER_VERSION is the LAST release until a release bumps it
-# (0.4.1, on the 0.4 line, while main builds the 0.5 line), so when its line's toolchain is not the
-# catalog's the version is the first of the newest line that has it: 0.5.0-local.<commit> today.
 # The artifacts the app, its port and its hosts name, as the checkout's project paths, one per line
 # (publish.sh publishes them and what they need): the legacy app's and the 0.5 port's build files,
 # the hosts' templates and each line's widget libraries (dependencies, dependencies-*).
@@ -70,6 +66,13 @@ lm_publish_modules() {
   done
 }
 
+# The version is KELIVER_VERSION, the build's own default (RedwoodBuildPlugin.kt; no CHANGELOG
+# heading is read), without a suffix. Its number is only a label; its LINE is what matters, since
+# the scaffolders and lm_load give the app that line's toolchain (keliver-runtime-line.sh). So the
+# line must be the one this checkout's libraries are built with: the one whose Kotlin and Zipline
+# are gradle/libs.versions.toml's. KELIVER_VERSION is the LAST release until a release bumps it
+# (0.4.1, on the 0.4 line, while main builds the 0.5 line), so when its line's toolchain is not the
+# catalog's the version is the first of the newest line that has it: 0.5.0-local.<commit> today.
 lm_publish_version() {
   local root="${1:?checkout}" commit="${2:?commit}" kv kotlin zipline base="" i
   local -a lines
