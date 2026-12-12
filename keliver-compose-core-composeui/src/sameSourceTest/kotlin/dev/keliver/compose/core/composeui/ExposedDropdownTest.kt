@@ -32,7 +32,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
@@ -157,9 +157,10 @@ class ExposedDropdownTest {
     advance(host)
     onAllNodesWithText("A Banana false, B Red false").assertCountEquals(1)
     // (A SecondaryEditable anchor carries Compose's own description, "Toggle drop-down menu", in place of the icon's.)
-    val anchorB = onNodeWithContentDescription("Toggle drop-down menu", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    // Found by a test tag, not by the description: Compose's "Toggle drop-down menu" is a string resource that CMP loads off the test clock.
+    val anchorB = onNodeWithTag("dropB", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
     // A tap on the trailing icon (SecondaryEditable anchor, in the field's slot) opens the box's menu.
-    onNodeWithContentDescription("Toggle drop-down menu", useUnmergedTree = true).performClick()
+    onNodeWithTag("dropB", useUnmergedTree = true).performClick()
     advance(host)
     onAllNodesWithText("A Banana false, B Red true").assertCountEquals(1)
     shots += captureToImage()
@@ -171,7 +172,7 @@ class ExposedDropdownTest {
     return NestedRun(shots, listOf(menuA, menuB), listOf(anchorA, anchorB))
   }
 
-  // Compares pixels, the open menus' item bounds and the bounds of the field's text node / the icon's description node; NOT the
+  // Compares pixels, the open menus' item bounds and the bounds of the field's text node / the icon's tagged node; NOT the
   // anchor's own tap area (the padding case cannot show that difference, KNOWN_BUGS U62).
   @Test fun anAnchorInAWrapperAndInATrailingIconAndAfterPaddingMatchesNativeInPixelsMenusAndTextBounds() {
     var native: NestedRun? = null

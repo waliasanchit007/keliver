@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 /**
@@ -77,7 +78,7 @@ fun ExposedDropdownNestedPanel() {
         onValueChange = { choiceB = it },
         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable).fillMaxWidth(),
         trailingIcon = {
-          Icon(Icons.Filled.ArrowDropDown, contentDescription = "drop B", modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.SecondaryEditable))
+          Icon(Icons.Filled.ArrowDropDown, contentDescription = "drop B", modifier = Modifier.testTag("dropB").menuAnchor(ExposedDropdownMenuAnchorType.SecondaryEditable))
         },
       )
       ExposedDropdownMenu(expanded = expandedB, onDismissRequest = { expandedB = false }) {
