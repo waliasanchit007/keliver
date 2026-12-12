@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.compose.internal
 
@@ -258,6 +258,11 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  */
 @Composable
 public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
+  // MS4-51b: a per-frame modifier's refusal (`Modifier.offset { … }`, made outside a composable call) waits for this, the
+  // widget stub it is passed to: a debug host throws it here, a release host reports it (verify review of #422).
+  if (dev.keliver.compose.perframe.perFrameRefusalsPending()) {
+    dev.keliver.compose.perframe.settlePerFrameRefusals(KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current)
+  }
   var needsFeature = false
   modifier.forEach { if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true }
   // The one state read every stub makes: null until a screen asks for LocalFocusManager.

@@ -179,11 +179,21 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
   /** The receiver scope of the content a node of [parentType] holds (`…RowScope`), or null. */
   fun scopeOf(parentType: String?): String? {
     parentType ?: return null
+    // MS4-29c: an `item { }` / `items { }` block's content is a `LazyItemScope` (`fillParentMaxWidth`, `animateItem`).
+    if (parentType.startsWith("lazy:")) return LAZY_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     val slot = parentType.substringAfter('/', "")
     val entry = catalog.widget(parentType.substringBefore('/')) ?: return null
     return if (slot.isEmpty()) entry.singleContentSlot?.scope else entry.param(slot)?.scope
   }
 }
+
+/** MS4-29c: a lazy list's content parameter's kind in the editor metadata (`LazyColumn(content: LazyListScope.() -> Unit)`). */
+internal const val LAZY_CONTENT = "lazy-content"
+
+internal const val LAZY_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.LazyItemScope"
+
+/** The `LazyListScope` calls a lazy list's content may hold; each is a `lazy:<name>` node. */
+internal val LAZY_BLOCKS = setOf("item", "items", "itemsIndexed")
 
 internal object ComposeSyntax {
   /** A call's arguments bound to one overload's parameters. */
@@ -191,6 +201,9 @@ internal object ComposeSyntax {
     /** Whether the call leaves any parameter at its default (Kotlin prefers the one overload that does not). */
     val usesDefaults: Boolean get() = entry.params.any { it.name !in args && !it.required }
   }
+
+  private fun notALazyListReason(p: ComposeCatalog.Param, e: ComposeCatalog.Entry): String =
+    "`${p.name}` is ${e.name}'s content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only"
 
   /** A binding, or why the call does not bind. */
   sealed interface Bound {
@@ -231,6 +244,16 @@ internal object ComposeSyntax {
     val withoutDefaults = ok.filter { !it.usesDefaults }
     if (withoutDefaults.size == 1) return Bound.Ok(withoutDefaults.single())
     val tied = withoutDefaults.ifEmpty { ok }
+
+    // MS4-29c: Kotlin 2 prefers the candidate that leaves fewer defaults unused (OverloadResolutionProbeTest runs the compiler on it).
+    // That is read here only where one overload's parameters are a prefix of every other's (`animateContentSize(spec)` against
+    // `animateContentSize(spec, alignment)`), with the same NAME AND TYPE on every shared parameter (a name alone is not the
+    // compiler's test: an argument the recognizer cannot type, a binding, would be picked by type there). Anything else stays
+    // ambiguous, `padding(horizontal, vertical)` against `padding(start, top, end, bottom)` included (U63).
+    // (The parameters that cannot cross, `finishedListener`, are error stubs in the guest: they are not candidates' parameters.)
+    fun Binding.names() = entry.params.filter { it.kind != "unsupported" }.map { it.name to it.type }
+    val prefixOfAll = tied.filter { c -> tied.all { o -> o === c || o.names().take(c.names().size) == c.names() } }
+    if (prefixOfAll.size == 1) return Bound.Ok(prefixOfAll.single())
     return Bound.No("`$shown(…)` is ambiguous between overloads ${tied.joinToString { "#${it.entry.tag}" }}")
   }
 
@@ -257,7 +280,9 @@ internal object ComposeSyntax {
     for (arg in call.valueArguments) {
       val p = when {
         arg is KtLambdaArgument -> params.lastOrNull()
-          ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" }
+          // A pager's, carousel's or grid's content block as a trailing lambda: its own reason, not "takes no trailing lambda".
+          ?.also { if (it.kind == LAZY_CONTENT && !isLazyListType(e.type)) return Bound.No(notALazyListReason(it, e)) }
+          ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" || (it.kind == LAZY_CONTENT && isLazyListType(e.type)) }
           ?: return Bound.No("overload #${e.tag} takes no trailing lambda")
         arg.getArgumentName() != null -> {
           val n = arg.getArgumentName()!!.asName.asString()
@@ -268,6 +293,9 @@ internal object ComposeSyntax {
       if (p.name in out) return Bound.No("`${p.name}` is passed twice for overload #${e.tag}")
       if (arg.isSpread) return Bound.No("a spread argument is not grammar")
       if (p.kind == "unsupported") return Bound.No("`${p.name}` cannot cross to the host in the generated API")
+      if (p.kind == LAZY_CONTENT && !isLazyListType(e.type)) {
+        return Bound.No(notALazyListReason(p, e))
+      }
       fits(p, arg)?.let { return Bound.No("`${p.name}`: $it") }
       out[p.name] = arg
     }

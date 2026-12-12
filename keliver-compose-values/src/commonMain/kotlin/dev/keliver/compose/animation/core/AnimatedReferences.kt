@@ -29,6 +29,7 @@ import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.perframe.PerFrameProbes
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
@@ -484,6 +485,9 @@ internal abstract class ReadHandle<T>(val type: Int) {
   /** Appends a read of [value] to the log, unless the host could not animate to it. */
   abstract fun log(value: T)
 
+  /** MS4-51b: the value a per-frame probe substitutes for this call site's at input [x]. */
+  abstract fun probeValue(x: Float): T
+
   /**
    * MS4-21's untracked-value check, on the log: each read of the value through its State should
    * reach a parameter the host animates ([ANIMATED_PARAMETERS]) as itself, where a generated stub
@@ -527,6 +531,7 @@ internal class FloatReadHandle : ReadHandle<Float>(FLOAT_READ) {
   override fun log(value: Float) {
     if (value.isFinite()) AnimatedReadLog.append(this, value.toDouble(), 0L)
   }
+  override fun probeValue(x: Float): Float = x
 }
 
 internal class DpReadHandle : ReadHandle<Dp>(DP_READ) {
@@ -534,6 +539,7 @@ internal class DpReadHandle : ReadHandle<Dp>(DP_READ) {
   override fun log(value: Dp) {
     if (value.value.isFinite()) AnimatedReadLog.append(this, value.value.toDouble(), 0L)
   }
+  override fun probeValue(x: Float): Dp = Dp(x)
 }
 
 internal class ColorReadHandle : ReadHandle<Color>(COLOR_READ) {
@@ -541,9 +547,16 @@ internal class ColorReadHandle : ReadHandle<Color>(COLOR_READ) {
   override fun log(value: Color) {
     if (value != Color.Unspecified) AnimatedReadLog.append(this, 0.0, value.value.toLong())
   }
+
+  // A colour is never a per-frame input (the probe refuses it at discovery, before it substitutes anything).
+  override fun probeValue(x: Float): Color = error("Keliver: an animated colour is not a per-frame input")
 }
 
-/** The State an animated reference returns: as `rememberUpdatedState`'s, logging each read. */
+/**
+ * The State an animated reference returns: as `rememberUpdatedState`'s, logging each read. While a per-frame probe runs
+ * (MS4-51b, [PerFrameProbes]), a read goes to the probe instead and appends nothing to the log (Q3: the fallback and the
+ * probes are not reads a stub consumes).
+ */
 internal class LoggedState<T>(initial: T, val handle: ReadHandle<T>) : State<T> {
   private val inner = mutableStateOf(initial)
 
@@ -564,7 +577,11 @@ internal class LoggedState<T>(initial: T, val handle: ReadHandle<T>) : State<T> 
   }
 
   override val value: T
-    get() = inner.value.also { handle.log(it) }
+    get() {
+      val probe = PerFrameProbes.current
+      if (probe != null) return probe.read(handle) { inner.value }
+      return inner.value.also { handle.log(it) }
+    }
 }
 
 private val defaultFloatAnimation: SpringSpec<Float> = spring()

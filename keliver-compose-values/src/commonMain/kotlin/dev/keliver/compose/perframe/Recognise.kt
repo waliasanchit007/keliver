@@ -1,0 +1,396 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.perframe
+
+import dev.keliver.compose.wire.PerFrameComponent
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/*
+ * MS4-51b: the recognition of a per-frame lambda's form from its values at probe inputs (docs/PER_FRAME_LAMBDAS.md
+ * §3.1, steps 3–7), ported from MS4-51a's spike (PerFrameProbeSpikeTest) to common code. It sees a function of one
+ * `Float`; the hooks and the snapshot observer that make that function out of the guest's lambda are PerFrameProbe.kt's.
+ *
+ * Kotlin/JS keeps a `Float` as an unrounded double, so every probe input and every coefficient written to the wire is
+ * rounded to a real `Float` here ([fr]); results are compared by their `Float` bits, which rounds them too.
+ */
+
+/** Rule (4)'s tolerance: 4 `Float` ULPs of the largest term. */
+internal const val TOLERANCE_ULPS: Double = 4.0
+
+/** At most 4 corners (5 pieces). */
+internal const val MAX_CORNERS: Int = 4
+
+/** Why a lambda has no form the host can evaluate; the stub turns it into the developer's message. */
+internal class NotBindable(val detail: String, val kind: Kind) : Exception(detail) {
+  enum class Kind { NOT_LINEAR, JUMP, TWO_INPUTS, UNOBSERVABLE, WRITES, THROWS, NOT_FINITE, COLOUR, REMOTE }
+}
+
+/** Rounds to a real `Float` (on Kotlin/JS a `Float` is an unrounded double until its bits are taken). */
+internal fun fr(d: Double): Float = Float.fromBits(d.toFloat().toRawBits())
+
+internal fun fr(f: Float): Float = Float.fromBits(f.toRawBits())
+
+/** One `Float` ULP of [v]'s magnitude. */
+internal fun ulpOf(v: Double): Double {
+  val f = fr(abs(v))
+  if (!f.isFinite()) return Double.POSITIVE_INFINITY
+  val next = Float.fromBits(f.toRawBits() + 1)
+  return next.toDouble() - f.toDouble()
+}
+
+/** Floats in order as integers, so bisection can halve the distance in representable steps. */
+internal fun key(f: Float): Long {
+  val b = f.toRawBits()
+  return if (b >= 0) b.toLong() else -(b and 0x7fffffff).toLong()
+}
+
+internal fun fromKey(k: Long): Float = if (k >= 0) Float.fromBits(k.toInt()) else Float.fromBits((-k).toInt() or Int.MIN_VALUE)
+
+private class Pt(val x: Float, val y: Float) {
+  override fun toString() = "($x, $y)"
+}
+
+private fun Pt.sameBits(o: Pt) = y.toRawBits() == o.y.toRawBits()
+
+private fun constantRun(run: List<Pt>) = run.size >= 2 && run.all { it.sameBits(run[0]) }
+
+/** The domain an input is probed over: its usual range, and the bound of its domain (at most 2^24). */
+internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit: Float = TWO_24) {
+  val middle: Float get() = fr((usualStart + usualEnd) / 2f)
+}
+
+internal val TWO_24: Float = 2f.pow(24)
+
+/** Rule (1): the usual range, then powers of two out to the domain's bound (±2^24 at most). */
+private fun ladder(r: ProbeRange): List<Float> {
+  val xs = ArrayList<Float>()
+  xs += 0f
+  for (i in 0..8) xs += fr(r.usualStart + (r.usualEnd - r.usualStart) * i / 8f)
+  for (k in -8..24) {
+    val p = 2f.pow(k)
+    if (p > r.limit) continue
+    xs += p
+    xs += -p
+  }
+  if (r.limit < TWO_24) {
+    xs += r.limit
+    xs += -r.limit
+  }
+  return xs.filter { abs(it) <= r.limit }.distinct().sorted()
+}
+
+/** A piece of a fitted form. */
+private class Segment(val from: Float, val slope: Float, val intercept: Float, val constant: Boolean) {
+  fun eval(x: Float): Float = if (constant) intercept else slope * x + intercept
+  override fun toString() = if (constant) "[$from: $intercept]" else "[$from: ${slope}x + $intercept]"
+}
+
+/** The fitted form as [PerFrameComponent]s evaluate it (the host's arithmetic, so the checks here are the host's). */
+private fun Segment.asLines(all: List<Segment>, rounded: Boolean): PerFrameComponent.Lines = PerFrameComponent.Lines(
+  cuts = FloatArray(all.size - 1) { all[it + 1].from },
+  slopes = FloatArray(all.size) { if (all[it].constant) 0f else all[it].slope },
+  intercepts = FloatArray(all.size) { all[it].intercept },
+  constant = BooleanArray(all.size) { all[it].constant },
+  rounded = rounded,
+)
+
+private fun linesOf(segments: List<Segment>, rounded: Boolean = false): PerFrameComponent.Lines = segments[0].asLines(segments, rounded)
+
+private fun largestTerm(form: PerFrameComponent, x: Float): Double = when (form) {
+  is PerFrameComponent.Constant -> abs(form.value.toDouble())
+  PerFrameComponent.PassThrough -> abs(x.toDouble())
+  is PerFrameComponent.Lines -> {
+    var i = 0
+    while (i < form.cuts.size && x >= form.cuts[i]) i++
+    if (form.constant[i]) abs(form.intercepts[i].toDouble()) else maxOf(abs(form.slopes[i].toDouble() * x), abs(form.intercepts[i].toDouble()))
+  }
+}
+
+/** The host's error at [x] against the lambda's [y], in ULPs of the largest term (rule (4)'s unit). */
+private fun ulps(form: PerFrameComponent, x: Float, y: Float): Double {
+  val host = form.eval(x)
+  if (host.toRawBits() == fr(y).toRawBits()) return 0.0
+  if (form !is PerFrameComponent.Lines) return Double.POSITIVE_INFINITY // bitwise or nothing
+  return abs(host.toDouble() - y.toDouble()) / ulpOf(maxOf(largestTerm(form, x), abs(y.toDouble())))
+}
+
+private fun within(form: PerFrameComponent, x: Float, y: Float): Boolean = ulps(form, x, y) <= TOLERANCE_ULPS
+
+/**
+ * Whether [q] continues [run]'s line. A constant run continues only with the same float (a clamp's bound is exact).
+ * Otherwise the line goes through the run's point nearest zero and the point farthest from it, and the tolerance adds
+ * what those two points' own rounding carries along the line.
+ */
+private fun fits(run: List<Pt>, q: Pt): Boolean {
+  if (run.size < 2) return true
+  if (constantRun(run)) return q.sameBits(run[0])
+  val all = run + q
+  val near = all.minBy { abs(it.x) }
+  val far = all.maxBy { abs(it.x.toDouble() - near.x) }
+  val s = (far.y.toDouble() - near.y) / (far.x.toDouble() - near.x)
+  val b = near.y - s * near.x
+  return all.all { pt ->
+    val line = near.y + s * (pt.x.toDouble() - near.x)
+    val carried = 0.5 * ulpOf(far.y.toDouble()) * abs(pt.x.toDouble() - near.x) / abs(far.x.toDouble() - near.x) + 0.5 * ulpOf(near.y.toDouble())
+    abs(pt.y - line) <= TOLERANCE_ULPS * ulpOf(maxOf(abs(s * pt.x), abs(b), abs(pt.y.toDouble()))) + carried
+  }
+}
+
+/** Splits the probes into runs on one line each, locating each corner by bisection on the bits (step 5). */
+private fun segment(at: (Float) -> Float, pts: List<Pt>): List<List<Pt>> {
+  val runs = mutableListOf<List<Pt>>()
+  var run = mutableListOf(pts[0])
+  var i = 1
+  while (i < pts.size) {
+    val q = pts[i]
+    if (fits(run, q)) {
+      run.add(q)
+      i++
+      continue
+    }
+    val next = pts.getOrNull(i + 1)
+    val rightConstant = next != null && next.sameBits(q)
+    val leftConstant = constantRun(run)
+    val onLeft: (Pt) -> Boolean = when {
+      leftConstant -> { m -> m.sameBits(run[0]) }
+      rightConstant -> { m -> !m.sameBits(q) }
+      else -> { m -> fits(run, m) }
+    }
+    var lo = run.last()
+    var hi = q
+    while (key(hi.x) - key(lo.x) > 1) {
+      val mx = fromKey((key(lo.x) + key(hi.x)) / 2)
+      val m = Pt(mx, at(mx))
+      if (onLeft(m)) lo = m else hi = m
+    }
+    // Continuity: across adjacent floats a corner moves the value by a slope times one step; a branch jumps.
+    val leftSlope = if (run.size >= 2) abs((run.last().y.toDouble() - run.first().y) / (run.last().x.toDouble() - run.first().x)) else 0.0
+    val rightSlope = if (q.x != hi.x) abs((q.y.toDouble() - hi.y) / (q.x.toDouble() - hi.x)) else 0.0
+    val step = hi.x.toDouble() - lo.x
+    val allowed = 2 * maxOf(leftSlope, rightSlope) * step + TOLERANCE_ULPS * ulpOf(maxOf(abs(lo.y.toDouble()), abs(hi.y.toDouble())))
+    if (abs(hi.y.toDouble() - lo.y) > allowed) {
+      throw NotBindable("it jumps from ${fr(lo.y)} to ${fr(hi.y)} at input ≈ ${hi.x}", NotBindable.Kind.JUMP)
+    }
+    if (lo.x != run.last().x && (leftConstant || rightConstant)) run.add(lo)
+    runs += run
+    if (runs.size > MAX_CORNERS) {
+      throw NotBindable("it has more than $MAX_CORNERS corners (the fifth near input ${hi.x})", NotBindable.Kind.NOT_LINEAR)
+    }
+    run = mutableListOf(hi)
+    if (hi.x == q.x) i++
+  }
+  runs += run
+  return runs
+}
+
+/**
+ * The `Float` slope and intercept within [SNAP_ULPS] of the fitted ([s], [b]) that reproduce the most of [run]'s probes
+ * bitwise, in the host's arithmetic (a `Float` multiply, then a `Float` add); ties go to the most matches at the
+ * validation's check points inside the segment ([checks], already evaluated), then to the smaller largest error, then
+ * to the fit itself (the maintainer's ruling 2026-12-09, note §3.1). Next to a corner the bisection leaves a segment's outermost probes one float inside it, so the
+ * fitted slope of `1f - p` is -0.99999997, which rounds to a neighbour of -1: the host's value is then a ULP off at
+ * some inputs, and a progress ring's arc end moves a pixel on those frames. An exact form comes out exact; a form that
+ * no candidate reproduces keeps the fit. No lambda calls.
+ */
+private fun snap(run: List<Pt>, s: Double, b: Double, checks: List<Pt>): Pair<Float, Float> {
+  fun around(v: Double): List<Float> {
+    val k = key(fr(v))
+    return listOf(fr(v)) + (1..SNAP_ULPS).flatMap { d -> listOf(fromKey(k - d), fromKey(k + d)) }
+  }
+  fun hits(points: List<Pt>, cs: Float, cb: Float): Int = points.count { p -> fr(fr(cs * p.x) + cb).toRawBits() == fr(p.y).toRawBits() }
+  var best = fr(s) to fr(b)
+  var bestHits = -1
+  var bestCheckHits = -1
+  var bestError = Double.POSITIVE_INFINITY
+  for (cs in around(s)) {
+    for (cb in around(b)) {
+      val runHits = hits(run, cs, cb)
+      val checkHits = hits(checks, cs, cb)
+      var error = 0.0
+      for (p in run) error = maxOf(error, abs(fr(fr(cs * p.x) + cb).toDouble() - fr(p.y)))
+      val better = when {
+        runHits != bestHits -> runHits > bestHits
+        checkHits != bestCheckHits -> checkHits > bestCheckHits
+        else -> error < bestError
+      }
+      if (better) {
+        best = cs to cb
+        bestHits = runHits
+        bestCheckHits = checkHits
+        bestError = error
+      }
+    }
+  }
+  return best
+}
+
+private const val SNAP_ULPS = 2
+
+/** Step 5's fit: the slope from each segment's outermost probes, the intercept from the probe at 0 (rule (4)). */
+private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyList()): List<Segment> {
+  val middle = r.middle
+  val segments = runs.mapIndexed { idx, run ->
+    val from = if (idx == 0) Float.NEGATIVE_INFINITY else run.first().x
+    if (run.all { it.sameBits(run[0]) }) {
+      Segment(from, 0f, fr(run[0].y), constant = true)
+    } else {
+      val a = run.first()
+      val b = run.last()
+      val s = (b.y.toDouble() - a.y) / (b.x.toDouble() - a.x)
+      val anchor = run.firstOrNull { it.x == 0f } ?: run.minBy { abs(it.x - middle) }
+      val inside = checks.filter { it.x > a.x && it.x < b.x }
+      val (slope, intercept) = snap(run, s, anchor.y - s * anchor.x, inside)
+      Segment(from, slope, intercept, constant = false)
+    }
+  }
+  // A corner between two SLOPED segments is placed where the two fitted lines meet (the bisection is only as sharp as
+  // the tolerance there); next to a constant segment the bisection is exact.
+  return segments.mapIndexed { idx, s ->
+    val prev = segments.getOrNull(idx - 1)
+    if (prev != null && !prev.constant && !s.constant && prev.slope != s.slope) {
+      val x = (s.intercept.toDouble() - prev.intercept) / (prev.slope.toDouble() - s.slope)
+      val bracket = runs[idx].first().x.toDouble()
+      val width = abs(runs[idx].first().x.toDouble() - runs[idx - 1].last().x)
+      val reach = 2 * TOLERANCE_ULPS * ulpOf(maxOf(abs(s.slope.toDouble() * bracket), abs(s.intercept.toDouble()))) / abs(prev.slope.toDouble() - s.slope)
+      if (x.isFinite() && abs(x - bracket) <= reach + 2 * width) Segment(fr(x), s.slope, s.intercept, false) else s
+    } else {
+      s
+    }
+  }
+}
+
+/** Irrational fractions of a gap, so a validation probe is never on a round number a branch would pick. */
+private val GAP_FRACTIONS = doubleArrayOf(0.31830988618, 0.61803398875)
+
+/** Sixteen irrational fractions of the usual range (step 7). */
+private fun usualValidation(r: ProbeRange): List<Float> =
+  (0 until 16).map { k -> fr(r.usualStart + (r.usualEnd.toDouble() - r.usualStart) * ((k + 0.41421356237) / 16.0)) }
+
+/** The result of a recognition: the component, and how many calls of the lambda it took. */
+internal class Recognised(val component: PerFrameComponent, val calls: Int)
+
+/**
+ * Steps 3–7 for a `Float` output: ladder, repeat, the special forms (pass-through, constant), the corners, the fit and
+ * the off-ladder validation. [at] is the lambda at an input (it throws [NotBindable] for a probe the hooks refused).
+ */
+internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
+  var calls = 0
+  val at: (Float) -> Float = { x ->
+    calls++
+    at0(x)
+  }
+  val x0 = r.middle
+  val first = at(x0)
+  val pts = ladder(r).map { Pt(it, at(it)) }
+  val again = at(x0)
+  if (fr(again).toRawBits() != fr(first).toRawBits()) {
+    throw NotBindable("it gave ${fr(first)} and then ${fr(again)} for the same input", NotBindable.Kind.UNOBSERVABLE)
+  }
+  pts.firstOrNull { !it.y.isFinite() }?.let { throw NotBindable("it is not finite at input ${it.x}", NotBindable.Kind.NOT_FINITE) }
+  val runs = when {
+    pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> null
+    pts.all { it.sameBits(pts[0]) } -> null
+    else -> segment(at, pts)
+  }
+  val unsnapped: PerFrameComponent = when {
+    runs != null -> linesOf(fit(runs, r))
+    pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> PerFrameComponent.PassThrough
+    else -> PerFrameComponent.Constant(fr(pts[0].y))
+  }
+  val cuts = (unsnapped as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty()
+  val xs = (pts.map { it.x } + cuts).distinct().sorted()
+  val checkXs = ArrayList<Float>()
+  for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) checkXs += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+  checkXs += usualValidation(r)
+  // The check points' values are computed once: the snap breaks its ties on them (the maintainer's ruling, 2026-12-09),
+  // and the fitted form is then validated against the same values.
+  val checks = checkXs.map { Pt(it, at(it)) }
+  val form = if (runs != null) linesOf(fit(runs, r, checks)) else unsnapped
+  for (p in checks) {
+    val x = p.x
+    val y = p.y
+    if (!within(form, x, y)) {
+      throw NotBindable("it curves between the probes (at input $x it gives ${fr(y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
+    }
+  }
+  return Recognised(form, calls)
+}
+
+/**
+ * Steps 3–7 for an `Int` output (an `IntOffset` component): a constant, or ONE rounded line (`roundToInt()` of an affine
+ * form), fitted from its steps (step 6) and validated with rule (4): equal, or one off only where the exact value is
+ * within the tolerance of a half. A rounded form with a clamp or a corner is not in version 1's grammar.
+ */
+internal fun recogniseRounded(at0: (Float) -> Float, r: ProbeRange): Recognised {
+  var calls = 0
+  val at: (Float) -> Float = { x ->
+    calls++
+    at0(x)
+  }
+  val x0 = r.middle
+  val first = at(x0)
+  val pts = ladder(r).map { Pt(it, at(it)) }
+  val again = at(x0)
+  if (again != first) throw NotBindable("it gave ${first.toInt()} and then ${again.toInt()} for the same input", NotBindable.Kind.UNOBSERVABLE)
+  if (pts.all { it.y == pts[0].y }) return Recognised(PerFrameComponent.Constant(pts[0].y), calls)
+  // The far step: as far out as the values stay well inside an Int and a Float still separates the steps.
+  var far = minOf(2f.pow(20), r.limit)
+  while (far > 1f && abs(at(far)) > 2f.pow(22)) far /= 2f
+  val r0 = at(0f)
+  val rf = at(far)
+  if (rf == r0) throw NotBindable("its rounded value does not change between 0 and $far", NotBindable.Kind.NOT_LINEAR)
+  val up = rf > r0
+  fun reached(v: Float, target: Float) = if (up) v >= target else v <= target
+  fun firstStep(target: Float): Float {
+    var lo = 0f
+    var hi = far
+    while (key(hi) - key(lo) > 1) {
+      val m = fromKey((key(lo) + key(hi)) / 2)
+      if (reached(at(m), target)) hi = m else lo = m
+    }
+    return hi
+  }
+  val near = firstStep(if (up) r0 + 1 else r0 - 1)
+  val farStep = firstStep(rf)
+  val halfNear = r0 + if (up) 0.5 else -0.5
+  val halfFar = rf + if (up) -0.5 else 0.5
+  val slope = (halfFar - halfNear) / (farStep.toDouble() - near)
+  val line = PerFrameComponent.Lines(FloatArray(0), floatArrayOf(fr(slope)), floatArrayOf(fr(halfNear - slope * near)), BooleanArray(1), rounded = true)
+  val xs = pts.map { it.x }
+  val checks = ArrayList<Float>(xs)
+  for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) checks += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+  checks += usualValidation(r)
+  for (x in checks) {
+    val y = at(x)
+    val host = line.eval(x)
+    if (host == y) continue
+    val exact = line.slopes[0].toDouble() * x + line.intercepts[0]
+    val term = maxOf(abs(line.slopes[0].toDouble() * x), abs(line.intercepts[0].toDouble()))
+    val nearHalf = abs(abs(exact - floor(exact)) - 0.5) <= TOLERANCE_ULPS * ulpOf(term)
+    val ok = abs(host - y) <= TOLERANCE_ULPS * ulpOf(term) || (abs(host - y) == 1f && nearHalf)
+    if (!ok) {
+      throw NotBindable(
+        "its rounded value is not one rounded straight line (at input $x it gives ${y.roundToInt()}, the line through its steps ${host.roundToInt()}); " +
+          "a rounded value with a clamp or a corner is not in this version",
+        NotBindable.Kind.NOT_LINEAR,
+      )
+    }
+  }
+  return Recognised(line, calls)
+}

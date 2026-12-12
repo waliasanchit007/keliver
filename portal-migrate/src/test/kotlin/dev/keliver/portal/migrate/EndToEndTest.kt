@@ -68,8 +68,7 @@ class EndToEndTest {
   @Test fun theFixturesUseEveryConvertEntryOfTheTable() {
     val text = File(legacy, "s3/widgets.kt").readText() + File(legacy, "s3/layout.kt").readText()
     // RichText's `spans` is a list the tool reports, so it cannot be in a fully converted fixture.
-    // The LazyList's output ingests as RawCode, so it is converted only with --accept-rawcode (MigratorTest).
-    val exempt = setOf("KeliverMaterial.RichText", "RedwoodLazyLayout.LazyList")
+    val exempt = setOf("KeliverMaterial.RichText")
     val missing = MappingTable.load().entries.filter { it.convert != null && it.key !in exempt }.filter { e ->
       val used = when {
         e.convert!!.layout == "lazy" -> Regex("""\bLazyColumn\(""").containsMatchIn(text) && Regex("""\bLazyRow\(""").containsMatchIn(text)
@@ -86,8 +85,8 @@ class EndToEndTest {
     }
   }
 
-  /** Why `Overflow.Scroll` is reported by default: it compiles, but the recognizer reads a ScrollState as RawCode. */
-  @Test fun aScrollingContainerIsRawCodeOnIngestSoTheToolReportsIt() {
+  /** MS4-29c: `Overflow.Scroll` becomes `verticalScroll(rememberScrollState())`, which the recognizer reads (a state factory is a code reference). */
+  @Test fun aScrollingContainerIngestsAndTheToolConvertsIt() {
     val screen = """
       package app
 
@@ -105,7 +104,7 @@ class EndToEndTest {
 
       interface SBindings { fun go() }
     """.trimIndent()
-    assertEquals(1, raws(ComposeIngest.with(catalog) { Recognizer.recognize("S.kt", screen) }!!.root).size)
+    assertEquals(0, raws(ComposeIngest.with(catalog) { Recognizer.recognize("S.kt", screen) }!!.root).size)
     val legacySource = """
       import androidx.compose.runtime.Composable
       import dev.keliver.layout.api.Overflow
@@ -116,8 +115,53 @@ class EndToEndTest {
         Column(overflow = Overflow.Scroll) {}
       }
     """.trimIndent() + "\n"
-    assertEquals(listOf("Column"), Migrator().convert("S.kt", legacySource).reported.map { it.subject })
-    assertEquals(emptyList(), Migrator(allowRawCode = true).convert("S.kt", legacySource).reported)
+    val out = Migrator().convert("S.kt", legacySource)
+    assertEquals(emptyList(), out.reported)
+    assertTrue("Column(modifier = Modifier.verticalScroll(rememberScrollState()))" in out.source, out.source)
+  }
+
+  /** MS4-29c: a lazy list's `item { }` / `items(..) { }` content and `animateContentSize()` ingest at 0 RawCode, and the tool converts both. */
+  @Test fun aLazyListAndAnimateContentSizeIngestAndTheToolConvertsThem() {
+    val screen = """
+      package app
+
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.animation.animateContentSize
+      import dev.keliver.compose.foundation.lazy.LazyColumn
+      import dev.keliver.compose.foundation.lazy.items
+      import dev.keliver.compose.material3.Text
+      import dev.keliver.compose.ui.Modifier
+
+      @Composable
+      fun S(b: SBindings) {
+        LazyColumn(modifier = Modifier.animateContentSize()) {
+          item { Text("Header") }
+          items(b.names) { Text(it) }
+        }
+      }
+
+      interface SBindings { val names: List<String> }
+    """.trimIndent()
+    assertEquals(emptyList(), raws(ComposeIngest.with(catalog) { Recognizer.recognize("S.kt", screen) }!!.root))
+    val legacySource = """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.Modifier
+      import dev.keliver.lazylayout.compose.LazyColumn
+      import dev.keliver.lazylayout.compose.items
+      import dev.keliver.material.compose.Text
+      import dev.keliver.material.compose.animateContentSize
+
+      @Composable
+      fun S(names: List<String>) {
+        LazyColumn(modifier = Modifier.animateContentSize()) {
+          items(names) { Text(text = it) }
+        }
+      }
+    """.trimIndent() + "\n"
+    val out = Migrator().convert("S.kt", legacySource)
+    assertEquals(emptyList(), out.reported)
+    assertTrue("LazyColumn(modifier = Modifier.animateContentSize())" in out.source, out.source)
+    assertTrue("import dev.keliver.compose.animation.animateContentSize" in out.source, out.source)
   }
 
   @Test fun theFixturesConvertWithNothingReported() {
@@ -172,8 +216,8 @@ class EndToEndTest {
 
   /**
    * The coloured-Button switch (slice 2): MS4-17i's ingest reads `ButtonDefaults.buttonColors(..)` written with a hex
-   * `Color(0x..)`, so the tool converts a literal colour (and a literal radius); `Color(-1)` stays RawCode (which is
-   * why the tool writes the hex form), and a colour that is a variable is reported.
+   * `Color(0x..)`, so the tool converts a literal colour (and a literal radius); `Color(-1)` reads too since MS4-29c (the tool
+   * still writes the hex form, the editor's spelling), and a colour that is a variable is reported.
    */
   @Test fun aButtonWithAColorsFactoryIngestsAndTheToolConvertsLiteralColours() {
     fun screen(button: String) = """
@@ -195,7 +239,7 @@ class EndToEndTest {
     fun rawCount(source: String) = raws(ComposeIngest.with(catalog) { Recognizer.recognize("S.kt", source) }!!.root).size
     assertEquals(0, rawCount(screen("""Button(onClick = { b.go() }) { Text("Go") }""")))
     assertEquals(0, rawCount(screen("""Button(onClick = { b.go() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFFFF))) { Text("Go") }""")))
-    assertEquals(1, rawCount(screen("""Button(onClick = { b.go() }, colors = ButtonDefaults.buttonColors(containerColor = Color(-1))) { Text("Go") }""")))
+    assertEquals(0, rawCount(screen("""Button(onClick = { b.go() }, colors = ButtonDefaults.buttonColors(containerColor = Color(-1))) { Text("Go") }""")))
     // The fixture's ActionCard colours its Button: converted by the tool now, with no hand edit.
     val outcome = Migrator().convert("ActionCard.kt", File(legacy, "s2/ActionCard.kt").readText())
     assertEquals(emptyList(), outcome.reported.map { it.toString() })

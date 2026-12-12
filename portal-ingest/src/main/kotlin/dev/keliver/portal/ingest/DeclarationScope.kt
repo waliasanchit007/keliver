@@ -81,15 +81,25 @@ object DeclarationScope {
    */
   private fun itemProblem(was: Places, now: Places): String? {
     for ((h, each) in was.nodes) {
-      if (each !is DocNode.Widget || each.type != "Repeat") continue
-      val item = (each.props["item"] as? PropValue.Lit)?.s ?: continue
-      if (h !in now.nodes) continue // the forEach itself is deleted (or replaced): not a move out of it
-      val word = wordOf(item)
+      if (each !is DocNode.Widget) continue
+      // MS4-29c: an `items(list) { m -> }` / `itemsIndexed(list) { i, m -> }` block declares its item (and index) the same way.
+      val lazy = each.type == "lazy:items" || each.type == "lazy:itemsIndexed"
+      if (each.type != "Repeat" && !lazy) continue
+      val declared = listOfNotNull((each.props["item"] as? PropValue.Lit)?.s) +
+        (if (lazy) listOfNotNull((each.props["index"] as? PropValue.Lit)?.s) else emptyList())
+      if (h !in now.nodes) continue // the block itself is deleted (or replaced): not a move out of it
       val inside = now.subtree(h)
-      for (n in each.children.flatMap { all(it) }) {
-        if (n.handle.v !in now.nodes || n.handle.v in inside) continue
-        if (!usesItem(n, item, word)) continue
-        return "${label(n)} uses the forEach item `$item`; it cannot leave that forEach (make this change in code)"
+      for (item in declared.filter { it != "_" }) {
+        val word = wordOf(item)
+        for (n in each.children.flatMap { all(it) }) {
+          if (n.handle.v !in now.nodes || n.handle.v in inside) continue
+          if (!usesItem(n, item, word)) continue
+          return if (lazy) {
+            "${label(n)} uses the item `$item` of an items block; it cannot leave that block (make this change in code)"
+          } else {
+            "${label(n)} uses the forEach item `$item`; it cannot leave that forEach (make this change in code)"
+          }
+        }
       }
     }
     return null

@@ -1811,9 +1811,37 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   - **What is out (KNOWN_BUGS U54), rulings of 2026-12-08:** permanent gaps for 0.5.0: `getTextLayoutResult`,
     `scrollByOffset` (suspending), `getScrollViewportLength` and `indexForKey` (the host would ask the guest and need the
     answer in the same call: K13 has no answer for a value), `onImeAction` (needs an `ImeAction` argument) and
-    `performImeAction` (deprecated in Compose). Scheduled (MS4-45's remainder): `horizontalScrollAxisRange` and
-    `verticalScrollAxisRange`. Backlog: the non-text kinds of `FillableData`. They stay error stubs, whose messages
-    say which. `excluded` is guarded: a generator test fails when an excluded name has no hand declaration.
+    `performImeAction` (deprecated in Compose). Backlog: the non-text kinds of `FillableData`. They stay error stubs,
+    whose messages say which (the scroll axis ranges, scheduled in slice 2, are built: next bullet). `excluded` is guarded: a
+    generator test fails when an excluded name has no hand declaration.
+  - **Scroll axis ranges (MS4-45's remainder, decided: the guest evaluates and sends numbers).** `ScrollAxisRange(value: () -> Float,
+    maxValue: () -> Float, reverseScrolling)`'s lambdas are read by the accessibility service on the host, synchronously (K13).
+    (a) **Built:** the guest runs both lambdas where the semantics block is written, in the writer's composition (the same
+    place the block's own reads are tracked, so a state they read recomposes the writer), and sends the numbers as new
+    `ExtraSemantics` properties (`hasHorizontalRange`, `horizontalValue`, `horizontalMaxValue`, `horizontalReverse` and the four
+    vertical ones, all with defaults, so an old bundle sends none and an old host ignores them; no new tag, no lock change).
+    The host's lambdas answer the last numbers received (`rememberUpdatedState`; a new message also rebuilds the node's
+    semantics, the States are what a service holding an older node still reads):
+    a frame or a message behind the guest's state, recorded in KNOWN_BUGS U54/U49. A NaN crosses as 0 and an infinity as the
+    largest finite float (JSON has neither; NaN to 0 can offer scroll forward where native offers none, infinity to
+    `Float.MAX_VALUE` is equivalent on Android but not oracle-identical).
+    **What freezes:** the numbers are read once per run of the block, in the writer's composition, so a range whose modifier is
+    `remember`ed, hoisted or built in a callback, or whose lambda reads a non-snapshot value, keeps its first numbers (native
+    reads the lambda on every ask and stays right; TalkBack/VoiceOver then offer a stale position and a wrong forward/backward
+    at rest); the workaround is to build the modifier in composition and read snapshot state. Not reported in this PR (a
+    follow-up could, as #422's per-frame refusals do). **Cost, unmeasured:** the writer recomposes every frame a read state
+    moves (native never does) and the whole modifier chain, `block` and `actions` included, is resent each time.
+    (b) a lambda reading a host-backed scroll state's field binding to the host
+    state directly (the per-frame bindings of §37, MS4-51b): (a) leaves room for it, because the new properties
+    are plain values with `has…` flags; (b) would add a binding handle per axis as further defaulted properties and the host
+    would prefer it over the number, with no change to the guest's declaration. It needs no new tag after the freeze, though
+    the rule above says a change of this kind does: an old 0.5.0 host ignores the handle and falls back to the numbers, which a new
+    guest still sends, so the degradation is harmless. A range lambda that reads an input §37 binds per frame brings the
+    per-frame recomposition back (against §37's "nothing crosses while the input moves").
+    `ScrollAxisRange` is a hand class
+    (`excludeTypes`) and the two properties are hand extension `var`s in `SemanticsActions.kt` (`excluded`). A guest
+    `verticalScroll`, `horizontalScroll` or lazy list needs none of it: Compose's own modifier sets the range on the host
+    (`ScrollAxisRangeTest.aGuestVerticalScrollHasTheHostsOwnRange`). The oracle now compares both ranges (their lambdas' answers).
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
@@ -2161,6 +2189,147 @@ persistent channel. The 0.5 line is generated-only (`servesLegacySchema = false`
 declares none.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+## 37. MS4-51b slice 1: per-frame value lambdas, the binding
+
+The mechanism of [`PER_FRAME_LAMBDAS.md`](PER_FRAME_LAMBDAS.md) (run-time probing, §3.1), in the product, with its first
+three bindings. A K12 value lambda (`progress = { … }`, `offset { … }`) no longer crosses as values the guest re-sends:
+the guest runs it against probe values of the ONE animated input it reads, recognises its form, and sends the form once;
+the host evaluates the form each frame against its own run of that animation. Nothing crosses while the input moves.
+
+**What landed.**
+- **The emitter class** (§2.2's one emitter per mechanism): a function type the generator maps to a per-frame binding
+  (`TypeMap.perFrame`: `() -> Float` and `Density.() -> IntOffset`) classifies as a value whose wire type is
+  `PerFrameForm`. The guest stub calls the probe (`perFrameFloat(site, lambda)`, `perFrameIntOffset(site, lambda)`) and
+  sends its result; the host renderer passes Compose `rememberHostPerFrameFloat(form)` /
+  `rememberHostPerFrameIntOffset(form)`, a lambda Compose reads in its own phase (draw for the indicators, placement
+  for `offset {}`), so a moving input invalidates that phase only, as natively. A group opts in with
+  `"perFrameBindings": true` in its config (core only; a dependency group with `base` may not); without it the K12
+  stubs of MS4-09 stay.
+- **Declarations bound:** `LinearProgressIndicator(progress: () -> Float, …, gapSize, drawStopIndicator)`,
+  `CircularProgressIndicator(progress: () -> Float, …, gapSize)`, `Modifier.offset(offset: Density.() -> IntOffset)`
+  and `Modifier.absoluteOffset(…)`. The overloads Material 3 deprecates stay error stubs naming these.
+- **The probe runtime** (`keliver-compose-values`, `dev.keliver.compose.perframe`): discovery at rest, the ladder to
+  ±2^24, the repeat, segmentation and bisection on the bits (at most 4 corners), rounded forms from their steps,
+  validation at two irrational fractions of every gap and 16 usual-range points; tolerance 4 ULPs of the largest term
+  (a rounded value may be one off within that tolerance of a half). The probe mode is a branch in the read log's
+  getter (Q3, §8 of the note): only the chosen input answers, with the probe value, and nothing is appended to the log;
+  any other hooked read aborts the call. The whole run is one `Snapshot.observe` with a write observer (a write is an
+  error); its reads merge into the composition's own observer, so **a change of guest state the lambda reads
+  recomposes the caller, which probes again** and sends one batch (MS4-51a's read observer).
+- **The host evaluator** (`keliver-compose-core-composeui`, `PerFrame.kt`): the form's input is the guest's animated
+  reference run here by the same code the animated references use (`animatedFloatState`/`animatedDpState`, split out of
+  `Float.animated`/`Dp.animated`). Per frame: one snapshot read, a segment lookup (at most 4 comparisons), one multiply
+  and one add in `Float`, an optional `roundToInt()`.
+
+**The wire** (`PerFrameForm`, version 1; a hand codec in `keliver-compose-values/…/wire/PerFrameForm.kt` with golden
+tests in `PerFrameFormTest`; the schema property's type is `dev.keliver.compose.wire.PerFrameForm`, so the lock
+records it by name):
+```
+{"v":1,
+ "in":{"anim":<AnimatedRef>,"t":"f"|"dp","to":<target>},      absent: a constant form
+ "out":[ {"k":c} | {"pass":true} | {"lines":[[b]|[s,b],…],"cuts":[x1,…],"r":true?} ],
+ "ctor":"IntOffset"?,                                           absent: one Float
+ "fb":[…]}                                                      the value at rest, per component
+```
+A `lines` component has one more piece than cuts; `[b]` is a constant piece (exact), `[s,b]` is `s*x+b` in `Float`;
+`"r"` rounds (`roundToInt()`, one line only in this version). The host's decoder is closed: an unknown key or kind, a
+version other than 1, cuts out of order, more than 5 pieces, a non-finite number (checked after rounding to `Float`, so
+`1e39` fails on Kotlin/JS too), a rounded form with a corner, or a component count that does not match `ctor` is a
+`PerFrameFormException`; the host then draws `fb` and reports once (`reportMismatchOnce`). A later grammar raises `v`.
+
+**The forms supported**: a pass-through, a straight line (`1f - p`, `lerp(a, b, p)`, `p * 120f + 8f`), up to 4 corners
+between straight or constant pieces (`coerceIn`, `abs`, a pager transform), constants, and `roundToInt()` of a straight
+line (each `IntOffset` component); a `Dp` input as well as a `Float` one; a lambda that reads no animated value is a
+constant form.
+
+**Debug and release** (the maintainer's ruling, 2026-12-09). In a debug build (its host declares
+`keliver.animationAudit@1`, MS4-21's debug feature) every refused lambda throws `PerFrameLambdaException` at the
+composition. In a release build the stub sends the value at rest as a constant form and reports once through
+`AnimationMismatches`: an over-the-air screen must not crash on a form only production reaches. The build comes from the
+host's features, never from what the lambda read (the verify review of #422 found a remote-field-only lambda, a plain
+`var` and a write reported in a debug host, because only an animated input carried the mark):
+- A widget stub is a composable call: it passes `perFrameDebugHost()` (the composition's `LocalHostFeatures`) to the
+  probe, which throws or reports at once.
+- `Modifier.offset { … }` is made outside a composable call, so its probe cannot read the features: the refusal waits in
+  the guest, and the next widget stub's `rememberModifierEvents` settles it with its composition's features
+  (`settlePerFrameRefusals`). That stub is the one the modifier is passed to, in the same composition. The check is one
+  global read per stub. On the host, an input whose animation cannot be set up (a spec it cannot decode, an infinite
+transition without its spec) draws `fb` and reports once, as a form it cannot decode does.
+
+**The messages** (every one pinned in `PerFrameProbeTest`; each ends by saying the lambda runs a few hundred times when
+probed, so it must be free of side effects); each starts "Keliver: `<site>` reads the animated value '<label>' (<kind>),
+but …":
+- not piecewise-linear: "its result is not a form the host can evaluate each frame: it curves between the probes (…)",
+  then the forms the host evaluates and the alternatives (an easing spec; a plain value computed in composition);
+- more than 4 corners, and a rounded value with a clamp or a corner: the same, with that detail;
+- a jump: "it jumps from a to b at input ≈ x: a branch (`if`). … use `coerceAtLeast`/`coerceIn`, or branch on guest
+  state, which the host follows";
+- two inputs, at rest or only at some inputs (also when the second read's abort is caught by a `try` in the lambda):
+  "it reads two host values (…). A per-frame lambda may follow one host value; …";
+- an unobservable read: "it gave a and then b for the same input: it reads something the guest cannot observe (a plain
+  `var`, a clock, a random number). Keep it in `mutableStateOf`, or pass the value itself";
+- a write: "it writes guest state; a per-frame lambda only reads";
+- a throw at some input, a non-finite value, and a colour read (a colour that follows an animation is
+  `animateColorAsState`'s, passed to a colour parameter);
+- a remote object's field (the maintainer's ruling, 2026-12-09: refused now, as allowing it later is compatible and
+  forbidding it after 0.5.0 is not): "it reads a field of `SwipeToDismissBoxState`, which the host reports at most once a
+  frame … not in this version; use the host's own widget for a visual that tracks the gesture".
+
+**The fit's snap** (the note's §3.1, the maintainer's ruling): each sloped piece takes the `Float` slope and intercept
+within ±2 ULPs of the fitted ones that reproduce the most probes bit for bit in the host's arithmetic (ties: more check
+points matched, then the smaller error). An affine form comes out with exactly its coefficients.
+
+A K7 slot whose type has a host-state parameter stays a compile error with MS4-09's message
+(`RemoteStubMessageTest`-style compile test in `SlotEmitTest`); the K12 parameters not bound here keep theirs.
+
+**Tests.** `PerFrameFormTest` (6: goldens, the host's reading, clamp bounds exact, the closed decoder, the fallback,
+equality) and `PerFrameProbeTest` (22: every form, every message, the read log untouched, guest state seen by the
+caller's observer, the snap's dense bitwise sweep, the release fallback, the remote-field refusal), on the JVM, Kotlin/JS
+(Node), wasm and the iOS simulator. Same-source, `PerFrameTest` (core-composeui, JVM and the iOS simulator, 6): the
+progress bar and ring, the offset and absolute offset in both directions, and the offset that reads guest state with
+three changes mid-animation, frame by frame (every 16 ms) against native Compose; 0 change batches while the host
+animates, exactly one per change of the guest state; the curve fails with its message in a debug build and draws its
+value at rest with one report in a release build. Every gate is at 0 differing pixels on the JVM and the iOS simulator:
+progress 31 frames, offset 61, offset reading guest state 43. The progress gate asserts the exact forms (`{"pass":true}`
+and `{"lines":[[1],[-1,1],[0]],…}`). It draws native and guest in two sessions at the same window position: Skia
+rasterises an arc's edge pixels by its window position, and `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` shows
+native Compose differing from itself 200 px to the right on exactly the 2 frames (352 ms: 11 pixels, 400 ms: 33) the
+first version of the gate reported. `PerFrameIngestTest` (portal-ingest): both lambdas read as RawCode (MS4-29), the
+screen round-trips byte for byte and an edit elsewhere is surgical.
+
+**Cost, for MS4-20d.** A Float form costs 230–330 lambda calls to recognise, an `IntOffset` form about 440 (each
+component is fitted from its steps); the JVM runs them in well under a millisecond. A target change re-probes in full
+(the input's usual range moves with its target), and so does each change of guest state the lambda reads: a lambda that
+reads guest state written every frame (a drag offset kept in guest state) probes every frame. That is the per-site
+budget of the note's §9.3, not built. **Probe time on QuickJS and on the A12: not measured** (no device runs in this
+slice).
+
+**What remains (costed, MS4-51b's remainder, about 4.25 of the note's 8.5 days):**
+- **The debug-build sampled check** over `keliver.animationAudit@1` with versioned samples (the release fallback landed
+  in the fix round). 0.5 day.
+- **Probes after the first frame, remembered** (§6 and the probe gate): probes run at composition and on every
+  recomposition of the caller (the stub does not remember the form); remember it keyed on the lambda and the states its
+  probe read, draw the value at rest first and probe after, with the per-site budget (a stub that re-probes more than N
+  times a second falls back to sending values). 0.5 day.
+- **Remote-object fields as inputs** (`SwipeToDismissBoxState.progress`, G2's per-field metadata, the registry): 1.5
+  days (the note's 0.5 + 1).
+- **`graphicsLayer {}`'s layer-phase setters**, by perturbation (G3's recorded scope): 0.75 day.
+- **`Density`'s members** inside `offset { }` (`8.dp.roundToPx()`): the guest's `Density` has none, so a lambda that
+  converts units does not compile; the probe density and the host's need the same scale, and the form gains the density
+  as a constant. 0.25 day.
+- **Kotlin/JS in QuickJS** (the note's day-0 gate on the guest's real engine), the probe's time there, and the iOS
+  simulator's bitwise no-FMA table: the JS run here is Node's. Kotlin/JS computes `Float` arithmetic in `Double`, so the
+  lambda's `p * 0.3f + 0.1f` rounds once where the host's `Float` multiply and add round twice: on Node the probe test
+  measures 1 431 inputs of the dense sweep an ULP apart (within the tolerance; the snap still picks `0.3f` and `0.1f`, so
+  the host computes native Compose's `float32` result). The check repeats that on QuickJS. 0.5 day.
+- **Int constants beyond 2^24** lose precision in a Float line (an offset of 16 777 217 px); refused or carried exact:
+  part of the above.
+
+**The wire after 0.5.0** (review of #422): remote-object inputs need a new kind of `"in"` and `graphicsLayer {}` new
+output kinds (and a new modifier tag), so both are a `v` 2 and a new core lock level, as this section's rule says;
+`Density`'s members need no wire change, but the guest's `Density` must carry the host's density and a density change
+must re-probe.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 

@@ -884,6 +884,60 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U57. Per-frame value lambdas: what slice 1 of the binding leaves — OPEN, KNOWN DIFFERENCE (found 2026-12-09, MS4-51b slice 1)
+
+`LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
+`Modifier.absoluteOffset { … }` take the lambda; the guest probes it and the host evaluates its form each frame
+(COMPOSE_GENERATOR_DESIGN.md §37). What still differs from native Compose:
+- (Fixed in the review round of #422, recorded for the next reader.) The progress gate's 2 differing frames of 31 (352 ms:
+  11 pixels, 400 ms: 33) were the test's, not the binding's: native and guest were drawn 200 px apart in one window, and
+  Skia rasterises an arc's edge pixels by its window position. `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` draws
+  native Compose against itself 200 px apart and gets exactly those frames and counts; drawn at the same position (two
+  sessions), the gate is 31 frames, 0 differing, on the JVM and the iOS simulator.
+- **An unrecognised form throws only in a debug build** (the maintainer's ruling, 2026-12-09): a host that declares
+  `keliver.animationAudit@1` (debug builds) has `PerFrameLambdaException` thrown at the composition; any other host gets
+  the value at rest as a constant (no animation) and one report through `AnimationMismatches`. The build is the host's
+  for every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write; fixed after the verify review
+  of #422): a widget stub (`LinearProgressIndicator(progress = { … })`) reads the host's features and throws there; a
+  `Modifier.offset { … }` is made outside a composable call, so its refusal is thrown (or reported) by the widget stub the
+  modifier is passed to, in the same composition. A modifier made outside any composition waits for the next widget
+  stub. The debug-build sampled check is MS4-51b's remainder.
+- **Silent wrong pixels, by design of the probe** (review of #422): a lambda that is wrong only between probe points (a
+  narrow branch or spike that is continuous where probed), that depends on inputs beyond about ±2^24, or that overflows
+  an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
+- **Side effects outside snapshot state run 230–440 times per probe** (a log line, a counter, analytics), with no error;
+  snapshot writes are refused. Every message says so.
+- **The probe runs on every recomposition of the caller**, not only when the state it reads changes (the stubs do not
+  remember the form): cost for MS4-20d. Remembering it keyed on the states it read is the remainder's (0.5 day, with
+  probes after the first frame and the per-site budget). Its time on QuickJS and on a device is not measured.
+- **A widget that appears mid-animation starts at the target.** Each host widget runs its own copy of the input's
+  animation (as MS4-20's animated parameters do: a first composition's `animate*AsState` starts at its target), so an
+  indicator or offset that enters while the guest's animation is running, or a lambda that starts reading the value
+  mid-way, shows the target where native Compose shows the value in flight.
+- **A rounded component may be one pixel off** where the exact value is within 4 ULPs of a half (`roundToInt()` of a
+  fitted line: the probe test measured 9 of 6 002 inputs for `-120x + 24.4`). The gate's frames never land there.
+- **`Density` has no members in the guest**: `offset { IntOffset(8.dp.roundToPx(), 0) }` does not compile; write pixels.
+- **The guest probes in its engine's arithmetic**: on Kotlin/JS a `Float` is a double until its bits are taken, so the
+  probed values follow the guest's double arithmetic, not native `float32`. On Node, `p * 0.3f + 0.1f` (one rounding in
+  the lambda, two in the host's `Float` multiply and add) differs from the lambda by an ULP at 1 431 inputs of the dense
+  sweep, within the tolerance; the snap still chose `0.3f` and `0.1f`, so the host computes what native Compose computes
+  and the ULP is the guest's own. The QuickJS check (the remainder) measures it on the guest's engine.
+- **The editor reads a per-frame lambda as RawCode** (`PerFrameIngestTest`): the screen round-trips byte for byte and other
+  properties edit surgically, but `progress = { … }` and `offset { … }` cannot be edited in the portal. MS4-29 owns it.
+- **A remote object's field is refused** (the maintainer's ruling, 2026-12-09): `{ state.progress }`, alone or with an
+  animated read, throws its own message in a debug host and draws the field's value at rest with one report in a release
+  host (`PerFrameTest.aRemoteFieldOnlyLambda*`). Remote-object fields as inputs are the remainder.
+- **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
+  `() -> Dp`/`() -> Color`/`() -> Int` parameters.
+- **`Modifier.absoluteOffset()` with no arguments** gets Kotlin's "no value passed for parameter `x`", not Keliver's
+  message: the error stub for the `Dp` overload (`absoluteOffset(x: Any?, y: Any? = null)`) keeps its first parameter
+  required because the name is taken (the generic rule, `ErrorStubs.functionStub`, which avoids ties with the real
+  overload), and its message still says `absoluteOffset` is not in the generated API although the lambda overload is.
+  Passing `x` reaches the message. Narrowing the rule to names whose real overload is callable without arguments is a
+  generator change for MS4-51b's remainder.
+
+Owner: MS4-51b's remainder (the MS4_PLAN row).
+
 ### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
 
 The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)
@@ -896,6 +950,14 @@ each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCa
 property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` are mirrored from their design tokens
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
 `.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
+
+### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
+
+`OverloadResolutionProbeTest` runs the compiler on an overload pair of `padding`'s shape, `g(h = 0, v = 0)` against
+`g(s = 0, t = 0, e = 0, b = 0)`: a no-argument call compiles and takes the overload that leaves fewer defaults unused. The recognizer
+reads the same call as RawCode ("ambiguous between overloads"), because it applies the compiler's rule only where one overload's
+parameters are a prefix of the other's with the same names and types (`animateContentSize()`). Cost: RawCode, never a wrong pick.
+If it is ever widened, follow the compiler's rule (fewest unused defaults) and only for overloads whose parameter types are equal.
 
 ### U61. Each animated value costs about 0.12 ms of guest time on an opening screen (an estimated 1.5 ms on the A12): the headroom is thin, and the audit's K = 2 is provisional — OPEN, MEASURED ON THE MAC, AUDITED (found 2026-12-05 in MS4-20b; measured and partly reduced in MS4-20d, 2026-12-09)
 
@@ -995,8 +1057,7 @@ Also recorded for the generated rail (MS4-50):
 - **Permanent gaps for 0.5.0** (error stubs whose messages say so): `getTextLayoutResult`, `scrollByOffset`,
   `getScrollViewportLength`, `indexForKey` (the host needs the guest's answer in the same call; the host's own Text and
   lists set them), `onImeAction` and `performImeAction` (the host's text fields carry their own IME action; Compose
-  deprecates the second). **Scheduled:** the two scroll axis ranges (MS4-45's remainder: without one, TalkBack does not
-  offer scroll forward/backward for a guest scroller). **Backlog:** the non-text kinds of `FillableData`
+  deprecates the second). **Built (MS4-45's remainder, design §34):** the two scroll axis ranges, as numbers. **Backlog:** the non-text kinds of `FillableData`
   (`createFromBoolean`, list index, date). `toggleableState` is built (slice 2's fix round).
 - **Text is text only.** `setText`, `insertTextAtCursor`, `onAutofillText`, `setTextSubstitution` hand the guest
   `AnnotatedString(text)` without spans; `onFillData` hands text data, and a `FillableData` of another kind arrives with
@@ -1005,6 +1066,34 @@ Also recorded for the generated rail (MS4-50):
   them in: `SemanticsWireJsonTest`). A host from before the fields decodes the element with Zipline's own Json, which
   ignores the two unknown keys (`SemanticsWireJsonTest`), so it applies the properties and silently DROPS the actions.
   After the 0.5.0 freeze a change of this kind needs a new tag.
+- **Scroll axis ranges are a frame behind the guest's state** (MS4-45's remainder): `horizontalScrollAxisRange` and
+  `verticalScrollAxisRange` take a `ScrollAxisRange(value, maxValue, reverseScrolling)` whose lambdas the guest
+  evaluates where the block is written (a state they read recomposes that writer) and sends as numbers; the host's lambdas
+  return the LAST numbers received, so TalkBack/VoiceOver may read the position one guest frame or message old.
+  - **What freezes (native stays right).** The numbers are read ONCE per run of the block, in the writer's composition. A
+    range whose modifier is built where that composition does not track the reads keeps its FIRST numbers: a
+    `remember { Modifier.semantics { verticalScrollAxisRange = … } }`, a hoisted `val`, a modifier built in a callback, or a
+    lambda that reads a value that is not snapshot state (a plain field). Native Compose reads the lambda each time the service
+    asks, so it stays right; the guest leaves TalkBack/VoiceOver with a stale position and a wrong "scroll forward/backward"
+    offer at rest (at the end of the content it still offers forward). **Workaround:** build the semantics modifier in
+    composition (not inside `remember`, not hoisted) and read snapshot state (`mutableStateOf`) in the lambdas. Not reported
+    at run time in this PR; reporting it the way #422's per-frame refusals do (a modifier made outside a composable call) is
+    a possible follow-up.
+  - **Cost, unmeasured.** The writer recomposes on every frame a read state moves (native never does), and each time the
+    whole modifier chain of the node is resent, `block` and `actions` included. A scroller that moves every frame pays this
+    every frame; U61's guest-time headroom is already thin. A range lambda that reads an input #422 binds per frame (§37)
+    brings that per-frame recomposition back, against §37's "nothing crosses while the input moves".
+  - **Non-finite numbers.** A NaN crosses as 0 and an infinity as the largest finite float (JSON has neither). NaN to 0 is not
+    equivalent for `value`: Android offers scroll forward only when `value < maxValue`, NaN never is and 0 can be, so a guest
+    whose `value` is NaN is offered scroll forward where native offers none. ±infinity to ±`Float.MAX_VALUE` is equivalent on
+    Android (both clamp to the same integer, the percentage is about 0) but is not oracle-identical (`Infinity` against
+    `3.4028235E38`).
+  - **Editor.** A semantics block with a range is RawCode in the editor (`SemanticsBlocks.kt`: a lambda value is not a
+    recorded command), like one with an action.
+  - Only a custom scroller needs this: a guest `verticalScroll`, `horizontalScroll` or lazy list
+  is Compose's own on the host, whose range is exact (`ScrollAxisRangeTest`; a block WITHOUT ranges on a guest
+  `verticalScroll` keeps the host's own range, tested). A host from before the fields ignores
+  them (no range, as before); a bundle from before sends none. Wire: eight fields with defaults on `ExtraSemantics` (511).
 - **`SwitchDefaults.IconSize`** (a design-token constant) is not built: a general Defaults token-constant mechanism is
   MS4-45c (after MS4-50); see U49. A screen with `semantics { onClick { … } }` stays RawCode in the editor (D14; MS4-17i).
 
@@ -1066,6 +1155,7 @@ Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
   (MS4-50 generates the rail: design §35): the collapsed, expanded and responsive samples now need only the icons
   (MS4-19: `FavoriteBorder`, `MenuOpen`, …); the two modal samples need `ModalWideNavigationRail` (the overlays group, not
   generated). All stay in `samples.manifest` with their reasons.
+- MS4-45's remainder closed the scroll axis ranges (U54 says how, that they lag the guest's state by a frame, what freezes, the per-frame recomposition and chain-resend cost (unmeasured) and the non-finite cases).
 - K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
   perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
 - FIXED by MS4-17i: a screen with `Modifier.semantics { … }`, `clearAndSetSemantics { … }` or `testTag(…)` ingests with 0 RawCode
