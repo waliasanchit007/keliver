@@ -71,6 +71,8 @@
     "androidx.compose.ui.draw.alpha(alpha)",
     "androidx.compose.ui.draw.shadow(elevation,shape,clip,ambientColor,spotColor)",
     "androidx.compose.material3.Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)",
+    "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",
+    "androidx.compose.foundation.text.BasicText(text:AnnotatedString,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,inlineContent,color,autoSize)",
     "androidx.compose.material3.Icon(imageVector,contentDescription,modifier,tint)",
     "androidx.compose.foundation.Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)",
     "androidx.compose.foundation.Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)",
@@ -333,7 +335,7 @@
     "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
   },
   "handWrittenFunctions": ["androidx.compose.animation.AnimatedContent", "androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform"],
-  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade"],
+  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent"],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",
@@ -428,6 +430,14 @@
   ],
   "corpus": {
     "exempt": [
+      {
+        "spec": "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",
+        "reason": "its AnnotatedString (links, spans) and inline content are built with the guest's builder, which the generated sample does not write; hand same-source samples RichTextPanel and InlineContentPanel (RichTextTest, design §38) are its pixel and event gate"
+      },
+      {
+        "spec": "androidx.compose.foundation.text.BasicText(text:AnnotatedString,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,inlineContent,color,autoSize)",
+        "reason": "its AnnotatedString and inline content are built with the guest's builder, which the generated sample does not write; Google's InlineTextContentSample (the googlesamples gate) and RichTextTest cover it (design §38)"
+      },
       {
         "spec": "androidx.compose.material3.TimePickerDefaults.colors",
         "reason": "its only consumer, TimeInput, moved to the optional group material3-pickers (SIZE_OPTIONS step 3), and is sampled there with these factories (corpus.material3-pickers.report.md, written into this module's sameSourceTest as GeneratedCorpusPickers.kt, whose test root installs the group's renderer); the factory stays core's (the values owner's lock and the shared call-record replay)"

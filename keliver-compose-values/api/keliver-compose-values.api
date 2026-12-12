@@ -2973,6 +2973,108 @@ public final class dev/keliver/compose/ui/state/ToggleableStateKt {
 	public static final fun ToggleableState (Z)Ldev/keliver/compose/ui/state/ToggleableState;
 }
 
+public final class dev/keliver/compose/ui/text/ParagraphStyle {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (IJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLineHeight-AVA18sc ()J
+	public final fun getTextAlign-h0MxBDQ ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/ParagraphStyleCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/text/ParagraphStyleCodec;
+	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/ParagraphStyle;
+	public final fun getKEYS ()Ljava/util/Set;
+	public final fun toJson (Ldev/keliver/compose/ui/text/ParagraphStyle;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/text/Placeholder {
+	public static final field $stable I
+	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/PlaceholderVerticalAlign;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-zvlHz4A (JJLdev/keliver/compose/ui/text/PlaceholderVerticalAlign;)Ldev/keliver/compose/ui/text/Placeholder;
+	public static synthetic fun copy-zvlHz4A$default (Ldev/keliver/compose/ui/text/Placeholder;JJLdev/keliver/compose/ui/text/PlaceholderVerticalAlign;ILjava/lang/Object;)Ldev/keliver/compose/ui/text/Placeholder;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight-AVA18sc ()J
+	public final fun getPlaceholderVerticalAlign ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+	public final fun getWidth-AVA18sc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/PlaceholderVerticalAlign {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/PlaceholderVerticalAlign$Companion {
+	public final fun getAboveBaseline ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+	public final fun getBottom ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+	public final fun getCenter ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+	public final fun getTextBottom ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+	public final fun getTextCenter ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+	public final fun getTextTop ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+	public final fun getTop ()Ldev/keliver/compose/ui/text/PlaceholderVerticalAlign;
+}
+
+public final class dev/keliver/compose/ui/text/SpanStyle {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-EfXRQvA (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;J)Ldev/keliver/compose/ui/text/SpanStyle;
+	public static synthetic fun copy-EfXRQvA$default (Ldev/keliver/compose/ui/text/SpanStyle;JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;JILjava/lang/Object;)Ldev/keliver/compose/ui/text/SpanStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackground-G4xQfSE ()J
+	public final fun getColor-G4xQfSE ()J
+	public final fun getFontFamily ()Ldev/keliver/compose/ui/text/font/FontFamily;
+	public final fun getFontSize-AVA18sc ()J
+	public final fun getFontStyle-myZOwXQ ()Ldev/keliver/compose/ui/text/font/FontStyle;
+	public final fun getFontWeight ()Ldev/keliver/compose/ui/text/font/FontWeight;
+	public final fun getLetterSpacing-AVA18sc ()J
+	public final fun getTextDecoration ()Ldev/keliver/compose/ui/text/style/TextDecoration;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/SpanStyleCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/text/SpanStyleCodec;
+	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/SpanStyle;
+	public final fun getKEYS ()Ljava/util/Set;
+	public final fun toJson (Ldev/keliver/compose/ui/text/SpanStyle;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/text/TextLinkStyles {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/SpanStyle;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/SpanStyle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFocusedStyle ()Ldev/keliver/compose/ui/text/SpanStyle;
+	public final fun getHoveredStyle ()Ldev/keliver/compose/ui/text/SpanStyle;
+	public final fun getPressedStyle ()Ldev/keliver/compose/ui/text/SpanStyle;
+	public final fun getStyle ()Ldev/keliver/compose/ui/text/SpanStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/TextLinkStylesCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/text/TextLinkStylesCodec;
+	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/TextLinkStyles;
+	public final fun getKEYS ()Ljava/util/Set;
+	public final fun toJson (Ldev/keliver/compose/ui/text/TextLinkStyles;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public final class dev/keliver/compose/ui/text/TextStyle {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/text/TextStyle$Companion;
@@ -3412,6 +3514,38 @@ public final class dev/keliver/compose/ui/window/PopupPositionProvider$Codec : d
 public final class dev/keliver/compose/ui/window/PopupPositionProvider$Companion {
 	public final fun getExplicitNull ()Ldev/keliver/compose/ui/window/PopupPositionProvider;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/wire/AnnotatedStringWire {
+	public static final field $stable I
+	public static final field CLICKABLE Ljava/lang/String;
+	public static final field Companion Ldev/keliver/compose/wire/AnnotatedStringWire$Companion;
+	public static final field PARAGRAPH Ljava/lang/String;
+	public static final field SPAN Ljava/lang/String;
+	public static final field STRING Ljava/lang/String;
+	public static final field URL Ljava/lang/String;
+	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJson ()Lkotlinx/serialization/json/JsonElement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/AnnotatedStringWire$Codec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/AnnotatedStringWire$Codec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/AnnotatedStringWire;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/wire/AnnotatedStringWire;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/wire/AnnotatedStringWire$Companion {
+	public final fun link (Ljava/lang/String;IILjava/lang/String;Lkotlinx/serialization/json/JsonElement;I)Lkotlinx/serialization/json/JsonElement;
+	public final fun of (Ljava/lang/String;Ljava/util/List;)Ldev/keliver/compose/wire/AnnotatedStringWire;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public final fun string (IILjava/lang/String;Ljava/lang/String;)Lkotlinx/serialization/json/JsonElement;
+	public final fun styled (Ljava/lang/String;IILkotlinx/serialization/json/JsonElement;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/wire/CallRecordWire {

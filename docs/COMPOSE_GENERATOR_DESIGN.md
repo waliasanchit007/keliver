@@ -2462,6 +2462,81 @@ host's real `AnimatedContent` keeps the outgoing one alive.
     (`R.drawable`, `stringResource`, an `activity` reference): they are not the gate, and each is listed in
     `samples.manifest` with its first blocker.
 
+## 38. MS4-49: `AnnotatedString`'s links and inline content
+
+(Placed last; §35 to §37 are the other parallel PRs'.)
+
+- **What a guest writes.** Compose's own names, rewritten only by the import: `buildAnnotatedString { append(…);
+  withStyle(SpanStyle(…)) { … }; withLink(LinkAnnotation.Url(url, TextLinkStyles(…))) { … }; appendInlineContent(id) }`,
+  `Text(annotated, inlineContent = mapOf(id to InlineTextContent(Placeholder(…)) { … }))` and `BasicText(annotated, …)`.
+  The guest's `AnnotatedString`, its `Builder`, `LinkAnnotation` (`Url`, `Clickable`), `LinkInteractionListener`,
+  `SpanStyle`, `ParagraphStyle`, `TextLinkStyles`, `Placeholder`, `PlaceholderVerticalAlign` and `InlineTextContent` are
+  hand-written mirrors (§6): keliver-compose-values (`SpanStyle.kt`, `Placeholder.kt`, `wire/AnnotatedStringWire.kt`) and
+  keliver-compose-core-compose (`ui/text/AnnotatedString.kt`, `foundation/text/InlineTextContent.kt`). They are not call
+  records: the lock's `AnnotatedString` producers (tags 495–500) carry the text only, and the G1 `SpanStyle` mirror takes the
+  calls module's own `FontWeight` and `TextAlign`, which would clash with the widget API's hand ones. `SpanStyle` carries
+  the fields `TextStyle` does plus `background`; `ParagraphStyle` carries `textAlign` and `lineHeight`.
+- **The wire is a widget parameter, bound to its widget.** `AnnotatedString` joined `TypeMap.actionBinding` (§30's IME
+  bindings): the parameter is `AnnotatedStringWire` (a hand JSON class, as `CallRecordWire`), the guest stub binds it
+  (`rememberAnnotatedStringBinding`) and the host's event comes back as the widget's own `text.event` (an Int: the link's
+  id). The generator needed only a per-binding wire class (`TypeMap.bindingWire`). Two declarations take it: core's
+  `Text(AnnotatedString, …)` (GenText2) and `BasicText(AnnotatedString, …)` (GenBasicText2). `AnnotatedString` as another
+  parameter's type (a text field's `value`, `Modifier.semantics { text = … }`) is not generated.
+- **`AnnotatedStringWire`, frozen at 0.5.0** (goldens: `RichTextTest.theWireIsFrozen`, `theWireKeepsApplicationOrderUtf16OffsetsAndOccurrenceIds`): a JSON array
+  `[text, [annotation…]]` in APPLICATION order (see below); an annotation is an array whose first element is its kind and
+  whose offsets are UTF-16 units of `text`:
+  `["s",start,end,<SpanStyle>]`, `["p",start,end,<ParagraphStyle>]`, `["u",start,end,url,<TextLinkStyles>|null,linkId]`,
+  `["c",start,end,tag,<TextLinkStyles>|null,linkId]`, `["a",start,end,tag,annotation]` (a string annotation: Compose's
+  inline content is one, with `INLINE_CONTENT_TAG`; its `annotation` is the OCCURRENCE's id `id#n`, n counting the string's
+  inline annotations from 0). Styles are objects of the fields set (colours as the `Color` codec's
+  number). New kinds append; a reader ignores elements past those it knows.
+- **A link's listener stays in the guest; the link crosses as an id.** The guest numbers the links that HAVE a listener in
+  annotation order (`linkId`, -1 for none). The host builds Compose's `LinkAnnotation.Url`/`Clickable` with a listener
+  that sends the id (the widget's `text.event`), so Compose's own gesture handling (hit testing, focus, hover, the
+  semantics `Link` actions, Material's default link style) is what runs; the guest runs the listener of the link at that id
+  in the table of its LAST composition (the wire the host holds). A `Url` with no listener has id -1 and no listener on
+  the host, so Compose opens it with the platform's `UriHandler`, as natively; a `Url` WITH a listener runs it instead,
+  and a `Clickable` with none does nothing, both as in Compose. The listener runs a message after the tap, not inside
+  Compose's handler (the K13 rule: nothing it could return crosses). An unchanged wire is the same host `AnnotatedString`
+  (the listeners are made once per distinct wire), so a recomposition does not relayout the text; the style colours resolve
+  each composition, so a theme reference follows the theme.
+- **Annotation order is application order.** The guest's builder keeps annotations in the order they were pushed or added
+  (a pushed one is in the list from its push, its end set at pop), as Compose's does, so an outer style comes before the
+  style nested in it and the host, adding them in that order, lets the inner one win (`RichTextPanel`'s nested case is
+  pixel-equal to native; the golden `theWireKeepsApplicationOrderUtf16OffsetsAndOccurrenceIds`).
+- **Inline content is a slot, composed per occurrence.** `inlineContent: Map<String, InlineTextContent>` is the generator's
+  new `SlotArg.INLINE`: the schema property is a `@Children` list, and the guest stub composes
+  `ComposeInlineContent(text, map)`, which, as Compose does, makes ONE child per OCCURRENCE of an inline annotation in the
+  string (an id used twice has two instances, each with its own state), calls the entry's composable with that
+  occurrence's ALTERNATE TEXT, and composes nothing for an entry no annotation names. Each child is an `ExtraInlineContent`
+  (tag 507; the occurrence's wire id `id#n`, the placeholder's `width`/`height` as `TextUnit`s and its vertical alignment as
+  Compose's own number 1–7), and `toWire` writes the same `id#n` into the string's inline annotation. The host's renderer
+  makes the map from the children (`rememberHostInlineContent`): `InlineTextContent(Placeholder(…)) { child.Render() }`, so
+  Compose's text layout reserves the room and places the real content in the line. The guest's `Placeholder` refuses an
+  unspecified size as Compose's does (`RichTextTest.aPlaceholderNeedsASize`).
+- **The host reads each annotation alone.** One annotation it cannot read (a newer guest's value form inside a known key,
+  a short array) is skipped and reported by its kind and the error's class, never the text or the wire (user text must
+  not reach the host's log; the reports are few, so `GeneratedMismatches.seen` stays bounded); a style field the host does
+  not know is reported once. A field added to `SpanStyle` after 0.5.0 is dropped by every 0.5.0 host (reported), which is
+  why the remaining fields are MS4-49b, before the freeze.
+- **The lock (core level 26, on #422's level 25; regenerated 2026-12-12).** Two widgets: `Text(text:AnnotatedString, …)` (tag 122,
+  `GenText2`) and `BasicText(text:AnnotatedString, …)` (tag 123, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
+  `inlineContent` as a children tag. `ExtraInlineContent` (507) is an extra: outside the lock like the other extras (§14, 502–504).
+  The values lock is unchanged (no widgetAliases, no producers). Another open PR taking level 26 or tags 122/123 means a
+  regenerate at integration (the lock is append-only).
+- **The editor leaves them out.** The ingest's catalog skips a widget whose first parameter is an `annotatedString`, so
+  `Text("x")` binds to the String overload as before and a `Text(buildAnnotatedString { … })` stays RawCode (MS4-29).
+- **Old hosts.** A host from before this level does not know tag 122/123 or 507: MS4-23 refuses a bundle that names the
+  widgets on the core level (the level is the manifest's), and an unchecked host takes MS4-04's path (an unknown widget is
+  reported and skipped, so the text is missing). The wire itself is forward-compatible on a host that has it: a host skips
+  and reports once an annotation kind it does not know, or one whose range is outside the text
+  (`RichTextTest.aNewerGuestsWireDrawsWhatThisHostKnows`).
+- **Not built (KNOWN_BUGS U58).** `ParagraphStyle`'s other fields, `SpanStyle`'s brush, shadow, baseline shift, locale and
+  geometric transform; `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
+  `spanStyles`/`getStringAnnotations` reads; `Text`'s `onTextLayout`; the text-field and semantics uses of `AnnotatedString`.
+- **The editor.** A screen using `buildAnnotatedString`, `withLink` or `InlineTextContent` is RawCode in the editor today
+  (the ingest knows no recognizer for a builder block or an `AnnotatedString` value); recorded for MS4-29.
+
 ## 39. MS4-45c: `*Defaults` constants (`SwitchDefaults.IconSize`)
 
 Until now the guest's mirror of a `*Defaults` object (§5–§7) held only the members a generated parameter's default named. A guest
@@ -2531,8 +2606,7 @@ the provider renders (the converter's existing "unknown factory" path). `Tooltip
 - **Deprecation.** Compose WARNING-deprecates the three spacing-only providers; the guest carries it (`deprecatedWarning`, now written
   on every non-error factory stub; only these three changed), the modern overload is not deprecated.
 - **Lock.** Core: one new factory entry (`TooltipDefaults.rememberTooltipPositionProvider(positioning, spacing…)`, factory tag 101),
-  one level (**26** on main as of 2026-12-12; #420 also claims core level 26 and, if it merges first, this entry is regenerated at
-  **27** with the next free factory tag, still 101, since #420 adds widgets only).
+  one level (**27**: #420 took level 26 with widget tags 122/123 and no factories, so this entry took the next level, factory tag 101).
 - **Core's host.** `replayAs` is public (`@RedwoodCodegenApi`, with `reportMismatchOnce` `@PublishedApi`), so a based group's generated
   code can replay a record.
 
@@ -2552,11 +2626,15 @@ registers (`ScopedModifiers.register`, core-composeui's `Runtime.kt`, `@RedwoodC
 the handler resolves the box's scope with `nearestScope(scope, Scope::class)` (the parent slot's scope, else the nearest enclosing
 slot's of that type; the type is registered with `ScopeChain`), so `ExposedDropdownMenuBox { Column { TextField(…menuAnchor(t)) } }`
 and an icon anchor in `trailingIcon` (`menuAnchor(SecondaryEditable)`) work as in Compose. With no such scope the element is
-reported once (`reportMissingScope`), never dropped silently. **Position in the chain:** the handler still applies the element
+reported once (`reportMissingModifierScope`: the widget is drawn, without its anchor), never dropped silently. **Position in the chain:** the handler still applies the element
 through `applyScoped`, i.e. at the front of the widget's modifier chain, not at its place (as the carousel's masks are, §35). An
 attempt to apply it in place from `applyGenerated` compiled and found the scope, but a tap on the anchor then no longer reached
 `onExpandedChange` (the cause was not found in the time box), so it was dropped (KNOWN_BUGS U62). A same-source sample with
-`Modifier.padding(16.dp).menuAnchor(t)` matches native (menu bounds and pixels), so no difference was observed. The base's lock does not change for this: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
+`Modifier.padding(16.dp).menuAnchor(t)` cannot show the difference: Compose sizes and places the menu from the box, not from the
+anchor, so the menu's pixels and bounds are the same either way. What does differ is the anchor's tap area (a tap in the padding ring
+opens the menu in Keliver, natively it does nothing), offsets (`offset(…).menuAnchor()`: the hit area stays at the un-offset position)
+and the accessibility bounds (role, click action and description sit on the outer, padded bounds). Workaround: write `menuAnchor`
+first in the chain, or put the padding on a wrapper. The base's lock does not change for this: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
 host cannot make leaves the modifier off (reported once). The group gets a `-modifiers` module
 (`keliver-compose-material3-overlays-modifiers`, wired into the group's widget module and the root protocol host).
 
@@ -2567,7 +2645,8 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   simulator): the closed, open and picked states draw 0 differing pixels from native Compose; the open menu's item rectangle equals
   native's, has the anchor's width, starts at its left edge and is below it; a tap on the field reaches the guest's `onExpandedChange`,
   a tap on an item its `onClick`. Review fixes: `ExposedDropdownNestedPanel` (a field in a `Column` after `padding(16.dp)`, and an
-  icon anchor `menuAnchor(SecondaryEditable)` in `trailingIcon`) matches native in four states with the same bounds, and
+  icon anchor `menuAnchor(SecondaryEditable)` in `trailingIcon`) matches native in four states (0 differing pixels, the same menu item
+  bounds and the same bounds of the field's text; the anchors' own bounds are not compared), and
   `TooltipPositionPanel` (a visible tooltip positioned by `rememberTooltipPositionProvider(Below)`) matches native with the tooltip
   below its anchor.
 - **Not done.** `ExposedDropdownMenuDefaults` (`TrailingIcon`, `textFieldColors`, `ItemContentPadding`) and `Modifier.exposedDropdownSize`

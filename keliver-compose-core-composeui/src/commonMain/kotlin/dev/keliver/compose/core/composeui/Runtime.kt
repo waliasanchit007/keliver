@@ -79,6 +79,18 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
   )
 }
 
+/**
+ * §31/§40: a scoped MODIFIER (`menuAnchor`, the carousel's masks) was applied where no enclosing slot gives its scope. The widget
+ * is drawn; only the element is left out. Reported once.
+ */
+@RedwoodCodegenApi
+public fun reportMissingModifierScope(modifier: String, scope: String, got: Any?) {
+  reportMismatchOnce(
+    "$modifier: applied where no enclosing slot gives a $scope (its direct parent's gives ${got?.let { it::class.simpleName } ?: "no scope"}; " +
+      "a scoped modifier takes the nearest enclosing one, design §31); the widget is drawn without this element",
+  )
+}
+
 /** One link of the chain of scopes the slots above a widget gave (nearest first). */
 private class ScopeNode(val scope: Any, val parent: ScopeNode?)
 

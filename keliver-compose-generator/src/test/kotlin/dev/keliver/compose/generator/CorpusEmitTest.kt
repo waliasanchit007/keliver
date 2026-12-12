@@ -132,9 +132,10 @@ class CorpusEmitTest {
       // MS4-50b (§35): the three carousels, CarouselState with them, and the scope's two modifiers (maskClip, maskBorder), 6 samples: 277 full.
       // MS4-51b (§37) on top: the two `progress = { }` indicators and `offset { }`/`absoluteOffset { }` (a constant lambda each;
       // PerFrameTest follows animations): 281 full.
+      // MS4-49: the two AnnotatedString widgets are exempt (hand same-source samples RichTextPanel and InlineContentPanel): none 18.
       // MS4-17h (§40): the modern TooltipDefaults.rememberTooltipPositionProvider(positioning, …) is a generated factory now (its record
-      // argument crosses), exempt here like the other three and sampled in the overlays report: 17 none.
-      listOf(281, 7, 0, 17),
+      // argument crosses), exempt here like the other three and sampled in the overlays report: 19 none.
+      listOf(281, 7, 0, 19),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

@@ -171,7 +171,9 @@ class ExposedDropdownTest {
     return NestedRun(shots, listOf(menuA, menuB), listOf(anchorA, anchorB))
   }
 
-  @Test fun anAnchorInAWrapperAndInATrailingIconAndAfterPaddingMatchesNative() {
+  // Compares pixels, the open menus' item bounds and the bounds of the field's text node / the icon's description node; NOT the
+  // anchor's own tap area (the padding case cannot show that difference, KNOWN_BUGS U62).
+  @Test fun anAnchorInAWrapperAndInATrailingIconAndAfterPaddingMatchesNativeInPixelsMenusAndTextBounds() {
     var native: NestedRun? = null
     runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) { native = nested(null) }
     var guest: NestedRun? = null
@@ -184,7 +186,7 @@ class ExposedDropdownTest {
       assertEquals(0, differingPixels(n.shots[i], g.shots[i], "ms4-17h/exposed-nested-$name-diff.png"), "the $name state: pixels that differ between native Compose and the guest")
     }
     assertEquals(n.menus, g.menus, "the open menus' item bounds")
-    assertEquals(n.anchors, g.anchors, "the anchors' bounds")
+    assertEquals(n.anchors, g.anchors, "the bounds of the field's text and of the icon's description node (not the anchor's tap area)")
   }
 
   @Composable
