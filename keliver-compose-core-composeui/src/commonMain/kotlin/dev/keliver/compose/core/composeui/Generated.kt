@@ -5914,7 +5914,7 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { m.animateItem() }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { m.animateItem() }
-      else -> ScopedModifiers.apply(m, e, scope)
+      else -> ScopedModifiers.apply(e, scope, m)
     }
   }
   return m

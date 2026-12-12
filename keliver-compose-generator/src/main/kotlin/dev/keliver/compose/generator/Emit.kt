@@ -1235,7 +1235,7 @@ class Emitter(
       body.append("      e is ${mod.entry.name} && scope is $scope -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")
     }
     // MS4-17h (§40): the scoped modifiers a group based on this one declares (`menuAnchor`) are applied by the handler its factory registered.
-    body.append(if (config.sharedRuntime) "      else -> ScopedModifiers.apply(m, e, scope)\n" else "      else -> m\n")
+    body.append(if (config.sharedRuntime) "      else -> ScopedModifiers.apply(e, scope, m)\n" else "      else -> m\n")
     body.append("    }\n  }\n  return m\n}\n\n")
     // `*Defaults`.
     body.append(hostDefaults(imports))

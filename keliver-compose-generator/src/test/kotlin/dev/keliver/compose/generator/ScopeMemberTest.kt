@@ -74,7 +74,7 @@ class ScopeMemberTest {
     assertTrue("ScopedModifiers.register(KeliverComposeMaterial3OverlaysScopedModifiers)" in host)
     assertTrue("scope is androidx.compose.material3.ExposedDropdownMenuBoxScope -> with(scope) {" in host)
     assertTrue(".replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m" in host, "a record this host cannot make leaves the modifier off")
-    assertTrue("else -> ScopedModifiers.apply(m, e, scope)" in coreHost, "core's applyScoped asks the registered handlers about an element it does not know")
+    assertTrue("else -> ScopedModifiers.apply(e, scope, m)" in coreHost, "core's applyScoped asks the registered handlers about an element it does not know")
     assertTrue("ScopeChain.need(androidx.compose.material3.ExposedDropdownMenuBoxScope::class" in host || "ExposedDropdownMenuBoxScope::class" in host)
   }
 

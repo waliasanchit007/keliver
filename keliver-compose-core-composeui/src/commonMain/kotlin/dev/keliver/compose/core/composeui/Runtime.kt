@@ -120,9 +120,8 @@ public object ScopedModifiers {
     if (handler !in handlers) handlers = handlers + handler
   }
 
-  @Suppress("ktlint:compose:param-order-check")
   @Composable
-  internal fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier {
+  internal fun apply(element: KeliverModifier.ScopedElement, scope: Any?, modifier: Modifier = Modifier): Modifier {
     for (h in handlers) h.apply(modifier, element, scope)?.let { return it }
     return modifier
   }
