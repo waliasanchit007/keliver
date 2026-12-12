@@ -98,27 +98,30 @@ class GeneratedCorpusIngestTest {
       // MS4-51b: + the per-frame overloads' 6 samples (CircularProgressIndicator and LinearProgressIndicator with
       // `progress = { … }`, `offset(offset = { … })`, `absoluteOffset(offset = { … })`): 6 more "matches no generated
       // overload" rows, because the recognizer does not read a per-frame lambda yet (MS4-29): 435/837.
+      // MS4-29c: + float ranges, `remember<X>State` factories (the state samples), the lazy lists' item/items content and
+      // animateContentSize()/Int colours: 93 more widgets read; "has no value type" is gone, 9 fewer "not in the ED0 value table"
+      // rows, fewer "matches no generated overload" rows; "is not an action" +3 where a lazy item's content now reaches its
+      // `onClick = {}`. The 7 "takes no trailing lambda" rows were the lazy lists' `{ item … }` blocks: they read now. A pager's
+      // or carousel's content block is not read as a lazy list's (LazyColumn and LazyRow only).
       functions = 435,
-      widgets = 837,
+      widgets = 930,
       raws = mapOf(
-        "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
-        "is not an action" to 145,
-        "is not in the ED0 value table" to 37,
+        "is not an action" to 148,
+        "is not in the ED0 value table" to 28,
         "is outside the Compose ingest subset" to 1,
-        "matches no generated overload" to 89,
-        "takes no trailing lambda" to 7,
+        "matches no generated overload" to 72,
       ),
     ),
     // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
     // states, colours and formatters are values outside the ED0 table, and a dialog's `onDismissRequest = { }` is not an action.
     "GeneratedCorpusPickers.kt" to Totals(
+      // MS4-29c: the picker states (`rememberTimePickerState()` …) are `remember<X>State` code references: 14 fewer rows.
       functions = 18,
       widgets = 18,
       raws = mapOf(
         "is not an action" to 4,
-        "is not in the ED0 value table" to 14,
       ),
     ),
     // MS4-18: the overlays' eight widgets and the item colours joined the two states' samples. A dialog's, sheet's or menu's
@@ -126,15 +129,15 @@ class GeneratedCorpusIngestTest {
     "GeneratedCorpusOverlays.kt" to Totals(
       // MS4-17b adds the tooltips' ten samples (TooltipBox, the two tooltips, their colours and position providers, TooltipState): 29/37.
       // The raw rows now differ in their causes (the popups' states, factories and scopes are values outside the ED0 table).
-      // MS4-17h (§40) adds ExposedDropdownMenuBox, its member menu, `menuAnchor` and the modern position provider (7 samples: 36/44). The
+      // MS4-29c: the sheet/drawer/menu states are `remember<X>State` code references (the next cause, an `onClick = {}`, shows): 29/103.
+      // MS4-17h (§40) adds ExposedDropdownMenuBox, its member menu, `menuAnchor` and the modern position provider (7 samples). The
       // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
       // (MS4-29: the editor's value table reading a call record as a factory's argument).
       functions = 36,
-      widgets = 44,
+      widgets = 110,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
         "is not an action" to 22,
-        "is not in the ED0 value table" to 9,
         "is outside the Compose ingest subset" to 2,
         "other: `TooltipBox(…)`: `positionProvider`: `TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPo…` matches no overload of TooltipDefaults.rememberTooltipPositionProvider with arguments the ED0 value table reads" to 3,
       ),
@@ -184,6 +187,8 @@ class GeneratedCorpusIngestTest {
   }
 
   @Test fun generatedFilesKeepTheirTotals() {
+    // Every file is compared before the assertion, so a change that moves several totals is re-recorded from one run.
+    val changed = mutableListOf<String>()
     for ((name, expected) in generatedTotals) {
       val source = java.io.File(corpus, name).readText()
       val names = topLevelComposables(name, source)
@@ -199,8 +204,9 @@ class GeneratedCorpusIngestTest {
         }
       }
       val actual = Totals(names.size, widgets, raws)
-      assertEquals(expected, actual, "$name totals")
+      if (expected != actual) changed += "$name totals: expected $expected but was $actual"
     }
+    assertEquals(emptyList(), changed)
   }
 
   @Test fun everyTopLevelComposableHasOnlyTheExactKnownRawCodeGaps() {

@@ -300,19 +300,9 @@ class MigratorTest {
     assertEquals(listOf("LazyRow"), row.reported.map { it.subject })
   }
 
-  @Test fun aLazyListIsReportedByDefaultAndWithAcceptRawCodeBecomesALazyColumnWithoutItsPlaceholder() {
-    val legacy = """
-      import androidx.compose.runtime.Composable
-      import dev.keliver.lazylayout.compose.LazyColumn
-      import dev.keliver.material.compose.Text
-
-      @Composable
-      fun Screen() {
-        LazyColumn(placeholder = { Text(text = "...") }) {}
-      }
-    """.trimIndent() + "\n"
-    assertEquals(listOf("LazyColumn"), migrator.convert("Screen.kt", legacy).reported.map { it.subject })
-    val out = Migrator(allowRawCode = true).convert(
+  @Test fun aLazyListBecomesALazyColumnWithoutItsPlaceholder() {
+    // MS4-29c: the portal reads LazyColumn content (item / items), so the tool converts it by default.
+    val out = migrator.convert(
       "Screen.kt",
       """
       import androidx.compose.runtime.Composable
@@ -529,8 +519,8 @@ class MigratorTest {
   }
 
   @Test fun aContainerKeepsTheLegacyOrderAuthorsChainFillScrollThenMargin() {
-    // Scroll is converted only with --accept-rawcode (the portal reads it as RawCode), here to pin the order.
-    val out = Migrator(allowRawCode = true).convert(
+    // Scroll is converted by default since MS4-29c (the portal reads a scroll state); this pins the order.
+    val out = migrator.convert(
       "Screen.kt",
       """
       $legacyHeader

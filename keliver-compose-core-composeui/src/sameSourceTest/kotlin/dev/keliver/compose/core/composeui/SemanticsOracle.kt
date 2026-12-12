@@ -104,6 +104,9 @@ internal object SemanticsOracle {
     Prop(SemanticsProperties.PaneTitle, "paneTitle="),
     Prop(SemanticsProperties.HideFromAccessibility, "") { "hideFromAccessibility" },
     Prop(SemanticsProperties.CollectionInfo, "collectionInfo=") { "${it.rowCount} rows, ${it.columnCount} columns" },
+    // MS4-45's remainder: the lambdas' answers now (a guest custom scroller's are the numbers it sent last).
+    Prop(SemanticsProperties.VerticalScrollAxisRange, "verticalScrollAxisRange=") { "${it.value()} of ${it.maxValue()}, reverse ${it.reverseScrolling}" },
+    Prop(SemanticsProperties.HorizontalScrollAxisRange, "horizontalScrollAxisRange=") { "${it.value()} of ${it.maxValue()}, reverse ${it.reverseScrolling}" },
     Prop(SemanticsProperties.CollectionItemInfo, "collectionItemInfo=") { "row ${it.rowIndex} span ${it.rowSpan}, column ${it.columnIndex} span ${it.columnSpan}" },
   )
 
@@ -116,8 +119,6 @@ internal object SemanticsOracle {
     "ImeAction" to "an IME option of a text field, on the keyboard side: the host's text-field tests cover it",
     "InputText" to "a test-only input hook, not set by a sample",
     "InvisibleToUser" to "deprecated alias of HideFromAccessibility, which is compared",
-    "VerticalScrollAxisRange" to "scroll position: layout and scrolling are the pixel oracle's and SameSourceTest's (ScrollBy is compared as an action)",
-    "HorizontalScrollAxisRange" to "scroll position: layout and scrolling are the pixel oracle's and SameSourceTest's (ScrollBy is compared as an action)",
     "IndexForKey" to "a lazy list's key lookup (an action-like hook); the lazy-list tests cover it",
     "SelectableGroup" to "a grouping hint for accessibility services; a selectable's Selected, Role and OnClick are compared",
     "IsContainer" to "deprecated, replaced by IsTraversalGroup, which is compared",

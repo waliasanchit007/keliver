@@ -25,6 +25,7 @@
   "excludeTypes": [
     "androidx.compose.ui.Modifier",
     "androidx.compose.ui.semantics.Role",
+    "androidx.compose.ui.semantics.ScrollAxisRange",
     "androidx.compose.ui.autofill.AutofillTree",
     "androidx.compose.ui.autofill.AutofillType",
     "androidx.compose.foundation.ContextMenuState",
@@ -125,12 +126,11 @@
         "getScrollViewportLength": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call.",
         "indexForKey": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call; the host's lazy lists set it.",
         "onImeAction": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host's text fields carry their own IME action.",
-        "performImeAction": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): Compose deprecates it for onImeAction, which is a gap too.",
-        "horizontalScrollAxisRange": "Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then.",
-        "verticalScrollAxisRange": "Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then."
+        "performImeAction": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): Compose deprecates it for onImeAction, which is a gap too."
       },
       "excluded": [
         "awtRole",
+        "horizontalScrollAxisRange", "verticalScrollAxisRange",
         "customActions", "fillableData", "toggleableState",
         "onClick", "onLongClick", "scrollBy", "scrollToIndex", "setProgress", "setSelection",
         "setText", "insertTextAtCursor", "onAutofillText", "setTextSubstitution", "showTextSubstitution",
