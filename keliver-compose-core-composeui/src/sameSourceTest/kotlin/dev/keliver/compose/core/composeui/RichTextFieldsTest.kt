@@ -1,0 +1,353 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.keliver.compose.core.composeui.samples.guest.RICH_TEXT_FIELD_VARIANTS
+import dev.keliver.compose.core.composeui.samples.guest.RichTextFieldsPanel as GuestRichTextFieldsPanel
+import dev.keliver.compose.core.composeui.samples.native.RichTextFieldsPanel as NativeRichTextFieldsPanel
+import dev.keliver.compose.ui.graphics.Brush as GuestBrush
+import dev.keliver.compose.ui.graphics.Color as GuestColor
+import dev.keliver.compose.ui.graphics.Shadow as GuestShadow
+import dev.keliver.compose.ui.graphics.StrokeCap as GuestStrokeCap
+import dev.keliver.compose.ui.graphics.StrokeJoin as GuestStrokeJoin
+import dev.keliver.compose.ui.graphics.TileMode as GuestTileMode
+import dev.keliver.compose.ui.graphics.drawscope.Stroke as GuestStroke
+import dev.keliver.compose.ui.text.AnnotatedString as GuestAnnotatedString
+import dev.keliver.compose.ui.text.ParagraphStyle as GuestParagraphStyle
+import dev.keliver.compose.ui.text.ParagraphStyleCodec
+import dev.keliver.compose.ui.text.PlatformParagraphStyle as GuestPlatformParagraphStyle
+import dev.keliver.compose.ui.text.PlatformSpanStyle as GuestPlatformSpanStyle
+import dev.keliver.compose.ui.text.SpanStyle as GuestSpanStyle
+import dev.keliver.compose.ui.text.SpanStyleCodec
+import dev.keliver.compose.ui.text.buildAnnotatedString as guestBuildAnnotatedString
+import dev.keliver.compose.ui.text.font.FontSynthesis as GuestFontSynthesis
+import dev.keliver.compose.ui.text.intl.LocaleList as GuestLocaleList
+import dev.keliver.compose.ui.text.style.BaselineShift as GuestBaselineShift
+import dev.keliver.compose.ui.text.style.Hyphens as GuestHyphens
+import dev.keliver.compose.ui.text.style.LineBreak as GuestLineBreak
+import dev.keliver.compose.ui.text.style.LineHeightStyle as GuestLineHeightStyle
+import dev.keliver.compose.ui.text.style.TextAlign as GuestTextAlign
+import dev.keliver.compose.ui.text.style.TextDirection as GuestTextDirection
+import dev.keliver.compose.ui.text.style.TextGeometricTransform as GuestTextGeometricTransform
+import dev.keliver.compose.ui.text.style.TextIndent as GuestTextIndent
+import dev.keliver.compose.ui.text.style.TextMotion as GuestTextMotion
+import dev.keliver.compose.ui.text.withStyle as guestWithStyle
+import dev.keliver.compose.ui.unit.sp as guestSp
+import dev.keliver.compose.wire.AnnotatedStringWire
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+
+/**
+ * MS4-49b (docs/COMPOSE_GENERATOR_DESIGN.md §38): the `SpanStyle` and `ParagraphStyle` fields past the first slice. Each
+ * field is drawn by native Compose and by the guest (same source, 0 pixels differing); the host's reading of every field
+ * equals the Compose value (`==`, so a field no pixel shows is checked too); `merge` and `plus` run in the guest with
+ * Compose's result; the wire is golden; a key this host does not know is reported once and the rest draws.
+ */
+@OptIn(ExperimentalTestApi::class)
+class RichTextFieldsTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeGuests() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+  }
+
+  private fun ComposeUiTest.pump(host: GuestOnHost) {
+    repeat(6) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+  }
+
+  private fun render(guest: Boolean, variant: Int): androidx.compose.ui.graphics.ImageBitmap {
+    lateinit var image: androidx.compose.ui.graphics.ImageBitmap
+    runComposeUiTest {
+      val host = if (guest) guestOnHost { GuestRichTextFieldsPanel(variant) }.also { hosts += it } else null
+      setContent {
+        MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
+          Box(Modifier.size(360.dp, 140.dp).testTag("slot")) {
+            if (host != null) host.root.Render(null) else NativeRichTextFieldsPanel(variant)
+          }
+        }
+      }
+      if (host != null) pump(host) else waitForIdle()
+      image = onNodeWithTag("slot").captureToImage()
+    }
+    return image
+  }
+
+  /** Every variant of the panel: one field each (and `merge`/`plus`) drawn alone, native against the guest. */
+  @Test fun everyFieldDrawsTheSamePixelsAsNativeCompose() {
+    val differing = mutableListOf<String>()
+    for (variant in 0 until RICH_TEXT_FIELD_VARIANTS) {
+      val native = render(guest = false, variant = variant)
+      val guest = render(guest = true, variant = variant)
+      saveImage("ms4-49b/fields-$variant-native.png", native)
+      saveImage("ms4-49b/fields-$variant-guest.png", guest)
+      assertEquals(native.width to native.height, guest.width to guest.height, "sizes of variant $variant")
+      val n = differingPixels(native, guest, "ms4-49b/fields-$variant-diff.png")
+      if (n != 0) differing += "variant $variant: $n"
+    }
+    assertEquals(emptyList(), differing, "pixels that differ between native Compose and the guest")
+  }
+
+  /** The fields that show: native Compose draws them differently from each other (so a dropped field would be a failure above). */
+  @Test fun theVisibleFieldsAreVisible() {
+    val shown = listOf(2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 19)
+    val images = shown.map { render(guest = false, variant = it) }
+    for (i in images.indices) for (j in i + 1 until images.size) {
+      assertNotEquals(0, differingPixels(images[i], images[j], "ms4-49b/visible-diff.png"), "variants ${shown[i]} and ${shown[j]} draw alike")
+    }
+  }
+
+  private fun decode(string: GuestAnnotatedString, reports: MutableList<String>? = null): AnnotatedString {
+    val wire = string.toWire(mutableListOf())
+    return decode(wire, reports)
+  }
+
+  private fun decode(wire: AnnotatedStringWire, reports: MutableList<String>? = null): AnnotatedString {
+    var shown: AnnotatedString? = null
+    val before = GeneratedMismatches.sink
+    if (reports != null) {
+      GeneratedMismatches.sink = { reports += it }
+      GeneratedMismatches.reset()
+    }
+    try {
+      runComposeUiTest {
+        setContent { shown = rememberHostAnnotatedString(wire) { } }
+        waitForIdle()
+      }
+    } finally {
+      GeneratedMismatches.sink = before
+    }
+    return shown!!
+  }
+
+  private fun hostSpan(style: GuestSpanStyle): SpanStyle = decode(guestBuildAnnotatedString { guestWithStyle(style) { append("x") } }).spanStyles.single().item
+
+  private fun hostParagraph(style: GuestParagraphStyle): ParagraphStyle = decode(guestBuildAnnotatedString { guestWithStyle(style) { append("x") } }).paragraphStyles.single().item
+
+  private fun red() = GuestColor(0xFFC62828)
+
+  /** The host's `SpanStyle` is Compose's own for each new field, including the ones no pixel shows. */
+  @Test fun theHostReadsEverySpanFieldAsComposeHasIt() {
+    assertEquals(SpanStyle(fontSynthesis = FontSynthesis.Weight), hostSpan(GuestSpanStyle(fontSynthesis = GuestFontSynthesis.Weight)))
+    assertEquals(SpanStyle(fontSynthesis = FontSynthesis.None), hostSpan(GuestSpanStyle(fontSynthesis = GuestFontSynthesis.None)))
+    assertEquals(SpanStyle(fontFeatureSettings = "smcp"), hostSpan(GuestSpanStyle(fontFeatureSettings = "smcp")))
+    assertEquals(SpanStyle(baselineShift = BaselineShift.Subscript), hostSpan(GuestSpanStyle(baselineShift = GuestBaselineShift.Subscript)))
+    assertEquals(SpanStyle(baselineShift = BaselineShift(0.25f)), hostSpan(GuestSpanStyle(baselineShift = GuestBaselineShift(0.25f))))
+    assertEquals(
+      SpanStyle(textGeometricTransform = TextGeometricTransform(1.5f, -0.25f)),
+      hostSpan(GuestSpanStyle(textGeometricTransform = GuestTextGeometricTransform(1.5f, -0.25f))),
+    )
+    assertEquals(SpanStyle(localeList = LocaleList("ja-JP, en")), hostSpan(GuestSpanStyle(localeList = GuestLocaleList("ja-JP, en"))))
+    assertEquals(
+      SpanStyle(shadow = Shadow(Color(0xFFC62828), Offset(2f, 3f), 4f)),
+      hostSpan(GuestSpanStyle(shadow = GuestShadow(red(), Offset(2f, 3f), 4f))),
+    )
+    assertEquals(
+      SpanStyle(drawStyle = Stroke(3f, 2f, StrokeCap.Square, StrokeJoin.Bevel)),
+      hostSpan(GuestSpanStyle(drawStyle = GuestStroke(3f, 2f, GuestStrokeCap.Square, GuestStrokeJoin.Bevel))),
+    )
+    assertEquals(SpanStyle(drawStyle = androidx.compose.ui.graphics.drawscope.Fill), hostSpan(GuestSpanStyle(drawStyle = dev.keliver.compose.ui.graphics.drawscope.Fill)))
+    // A brush (each factory, with and without stops and an alpha) is Compose's brush of the same description.
+    val blue = Color(0xFF1565C0)
+    val rd = Color(0xFFC62828)
+    val gBlue = GuestColor(0xFF1565C0)
+    assertEquals(
+      SpanStyle(brush = Brush.linearGradient(listOf(rd, blue), Offset(1f, 2f), Offset(30f, 40f), TileMode.Repeated), alpha = 0.5f),
+      hostSpan(GuestSpanStyle(GuestBrush.linearGradient(listOf(red(), gBlue), Offset(1f, 2f), Offset(30f, 40f), GuestTileMode.Repeated), 0.5f)),
+    )
+    assertEquals(
+      SpanStyle(brush = Brush.horizontalGradient(0f to rd, 1f to blue, startX = 2f, endX = 90f)),
+      hostSpan(GuestSpanStyle(GuestBrush.horizontalGradient(0f to red(), 1f to gBlue, startX = 2f, endX = 90f))),
+    )
+    assertEquals(SpanStyle(brush = Brush.verticalGradient(listOf(rd, blue))), hostSpan(GuestSpanStyle(GuestBrush.verticalGradient(listOf(red(), gBlue)))))
+    assertEquals(
+      SpanStyle(brush = Brush.radialGradient(listOf(rd, blue), Offset(5f, 6f), 70f, TileMode.Mirror)),
+      hostSpan(GuestSpanStyle(GuestBrush.radialGradient(listOf(red(), gBlue), Offset(5f, 6f), 70f, GuestTileMode.Mirror))),
+    )
+    assertEquals(SpanStyle(brush = Brush.radialGradient(0f to rd, 1f to blue)), hostSpan(GuestSpanStyle(GuestBrush.radialGradient(0f to red(), 1f to gBlue))))
+    assertEquals(SpanStyle(brush = Brush.sweepGradient(listOf(rd, blue), Offset(7f, 8f))), hostSpan(GuestSpanStyle(GuestBrush.sweepGradient(listOf(red(), gBlue), Offset(7f, 8f)))))
+    // A solid brush is a colour, as in Compose.
+    assertEquals(SpanStyle(color = rd), hostSpan(GuestSpanStyle(dev.keliver.compose.ui.graphics.SolidColor(red()))))
+  }
+
+  @Test fun theHostReadsEveryParagraphFieldAsComposeHasIt() {
+    assertEquals(ParagraphStyle(textDirection = TextDirection.Rtl), hostParagraph(GuestParagraphStyle(textDirection = GuestTextDirection.Rtl)))
+    assertEquals(ParagraphStyle(textDirection = TextDirection.ContentOrLtr), hostParagraph(GuestParagraphStyle(textDirection = GuestTextDirection.ContentOrLtr)))
+    assertEquals(ParagraphStyle(textIndent = TextIndent(10.sp, 4.sp)), hostParagraph(GuestParagraphStyle(textIndent = GuestTextIndent(10.guestSp, 4.guestSp))))
+    assertEquals(
+      ParagraphStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.FirstLineTop, LineHeightStyle.Mode.Minimum)),
+      hostParagraph(GuestParagraphStyle(lineHeightStyle = GuestLineHeightStyle(GuestLineHeightStyle.Alignment.Top, GuestLineHeightStyle.Trim.FirstLineTop, GuestLineHeightStyle.Mode.Minimum))),
+    )
+    assertEquals(ParagraphStyle(lineHeightStyle = LineHeightStyle.Default), hostParagraph(GuestParagraphStyle(lineHeightStyle = GuestLineHeightStyle.Default)))
+    for ((native, guest) in listOf(LineBreak.Simple to GuestLineBreak.Simple, LineBreak.Heading to GuestLineBreak.Heading, LineBreak.Paragraph to GuestLineBreak.Paragraph)) {
+      assertEquals(ParagraphStyle(lineBreak = native), hostParagraph(GuestParagraphStyle(lineBreak = guest)))
+    }
+    assertEquals(ParagraphStyle(hyphens = Hyphens.Auto), hostParagraph(GuestParagraphStyle(hyphens = GuestHyphens.Auto)))
+    assertEquals(ParagraphStyle(hyphens = Hyphens.None), hostParagraph(GuestParagraphStyle(hyphens = GuestHyphens.None)))
+    assertEquals(ParagraphStyle(textMotion = TextMotion.Animated), hostParagraph(GuestParagraphStyle(textMotion = GuestTextMotion.Animated)))
+    assertEquals(ParagraphStyle(textMotion = TextMotion.Static), hostParagraph(GuestParagraphStyle(textMotion = GuestTextMotion.Static)))
+  }
+
+  /** `merge` and `plus` are guest-side functions with Compose's semantics: what the host reads of the merged style is Compose's merge of what it reads of each. */
+  @Test fun mergeAndPlusAreComposesResult() {
+    val blue = GuestColor(0xFF1565C0)
+    val gradient = GuestBrush.linearGradient(listOf(red(), blue))
+    val gradient2 = GuestBrush.horizontalGradient(listOf(blue, red()))
+    val spans = listOf(
+      GuestSpanStyle(color = red(), fontSize = 20.guestSp, shadow = GuestShadow(red(), Offset(1f, 1f), 2f)),
+      GuestSpanStyle(fontSize = 30.guestSp, fontSynthesis = GuestFontSynthesis.Style, baselineShift = GuestBaselineShift.Superscript),
+      GuestSpanStyle(color = blue, textGeometricTransform = GuestTextGeometricTransform(2f, 0f), localeList = GuestLocaleList("fr")),
+      GuestSpanStyle(gradient, 0.5f, fontFeatureSettings = "tnum"),
+      GuestSpanStyle(gradient2),
+      GuestSpanStyle(drawStyle = GuestStroke(1f), background = blue),
+      GuestSpanStyle(),
+    )
+    var checked = 0
+    for (a in spans) for (b in spans) {
+      assertEquals(hostSpan(a).merge(hostSpan(b)), hostSpan(a.merge(b)), "merge of $a and $b")
+      assertEquals(hostSpan(a).plus(hostSpan(b)), hostSpan(a + b), "plus of $a and $b")
+      checked += 2
+    }
+    assertEquals(GuestSpanStyle(color = red()), GuestSpanStyle(color = red()).merge(null))
+    val paragraphs = listOf(
+      GuestParagraphStyle(textAlign = GuestTextAlign.End, textDirection = GuestTextDirection.Rtl, lineHeight = 30.guestSp),
+      GuestParagraphStyle(textIndent = GuestTextIndent(4.guestSp, 2.guestSp), lineBreak = GuestLineBreak.Heading, hyphens = GuestHyphens.Auto),
+      GuestParagraphStyle(lineHeightStyle = GuestLineHeightStyle.Default, textMotion = GuestTextMotion.Animated, textAlign = GuestTextAlign.Center),
+      GuestParagraphStyle(),
+    )
+    for (a in paragraphs) for (b in paragraphs) {
+      assertEquals(hostParagraph(a).merge(hostParagraph(b)), hostParagraph(a.merge(b)), "merge of $a and $b")
+      assertEquals(hostParagraph(a).plus(hostParagraph(b)), hostParagraph(a + b), "plus of $a and $b")
+      checked += 2
+    }
+    assertTrue(checked > 100, "merge cases: $checked")
+  }
+
+  /** The wire (frozen at 0.5.0): every new key set, in the order the codec writes them. */
+  @Test fun theNewKeysAreGolden() {
+    val span = GuestSpanStyle(
+      color = red(),
+      fontSynthesis = GuestFontSynthesis.All,
+      fontFeatureSettings = "smcp",
+      baselineShift = GuestBaselineShift.Superscript,
+      textGeometricTransform = GuestTextGeometricTransform(1.5f, -0.25f),
+      localeList = GuestLocaleList("ja-JP, en"),
+      shadow = GuestShadow(red(), Offset(2f, 3f), 4f),
+      platformStyle = GuestPlatformSpanStyle.Default,
+      drawStyle = GuestStroke(2f, 3f, GuestStrokeCap.Round, GuestStrokeJoin.Bevel),
+    )
+    assertEquals(
+      """{"color":4291176488,"fontSynthesis":1,"fontFeatureSettings":"smcp","baselineShift":0.5,"textGeometricTransform":{"scaleX":1.5,"skewX":-0.25},""" +
+        """"localeList":["ja-JP","en"],"shadow":{"color":4291176488,"x":2.0,"y":3.0,"blur":4.0},"platformStyle":{},"drawStyle":["s",2.0,3.0,1,2]}""",
+      SpanStyleCodec.toJson(span).toString(),
+    )
+    val brush = GuestSpanStyle(GuestBrush.radialGradient(0f to red(), 1f to GuestColor(0xFF1565C0), center = Offset(1f, 2f), tileMode = GuestTileMode.Decal), 0.5f, fontSize = 12.guestSp)
+    assertEquals(
+      """{"fontSize":""" + SpanStyleCodec.toJson(brush).toString().substringAfter("\"fontSize\":").substringBefore(",\"brush\"") +
+        ""","brush":["r",[4291176488,4279592384],[0.0,1.0],[1.0,2.0],null,3],"alpha":0.5}""",
+      SpanStyleCodec.toJson(brush).toString(),
+    )
+    val paragraph = GuestParagraphStyle(
+      textAlign = GuestTextAlign.Center,
+      textDirection = GuestTextDirection.Rtl,
+      lineHeight = 20.guestSp,
+      textIndent = GuestTextIndent(8.guestSp, 4.guestSp),
+      platformStyle = GuestPlatformParagraphStyle.Default,
+      lineHeightStyle = GuestLineHeightStyle(GuestLineHeightStyle.Alignment.Top, GuestLineHeightStyle.Trim.Both, GuestLineHeightStyle.Mode.Tight),
+      lineBreak = GuestLineBreak.Heading,
+      hyphens = GuestHyphens.Auto,
+      textMotion = GuestTextMotion.Animated,
+    )
+    val json = ParagraphStyleCodec.toJson(paragraph).toString()
+    assertEquals(
+      """{"textAlign":3,"lineHeight":""" + json.substringAfter("\"lineHeight\":").substringBefore(",\"textDirection\"") +
+        ""","textDirection":2,"textIndent":{"firstLine":""" + json.substringAfter("\"firstLine\":").substringBefore(",\"restLine\"") +
+        ""","restLine":""" + json.substringAfter("\"restLine\":").substringBefore("},\"platformStyle\"") +
+        """},"platformStyle":{},"lineHeightStyle":{"alignment":0.0,"trim":17,"mode":2},"lineBreak":2,"hyphens":2,"textMotion":2}""",
+      json,
+    )
+    // And back: the codec round trip.
+    assertEquals(span, SpanStyleCodec.fromJson(Json.parseToJsonElement(SpanStyleCodec.toJson(span).toString())))
+    assertEquals(brush, SpanStyleCodec.fromJson(Json.parseToJsonElement(SpanStyleCodec.toJson(brush).toString())))
+    assertEquals(paragraph, ParagraphStyleCodec.fromJson(Json.parseToJsonElement(json)))
+  }
+
+  /** A span that sets none of the new fields costs nothing on the wire for them (the first slice's bytes). */
+  @Test fun aSpanThatSetsNoNewFieldIsTheFirstSlicesWire() {
+    assertEquals("""{"color":4291176488,"background":4279592384}""", SpanStyleCodec.toJson(GuestSpanStyle(color = red(), background = GuestColor(0xFF1565C0))).toString())
+    assertEquals("""{"textAlign":3}""", ParagraphStyleCodec.toJson(GuestParagraphStyle(textAlign = GuestTextAlign.Center)).toString())
+    assertEquals("{}", SpanStyleCodec.toJson(GuestSpanStyle()).toString())
+  }
+
+  /** A key this host does not know (a newer guest's) is reported once, by name, and the known new keys beside it still draw. */
+  @Test fun anUnknownKeyIsReportedOnceAndTheKnownNewKeysDraw() {
+    val reports = mutableListOf<String>()
+    val wire = AnnotatedStringWire(
+      Json.parseToJsonElement(
+        """["abc",[["s",0,3,{"shadow":{"color":4291176488,"x":2.0,"y":3.0,"blur":4.0},"hologram":1}],["s",0,3,{"hologram":2}],["p",0,3,{"hyphens":2,"quantumLeading":7}]]]""",
+      ),
+    )
+    val shown = decode(wire, reports)
+    assertEquals(Shadow(Color(0xFFC62828), Offset(2f, 3f), 4f), shown.spanStyles.first().item.shadow)
+    assertEquals(Hyphens.Auto, shown.paragraphStyles.single().item.hyphens)
+    assertEquals(2, reports.size, "reports: $reports")
+    assertTrue(reports.any { "'hologram'" in it } && reports.any { "'quantumLeading'" in it }, "reports: $reports")
+    assertEquals(reports.distinct(), reports, "each reported once")
+  }
+}
