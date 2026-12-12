@@ -114,6 +114,11 @@ cp scripts/keliver-portal scripts/keliver-init "$STAGE/bin/"
 # is its JVM entry point, installed with the relay above).
 cp scripts/keliver-publish "$STAGE/bin/"
 [ -x "$STAGE/relay/bin/keliver-publish-jvm" ] || { echo "relay/bin/keliver-publish-jvm is missing from the relay install" >&2; exit 1; }
+# MS4-31/32: keliver-migrate (legacy screens to the generated Compose API); relay/bin/keliver-migrate-jvm
+# runs portal-migrate's main, whose jar rides in relay/lib.
+cp scripts/keliver-migrate "$STAGE/bin/"
+[ -x "$STAGE/relay/bin/keliver-migrate-jvm" ] || { echo "relay/bin/keliver-migrate-jvm is missing from the relay install" >&2; exit 1; }
+ls "$STAGE"/relay/lib/portal-migrate*.jar > /dev/null 2>&1 || { echo "portal-migrate's jar is missing from relay/lib" >&2; exit 1; }
 # WS5: keliver-check (compile, editor ingest, unsupported APIs, bundle budget);
 # relay/bin/keliver-check-jvm is its file-reading half.
 cp scripts/keliver-check "$STAGE/bin/"
@@ -154,7 +159,7 @@ cp -R scripts/templates/guest "$STAGE/templates/"
 # refusal is printed from.
 cp scripts/keliver-store-path.sh scripts/keliver-record-http.sh \
    scripts/keliver-adopt-legacy-store.sh scripts/keliver-store-recover.sh "$STAGE/bin/"
-chmod +x "$STAGE/bin/keliver-portal" "$STAGE/bin/keliver-init" "$STAGE/bin/keliver-publish" "$STAGE/bin/keliver-check" \
+chmod +x "$STAGE/bin/keliver-portal" "$STAGE/bin/keliver-init" "$STAGE/bin/keliver-publish" "$STAGE/bin/keliver-migrate" "$STAGE/bin/keliver-check" \
   "$STAGE/bin/keliver-new-screen.sh" "$STAGE/bin/keliver-new-component.sh" "$STAGE/bin/keliver-new-editor.sh" \
   "$STAGE/bin/keliver-new-device-target.sh" "$STAGE/bin/keliver-install-device-host.sh" \
   "$STAGE/bin/keliver-new-production-host.sh" "$STAGE/bin/keliver-new-publish-target.sh" \

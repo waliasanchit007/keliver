@@ -117,6 +117,22 @@ public data class ExtraRetainedEntry(
   @Children(1) val content: GenBoxScope.() -> Unit,
 )
 
+/**
+ * One entry of a text widget's `inlineContent` map (MS4-49, docs/COMPOSE_GENERATOR_DESIGN.md §38; K8): the placeholder
+ * text layout reserves in the line (its [width] and [height], `sp` or `em`, and Compose's vertical alignment number
+ * [align]) for the string's annotation with id [id], and the composable the guest composed for it ([content]), which
+ * the host places there. The widget's `inlineContent` children are these. Structure only; screens never name it.
+ * A host built before it does not know tag 507 (an unknown widget: MS4-23 refuses the bundle on the core level).
+ */
+@Widget(507)
+public data class ExtraInlineContent(
+  @Property(1) val id: String,
+  @Property(2) val width: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(3) val height: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(4) val align: Int,
+  @Children(1) val content: () -> Unit,
+)
+
 /*
  * MS4-22 (G3), recorded draw scopes (docs/COMPOSE_GENERIC_MECHANISMS.md §1.3). The three draw modifiers
  * carry the guest's recorded block as JSON text ([block], an array of commands in the shared values

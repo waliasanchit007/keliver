@@ -7,15 +7,15 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 
 | module | samples | compile | rendered | match | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| material3 | 179 | 63 | 61 | 58 | 91 | 0 | 1 | 6 | 2 | 16 | 0 |
-| foundation | 165 | 30 | 30 | 29 | 56 | 4 | 13 | 45 | 0 | 17 | 0 |
+| material3 | 179 | 64 | 62 | 59 | 90 | 0 | 1 | 6 | 2 | 16 | 0 |
+| foundation | 165 | 31 | 31 | 30 | 56 | 4 | 12 | 45 | 0 | 17 | 0 |
 | foundation-layout | 124 | 35 | 35 | 35 | 52 | 9 | 0 | 5 | 0 | 23 | 0 |
 | animation | 49 | 5 | 5 | 3 | 24 | 2 | 7 | 1 | 0 | 10 | 0 |
 | animation-core | 37 | 6 | 3 | 2 | 20 | 3 | 0 | 4 | 0 | 4 | 0 |
 | ui | 141 | 23 | 20 | 20 | 30 | 3 | 1 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 162 | 154 | 147 | 273 | 21 | 22 | 121 | 5 | 91 | 0 |
+| **all** | 695 | 164 | 156 | 149 | 272 | 21 | 21 | 121 | 5 | 91 | 0 |
 
-**63 of 179 material3 samples compile; 58 match.**
+**64 of 179 material3 samples compile; 59 match.**
 
 ## Google's semantics samples (MS4-45's gate)
 

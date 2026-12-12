@@ -98,3 +98,11 @@ Changes since:
   renders the legacy schema only). Two files move in each manifest, `BundleIndex.kt` and `HostFeatures.kt`; no behaviour
   changes on the 0.4 line (`true` is the old rule: no field means legacy and is admitted). Recomputed from the selftests'
   own output (only those two lines of each manifest differ).
+- All four, MS4-32 slice 1 (PR #427): the seam moves the widget-system and host-protocol choice out of
+  the shared host Kotlin into each line's `KeliverLine.kt` (`lineWidgetSystem`,
+  `LINE_HOST_PROTOCOL_FACTORY`), and `BundleIndex.kt` gains `cachedManifestProblem`, the one function
+  both hosts' cache start (`AcceptCachedBundle`) now calls. Files that move: `KeliverLine.kt` and
+  `BundleIndex.kt` in all four; `KeliverHost.kt` and `KeliverScreen.kt` in the two Android manifests;
+  `MainViewController.kt` in the two iOS ones. No `build.gradle` changed (the line's `dependencies`
+  file fills the same two lines at the same indent) and nothing else moved. No behaviour change on
+  the 0.4 line: the same classes are called, and the cache start's checks run in the same order.

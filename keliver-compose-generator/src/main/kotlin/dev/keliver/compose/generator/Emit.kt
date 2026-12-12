@@ -584,6 +584,13 @@ class Emitter(
             SlotArg.PADDING -> "$f(${n}Values)"
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
+            // MS4-49 (§38): the map's entries are composed as the children `ExtraInlineContent`.
+            SlotArg.INLINE -> {
+              // The entries the STRING names, one child per occurrence (Compose composes per occurrence, with the alternate text).
+              val string = p.params.firstOrNull { it.param.type.fq == TypeMap.ANNOTATED_STRING }?.param?.name
+                ?: error("${d.spec}: an inlineContent parameter needs an AnnotatedString parameter")
+              "dev.keliver.compose.internal.ComposeInlineContent($string, $f)"
+            }
           }
           val call = when {
             c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"
@@ -1258,6 +1265,8 @@ class Emitter(
 
   private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList()): String {
     val n = c.param.name
+    // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
+    if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
     val plain = "this@$cls.$n.Render($scope)"
     val render = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
@@ -1266,6 +1275,7 @@ class Emitter(
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
       SlotArg.CONSTRAINTS -> "{ ReportConstraints(this) { a, b, c, d -> p_${n}Constraints?.invoke(a, b, c, d) }; $render }"
       SlotArg.PLACER -> "{ inner -> ProvideSlotPlaceholder(\"$n\", inner) { $render } }"
+      SlotArg.INLINE -> error("returned above")
     }
     // Parenthesised: after `if (…)` a bare `{` would be a block, not the lambda.
     return if (c.present) "if (p_${n}Present == true) ($lambda) else null" else lambda
@@ -1292,7 +1302,7 @@ class Emitter(
     // (an old guest): Compose's default.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.actionBinding) {
       val factory = TypeMap.actionBinding.getValue(t.fq).second
-      return "val $n = $factory(p_$n as ${TypeMap.ACTION_BINDING_WIRE}?) { code -> p_${n}Event?.invoke(code) }"
+      return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> p_${n}Event?.invoke(code) }"
     }
     // MS4-51b (§37): a lambda Compose reads in its own phase, evaluating the form against the host's input each frame.
     if (c.kind == ParamKind.VALUE) {

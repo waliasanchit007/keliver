@@ -25,6 +25,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraFocusRestorer (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraFocusRestorer;)V
 	public synthetic fun ExtraGraphicsLayer (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraGraphicsLayer;)V
 	public fun ExtraGraphicsLayer (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraGraphicsLayer;)V
+	public fun ExtraInlineContent ()Ldev/keliver/compose/core/widget/ExtraInlineContent;
 	public fun ExtraLazyItem ()Ldev/keliver/compose/core/widget/ExtraLazyItem;
 	public synthetic fun ExtraNestedScroll (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraNestedScroll;)V
 	public fun ExtraNestedScroll (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraNestedScroll;)V
@@ -59,6 +60,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenBadge1 ()Ldev/keliver/compose/core/widget/GenBadge1;
 	public fun GenBadgedBox1 ()Ldev/keliver/compose/core/widget/GenBadgedBox1;
 	public fun GenBasicText1 ()Ldev/keliver/compose/core/widget/GenBasicText1;
+	public fun GenBasicText2 ()Ldev/keliver/compose/core/widget/GenBasicText2;
 	public fun GenBasicTextField1 ()Ldev/keliver/compose/core/widget/GenBasicTextField1;
 	public fun GenBasicTextField2 ()Ldev/keliver/compose/core/widget/GenBasicTextField2;
 	public synthetic fun GenBorder1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder1;)V
@@ -251,6 +253,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenTab1 ()Ldev/keliver/compose/core/widget/GenTab1;
 	public fun GenTab2 ()Ldev/keliver/compose/core/widget/GenTab2;
 	public fun GenText1 ()Ldev/keliver/compose/core/widget/GenText1;
+	public fun GenText2 ()Ldev/keliver/compose/core/widget/GenText2;
 	public fun GenTextButton1 ()Ldev/keliver/compose/core/widget/GenTextButton1;
 	public fun GenTextField1 ()Ldev/keliver/compose/core/widget/GenTextField1;
 	public fun GenTextField2 ()Ldev/keliver/compose/core/widget/GenTextField2;

@@ -200,6 +200,10 @@ keliver_zipline_line "$KELIVER_VERSION" || fail "$KELIVER_LINE_ERROR"
 LINE_SRC="$TEMPLATES/src/line-$KELIVER_LINE/kotlin"
 [ -f "$LINE_SRC/KeliverLine.kt" ] && [ -f "$LINE_SRC/HostFeatures.kt" ] \
   || fail "these templates have no host files for the $KELIVER_LINE line ($LINE_SRC)."
+# MS4-32: the line's widget libraries, one build.gradle line each (src/line-<line>/dependencies),
+# at the templates' @@LINE_DEPENDENCIES@@. Both lines' are the legacy Keliver Material ones for now.
+[ -f "$LINE_SRC/../dependencies" ] || fail "these templates have no dependency list for the $KELIVER_LINE line ($LINE_SRC/../dependencies)."
+LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
 # The line's toolchain (keliver-runtime-line.sh's table): its Zipline, Kotlin, Compose and AGP
 # (overridable), and its compileSdk, targetSdk and JDK.
 ZIPLINE_VERSION="${KELIVER_HOST_ZIPLINE_VERSION:-$TOOLCHAIN_ZIPLINE}"
@@ -660,14 +664,16 @@ subst() { # <src> <dst>
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$AGP_VERSION" "$CHANNEL" \
     "$DEBUG_LINK_SCHEME" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
-    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
-    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps = sys.argv[1:25]
+    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps = sys.argv[1:26]
 s = open(src, encoding='utf-8').read()
-# The image dependencies are one line each, at the placeholder's indent.
+# The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)
+s = re.sub(r'(?m)^([ \t]*)@@LINE_DEPENDENCIES@@$',
+           lambda m: '\n'.join(m.group(1) + d for d in line_deps.splitlines()), s)
 for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERVER': server,
              'API_BASE_URL': api, 'KELIVER_VERSION': kv, 'ZIPLINE_VERSION': zv,
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'AGP_VERSION': agp, 'CHANNEL': channel,
