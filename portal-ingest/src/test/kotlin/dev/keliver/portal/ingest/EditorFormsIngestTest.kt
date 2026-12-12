@@ -399,7 +399,7 @@ class EditorFormsIngestTest {
 
       @Composable
       fun S(b: SBindings) {
-        HorizontalPager(state = rememberPagerState { 3 }) { page -> Text("p") }
+        HorizontalPager(state = rememberPagerState(0)) { page -> Text("p") }
       }
 
       interface SBindings {
@@ -408,8 +408,51 @@ class EditorFormsIngestTest {
     """.trimIndent().let { "\n$it\n" }
     val rec = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")
     assertTrue(raws(rec.root).isNotEmpty())
-    assertTrue(rec.rawReasons.none { "lazy list" in it }, rec.rawReasons.toString())
+    // The state reads (a literal argument), so the call reaches the content block, whose own reason says why it is not read.
+    assertTrue(rec.rawReasons.any { "`content` is HorizontalPager's content block" in it && "LazyColumn and LazyRow only" in it }, rec.rawReasons.toString())
+    assertTrue(rec.rawReasons.none { "takes no trailing lambda" in it || "lazy list's content" in it }, rec.rawReasons.toString())
     assertTrue(widgets(rec.root).none { it.type.startsWith("lazy:") })
+  }
+
+  @Test fun aForEachItemOfTheSameNameDoesNotBlockWriteBackBesideAnItemsBlock() {
+    val source = header(
+      "import dev.keliver.compose.foundation.layout.Column",
+      "import dev.keliver.compose.foundation.lazy.LazyRow",
+      "import dev.keliver.compose.foundation.lazy.items",
+      "import dev.keliver.compose.material3.Text",
+    ) + """
+
+      @Composable
+      fun S(b: SBindings) {
+        Column {
+          Text("Inbox")
+          LazyRow {
+            items(b.messages) { Text(it.title) }
+          }
+          b.tags.forEach { Text(it.name) }
+        }
+      }
+
+      interface SBindings {
+        val messages: List<Message>
+        val tags: List<Tag>
+      }
+
+      data class Message(val title: String)
+
+      data class Tag(val name: String)
+    """.trimIndent().let { "\n$it\n" }
+    val rec = ingest(source)
+    assertEquals(listOf("lazy:items"), widgets(rec.root).map { it.type }.filter { it.startsWith("lazy:") })
+    assertTrue(widgets(rec.root).any { it.type == "Repeat" })
+    val merged = editText(source, rec, "Text", "text", PropValue.Lit("s", s = "Top"))
+    assertEquals(source.replace("Text(\"Inbox\")", "Text(\"Top\")"), merged)
+    // The item of the forEach is not the items block's: moving the items block's Text out of it is still refused.
+    val doc = document(rec)
+    val bound = widgets(rec.root).first { it.type == "lazy:items" }.children.filterIsInstance<DocNode.Widget>().single()
+    val column = widgets(rec.root).first { it.type.contains(".Column#") }
+    val leaving = DeclarationScope.problem(doc, doc.apply(DocOp.MoveNode(bound.handle, column.handle, null)).doc)
+    assertTrue(leaving != null && "item `it` of an items block" in leaving, leaving.toString())
   }
 
   @Test fun theOverloadPrefixRuleNeedsTheSameTypesOnTheSharedParameters() {

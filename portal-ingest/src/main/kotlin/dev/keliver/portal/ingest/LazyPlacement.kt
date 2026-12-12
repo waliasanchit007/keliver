@@ -57,7 +57,8 @@ internal object LazyPlacement {
       else -> null
     }
     (n.props.values + n.modifiers.values).firstNotNullOfOrNull(::reads)?.let { return "${n.type} reads `$it`, the item of an items block, outside it" }
-    val inner = if (n.type == "lazy:items" || n.type == "lazy:itemsIndexed") {
+    // A forEach's item is in scope in its body as an items block's is in its block (the implicit `it` of both included).
+    val inner = if (n.type == "lazy:items" || n.type == "lazy:itemsIndexed" || n.type == "Repeat") {
       vars + ((n.props["item"] as? PropValue.Lit)?.s ?: "it")
     } else {
       vars

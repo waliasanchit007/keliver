@@ -202,6 +202,9 @@ internal object ComposeSyntax {
     val usesDefaults: Boolean get() = entry.params.any { it.name !in args && !it.required }
   }
 
+  private fun notALazyListReason(p: ComposeCatalog.Param, e: ComposeCatalog.Entry): String =
+    "`${p.name}` is ${e.name}'s content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only"
+
   /** A binding, or why the call does not bind. */
   sealed interface Bound {
     class Ok(val binding: Binding) : Bound
@@ -277,6 +280,8 @@ internal object ComposeSyntax {
     for (arg in call.valueArguments) {
       val p = when {
         arg is KtLambdaArgument -> params.lastOrNull()
+          // A pager's, carousel's or grid's content block as a trailing lambda: its own reason, not "takes no trailing lambda".
+          ?.also { if (it.kind == LAZY_CONTENT && !isLazyListType(e.type)) return Bound.No(notALazyListReason(it, e)) }
           ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" || (it.kind == LAZY_CONTENT && isLazyListType(e.type)) }
           ?: return Bound.No("overload #${e.tag} takes no trailing lambda")
         arg.getArgumentName() != null -> {
@@ -289,7 +294,7 @@ internal object ComposeSyntax {
       if (arg.isSpread) return Bound.No("a spread argument is not grammar")
       if (p.kind == "unsupported") return Bound.No("`${p.name}` cannot cross to the host in the generated API")
       if (p.kind == LAZY_CONTENT && !isLazyListType(e.type)) {
-        return Bound.No("`${p.name}` is ${e.name}'s content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only")
+        return Bound.No(notALazyListReason(p, e))
       }
       fits(p, arg)?.let { return Bound.No("`${p.name}`: $it") }
       out[p.name] = arg
