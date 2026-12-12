@@ -951,15 +951,16 @@ property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndica
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
 `.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
 
-### U64. A guest `draggable` reaches its callbacks one guest frame late, and what a native drag consumes or cancels does not cross — OPEN, RECORDED (found 2026-12-10, MS4-47 slice 1; design §41)
+### U64. A guest `draggable` reaches its callbacks one guest frame late, and what a native drag consumes does not cross — OPEN, RECORDED (found 2026-12-10, MS4-47 slice 1; design §41)
 
 `Modifier.draggable(rememberDraggableState { delta -> … })` runs the gesture on the host and sends each delta, the start and the
 stop to the guest as events, so (1) the guest's state changes **at least one guest frame after the finger moved**: a visual that
 follows the drag reads guest state and lags it (`offset { … }` binds through MS4-51b), where native Compose's state changes in the
-same frame; (2) `onDragStarted` and `onDragStopped` run in the composition's own scope (the widget stub's: it has the guest's
-frame clock and is cancelled when the modifier leaves the chain, undispatched so started still runs before the first delta; fixed
-in the review round of #429), but that scope is shared by the widget's scoped modifiers and is cancelled as a whole, and a drag the
-host cancels does not cancel a callback still suspended (the host sends no cancel report); (3) the guest's `DraggableState` has only
+same frame; (2) `onDragStarted` and `onDragStopped` run in the widget stub's composition scope (it has the guest's frame clock;
+launched undispatched, so started still runs before the first delta; fixed in the review round of #429). As in Compose, a
+cancelled drag calls `onDragStopped` with velocity 0 and cancels no running callback. The difference: the scope is per WIDGET,
+not per modifier, so a removed `draggable`'s still-suspended callback is cancelled only when the widget's LAST such modifier
+leaves (two `draggable`s on one widget, one removed: its callback keeps running, where Compose would cancel that node's); (3) the guest's `DraggableState` has only
 `dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is an ERROR stub, and a custom
 `DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's type is a placeholder) and
 `ExtraDraggable` (513) carries no handle for it, so a guest `collectIsDraggedAsState` cannot work: **a gap to add after the freeze

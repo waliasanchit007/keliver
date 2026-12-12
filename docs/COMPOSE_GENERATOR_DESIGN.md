@@ -2538,9 +2538,10 @@ out), the padding values, the composable getter that stays a reference, the excl
   modifier node's coroutine scope, concurrently with the drag: it never waits for them. The guest does the same in a scope of its
   own: the scope of the composition of the widget that carries the modifier (`rememberCoroutineScope()` in
   `rememberModifierEvents`, taken only while the chain has such a modifier). It has the guest's frame clock, so a settle after
-  the drag (`withFrameNanos`, `animateScrollTo`) works as in Compose, and it is cancelled when the modifier leaves the chain.
-  Each callback is launched `UNDISPATCHED`: it runs inside the event up to its first suspension, so started still runs before the
-  first delta. (Review of #429, High 1: the first version used a global `Dispatchers.Unconfined` scope, which had no frame clock.)
+  the drag (`withFrameNanos`, `animateScrollTo`) works as in Compose, and it is cancelled when the widget's LAST such modifier leaves
+  the chain (Compose cancels per modifier node: U64 (2)). An exception in a callback fails the composition's effect job, like a
+  throwing `LaunchedEffect` (in Compose it crashes the app). Each callback is launched `UNDISPATCHED`: it runs inside the event up
+  to its first suspension, so started still runs before the first delta. (Review of #429, High 1: the first version used a global `Dispatchers.Unconfined` scope, which had no frame clock.)
 - **`Modifier.scrollable` and `rememberScrollableState` are errors (K13)**, with Compose's signatures (`consumeScrollDelta:
   (Float) -> Float`, so a call fails on the deprecation and its message, not on a lambda's missing type). The message names
   `Modifier.draggable` with `rememberDraggableState` (each delta reaches the callback; nothing is consumed), `verticalScroll` /
