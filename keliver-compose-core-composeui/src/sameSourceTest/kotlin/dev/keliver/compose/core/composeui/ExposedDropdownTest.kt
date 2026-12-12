@@ -157,7 +157,8 @@ class ExposedDropdownTest {
     advance(host)
     onAllNodesWithText("A Banana false, B Red false").assertCountEquals(1)
     // (A SecondaryEditable anchor carries Compose's own description, "Toggle drop-down menu", in place of the icon's.)
-    // Found by a test tag, not by the description: Compose's "Toggle drop-down menu" is a string resource that CMP loads off the test clock.
+    // Found by a test tag, not by Compose's "Toggle drop-down menu" description: on hosted CI (2026-12-12) the native run found no node
+    // with it, though it is there locally; cause unconfirmed (likely the string resource loading off the test clock).
     val anchorB = onNodeWithTag("dropB", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
     // A tap on the trailing icon (SecondaryEditable anchor, in the field's slot) opens the box's menu.
     onNodeWithTag("dropB", useUnmergedTree = true).performClick()
