@@ -134,6 +134,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
 import dev.keliver.compose.core.modifier.ExtraDrawWithContent
 import dev.keliver.compose.core.modifier.ExtraFocusManager
@@ -141,6 +142,7 @@ import dev.keliver.compose.core.modifier.ExtraFocusProperties
 import dev.keliver.compose.core.modifier.ExtraFocusRequester
 import dev.keliver.compose.core.modifier.ExtraFocusRestorer
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
@@ -5919,6 +5921,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraFocusManager(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusManager) {}
   override fun ExtraSemantics(value: @Composable (Modifier) -> Unit, modifier: ExtraSemantics) {}
   override fun ExtraProgressSemantics(value: @Composable (Modifier) -> Unit, modifier: ExtraProgressSemantics) {}
+  override fun ExtraDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraDraggable) {}
+  override fun ExtraNestedScroll(value: @Composable (Modifier) -> Unit, modifier: ExtraNestedScroll) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6021,6 +6025,8 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
         is ExtraSemantics -> m.applyExtraSemantics(e, owner)
         is ExtraProgressSemantics -> m.applyExtraProgressSemantics(e, owner)
+        is ExtraDraggable -> m.applyExtraDraggable(e, owner)
+        is ExtraNestedScroll -> m.applyExtraNestedScroll(e, owner)
         else -> m
       }
     }

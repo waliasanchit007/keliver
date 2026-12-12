@@ -2582,3 +2582,72 @@ older host, or a name added later) draws `RectangleShape` for an unknown name, s
 
 **Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
 out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.
+
+## 41. MS4-47: gesture states with callbacks (`draggable`, `scrollable`, `nestedScroll`)
+
+(Slice 1. §40 is another open PR's; this section is placed last in the file.)
+
+- **The rule (§10, K11 and K13).** The gesture stays on the host, in Compose's own modifier. What the guest may do with it is
+  decided by one question: does the host need an *answer* from the guest in the same call? A callback that only *observes* (a
+  drag's delta, start and stop) is a K11 event, as `onSizeChanged` (MS4-46) and a semantics action (§34): payload words, then the
+  handle, on the widget's modifier-event channel. A callback that must *answer* (`rememberScrollableState`'s consumed delta,
+  `NestedScrollConnection.onPreScroll`'s consumed `Offset`) is K13, and the guest form is an error that names the alternative.
+- **`Modifier.draggable(state, orientation, enabled, interactionSource, startDragImmediately, onDragStarted, onDragStopped,
+  reverseDirection)`** (Compose's signature, the overload with a `Boolean` `startDragImmediately`), written by hand
+  (`foundation/gestures/Draggable.kt`) like the semantics actions: the lambdas are the guest's, so the wire element carries
+  only the gesture's settings. `ExtraDraggable` (modifier tag 513, outside the lock like every extra): `orientation` (Compose's
+  ordinal), `enabled`, `startDragImmediately`, `reverseDirection`, `onStarted` and `onStopped` (whether the guest passed a
+  callback: the host sends no report for one left at its default) and `onEvent`, the event handle. The host's replay is Compose's
+  own `draggable` over a host `rememberDraggableState` (`Gestures.kt`).
+- **The event.** One handle for the three reports. The host sends payload words (`-1 - word`, never a handle), then the handle,
+  in one burst from the UI thread: word 0 the kind (0 a delta, 1 the drag started, 2 it stopped), then each float as **two 16-bit
+  words, exact** (a delta; the start position's x and y; the release velocity), so the guest's callback sees the very sequence of
+  floats Compose gave the host, to the bit (a test compares them against native Compose's own run). A delta is 4 sink calls, a
+  start 6, a stop 4. `ModifierWordsEventElement` carries it (`feature = null`: every host); like `onFocusChanged`, an element is
+  equal to its predecessor only for the same lambda instance, so a recomposed writer recomposes the widget's stub, not the wire.
+  **No dedup:** unlike `HostWordsReport` (a size or position, sent once per change), equal consecutive deltas are all sent.
+- **`rememberDraggableState { delta -> … }`** is the guest's own object (`DraggableState`: `dispatchRawDelta` only; Compose's `drag
+  { }` with its `DragScope` is not in the guest). The latest `onDelta` is the one called. A `DraggableState(onDelta)` made in the
+  guest, or a custom implementation, works the same: the modifier's event calls `state.dispatchRawDelta`.
+- **How the `suspend` lambdas run in the guest.** Compose launches `onDragStarted(Offset)` and `onDragStopped(Float)` in the
+  modifier node's coroutine scope, concurrently with the drag: it never waits for them. The guest does the same in a scope of its
+  own: the scope of the composition of the widget that carries the modifier (`rememberCoroutineScope()` in
+  `rememberModifierEvents`, taken only while the chain has such a modifier). It has the guest's frame clock, so a settle after
+  the drag (`withFrameNanos`, `animateScrollTo`) works as in Compose, and it is cancelled when the widget's LAST such modifier leaves
+  the chain (Compose cancels per modifier node: U64 (2)). An exception in a callback fails the composition's effect job, like a
+  throwing `LaunchedEffect` (in Compose it crashes the app). Each callback is launched `UNDISPATCHED`: it runs inside the event up
+  to its first suspension, so started still runs before the first delta. (Review of #429, High 1: the first version used a global `Dispatchers.Unconfined` scope, which had no frame clock.)
+- **`Modifier.scrollable` and `rememberScrollableState` are errors (K13)**, with Compose's signatures (`consumeScrollDelta:
+  (Float) -> Float`, so a call fails on the deprecation and its message, not on a lambda's missing type). The message names
+  `Modifier.draggable` with `rememberDraggableState` (each delta reaches the callback; nothing is consumed), `verticalScroll` /
+  `horizontalScroll` with `rememberScrollState()`, and `LazyColumn` / `LazyRow` with `rememberLazyListState()` and their observed
+  fields. `scrollable(rememberScrollState(), …)` is the same error for now: carrying a host-owned scroll state on a modifier is
+  the G2 remote-object machinery `focusRequester` uses, and is the costed remainder. `ScrollableState` is a name only (the type
+  the error stubs of its extension functions are written on).
+- **`NestedScrollConnection`.** `onPreScroll` and `onPostScroll` return the consumed `Offset` synchronously (K13), and an
+  observe-only connection that consumed nothing would compile and silently differ from Compose (review L3), so a guest
+  **implementation** is an error: the interface carries `@SubclassOptInRequired(KeliverGuestNestedScrollConnection::class)`, an
+  ERROR-level `@RequiresOptIn` whose message names the host-side connections (Material's scroll behaviours: `Modifier.nestedScroll(
+  scrollBehavior.nestedScrollConnection)`, `TopAppBarDefaults.pinnedScrollBehavior` and the others) and, for observing a scroll, the
+  scroll states' observed fields. Only implementing is an error, not the type (review-314b, Low 5): a host-resolved connection still
+  passes through guest code. `Modifier.nestedScroll(connection)` sends only a `HostNestedScrollConnection` (a guest class, `@
+  KeliverGeneratedApi`, that names a connection by a key): `ExtraNestedScroll` (modifier tag 514, `connection: String`); the host
+  resolves the key in a registry (`HostNestedScrollRegistry`, `LocalHostNestedScrolls`) that the renderer which made the connection
+  fills, and applies Compose's own `Modifier.nestedScroll`. A key the host does not know is reported once (`GeneratedMismatches`)
+  and the modifier left out.
+- **Opting in is no escape.** A guest object passed to `nestedScroll` after `@OptIn` leaves a `ModifierGuestConnectionElement` in
+  the chain, which `rememberModifierEvents` (the stub's composition) fails: **a debug host throws** (one that declares
+  `keliver.animationAudit@1`, which is how a guest tells a debug host today) **and a release host reports it once** (the guest's
+  console, which the host's schema-mismatch listener, MS4-04, reads) and leaves the modifier out. The element is never sent.
+- **What the slice leaves out, with its cost, is the plan row's.** `TopAppBarScrollBehavior` is still a placeholder type in the guest,
+  so nothing yet *produces* a `HostNestedScrollConnection`: the collapse gate (a `TopAppBar` whose `scrollBehavior` is wired with
+  `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` collapses on a scroll) needs the guest's
+  `TopAppBarDefaults.*ScrollBehavior(state)` objects, the app bars taking them, and the renderer registering the behaviour it
+  makes (`TopAppBarScrollBehaviors.kt` has the host behaviours already). `anchoredDraggable`, `transformable` and `scrollable` with
+  a host-owned state are the same machinery as the focus requester's remote element. Visuals that follow the drag every frame
+  (`offset { state.requireOffset() }`) bind through MS4-51b.
+- **Wire and locks.** Two hand-written modifier tags (513 `ExtraDraggable`, 514 `ExtraNestedScroll`), outside the lock as every
+  extra; no `core.lock.json`, `values.lock.json` or `root.lock.json` line, no generated level. A host from before them skips the
+  modifiers as unknown ones (a draggable that does not drag; reported by MS4-04's channel).
+- **The editor.** A screen with `Modifier.draggable` or `Modifier.nestedScroll` is RawCode in the editor, like `Modifier.semantics`
+  (§34): the ingest grammar reads generated modifiers only (MS4-29 owns it).

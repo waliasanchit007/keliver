@@ -610,6 +610,7 @@ public final class dev/keliver/compose/core/compose/GenWideNavigationRailItem1Kt
 
 public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraAnimated (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;)Ldev/keliver/Modifier;
+	public static final fun extraDraggable (Ldev/keliver/Modifier;IZZZZZI)Ldev/keliver/Modifier;
 	public static final fun extraDrawBehind (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
 	public static final fun extraDrawWithContent (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
 	public static final fun extraFocusManager (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;I)Ldev/keliver/Modifier;
@@ -617,6 +618,7 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraFocusRequester (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;I)Ldev/keliver/Modifier;
 	public static final fun extraFocusRestorer (Ldev/keliver/Modifier;Ljava/lang/String;)Ldev/keliver/Modifier;
 	public static final fun extraGraphicsLayer (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
+	public static final fun extraNestedScroll (Ldev/keliver/Modifier;Ljava/lang/String;)Ldev/keliver/Modifier;
 	public static final fun extraOnFocusChanged (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
 	public static final fun extraOnFocusEvent (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
 	public static final fun extraPress (Ldev/keliver/Modifier;II)Ldev/keliver/Modifier;
@@ -758,8 +760,45 @@ public final class dev/keliver/compose/foundation/ProgressSemanticsKt {
 	public static synthetic fun progressSemantics$default (Ldev/keliver/Modifier;FLkotlin/ranges/ClosedFloatingPointRange;IILjava/lang/Object;)Ldev/keliver/Modifier;
 }
 
+public final class dev/keliver/compose/foundation/gestures/DraggableKt {
+	public static final fun DraggableState (Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/foundation/gestures/DraggableState;
+	public static final fun drag (Ldev/keliver/compose/foundation/gestures/DraggableState;Ldev/keliver/compose/foundation/MutatePriority;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun drag$default (Ldev/keliver/compose/foundation/gestures/DraggableState;Ldev/keliver/compose/foundation/MutatePriority;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun draggable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/DraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Z)Ldev/keliver/Modifier;
+	public static synthetic fun draggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/DraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun rememberDraggableState (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/gestures/DraggableState;
+}
+
+public abstract interface class dev/keliver/compose/foundation/gestures/DraggableState {
+	public abstract fun dispatchRawDelta (F)V
+}
+
 public final class dev/keliver/compose/foundation/gestures/FlingBehavior {
 	public static final field $stable I
+}
+
+public final class dev/keliver/compose/foundation/gestures/Orientation : java/lang/Enum {
+	public static final field Horizontal Ldev/keliver/compose/foundation/gestures/Orientation;
+	public static final field Vertical Ldev/keliver/compose/foundation/gestures/Orientation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/foundation/gestures/Orientation;
+	public static fun values ()[Ldev/keliver/compose/foundation/gestures/Orientation;
+}
+
+public final class dev/keliver/compose/foundation/gestures/ScrollableKt {
+	public static final fun ScrollableState (Lkotlin/jvm/functions/Function1;)Ljava/lang/Void;
+	public static final fun rememberScrollableState (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ljava/lang/Void;
+	public static final fun scrollable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;Ldev/keliver/compose/foundation/gestures/Orientation;Ljava/lang/Object;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ljava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun scrollable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;Ldev/keliver/compose/foundation/gestures/Orientation;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Ldev/keliver/Modifier;
+	public static final fun scrollable (Ldev/keliver/Modifier;Ljava/lang/Object;Ldev/keliver/compose/foundation/gestures/Orientation;Ljava/lang/Object;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ljava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun scrollable (Ldev/keliver/Modifier;Ljava/lang/Object;Ldev/keliver/compose/foundation/gestures/Orientation;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Ldev/keliver/Modifier;
+	public static synthetic fun scrollable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;Ldev/keliver/compose/foundation/gestures/Orientation;Ljava/lang/Object;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ljava/lang/Object;ILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static synthetic fun scrollable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;Ldev/keliver/compose/foundation/gestures/Orientation;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;ILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static synthetic fun scrollable$default (Ldev/keliver/Modifier;Ljava/lang/Object;Ldev/keliver/compose/foundation/gestures/Orientation;Ljava/lang/Object;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ljava/lang/Object;ILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static synthetic fun scrollable$default (Ldev/keliver/Modifier;Ljava/lang/Object;Ldev/keliver/compose/foundation/gestures/Orientation;ZZLjava/lang/Object;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;ILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public abstract interface class dev/keliver/compose/foundation/gestures/ScrollableState {
 }
 
 public final class dev/keliver/compose/foundation/gestures/TargetedFlingBehavior {
@@ -1391,6 +1430,14 @@ public final class dev/keliver/compose/internal/ModifierFeatureElement : dev/kel
 	public fun hashCode ()I
 }
 
+public final class dev/keliver/compose/internal/ModifierGuestConnectionElement : dev/keliver/Modifier$UnscopedElement {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
 public abstract interface class dev/keliver/compose/internal/ModifierNeedsFeature {
 	public abstract fun getFeature ()Ljava/lang/String;
 	public abstract fun getWhat ()Ljava/lang/String;
@@ -1420,13 +1467,14 @@ public final class dev/keliver/compose/internal/ModifierRemoteElement : dev/keli
 
 public final class dev/keliver/compose/internal/ModifierWordsEventElement : dev/keliver/Modifier$UnscopedElement, dev/keliver/compose/internal/ModifierNeedsFeature {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFactory ()Lkotlin/jvm/functions/Function1;
 	public fun getFeature ()Ljava/lang/String;
 	public final fun getIdentity ()Ljava/lang/Object;
 	public final fun getLambda ()Lkotlin/jvm/functions/Function1;
+	public final fun getScopedLambda ()Lkotlin/jvm/functions/Function2;
 	public fun getWhat ()Ljava/lang/String;
 	public fun hashCode ()I
 }
@@ -2109,8 +2157,41 @@ public final class dev/keliver/compose/ui/graphics/StrokeCap {
 	public static final field $stable I
 }
 
-public final class dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
+public final class dev/keliver/compose/ui/input/nestedscroll/HostNestedScrollConnection : dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
 	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+}
+
+public abstract interface annotation class dev/keliver/compose/ui/input/nestedscroll/KeliverGuestNestedScrollConnection : java/lang/annotation/Annotation {
+}
+
+public abstract interface class dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
+	public fun onPostScroll-mPMSycE (JJI)J
+	public fun onPreScroll-gCrj_5M (JI)J
+}
+
+public final class dev/keliver/compose/ui/input/nestedscroll/NestedScrollKt {
+	public static final fun nestedScroll (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/ui/input/nestedscroll/NestedScrollSource {
+	public static final field Companion Ldev/keliver/compose/ui/input/nestedscroll/NestedScrollSource$Companion;
+	public static final synthetic fun box-impl (I)Ldev/keliver/compose/ui/input/nestedscroll/NestedScrollSource;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class dev/keliver/compose/ui/input/nestedscroll/NestedScrollSource$Companion {
+	public final fun getSideEffect--7-w68c ()I
+	public final fun getUserInput--7-w68c ()I
 }
 
 public final class dev/keliver/compose/ui/input/pointer/GeneratedKt {

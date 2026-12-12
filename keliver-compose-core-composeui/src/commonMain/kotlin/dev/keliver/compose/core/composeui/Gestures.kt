@@ -1,0 +1,108 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import dev.keliver.compose.core.modifier.ExtraDraggable
+import dev.keliver.compose.core.modifier.ExtraNestedScroll
+
+/**
+ * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41): the host's half of `Modifier.draggable`. Compose's own `draggable` runs the
+ * gesture; its deltas, its start and its stop are sent to the guest as payload words and then the handle (the
+ * [ExtraDraggable] wire's `onEvent`), one burst from the UI thread: word 0 the kind (0 delta, 1 started, 2 stopped), then each
+ * float as two 16-bit words (exact), so the guest's callback sees the very sequence of deltas Compose gave the host.
+ * The host consumes nothing and moves nothing itself: a visual that follows the drag is the guest's state, one guest frame later.
+ */
+@Composable
+internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWidget?): Modifier {
+  // Read when a report is sent, not when the node was built: a new handle must not rebuild the gesture node.
+  val handle by rememberUpdatedState(p.onEvent)
+  val sink by rememberUpdatedState(owner)
+  val send: (Int, FloatArray) -> Unit = { kind, values ->
+    val receive = sink?.modifierEventSink
+    if (receive != null && handle >= 0) {
+      receive(-1 - kind)
+      for (v in values) {
+        val bits = v.toRawBits()
+        receive(-1 - ((bits ushr 16) and 0xFFFF))
+        receive(-1 - (bits and 0xFFFF))
+      }
+      receive(handle)
+    }
+  }
+  val state = rememberDraggableState { delta -> send(KIND_DELTA, floatArrayOf(delta)) }
+  val orientation = if (p.orientation == 1) Orientation.Horizontal else Orientation.Vertical
+  val onStarted by rememberUpdatedState(p.onStarted)
+  val onStopped by rememberUpdatedState(p.onStopped)
+  val started: suspend kotlinx.coroutines.CoroutineScope.(androidx.compose.ui.geometry.Offset) -> Unit =
+    androidx.compose.runtime.remember { { position -> if (onStarted) send(KIND_STARTED, floatArrayOf(position.x, position.y)) } }
+  val stopped: suspend kotlinx.coroutines.CoroutineScope.(Float) -> Unit =
+    androidx.compose.runtime.remember { { velocity -> if (onStopped) send(KIND_STOPPED, floatArrayOf(velocity)) } }
+  return draggable(
+    state = state,
+    orientation = orientation,
+    enabled = p.enabled,
+    startDragImmediately = p.startDragImmediately,
+    onDragStarted = started,
+    onDragStopped = stopped,
+    reverseDirection = p.reverseDirection,
+  )
+}
+
+private const val KIND_DELTA = 0
+private const val KIND_STARTED = 1
+private const val KIND_STOPPED = 2
+
+/**
+ * The connections the host made for guest code to name (Material's scroll behaviours: `scrollBehavior.nestedScrollConnection`),
+ * by the key the guest's [dev.keliver.compose.ui.input.nestedscroll.HostNestedScrollConnection] carries. A renderer that makes
+ * one registers it here while it is composed; `Modifier.nestedScroll` resolves the key and applies the real connection.
+ */
+internal class HostNestedScrollRegistry {
+  private val connections = HashMap<String, NestedScrollConnection>()
+
+  fun register(key: String, connection: NestedScrollConnection) {
+    connections[key] = connection
+  }
+
+  fun unregister(key: String, connection: NestedScrollConnection) {
+    if (connections[key] === connection) connections.remove(key)
+  }
+
+  fun resolve(key: String): NestedScrollConnection? = connections[key]
+}
+
+internal val LocalHostNestedScrolls = staticCompositionLocalOf { HostNestedScrollRegistry() }
+
+/** `Modifier.nestedScroll(connection)` with the host's own connection; a key nothing registered is reported once and left out. */
+@Composable
+internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: GeneratedWidget?): Modifier {
+  val connection = LocalHostNestedScrolls.current.resolve(p.connection)
+  if (connection == null) {
+    reportMismatchOnce("nestedScroll: the host has no connection named '${p.connection}'; the modifier is left out")
+    return this
+  }
+  return nestedScroll(connection)
+}
