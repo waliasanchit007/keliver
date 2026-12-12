@@ -2147,7 +2147,16 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
 
 Before `"frozen": true` is set at v0.5.0, reset every channel that may hold a bundle with `keliver.compose` (CI's
 local-maven stores, dev apps on local-maven or snapshot 0.5 libraries): delete the bundles or republish them from the
-frozen locks. This is the 0.5.0 release checklist's row C3a (MS4_PLAN). The MS4-32 declarations land after it.
+frozen locks. This is the 0.5.0 release checklist's row C3a (MS4_PLAN).
+
+**Amended (owner, 2026-12-12, MS4-32 slice 2): the declarations landed BEFORE the freeze**, in the 0.5 line's
+`HostFeatures.kt` (`generatedLevels()`: core, coil and the values lock always; pickers and overlays only when the
+scaffolders' `--pickers` / `--overlays` shipped them), under three conditions that replace "after": (1) C3a lists every
+channel to reset at the freeze (the owner's dev apps built on local-maven or snapshot 0.5 libraries, the self-hosted
+emulator and simulator caches, CI's local-maven stores, which are per run already); (2) no 0.5 artifact or tools release
+ships before 0.5.0, so no host with these declarations exists outside those channels; (3) a 0.5 host is never pointed at a
+persistent channel. The 0.5 line is generated-only (`servesLegacySchema = false`, D1); the 0.4 line stays legacy and
+declares none.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
 

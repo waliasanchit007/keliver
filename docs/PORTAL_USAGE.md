@@ -70,6 +70,13 @@ scripts/keliver-dev.sh --android  # …and install + launch the Android host
 Open **http://localhost:8096**. Ctrl-C stops everything. Everything you author
 is saved into the app project (`portal-app-lib/src/commonMain/kotlin/screens/`).
 
+**A development host on `/bundles/latest` and generated guests (MS4-32).** The dev loop's host takes the relay's
+`/bundles/latest`. From the 0.5 line the production hosts are generated-only: a bundle that carries no `keliver.compose`
+(a guest on the legacy schema) is refused, and a development host on the legacy route that is handed a generated guest
+cannot render it. The failure is quiet: the host keeps showing the previous bundle it could load. So once a guest is
+generated (built with `dev.keliver.compose-manifest`), use a 0.5 host for it, and when the screen "does not update", read
+the host's log for `compose refused` before suspecting the build.
+
 ## Layout / styling / bindings → edit the SCREEN (portal or file — both sync)
 
 Add widgets, tweak props, attach modifiers, bind props with **@**, wire events

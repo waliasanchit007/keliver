@@ -789,7 +789,45 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '^internal abstract class KeliverEventListener : EventListener() {$' "$KF" \
     && ok "MS4-04: an app on $v declares schema-mismatch reports, with the 0.5 line's own test of them" \
     || bad "MS4-04: the schema-mismatch declaration or its test, for an app on $v"
+  # MS4-32 slice 2 (D1, D4): the 0.5 host is the generated root, generated-only: the generated libraries at the app's
+  # version and no keliver-material; pickers and overlays are the line's "no-" files (no dependency, no level).
+  KD="${KF%/*}"
+  [ -n "$PHL" ] && grep -q "implementation 'dev.keliver:keliver-compose-root-composeui:$v'" "$HF" \
+    && grep -q "implementation 'dev.keliver:keliver-compose-root-protocol-host:$v'" "$HF" \
+    && grep -q "implementation 'dev.keliver:keliver-compose-core-composeui:$v'" "$HF" \
+    && grep -q "implementation 'dev.keliver:keliver-compose-coil-composeui:$v'" "$HF" \
+    && grep -q "implementation 'dev.keliver:keliver-compose-calls-composeui:$v'" "$HF" \
+    && grep -q "implementation 'dev.keliver:keliver-compose-icons-core-composeui:$v'" "$HF" \
+    && ! grep -q 'keliver-material' "$HF" && ! grep -q 'pickers-composeui\|overlays-composeui' "$HF" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/no-pickers.kt" | cmp -s - "$KD/PickersGroup.kt" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/no-pickers-level.kt" | cmp -s - "$KD/PickersLevel.kt" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/no-overlays.kt" | cmp -s - "$KD/OverlaysGroup.kt" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/no-overlays-level.kt" | cmp -s - "$KD/OverlaysLevel.kt" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-android/src/test/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
+    && grep -q 'val servesLegacySchema: Boolean = false' "$KD/HostFeatures.kt" \
+    && ok "MS4-32: an app on $v gets the generated root (core, coil, values, icons-core; no pickers, no overlays, no keliver-material), generated-only" \
+    || bad "MS4-32: the generated host of an app on $v: $(grep -hE 'keliver-' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
 done
+# MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
+APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
+cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
+keliver_require_isolated_store "$DISP" "$APPG" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPG" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --pickers --overlays 2>&1 )"; rc=$?
+GD="$APPG/host-android/src/main/kotlin/com/example/demo/host"
+[ "$rc" = 0 ] && grep -q "implementation 'dev.keliver:keliver-compose-material3-pickers-composeui:0.5.0'" "$APPG/host-android/build.gradle" \
+  && grep -q "implementation 'dev.keliver:keliver-compose-material3-overlays-composeui:0.5.0'" "$APPG/host-android/build.gradle" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/pickers.kt" | cmp -s - "$GD/PickersGroup.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/pickers-level.kt" | cmp -s - "$GD/PickersLevel.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/overlays.kt" | cmp -s - "$GD/OverlaysGroup.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/overlays-level.kt" | cmp -s - "$GD/OverlaysLevel.kt" \
+  && ok "MS4-32 (D4): --pickers --overlays ship both optional groups (dependencies, renderers, levels)" \
+  || bad "MS4-32 (D4): --pickers --overlays (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+APPO="$DISP/old-groups"; mkdir -p "$APPO/src/jsMain/kotlin/screens"
+cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$APPO/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPO/src/jsMain/kotlin/screens/"
+keliver_require_isolated_store "$DISP" "$APPO" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPO" && "$SCAFFOLD" --pickers --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "--pickers and --overlays are for Keliver 0.5 and later" \
+  && ok "MS4-32 (D4): the 0.4 line refuses --pickers" || bad "MS4-32 (D4): --pickers on the 0.4 line (rc=$rc)"
 KELIVER_HOST_ZIPLINE_VERSION=1.28.0-keliver.9 KELIVER_HOST_KOTLIN_VERSION=2.4.99 bash -c 'cd "$1" && rm -rf host-android && "$2" --bundle-server "$3" --public-key-file "$4"' _ "$DISP/fork-0-5-0" "$SCAFFOLD" "$SERVER" "$KEY" > /dev/null 2>&1; rc=$?
 [ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' version '1.28.0-keliver.9'$" "$DISP/fork-0-5-0/host-android/build.gradle" \
   && grep -q "id 'org.jetbrains.kotlin.android' version '2.4.99'" "$DISP/fork-0-5-0/host-android/build.gradle" \

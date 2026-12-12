@@ -149,6 +149,21 @@ case "$got" in
   *) case_bad "this checkout's publish version: $got (want <version>-local.<12 hex> on Kotlin $catalog_kotlin)" ;;
 esac
 
+# MS4-32 slice 2: the port (app-0.5) laid over an app, then moved: every port file is in place, the move still finds
+# its anchors, and nothing of the legacy widget libraries is left in the build.
+P="$T/ported"; mkdir -p "$P/gradle/wrapper" "$P/src/jsMain/kotlin/screens" "$P/src/jsMain/kotlin/device"
+cp "$REF/app/build.gradle" "$REF/app/settings.gradle" "$REF/app/keliver.portal.json" "$P/"
+cp "$REPO/scripts/templates/app-wrapper/wrapper.properties" "$P/gradle/wrapper/gradle-wrapper.properties"
+cp "$REF/app/src/jsMain/kotlin/screens/"*.kt "$P/src/jsMain/kotlin/screens/"; cp "$REF/app/src/jsMain/kotlin/device/Main.kt" "$P/src/jsMain/kotlin/device/"
+if lm_apply_port "$P"; then case_ok; else case_bad "lm_apply_port: $LM_ERROR"; fi
+for f in $(lm_port_files); do cmp -s "$REF/app-0.5/$f" "$P/$f" && case_ok || case_bad "the port's $f was not laid over the app"; done
+if lm_move_app "$P"; then case_ok; else case_bad "lm_move_app on the port: $LM_ERROR"; fi
+has "$P/build.gradle" "'dev.keliver:keliver-compose-core-compose:$V'" && ! has "$P/build.gradle" "keliver-material" \
+  && case_ok || case_bad "the moved port's build.gradle is not on the generated libraries"
+# An app that lacks a port file is refused, with the reason.
+rm "$T/ported/src/jsMain/kotlin/device/Main.kt"
+lm_apply_port "$P" && case_bad "lm_apply_port took an app without device/Main.kt" || { case "$LM_ERROR" in *"no src/jsMain/kotlin/device/Main.kt to port"*) case_ok ;; *) case_bad "lm_apply_port: $LM_ERROR" ;; esac; }
+
 if [ "$fail" -eq 0 ]; then
   echo "local-maven route-test: $pass cases hold"
 else
