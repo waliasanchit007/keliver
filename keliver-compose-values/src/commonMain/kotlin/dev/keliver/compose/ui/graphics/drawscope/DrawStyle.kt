@@ -57,8 +57,14 @@ public class Stroke(
   override fun toString(): String = "Stroke(width=$width, miter=$miter, cap=$cap, join=$join)"
 
   public companion object {
+    // Compose's names.
+    @Suppress("ktlint:standard:property-naming")
     public const val DefaultMiter: Float = 4.0f
+
+    @Suppress("ktlint:standard:property-naming")
     public val DefaultCap: StrokeCap = StrokeCap.Butt
+
+    @Suppress("ktlint:standard:property-naming")
     public val DefaultJoin: StrokeJoin = StrokeJoin.Miter
   }
 }

@@ -890,11 +890,28 @@ threading bug rather than a wiring bug.
 `Clickable` (with their listeners in the guest) and `InlineTextContent` are built (docs/COMPOSE_GENERATOR_DESIGN.md §38). What
 differs from Compose, each a compile error or a documented difference, not a silent one:
 
-- **Hand mirrors with fewer fields.** `SpanStyle` has `color`, `fontSize`, `fontWeight`, `fontStyle`, `fontFamily`,
-  `letterSpacing`, `textDecoration` and `background`; `ParagraphStyle` has `textAlign` and `lineHeight`; `TextLinkStyles` has
-  the four states. A brush, shadow, baseline shift, locale, geometric transform, text indent, line-height style or
-  hyphenation is a missing parameter (the guest does not compile). Cost to add: one field each in `SpanStyle.kt` and the host's
-  `toCompose` (about a quarter of an agent-day for the set).
+- **Hand mirrors, now with every field (MS4-49b, 2026-12-13).** `SpanStyle` and `ParagraphStyle` carry every field Compose
+  has, in Compose's order with Compose's defaults, and `merge`/`plus` (guest side, Compose's result: the tests compare what
+  the host reads of `a.merge(b)` with Compose's own `merge` of what it reads of each, for 49 span pairs and 16 paragraph
+  pairs). What still differs, each a compile error or documented here, not silent:
+  - **`platformStyle` is carried and not honoured.** `PlatformSpanStyle` and `PlatformParagraphStyle` are empty mirrors
+    (`Default`); the key crosses as `{}` and the host draws with the platform's own defaults (Compose's platform styles are
+    different classes on Android, iOS and the desktop, with fields no guest can name the same way on both).
+  - **`Stroke` has no `pathEffect`** (a `PathEffect` does not cross); the other four parameters are Compose's.
+  - **A gradient `Brush` is its description, not a `ShaderBrush`.** `SolidColor` and the factories `linearGradient`,
+    `horizontalGradient`, `verticalGradient`, `radialGradient`, `sweepGradient` (each with its `colorStops` and `colors`
+    overloads) are mirrored; `Brush.intrinsicSize`, `ShaderBrush` and `ImageShaderBrush` are not. A coordinate that is
+    infinite (a gradient's default end, the default radius) crosses as JSON null. A `SolidColor` brush is a colour, as in Compose.
+  - **`LineBreak` is its three presets** (`Simple`, `Heading`, `Paragraph`, plus `Unspecified`): Compose 1.12's strategy,
+    strictness and word-break parts are not public API, so `LineBreak(strategy, strictness, wordBreak)` is not mirrored.
+  - **`LocaleList` and `Locale` take tags only** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`); `Locale.current` and
+    `LocaleList.current` (the device's locale, a host fact) are not mirrored. `Locale` exposes `language` and
+    `toLanguageTag()` only.
+  - **Fields whose effect depends on the font or the engine** draw what native Compose draws on the same host: `fontSynthesis`,
+    `fontFeatureSettings`, `localeList`, `hyphens` and `textMotion` are not asserted to change a pixel with the test
+    fonts (the pixel gate holds, 0 differing, and what the host reads is asserted equal to Compose's value).
+  - **A `Color` in a gradient or a shadow may be a theme reference** (it resolves on the host, each composition, as a span's colour does).
+  Still missing: the rest of the list below (`Bullet`, `mapAnnotations`, the text-field and semantics uses).
 - **A listener runs a message after the tap.** The host sends the link's id; Compose's handler has returned by then
   (K13: nothing the listener returns could cross). A `Url` link with a listener does not open its URL (as natively).
 - **The listener table is the last composition's.** A tap on a link of a string the guest has just replaced (before the
@@ -904,11 +921,6 @@ differs from Compose, each a compile error or a documented difference, not a sil
 - **A `Url` listener cannot open the URL from the guest.** Compose's usual pattern (a listener that logs, then calls
   `LocalUriHandler.current.openUri`) does not compile in the guest: `LocalUriHandler` is an error stub there. A `Url` with no
   listener is opened by the host.
-- **MS4-49b (before 0.5.0, 0.25 agent-day, L1): the remaining style fields.** `SpanStyle`: `fontSynthesis`,
-  `fontFeatureSettings`, `baselineShift`, `textGeometricTransform`, `localeList`, `shadow`, `brush`/`alpha`, `drawStyle`,
-  `platformStyle`, `merge`/`plus`; `ParagraphStyle`: `textDirection`, `textIndent`, `lineHeightStyle`, `lineBreak`,
-  `hyphens`, `textMotion`. They must land before the freeze: a field added after 0.5.0 is dropped silently by every 0.5.0 host
-  (the host reports it, once).
 - **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
   `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
   `onTextLayout`: error stubs (or missing) with the usual message.

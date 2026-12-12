@@ -1526,10 +1526,10 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun CenterAlignedTopAppBar-v__mVKk (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FLdev/keliver/compose/material3/TopAppBarColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Checkbox (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Checkbox (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
-	public static final fun CircularProgressIndicator-OZwUbaE (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JFJLdev/keliver/compose/ui/graphics/StrokeCap;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun CircularProgressIndicator-7aecjVI (Ldev/keliver/Modifier;JFJIFLandroidx/compose/runtime/Composer;II)V
 	public static final fun CircularProgressIndicator-_xw-itc (Ldev/keliver/Modifier;JFJFLandroidx/compose/runtime/Composer;II)V
-	public static final fun CircularProgressIndicator-e-Cjzoo (Ldev/keliver/Modifier;JFJLdev/keliver/compose/ui/graphics/StrokeCap;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun CircularProgressIndicator-rrBLJqo (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JFJFLandroidx/compose/runtime/Composer;II)V
+	public static final fun CircularProgressIndicator-xJZgfGU (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JFJIFLandroidx/compose/runtime/Composer;II)V
 	public static final fun DismissibleDrawerSheet-UCKnjcE (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DismissibleDrawerSheet-d-CJgMQ (Ldev/keliver/compose/material3/DrawerState;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DismissibleDrawerSheet-srwKUH8 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -1581,8 +1581,8 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun LeadingIconTab-xrS-M7c (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZJJLandroidx/compose/runtime/Composer;II)V
 	public static final fun LinearProgressIndicator-0_ZYPJs (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JJFLandroidx/compose/runtime/Composer;II)V
 	public static final fun LinearProgressIndicator-2trkw0I (Ldev/keliver/Modifier;JJFLandroidx/compose/runtime/Composer;II)V
-	public static final fun LinearProgressIndicator-Tel8B2k (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JJLdev/keliver/compose/ui/graphics/StrokeCap;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun LinearProgressIndicator-yAmqXwk (Ldev/keliver/Modifier;JJLdev/keliver/compose/ui/graphics/StrokeCap;FLandroidx/compose/runtime/Composer;II)V
+	public static final fun LinearProgressIndicator-DgnVXOM (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JJIFLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LinearProgressIndicator-cqPajkY (Ldev/keliver/Modifier;JJIFLandroidx/compose/runtime/Composer;II)V
 	public static final fun ListItem-FjEeBo0 (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/material3/ListItemColors;FFLandroidx/compose/runtime/Composer;II)V
 	public static final fun MediumTopAppBar-QELIfQo (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FFLdev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MediumTopAppBar-T0699ow (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FFLdev/keliver/compose/material3/TopAppBarColors;Landroidx/compose/runtime/Composer;II)V
@@ -2093,20 +2093,12 @@ public final class dev/keliver/compose/ui/focus/GeneratedKt {
 	public static final fun focusTarget (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 }
 
-public final class dev/keliver/compose/ui/graphics/Brush {
-	public static final field $stable I
-}
-
 public final class dev/keliver/compose/ui/graphics/ColorProducer {
 	public static final field $stable I
 }
 
 public final class dev/keliver/compose/ui/graphics/RecordedGraphicsLayerKt {
 	public static final fun graphicsLayer (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
-}
-
-public final class dev/keliver/compose/ui/graphics/StrokeCap {
-	public static final field $stable I
 }
 
 public final class dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {

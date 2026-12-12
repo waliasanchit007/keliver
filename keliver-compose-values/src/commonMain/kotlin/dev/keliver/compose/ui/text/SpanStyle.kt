@@ -122,7 +122,6 @@ public class SpanStyle private constructor(
   public val shadow: Shadow?,
   public val platformStyle: PlatformSpanStyle?,
   public val drawStyle: DrawStyle?,
-  @Suppress("UNUSED_PARAMETER") marker: Unit,
 ) {
   /** As Compose: a `SolidColor` brush is a colour (its alpha applied); any other brush stays one. */
   private val foregroundColor: Color = if (brush is SolidColor) {
@@ -155,7 +154,7 @@ public class SpanStyle private constructor(
     drawStyle: DrawStyle? = null,
   ) : this(
     color, null, Float.NaN, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift,
-    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle, Unit,
+    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle,
   )
 
   public constructor(
@@ -178,7 +177,7 @@ public class SpanStyle private constructor(
     drawStyle: DrawStyle? = null,
   ) : this(
     Color.Unspecified, brush, alpha, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift,
-    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle, Unit,
+    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle,
   )
 
   public fun copy(
@@ -200,7 +199,7 @@ public class SpanStyle private constructor(
     drawStyle: DrawStyle? = this.drawStyle,
   ): SpanStyle = SpanStyle(
     color, null, Float.NaN, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift,
-    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle, Unit,
+    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle,
   ).let { if (brush != null && color == this.color) it.withBrush(brush, alpha) else it }
 
   public fun copy(
@@ -223,12 +222,12 @@ public class SpanStyle private constructor(
     drawStyle: DrawStyle? = this.drawStyle,
   ): SpanStyle = SpanStyle(
     Color.Unspecified, brush, alpha, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift,
-    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle, Unit,
+    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle,
   )
 
   private fun withBrush(brush: Brush, alpha: Float): SpanStyle = SpanStyle(
     Color.Unspecified, brush, alpha, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift,
-    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle, Unit,
+    textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle,
   )
 
   /** Compose's `merge`: [other]'s specified fields win (a gradient [brush] of this style survives a plain colour of [other]'s). */
@@ -279,7 +278,6 @@ public class SpanStyle private constructor(
       other.shadow ?: shadow,
       other.platformStyle ?: platformStyle,
       other.drawStyle ?: drawStyle,
-      Unit,
     )
   }
 

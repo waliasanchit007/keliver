@@ -2475,7 +2475,8 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   keliver-compose-core-compose (`ui/text/AnnotatedString.kt`, `foundation/text/InlineTextContent.kt`). They are not call
   records: the lock's `AnnotatedString` producers (tags 495–500) carry the text only, and the G1 `SpanStyle` mirror takes the
   calls module's own `FontWeight` and `TextAlign`, which would clash with the widget API's hand ones. `SpanStyle` carries
-  the fields `TextStyle` does plus `background`; `ParagraphStyle` carries `textAlign` and `lineHeight`.
+  the fields `TextStyle` does plus `background`; `ParagraphStyle` carries `textAlign` and `lineHeight` (the first slice;
+  MS4-49b below added the rest).
 - **The wire is a widget parameter, bound to its widget.** `AnnotatedString` joined `TypeMap.actionBinding` (§30's IME
   bindings): the parameter is `AnnotatedStringWire` (a hand JSON class, as `CallRecordWire`), the guest stub binds it
   (`rememberAnnotatedStringBinding`) and the host's event comes back as the widget's own `text.event` (an Int: the link's
@@ -2518,7 +2519,7 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   a short array) is skipped and reported by its kind and the error's class, never the text or the wire (user text must
   not reach the host's log; the reports are few, so `GeneratedMismatches.seen` stays bounded); a style field the host does
   not know is reported once. A field added to `SpanStyle` after 0.5.0 is dropped by every 0.5.0 host (reported), which is
-  why the remaining fields are MS4-49b, before the freeze.
+  why the remaining fields were MS4-49b, before the freeze (below).
 - **The lock (core level 26, on #422's level 25; regenerated 2026-12-12).** Two widgets: `Text(text:AnnotatedString, …)` (tag 122,
   `GenText2`) and `BasicText(text:AnnotatedString, …)` (tag 123, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
   `inlineContent` as a children tag. `ExtraInlineContent` (507) is an extra: outside the lock like the other extras (§14, 502–504).
@@ -2531,8 +2532,33 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   reported and skipped, so the text is missing). The wire itself is forward-compatible on a host that has it: a host skips
   and reports once an annotation kind it does not know, or one whose range is outside the text
   (`RichTextTest.aNewerGuestsWireDrawsWhatThisHostKnows`).
-- **Not built (KNOWN_BUGS U58).** `ParagraphStyle`'s other fields, `SpanStyle`'s brush, shadow, baseline shift, locale and
-  geometric transform; `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
+- **MS4-49b: every other `SpanStyle` and `ParagraphStyle` field (2026-12-13).** Both mirrors carry Compose's whole
+  constructor, in Compose's order with Compose's defaults, plus `copy`, `merge` and `plus`; a field left unset costs no bytes
+  (the first slice's wire is unchanged: `aSpanThatSetsNoNewFieldIsTheFirstSlicesWire`). New hand mirrors in
+  keliver-compose-values, all at Compose's own packages (`dev.keliver.compose.…`): `FontSynthesis`, `Locale`, `LocaleList`,
+  `BaselineShift`, `TextGeometricTransform`, `TextIndent`, `TextDirection`, `LineHeightStyle` (`Alignment`, `Trim`, `Mode`),
+  `LineBreak`, `Hyphens`, `TextMotion`, `Shadow`, `Brush` (`SolidColor` and the five gradient factories), `TileMode`,
+  `DrawStyle` (`Fill`, `Stroke`), `StrokeCap`, `StrokeJoin`, `PlatformSpanStyle`, `PlatformParagraphStyle`. `Offset` is
+  Compose's own (ui-geometry; keliver-compose-values now depends on it, as keliver-compose-calls does). The generator needed
+  no change: it already skips a name the values module declares, so the error stubs and placeholders for these names (and
+  only these) left `keliver-compose-core-compose`'s `Generated.kt`; no lock moved (the codec is hand-written). The call-record
+  mirrors under `dev.keliver.calls.*` are a different route (MS4-42) and are not these types.
+  **The new keys** (all inside the style object; a reader ignores keys it does not know and a host reports each once):
+  - `SpanStyle`: `fontSynthesis` (0 None, 1 All, 2 Weight, 3 Style), `fontFeatureSettings` (string),
+    `baselineShift` (the multiplier), `textGeometricTransform` (`{"scaleX","skewX"}`), `localeList` (array of language tags),
+    `shadow` (`{"color","x","y","blur"}`), `brush` (`["s",color]`, `["l",colors,stops|null,[x0,y0],[x1,y1],tile]`,
+    `["r",colors,stops|null,[cx,cy]|null,radius|null,tile]`, `["w",colors,stops|null,[cx,cy]|null]`; an infinite coordinate
+    is null) with `alpha`, `platformStyle` (`{}`), `drawStyle` (`["f"]` or `["s",width,miter,cap,join]`). A span with a
+    gradient brush has no `color` key (the brush is its foreground, as in Compose); a `SolidColor` brush is the `color` key.
+  - `ParagraphStyle`: `textDirection` (1 Ltr, 2 Rtl, 3 Content, 4 ContentOrLtr, 5 ContentOrRtl), `textIndent`
+    (`{"firstLine","restLine"}`, `TextUnit`s), `platformStyle` (`{}`), `lineHeightStyle` (`{"alignment":topRatio,"trim":flags,"mode":n}`),
+    `lineBreak` (1 Simple, 2 Heading, 3 Paragraph), `hyphens` (1 None, 2 Auto), `textMotion` (1 Static, 2 Animated).
+  - **Gate** (`RichTextFieldsTest`, on the JVM and the iOS simulator): twenty panels draw each field (and `merge`/`plus`)
+    alone, native against the guest, 0 pixels differing; the host's reading of each field equals Compose's value (`==`); the
+    guest's `merge`/`plus` result, read by the host, equals Compose's `merge` of the two read styles (49 span and 16 paragraph
+    pairs, brush against colour included); the new keys are golden; an unknown key is reported once and the known new keys beside
+    it draw. `StyleFieldsTest` (values) round-trips every field.
+- **Not built (KNOWN_BUGS U58).** `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
   `spanStyles`/`getStringAnnotations` reads; `Text`'s `onTextLayout`; the text-field and semantics uses of `AnnotatedString`.
 - **The editor.** A screen using `buildAnnotatedString`, `withLink` or `InlineTextContent` is RawCode in the editor today
   (the ingest knows no recognizer for a builder block or an `AnnotatedString` value); recorded for MS4-29.

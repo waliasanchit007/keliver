@@ -69,7 +69,6 @@ import dev.keliver.compose.ui.text.style.LineBreak as K_LineBreak
 import dev.keliver.compose.ui.text.style.LineHeightStyle as K_LineHeightStyle
 import dev.keliver.compose.ui.text.style.TextDirection as K_TextDirection
 import dev.keliver.compose.ui.text.style.TextMotion as K_TextMotion
-import dev.keliver.compose.ui.text.style.isUnspecified
 import dev.keliver.compose.wire.AnnotatedStringWire
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

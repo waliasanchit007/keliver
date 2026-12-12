@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextIndent
@@ -148,8 +147,10 @@ class RichTextFieldsTest {
   @Test fun theVisibleFieldsAreVisible() {
     val shown = listOf(2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 19)
     val images = shown.map { render(guest = false, variant = it) }
-    for (i in images.indices) for (j in i + 1 until images.size) {
-      assertNotEquals(0, differingPixels(images[i], images[j], "ms4-49b/visible-diff.png"), "variants ${shown[i]} and ${shown[j]} draw alike")
+    for (i in images.indices) {
+      for (j in i + 1 until images.size) {
+        assertNotEquals(0, differingPixels(images[i], images[j], "ms4-49b/visible-diff.png"), "variants ${shown[i]} and ${shown[j]} draw alike")
+      }
     }
   }
 
@@ -259,10 +260,12 @@ class RichTextFieldsTest {
       GuestSpanStyle(),
     )
     var checked = 0
-    for (a in spans) for (b in spans) {
-      assertEquals(hostSpan(a).merge(hostSpan(b)), hostSpan(a.merge(b)), "merge of $a and $b")
-      assertEquals(hostSpan(a).plus(hostSpan(b)), hostSpan(a + b), "plus of $a and $b")
-      checked += 2
+    for (a in spans) {
+      for (b in spans) {
+        assertEquals(hostSpan(a).merge(hostSpan(b)), hostSpan(a.merge(b)), "merge of $a and $b")
+        assertEquals(hostSpan(a).plus(hostSpan(b)), hostSpan(a + b), "plus of $a and $b")
+        checked += 2
+      }
     }
     assertEquals(GuestSpanStyle(color = red()), GuestSpanStyle(color = red()).merge(null))
     val paragraphs = listOf(
@@ -271,10 +274,12 @@ class RichTextFieldsTest {
       GuestParagraphStyle(lineHeightStyle = GuestLineHeightStyle.Default, textMotion = GuestTextMotion.Animated, textAlign = GuestTextAlign.Center),
       GuestParagraphStyle(),
     )
-    for (a in paragraphs) for (b in paragraphs) {
-      assertEquals(hostParagraph(a).merge(hostParagraph(b)), hostParagraph(a.merge(b)), "merge of $a and $b")
-      assertEquals(hostParagraph(a).plus(hostParagraph(b)), hostParagraph(a + b), "plus of $a and $b")
-      checked += 2
+    for (a in paragraphs) {
+      for (b in paragraphs) {
+        assertEquals(hostParagraph(a).merge(hostParagraph(b)), hostParagraph(a.merge(b)), "merge of $a and $b")
+        assertEquals(hostParagraph(a).plus(hostParagraph(b)), hostParagraph(a + b), "plus of $a and $b")
+        checked += 2
+      }
     }
     assertTrue(checked > 100, "merge cases: $checked")
   }
