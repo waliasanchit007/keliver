@@ -692,15 +692,20 @@ public class ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : KeliverComp
   override fun GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(): GenExposedDropdownMenuBoxScopeExposedDropdownMenu1<@Composable (Modifier) -> Unit> = ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1()
 }
 
-/** This group's scoped modifiers, applied by the base's `applyScoped` on the real scope the parent's slot gave (design §40). */
+/** This group's scoped modifiers, applied in place by the base's `applyGenerated` on the nearest enclosing scope of their type (design §40). */
 private object KeliverComposeMaterial3OverlaysScopedModifiers : ScopedModifierHandler {
+  override fun claims(element: KeliverModifier.Element): Boolean = element is GenExposedDropdownMenuBoxScopeMenuAnchor1
+
   @Composable
-  override fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {
+  override fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement): Modifier {
     val m = modifier
     val e = element
-    return when {
-      e is GenExposedDropdownMenuBoxScopeMenuAnchor1 && scope is androidx.compose.material3.ExposedDropdownMenuBoxScope -> with(scope) { run { val type = e.type.replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m; val enabled = e.enabled; m.menuAnchor(type = type, enabled = enabled) } }
-      else -> null
+    return when (e) {
+      is GenExposedDropdownMenuBoxScopeMenuAnchor1 -> run {
+        val scope = nearestScope(null, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope
+        if (scope == null) { reportMissingScope("ExposedDropdownMenuBoxScope.menuAnchor", "androidx.compose.material3.ExposedDropdownMenuBoxScope", null); m } else with(scope) { run { val type = e.type.replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m; val enabled = e.enabled; m.menuAnchor(type = type, enabled = enabled) } }
+      }
+      else -> m
     }
   }
 }

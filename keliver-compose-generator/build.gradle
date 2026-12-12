@@ -311,6 +311,15 @@ tasks.named('test') {
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))
       .withPropertyName("guestSources_${g.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
   }
+  // MS4-17h: CallRecordFactoryArgTest and ScopeMemberTest read these generated files (a cached pass must not outlive a change to them).
+  [
+    'keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt',
+    'keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt',
+    'keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt',
+    'keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt',
+  ].each { path ->
+    inputs.file(rootProject.file(path)).withPropertyName("generated_${path.replaceAll('[^A-Za-z0-9]', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
   doFirst {
     systemProperty 'keliver.composeApi', configurations.composeApi.asPath
     systemProperty 'keliver.composeSources', configurations.composeSources.asPath

@@ -101,17 +101,29 @@ public object ScopeChain {
 
 /**
  * MS4-17h (design §40): a group based on core declares scoped modifiers of its own (`ExposedDropdownMenuBoxScope.menuAnchor`
- * in material3-overlays), which core's generated `applyScoped` cannot name. The group's widget factory registers one handler;
- * `applyScoped` asks each for an element it does not know, with the real scope the parent's slot gave.
+ * in material3-overlays), which core's generated code cannot name. The group's widget factory registers one handler. Its
+ * elements are applied IN PLACE, at their position in the guest's chain, by core's `applyGenerated` (as the carousel's masks
+ * are, §35), on the nearest enclosing slot scope of the type the handler names (so a field wrapped in a `Column`, or an icon in
+ * a `trailingIcon` slot, still finds the box's scope, as Kotlin resolves an implicit receiver).
  */
 @RedwoodCodegenApi
 public interface ScopedModifierHandler {
-  /** [m] with [element] applied on [scope], or null when this handler does not know the element (or its scope). */
+  /** Whether [element] is one this handler applies. */
+  public fun claims(element: KeliverModifier.Element): Boolean
+
+  /**
+   * [modifier] with [element] applied on the nearest scope of its type; with no such scope the element is reported once
+   * ([reportMissingScope]) and [modifier] is returned as is.
+   */
   @Composable
-  public fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier?
+  public fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement): Modifier
 }
 
-/** The registered [ScopedModifierHandler]s; registering one twice is one registration. */
+/**
+ * The registered [ScopedModifierHandler]s; registering one twice is one registration. Registration happens when a group's
+ * widget factory is created, on the main thread before any widget of the group is composed, so the plain `var` (copied on
+ * write, as [ScopeChain] does) needs no synchronization; a registration from another thread would need an atomic.
+ */
 @RedwoodCodegenApi
 public object ScopedModifiers {
   private var handlers: List<ScopedModifierHandler> = emptyList()
@@ -120,9 +132,13 @@ public object ScopedModifiers {
     if (handler !in handlers) handlers = handlers + handler
   }
 
+  internal fun claims(element: KeliverModifier.Element): Boolean = handlers.any { it.claims(element) }
+
+  /** [modifier] with [element] applied by the handler that claims it; an element no handler claims is reported once, never dropped silently. */
   @Composable
-  internal fun apply(element: KeliverModifier.ScopedElement, scope: Any?, modifier: Modifier = Modifier): Modifier {
-    for (h in handlers) h.apply(modifier, element, scope)?.let { return it }
+  internal fun apply(element: KeliverModifier.ScopedElement, modifier: Modifier): Modifier {
+    for (h in handlers) if (h.claims(element)) return h.apply(modifier, element)
+    reportMismatchOnce("${element::class.simpleName}: a scoped modifier no registered group applies; nothing applied (design §40)")
     return modifier
   }
 }

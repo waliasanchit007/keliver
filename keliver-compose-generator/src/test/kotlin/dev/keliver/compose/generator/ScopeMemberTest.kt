@@ -53,6 +53,17 @@ class ScopeMemberTest {
     assertFalse(api.find("androidx.compose.material3.PlainTooltip@TooltipScope(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)").isScopeMember)
   }
 
+  /** Review fix (Low 3): Compose's `ExposedDropdownMenuBoxScope` carries no DSL marker, so a based group's own scope needs none. */
+  @Test fun composesBoxScopeHasNoDslMarker() {
+    assertNull(api.dslMarker("androidx.compose.material3.ExposedDropdownMenuBoxScope"))
+  }
+
+  /** Review fix (Low 5): the deprecated no-argument `menuAnchor()` is (not) in Compose's API; U62 says which. */
+  @Test fun theDeprecatedNoArgumentMenuAnchorIsInComposesApi() {
+    val found = runCatching { api.find("androidx.compose.material3.ExposedDropdownMenuBoxScope#menuAnchor()") }
+    assertTrue(found.isSuccess, "U62 must not list the no-argument menuAnchor() if Compose dropped it: ${found.exceptionOrNull()?.message}")
+  }
+
   /** The guest's scope mirror has Compose's members, so a screen needs no import for them. */
   @Test fun theGuestDeclaresTheMembersInTheScopesMirror() {
     val scope = guest.substringAfter("public interface ExposedDropdownMenuBoxScope {").substringBefore("\n}\n")
@@ -72,9 +83,11 @@ class ScopeMemberTest {
     assertTrue("receiver.ExposedDropdownMenu(" in host)
     assertFalse("OnScopeExposedDropdownMenu" in host, "a member needs no aliased import")
     assertTrue("ScopedModifiers.register(KeliverComposeMaterial3OverlaysScopedModifiers)" in host)
-    assertTrue("scope is androidx.compose.material3.ExposedDropdownMenuBoxScope -> with(scope) {" in host)
+    assertTrue("nearestScope(null, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope" in host, "the box's scope is the nearest enclosing one, not the direct parent's")
+    assertTrue("reportMissingScope(\"ExposedDropdownMenuBoxScope.menuAnchor\"" in host, "no scope at all is reported, never dropped silently")
     assertTrue(".replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m" in host, "a record this host cannot make leaves the modifier off")
-    assertTrue("else -> ScopedModifiers.apply(e, scope, m)" in coreHost, "core's applyScoped asks the registered handlers about an element it does not know")
+    assertTrue("ScopedModifiers.claims(it)" in coreHost, "core's applyGenerated walks a handler's elements in the guest's chain order")
+    assertTrue("is KeliverModifier.ScopedElement -> ScopedModifiers.apply(e, m)" in coreHost, "and applies them in place")
     assertTrue("ScopeChain.need(androidx.compose.material3.ExposedDropdownMenuBoxScope::class" in host || "ExposedDropdownMenuBoxScope::class" in host)
   }
 

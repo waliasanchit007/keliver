@@ -1054,12 +1054,12 @@ class Emitter(
     body.append("public class ComposeUi${config.schemaName}WidgetFactory : ${config.schemaName}WidgetFactory<@Composable (Modifier) -> Unit> {\n")
     imports += "$schemaPkg.widget.${config.schemaName}WidgetFactory"
     // MS4-17b (§31): the scopes this group's scope-receiving widgets need are provided down the composition by their slots.
+    // MS4-17h (§40): a group based on core applies its own scoped modifiers in place, through a handler registered with the base's runtime.
+    val ownScoped = if (config.base != null) modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER } else emptyList()
     val needed = (
       widgets.mapNotNull { it.decl.scopeReceiver?.fq } +
-        modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner in TypeMap.inPlaceScopes }.map { "${it.decl.pkg}.${it.decl.owner}" }
+        modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && (it.decl.owner in TypeMap.inPlaceScopes || it in ownScoped) }.map { "${it.decl.pkg}.${it.decl.owner}" }
       ).distinct().sorted()
-    // MS4-17h (§40): a group based on core applies its own scoped modifiers through a handler registered with the base's `applyScoped`.
-    val ownScoped = if (config.base != null) modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER } else emptyList()
     val handler = "${config.schemaName}ScopedModifiers"
     if (needed.isNotEmpty() || ownScoped.isNotEmpty()) {
       body.append("  init {\n")
@@ -1082,15 +1082,18 @@ class Emitter(
     }
     body.append("}\n")
     if (ownScoped.isNotEmpty()) {
-      body.append("\n/** This group's scoped modifiers, applied by the base's `applyScoped` on the real scope the parent's slot gave (design §40). */\n")
-      body.append("private object $handler : ScopedModifierHandler {\n  @Composable\n  override fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier? {\n")
-      body.append("    val m = modifier\n    val e = element\n    return when {\n")
+      body.append("\n/** This group's scoped modifiers, applied in place by the base's `applyGenerated` on the nearest enclosing scope of their type (design §40). */\n")
+      body.append("private object $handler : ScopedModifierHandler {\n")
+      body.append("  override fun claims(element: KeliverModifier.Element): Boolean = ${ownScoped.joinToString(" || ") { "element is ${it.entry.name}" }}\n\n")
+      body.append("  @Composable\n  override fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement): Modifier {\n")
+      body.append("    val m = modifier\n    val e = element\n    return when (e) {\n")
       for (mod in ownScoped) {
         imports += "$schemaPkg.modifier.${mod.entry.name}"
         val scopeFq = "${mod.decl.pkg}.${mod.decl.owner}"
-        body.append("      e is ${mod.entry.name} && scope is $scopeFq -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")
+        body.append("      is ${mod.entry.name} -> run {\n        val scope = nearestScope(null, $scopeFq::class) as? $scopeFq\n")
+        body.append("        if (scope == null) { reportMissingScope(\"${mod.decl.owner}.${mod.decl.name}\", \"$scopeFq\", null); m } else with(scope) { ${modifierCall(mod, "m", imports)} }\n      }\n")
       }
-      body.append("      else -> null\n    }\n  }\n}\n")
+      body.append("      else -> m\n    }\n  }\n}\n")
     }
     // NF5 A5, precondition 1: each group with an image model has its own copy (a based group shares
     // no file with its base's), so no module gains a dependency.
@@ -1177,11 +1180,13 @@ class Emitter(
     // guest's chain, on the nearest enclosing slot scope of that type (a widget nested in the item still finds the item's scope).
     val inPlace = modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner in TypeMap.inPlaceScopes }
     for (mod in inPlace) imports += "$schemaPkg.modifier.${mod.entry.name}"
-    if (inPlace.isEmpty()) {
+    // MS4-17h (§40): so are those a based group's handler claims (`menuAnchor`), wherever the base's runtime is shared.
+    val ordered = inPlace.isNotEmpty() || config.sharedRuntime
+    if (!ordered) {
       body.append("  val elements = ArrayList<KeliverModifier.UnscopedElement>()\n  chain.forEachUnscoped { elements += it }\n  var m = this\n")
     } else {
       // The ordered walk only for a chain that has such a modifier; every other chain is walked as before.
-      val isInPlace = inPlace.joinToString(" || ") { "it is ${it.entry.name}" }
+      val isInPlace = (inPlace.map { "it is ${it.entry.name}" } + if (config.sharedRuntime) listOf("ScopedModifiers.claims(it)") else emptyList()).joinToString(" || ")
       body.append("  val elements = ArrayList<KeliverModifier.Element>()\n")
       body.append("  var hasInPlace = false\n  chain.forEachScoped { if ($isInPlace) hasInPlace = true }\n")
       body.append("  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || $isInPlace) elements += it } else chain.forEachUnscoped { elements += it }\n  var m = this\n")
@@ -1190,7 +1195,7 @@ class Emitter(
       // Gate B-e: `ExtraAnimated` elements name parameters of the element that follows them.
       // Paired first, outside composition: a branch or `continue` around the composable part puts
       // each element in its own positional group, where its movable group cannot move.
-      body.append("  val paired = ArrayList<Pair<KeliverModifier.${if (inPlace.isEmpty()) "UnscopedElement" else "Element"}, List<ExtraAnimated>>>()\n")
+      body.append("  val paired = ArrayList<Pair<KeliverModifier.${if (!ordered) "UnscopedElement" else "Element"}, List<ExtraAnimated>>>()\n")
       body.append("  var animatedRefs: List<ExtraAnimated> = emptyList()\n")
       body.append("  for (e in elements) {\n")
       body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n    } else {\n")
@@ -1223,6 +1228,8 @@ class Emitter(
       imports += "$schemaPkg.modifier.Extra$e"
       body.append("${caseIndent}is Extra$e -> m.applyExtra$e(e, owner)\n")
     }
+    // The elements a registered group's handler claims (the walk above admitted no other scoped one), applied here at their place.
+    if (config.sharedRuntime) body.append("${caseIndent}is KeliverModifier.ScopedElement -> ScopedModifiers.apply(e, m)\n")
     if (anyAnimated) body.append("${caseIndent}else -> m\n      }\n    }\n") else body.append("      else -> m\n    }\n")
     body.append("  }\n  return m\n}\n\n")
     body.append("/** Applies a child's scoped modifiers with its parent's real scope as receiver (§9). */\n")
@@ -1234,8 +1241,8 @@ class Emitter(
       val scope = "${mod.decl.pkg}.${mod.decl.owner}"
       body.append("      e is ${mod.entry.name} && scope is $scope -> with(scope) { ${modifierCall(mod, "m", imports)} }\n")
     }
-    // MS4-17h (§40): the scoped modifiers a group based on this one declares (`menuAnchor`) are applied by the handler its factory registered.
-    body.append(if (config.sharedRuntime) "      else -> ScopedModifiers.apply(e, scope, m)\n" else "      else -> m\n")
+    // MS4-17h (§40): the scoped modifiers a group based on this one declares (`menuAnchor`) are not applied here: `applyGenerated` applies them in place.
+    body.append("      else -> m\n")
     body.append("    }\n  }\n  return m\n}\n\n")
     // `*Defaults`.
     body.append(hostDefaults(imports))
