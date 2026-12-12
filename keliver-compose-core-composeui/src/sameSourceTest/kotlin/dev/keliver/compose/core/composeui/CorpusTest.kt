@@ -214,6 +214,8 @@ class CorpusTest {
       mapOf(
         "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "its only crossing argument is the modifier (`properties` does not cross), and the " +
           "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
+        "ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)#explicit" to "the anchor draws nothing itself: it tells the menu where its field is and makes the field open it; " +
+          "ExposedDropdownTest draws the open menu at the anchor and compares it pixel by pixel, and its taps reach the guest (MS4-17h)",
         "TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#explicit" to popup,
         "TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit" to popup,
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,

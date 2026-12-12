@@ -59,7 +59,8 @@ class CorpusEmitTest {
     val own = if (withValues) {
       listOf("--out-values", File(out, "values").path, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
     } else {
-      listOf("--factories-lock", File(out, "core.lock.json").path, "--base-guest", BASE_GUEST)
+      // MS4-17h: the overlays group lists call-record types, named by the values' aliases (--calls-guest), as build.gradle passes.
+      listOf("--factories-lock", File(out, "core.lock.json").path, "--base-guest", BASE_GUEST, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
     }
     val problems = runGroup(
       listOf(
@@ -132,7 +133,9 @@ class CorpusEmitTest {
       // MS4-51b (§37) on top: the two `progress = { }` indicators and `offset { }`/`absoluteOffset { }` (a constant lambda each;
       // PerFrameTest follows animations): 281 full.
       // MS4-49: the two AnnotatedString widgets are exempt (hand same-source samples RichTextPanel and InlineContentPanel): none 18.
-      listOf(281, 7, 0, 18),
+      // MS4-17h (§40): the modern TooltipDefaults.rememberTooltipPositionProvider(positioning, …) is a generated factory now (its record
+      // argument crosses), exempt here like the other three and sampled in the overlays report: 19 none.
+      listOf(281, 7, 0, 19),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

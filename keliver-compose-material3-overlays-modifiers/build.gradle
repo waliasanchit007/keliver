@@ -1,0 +1,28 @@
+// MS4-17h (docs/COMPOSE_GENERATOR_DESIGN.md §40): the optional group material3-overlays now declares a modifier of its own
+// (`ExposedDropdownMenuBoxScope.menuAnchor`), so it has a -modifiers module, like core's: the modifier interfaces, from the
+// schema by keliver-tooling-codegen.
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.Common
+
+redwoodBuild {
+  targets(Common + WasmJs.Browser) // wasmJs: the editor canvas (ED0)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.generator.modifiers'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeValues
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.keliverComposeMaterial3OverlaysSchema
+  type = 'dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays'
+}

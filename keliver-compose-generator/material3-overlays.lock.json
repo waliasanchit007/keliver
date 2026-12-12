@@ -1,8 +1,8 @@
 {
   "group": "material3-overlays",
-  "level": 3,
-  "nextWidgetTag": 12,
-  "nextModifierTag": 1,
+  "level": 4,
+  "nextWidgetTag": 14,
+  "nextModifierTag": 2,
   "widgets": {
     "androidx.compose.material3/AlertDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,dismissButton:(@Composable ()->kotlin.Unit)?,icon:(@Composable ()->kotlin.Unit)?,title:(@Composable ()->kotlin.Unit)?,text:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,iconContentColor:androidx.compose.ui.graphics.Color,titleContentColor:androidx.compose.ui.graphics.Color,textContentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,properties:androidx.compose.ui.window.DialogProperties)": {
       "tag": 3,
@@ -191,6 +191,52 @@
         "trailingIcon.present": 2
       }
     },
+    "androidx.compose.material3/ExposedDropdownMenuBox(expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,content:@Composable androidx.compose.material3.ExposedDropdownMenuBoxScope.()->kotlin.Unit)": {
+      "tag": 12,
+      "name": "GenExposedDropdownMenuBox1",
+      "params": {
+        "expanded": 1,
+        "onExpandedChange": 2,
+        "modifier": 3,
+        "content": 4
+      },
+      "since": 4,
+      "wire": {
+        "expanded": 4,
+        "onExpandedChange": 4,
+        "content": 4
+      }
+    },
+    "androidx.compose.material3/ExposedDropdownMenuBoxScope.ExposedDropdownMenu(expanded:kotlin.Boolean,onDismissRequest:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,scrollState:androidx.compose.foundation.ScrollState,matchAnchorWidth:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 13,
+      "name": "GenExposedDropdownMenuBoxScopeExposedDropdownMenu1",
+      "params": {
+        "expanded": 1,
+        "onDismissRequest": 2,
+        "modifier": 3,
+        "scrollState": 4,
+        "matchAnchorWidth": 5,
+        "shape": 6,
+        "containerColor": 7,
+        "tonalElevation": 8,
+        "shadowElevation": 9,
+        "border": 10,
+        "content": 11
+      },
+      "since": 4,
+      "wire": {
+        "expanded": 4,
+        "onDismissRequest": 4,
+        "scrollState": 4,
+        "matchAnchorWidth": 4,
+        "shape": 4,
+        "containerColor": 4,
+        "tonalElevation": 4,
+        "shadowElevation": 4,
+        "border": 4,
+        "content": 4
+      }
+    },
     "androidx.compose.material3/ModalBottomSheet(onDismissRequest:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,sheetState:androidx.compose.material3.SheetState,sheetMaxWidth:androidx.compose.ui.unit.Dp,sheetGesturesEnabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,scrimColor:androidx.compose.ui.graphics.Color,dragHandle:(@Composable ()->kotlin.Unit)?,contentWindowInsets:@Composable ()->androidx.compose.foundation.layout.WindowInsets,properties:androidx.compose.material3.ModalBottomSheetProperties,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
       "tag": 1,
       "name": "GenModalBottomSheet1",
@@ -337,7 +383,21 @@
       }
     }
   },
-  "modifiers": {},
+  "modifiers": {
+    "androidx.compose.material3/ExposedDropdownMenuBoxScope#menuAnchor(type:androidx.compose.material3.ExposedDropdownMenuAnchorType,enabled:kotlin.Boolean)": {
+      "tag": 1,
+      "name": "GenExposedDropdownMenuBoxScopeMenuAnchor1",
+      "params": {
+        "type": 1,
+        "enabled": 2
+      },
+      "since": 4,
+      "wire": {
+        "type": 4,
+        "enabled": 4
+      }
+    }
+  },
   "nextFactoryTag": 1,
   "factories": {},
   "nextRemoteTag": 3,

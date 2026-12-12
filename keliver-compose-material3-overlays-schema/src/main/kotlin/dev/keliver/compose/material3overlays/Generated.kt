@@ -26,6 +26,9 @@ import dev.keliver.schema.Widget
     GenTooltipBox1::class,
     GenTooltipScopePlainTooltip1::class,
     GenTooltipScopeRichTooltip1::class,
+    GenExposedDropdownMenuBox1::class,
+    GenExposedDropdownMenuBoxScopeExposedDropdownMenu1::class,
+    GenExposedDropdownMenuBoxScopeMenuAnchor1::class,
   ],
   dependencies = [
   ],
@@ -34,6 +37,9 @@ public interface KeliverComposeMaterial3Overlays
 
 /** The schema's marker for `androidx.compose.foundation.layout.ColumnScope`. */
 public object GenColumnScope
+
+/** The schema's marker for `androidx.compose.material3.ExposedDropdownMenuBoxScope`. */
+public object GenExposedDropdownMenuBoxScope
 
 /** The schema's marker for `androidx.compose.material3.TooltipScope`. */
 public object GenTooltipScope
@@ -205,5 +211,37 @@ public data class GenTooltipScopeRichTooltip1(
   @Property(7) val colors: dev.keliver.compose.material3.RichTooltipColors?,
   @Children(10) val text: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExposedDropdownMenuBox`: [Material Design exposed dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
+@Widget(12)
+public data class GenExposedDropdownMenuBox1(
+  @Property(1) val expanded: kotlin.Boolean,
+  @Property(2) val onExpandedChange: ((kotlin.Boolean) -> Unit)?,
+  @Children(4) val content: GenExposedDropdownMenuBoxScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExposedDropdownMenu`: Popup which contains content for Exposed Dropdown Menu. */
+@Widget(13)
+public data class GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
+  @Property(1) val expanded: kotlin.Boolean,
+  @Property(2) val onDismissRequest: (() -> Unit)?,
+  @Property(4) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(5) val matchAnchorWidth: kotlin.Boolean,
+  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Children(11) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExposedDropdownMenuBoxScope.menuAnchor`: Modifier which should be applied to an element inside the [ExposedDropdownMenuBoxScope], typically a text field or an icon within the text field. */
+@Modifier(1, GenExposedDropdownMenuBoxScope::class)
+public data class GenExposedDropdownMenuBoxScopeMenuAnchor1(
+  val type: dev.keliver.compose.wire.CallRecordWire,
+  val enabled: kotlin.Boolean = true,
 )
 

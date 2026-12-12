@@ -37,7 +37,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.TooltipPositionPanel as GuestTooltipPositionPanel
 import dev.keliver.compose.core.composeui.samples.guest.TooltipsPanel as GuestTooltipsPanel
+import dev.keliver.compose.core.composeui.samples.native.TooltipPositionPanel as NativeTooltipPositionPanel
 import dev.keliver.compose.core.composeui.samples.native.TooltipsPanel as NativeTooltipsPanel
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -102,6 +104,38 @@ class TooltipsTest {
       saveImage("ms4-17b/tooltips-$step-guest.png", images.second)
       assertEquals(0, differingPixels(images.first, images.second, "ms4-17b/tooltips-$step-diff.png"), "the $step tooltip: pixels that differ between native Compose and the guest")
     }
+  }
+
+  private fun SkikoComposeUiTest.positioned(host: GuestOnHost?): Triple<ImageBitmap, androidx.compose.ui.geometry.Rect, androidx.compose.ui.geometry.Rect> {
+    mainClock.autoAdvance = false
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp)) {
+          if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else NativeTooltipPositionPanel()
+        }
+      }
+    }
+    advance(host)
+    onAllNodesWithText("Below tip").assertCountEquals(1)
+    val anchor = onNodeWithText("Below anchor").fetchSemanticsNode().boundsInRoot
+    val tip = onNodeWithText("Below tip").fetchSemanticsNode().boundsInRoot
+    return Triple(captureToImage(), anchor, tip)
+  }
+
+  /** Review fix (MS4-17h): a visible tooltip positioned by `rememberTooltipPositionProvider(Below)`: the default (Above) would put it over the anchor. */
+  @Test fun aVisibleTooltipIsPositionedByTheModernFactory() {
+    var native: Triple<ImageBitmap, androidx.compose.ui.geometry.Rect, androidx.compose.ui.geometry.Rect>? = null
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) { native = positioned(null) }
+    var guest: Triple<ImageBitmap, androidx.compose.ui.geometry.Rect, androidx.compose.ui.geometry.Rect>? = null
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) { guest = positioned(guestOnHost { GuestTooltipPositionPanel() }.also { hosts += it }) }
+    val n = native!!
+    val g = guest!!
+    assertTrue(n.third.top >= n.second.bottom, "natively the tooltip is below its anchor: tip ${n.third}, anchor ${n.second}")
+    assertTrue(g.third.top >= g.second.bottom, "as a guest the tooltip is below its anchor (not the default, above it): tip ${g.third}, anchor ${g.second}")
+    assertEquals(n.third, g.third, "the tooltip's bounds")
+    saveImage("ms4-17h/tooltip-below-native.png", n.first)
+    saveImage("ms4-17h/tooltip-below-guest.png", g.first)
+    assertEquals(0, differingPixels(n.first, g.first, "ms4-17h/tooltip-below-diff.png"), "pixels that differ between native Compose and the guest")
   }
 
   @Composable

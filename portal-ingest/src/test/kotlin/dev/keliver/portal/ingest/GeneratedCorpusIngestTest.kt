@@ -67,6 +67,11 @@ class GeneratedCorpusIngestTest {
     "TooltipsPanel.kt" to listOf("TooltipsPanel"),
     // MS4-17b (fix round): scope-receiving widgets under a wrapper with a scope of its own.
     "NestedScopesPanel.kt" to listOf("NestedScopesPanel"),
+    // MS4-17h (§40): an exposed dropdown box (a read-only field with `menuAnchor`, a member menu): stateful, like the other hand-written screens.
+    "ExposedDropdownPanel.kt" to listOf("ExposedDropdownPanel"),
+    // MS4-17h review fix: anchors in a wrapper and a trailing icon, a visible tooltip with a non-default position (stateful, like the above).
+    "ExposedDropdownNestedPanel.kt" to listOf("ExposedDropdownNestedPanel"),
+    "TooltipPositionPanel.kt" to listOf("TooltipPositionPanel"),
     // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
     // (MS4-29's "Must also read").
     "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameCurvePanel"),
@@ -131,12 +136,16 @@ class GeneratedCorpusIngestTest {
       // MS4-17b adds the tooltips' ten samples (TooltipBox, the two tooltips, their colours and position providers, TooltipState): 29/37.
       // The raw rows now differ in their causes (the popups' states, factories and scopes are values outside the ED0 table).
       // MS4-29c: the sheet/drawer/menu states are `remember<X>State` code references (the next cause, an `onClick = {}`, shows): 29/103.
-      functions = 29,
-      widgets = 103,
+      // MS4-17h (§40) adds ExposedDropdownMenuBox, its member menu, `menuAnchor` and the modern position provider (7 samples). The
+      // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
+      // (MS4-29: the editor's value table reading a call record as a factory's argument).
+      functions = 36,
+      widgets = 104,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
-        "is not an action" to 17,
+        "is not an action" to 22,
         "is outside the Compose ingest subset" to 2,
+        "other: `TooltipBox(…)`: `positionProvider`: `TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPo…` matches no overload of TooltipDefaults.rememberTooltipPositionProvider with arguments the ED0 value table reads" to 3,
       ),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),

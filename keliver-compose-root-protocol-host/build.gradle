@@ -15,6 +15,7 @@ kotlin {
       dependencies {
         api projects.keliverComposeRootWidget
         api projects.keliverComposeCoreModifiers
+        api projects.keliverComposeMaterial3OverlaysModifiers
         implementation projects.keliverProtocolHost
       }
     }

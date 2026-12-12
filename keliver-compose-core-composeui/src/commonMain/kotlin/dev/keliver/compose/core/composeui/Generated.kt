@@ -6003,11 +6003,11 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenCarouselItemScopeMaskClip1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
-          if (scope == null) { reportMissingScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }
+          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }
         }
         is GenCarouselItemScopeMaskBorder1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
-          if (scope == null) { reportMissingScope("CarouselItemScope.maskBorder", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.maskBorder(border = border, shape = shape) } }
+          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskBorder", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.maskBorder(border = border, shape = shape) } }
         }
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
@@ -6048,7 +6048,7 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { m.animateItem() }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { m.animateItem() }
-      else -> m
+      else -> ScopedModifiers.apply(e, scope, m)
     }
   }
   return m
@@ -6340,6 +6340,7 @@ public fun dev.keliver.compose.ui.window.PopupPositionProvider.toCompose(): andr
   95 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
   96 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
   97 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  101 -> run { val positioning = call.arg<dev.keliver.compose.wire.CallRecordWire>(1)?.replayAs<androidx.compose.material3.TooltipAnchorPosition>() ?: return@run reportMismatchOnce("TooltipDefaults.rememberTooltipPositionProvider: 'positioning' not sent; Compose's default instead").let { null }; val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(2)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(positioning = positioning, spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
   else -> { reportMismatchOnce("PopupPositionProvider: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 

@@ -1,5 +1,5 @@
 // SIZE_OPTIONS step 3: the optional group material3-overlays: the host widget interfaces, from the schema by
-// keliver-tooling-codegen. The group has no modifiers, so it has no -modifiers module.
+// keliver-tooling-codegen. Its one modifier (MS4-17h, `menuAnchor`) is in keliver-compose-material3-overlays-modifiers.
 import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.Common
 
@@ -16,6 +16,7 @@ kotlin {
     commonMain {
       dependencies {
         api projects.keliverComposeValues
+        api projects.keliverComposeMaterial3OverlaysModifiers
       }
     }
   }

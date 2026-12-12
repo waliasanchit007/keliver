@@ -125,6 +125,13 @@ data class DeclInfo(
   var needsScope: Boolean = false
 
   /**
+   * MS4-17h (design §40): the widget is a MEMBER of its scope class (`ExposedDropdownMenuBoxScope.ExposedDropdownMenu`; the spec
+   * `pkg.Scope#name(…)`), not an extension of it: the guest declares it in the scope's mirror, so a call needs no import, and the
+   * host calls it on the real scope as a member. [receiver] is the scope.
+   */
+  var isScopeMember: Boolean = false
+
+  /**
    * MS4-18 remainder (design §32): the simple name of the `object` this widget is a composable MEMBER of
    * (`PullToRefreshDefaults.Indicator`, spec `pkg.PullToRefreshDefaults#Indicator(…)`), or null. The guest declares the member in an
    * object of the same name (so a call reads as Compose's), and the host calls `Owner.name(…)`.

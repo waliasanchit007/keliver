@@ -1,0 +1,14 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:keliver-compose-material3-overlays-modifiers>
+abstract interface dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1|null[0]
+    abstract val enabled // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val type // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1.type|{}type[0]
+        abstract fun <get-type>(): dev.keliver.compose.wire/CallRecordWire // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1.type.<get-type>|<get-type>(){}[0]
+}

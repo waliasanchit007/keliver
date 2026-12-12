@@ -163,6 +163,19 @@ class Config(
    */
   val callRecordTypes: List<String> = emptyList(),
   /**
+   * MS4-17h (design §40): `*Defaults` objects (`androidx.compose.material3.TooltipDefaults`) the values owner writes into its GUEST
+   * module (keliver-compose-core-compose) instead of keliver-compose-values, because one of their factories takes a call record
+   * (`TooltipAnchorPosition`), whose mirror and `callRecordWire` that module sees and values does not (the calls module depends on
+   * values). The object's factories keep their tags in the values owner's lock; nothing on the wire changes.
+   */
+  val guestDefaultsOwners: List<String> = emptyList(),
+  /**
+   * MS4-17h (design §40): scopes a group WITH a base declares itself (`androidx.compose.material3.ExposedDropdownMenuBoxScope`), because
+   * its members are this group's own declarations (a member widget, a scoped modifier) that no base's guest has. The group writes the
+   * scope's mirror interface, its instance and its schema marker; the base declares nothing of it.
+   */
+  val ownScopes: List<String> = emptyList(),
+  /**
    * MS4-51b (design §37): the group's widget and modifier parameters of a per-frame lambda shape the binding serves
    * ([TypeMap.perFrame]: `() -> Float`, `Density.() -> IntOffset`) cross as their probed form instead of being error
    * stubs. The guest's probe is keliver-compose-values'; the host's evaluator is core's runtime, so a group with a base
@@ -430,9 +443,12 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
       val hostDefaults = mutableMapOf<String, String>()
       var problem = params.firstOrNull { it.kind != ParamKind.VALUE }?.let { c ->
         "Keliver: '${c.param.name}': ${c.reason ?: c.param.type.canonical()} cannot cross to the host ($DESIGN §6)."
-      } ?: params.firstOrNull { it.param.type.fq in TypeMap.callRecord }?.let { c ->
-        // MS4-17d: a call record is a widget's parameter (§30); a factory's argument is a DefaultsCall's serialized mirror.
-        "Keliver: '${c.param.name}': a call record is not yet a `*Defaults` factory's argument ($DESIGN §30)."
+      }
+      // MS4-17h (§40): a call record is a factory's argument as it is a widget's (§30): the guest sends the record
+      // (`callRecordWire`) in the DefaultsCall's arguments and the host replays it (`replayAs`). A nullable one has no
+      // explicit-null form on a factory's wire, so it is refused.
+      problem = problem ?: params.firstOrNull { it.param.type.fq in TypeMap.callRecord && it.param.type.nullable }?.let { c ->
+        "Keliver: '${c.param.name}': a nullable call record is not a `*Defaults` factory's argument ($DESIGN §40)."
       }
       for (c in params) {
         val text = c.param.defaultText ?: continue

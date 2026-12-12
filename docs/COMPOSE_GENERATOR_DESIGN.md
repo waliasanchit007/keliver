@@ -2582,3 +2582,83 @@ older host, or a name added later) draws `RectangleShape` for an unknown name, s
 
 **Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
 out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.
+
+
+## 40. MS4-17h: call records as factory arguments, member widgets, scoped modifiers of a based group, `ExposedDropdownMenuBox`
+
+Four generator features, each blocking the one after it, and then the widget they were for. §31's "Not done: `ExposedDropdownMenuBox`"
+is done by this section.
+
+**(1) A call record as a `*Defaults` factory's argument.** `planFactories` no longer refuses a call-record parameter (a nullable one
+still: a factory's wire has no explicit-null form for it). The guest sends the record its mirror holds, as a widget's parameter does
+(§30): `defaultsArg(callRecordWire(positioning))`; the host's branch reads `call.arg<CallRecordWire>(tag)?.replayAs<T>()` and, for a
+record it cannot make (a producer a newer guest knows), reports once and does not make the factory, so Compose's default applies where
+the provider renders (the converter's existing "unknown factory" path). `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` join
+`values.json`'s `widgetAliases` (their producers, lock tags 227–229 and 291–296, existed; the values lock is unchanged).
+- **Where `TooltipDefaults` lives.** The calls module (the mirrors) depends on keliver-compose-values, so a stub taking
+  `TooltipAnchorPosition` cannot be declared in values, where every `*Defaults` mirror was. The new config key `guestDefaultsOwners`
+  (core.json, the values owner's) names owners whose mirror object core writes into its GUEST module (keliver-compose-core-compose),
+  which sees the mirrors, instead of values: `TooltipDefaults` only. The maintainer's ruling 1 (2026-12-12, after the review) keeps it
+  there: the object is in core's guest module, not the overlays group's, because the factories' tags and host replay are core's (the
+  values owner's lock) and a based group would have had to write an object whose members another group's lock numbers; core-compose is always
+  linked, as values was, so no adopter gains or loses a module. Same-source code is unaffected (`TooltipDefaults` is in the same
+  package `dev.keliver.compose.material3` and has Compose's members). No lock entry moved: no `LockBuilder.move`.
+- **Deprecation.** Compose WARNING-deprecates the three spacing-only providers; the guest carries it (`deprecatedWarning`, now written
+  on every non-error factory stub; only these three changed), the modern overload is not deprecated.
+- **Lock.** Core: one new factory entry (`TooltipDefaults.rememberTooltipPositionProvider(positioning, spacing…)`, factory tag 101),
+  one level (**27**: #420 took level 26 with widget tags 122/123 and no factories, so this entry took the next level, factory tag 101).
+- **Core's host.** `replayAs` is public (`@RedwoodCodegenApi`, with `reportMismatchOnce` `@PublishedApi`), so a based group's generated
+  code can replay a record.
+
+**(2) A member widget of a scope class.** `ExposedDropdownMenuBoxScope.ExposedDropdownMenu` is a member of an abstract class. The spec
+`pkg.Scope#name(…)` for a composable that returns Unit and is not a member of an `object` is read as a scope member
+(`DeclInfo.isScopeMember`): a scope-receiving widget (§31) whose receiver is the scope. The guest declares it as a MEMBER of the scope's
+mirror (a call needs no import, as in Compose); the host calls `receiver.ExposedDropdownMenu(…)` on the real scope as a member (no
+aliased import).
+- **A group with a base may declare a scope of its own (`ownScopes`).** The mirror interface carries members only this group has, so
+  the group writes the interface, its instance, and the schema marker; core's error placeholders for the names step aside because core
+  skips every name a sibling guest declares (so generation runs core, overlays, core once for a new owner; checkComposeApi checks the
+  fixpoint).
+
+**(3) A scoped modifier of a based group.** `Modifier.menuAnchor(type, enabled)` is a scoped modifier of `ExposedDropdownMenuBoxScope`.
+A group with a base may now declare scoped modifiers of its `ownScopes`; elements are applied by a handler the group's widget factory
+registers (`ScopedModifiers.register`, core-composeui's `Runtime.kt`, `@RedwoodCodegenApi`). **The nearest scope (review fix 2026-12-12):**
+the handler resolves the box's scope with `nearestScope(scope, Scope::class)` (the parent slot's scope, else the nearest enclosing
+slot's of that type; the type is registered with `ScopeChain`), so `ExposedDropdownMenuBox { Column { TextField(…menuAnchor(t)) } }`
+and an icon anchor in `trailingIcon` (`menuAnchor(SecondaryEditable)`) work as in Compose. With no such scope the element is
+reported once (`reportMissingModifierScope`: the widget is drawn, without its anchor), never dropped silently. **Position in the chain:** the handler still applies the element
+through `applyScoped`, i.e. at the front of the widget's modifier chain, not at its place (as the carousel's masks are, §35). An
+attempt to apply it in place from `applyGenerated` compiled and found the scope, but a tap on the anchor then no longer reached
+`onExpandedChange` (the cause was not found in the time box), so it was dropped (KNOWN_BUGS U62). A same-source sample with
+`Modifier.padding(16.dp).menuAnchor(t)` cannot show the difference: Compose sizes and places the menu from the box, not from the
+anchor, so the menu's pixels and bounds are the same either way. What does differ is the anchor's tap area (a tap in the padding ring
+opens the menu in Keliver, natively it does nothing), offsets (`offset(…).menuAnchor()`: the hit area stays at the un-offset position)
+and the accessibility bounds (role, click action and description sit on the outer, padded bounds). Workaround: write `menuAnchor`
+first in the chain, or put the padding on a wrapper. The base's lock does not change for this: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
+host cannot make leaves the modifier off (reported once). The group gets a `-modifiers` module
+(`keliver-compose-material3-overlays-modifiers`, wired into the group's widget module and the root protocol host).
+
+**(4) `ExposedDropdownMenuBox` in material3-overlays.** `ExposedDropdownMenuBox(expanded, onExpandedChange, modifier, content)` with the
+member `ExposedDropdownMenu` (Compose's parameters), `menuAnchor`, and the call-record type. The overlays lock gets **one level (4)**:
+widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1 (`menuAnchor`).
+- **Tests.** Generator: `CallRecordFactoryArgTest`, `ScopeMemberTest`; `ExposedDropdownTest` (core-composeui, same-source, JVM and iOS
+  simulator): the closed, open and picked states draw 0 differing pixels from native Compose; the open menu's item rectangle equals
+  native's, has the anchor's width, starts at its left edge and is below it; a tap on the field reaches the guest's `onExpandedChange`,
+  a tap on an item its `onClick`. Review fixes: `ExposedDropdownNestedPanel` (a field in a `Column` after `padding(16.dp)`, and an
+  icon anchor `menuAnchor(SecondaryEditable)` in `trailingIcon`) matches native in four states (0 differing pixels, the same menu item
+  bounds and the same bounds of the field's text; the anchors' own bounds are not compared), and
+  `TooltipPositionPanel` (a visible tooltip positioned by `rememberTooltipPositionProvider(Below)`) matches native with the tooltip
+  below its anchor.
+- **Not done.** `ExposedDropdownMenuDefaults` (`TrailingIcon`, `textFieldColors`, `ItemContentPadding`) and `Modifier.exposedDropdownSize`
+  stay error stubs / absent: Compose's own samples use them (and `setTextAndPlaceCursorAtEnd`), so none of the three Google samples
+  compiles yet (KNOWN_BUGS U62). The editor reads a member widget as raw code (MS4-29's list).
+- **Compose's own samples.** Seven more of Google's material3 samples compile as guest code and match natively (material3: 63 to 70
+  compile, 58 to 65 match; `report.md`): the four tooltip samples (`PlainTooltipSample`, `PlainTooltipWithManualInvocationSample`,
+  `RichTooltipSample`, `RichTooltipWithManualInvocationSample`) and the three app-bar samples (`SimpleTopAppBar`,
+  `SimpleCenterAlignedTopAppBar`, `SimpleBottomAppBar`), which named `TooltipAnchorPosition`. The three exposed-dropdown samples do not
+  compile yet: they need `ExposedDropdownMenuDefaults.TrailingIcon` / `textFieldColors` / `ItemContentPadding` and
+  `setTextAndPlaceCursorAtEnd`.
+- **The editor (MS4-29).** A screen using the box is raw code in the editor (`ExposedDropdownPanel.kt`: its stateful locals and
+  `expanded` binding are the grammar's known limits, as the other hand-written stateful screens), and the three TooltipBox corpus samples
+  that use the modern position provider stop at `positioning`, a call record the ED0 value table does not read as a factory's argument.
+  Both are recorded in `GeneratedCorpusIngestTest`'s expectations; write-back leaves unread code verbatim.

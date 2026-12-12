@@ -135,6 +135,8 @@ def groups = [
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
       '--base-guest', coreGuestRoots,
+      // MS4-17h: its `callRecordTypes` (TooltipAnchorPosition, ExposedDropdownMenuAnchorType) are named by the values' aliases.
+      '--calls-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
       '--out-schema', rootProject.file('keliver-compose-material3-overlays-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-material3-overlays-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-material3-overlays-composeui/src/commonMain/kotlin').absolutePath,
@@ -308,6 +310,15 @@ tasks.named('test') {
   (['core'] + siblingGuestGroups).each { g ->
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))
       .withPropertyName("guestSources_${g.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
+  // MS4-17h: CallRecordFactoryArgTest and ScopeMemberTest read these generated files (a cached pass must not outlive a change to them).
+  [
+    'keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt',
+    'keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt',
+    'keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt',
+    'keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt',
+  ].each { path ->
+    inputs.file(rootProject.file(path)).withPropertyName("generated_${path.replaceAll('[^A-Za-z0-9]', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
   }
   doFirst {
     systemProperty 'keliver.composeApi', configurations.composeApi.asPath

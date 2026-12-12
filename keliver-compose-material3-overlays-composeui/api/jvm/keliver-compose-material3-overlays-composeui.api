@@ -7,6 +7,8 @@ public final class dev/keliver/compose/material3overlays/composeui/ComposeUiKeli
 	public fun GenDockedSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenDockedSearchBar1;
 	public fun GenDropdownMenu1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenu1;
 	public fun GenDropdownMenuItem1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenuItem1;
+	public fun GenExposedDropdownMenuBox1 ()Ldev/keliver/compose/material3overlays/widget/GenExposedDropdownMenuBox1;
+	public fun GenExposedDropdownMenuBoxScopeExposedDropdownMenu1 ()Ldev/keliver/compose/material3overlays/widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1;
 	public fun GenModalBottomSheet1 ()Ldev/keliver/compose/material3overlays/widget/GenModalBottomSheet1;
 	public fun GenSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenSearchBar1;
 	public fun GenTooltipBox1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipBox1;

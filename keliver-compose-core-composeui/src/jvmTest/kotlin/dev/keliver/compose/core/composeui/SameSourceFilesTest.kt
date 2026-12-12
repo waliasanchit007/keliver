@@ -35,7 +35,7 @@ class SameSourceFilesTest {
         it.startsWith("@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation") // MS4-21: guest-only
     }
     val scrollAxisDir = File("src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/scrollaxis")
-    for (entry in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt", "FoundationPanel.kt", "SlotSamples.kt", "M3Panel.kt", "M3InputsPanel.kt", "M3InputsMore.kt", "OverlaysPanel.kt", "NavigationPanel.kt", "ContainersPanel.kt").map { dir to it } + (familyDir to "AnimationFamily.kt") + (scrollAxisDir to "ScrollAxisPanel.kt")) {
+    for (entry in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt", "FoundationPanel.kt", "SlotSamples.kt", "M3Panel.kt", "M3InputsPanel.kt", "M3InputsMore.kt", "OverlaysPanel.kt", "NavigationPanel.kt", "ContainersPanel.kt", "ExposedDropdownPanel.kt").map { dir to it } + (familyDir to "AnimationFamily.kt") + (scrollAxisDir to "ScrollAxisPanel.kt")) {
       val (base, sample) = entry
       assertEquals(body(File(base, "native/$sample")), body(File(base, "guest/$sample")), sample)
       val guestImports = File(base, "guest/$sample").readLines().filter { it.startsWith("import ") }
