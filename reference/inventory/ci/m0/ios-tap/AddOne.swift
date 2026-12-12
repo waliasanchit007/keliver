@@ -71,3 +71,61 @@ final class AddOne: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
   }
 }
+
+/// The strings the app shows, read from the accessibility tree (MS4-32 slice 2: the legacy-to-Compose
+/// comparison's iOS reading, compare/compare_legs.py; OCR read a chevron as text where the two layouts
+/// differ). Attaches to the running host like AddOne, takes ONE snapshot of its tree and prints every
+/// element that has a label (or a string value), a non-empty frame, and overlaps the screen, in tree
+/// order (the app's own tree: the simulator's status bar belongs to SpringBoard and is not in it), one
+/// line each:  IOSDUMP <TAB> minX <TAB> minY <TAB> maxX <TAB> maxY <TAB> type <TAB> label
+/// (tabs and newlines inside a label are written as the two characters \t and \n). tap.sh's tap_dump
+/// keeps those lines; compare_legs.py orders them by rows and splits merged labels.
+/// xcodebuild passes TEST_RUNNER_TAP_BUNDLE_ID through without its prefix.
+final class DumpStrings: XCTestCase {
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  func testDumpStrings() throws {
+    let bundleId = try XCTUnwrap(ProcessInfo.processInfo.environment["TAP_BUNDLE_ID"], "no TAP_BUNDLE_ID")
+    let app = XCUIApplication(bundleIdentifier: bundleId)
+    app.activate()
+    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the host is not in the foreground")
+    // Wait for something labelled inside the app, so an empty first frame is not the answer.
+    let anyLabel = app.descendants(matching: .any).matching(NSPredicate(format: "label != ''")).firstMatch
+    XCTAssertTrue(anyLabel.waitForExistence(timeout: 60), "D0: nothing labelled in the tree:\n\(app.debugDescription)")
+    let root = try app.snapshot()
+    let screen = root.frame
+    var count = 0
+    func clean(_ s: String) -> String {
+      s.replacingOccurrences(of: "\t", with: "\\t").replacingOccurrences(of: "\n", with: "\\n")
+    }
+    func typeName(_ t: XCUIElement.ElementType) -> String {
+      switch t {
+      case .staticText: return "staticText"
+      case .image: return "image"
+      case .icon: return "icon"
+      case .button: return "button"
+      case .textField: return "textField"
+      case .textView: return "textView"
+      case .cell: return "cell"
+      case .other: return "other"
+      default: return "type\(t.rawValue)"
+      }
+    }
+    func walk(_ e: XCUIElementSnapshot) {
+      let value = (e.value as? String) ?? ""
+      let text = !e.label.isEmpty ? e.label : value
+      let f = e.frame
+      if !text.isEmpty, f.width > 0, f.height > 0, f.intersects(screen),
+         e.elementType != .application, e.elementType != .window {
+        print("IOSDUMP\t\(f.minX)\t\(f.minY)\t\(f.maxX)\t\(f.maxY)\t\(typeName(e.elementType))\t\(clean(text))")
+        count += 1
+      }
+      for c in e.children { walk(c) }
+    }
+    walk(root)
+    print("DumpStrings: \(count) strings, screen \(screen.width)x\(screen.height)")
+    XCTAssertGreaterThan(count, 0, "D1: no strings in the tree:\n\(app.debugDescription)")
+  }
+}

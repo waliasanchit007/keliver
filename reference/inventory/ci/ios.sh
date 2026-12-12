@@ -303,6 +303,16 @@ xcrun simctl install "$UDID" "$APPB" && ok "P1: the host installed as its own ap
 . "$HERE/m0/ios-tap/tap.sh"
 tap_build || bad "P3: the tap driver (ci/m0/ios-tap) did not build: $(grep -E ' error: ' "$EV/ios-tap-build.log" | head -2 | tr '\n' ' ')"
 
+# ax_dump <label>: for a state the legacy-to-Compose comparison reads (compare/compare_legs.py), the strings
+# the RUNNING host's accessibility tree shows, beside the screenshot: <label>.ax.tsv. The OCR stays as a
+# diagnostic; the comparison gates on this. A failed dump is logged, not a P-row: the comparison reports
+# the state MISSING.
+ax_dump(){
+  case "$1" in P2-v1|P3|P4-v2|P6-recover) ;; *) return 0 ;; esac
+  if tap_dump "$1"; then printf '    %s: %s strings from the accessibility tree\n' "$1" "$(grep -c . "$EV/$1.ax.tsv")"
+  else echo "    $1: the accessibility dump failed: $(grep -E 'error: |D[01]: |ios-tap: ' "$EV/$1-ax.log" 2>/dev/null | head -2 | cut -c1-200 | tr '\n' ' ')" | tee -a "$EV/ios.retries"; fi
+}
+
 # launch <label>: a fresh process; its console (the KeliverHost: lines), a
 # screenshot taken while it runs, and what that screenshot reads.
 launch(){  # $1 = label; any further arguments go to the app (`-key value`: its UserDefaults)
@@ -325,6 +335,7 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     sleep 30
   fi
   xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
+  ax_dump "$label"
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
   # A failed reading must not let a "never appeared" check pass.
   if swift "$HERE/ocr.swift" "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
@@ -343,6 +354,7 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     sleep 15
     mv "$EV/$label.png" "$EV/$label.first.png"; mv "$EV/$label.ocr.txt" "$EV/$label.first.ocr.txt"
     xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
+    ax_dump "$label"
     mv "$EV/$label.ocr.boxes.tsv" "$EV/$label.first.ocr.boxes.tsv" 2>/dev/null || true
     swift "$HERE/ocr.swift" "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>>"$EV/$label.ocr.err"
     printf '    %s (again): %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
@@ -399,6 +411,7 @@ if [ -n "$TAP_BUILT" ]; then
   sleep 30
   tap_run P3 3 12; P3_RC=$?
   xcrun simctl io "$UDID" screenshot "$EV/P3.png" > /dev/null 2>&1
+  ax_dump P3
   kill "$P3_PID" 2>/dev/null; wait "$P3_PID" 2>/dev/null
   swift "$HERE/ocr.swift" "$EV/P3.png" "$EV/P3.ocr.boxes.tsv" > "$EV/P3.ocr.txt" 2>"$EV/P3.ocr.err"
   printf '    P3: %s\n' "$(grep 'On hand' "$EV/P3.ocr.txt" | head -1)"

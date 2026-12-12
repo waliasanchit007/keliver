@@ -17,16 +17,21 @@ Where the strings come from, per platform (the evidence the existing legs alread
   android  the device's own view hierarchy, which drive.py saves for every observation:
            <label>-<NN>-<tag>.xml (uiautomator dump); the last dump of each state is read, the text of
            every node with a non-empty rectangle inside the screen, in document order. (D3 asks for OCR;
-           Android reads the view hierarchy's visible text, which is deterministic and needs no OCR on the
-           Ubuntu runner. iOS has no hierarchy dump and uses OCR.)
-  ios      ci/ocr.swift's reading of the simulator screenshot: <label>.ocr.boxes.tsv (each recognised
-           string with its box). Lines in the status-bar inset are dropped, and the rest are ordered by
-           ROWS (lines whose vertical extents overlap are one row, left to right), not by raw height, so a
-           few dp of layout shift cannot swap a headline and its trailing text. Falls back to
-           <label>.ocr.txt (one line per string, top to bottom) when there are no boxes.
+           both platforms read the platform's own accessibility data instead, which is deterministic.)
+  ios      the app's ACCESSIBILITY TREE, as Android's hierarchy: ci/m0/ios-tap's DumpStrings (an XCUITest
+           attached to the running host) writes <label>.ax.tsv beside the screenshot, one element per
+           line (frame, type, label) for every element with a label, a non-empty frame, inside the
+           screen (the status bar is SpringBoard's, not in the app's tree). Ordered by ROWS (elements
+           whose vertical extents overlap are one row, left to right), so a few dp of layout shift cannot
+           swap a headline and its trailing text; labels split like Android's merged nodes (see below).
+           WHY NOT OCR: where the two layouts differ (the legacy host draws a ListItem as wide as its
+           content, so its chevron sits next to the text; the port's fills the width) Vision read the
+           chevron as text on one leg and not the other, and the same pixels read differently from one
+           screenshot to the next. The OCR of the screenshots (<label>.ocr.boxes.tsv, status bar dropped,
+           ordered by rows) is still compared, and its similarity recorded as a DIAGNOSTIC, never gating.
 
 Both readings are normalised the same way: whitespace collapsed, empty strings dropped, and (Android) a
-merged node's text split at ", " (Compose merges a clickable row's children into one node; whether a
+merged node's text split at ", " (iOS: and at line ends; Compose merges a clickable row's children into one node; whether a
 leg merged or not, the strings and their order are what is compared).
 
 Writes <out-prefix>.json and <out-prefix>.md, prints the table, and prints one "COMPARE <state> <result>"
@@ -115,7 +120,12 @@ CLOCK = re.compile(r"\d{1,2}:\d{2}")
 
 
 def order_by_rows(boxes):
-    """Boxes (x0, top, x1, bottom, text; y down) as strings: lines whose vertical extents overlap (by more
+    """order_rows' texts (a box's fifth field)."""
+    return [b[4] for b in order_rows(boxes)]
+
+
+def order_rows(boxes):
+    """Boxes (x0, top, x1, bottom, text; y down), ordered: lines whose vertical extents overlap (by more
     than half of the line's own height) form one row, rows top to bottom, each row left to right. So a few
     dp of layout shift cannot swap a headline and the text trailing it on the same row."""
     rows = []  # [top, bottom, [boxes]]
@@ -128,10 +138,51 @@ def order_by_rows(boxes):
                 row[2].append(b)
                 continue
         rows.append([b[1], b[3], [b]])
-    return [b[4] for row in rows for b in sorted(row[2], key=lambda b: b[0])]
+    return [b for row in rows for b in sorted(row[2], key=lambda b: b[0])]
+
+
+# Element types the accessibility dump (AddOne.swift's DumpStrings) names that are pictures, not text: an
+# icon's description ("KeyboardArrowRight") is not a string the screen shows.
+AX_PICTURES = {"image", "icon"}
 
 
 def ios_strings(directory, name):
+    """The strings the app's accessibility tree showed in a state (ios.sh's ax_dump -> <name>.ax.tsv, one
+    element per line: minX, minY, maxX, maxY in points (y down), type, label), or None. The dump already
+    holds only elements with a label, a non-empty frame, inside the screen; the status bar is not in the
+    app's tree. Here: pictures dropped; a label split into its lines and at ", " (the same split as
+    Android's merged nodes, so a leg that merges a row's children into one node and a leg that keeps them
+    apart read alike); a container whose strings are all given by the elements inside it dropped (a leg
+    may report a merged parent AND its children); the rest ordered by rows like the OCR."""
+    path = os.path.join(directory, name + ".ax.tsv")
+    if not os.path.isfile(path):
+        return None
+    els = []
+    for line in open(path, encoding="utf-8").read().splitlines():
+        parts = line.split("\t", 5)
+        if len(parts) != 6 or parts[4] in AX_PICTURES:
+            continue
+        try:
+            x0, y0, x1, y1 = (float(p) for p in parts[:4])
+        except ValueError:
+            continue
+        label = parts[5].replace("\\t", " ").replace("\\n", "\n")
+        pieces = normalise(piece for part in label.split("\n") for piece in part.split(", "))
+        if pieces:
+            els.append((x0, y0, x1, y1, pieces))
+    kept = []
+    for i, (x0, y0, x1, y1, pieces) in enumerate(els):
+        inside = set()
+        for j, e in enumerate(els):
+            same = all(abs(a - b) <= 1 for a, b in zip(e[:4], (x0, y0, x1, y1)))
+            if j != i and e[0] >= x0 - 1 and e[1] >= y0 - 1 and e[2] <= x1 + 1 and e[3] <= y1 + 1 and not (same and j < i):
+                inside.update(e[4])
+        if not set(pieces) <= inside:
+            kept.append((x0, y0, x1, y1, pieces))
+    return [s for b in order_rows(kept) for s in b[4]]
+
+
+def ios_ocr_strings(directory, name):
     boxes_path = os.path.join(directory, name + ".ocr.boxes.tsv")
     if os.path.isfile(boxes_path):
         # ocr.swift's boxes: minX, minY, maxX, maxY (Vision: normalised, the origin bottom left), text.
@@ -160,6 +211,10 @@ def compare(platform, legacy_dir, ported_dir):
         read = (lambda d: android_strings(d, state[2], state[3])) if platform == "android" else (lambda d: ios_strings(d, state[2]))
         legacy, ported = read(legacy_dir), read(ported_dir)
         r = {"state": sid, "title": title, "legacy": legacy, "ported": ported}
+        if platform == "ios":
+            # The OCR of the same states: a diagnostic, recorded, never gating (see the module doc).
+            o_l, o_p = ios_ocr_strings(legacy_dir, state[2]), ios_ocr_strings(ported_dir, state[2])
+            r["ocr_similarity"] = None if o_l is None or o_p is None else round(difflib.SequenceMatcher(None, o_l, o_p).ratio(), 3)
         if legacy is None or ported is None:
             r["result"] = "MISSING"
             r["why"] = "no evidence for this state in the " + " and ".join(
@@ -186,11 +241,15 @@ def compare(platform, legacy_dir, ported_dir):
 def render(platform, results):
     lines = [f"### Legacy-to-Compose comparison ({platform})", "",
              "Same visible strings in the same order is the gate; the similarity score is recorded and does not gate (owner decision D3, 2026-12-12).", "",
-             "| state | strings | result | similarity |", "|---|---|---|---|"]
+             "| state | strings | result | similarity |" + (" OCR similarity (diagnostic) |" if platform == "ios" else ""),
+             "|---|---|---|---|" + ("---|" if platform == "ios" else "")]
     for r in results:
         n = f"{len(r['legacy'])} / {len(r['ported'])}" if r["legacy"] is not None and r["ported"] is not None else "-"
         sim = "-" if r["similarity"] is None else f"{r['similarity']:.3f}"
-        lines.append(f"| {r['title']} | {n} | {r['result']} | {sim} |")
+        ocr = ""
+        if platform == "ios":
+            ocr = " - |" if r.get("ocr_similarity") is None else f" {r['ocr_similarity']:.3f} |"
+        lines.append(f"| {r['title']} | {n} | {r['result']} | {sim} |{ocr}")
     for r in results:
         if r["result"] != "EQUAL":
             lines += ["", f"**{r['state']}**: {r['result']}: {r.get('why', '')}"]

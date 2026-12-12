@@ -371,6 +371,7 @@ jobs:
           set -o pipefail
           mkdir -p comparison
           python3 -I reference/inventory/ci/compare/compare_legs_test.py
+          python3 -I reference/inventory/ci/anr_dialog_test.py
           python3 -I reference/inventory/ci/compare/compare_legs.py android legacy ported comparison/compare-android \
             | tee comparison/compare-android.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the comparison

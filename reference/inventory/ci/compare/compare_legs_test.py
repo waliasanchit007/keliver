@@ -80,19 +80,68 @@ class CompareTest(unittest.TestCase):
         out = os.path.join(self.t.name, "out")
         self.assertEqual(1, c.main(["x", "android", self.legacy, self.ported, out]))
 
-    def test_ios_reads_the_ocr_files(self):
-        for d, extra in ((self.legacy, []), (self.ported, [])):
-            os.makedirs(d)
-            for name, lines in (("P2-v1", ["Inventory", " 8 items "]), ("P3", ["Espresso beans", "On hand: 15"]),
-                                ("P4-v2", ["Stockroom"]), ("P6-recover", ["Stockroom"])):
-                with open(os.path.join(d, name + ".ocr.txt"), "w", encoding="utf-8") as f:
-                    f.write("\n".join(lines + extra) + "\n")
+    def ax(self, d, name, rows):
+        """An ios.sh ax_dump file: rows of (minX, minY, maxX, maxY, type, label), points, y down."""
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, name + ".ax.tsv"), "w", encoding="utf-8") as f:
+            f.write("\n".join("\t".join(str(v) for v in r) for r in rows) + "\n")
+
+    IOS = (("P2-v1", ["Inventory", "8 items"]), ("P3", ["Espresso beans", "On hand: 15"]),
+           ("P4-v2", ["Stockroom"]), ("P6-recover", ["Stockroom"]))
+
+    def ios_leg(self, d, screens=None):
+        for name, lines in screens or self.IOS:
+            self.ax(d, name, [(20, 100 + 40 * i, 370, 130 + 40 * i, "staticText", t) for i, t in enumerate(lines)])
+
+    def test_ios_reads_the_accessibility_dump_and_the_ocr_does_not_gate(self):
+        self.ios_leg(self.legacy)
+        self.ios_leg(self.ported)
+        # The OCR misreads one leg (a chevron read as text): a diagnostic only.
+        self.box(self.legacy, "P2-v1", [(0.05, 0.84, 0.5, 0.88, "Inventory"), (0.05, 0.7, 0.9, 0.74, "Paper cups >")])
+        self.box(self.ported, "P2-v1", [(0.05, 0.84, 0.5, 0.88, "Inventory"), (0.05, 0.7, 0.4, 0.74, "Paper cups")])
         out = os.path.join(self.t.name, "out")
         self.assertEqual(0, c.main(["x", "ios", self.legacy, self.ported, out]))
-        with open(os.path.join(self.ported, "P4-v2.ocr.txt"), "w", encoding="utf-8") as f:
-            f.write("Stockroom\nExtra line\n")
+        r = {x["state"]: x for x in c.compare("ios", self.legacy, self.ported)}
+        self.assertEqual("EQUAL", r["P2"]["result"])
+        self.assertEqual(0.5, r["P2"]["ocr_similarity"])
+        self.assertIsNone(r["P4"]["ocr_similarity"])
+        with open(out + ".md", encoding="utf-8") as f:
+            self.assertIn("OCR similarity (diagnostic)", f.read())
+        self.ax(self.ported, "P4-v2", [(20, 100, 370, 130, "staticText", "Stockroom"), (20, 140, 370, 170, "staticText", "Extra line")])
         self.assertEqual(1, c.main(["x", "ios", self.legacy, self.ported, out]))
         self.assertTrue(os.path.isfile(out + ".md") and os.path.isfile(out + ".json"))
+
+    def test_ios_a_state_with_no_dump_is_missing_and_fails(self):
+        self.ios_leg(self.legacy)
+        self.ios_leg(self.ported, [s for s in self.IOS if s[0] != "P6-recover"])
+        r = {x["state"]: x for x in c.compare("ios", self.legacy, self.ported)}
+        self.assertEqual("MISSING", r["P6"]["result"])
+        self.assertEqual(1, c.main(["x", "ios", self.legacy, self.ported, os.path.join(self.t.name, "out")]))
+
+    def test_ios_a_merged_row_is_split_the_same_way_as_separate_elements(self):
+        # One leg: a row node whose label merges its lines; the other: the lines as elements of their own.
+        self.ax(self.legacy, "P2-v1", [(0, 100, 390, 172, "other", "Paper cups, 80z (sleeve of 50)\nIn stock: 12"),
+                                       (0, 200, 390, 272, "other", "Espresso beans")])
+        self.ax(self.ported, "P2-v1", [(0, 100, 390, 130, "staticText", "Paper cups"), (0, 140, 390, 170, "staticText", "80z (sleeve of 50)"),
+                                       (0, 150, 390, 172, "staticText", "In stock: 12"), (0, 200, 390, 272, "staticText", "Espresso beans")])
+        self.assertEqual(["Paper cups", "80z (sleeve of 50)", "In stock: 12", "Espresso beans"], c.ios_strings(self.legacy, "P2-v1"))
+        self.assertEqual(c.ios_strings(self.legacy, "P2-v1"), c.ios_strings(self.ported, "P2-v1"))
+
+    def test_ios_a_parent_that_repeats_its_children_counts_once_and_pictures_are_not_strings(self):
+        self.ax(self.legacy, "P2-v1", [(0, 100, 390, 172, "button", "Paper cups, In stock: 12"),
+                                       (0, 100, 300, 130, "staticText", "Paper cups"), (0, 140, 300, 170, "staticText", "In stock: 12"),
+                                       (340, 120, 370, 150, "image", "KeyboardArrowRight")])
+        self.assertEqual(["Paper cups", "In stock: 12"], c.ios_strings(self.legacy, "P2-v1"))
+
+    def test_ios_two_elements_with_the_same_frame_and_label_count_once(self):
+        self.ax(self.legacy, "P2-v1", [(0, 100, 390, 130, "other", "Inventory"), (0, 100, 390, 130, "staticText", "Inventory")])
+        self.assertEqual(["Inventory"], c.ios_strings(self.legacy, "P2-v1"))
+
+    def test_ios_the_row_width_does_not_matter_to_the_strings(self):
+        # The legacy host's content-width row and the port's full-width row: same strings, same order.
+        self.ax(self.legacy, "P2-v1", [(16, 100, 200, 130, "staticText", "Paper cups 80z (sleeve of 50)"), (210, 100, 230, 130, "staticText", "More")])
+        self.ax(self.ported, "P2-v1", [(16, 100, 300, 130, "staticText", "Paper cups 80z (sleeve of 50)"), (340, 100, 370, 130, "staticText", "More")])
+        self.assertEqual(c.ios_strings(self.legacy, "P2-v1"), c.ios_strings(self.ported, "P2-v1"))
 
 
     def test_android_counts_only_nodes_with_a_visible_rectangle_inside_the_screen(self):
@@ -135,20 +184,20 @@ class CompareTest(unittest.TestCase):
                   (0.6, 0.855, 0.9, 0.895, "8 items"), (0.05, 0.84, 0.5, 0.88, "Inventory"), (0.05, 0.69, 0.4, 0.73, "Espresso beans")]
         self.box(self.legacy, "P2-v1", legacy)
         self.box(self.ported, "P2-v1", ported)
-        self.assertEqual(["Inventory", "8 items", "Espresso beans"], c.ios_strings(self.legacy, "P2-v1"))
-        self.assertEqual(c.ios_strings(self.legacy, "P2-v1"), c.ios_strings(self.ported, "P2-v1"))
+        self.assertEqual(["Inventory", "8 items", "Espresso beans"], c.ios_ocr_strings(self.legacy, "P2-v1"))
+        self.assertEqual(c.ios_ocr_strings(self.legacy, "P2-v1"), c.ios_ocr_strings(self.ported, "P2-v1"))
 
     def test_ios_stacked_lines_stay_in_order_and_rows_split_left_to_right(self):
         rows = [(0.05, 0.70, 0.4, 0.74, "second"), (0.05, 0.75, 0.4, 0.79, "first"),
                 (0.6, 0.70, 0.9, 0.74, "second right"), (0.05, 0.60, 0.4, 0.64, "third")]
         self.box(self.legacy, "P3", rows)
-        self.assertEqual(["first", "second", "second right", "third"], c.ios_strings(self.legacy, "P3"))
+        self.assertEqual(["first", "second", "second right", "third"], c.ios_ocr_strings(self.legacy, "P3"))
 
     def test_ios_without_boxes_falls_back_to_the_text_and_drops_a_clock_line(self):
         os.makedirs(self.legacy)
         with open(os.path.join(self.legacy, "P3.ocr.txt"), "w", encoding="utf-8") as f:
             f.write("9:41\nEspresso beans\n")
-        self.assertEqual(["Espresso beans"], c.ios_strings(self.legacy, "P3"))
+        self.assertEqual(["Espresso beans"], c.ios_ocr_strings(self.legacy, "P3"))
 
 
 if __name__ == "__main__":
