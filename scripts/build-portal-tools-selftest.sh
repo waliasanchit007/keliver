@@ -7,7 +7,10 @@
 # QuickJS 2026; app.cash.zipline: QuickJS 2021), and keliver-runtime-line.sh says which line the
 # scaffolders' default Keliver version is on.
 #
-#   scripts/build-portal-tools-selftest.sh <disposable-parent>
+#   scripts/build-portal-tools-selftest.sh <disposable-parent> [--package <unpacked tools bundle>]
+#
+# (--package: also runs that bundle's own bin/keliver-migrate on the migration tool's legacy fixture;
+# without it the run uses this checkout's relay install when built, else it is skipped.)
 #
 # Runs build-portal-tools.sh with KELIVER_TOOLS_PREFLIGHT_ONLY=1 (its checks, no Gradle) in fixture
 # copies of this checkout's scripts/, gradle/libs.versions.toml and build-support/portal-tools.version,
@@ -94,6 +97,53 @@ if grep -qE '^zipline[[:space:]]*=[[:space:]]*\{[[:space:]]*module[[:space:]]*=[
   expect_text="REFUSING to build"  # the refusal itself, not any exit 1 (an unbound variable exits 1 too)
 fi
 run_case "this checkout (expected rc $expect_rc, \"$expect_text\")" "$ROOT" "$expect_rc" "$expect_text"
+
+echo "=== bin/keliver-migrate (MS4-32): the launcher the zip carries beside keliver-publish"
+# The relay's install carries the tool (relay/bin/keliver-migrate-jvm runs portal-migrate's main, whose jar
+# rides in relay/lib, as keliver-publish-jvm and keliver-check-jvm do); the zip has no second install.
+grep -q 'cp scripts/keliver-migrate "\$STAGE/bin/"' "$ROOT/scripts/build-portal-tools.sh" \
+  && grep -q 'relay/bin/keliver-migrate-jvm' "$ROOT/scripts/build-portal-tools.sh" \
+  && grep -q 'relay/lib' "$ROOT/scripts/build-portal-tools.sh" \
+  && ! grep -q 'STAGE/migrate' "$ROOT/scripts/build-portal-tools.sh" \
+  && ok "build-portal-tools.sh stages the launcher and checks the relay carries the tool (no second install)" \
+  || bad "build-portal-tools.sh does not stage bin/keliver-migrate and check relay/bin/keliver-migrate-jvm"
+grep -q 'bin/keliver-migrate' "$ROOT/docs/PORTAL_TOOLS_README.md" \
+  && ok "the bundle's README names bin/keliver-migrate" || bad "the bundle's README (docs/PORTAL_TOOLS_README.md) does not name bin/keliver-migrate"
+B="$RUN/bundle"; mkdir -p "$B/bin"; cp "$ROOT/scripts/keliver-migrate" "$B/bin/"; chmod +x "$B/bin/keliver-migrate"
+rc=0; out="$(env -u KELIVER_RELAY_HOME "$B/bin/keliver-migrate" --help 2>&1)" || rc=$?
+if [ "$rc" = 1 ] && grep -qF "relay/bin/keliver-migrate-jvm not found" <<<"$out"; then
+  ok "a bundle with no relay install: refused (1), naming the path"
+else
+  bad "a bundle with no relay install (rc=$rc): $out"
+fi
+# The launcher on the tool's own legacy fixture runs against an unpacked bundle (--package <dir>, what
+# portal-tools.yml passes) or, without one, this checkout's relay install (./gradlew :portal-relay:installDist;
+# ci.yml has no Gradle step here, so it skips there and portal-tools.yml carries the real run).
+FIXTURE="$ROOT/portal-migrate/src/legacyFixtures/widgets.kt"
+LAUNCHER=""
+if [ "${2:-}" = "--package" ]; then
+  LAUNCHER="${3:?--package needs an unpacked tools bundle}/bin/keliver-migrate"
+  [ -x "$LAUNCHER" ] || { bad "the package has no executable bin/keliver-migrate"; LAUNCHER=""; }
+  ls "$3"/relay/lib/portal-migrate*.jar > /dev/null 2>&1 && [ ! -e "$3/migrate" ] \
+    && ok "the package carries portal-migrate's jar in relay/lib and no second install" || bad "the package's relay/lib has no portal-migrate jar, or it has a migrate/ directory"
+elif [ -x "$ROOT/portal-relay/build/install/portal-relay/bin/keliver-migrate-jvm" ]; then
+  ln -s "$ROOT/portal-relay/build/install/portal-relay" "$B/relay"
+  LAUNCHER="$B/bin/keliver-migrate"
+fi
+if [ -n "$LAUNCHER" ] && [ -f "$FIXTURE" ]; then
+  before="$(shasum "$FIXTURE")"
+  rc=0; "$LAUNCHER" "$FIXTURE" > "$RUN/migrate.out" 2> "$RUN/migrate.err" || rc=$?
+  # Without --write: the converted source on stdout, the report on stderr, the fixture untouched. The fixture
+  # converts completely today (66 converted, 0 reported: exit 0); an exit 2 would mean calls left as written.
+  if [ "$rc" = 0 ] && grep -qE "widgets\.kt: [1-9][0-9]* converted, 0 reported" "$RUN/migrate.err" \
+    && [ -s "$RUN/migrate.out" ] && [ "$(shasum "$FIXTURE")" = "$before" ]; then
+    ok "bin/keliver-migrate on legacyFixtures/widgets.kt: exit 0, the report on stderr ($(grep -E 'widgets\.kt:' "$RUN/migrate.err" | head -1 | sed -E 's/^.*widgets\.kt: //')), the source on stdout, no --write, the fixture unchanged"
+  else
+    bad "bin/keliver-migrate on widgets.kt (rc=$rc): $(head -3 "$RUN/migrate.err" | tr '\n' ' ')"
+  fi
+else
+  echo "skip bin/keliver-migrate on legacyFixtures/widgets.kt: no --package and no relay install (run ./gradlew :portal-relay:installDist first)"
+fi
 
 rm -rf "$RUN"
 echo "build-portal-tools-selftest: $pass passed, $fail failed"

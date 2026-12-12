@@ -705,6 +705,26 @@ internal fun cachedBundleProblem(sequence: Long?, floor: Long, crash: CrashGuard
 }
 
 /**
+ * Why a bundle in Zipline's cache (its verified manifest's [metadata]) must not run on a cache start
+ * (MS4-32 slice 1; both hosts' AcceptCachedBundle ask it): the floor and a set-aside sequence
+ * ([cachedBundleProblem]), B4's bridge check, NF2's engine check, then MS4-23's generated-API levels
+ * ([manifestComposeProblem]: a missing level, or, when the host does not render the legacy schema
+ * ([legacy] false), a manifest with no `keliver.compose` field). Null: the cache may be used.
+ */
+internal fun cachedManifestProblem(
+  metadata: Map<String, String>,
+  floor: Long,
+  crash: CrashGuard?,
+  bridges: Map<String, HostBridge>,
+  engine: String,
+  compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
+  legacy: Boolean = HOST_SERVES_LEGACY,
+): String? = cachedBundleProblem(manifestSequence(metadata), floor, crash)
+  ?: manifestBridgeProblem(metadata[BRIDGES_METADATA_KEY], bridges)
+  ?: engineProblem(metadata[ENGINE_METADATA_KEY], engine)
+  ?: manifestComposeProblem(metadata[COMPOSE_METADATA_KEY], compose, legacy)
+
+/**
  * MS4-04: the outcome of a report that the bundle a load runs used a tag the host's schema lacks
  * (an unknown widget, modifier, property, children or event tag), sent once per tag for that load.
  * The host ignores the tag and shows the rest; the report's reason is `schema-mismatch`, and its

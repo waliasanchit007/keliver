@@ -168,8 +168,7 @@ androidComponents {
 dependencies {
   implementation 'dev.keliver:keliver-treehouse-host:@@KELIVER_VERSION@@'
   implementation 'dev.keliver:keliver-treehouse-host-composeui:@@KELIVER_VERSION@@'
-  implementation 'dev.keliver:keliver-material-composeui:@@KELIVER_VERSION@@'
-  implementation 'dev.keliver:keliver-material-protocol-host-web:@@KELIVER_VERSION@@'
+  @@LINE_DEPENDENCIES@@
   implementation 'dev.keliver:portal-sql:@@KELIVER_VERSION@@'
   implementation 'dev.keliver:keliver-http:@@KELIVER_VERSION@@'
   implementation '@@ZIPLINE_GROUP@@:zipline:@@ZIPLINE_VERSION@@'

@@ -88,7 +88,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * group the host lacks (`compose-missing`; portal-relay's ComposeGateTest). So the unanswered state
  * commands below (the queue a TimePickerState setter grows, and a suspend command such as
  * `sheetState.show()` waiting until its caller is cancelled) cannot happen for a refused bundle:
- * [theGateRefusesABundleNeedingAGroupThisHostLacks] pins the link, and the other tests pin what a host
+ * [theGuestAndHostConstantsAgreeOnEachGroupsKeyAndLevel] pins the constants the link rests on, and the other tests pin what a host
  * without the gate (a test, the editor's canvas) still does.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
@@ -231,13 +231,18 @@ class AbsentGroupTest {
   }
 
   /**
-   * MS4-23: what a host built without the pickers group declares does not admit a guest built against it, and a host
-   * built with it does. The rule is the gate's (BundleIndex.kt's composeLevelsOf and composeProblem): a bundle needing
-   * `<key>@<level>` runs only on a host declaring `keliver.compose.<key>@<level>`, which [KeliverHostFeatures.compose]
-   * writes for every level up to the group's.
+   * MS4-23: pins that the guest's and the host's generated constants agree: a guest's manifest items
+   * (`GuestCoreApi.MANIFEST_ITEM`, `GuestPickersApi.MANIFEST_ITEM`) name the keys and levels the host's own constants
+   * (`HostCoreApi`, `HostPickersApi`) declare through [KeliverHostFeatures.compose], so a host built with a group is
+   * the one a guest built against it needs, and a host without it, or at a lower level, is not.
+   *
+   * It does NOT call the gate. The local `admits` below restates the rule (a bundle needing `<key>@<level>` runs only
+   * on a host declaring `keliver.compose.<key>@<level>`) over the constants. The gate itself, the templates'
+   * BundleIndex.kt (`composeLevelsOf`, `composeProblem`, `manifestComposeProblem`, `cachedManifestProblem`), is pinned
+   * by portal-relay's `ComposeGateTest`.
    */
   @Test
-  fun theGateRefusesABundleNeedingAGroupThisHostLacks() {
+  fun theGuestAndHostConstantsAgreeOnEachGroupsKeyAndLevel() {
     // What the guest's manifest names for each group (its generated guest constants; the plugin reads MANIFEST_ITEM).
     val needed = listOf(GuestCoreApi.MANIFEST_ITEM, GuestPickersApi.MANIFEST_ITEM).map {
       val item = it.removePrefix("keliver.compose[").removeSuffix("]")

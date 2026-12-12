@@ -197,6 +197,10 @@ LINE_SRC="$PH_SRC/line-$KELIVER_LINE/kotlin"
   || fail "these templates have no host files for the $KELIVER_LINE line ($LINE_SRC)."
 [ -f "$PH_SRC/main/kotlin/ReleaseIdentity.kt" ] && [ -f "$PH_SRC/test/kotlin/HostFeaturesTest.kt" ] \
   || fail "the Android host's templates are missing ($PH_SRC)."
+# MS4-32: the line's widget libraries (the Android host's src/line-<line>/dependencies, the same two
+# artifacts on both hosts), one build.gradle line each, at the template's @@LINE_DEPENDENCIES@@.
+[ -f "$LINE_SRC/../dependencies" ] || fail "these templates have no dependency list for the $KELIVER_LINE line ($LINE_SRC/../dependencies)."
+LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
 # The line's toolchain (keliver-runtime-line.sh's table), each overridable.
 ZIPLINE_VERSION="${KELIVER_HOST_ZIPLINE_VERSION:-$TOOLCHAIN_ZIPLINE}"
 KOTLIN_VERSION="${KELIVER_HOST_KOTLIN_VERSION:-$TOOLCHAIN_KOTLIN}"
@@ -307,14 +311,16 @@ subst() { # <src> <dst>
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
-    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps = sys.argv[1:24]
+    coroutines, serialization, image_deps, line_deps = sys.argv[1:25]
 s = open(src, encoding='utf-8').read()
-# The image dependencies are one line each, at the placeholder's indent.
+# The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)
+s = re.sub(r'(?m)^([ \t]*)@@LINE_DEPENDENCIES@@$',
+           lambda m: '\n'.join(m.group(1) + d for d in line_deps.splitlines()), s)
 for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': server,
              'API_BASE_URL': api, 'KELIVER_VERSION': kv, 'ZIPLINE_VERSION': zv,
              'ZIPLINE_GROUP': zg, 'ZIPLINE_PLUGIN_ID': zid,
