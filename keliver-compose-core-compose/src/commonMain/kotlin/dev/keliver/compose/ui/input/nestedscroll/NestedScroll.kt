@@ -19,9 +19,9 @@ package dev.keliver.compose.ui.input.nestedscroll
 
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.core.compose.ExtraNestedScrollImpl
-import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.internal.ModifierGuestConnectionElement
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.jvm.JvmInline
 
 /*

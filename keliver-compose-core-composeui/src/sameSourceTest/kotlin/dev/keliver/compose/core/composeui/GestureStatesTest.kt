@@ -30,11 +30,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -200,7 +200,8 @@ class GestureStatesTest {
   }
 
   @OptIn(KeliverGeneratedApi::class)
-  @Test fun theGuestNamesAHostConnectionAndTheHostAppliesIt() = runComposeUiTest {
+  @Test
+  fun theGuestNamesAHostConnectionAndTheHostAppliesIt() = runComposeUiTest {
     val nativeLog = nativeScrolls()
     assertTrue(nativeLog.isNotEmpty(), "the native scroll reached its connection: $nativeLog")
 
@@ -221,7 +222,8 @@ class GestureStatesTest {
   }
 
   @OptIn(KeliverGeneratedApi::class)
-  @Test fun aKeyTheHostDoesNotKnowIsLeftOutAndReportedNotThrown() = runComposeUiTest {
+  @Test
+  fun aKeyTheHostDoesNotKnowIsLeftOutAndReportedNotThrown() = runComposeUiTest {
     val host = guestOnHost { GuestNestedScrollHost(HostNestedScrollConnection("nobody")) }.also { hosts += it }
     setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
     settle(host)
@@ -230,7 +232,8 @@ class GestureStatesTest {
   }
 
   @OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGuestNestedScrollConnection::class)
-  @Test fun aGuestObjectIsLeftOutInReleaseAndFailsInDebug() = runComposeUiTest {
+  @Test
+  fun aGuestObjectIsLeftOutInReleaseAndFailsInDebug() = runComposeUiTest {
     val guestConnection = object : GuestNestedScrollConnection {}
     // Release (no audit feature): the composition goes on, the connection is left out and nothing reaches it.
     val host = guestOnHost { GuestNestedScrollHost(guestConnection) }.also { hosts += it }

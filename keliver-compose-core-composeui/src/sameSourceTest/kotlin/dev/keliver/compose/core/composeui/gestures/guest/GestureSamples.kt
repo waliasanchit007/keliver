@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
 // differs only in imports (SameSourceFilesTest.onlyImportsDiffer).
 
 /** Every report of a horizontal drag, in order: each delta, the start position and the release velocity. */
-@Suppress("ktlint:compose:modifier-missing-check")
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
 @Composable
 fun DragRecorder(log: MutableList<String>) {
   Box(
@@ -59,7 +59,7 @@ fun DragRecorder(log: MutableList<String>) {
 }
 
 /** A vertical drag whose direction is reversed, with deltas only: callbacks left at their defaults are not asked for. */
-@Suppress("ktlint:compose:modifier-missing-check")
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
 @Composable
 fun ReversedDragRecorder(log: MutableList<String>) {
   Box(
@@ -74,7 +74,7 @@ fun ReversedDragRecorder(log: MutableList<String>) {
 }
 
 /** The drag's total drives the text below it (the state is the guest's: the text follows one guest frame later). */
-@Suppress("ktlint:compose:modifier-missing-check")
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
 @Composable
 fun DragReadout() {
   var total by remember { mutableStateOf(0f) }
@@ -89,7 +89,7 @@ fun DragReadout() {
 }
 
 /** A scrolling column under a `nestedScroll` modifier: the connection is the host's (the guest names one the host made). */
-@Suppress("ktlint:compose:modifier-missing-check")
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
 @Composable
 fun NestedScrollHost(connection: NestedScrollConnection) {
   Box(Modifier.size(200.dp).nestedScroll(connection)) {

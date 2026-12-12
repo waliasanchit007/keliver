@@ -47,6 +47,7 @@ public interface ScrollableState
 @Composable
 public fun rememberScrollableState(consumeScrollDelta: (Float) -> Float): Nothing = throw UnsupportedOperationException(CONSUME)
 
+@Suppress("ktlint:standard:function-naming")
 @Deprecated(CONSUME, level = DeprecationLevel.ERROR)
 public fun ScrollableState(consumeScrollDelta: (Float) -> Float): Nothing = throw UnsupportedOperationException(CONSUME)
 
