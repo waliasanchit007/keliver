@@ -97,8 +97,8 @@ A second hole, closed 2026-12-05: with ktlint's code style left implicit, a fres
 CI run) passed a `&&` chain that a warm daemon rejected (#377 passed, then main failed). The plugin now names
 `ktlint_code_style`; a local check that must match CI runs `spotlessCheck --no-daemon` too.
 That was not the whole cause (2026-12-12, #420): left unset, ktlint's `condition-wrapping` rule ran in some
-fresh JVMs and not in others, so the same file passed and failed alternately, locally and on CI, daemon
-or not, build cache or not. The plugin now disables it by name. A rule whose verdict matters is named
+fresh JVMs and not in others, so the same file passed and failed alternately, locally and on CI (runs
+with `--no-daemon --no-build-cache` and fresh build directories). The plugin now disables it by name. A rule whose verdict matters is named
 in the plugin's `editorConfigOverride`, never left to ktlint's default.
 
 **Gates before "done":** `apiCheck` + affected module tests + (portal changes)
