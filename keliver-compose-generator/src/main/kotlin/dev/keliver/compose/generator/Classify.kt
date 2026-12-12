@@ -350,8 +350,12 @@ enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE }
  */
 const val INLINE_TEXT_CONTENT = "androidx.compose.foundation.text.InlineTextContent"
 
-fun isInlineContentMap(t: TypeRef): Boolean = !t.isFunction && !t.nullable && t.fq == "kotlin.collections.Map" &&
-  t.args.size == 2 && t.args[0].fq == "kotlin.String" && t.args[1].fq == INLINE_TEXT_CONTENT
+fun isInlineContentMap(t: TypeRef): Boolean = !t.isFunction &&
+  !t.nullable &&
+  t.fq == "kotlin.collections.Map" &&
+  t.args.size == 2 &&
+  t.args[0].fq == "kotlin.String" &&
+  t.args[1].fq == INLINE_TEXT_CONTENT
 
 /** The scope whose measured values come back to the guest as an event ([SlotArg.CONSTRAINTS]). */
 const val BOX_WITH_CONSTRAINTS_SCOPE = "androidx.compose.foundation.layout.BoxWithConstraintsScope"
