@@ -772,7 +772,9 @@ carry `constraints`:
   shape it was built against (`{"ShopActions": {"min": 2, "shape": "…"}}`). The
   publisher copies it from the manifest's **signed** `keliver.bridges` metadata
   (`ShopActions@2#<shape>`), which the app's build writes with
-  `zipline { metadata.put('keliver.bridges', …) }`; it is never typed into the
+  `zipline { metadata.put('keliver.bridges', …) }` (0.4 line) or, on the 0.5 line, the
+  `dev.keliver.compose-manifest` plugin derives from the generated contracts (MS4-26);
+  it is never typed into the
   index. A host takes the entry only when it serves each bridge at that version
   or later (and, at that very version, with the same shape). It checks the
   manifest again at load, on the network and on a cache start, and refuses one

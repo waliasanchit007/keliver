@@ -204,6 +204,68 @@ class ComposeManifestTest {
     assertThat(ComposeManifest.manifestValue("""{"metadata":{"keliver.composeX":"1"}}""")).isNull()
   }
 
+  // --- MS4-26: keliver.bridges ---
+
+  @Test fun bridgesAreReadSortedByNameWithTheHighestVersionPerName() {
+    val a = klibFile("a.klib", "keliver.bridges[ShopActions@2#41f790d0806bed0b]", "keliver.compose[10@19]")
+    val b = klibDir("b", "xkeliver.bridges[Ping@1#57e682e4174104ca]y")
+    // A module compiled against an older contract inlined the constant: never lower than the contract's own klib.
+    val stale = klibDir("stale", "keliver.bridges[ShopActions@1#0000000000000001]")
+    val scanned = ComposeManifest.inspect(listOf(stale, a, b))
+    assertThat(ComposeManifest.formatBridges(scanned.bridges)).isEqualTo("Ping@1#57e682e4174104ca,ShopActions@2#41f790d0806bed0b")
+    assertThat(scanned.levels).isEqualTo(mapOf("10" to 19))
+  }
+
+  @Test fun aGuestWithoutBridgesHasAnEmptyValue() {
+    val legacy = klibFile("nobridge.klib", "keliver.bridgesX", "ShopActions")
+    assertThat(ComposeManifest.formatBridges(ComposeManifest.inspect(listOf(legacy)).bridges)).isEqualTo("")
+  }
+
+  @Test fun aMalformedBridgeItemFailsTheBuild() {
+    val bad = listOf(
+      "keliver.bridges[Ping@0#57e682e4174104ca]",
+      "keliver.bridges[Ping@1]",
+      "keliver.bridges[Ping@1#XYZ]",
+      "keliver.bridges[1Ping@1#57e682e4174104ca]",
+      "keliver.bridges[Ping@1#57e682e4174104ca",
+    )
+    for (item in bad) {
+      assertFailure { ComposeManifest.inspect(listOf(klibDir("badb-${item.hashCode()}", item))) }
+        .isInstanceOf<ComposeManifest.Malformed>()
+        .messageContains("malformed keliver.bridges item")
+    }
+  }
+
+  @Test fun twoShapesOfOneNameAndVersionFailTheBuild() {
+    val one = klibDir("one", "keliver.bridges[Ping@1#57e682e4174104ca]")
+    val two = klibDir("two", "keliver.bridges[Ping@1#0000000000000001]")
+    assertFailure { ComposeManifest.inspect(listOf(one, two)) }.messageContains("two Ping@1 contracts of different shapes")
+    // The same item twice (a copy inlined elsewhere) is fine.
+    assertThat(ComposeManifest.inspect(listOf(one, klibDir("copy", "keliver.bridges[Ping@1#57e682e4174104ca]"))).bridges.size).isEqualTo(1)
+  }
+
+  @Test fun theValueIsWhatTheHostsAndTheRelayParse() {
+    // The relay's BRIDGE_ITEM_RE (StaticIndex.kt) and the hosts' parseBridges: name@min[#shape], names unique.
+    val re = Regex("([A-Za-z_][A-Za-z0-9_.]*)@([1-9][0-9]{0,8})(?:#([0-9a-f]{16}))?")
+    val value = ComposeManifest.formatBridges(mapOf("B" to ComposeManifest.Bridge("B", 3, "0123456789abcdef"), "A" to ComposeManifest.Bridge("A", 1, "fedcba9876543210")))
+    assertThat(value).isEqualTo("A@1#fedcba9876543210,B@3#0123456789abcdef")
+    assertThat(value.split(',').all { re.matchEntire(it) != null }).isEqualTo(true)
+  }
+
+  @Test fun readsTheBridgesAWrittenManifestCarries() {
+    assertThat(ComposeManifest.manifestBridges("""{"metadata":{"keliver.sequence":"3","keliver.bridges":"A@1#0123456789abcdef"}}""")).isEqualTo("A@1#0123456789abcdef")
+    assertThat(ComposeManifest.manifestBridges("""{"metadata":{}}""")).isNull()
+  }
+
+  @Test fun theBridgeCodegensItemIsTheOneTheScanReads() {
+    // keliver-bridge-codegen's BridgeEmitter writes `keliver.bridges[<NAME>@<VERSION>#<SHAPE>]`; its checked-in golden
+    // output is the evidence (the processor is not on this module's classpath).
+    val golden = File("../keliver-bridge-codegen/src/test/resources/golden/shop/expected/com/example/shop/ShopActionsBridge.kt")
+    val item = Regex("MANIFEST_ITEM: String = \"([^\"]+)\"").find(golden.readText())!!.groupValues[1]
+    assertThat(ComposeManifest.formatBridges(ComposeManifest.inspect(listOf(klibDir("realb", item))).bridges))
+      .isEqualTo("ShopActions@2#41f790d0806bed0b")
+  }
+
   @Test fun theGeneratorsItemIsTheOneTheScanReads() {
     // keliver-compose-generator's ComposeApiEmit.manifestItem writes `keliver.compose[<key>@<level>]`; a checked-in
     // generated constant is the evidence (the generator is not on this module's classpath).

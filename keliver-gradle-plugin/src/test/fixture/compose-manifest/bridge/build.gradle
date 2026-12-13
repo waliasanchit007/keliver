@@ -1,0 +1,9 @@
+// MS4-26: a stand-in for a bridge contract module (keliver-bridge-codegen's generated <Name>Bridge objects). The guest
+// depends on it only with -PwithBridges.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+kotlin {
+  js {
+    browser()
+  }
+}

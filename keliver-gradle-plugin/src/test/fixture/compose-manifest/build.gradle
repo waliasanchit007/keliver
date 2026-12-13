@@ -69,6 +69,10 @@ kotlin {
     jsMain {
       dependencies {
         implementation project(':components')
+        // MS4-26: -PwithBridges puts the stand-in bridge contracts on the guest's classpath.
+        if (providers.gradleProperty('withBridges').isPresent()) {
+          implementation project(':bridge')
+        }
         if (providers.gradleProperty('fromMaven').isPresent()) {
           implementation "example:$groupProject:1.0"
         } else {
@@ -85,5 +89,9 @@ zipline {
   // FixtureTest's hand-written case: the value is derived, so a different one fails the compile.
   if (providers.gradleProperty('handWritten').isPresent()) {
     metadata.put('keliver.compose', '10@1')
+  }
+  // MS4-26: the same for keliver.bridges (a value, with or without bridges on the classpath).
+  if (providers.gradleProperty('handWrittenBridges').isPresent()) {
+    metadata.put('keliver.bridges', providers.gradleProperty('handWrittenBridges').get())
   }
 }

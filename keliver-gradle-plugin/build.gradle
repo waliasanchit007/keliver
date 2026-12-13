@@ -157,6 +157,8 @@ test {
   def generatedConstants = rootProject.fileTree(rootProject.projectDir) {
     include 'keliver-*/src/commonMain/kotlin/**/api/Generated*.kt'
     include 'keliver-compose-generator/root.json'
+    // MS4-26: the bridge codegen's golden output (the item the scan must read).
+    include 'keliver-bridge-codegen/src/test/resources/golden/shop/expected/**/ShopActionsBridge.kt'
   }
   inputs.files(generatedConstants).withPropertyName('generatedConstants').withPathSensitivity(PathSensitivity.RELATIVE)
 }
