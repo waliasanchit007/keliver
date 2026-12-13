@@ -83,6 +83,7 @@ fun ExposedDropdownDefaultsPanel() {
       ExposedDropdownMenu(
         expanded = expandedB,
         onDismissRequest = { expandedB = false },
+        matchAnchorWidth = false,
         modifier = Modifier.exposedDropdownSize(matchAnchorWidth = false),
       ) {
         for (option in listOf("Red", "Green")) {
