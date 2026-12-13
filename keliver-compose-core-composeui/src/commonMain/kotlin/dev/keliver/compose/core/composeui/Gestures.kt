@@ -18,18 +18,22 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
+import dev.keliver.compose.core.modifier.ExtraTransformable
 
 /**
  * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41): the host's half of `Modifier.draggable`. Compose's own `draggable` runs the
@@ -123,4 +127,37 @@ internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: Genera
     return this
   }
   return nestedScroll(connection)
+}
+
+/**
+ * MS4-47 slice 2 (§41): the host's half of `Modifier.transformable`. Compose's own `transformable` runs the gesture; each
+ * zoom, pan and rotation change reaches the guest as payload words (kind 0, then four floats of two 16-bit words each: exact) and
+ * the handle; whether a transformation is in progress (kind 1, one word) is sent when it changes.
+ */
+@Composable
+internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: GeneratedWidget?): Modifier {
+  val handle by rememberUpdatedState(p.onEvent)
+  val sink by rememberUpdatedState(owner)
+  val send: (Int, IntArray) -> Unit = { kind, words ->
+    val receive = sink?.modifierEventSink
+    if (receive != null && handle >= 0) {
+      receive(-1 - kind)
+      for (w in words) receive(-1 - w)
+      receive(handle)
+    }
+  }
+  val state = rememberTransformableState { zoom, pan, rotation ->
+    val words = IntArray(8)
+    var i = 0
+    for (v in floatArrayOf(zoom, pan.x, pan.y, rotation)) {
+      val bits = v.toRawBits()
+      words[i++] = (bits ushr 16) and 0xFFFF
+      words[i++] = bits and 0xFFFF
+    }
+    send(0, words)
+  }
+  LaunchedEffect(state) {
+    snapshotFlow { state.isTransformInProgress }.collect { send(1, intArrayOf(if (it) 1 else 0)) }
+  }
+  return transformable(state = state, lockRotationOnZoomPan = p.lockRotationOnZoomPan, enabled = p.enabled)
 }
