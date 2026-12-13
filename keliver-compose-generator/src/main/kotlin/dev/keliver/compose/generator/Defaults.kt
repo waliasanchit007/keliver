@@ -102,7 +102,12 @@ class DefaultsMirror(
           return@mapNotNull Member.Unsupported(
             ownerFq,
             resolved.name,
-            "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies",
+            "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies" +
+              resolved.overloads.joinToString("") { o ->
+                " [overload(${o.params.size}): nullable=${o.returns.nullable}; no mirrorable default: " +
+                  o.params.drop(positional).filter { it.name !in named && !(it.hasDefault && (it.defaultText?.let { t -> isLiteralDefault(t) } == true)) }
+                    .joinToString { "${it.name}=${it.defaultText}" } + "]"
+              },
             call = true,
           )
         }
@@ -264,6 +269,9 @@ class DefaultsMirror(
     return o.params.withIndex().all { (index, p) ->
       index < positional ||
         p.name in named ||
+        // MS4-17h2: a parameter the config leaves out of the guest's factory (`dropParams`, `selectionColors`) is not the guest's to
+        // write: the host's call keeps Compose's own default for it.
+        (p.hasDefault && "${o.pkg}.${o.owner}.${o.name}#${p.name}" in TypeMap.droppedParams) ||
         // An omitted parameter keeps its default in the mirror only when the default can be written there
         // (a value like `AssistChipTokens.FlatOutlineColor.value` cannot, and the overload is then an error stub).
         (p.hasDefault && p.defaultText?.let { isLiteralDefault(it) || snapshotTokens(it, o.imports, o.pkg, mirror = true) != null } == true)

@@ -19,11 +19,7 @@
     "androidx.compose.material3.ExposedDropdownMenuBox(expanded,onExpandedChange,modifier,content)",
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)",
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#menuAnchor(type,enabled)",
-    "androidx.compose.material3.ExposedDropdownMenuBoxScope#exposedDropdownSize(matchAnchorWidth)",
-    "androidx.compose.material3.ExposedDropdownMenuDefaults#TrailingIcon(expanded)"
-  ],
-  "dropParams": [
-    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#selectionColors"
+    "androidx.compose.material3.ExposedDropdownMenuBoxScope#exposedDropdownSize(matchAnchorWidth)"
   ],
   "ownScopes": ["androidx.compose.material3.ExposedDropdownMenuBoxScope"],
   "callRecordTypes": [
@@ -31,7 +27,6 @@
     "androidx.compose.material3.TooltipAnchorPosition"
   ],
   "extraFactories": [
-    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors",
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"

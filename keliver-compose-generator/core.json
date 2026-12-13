@@ -201,6 +201,7 @@
     "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)",
     "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
     "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults#TrailingIcon(expanded,modifier)",
     "androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.MultiChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)",
@@ -358,7 +359,8 @@
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.SegmentedButton@MultiChoiceSegmentedButtonRowScope(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
-    "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors"
+    "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#selectionColors"
   ],
   "enumDefaultFactories": [
     "androidx.compose.material3.rememberSwipeToDismissBoxState",
@@ -373,7 +375,45 @@
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedIconColor",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedIconColor",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedTextColor",
-    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor"
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#cursorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorCursorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedSuffixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedSuffixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledSuffixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorSuffixColor"
   ],
   "defaultOverrides": [
     "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#iconPosition=if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top;import:androidx.compose.material3.NavigationItemIconPosition"
@@ -400,7 +440,8 @@
   "extraFactories": [
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
-    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
+    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors"
   ],
   "moved": [
     {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
