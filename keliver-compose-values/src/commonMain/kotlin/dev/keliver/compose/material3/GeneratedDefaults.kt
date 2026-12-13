@@ -320,7 +320,7 @@ public class SwitchColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.kel
   }
 }
 
-/** Compose's `androidx.compose.material3.TextFieldColors`, made only by `TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`: the call, made by the host. */
+/** Compose's `androidx.compose.material3.TextFieldColors`, made only by `TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`, `ExposedDropdownMenuDefaults.textFieldColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = TextFieldColors.Codec::class)
 public class TextFieldColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
