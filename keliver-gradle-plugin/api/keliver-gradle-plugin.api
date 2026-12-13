@@ -52,6 +52,7 @@ public final class dev/keliver/gradle/KeliverComposeManifestPlugin : org/gradle/
 
 public abstract class dev/keliver/gradle/KeliverComposeManifestTask : org/gradle/api/DefaultTask {
 	public fun <init> ()V
+	public abstract fun getBridgesFile ()Lorg/gradle/api/file/RegularFileProperty;
 	public abstract fun getClasspath ()Lorg/gradle/api/file/ConfigurableFileCollection;
 	public abstract fun getOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
 	public abstract fun getRequiredKeys ()Lorg/gradle/api/provider/SetProperty;
