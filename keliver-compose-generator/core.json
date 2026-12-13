@@ -390,8 +390,10 @@
     "androidx.compose.foundation.text.KeyboardOptions",
     "androidx.compose.ui.text.input.VisualTransformation",
     "androidx.compose.material3.FabPosition",
-    "androidx.compose.material3.NavigationItemIconPosition"
+    "androidx.compose.material3.NavigationItemIconPosition",
+    "androidx.compose.material3.TooltipAnchorPosition"
   ],
+  "guestDefaultsOwners": ["androidx.compose.material3.TooltipDefaults"],
   "perFrameBindings": true,
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],

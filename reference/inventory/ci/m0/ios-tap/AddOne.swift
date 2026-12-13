@@ -71,3 +71,82 @@ final class AddOne: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
   }
 }
+
+/// The strings the app shows, read from the accessibility tree (MS4-32 slice 2: the legacy-to-Compose
+/// comparison's iOS reading, compare/compare_legs.py; OCR read a chevron as text where the two layouts
+/// differ). Attaches to the running host like AddOne, snapshots its tree until two snapshots 1 s apart agree
+/// (5 tries) and prints every element that has a label (or a string value; label then value when both
+/// differ), a non-empty frame, and overlaps the screen, in tree
+/// order (the app's own tree: the simulator's status bar belongs to SpringBoard and is not in it), one
+/// line each:  IOSDUMP <TAB> minX <TAB> minY <TAB> maxX <TAB> maxY <TAB> type <TAB> label
+/// (tabs and newlines inside a label are written as the two characters \t and \n). tap.sh's tap_dump
+/// keeps those lines; compare_legs.py orders them by rows and splits merged labels.
+/// xcodebuild passes TEST_RUNNER_TAP_BUNDLE_ID through without its prefix.
+final class DumpStrings: XCTestCase {
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  func testDumpStrings() throws {
+    let bundleId = try XCTUnwrap(ProcessInfo.processInfo.environment["TAP_BUNDLE_ID"], "no TAP_BUNDLE_ID")
+    let app = XCUIApplication(bundleIdentifier: bundleId)
+    app.activate()
+    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the host is not in the foreground")
+    // Wait for something labelled inside the app, so an empty first frame is not the answer.
+    let anyLabel = app.descendants(matching: .any).matching(NSPredicate(format: "label != ''")).firstMatch
+    XCTAssertTrue(anyLabel.waitForExistence(timeout: 60), "D0: nothing labelled in the tree:\n\(app.debugDescription)")
+    func clean(_ s: String) -> String {
+      s.replacingOccurrences(of: "\t", with: "\\t").replacingOccurrences(of: "\n", with: "\\n")
+    }
+    func typeName(_ t: XCUIElement.ElementType) -> String {
+      switch t {
+      case .staticText: return "staticText"
+      case .image: return "image"
+      case .icon: return "icon"
+      case .button: return "button"
+      case .textField: return "textField"
+      case .textView: return "textView"
+      case .cell: return "cell"
+      case .other: return "other"
+      default: return "type\(t.rawValue)"
+      }
+    }
+    // One reading of the tree: the IOSDUMP lines and the screen's size. An element with a label AND a
+    // different, non-empty string value (a text field's text) gives both, the value after the label,
+    // as Android's `text` holds what a field shows. Frames must overlap the screen by an area (a frame
+    // that only touches its edge is not on it, as on Android).
+    func read() throws -> (lines: [String], screen: CGRect) {
+      let root = try app.snapshot()
+      let screen = root.frame
+      var lines: [String] = []
+      func walk(_ e: XCUIElementSnapshot) {
+        let value = (e.value as? String) ?? ""
+        let text = e.label.isEmpty ? value : (value.isEmpty || value == e.label ? e.label : e.label + "\n" + value)
+        let f = e.frame
+        let shown = f.intersection(screen)
+        if !text.isEmpty, f.width > 0, f.height > 0, !shown.isNull, shown.width > 0, shown.height > 0,
+           e.elementType != .application, e.elementType != .window {
+          lines.append("IOSDUMP\t\(f.minX)\t\(f.minY)\t\(f.maxX)\t\(f.maxY)\t\(typeName(e.elementType))\t\(clean(text))")
+        }
+        for c in e.children { walk(c) }
+      }
+      walk(root)
+      return (lines, screen)
+    }
+    // Settle: two readings about 1 s apart must give the same lines; up to 5 tries, then the last is
+    // dumped and said not to have settled.
+    var current = try read()
+    var settled = false
+    for _ in 1...5 {
+      Thread.sleep(forTimeInterval: 1)
+      let next = try read()
+      let same = next.lines == current.lines
+      current = next
+      if same { settled = true; break }
+    }
+    if !settled { print("DumpStrings: the tree never settled in 5 tries; dumping the last reading") }
+    for line in current.lines { print(line) }
+    print("DumpStrings: \(current.lines.count) strings, screen \(current.screen.width)x\(current.screen.height), settled \(settled)")
+    XCTAssertGreaterThan(current.lines.count, 0, "D1: no strings in the tree:\n\(app.debugDescription)")
+  }
+}

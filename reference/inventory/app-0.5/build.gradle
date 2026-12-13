@@ -1,0 +1,48 @@
+// Inventory — keliver server-driven-UI screens (the guest), PORTED onto the generated Compose API
+// (MS4-32 slice 2; reference/inventory/app-0.5, laid over app/ by the local-maven route only:
+// ci/local-maven/route.sh's lm_apply_port). Author screens in src/jsMain/kotlin/screens/ (visually via
+// keliver-portal, or here in your IDE with native Compose completion). Compiles to JS; ships OTA as a
+// signed bundle. The versions below are the legacy app's; lm_move_app moves every one of them onto the
+// libraries the route published.
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'org.jetbrains.kotlin.plugin.compose'
+  id 'org.jetbrains.compose'
+  // @Serializable API types need this at RUNTIME on Kotlin/JS. Without it the
+  // code still COMPILES and then fails in the browser with
+  //   SerializationException: Serializer for class 'X' is not found
+  // which is why it ships enabled rather than as a commented hint.
+  id 'org.jetbrains.kotlin.plugin.serialization'
+  id 'app.cash.zipline'
+}
+
+kotlin {
+  js {
+    browser()
+    // required for the Zipline bundle + serveDevelopmentZipline
+    binaries.executable()
+  }
+  sourceSets {
+    jsMain {
+      dependencies {
+        // The generated Compose API (docs/COMPOSE_GENERATOR_DESIGN.md): Text/Button/ListItem/Column/Row/Spacer
+        // and the modifiers, from core; icons from icons-core. None of the legacy widget libraries.
+        api 'dev.keliver:keliver-compose-core-compose:0.3.3'
+        api 'dev.keliver:keliver-compose-icons-core-compose:0.3.3'
+        api 'dev.keliver:portal-sql:0.3.3'                 // HostSqlDriver data layer
+        implementation 'org.jetbrains.compose.runtime:runtime:1.8.2'
+        // device path: render this app's screens on the generic keliver host
+        api 'dev.keliver:keliver-treehouse-guest:0.3.3'
+        api 'dev.keliver:keliver-treehouse-guest-compose:0.3.3'
+        // The generated root's protocol (every group's), and the protocol layer device/Main.kt's probe names.
+        implementation 'dev.keliver:keliver-compose-root-protocol-guest:0.3.3'
+        implementation 'dev.keliver:keliver-protocol-guest:0.3.3'
+        // HostHttp (HostHttpProvider): device/Main.kt's request-policy check (K4, X11)
+        implementation 'dev.keliver:keliver-http:0.3.3'
+        implementation 'app.cash.zipline:zipline:1.22.0'
+        implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2'
+        implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0'
+      }
+    }
+  }
+}

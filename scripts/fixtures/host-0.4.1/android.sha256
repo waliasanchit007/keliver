@@ -10,7 +10,7 @@ cb9e986b7d3f5504b0b87daa2068395e8541b658bd23fa6344b6dae7f9872682  ./src/debug/ko
 82a6564112bc37029d3b015453401525faa10b0729c2f72d3032a5f4c13bad51  ./src/main/assets/keliver/portal_ed25519.pub
 61eb13d91ea6782d3e3e7451bdbf35de3bf515e229e6c3c9c1288fddce49e7eb  ./src/main/kotlin/com/example/demo/host/AndroidSqlHost.kt
 b0d02f05ff7f3551095decf7cc419a00b824e0c1e152ffa979d16ec74f5f85be  ./src/main/kotlin/com/example/demo/host/Bridges.kt
-7ff81756f1d6f067adc45cb4fa4ebf3dffa812836604a9e58839114b60fd50ae  ./src/main/kotlin/com/example/demo/host/BundleIndex.kt
+8f2e397933b3cd4142226f3532c4849599fb395804e4b241facefa7c36467356  ./src/main/kotlin/com/example/demo/host/BundleIndex.kt
 4e4e5496150e443a057a211ec1107787cb3bf453e521dc690abe2d1dcc0e7029  ./src/main/kotlin/com/example/demo/host/CallGates.kt
 d490c30eae957bb66113bfd5bd7672df4e1796f61b6a69d063770bab1a673a40  ./src/main/kotlin/com/example/demo/host/CrashRollback.kt
 aa89f477d89c0b4b810e5978e54d60427a0455993f045e950d380e310b984e30  ./src/main/kotlin/com/example/demo/host/ExternalLinkPolicy.kt

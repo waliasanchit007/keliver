@@ -110,6 +110,7 @@ import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextOverflow
+import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
 
@@ -3841,6 +3842,105 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
+/** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
+public object TooltipDefaults {
+  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val caretSize: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
+  public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContainerColor")
+
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerShape` where the widget renders. */
+  public val plainTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.plainTooltipContainerShape")
+
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContentColor` where the widget renders. */
+  public val plainTooltipContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContentColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val plainTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(200f)
+
+  /** [PopupPositionProvider] that should be used with [PlainTooltip]. */
+  @Deprecated("Compose: Deprecated in favor of rememberTooltipPositionProvider API.")
+  @androidx.compose.runtime.Composable
+  public fun rememberPlainTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(95, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with [RichTooltip]. */
+  @Deprecated("Compose: Deprecated in favor of rememberTooltipPositionProvider API.")
+  @androidx.compose.runtime.Composable
+  public fun rememberRichTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(96, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
+  @Deprecated("Compose: Deprecated in favor of rememberTooltipPositionProvider API that takes a preferred positioning. Please use rememberTooltipPositionProvider with TooltipAnchorPosition.Above if this same behavior is desired.")
+  @androidx.compose.runtime.Composable
+  public fun rememberTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(97, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
+  @androidx.compose.runtime.Composable
+  public fun rememberTooltipPositionProvider(
+    positioning: dev.keliver.compose.material3.TooltipAnchorPosition,
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    args[1] = dev.keliver.compose.wire.defaultsArg(dev.keliver.compose.internal.callRecordWire(positioning))
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[2] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(101, args))
+  }
+
+  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
+  @androidx.compose.runtime.Composable
+  public fun richTooltipColors(
+  ): dev.keliver.compose.material3.RichTooltipColors = dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(93))
+
+  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
+  @androidx.compose.runtime.Composable
+  public fun richTooltipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    titleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    actionContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.RichTooltipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (titleContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
+    if (actionContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(actionContentColor)
+    return dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(94, args))
+  }
+
+  /** A reference: the host reads `TooltipDefaults.richTooltipContainerShape` where the widget renders. */
+  public val richTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.richTooltipContainerShape")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val richTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(320f)
+}
+
 /** The guest's `androidx.compose.material3.MultiChoiceSegmentedButtonRowScope`. */
 @androidx.compose.runtime.Immutable
 public interface MultiChoiceSegmentedButtonRowScope : dev.keliver.compose.foundation.layout.RowScope {
@@ -3933,10 +4033,6 @@ public fun ExpandedDockedSearchBar(state: Any?, inputField: Any?, modifier: Any?
 @Deprecated("Keliver: `ExpandedFullScreenSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'windowInsets': `@Composable ()->androidx.compose.foundation.layout.WindowInsets` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ExpandedFullScreenSearchBar(state: Any?, inputField: Any?, modifier: Any? = null, collapsedShape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, windowInsets: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ExposedDropdownMenuBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ExposedDropdownMenuBox(expanded: Any?, onExpandedChange: Any?, modifier: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `Icon` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4167,14 +4263,6 @@ public class DragHandleShapes private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class DragHandleSizes private constructor()
 
-@Deprecated("Keliver: `ExposedDropdownMenuAnchorType` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ExposedDropdownMenuAnchorType private constructor()
-
-@Deprecated("Keliver: `ExposedDropdownMenuBoxScope` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ExposedDropdownMenuBoxScope private constructor()
-
 @Deprecated("Keliver: `ExposedDropdownMenuDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object ExposedDropdownMenuDefaults
@@ -4258,10 +4346,6 @@ public class TimePickerDisplayMode private constructor()
 @Deprecated("Keliver: `TimePickerSelectionMode` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TimePickerSelectionMode private constructor()
-
-@Deprecated("Keliver: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class TooltipAnchorPosition private constructor()
 
 @Deprecated("Keliver: `VerticalDragHandleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

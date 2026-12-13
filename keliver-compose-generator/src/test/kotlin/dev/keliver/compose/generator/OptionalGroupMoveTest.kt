@@ -125,10 +125,11 @@ class OptionalGroupMoveTest {
       pickers.remotes.keys,
     )
     // MS4-18 added the overlays' eight widgets to the group directly (none moved: none was ever core's), and MS4-17b the
-    // tooltips (TooltipBox and its two TooltipScope receivers, design §31).
+    // tooltips (TooltipBox and its two TooltipScope receivers, design §31), and MS4-17h the exposed dropdown box and its member menu (§40).
     assertEquals(
       listOf(
-        "AlertDialog", "BasicAlertDialog", "BottomSheetScaffold", "DockedSearchBar", "DropdownMenu", "DropdownMenuItem", "ModalBottomSheet", "SearchBar",
+        "AlertDialog", "BasicAlertDialog", "BottomSheetScaffold", "DockedSearchBar", "DropdownMenu", "DropdownMenuItem",
+        "ExposedDropdownMenuBox", "ExposedDropdownMenuBoxScope.ExposedDropdownMenu", "ModalBottomSheet", "SearchBar",
         "TooltipBox", "TooltipScope.PlainTooltip", "TooltipScope.RichTooltip",
       ),
       overlays.widgets.keys.map { it.substringAfter('/').substringBefore('(') }.sorted(),
