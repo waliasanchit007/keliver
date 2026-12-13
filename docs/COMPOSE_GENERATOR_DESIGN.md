@@ -2554,11 +2554,51 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   - `ParagraphStyle`: `textDirection` (1 Ltr, 2 Rtl, 3 Content, 4 ContentOrLtr, 5 ContentOrRtl), `textIndent`
     (`{"firstLine","restLine"}`, `TextUnit`s), `platformStyle` (`{}`), `lineHeightStyle` (`{"alignment":topRatio,"trim":flags,"mode":n}`),
     `lineBreak` (1 Simple, 2 Heading, 3 Paragraph), `hyphens` (1 None, 2 Auto), `textMotion` (1 Static, 2 Animated).
-  - **Gate** (`RichTextFieldsTest`, on the JVM and the iOS simulator): twenty panels draw each field (and `merge`/`plus`)
-    alone, native against the guest, 0 pixels differing; the host's reading of each field equals Compose's value (`==`); the
-    guest's `merge`/`plus` result, read by the host, equals Compose's `merge` of the two read styles (49 span and 16 paragraph
-    pairs, brush against colour included); the new keys are golden; an unknown key is reported once and the known new keys beside
-    it draw. `StyleFieldsTest` (values) round-trips every field.
+  - **The hand `TextStyle` is complete too (review round, 2026-12-13).** The same freeze argument applies to it (a field
+    added after 0.5.0 is dropped by every 0.5.0 host), so it is now a `SpanStyle` and a `ParagraphStyle` together, as
+    Compose's is: every field (`color`/`brush`+`alpha`, `fontSize`, `fontWeight`, `fontStyle`, `fontSynthesis`, `fontFamily`,
+    `fontFeatureSettings`, `letterSpacing`, `baselineShift`, `textGeometricTransform`, `localeList`, `background`,
+    `textDecoration`, `shadow`, `drawStyle`, `textAlign`, `textDirection`, `lineHeight`, `textIndent`, `platformStyle`,
+    `lineHeightStyle`, `lineBreak`, `hyphens`, `textMotion`) in Compose's constructor order with Compose's defaults (the
+    positional order of the first slice's nine fields therefore changed: no repository caller used it positionally), `copy`
+    (both overloads), `merge` (with a `TextStyle?`, a `SpanStyle` and a `ParagraphStyle`), `plus` (the same three),
+    `toSpanStyle()` and `toParagraphStyle()`. Wire: `{"ref":…,"set":{…}}` as before; `set` takes the span and paragraph keys
+    above, one top-level key per field (the first slice's nine keep their order; `background` and the rest follow in Compose's
+    order), with its own `platformStyle` (`{"spanStyle":{},"paragraphStyle":{}}`, each key present when set: Compose's
+    `PlatformTextStyle` pairs them; the guest's `PlatformTextStyle` mirror is new). The host reads `set` as the two parts:
+    `base.merge(span).merge(paragraph)`, so a reference keeps following the theme. The portal's ingest still recognizes
+    only the first slice's nine arguments of a `TextStyle(…)` (anything else stays RawCode, as before).
+  - **The wire's shape is frozen at 0.5.0 (review round, 2026-12-13).** After 0.5.0 a later field of an existing value (a
+    `Shadow`'s spread, a `Stroke`'s `pathEffect`, a `Brush`'s new parameter) becomes a new TOP-LEVEL key of the style object,
+    NEVER a nested key of an existing value, an extra element of an existing array or a new meaning of an existing code or
+    number. A 0.5.0 host therefore needs to look only at the top-level keys to know what a newer guest sent, and it also
+    REPORTS, once each through the same channel (`reportMismatchOnce`) and never defaults silently, the shapes that rule
+    forbids: an unknown enumeration code (`fontSynthesis`, `textDirection`, `lineBreak`, `hyphens`, `textMotion`, a tile mode,
+    a cap, a join, a `LineHeightStyle` trim and mode), an extra key inside an object value (`shadow`, `textGeometricTransform`,
+    `textIndent`, `lineHeightStyle`), an extra element in an array value (`brush`, `drawStyle`, a brush's point) and a
+    non-empty `platformStyle`. What it can read of such a value is still drawn (the unknown code reads as its default).
+    The check is `StyleWireCheck` (keliver-compose-values), shared by the annotated-string host and the text style's.
+  - **A value Compose rejects never reaches composition (review round).** `ParsedAnnotatedString.of` validates every style
+    inside its per-annotation try/catch (`StyleWireCheck.invalid`): the span, paragraph or link whose style holds a gradient
+    with fewer than two colours or whose colours and stops differ in number (Compose's `validateColorStops`, and Android's
+    `Gradient`), a radial gradient whose radius is not above zero (Android's `RadialGradient`), a negative or not-a-number
+    shadow blur, stroke width or miter, or a negative line height (Compose's `ParagraphStyle` check) is skipped ALONE and
+    reported, as the unknown kinds are, and the rest of the string draws. A `LineHeightStyle.Alignment` outside [0, 1] and not -1
+    (Compose's own `check(topRatio in 0f..1f || topRatio == -1f)` in its constructor; quoted from memory, the sources were not
+    opened, and the test `theGuestsAlignmentRefusesWhatComposeRefuses` builds both) now fails in the guest where native code
+    fails, and a wire carrying one fails the decode (skipped). The stroke, blur and radius rules are Keliver's conservative
+    ones (a platform paint or shader would misbehave or throw), not quotations of a Compose `require`. A text style with such a
+    value leaves that part (the character or the paragraph fields) out and reports it, rather than throwing.
+  - **Gate** (`RichTextFieldsTest`, on the JVM and the iOS simulator): twenty-nine panels draw each field (twenty for the
+    spans and paragraphs and `merge`/`plus`, nine through `Text(style = TextStyle(…))`) alone, native against the guest, 0
+    pixels differing; the host's reading of each field equals Compose's value (`==`, so a field no pixel shows is checked
+    too); the guest's `merge`/`plus` result, read by the host, equals Compose's `merge` of the two read styles (49 span, 16
+    paragraph and 16 text style pairs, brush against colour included); the wire is golden with every key set (the `TextUnit`
+    values pinned as literals); an unknown key, and each shape the frozen-shape rule forbids, is reported once and the rest
+    draws; each value Compose rejects skips its annotation alone. The paragraph fields' non-vacuity is a pixel comparison
+    against the same text with no paragraph style (indent, line height, merge); `LineBreak` `Heading` against `Paragraph` lay the
+    panel's text out alike on the JVM, so no field is claimed visible that is not. `StyleFieldsTest` (values) round-trips every
+    field and checks `StyleWireCheck`.
 - **Not built (KNOWN_BUGS U58).** `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
   `spanStyles`/`getStringAnnotations` reads; `Text`'s `onTextLayout`; the text-field and semantics uses of `AnnotatedString`.
 - **The editor.** A screen using `buildAnnotatedString`, `withLink` or `InlineTextContent` is RawCode in the editor today

@@ -894,9 +894,28 @@ differs from Compose, each a compile error or a documented difference, not a sil
   has, in Compose's order with Compose's defaults, and `merge`/`plus` (guest side, Compose's result: the tests compare what
   the host reads of `a.merge(b)` with Compose's own `merge` of what it reads of each, for 49 span pairs and 16 paragraph
   pairs). What still differs, each a compile error or documented here, not silent:
-  - **`platformStyle` is carried and not honoured.** `PlatformSpanStyle` and `PlatformParagraphStyle` are empty mirrors
-    (`Default`); the key crosses as `{}` and the host draws with the platform's own defaults (Compose's platform styles are
-    different classes on Android, iOS and the desktop, with fields no guest can name the same way on both).
+  - **`platformStyle` carries no field.** `PlatformSpanStyle`, `PlatformParagraphStyle` and `PlatformTextStyle` are empty
+    mirrors (`Default`); the key crosses as `{}` and the host passes Compose's own `PlatformSpanStyle.Default` /
+    `PlatformParagraphStyle.Default`, so the host's value equals native's for the only value a guest can build. What a guest
+    cannot name (Compose's platform fields are different classes on Android, iOS and the desktop) is not reachable.
+  - **The wire's shape is frozen at 0.5.0** (§38): a later field is a new top-level key. A 0.5.0 host reports (once) a newer
+    guest's unknown enumeration code, an extra key inside an object value, an extra element of an array value and a
+    non-empty `platformStyle`, and still draws the rest. A value Compose or the platform rejects (a gradient of one colour,
+    colours and stops of different number, a non-positive radial radius, a negative blur, stroke width or line height) skips
+    its annotation alone, reported; the guest's `LineHeightStyle.Alignment` has Compose's range check. The stroke, blur and
+    radius bounds are Keliver's conservative rules, not Compose `require`s.
+  - **`SpanStyle.alpha` of a colour span is its colour's alpha** (Compose's; NaN with no colour or brush). It is not on the
+    wire: only a gradient's `alpha` is.
+  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null; a `Shadow`, `TextGeometricTransform`,
+    `Stroke` or `alpha` float writes a non-finite value as the JSON `Infinity`/`NaN` literal (not exercised by a test), and
+    an explicitly set `BaselineShift.Unspecified` is dropped on the wire, so its round trip is not `==`. Recorded, not
+    changed (no guest builds these).
+  - **A gradient `Brush` is parsed on every composition** of the span that holds it (`BrushCodec.parts`); strings are small,
+    so no cache is kept (a wire is read once per distinct value; the colours resolve each composition).
+  - **The hand `TextStyle` is complete (review round).** Every field Compose's has, with `copy`, `merge`, `plus`,
+    `toSpanStyle`, `toParagraphStyle` (§38). The portal's ingest recognizes only the first nine arguments of `TextStyle(…)`
+    (the rest stays RawCode). Unknown keys inside a text style's `set` are reported by the host as an annotated string's
+    are; the generated prototype host (`keliver-compose-gatea-composeui`) still reads only the first nine.
   - **`Stroke` has no `pathEffect`** (a `PathEffect` does not cross); the other four parameters are Compose's.
   - **A gradient `Brush` is its description, not a `ShaderBrush`.** `SolidColor` and the factories `linearGradient`,
     `horizontalGradient`, `verticalGradient`, `radialGradient`, `sweepGradient` (each with its `colorStops` and `colors`
