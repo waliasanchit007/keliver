@@ -90,10 +90,35 @@ apart from the CI harness.**
     schema has. The host must load it, still show Stockroom and draw both texts, log exactly one
     `report: schema-mismatch` for that sequence, and the relay must count exactly
     one (`GET /reports`, outcome and reason). The probe is switched off again.
-  The rows after P7, the development route (the zip's generic host is on the 0.4
-  line) and W2 (`reference/embed/android` is on AGP 8.12) stay on the central leg
-  for now, listed as SKIP; MS4-32 ports the app. Each results file has a `ROUTE`
-  line, and `route.txt` names the route.
+  - **MS4-32 slice 4: the M0 and W3 rows, on both platforms, on the ported app and
+    the generated host.** After P7 (and MS4-04 on the emulator) the leg runs
+    **W3's static rows** (`ci/w3/android-static.sh`, `ios-static.sh`: S2, S4–S17d, R1,
+    W4.1–W4.5, S7, S9, S9b, S9c, including the app bridge `CiStub@1` of S17c/S17d) and
+    **M0's timing rows** (T0 in `prepare.sh`: the benchmark build, profileable and not
+    debuggable, minified with R8, and the release build without timing code; T1–T4 in
+    `ci/m0/android-timing.sh`, `ios-timing.sh`: the marks, the frame profile, the memory
+    cycles). `keliver-publish` is the route's relay kit's (`$WORK/relay-kit/bin`), the same
+    modules the relay uses. M0 reads the static site "at v9", which on the central legs W5's
+    update rows publish; this leg does not run W5's rows, so `ci/m0/site-v9.sh` makes the same
+    two publishes (v8 "Garage", v9 "Cellar") and nothing else. The rows' expectations are the
+    central legs' own, unchanged: none needed weakening for the generated host, and the
+    generated host has no legacy-only behaviour that these rows read (they read titles on
+    screen, the hosts' log lines, the index and the timing marks). The results are labelled
+    by route like every other row (`ROUTE`, and a `ROWS` line naming what the leg runs).
+  - **MS4-23's R2 scenarios, in the same static sequence** (after S17d; `ci/w3/compose-levels.sh`,
+    both platforms): **R2a** v7's index entry needs every generated group one level above
+    what the host declares: skipped at lookup, nothing under `bundles/v7/` asked for, the host
+    stays on v6; **R2a2** the index says nothing and v7's manifest asks for one level more (edited
+    after signing, the index's sha following): the host reads the requirement from the
+    manifest before verifying and refuses it (`compose refused: the bundle needs ...`), fetches
+    no module and falls back to the cached v6; **R2c** a forged manifest (one metadata entry added
+    after signing, the sha following): it passes the sha, is refused on its signature, nothing of
+    it loads. **R2b, a missing app-component level, is not run**: it needs a host that declares the
+    app's key 100 (slice 3), see `docs/MS4_PLAN.md`. The two edits the scenarios make to the site
+    are tested without a device by `ci/w3/compose-levels-test.sh` (run first by both workflows).
+  Still on the central leg only, listed as SKIP: the development route (the zip's generic
+  host is on the 0.4 line), W2 (`reference/embed/android` is on AGP 8.12), W5's rows,
+  WS6, W8 and A1. Each results file has a `ROUTE` line, and `route.txt` names the route.
 
 Source and reproduction: [`reference/inventory/`](../reference/inventory) —
 `bootstrap.sh` recreates the app from the public release; CI runs it end to end
@@ -467,7 +492,9 @@ non-empty and inside the screen (hidden, zero-size or off-screen text cannot pas
 screenshot, with the simulator's status bar overridden to a fixed one, status-bar lines dropped, and lines ordered by
 rows (overlapping vertical extents, left to right) so a few dp of layout shift cannot swap a headline and its trailing
 text. A leg that read no strings fails. Equal strings in the same order is the gate; a per-screen similarity score is recorded and never gates (`ci/compare/compare_legs.py`; the known differences are in
-`docs/MIGRATION_TOOL.md`). The M0 and W3 rows (T0-T4, S17*) still run on the central legs only (slice 4).
+`docs/MIGRATION_TOOL.md`). The M0 and W3 rows (T0-T4, S17*) run on the local-maven legs too since slice 4 (see "What the
+leg does" above); neither leg's results have been seen yet, so any row that differs on the generated host is a finding
+to record here, not a row to weaken.
 
 **Developers on `/bundles/latest`:** a dev host on the legacy route silently keeps the previous bundle once a guest is
 generated (see `PORTAL_USAGE.md`, "Start the stack").

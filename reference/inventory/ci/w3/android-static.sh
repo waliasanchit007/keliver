@@ -390,6 +390,19 @@ else
   skip "S17c, S17d: this host declares no bridge (from before B5a, or its bridged build failed: see the B5 FAIL)"
 fi
 
+# MS4-23's R2 (a higher compose level is skipped, a forged manifest is refused): local-maven only,
+# where the app is generated and its bundles carry a signed keliver.compose (w3/compose-levels.sh).
+if [ "${LIBRARIES:-central}" = local-maven ]; then
+  w3_r2_launch(){ launch prod "$EV/logcat-static-$1.txt"; C="$EV/logcat-static-$1.txt"; }
+  w3_r2_screen(){ drive title "$2" "$1static" > "$EV/$1-screen.txt" 2>&1; }
+  # shellcheck disable=SC2034 # read by compose-levels.sh
+  W3_URL="https://$HOST_ADDR:8443"; W3_TAGP="$HOST_TAG: "
+  # shellcheck source=compose-levels.sh
+  . "$HERE/w3/compose-levels.sh"
+  if grep -rq 'compose refused' "$APP/host-android/src/main/kotlin"; then w3_r2_compose
+  else skip "R2a, R2a2, R2c: this host has no compose gate (its BundleIndex.kt predates MS4-23)"; fi
+fi
+
 # The newest bundle this host has run, for S7, S9 and S9b.
 LAST_V=6; LAST_TITLE=Attic
 

@@ -84,6 +84,7 @@ if [ -n "${KELIVER_LOCAL_MAVEN:-}" ]; then
   [ "${KELIVER_SCAFFOLD_FROM:-zip}" = repo ] \
     || { bad "local-maven: the route scaffolds with this checkout's scripts/ (KELIVER_SCAFFOLD_FROM=repo), not ${KELIVER_SCAFFOLD_FROM:-zip}"; exit 1; }
   out="$(bash "$HERE/local-maven/route-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
+  out="$(bash "$HERE/w3/compose-levels-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
   LIBRARIES=local-maven
   ROUTE="$(lm_route_label)"
   LIBS_FROM="the local repository's $KELIVER_LOCAL_VERSION"
