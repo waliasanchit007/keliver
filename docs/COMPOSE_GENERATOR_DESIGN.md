@@ -2130,8 +2130,8 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   then **a guest that does not apply the plugin gets no `keliver.compose`, and a host admits it ungated** (KNOWN_BUGS
   U50). The closure is MS4-32's (R1), in two parts: the scaffolder and docs apply the plugin to the guest and write
   `requiredKeys.add("100")` for an app with components; and a host that serves only generated groups refuses a
-  bundle without `keliver.compose` (it can render nothing of it), while a host that also serves the legacy schema
-  limits such a bundle to the legacy schema (tied to the open question of retiring it).
+  bundle without `keliver.compose` (it can render nothing of it). (No host serves both schemas: owner decision D1,
+  2026-12-12, the 0.5 line's host is generated-only; the 0.4 line's host stays legacy-only.)
 - **Not done: always writing the field.** The plugin could write an explicit empty value, so "plugin applied" is
   distinguishable from "plugin not applied". The hosts' parser accepts it (`parseCompose("")` is an empty need), but
   the publisher's and the relay's readings of `constraints.compose` for an empty value are unchecked, and it would
@@ -2146,18 +2146,19 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     legacy guest (keliver-material only) it writes none, but for **an app with components** (its group depends on core,
     so the field is `10@N,100@M`, and `requiredKeys` makes sure of it) and for any 0.5 guest written against the
     generated API, it does.
-  - *Host gate.* `HostFeatures.servesLegacySchema` (both lines, true) feeds `HostFacts.legacy` and
+  - *Host gate.* `HostFeatures.servesLegacySchema` (true on the 0.4 line, false on the 0.5 line since MS4-32 slice 2) feeds `HostFacts.legacy` and
     `ManifestPinningHttpClient.legacy`. With it false, `manifestComposeProblem(null, …)` refuses with
     `compose refused: the bundle carries no keliver.compose; …` (report reason `compose-legacy`: the fix is the guest's, not the host's; network, kept copy and
-    cache start) and the index lookup skips an entry with no `compose` constraint. With it true and the host rendering
-    generated groups, `legacyOnlyBundle` says the bundle gets the legacy widget system and protocol alone.
+    cache start) and the index lookup skips an entry with no `compose` constraint. With it true (the 0.4 line) a bundle
+    without the field is admitted as legacy. No host renders both schemas, so there is no "legacy-only bundle" limit
+    (`legacyOnlyBundle` was removed with D1).
   - *Not always writing the field:* not needed. "No field" on a generated-only host means legacy or no plugin, and both
     are refused; the one case lost is a generated guest using no group, which renders nothing.
-  - *Waits for the rest of MS4-32:* the declarations (`generatedLevels()` in the 0.5 `HostFeatures.kt`, key 100 from the
-    app's own composeui constants) need a host that SHIPS the groups; the widget system is still the legacy root, and
-    declaring a level it does not render would admit bundles it cannot draw. `HostFeaturesTemplateTest` fails the day a
-    host references the generated root without declaring. Setting `servesLegacySchema` false waits on the open
-    legacy-retirement question.
+  - *Done in slice 2:* the 0.5 host is the generated root (core, coil, values and icons-core shipped; pickers and
+    overlays only with the scaffolder flags), its `HostFeatures.kt` declares the levels of the groups it ships
+    (core, coil, values; key 100 from the app's own composeui constants is slice 3), and `servesLegacySchema` is
+    false (D1). `HostFeaturesTemplateTest` fails the day a host references a group's renderers without declaring its
+    level.
   - *Limits of detection (U50):* the scaffolder misses an app whose lock was renamed (`lock = …`), one that applies the
     plugin through a version-catalog alias, and one that applies it from a binary convention plugin; it then writes no
     `requiredKeys` (the plugin still writes `100@M` when the group is on the classpath; only the fail-closed check is
@@ -2167,15 +2168,25 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     bundles carrying `keliver.compose`; there is no publish-side refusal. The guard is: (i) no 0.5 libraries reach Maven
     Central before 0.5.0, whose release IS the freeze, so such a bundle can only come from local-maven or snapshot builds
     (CI and the owner's dev apps); (ii) **at the freeze** every channel that may hold one is reset (MS4_PLAN C3a); (iii) a
-    0.5 host that declares levels today would admit them, so **MS4-32's declarations must not admit a bundle built before
-    the freeze** (they come with the frozen locks, after the reset). Today no template declares a level, so every 0.5 host
-    refuses such a bundle.
+    0.5 host that declares levels would admit them, so **MS4-32's declarations must not admit a bundle built before
+    the freeze**. Owner decision D2 (2026-12-12) amends this: the declarations land before the freeze, on the conditions
+    in "At the freeze" below (the channels that may hold such a bundle are reset, MS4_PLAN C3a), so today the 0.5 line's
+    host declares the levels of the groups it ships.
 
 ### At the freeze
 
 Before `"frozen": true` is set at v0.5.0, reset every channel that may hold a bundle with `keliver.compose` (CI's
 local-maven stores, dev apps on local-maven or snapshot 0.5 libraries): delete the bundles or republish them from the
-frozen locks. This is the 0.5.0 release checklist's row C3a (MS4_PLAN). The MS4-32 declarations land after it.
+frozen locks. This is the 0.5.0 release checklist's row C3a (MS4_PLAN).
+
+**Amended (owner, 2026-12-12, MS4-32 slice 2): the declarations landed BEFORE the freeze**, in the 0.5 line's
+`HostFeatures.kt` (`generatedLevels()`: core, coil and the values lock always; pickers and overlays only when the
+scaffolders' `--pickers` / `--overlays` shipped them), under three conditions that replace "after": (1) C3a lists every
+channel to reset at the freeze (the owner's dev apps built on local-maven or snapshot 0.5 libraries, the self-hosted
+emulator and simulator caches, CI's local-maven stores, which are per run already); (2) no 0.5 artifact or tools release
+ships before 0.5.0, so no host with these declarations exists outside those channels; (3) a 0.5 host is never pointed at a
+persistent channel. The 0.5 line is generated-only (`servesLegacySchema = false`, D1); the 0.4 line stays legacy and
+declares none.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
 
@@ -2582,6 +2593,86 @@ older host, or a name added later) draws `RectangleShape` for an unknown name, s
 
 **Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
 out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.
+
+
+## 40. MS4-17h: call records as factory arguments, member widgets, scoped modifiers of a based group, `ExposedDropdownMenuBox`
+
+Four generator features, each blocking the one after it, and then the widget they were for. §31's "Not done: `ExposedDropdownMenuBox`"
+is done by this section.
+
+**(1) A call record as a `*Defaults` factory's argument.** `planFactories` no longer refuses a call-record parameter (a nullable one
+still: a factory's wire has no explicit-null form for it). The guest sends the record its mirror holds, as a widget's parameter does
+(§30): `defaultsArg(callRecordWire(positioning))`; the host's branch reads `call.arg<CallRecordWire>(tag)?.replayAs<T>()` and, for a
+record it cannot make (a producer a newer guest knows), reports once and does not make the factory, so Compose's default applies where
+the provider renders (the converter's existing "unknown factory" path). `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` join
+`values.json`'s `widgetAliases` (their producers, lock tags 227–229 and 291–296, existed; the values lock is unchanged).
+- **Where `TooltipDefaults` lives.** The calls module (the mirrors) depends on keliver-compose-values, so a stub taking
+  `TooltipAnchorPosition` cannot be declared in values, where every `*Defaults` mirror was. The new config key `guestDefaultsOwners`
+  (core.json, the values owner's) names owners whose mirror object core writes into its GUEST module (keliver-compose-core-compose),
+  which sees the mirrors, instead of values: `TooltipDefaults` only. The maintainer's ruling 1 (2026-12-12, after the review) keeps it
+  there: the object is in core's guest module, not the overlays group's, because the factories' tags and host replay are core's (the
+  values owner's lock) and a based group would have had to write an object whose members another group's lock numbers; core-compose is always
+  linked, as values was, so no adopter gains or loses a module. Same-source code is unaffected (`TooltipDefaults` is in the same
+  package `dev.keliver.compose.material3` and has Compose's members). No lock entry moved: no `LockBuilder.move`.
+- **Deprecation.** Compose WARNING-deprecates the three spacing-only providers; the guest carries it (`deprecatedWarning`, now written
+  on every non-error factory stub; only these three changed), the modern overload is not deprecated.
+- **Lock.** Core: one new factory entry (`TooltipDefaults.rememberTooltipPositionProvider(positioning, spacing…)`, factory tag 101),
+  one level (**27**: #420 took level 26 with widget tags 122/123 and no factories, so this entry took the next level, factory tag 101).
+- **Core's host.** `replayAs` is public (`@RedwoodCodegenApi`, with `reportMismatchOnce` `@PublishedApi`), so a based group's generated
+  code can replay a record.
+
+**(2) A member widget of a scope class.** `ExposedDropdownMenuBoxScope.ExposedDropdownMenu` is a member of an abstract class. The spec
+`pkg.Scope#name(…)` for a composable that returns Unit and is not a member of an `object` is read as a scope member
+(`DeclInfo.isScopeMember`): a scope-receiving widget (§31) whose receiver is the scope. The guest declares it as a MEMBER of the scope's
+mirror (a call needs no import, as in Compose); the host calls `receiver.ExposedDropdownMenu(…)` on the real scope as a member (no
+aliased import).
+- **A group with a base may declare a scope of its own (`ownScopes`).** The mirror interface carries members only this group has, so
+  the group writes the interface, its instance, and the schema marker; core's error placeholders for the names step aside because core
+  skips every name a sibling guest declares (so generation runs core, overlays, core once for a new owner; checkComposeApi checks the
+  fixpoint).
+
+**(3) A scoped modifier of a based group.** `Modifier.menuAnchor(type, enabled)` is a scoped modifier of `ExposedDropdownMenuBoxScope`.
+A group with a base may now declare scoped modifiers of its `ownScopes`; elements are applied by a handler the group's widget factory
+registers (`ScopedModifiers.register`, core-composeui's `Runtime.kt`, `@RedwoodCodegenApi`). **The nearest scope (review fix 2026-12-12):**
+the handler resolves the box's scope with `nearestScope(scope, Scope::class)` (the parent slot's scope, else the nearest enclosing
+slot's of that type; the type is registered with `ScopeChain`), so `ExposedDropdownMenuBox { Column { TextField(…menuAnchor(t)) } }`
+and an icon anchor in `trailingIcon` (`menuAnchor(SecondaryEditable)`) work as in Compose. With no such scope the element is
+reported once (`reportMissingModifierScope`: the widget is drawn, without its anchor), never dropped silently. **Position in the chain:** the handler still applies the element
+through `applyScoped`, i.e. at the front of the widget's modifier chain, not at its place (as the carousel's masks are, §35). An
+attempt to apply it in place from `applyGenerated` compiled and found the scope, but a tap on the anchor then no longer reached
+`onExpandedChange` (the cause was not found in the time box), so it was dropped (KNOWN_BUGS U62). A same-source sample with
+`Modifier.padding(16.dp).menuAnchor(t)` cannot show the difference: Compose sizes and places the menu from the box, not from the
+anchor, so the menu's pixels and bounds are the same either way. What does differ is the anchor's tap area (a tap in the padding ring
+opens the menu in Keliver, natively it does nothing), offsets (`offset(…).menuAnchor()`: the hit area stays at the un-offset position)
+and the accessibility bounds (role, click action and description sit on the outer, padded bounds). Workaround: write `menuAnchor`
+first in the chain, or put the padding on a wrapper. The base's lock does not change for this: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
+host cannot make leaves the modifier off (reported once). The group gets a `-modifiers` module
+(`keliver-compose-material3-overlays-modifiers`, wired into the group's widget module and the root protocol host).
+
+**(4) `ExposedDropdownMenuBox` in material3-overlays.** `ExposedDropdownMenuBox(expanded, onExpandedChange, modifier, content)` with the
+member `ExposedDropdownMenu` (Compose's parameters), `menuAnchor`, and the call-record type. The overlays lock gets **one level (4)**:
+widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1 (`menuAnchor`).
+- **Tests.** Generator: `CallRecordFactoryArgTest`, `ScopeMemberTest`; `ExposedDropdownTest` (core-composeui, same-source, JVM and iOS
+  simulator): the closed, open and picked states draw 0 differing pixels from native Compose; the open menu's item rectangle equals
+  native's, has the anchor's width, starts at its left edge and is below it; a tap on the field reaches the guest's `onExpandedChange`,
+  a tap on an item its `onClick`. Review fixes: `ExposedDropdownNestedPanel` (a field in a `Column` after `padding(16.dp)`, and an
+  icon anchor `menuAnchor(SecondaryEditable)` in `trailingIcon`) matches native in four states (0 differing pixels, the same menu item
+  bounds and the same bounds of the field's text; the anchors' own bounds are not compared), and
+  `TooltipPositionPanel` (a visible tooltip positioned by `rememberTooltipPositionProvider(Below)`) matches native with the tooltip
+  below its anchor.
+- **Not done.** `ExposedDropdownMenuDefaults` (`TrailingIcon`, `textFieldColors`, `ItemContentPadding`) and `Modifier.exposedDropdownSize`
+  stay error stubs / absent: Compose's own samples use them (and `setTextAndPlaceCursorAtEnd`), so none of the three Google samples
+  compiles yet (KNOWN_BUGS U62). The editor reads a member widget as raw code (MS4-29's list).
+- **Compose's own samples.** Seven more of Google's material3 samples compile as guest code and match natively (material3: 63 to 70
+  compile, 58 to 65 match; `report.md`): the four tooltip samples (`PlainTooltipSample`, `PlainTooltipWithManualInvocationSample`,
+  `RichTooltipSample`, `RichTooltipWithManualInvocationSample`) and the three app-bar samples (`SimpleTopAppBar`,
+  `SimpleCenterAlignedTopAppBar`, `SimpleBottomAppBar`), which named `TooltipAnchorPosition`. The three exposed-dropdown samples do not
+  compile yet: they need `ExposedDropdownMenuDefaults.TrailingIcon` / `textFieldColors` / `ItemContentPadding` and
+  `setTextAndPlaceCursorAtEnd`.
+- **The editor (MS4-29).** A screen using the box is raw code in the editor (`ExposedDropdownPanel.kt`: its stateful locals and
+  `expanded` binding are the grammar's known limits, as the other hand-written stateful screens), and the three TooltipBox corpus samples
+  that use the modern position provider stop at `positioning`, a call record the ED0 value table does not read as a factory's argument.
+  Both are recorded in `GeneratedCorpusIngestTest`'s expectations; write-back leaves unread code verbatim.
 
 ## 41. MS4-47: gesture states with callbacks (`draggable`, `scrollable`, `nestedScroll`)
 

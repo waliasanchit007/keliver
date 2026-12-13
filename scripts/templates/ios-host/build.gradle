@@ -164,6 +164,7 @@ kotlin {
     t.binaries.withType(org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable).configureEach { b -> b.linkerOpts.add('-lsqlite3') }
   }
   sourceSets {
+    @@LINE_COMMON_DEPENDENCIES@@
     jvmTest {
       dependencies {
         implementation 'org.jetbrains.kotlin:kotlin-test'

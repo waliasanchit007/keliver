@@ -18,7 +18,7 @@ tap_run(){
   rm -rf "$EV/$label-tap.xcresult"   # xcodebuild refuses an existing result bundle
   TEST_RUNNER_TAP_BUNDLE_ID="$BID" TEST_RUNNER_TAP_COUNT="$count" TEST_RUNNER_TAP_FROM="$from" \
     xcodebuild test-without-building -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
-      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" \
+      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" -only-testing:IosTapUITests/AddOne \
       -resultBundlePath "$EV/$label-tap.xcresult" > "$EV/$label-tap.log" 2>&1 &
   tpid=$!
   # No timeout(1) on macOS: a hung runner fails this row, not the job.
@@ -32,6 +32,27 @@ tap_run(){
   [ -z "$stopped" ] || echo "ios-tap: the tap driver was stopped after 300 s" >> "$EV/$label-tap.log"
   # The test, not just xcodebuild, must have passed.
   grep -q "Test Case '-\[IosTapUITests.AddOne testAddOne\]' passed" "$EV/$label-tap.log" || rc=1
+  return "$rc"
+}
+# tap_dump L: the strings the running host's accessibility tree shows (DumpStrings in AddOne.swift),
+# one IOSDUMP line each, into $EV/L.ax.tsv; log $EV/L-ax.log. 0 only if the test passed and wrote some.
+tap_dump(){
+  local label="$1" dpid t=0 rc
+  [ -n "$TAP_BUILT" ] || return 1
+  rm -rf "$EV/$label-ax.xcresult"
+  TEST_RUNNER_TAP_BUNDLE_ID="$BID" \
+    xcodebuild test-without-building -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
+      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" -only-testing:IosTapUITests/DumpStrings \
+      -resultBundlePath "$EV/$label-ax.xcresult" > "$EV/$label-ax.log" 2>&1 &
+  dpid=$!
+  while kill -0 "$dpid" 2>/dev/null && [ "$t" -lt 120 ]; do sleep 3; t=$((t + 3)); done
+  if kill -0 "$dpid" 2>/dev/null; then
+    kill "$dpid" 2>/dev/null; echo "ios-tap: the dump was stopped after 120 s" >> "$EV/$label-ax.log"
+  fi
+  wait "$dpid"; rc=$?
+  tr -d '\r' < "$EV/$label-ax.log" | sed -n 's/.*IOSDUMP	//p' > "$EV/$label.ax.tsv"
+  grep -q "Test Case '-\[IosTapUITests.DumpStrings testDumpStrings\]' passed" "$EV/$label-ax.log" || rc=1
+  [ -s "$EV/$label.ax.tsv" ] || rc=1
   return "$rc"
 }
 tap_steps(){ grep -c 'AddOne: F[0-9]* ' "$EV/$1-tap.log"; }

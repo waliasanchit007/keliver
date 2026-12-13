@@ -32,6 +32,11 @@ tasks.withType(Test).configureEach {
   def testStore = layout.buildDirectory.dir("test-store/${name}").get().asFile
   environment('PORTAL_STORE', testStore.absolutePath)
   doFirst { testStore.deleteDir() }
+  // Tests that read the host templates and the line table through File() (HostFeaturesTemplateTest: each
+  // line's KeliverLine.kt, HostFeatures.kt, dependencies*, groups/): declared, so a change to only those files
+  // reruns them instead of leaving the task UP-TO-DATE or FROM-CACHE (KNOWN_BUGS: undeclared test inputs).
+  inputs.dir(rootProject.file('scripts/templates')).withPropertyName('hostTemplates').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(rootProject.file('scripts/keliver-runtime-line.sh')).withPropertyName('runtimeLineTable')
 }
 
 dependencies {
@@ -56,6 +61,12 @@ dependencies {
   testImplementation 'com.google.zxing:core:3.5.3'
   // NF5 H0: Keliver's host feature names (KeliverHostFeatures), which the host templates declare.
   testImplementation projects.keliverCompose
+  // MS4-32 slice 2: the 0.5 templates' HostFeatures.kt reads each shipped group's generated `ComposeApi` constants.
+  testImplementation projects.keliverComposeCoreComposeui
+  testImplementation projects.keliverComposeCoilComposeui
+  testImplementation projects.keliverComposeCallsComposeui
+  testImplementation projects.keliverComposeMaterial3PickersComposeui
+  testImplementation projects.keliverComposeMaterial3OverlaysComposeui
 }
 
 // W3: keliver-publish, the relay's publish without the relay. Its start script
@@ -109,9 +120,13 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   // DeviceProxyTest holds the relay's links to what that check accepts.
   from(rootProject.file('scripts/templates/production-host/src/debug/kotlin/DebugBundleLink.kt'))
   from(rootProject.file('scripts/templates/production-host/src/testDebug/kotlin/DebugBundleLinkTest.kt'))
-  // NF5 H0: the host features of the line this checkout builds (what the code above reads as
-  // HostFeatures.implemented), the release identity of the last good record, and their tests.
-  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt'))
+  // NF5 H0: the host features (what the code above reads as HostFeatures.implemented), the release
+  // identity of the last good record, and their tests.
+  // MS4-32 slice 2: the shared host code (BundleIndex.kt and the rest, identical on every line) is tested against the
+  // 0.4 line's declaration, the neutral one (a legacy host with no generated group: the lookups, the engine and bridge
+  // gates and the rollback tests take a bundle without keliver.compose, as they always did). The 0.5 line's declaration
+  // (generated-only, its groups' levels) is held by HostFeaturesTemplateTest and ComposeGateTest through hostline_0_5 below.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.4/kotlin/HostFeatures.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/HostFeaturesTest.kt'))
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/ReleaseIdentity.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/ReleaseIdentityTest.kt'))
@@ -131,6 +146,24 @@ def hostLineTestSource = tasks.register('hostLineTestSource', Copy) {
       filter { text -> text.replace('@@PACKAGE@@', pkg) }
       into pkg
     }
+  }
+  // MS4-32 slice 2: the 0.5 line's levels without the optional groups (the default host), and with both (--pickers --overlays).
+  ['hostline_0_5': ['no-pickers-level.kt', 'no-overlays-level.kt'], 'hostline_0_5_groups': ['pickers-level.kt', 'overlays-level.kt']].each { pkg, files ->
+    files.each { f ->
+      from(rootProject.file("scripts/templates/production-host/src/line-0.5/groups/$f")) {
+        filter { text -> text.replace('@@PACKAGE@@', pkg) }
+        into pkg
+      }
+    }
+  }
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt')) {
+    filter { text -> text.replace('@@PACKAGE@@', 'hostline_0_5_groups') }
+    into 'hostline_0_5_groups'
+  }
+  // The 0.5 line's own HostFeaturesTest (it accepts a generated level's name) runs against its declaration.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/test/kotlin/HostFeaturesTest.kt')) {
+    filter { text -> text.replace('@@PACKAGE@@', 'hostline_0_5') }
+    into 'hostline_0_5'
   }
   into layout.buildDirectory.dir('generated/hostLines/kotlin')
 }

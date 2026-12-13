@@ -2658,96 +2658,63 @@ public object TimePickerDialogDefaults {
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TimePickerDialogDefaults.shape")
 }
 
-/** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
-public object TooltipDefaults {
-  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val caretSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-
-  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
-  public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
-    @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContainerColor")
-
-  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerShape` where the widget renders. */
-  public val plainTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
-    @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.plainTooltipContainerShape")
-
-  /** A reference: the host reads `TooltipDefaults.plainTooltipContentColor` where the widget renders. */
-  public val plainTooltipContentColor: dev.keliver.compose.ui.graphics.Color
-    @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContentColor")
+/** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */
+public object TopAppBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val plainTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(200f)
+  public val LargeAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
 
-  /** [PopupPositionProvider] that should be used with [PlainTooltip]. */
-  @androidx.compose.runtime.Composable
-  public fun rememberPlainTooltipPositionProvider(
-    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
-  ): dev.keliver.compose.ui.window.PopupPositionProvider {
-    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
-    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(95, args))
-  }
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
 
-  /** [PopupPositionProvider] that should be used with [RichTooltip]. */
-  @androidx.compose.runtime.Composable
-  public fun rememberRichTooltipPositionProvider(
-    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
-  ): dev.keliver.compose.ui.window.PopupPositionProvider {
-    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
-    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(96, args))
-  }
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(120f)
 
-  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
-  @androidx.compose.runtime.Composable
-  public fun rememberTooltipPositionProvider(
-    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
-  ): dev.keliver.compose.ui.window.PopupPositionProvider {
-    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
-    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(97, args))
-  }
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
 
-  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
-  @Deprecated("Keliver: 'positioning': androidx.compose.material3.TooltipAnchorPosition cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
-  @androidx.compose.runtime.Composable
-  public fun rememberTooltipPositionProvider(
-    positioning: Any?,
-    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.ui.window.PopupPositionProvider = throw UnsupportedOperationException("Keliver: 'positioning': androidx.compose.material3.TooltipAnchorPosition cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
 
-  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
-  @androidx.compose.runtime.Composable
-  public fun richTooltipColors(
-  ): dev.keliver.compose.material3.RichTooltipColors = dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(93))
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(136f)
 
-  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
+
+  /** Creates a [TopAppBarColors] for small [TopAppBar]. */
   @androidx.compose.runtime.Composable
-  public fun richTooltipColors(
+  public fun topAppBarColors(
+  ): dev.keliver.compose.material3.TopAppBarColors = dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(14))
+
+  /** Creates a [TopAppBarColors] for small [TopAppBar]. */
+  @androidx.compose.runtime.Composable
+  public fun topAppBarColors(
     containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-    contentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    scrolledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    navigationIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
     titleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-    actionContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-  ): dev.keliver.compose.material3.RichTooltipColors {
+    actionIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    subtitleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.TopAppBarColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
     if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
-    if (titleContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
-    if (actionContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(actionContentColor)
-    return dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(94, args))
+    if (scrolledContainerColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(scrolledContainerColor)
+    if (navigationIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(navigationIconContentColor)
+    if (titleContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
+    if (actionIconContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(actionIconContentColor)
+    if (subtitleContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(subtitleContentColor)
+    return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(15, args))
   }
 
-  /** A reference: the host reads `TooltipDefaults.richTooltipContainerShape` where the widget renders. */
-  public val richTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
-    @androidx.compose.runtime.Composable
-    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.richTooltipContainerShape")
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val richTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(320f)
+  @Deprecated("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.WideNavigationRailDefaults`: the members the generated API names (design §5–§7). */

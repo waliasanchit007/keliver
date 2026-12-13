@@ -1182,15 +1182,22 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
   removes the marker (design §33.1's table).
 - Closed in two parts: the scaffolders and docs add `id 'dev.keliver.compose-manifest'` to the guest build, and write
   `requiredKeys.add("100")` for an app with components (R1/R5, MS5's tools release); and MS4-32's host refuses a bundle that
-  needs a generated group but carries no field (a host that also serves the legacy schema limits such a bundle to it).
+  needs a generated group but carries no field (the 0.5 line's host serves only the generated API, MS4-32 D1).
 
 - **MS4-32 R1 (PR in review): partly closed.** The scaffolder (`keliver-new-publish-target`) applies the plugin and writes
   `requiredKeys.add('100')` for an app with components, on the 0.5 line only; the templates' gate refuses a bundle with no
-  field on a host that renders only generated groups, and limits it to legacy on a host that renders both (design §33.1,
-  "R1"). **Still open:** no shipped host renders a generated group, so today the refusal is dormant, and a legacy-only host
-  still admits a guest built without the plugin ungated (it renders no generated group, so nothing is lost). **A host that
-  renders both** limits a generated guest built WITHOUT the plugin to legacy (it looks like a legacy bundle), so its
-  generated parts draw nothing.
+  field on a host that renders only generated groups (design §33.1, "R1"; since MS4-32 slice 2 the 0.5 line's host is
+  that host, `servesLegacySchema=false`, owner decision D1). **Still open:** the 0.4 line's legacy-only host still admits
+  a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
+- **The coil renderers use the process's Coil singleton (MS4-32 slice 2, library backlog).** The generated coil group's
+  `AsyncImage` renderers load through `SingletonImageLoader`, so the 0.5 host's `lineWidgetSystem` sets one for the
+  process. The standalone host does that with `setUnsafe` (it owns the process). An Android `--embed` host never touches the
+  singleton (`OWNS_COIL_SINGLETON` is false; Coil's `setSafe` would still replace a factory set earlier and win over an
+  `Application`'s `SingletonImageLoader.Factory`), so the embedded guest's images load through the app's loader (its
+  interceptors, cache, authentication), or through Coil's default loader when the app sets none (the embed library ships
+  `coil-network-okhttp`). **An iOS `--embed` host still calls `setUnsafe`** (`keliver-new-ios-host.sh` writes the same
+  line file): harmless in a Swift app, but it replaces the singleton of a Compose Multiplatform app that uses Coil. The
+  real fix, renderers that take the host's `ImageLoader`, is a library change and a backlog item.
 - **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
   on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before
   0.5.0 (the freeze), so such bundles come only from local-maven or snapshot builds; every channel that may hold one is reset
@@ -3519,3 +3526,26 @@ a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossf
 Do: put a state that must keep running in the leaving content on the host (an animated reference), keep guest state that must
 survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
 records it; a fix would keep the leaving content alive in the guest for the exit's duration (the host would report its end).
+
+### U62. `ExposedDropdownMenuDefaults` and `Modifier.exposedDropdownSize` are not in the generated API — OPEN (MS4-17h, found 2026-12-12)
+
+`ExposedDropdownMenuBox`, its member `ExposedDropdownMenu` and `Modifier.menuAnchor(type, enabled)` generate (design §40), but the scope
+class's other members and `ExposedDropdownMenuDefaults` do not: `ExposedDropdownMenuDefaults.TrailingIcon(expanded)` (an object-member
+widget, §32), `.textFieldColors()` (a factory), `.ItemContentPadding` (a constant) and `Modifier.exposedDropdownSize()` are unresolved
+references or error stubs in a guest. A screen written like Compose's samples needs the first three (and `setTextAndPlaceCursorAtEnd`),
+so Google's three exposed-dropdown samples still do not compile; a screen that spells the field and its icon itself does.
+
+A scoped modifier of a based group (`menuAnchor`) is applied at the FRONT of its widget's modifier chain, not at its place in the chain
+(core's carousel masks are in place). Compose applies `Modifier.padding(16.dp).menuAnchor(t)` with the anchor inside the padding. The
+padding sample `ExposedDropdownNestedPanel` cannot show the difference: the menu is sized and placed from the box, not from the anchor.
+What does differ: the anchor's tap area (a tap in the padding ring opens the menu in Keliver, natively it does nothing), offsets
+(`offset(…).menuAnchor()`: the hit area stays at the un-offset position) and the accessibility bounds (role, click action and
+description on the outer, padded bounds). Workaround: write `menuAnchor` first in the chain, or put the padding on a wrapper. An in-place attempt (from `applyGenerated`) made taps stop reaching
+`onExpandedChange` and was dropped.
+
+Compose's deprecated no-argument `Modifier.menuAnchor()` (still in material3 1.9) is not generated either: older code that calls it
+gets an unresolved reference; use `menuAnchor(type)`.
+
+Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
+menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
+factory and the scope's second modifier; no new generator feature is expected).

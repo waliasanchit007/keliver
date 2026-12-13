@@ -997,8 +997,7 @@
         "expandedHeight": 5,
         "windowInsets": 6,
         "colors": 7,
-        "scrollBehavior": 8,
-        "scrollBehavior.report": 9
+        "scrollBehavior": 8
       },
       "since": 17,
       "wire": {
@@ -1006,9 +1005,7 @@
         "navigationIcon": 17,
         "actions": 17,
         "expandedHeight": 17,
-        "colors": 17,
-        "scrollBehavior": 27,
-        "scrollBehavior.report": 27
+        "colors": 17
       }
     },
     "androidx.compose.material3/Checkbox(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.CheckboxColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -1686,8 +1683,7 @@
         "expandedHeight": 6,
         "windowInsets": 7,
         "colors": 8,
-        "scrollBehavior": 9,
-        "scrollBehavior.report": 10
+        "scrollBehavior": 9
       },
       "since": 17,
       "wire": {
@@ -1696,9 +1692,7 @@
         "actions": 17,
         "collapsedHeight": 17,
         "expandedHeight": 17,
-        "colors": 17,
-        "scrollBehavior": 27,
-        "scrollBehavior.report": 27
+        "colors": 17
       }
     },
     "androidx.compose.material3/LeadingIconTab(selected:kotlin.Boolean,onClick:()->kotlin.Unit,text:@Composable ()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,selectedContentColor:androidx.compose.ui.graphics.Color,unselectedContentColor:androidx.compose.ui.graphics.Color,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -1809,8 +1803,7 @@
         "expandedHeight": 6,
         "windowInsets": 7,
         "colors": 8,
-        "scrollBehavior": 9,
-        "scrollBehavior.report": 10
+        "scrollBehavior": 9
       },
       "since": 17,
       "wire": {
@@ -1819,9 +1812,7 @@
         "actions": 17,
         "collapsedHeight": 17,
         "expandedHeight": 17,
-        "colors": 17,
-        "scrollBehavior": 27,
-        "scrollBehavior.report": 27
+        "colors": 17
       }
     },
     "androidx.compose.material3/ModalDrawerSheet(drawerState:androidx.compose.material3.DrawerState,modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -3114,8 +3105,7 @@
         "expandedHeight": 5,
         "windowInsets": 6,
         "colors": 7,
-        "scrollBehavior": 8,
-        "scrollBehavior.report": 9
+        "scrollBehavior": 8
       },
       "since": 1,
       "wire": {
@@ -3123,9 +3113,7 @@
         "navigationIcon": 1,
         "actions": 1,
         "expandedHeight": 1,
-        "colors": 1,
-        "scrollBehavior": 27,
-        "scrollBehavior.report": 27
+        "colors": 1
       }
     },
     "androidx.compose.material3/TriStateCheckbox(state:androidx.compose.ui.state.ToggleableState,onClick:(()->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.CheckboxColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -4119,7 +4107,7 @@
       }
     }
   },
-  "nextFactoryTag": 101,
+  "nextFactoryTag": 102,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -5706,6 +5694,19 @@
       "since": 19,
       "wire": {
         "spacingBetweenTooltipAndAnchor": 19
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(positioning:androidx.compose.material3.TooltipAnchorPosition,spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 101,
+      "name": "TooltipDefaults.rememberTooltipPositionProvider2",
+      "params": {
+        "positioning": 1,
+        "spacingBetweenTooltipAndAnchor": 2
+      },
+      "since": 27,
+      "wire": {
+        "positioning": 27,
+        "spacingBetweenTooltipAndAnchor": 27
       }
     },
     "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {

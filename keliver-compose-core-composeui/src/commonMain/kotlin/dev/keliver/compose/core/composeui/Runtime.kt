@@ -79,6 +79,18 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
   )
 }
 
+/**
+ * §31/§40: a scoped MODIFIER (`menuAnchor`, the carousel's masks) was applied where no enclosing slot gives its scope. The widget
+ * is drawn; only the element is left out. Reported once.
+ */
+@RedwoodCodegenApi
+public fun reportMissingModifierScope(modifier: String, scope: String, got: Any?) {
+  reportMismatchOnce(
+    "$modifier: applied where no enclosing slot gives a $scope (its direct parent's gives ${got?.let { it::class.simpleName } ?: "no scope"}; " +
+      "a scoped modifier takes the nearest enclosing one, design §31); the widget is drawn without this element",
+  )
+}
+
 /** One link of the chain of scopes the slots above a widget gave (nearest first). */
 private class ScopeNode(val scope: Any, val parent: ScopeNode?)
 
@@ -97,6 +109,47 @@ public object ScopeChain {
   }
 
   internal fun isNeeded(scope: Any): Boolean = needed.any { it.isInstance(scope) }
+}
+
+/**
+ * MS4-17h (design §40): a group based on core declares scoped modifiers of its own (`ExposedDropdownMenuBoxScope.menuAnchor`
+ * in material3-overlays), which core's generated `applyScoped` cannot name. The group's widget factory registers one handler;
+ * `applyScoped` asks each for an element it does not know. The handler resolves the element's scope as [nearestScope] does (the
+ * parent slot's scope, else the nearest enclosing slot's of its type), so a field wrapped in a `Column`, or an icon in a
+ * `trailingIcon` slot, still finds the box's scope, as Kotlin resolves an implicit receiver.
+ */
+@RedwoodCodegenApi
+public interface ScopedModifierHandler {
+  /**
+   * [modifier] with [element] applied on the nearest scope of its type; with no such scope the element is reported once
+   * ([reportMissingScope]) and [modifier] is returned as is. Null when this handler does not know the element.
+   */
+  @Composable
+  public fun apply(modifier: Modifier, element: KeliverModifier.ScopedElement, scope: Any?): Modifier?
+}
+
+/**
+ * The registered [ScopedModifierHandler]s; registering one twice is one registration. Registration happens when a group's
+ * widget factory is created, on the main thread before any widget of the group is composed, so the plain `var` (copied on
+ * write, as [ScopeChain] does) needs no synchronization; a registration from another thread would need an atomic.
+ */
+@RedwoodCodegenApi
+public object ScopedModifiers {
+  private var handlers: List<ScopedModifierHandler> = emptyList()
+
+  public fun register(handler: ScopedModifierHandler) {
+    if (handler !in handlers) handlers = handlers + handler
+  }
+
+  /**
+   * [modifier] with [element] applied by the handler that knows it. An element no handler knows is core's own scoped element
+   * whose scope is not the parent's (as before), so it is left off here; a handler's own element with no scope is reported by it.
+   */
+  @Composable
+  internal fun apply(element: KeliverModifier.ScopedElement, scope: Any?, modifier: Modifier = Modifier): Modifier {
+    for (h in handlers) h.apply(modifier, element, scope)?.let { return it }
+    return modifier
+  }
 }
 
 /**
