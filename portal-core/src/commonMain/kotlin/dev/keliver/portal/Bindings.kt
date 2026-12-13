@@ -52,7 +52,11 @@ public fun kotlinTypeOf(kind: PropKind): String = when (kind) {
  * Action names. [components] (C1) types binds/actions consumed by project
  * component instances from the component signature; primitive-only by default.
  */
-public fun collectContract(tree: WidgetNode, components: ComponentRegistry = EmptyComponentRegistry): ScreenContract {
+public fun collectContract(
+  catalog: WidgetCatalog,
+  tree: WidgetNode,
+  components: ComponentRegistry = EmptyComponentRegistry,
+): ScreenContract {
   val fields = LinkedHashMap<String, PropKind>()
   val actions = LinkedHashSet<String>()
   val actionParams = LinkedHashMap<String, String>()
@@ -60,9 +64,9 @@ public fun collectContract(tree: WidgetNode, components: ComponentRegistry = Emp
     if (propKey.startsWith("mod.")) {
       val mod = propKey.removePrefix("mod.").substringBefore('.')
       val prop = propKey.removePrefix("mod.$mod.").takeIf { it != propKey }
-      return modifierSpecs.firstOrNull { it.name == mod }?.props?.firstOrNull { it.name == prop }?.kind
+      return catalog.modifierSpec(mod)?.props?.firstOrNull { it.name == prop }?.kind
     }
-    widgetSpec(nodeType)?.props?.firstOrNull { it.name == propKey }?.kind?.let { return it }
+    catalog.widgetSpec(nodeType)?.props?.firstOrNull { it.name == propKey }?.kind?.let { return it }
     // C1: component instance prop → the component's declared param kind.
     return components.spec(nodeType)?.props?.firstOrNull { it.name == propKey }?.kind
   }
@@ -126,7 +130,7 @@ public fun collectContract(tree: WidgetNode, components: ComponentRegistry = Emp
             actions += value.name
             when {
               value.arg == "it" -> actionParams[value.name] =
-                eventParamType["${n.type}.$key"] ?: componentEventParamType(n.type, key) ?: "String"
+                catalog.eventParamType(n.type, key) ?: componentEventParamType(n.type, key) ?: "String"
               value.arg != null -> actionParams[value.name] = literalArgType(value.arg)
             }
           }

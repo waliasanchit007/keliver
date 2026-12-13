@@ -323,7 +323,7 @@ fun emitExporter(widgets: List<WidgetPlan.Include>, modifiers: List<ModPlan> = e
   )
   appendLine()
   appendLine("public fun exportKotlin(tree: WidgetNode, functionName: String = \"ExportedScreen\", components: ComponentRegistry = EmptyComponentRegistry): String {")
-  appendLine("  val contract = collectContract(tree, components)")
+  appendLine("  val contract = collectContract(LegacyCatalog, tree, components)")
   appendLine("  val logicFields = LinkedHashMap<String, String>()")
   appendLine("  val itemIfaces = LinkedHashMap<String, LinkedHashMap<String, String>>()")
   appendLine("  collectLogicFields(tree, logicFields, itemIfaces)")
@@ -484,7 +484,7 @@ fun emitExporter(widgets: List<WidgetPlan.Include>, modifiers: List<ModPlan> = e
     |    modifier?.let { sb.append("${'$'}indent  modifier = ${'$'}it,\n") }
     |    for ((k, v) in args) {
     |      // K2: a token is written as its reference where it fits the parameter's type.
-    |      val token = (v as? Token)?.takeIf { spec == null || tokenFits(propSourceType(node.type, k, components), it.value) }
+    |      val token = (v as? Token)?.takeIf { spec == null || tokenFits(LegacyCatalog.propSourceType(node.type, k, components), it.value) }
     |      token?.let { imports.addTokenImport(it, tokenKindOf(it.value)) }
     |      // K4: a template argument writes each token part as its reference.
     |      if (v is Template) imports.addTokenImport(v, "String")
@@ -508,7 +508,7 @@ fun emitExporter(widgets: List<WidgetPlan.Include>, modifiers: List<ModPlan> = e
     |      }
     |      // A branch token is written as its reference where it fits, like a plain one.
     |      fun branchValue(x: Any?): Any? =
-    |        if (x is Token && (spec == null || tokenFits(propSourceType(node.type, k, components), x.value))) {
+    |        if (x is Token && (spec == null || tokenFits(LegacyCatalog.propSourceType(node.type, k, components), x.value))) {
     |          imports.addTokenImport(x, tokenKindOf(x.value)); x
     |        } else if (x is Template || x is Arith) {
     |          imports.addTokenImport(x, if (x is Arith) "Int" else "String"); x
