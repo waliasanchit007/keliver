@@ -137,6 +137,9 @@ gradlePlugin {
 }
 
 test {
+  // MS4-54: AppComponentsPublishedToolTest resolves the generator and the annotation from this repository.
+  dependsOn(':keliver-compose-generator:publishAllPublicationsToLocalMavenRepository')
+  dependsOn(':keliver-compose-annotations:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-compose:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-gradle-plugin:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-leak-detector:publishAllPublicationsToLocalMavenRepository')

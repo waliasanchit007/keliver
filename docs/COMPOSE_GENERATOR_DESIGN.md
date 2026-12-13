@@ -1246,10 +1246,14 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
 - **Not in this row:**
   - **Publishing the generator** (MS4-54, gated by C2). Q15 keeps its name, but the build's
     `publishing()` turns on explicit-API mode and an API dump, and the generator declares almost
-    nothing `internal`. The review's smaller path is a build-support "tool" publishing mode (no
-    explicit API, no dump: the generator is reached only through `javaexec`), about 0.25–0.5 day.
-    Until then the plugin resolves the generator as a project inside this repository
-    (`dev.keliver.internal`), and an adopter's build cannot resolve it.
+    nothing `internal`. Built by MS4-54 as the review's smaller path: build-support's `toolPublishing()`
+    (POM, sources, javadoc, signing and the BOM entry as `publishing()`, but no explicit API and no
+    dump: the generator is reached only through `javaexec`), which `keliver-compose-generator` opts
+    into. The plugin resolves it with `redwoodDependency` (`dev.keliver:keliver-compose-generator:<plugin
+    version>` outside this repository, the project inside it under `dev.keliver.internal`).
+    `AppComponentsPublishedToolTest` (keliver-gradle-plugin) publishes it to the build's local repository and runs
+    `checkKeliverAppComponents` on a copy of the fixture against it. Nothing is released until the 0.5.0
+    candidate publishes it.
   - An app module with no `jvm()` target. Reading Android's compiled classes instead is a follow-up.
   - More than one app group.
   - The editor canvas (wasm): the components module and the host module would also need a `wasmJs`
