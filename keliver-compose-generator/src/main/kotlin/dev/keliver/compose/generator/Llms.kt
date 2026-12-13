@@ -22,7 +22,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -324,7 +323,13 @@ private fun shortName(fq: String): String {
   val parts = fq.split('.')
   val firstOwner = parts.indexOfFirst { it.isNotEmpty() && it[0].isUpperCase() }
   // No owner or class in the name (a lower-case function, or a whole package `x.node.*`): keep the package path.
-  return if (firstOwner >= 0) parts.drop(firstOwner).joinToString(".") else if (parts.last() == "*") fq.removePrefix("androidx.compose.") else parts.last()
+  return if (firstOwner >= 0) {
+    parts.drop(firstOwner).joinToString(".")
+  } else if (parts.last() == "*") {
+    fq.removePrefix("androidx.compose.")
+  } else {
+    parts.last()
+  }
 }
 
 private fun StringBuilder.unsupportedSection(g: LlmsGroup) {

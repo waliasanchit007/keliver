@@ -51,6 +51,7 @@ sealed interface TapEvent {
 }
 
 /** The Presenter owns the state: events in, a Model out. */
+@Suppress("ktlint:compose:naming-check")
 @Composable
 fun TapPresenter(events: Flow<TapEvent>): TapModel {
   var label by remember { mutableStateOf("Taps") }
