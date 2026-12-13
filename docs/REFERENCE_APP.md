@@ -99,8 +99,13 @@ apart from the CI harness.**
     `ci/m0/android-timing.sh`, `ios-timing.sh`: the marks, the frame profile, the memory
     cycles). `keliver-publish` is the route's relay kit's (`$WORK/relay-kit/bin`), the same
     modules the relay uses. M0 reads the static site "at v9", which on the central legs W5's
-    update rows publish; this leg does not run W5's rows, so `ci/m0/site-v9.sh` makes the same
-    two publishes (v8 "Garage", v9 "Cellar") and nothing else. The rows' expectations are the
+    update rows publish (after W2's unchanged v7, which is why W5's first publish is v8); this
+    leg runs neither W2 nor W5's rows, so `ci/m0/site-v9.sh` makes the same three publishes (an
+    unchanged v7, v8 "Garage", v9 "Cellar") and nothing else, v9 being at the rollback floor (9)
+    S9 left on the host. On iOS, T1 runs on W3's static host (the one with the app bridge and
+    W3's data), not on an on-resume host as on the central leg, because W5 is skipped; on
+    Android W5's on-resume host is built here and T1 runs on it. No T1 check reads the update
+    mode. The rows' expectations are the
     central legs' own, unchanged: none needed weakening for the generated host, and the
     generated host has no legacy-only behaviour that these rows read (they read titles on
     screen, the hosts' log lines, the index and the timing marks). The results are labelled
@@ -108,7 +113,8 @@ apart from the CI harness.**
   - **MS4-23's R2 scenarios, in the same static sequence** (after S17d; `ci/w3/compose-levels.sh`,
     both platforms): **R2a** v7's index entry needs every generated group one level above
     what the host declares: skipped at lookup, nothing under `bundles/v7/` asked for, the host
-    stays on v6; **R2a2** the index says nothing and v7's manifest asks for one level more (edited
+    stays on v6; **R2a2** the index stays honest (a generated-only host skips an entry without a
+    `compose` constraint, so it cannot be silenced) and v7's manifest asks for one level more (edited
     after signing, the index's sha following): the host reads the requirement from the
     manifest before verifying and refuses it (`compose refused: the bundle needs ...`), fetches
     no module and falls back to the cached v6; **R2c** a forged manifest (one metadata entry added

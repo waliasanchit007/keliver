@@ -410,7 +410,9 @@ if [ "${LIBRARIES:-central}" = local-maven ]; then
   w3_r2_launch(){ launch "$1"; C="$EV/$1.console.txt"; }
   w3_r2_screen(){ reads "$1" "$2"; }
   # shellcheck disable=SC2034 # read by compose-levels.sh
-  W3_URL="https://localhost:8443"; W3_TAGP="KeliverHost: "
+  W3_URL="https://localhost:8443"
+  # shellcheck disable=SC2034 # read by compose-levels.sh
+  W3_TAGP="KeliverHost: "
   # shellcheck source=compose-levels.sh
   . "$HERE/w3/compose-levels.sh"
   if grep -rq 'compose refused' "$APP/host-ios/src/iosMain/kotlin"; then w3_r2_compose

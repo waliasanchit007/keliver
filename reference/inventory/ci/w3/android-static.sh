@@ -396,7 +396,9 @@ if [ "${LIBRARIES:-central}" = local-maven ]; then
   w3_r2_launch(){ launch prod "$EV/logcat-static-$1.txt"; C="$EV/logcat-static-$1.txt"; }
   w3_r2_screen(){ drive title "$2" "$1static" > "$EV/$1-screen.txt" 2>&1; }
   # shellcheck disable=SC2034 # read by compose-levels.sh
-  W3_URL="https://$HOST_ADDR:8443"; W3_TAGP="$HOST_TAG: "
+  W3_URL="https://$HOST_ADDR:8443"
+  # shellcheck disable=SC2034 # read by compose-levels.sh
+  W3_TAGP="$HOST_TAG: "
   # shellcheck source=compose-levels.sh
   . "$HERE/w3/compose-levels.sh"
   if grep -rq 'compose refused' "$APP/host-android/src/main/kotlin"; then w3_r2_compose

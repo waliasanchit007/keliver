@@ -514,10 +514,11 @@ cache_start_after_failed_lookup "$C" && ok "P7: the lookup failed and the host s
 grep -q "codeLoadSuccess" "$C" && ok "P7: code loaded offline (codeLoadSuccess), verified with this app's key" || bad "P7: no load offline"
 reads P7-offline Stockroom && ok "P7: the screen reads 'Stockroom' offline" || bad "P7: 'Stockroom' is not on the screen"
 
-# local-maven: the rows after P7 stay on the other two routes for now (MS4-32 ports the reference
-# app; MS4-04, -17 and -23 add their own rows to this route). Listed, never counted as passes.
+# local-maven: after P7 this route runs W3's static rows (S2-S17d, with the app bridge B5 and MS4-23's
+# R2 scenarios) and M0's T1-T4 (T2 builds the Benchmark and Release configurations), on the PORTED
+# app. W2, W5's rows, WS6 and W8 stay on the other two routes: listed, never counted as passes.
 if [ "$LIBRARIES" = local-maven ]; then
-  echo "ROWS local-maven: P1-P7, W3 (S2-S17d), M0 (T1-T4)" >> "$EV/ios.results"
+  echo "ROWS local-maven: P1-P7, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T1-T4)" >> "$EV/ios.results"
   # shellcheck source=w3/ios-static.sh
   . "$HERE/w3/ios-static.sh"
   # shellcheck source=m0/site-v9.sh
