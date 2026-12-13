@@ -49,7 +49,13 @@ W3="$WORK/w3"; mkdir -p "$W3"
 # Which keliver-publish and publish-target scaffolder: the zip's own bin/ when it
 # ships them (0.3.8 on) and the hosts come from the zip; a CANDIDATE must ship
 # them (no fallback). Otherwise this checkout's, in the tools layout.
-if [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
+if [ "${LIBRARIES:-central}" = local-maven ]; then
+  # MS4-32 slice 4: the relay kit lm_relay_kit laid out (this checkout's portal-relay in the tools layout).
+  PUBLISH="$WORK/relay-kit/bin/keliver-publish"; PUBLISH_TARGET="$(lm_publish_target)"
+  [ -x "$PUBLISH" ] && [ -x "$WORK/relay-kit/relay/bin/keliver-publish-jvm" ] \
+    && ok "W3: keliver-publish from this checkout's relay kit (local-maven), in the tools layout" \
+    || bad "W3: the relay kit has no executable bin/keliver-publish and relay/bin/keliver-publish-jvm"
+elif [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
   PUBLISH="$KP/keliver-publish"; PUBLISH_TARGET="$KP/keliver-new-publish-target.sh"
   ok "W3: keliver-publish and keliver-new-publish-target.sh from the tools $LABEL zip's bin/"
 elif [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -n "${KELIVER_CANDIDATE_SHA256:-}" ]; then

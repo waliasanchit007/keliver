@@ -516,8 +516,15 @@ reads P7-offline Stockroom && ok "P7: the screen reads 'Stockroom' offline" || b
 # local-maven: the rows after P7 stay on the other two routes for now (MS4-32 ports the reference
 # app; MS4-04, -17 and -23 add their own rows to this route). Listed, never counted as passes.
 if [ "$LIBRARIES" = local-maven ]; then
-  echo "SKIP W3, W2, W5, WS6, M0 and W8: not on the local-maven route yet; the repo-scaffold job runs them" >> "$EV/ios.results"
-  echo "  SKIP  W3, W2, W5, WS6, M0 and W8: not on the local-maven route yet; the repo-scaffold job runs them"
+  echo "ROWS local-maven: P1-P7, W3 (S2-S17d), M0 (T1-T4)" >> "$EV/ios.results"
+  # shellcheck source=w3/ios-static.sh
+  . "$HERE/w3/ios-static.sh"
+  # shellcheck source=m0/site-v9.sh
+  . "$HERE/m0/site-v9.sh"
+  # shellcheck source=m0/ios-timing.sh
+  . "$HERE/m0/ios-timing.sh"
+  echo "SKIP W2, W5's rows, WS6 and W8: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh" >> "$EV/ios.results"
+  echo "  SKIP  W2, W5's rows, WS6 and W8: not on the local-maven route; the repo-scaffold job runs them"
   for f in "$EV"/*.png; do echo "$(basename "$f"): $(python3 "$HERE/shot.py" "$f")"; done > "$EV/shots.results"
   [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
   echo "ios: passed $pass, failed $fail"

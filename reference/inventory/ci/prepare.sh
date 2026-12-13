@@ -29,8 +29,10 @@
 # published by ci/local-maven/publish.sh into that repository: the app moves to their version and
 # line, and its guest and production host build against them; the publish wiring and the relay are
 # this checkout's too (the 0.3.18 zip's predate the fork's line). That route runs sections 1-5 (the
-# app, the relay, D1, a signed v1 and the production host); the rows after them stay on the other
-# two routes for now, and are listed as SKIP.
+# app, the relay, D1, a signed v1 and the production host) and, since MS4-32 slice 4, the builds of
+# W3's static host (with the app bridge), W5's on-resume host (M0's T1 runs on it) and M0's benchmark
+# and release builds (T0); W5's rows, W2, W8 and the development bundle stay on the other two
+# routes and are listed as SKIP.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -313,14 +315,14 @@ EMB="$(unzip -p "$EV/production-host.apk" assets/keliver/portal_ed25519.pub 2>/d
 echo "PROD_ID=$PROD_ID" >> "$WORK/env"
 echo "APK=$EV/production-host.apk" >> "$WORK/env"
 
-# local-maven: the rows after P1 stay on the other two routes for now (MS4-32 ports the reference
-# app; MS4-04, -17 and -23 add their own rows here). Listed, never counted as passes.
+# local-maven (MS4-32 slice 4): the static route's host (W3, with the app bridge of S17c/S17d), the
+# on-resume host W5 built and M0's benchmark and release builds (T0) are built here, against this
+# checkout's libraries, for the PORTED app; device.sh and ios.sh run W3's S rows and M0's T rows on
+# them. The rows below stay on the other two routes, listed and never counted as passes.
 if [ "$LIBRARIES" = local-maven ]; then
-  skip "W3, W5, U0, T0 and W8 (the static route's, update, timing and rotation builds): not on the local-maven route yet; the repo-scaffold job runs them"
+  skip "W5's device rows (U1-LV5), WS6, W8 and A1: not on the local-maven route (W5's host is built here only because M0's T1 runs on it); the repo-scaffold job runs them"
   skip "W2 (the embedded host): reference/embed/android is on the 0.4 line (AGP 8.12, upstream Zipline), and this route's libraries need AGP $TOOLCHAIN_AGP_MIN or newer (the $KELIVER_LINE line builds with AGP $TOOLCHAIN_AGP)"
   skip "the development bundle: the development route's generic host (the tools zip's) is on the 0.4 line"
-  echo "prepare: passed $pass, failed $fail"
-  [ "$fail" -eq 0 ]; exit $?
 fi
 
 # --- 6. W3 inputs: keliver-publish, a throwaway CA, the host for HTTPS -------
@@ -332,7 +334,14 @@ fi
 W3="$WORK/w3"; mkdir -p "$W3"
 # The zip's own keliver-publish and publish-target scaffolder when it ships them
 # (0.3.8 on) and the hosts come from the zip; otherwise this checkout's.
-if [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
+if [ "$LIBRARIES" = local-maven ]; then
+  # The relay kit lm_relay_kit laid out (this checkout's portal-relay, in the tools layout: bin/keliver-publish
+  # beside relay/bin/keliver-publish-jvm), so no second Gradle build of the same modules.
+  W3_PUBLISH="$WORK/relay-kit/bin/keliver-publish"; W3_PUBLISH_TARGET="$(lm_publish_target)"
+  [ -x "$W3_PUBLISH" ] && [ -x "$WORK/relay-kit/relay/bin/keliver-publish-jvm" ] \
+    && ok "W3: keliver-publish from this checkout's relay kit (local-maven), in the tools layout" \
+    || bad "W3: the relay kit has no executable bin/keliver-publish and relay/bin/keliver-publish-jvm"
+elif [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
   W3_PUBLISH="$KP/keliver-publish"; W3_PUBLISH_TARGET="$KP/keliver-new-publish-target.sh"
   ok "W3: keliver-publish and keliver-new-publish-target.sh from the tools zip's bin/"
 else
@@ -449,6 +458,12 @@ if grep -rqs "interface KeliverTrace" "$APP/host-android/src/timing" && [ "$DEVI
   else
     bad "T0: no release APK to check"
   fi
+fi
+
+# local-maven: W8 and W2 stay on the other two routes (listed above); the development bundle too.
+if [ "$LIBRARIES" = local-maven ]; then
+  echo "prepare: passed $pass, failed $fail"
+  [ "$fail" -eq 0 ]; exit $?
 fi
 
 # W8 (key rotation): the next signing key, made by keliver-publish
