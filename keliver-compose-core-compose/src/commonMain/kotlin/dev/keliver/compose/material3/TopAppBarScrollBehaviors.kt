@@ -109,26 +109,23 @@ public interface TopAppBarScrollBehaviors {
     rememberScrollBehavior(state, TopAppBarScrollBehavior.KIND_EXIT_UNTIL_COLLAPSED)
 
   @Deprecated(ARGUMENTS_MESSAGE, level = DeprecationLevel.ERROR)
-  @Suppress("ktlint:compose:param-order-check") // the error overloads take `state` first with a default, so a call without it still reaches the message
   @Composable
-  public fun pinnedScrollBehavior(state: TopAppBarState = rememberTopAppBarState(), canScroll: () -> Boolean): TopAppBarScrollBehavior =
+  public fun pinnedScrollBehavior(state: TopAppBarState, canScroll: () -> Boolean): TopAppBarScrollBehavior =
     throw UnsupportedOperationException(ARGUMENTS_MESSAGE)
 
   @Deprecated(ARGUMENTS_MESSAGE, level = DeprecationLevel.ERROR)
-  @Suppress("ktlint:compose:param-order-check")
   @Composable
   public fun enterAlwaysScrollBehavior(
-    state: TopAppBarState = rememberTopAppBarState(),
+    state: TopAppBarState,
     canScroll: () -> Boolean,
     snapAnimationSpec: Any? = null,
     flingAnimationSpec: Any? = null,
   ): TopAppBarScrollBehavior = throw UnsupportedOperationException(ARGUMENTS_MESSAGE)
 
   @Deprecated(ARGUMENTS_MESSAGE, level = DeprecationLevel.ERROR)
-  @Suppress("ktlint:compose:param-order-check")
   @Composable
   public fun exitUntilCollapsedScrollBehavior(
-    state: TopAppBarState = rememberTopAppBarState(),
+    state: TopAppBarState,
     canScroll: () -> Boolean,
     snapAnimationSpec: Any? = null,
     flingAnimationSpec: Any? = null,
