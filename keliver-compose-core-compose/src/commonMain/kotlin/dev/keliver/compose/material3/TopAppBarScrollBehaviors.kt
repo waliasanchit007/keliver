@@ -34,7 +34,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * MS4-47 slice 2 (docs/COMPOSE_GENERATOR_DESIGN.md §41.x): Material 3's top app bar scroll behaviours.
+ * MS4-47 slice 2 (docs/COMPOSE_GENERATOR_DESIGN.md §41.1): Material 3's top app bar scroll behaviours.
  *
  * A behaviour is a nested-scroll connection over the bar's `TopAppBarState`: both run on the host, in Compose's own
  * `TopAppBarDefaults.*ScrollBehavior`. The guest's [TopAppBarScrollBehavior] is a hand-written remote object (class tag
@@ -110,13 +110,13 @@ public interface TopAppBarScrollBehaviors {
 
   @Deprecated(ARGUMENTS_MESSAGE, level = DeprecationLevel.ERROR)
   @Composable
-  public fun pinnedScrollBehavior(state: TopAppBarState, canScroll: () -> Boolean): TopAppBarScrollBehavior =
+  public fun pinnedScrollBehavior(state: TopAppBarState = rememberTopAppBarState(), canScroll: () -> Boolean): TopAppBarScrollBehavior =
     throw UnsupportedOperationException(ARGUMENTS_MESSAGE)
 
   @Deprecated(ARGUMENTS_MESSAGE, level = DeprecationLevel.ERROR)
   @Composable
   public fun enterAlwaysScrollBehavior(
-    state: TopAppBarState,
+    state: TopAppBarState = rememberTopAppBarState(),
     canScroll: () -> Boolean,
     snapAnimationSpec: Any? = null,
     flingAnimationSpec: Any? = null,
@@ -125,7 +125,7 @@ public interface TopAppBarScrollBehaviors {
   @Deprecated(ARGUMENTS_MESSAGE, level = DeprecationLevel.ERROR)
   @Composable
   public fun exitUntilCollapsedScrollBehavior(
-    state: TopAppBarState,
+    state: TopAppBarState = rememberTopAppBarState(),
     canScroll: () -> Boolean,
     snapAnimationSpec: Any? = null,
     flingAnimationSpec: Any? = null,
@@ -134,5 +134,5 @@ public interface TopAppBarScrollBehaviors {
 
 private const val ARGUMENTS_MESSAGE =
   "Keliver: a top app bar scroll behaviour takes only its state in the guest. canScroll, snapAnimationSpec and flingAnimationSpec " +
-    "run per scroll on the host (K13), so the host's own apply (Compose's defaults). Leave them out; to turn the collapse off, " +
+    "run per scroll on the host (K13), so the host's own defaults apply (Compose's). Leave them out; to turn the collapse off, " +
     "use pinnedScrollBehavior. (docs/COMPOSE_GENERATOR_DESIGN.md §41)"

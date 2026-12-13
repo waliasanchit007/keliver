@@ -27,7 +27,7 @@ import dev.keliver.compose.internal.ModifierWordsEventElement
 import dev.keliver.compose.ui.Modifier
 
 /*
- * MS4-47 slice 2 (docs/COMPOSE_GENERATOR_DESIGN.md §41.3): Compose's `Modifier.transformable` with `rememberTransformableState`.
+ * MS4-47 slice 2 (docs/COMPOSE_GENERATOR_DESIGN.md §41.1): Compose's `Modifier.transformable` with `rememberTransformableState`.
  * The gesture stays on the host, in Compose's own `transformable`; each zoom, pan and rotation change reaches the guest as an
  * event of exact floats (as `draggable`'s deltas) and calls the guest's `onTransformation`.
  */

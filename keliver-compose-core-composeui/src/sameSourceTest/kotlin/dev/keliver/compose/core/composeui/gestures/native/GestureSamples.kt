@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -149,9 +150,12 @@ fun DragCancelled(log: MutableList<String>, present: () -> Boolean) {
 @Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
 @Composable
 fun TransformRecorder(log: MutableList<String>) {
+  val state = rememberTransformableState { zoom, pan, rotation -> log += "t $zoom ${pan.x},${pan.y} $rotation" }
+  val inProgress = state.isTransformInProgress
+  SideEffect { log += "progress $inProgress" }
   Box(
     Modifier.size(200.dp)
       .background(Color(0xFFE8DEF8))
-      .transformable(state = rememberTransformableState { zoom, pan, rotation -> log += "t $zoom ${pan.x},${pan.y} $rotation" }),
+      .transformable(state = state),
   )
 }

@@ -95,12 +95,24 @@ internal class HostNestedScrollRegistry {
   // `topBar` slot's bar) is recomposed when the registration lands.
   private val connections = mutableStateMapOf<String, NestedScrollConnection>()
 
+  // Every live registration of a key, in order (review of #433, M2: two bars that share one behaviour register the same id; the last
+  // wins, and when it leaves the other is still there). The map above holds the newest.
+  private val stacks = HashMap<String, MutableList<NestedScrollConnection>>()
+
   fun register(key: String, connection: NestedScrollConnection) {
+    stacks.getOrPut(key) { mutableListOf() }.add(connection)
     connections[key] = connection
   }
 
   fun unregister(key: String, connection: NestedScrollConnection) {
-    if (connections[key] === connection) connections.remove(key)
+    val stack = stacks[key] ?: return
+    stack.removeAll { it === connection }
+    if (stack.isEmpty()) {
+      stacks.remove(key)
+      connections.remove(key)
+    } else {
+      connections[key] = stack.last()
+    }
   }
 
   fun resolve(key: String): NestedScrollConnection? = connections[key]

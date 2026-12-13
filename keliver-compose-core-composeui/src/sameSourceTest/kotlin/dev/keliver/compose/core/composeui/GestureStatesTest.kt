@@ -205,8 +205,16 @@ class GestureStatesTest {
     settle(host)
     pinch()
     settle(host)
-    assertTrue(nativeLog.size >= 2, "the pinch produced changes: $nativeLog")
-    assertEquals(nativeLog, guestLog, "the same zoom, pan and rotation changes, bit for bit and in order")
+    fun changes(log: List<String>) = log.filter { it.startsWith("t ") }
+    fun progress(log: List<String>) = log.filter { it.startsWith("progress") }.distinct()
+    assertTrue(changes(nativeLog).size >= 2, "the pinch produced changes: $nativeLog")
+    assertEquals(changes(nativeLog), changes(guestLog), "the same zoom, pan and rotation changes, bit for bit and in order")
+    // isTransformInProgress (a guest frame late, so only its sequence is compared): false, then true during the gesture, then false.
+    assertEquals(listOf("progress false", "progress true"), progress(nativeLog), "native: $nativeLog")
+    // The guest sees the gesture's start and end in one frame (the events of a short pinch are delivered together), so a recomposition
+    // may never observe `true` (KNOWN_BUGS U64 (7)): what must hold is that it starts false and is false again once the pinch is over.
+    assertEquals("progress false", progress(guestLog).first(), "the guest starts with no transformation: $guestLog")
+    assertEquals("progress false", guestLog.last { it.startsWith("progress") }, "and it is over when the pinch is: $guestLog")
   }
 
   // ---- nestedScroll (§41): only host-resolved connections are sent ---------------------------------------------------

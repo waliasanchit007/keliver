@@ -1852,7 +1852,7 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
-      val scrollBehavior = (p_scrollBehavior as dev.keliver.compose.remote.RemoteObjectWire?)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TopAppBarScrollBehavior }
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.TopAppBar(
         title = { this@ComposeUiGenTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTopAppBar1),
@@ -4285,7 +4285,7 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
-      val scrollBehavior = (p_scrollBehavior as dev.keliver.compose.remote.RemoteObjectWire?)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TopAppBarScrollBehavior }
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.CenterAlignedTopAppBar(
         title = { this@ComposeUiGenCenterAlignedTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCenterAlignedTopAppBar1),
@@ -4326,7 +4326,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
-      val scrollBehavior = (p_scrollBehavior as dev.keliver.compose.remote.RemoteObjectWire?)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TopAppBarScrollBehavior }
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.MediumTopAppBar(
         title = { this@ComposeUiGenMediumTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMediumTopAppBar1),
@@ -4368,7 +4368,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
-      val scrollBehavior = (p_scrollBehavior as dev.keliver.compose.remote.RemoteObjectWire?)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TopAppBarScrollBehavior }
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.LargeTopAppBar(
         title = { this@ComposeUiGenLargeTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLargeTopAppBar1),

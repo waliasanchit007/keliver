@@ -2745,9 +2745,15 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 
 ### 41.1 Slice 2: scroll behaviours on an observable registry, and `transformable`
 
-- **The connection registry is snapshot state, one per root** (review of #429, Low 4). `HostNestedScrollRegistry` keeps its
-  connections in a `mutableStateMapOf`, so `resolve` is a read; `LocalHostNestedScrolls` has no default, and the outermost
-  `ScopedChildren.Render` of a root provides a new registry (nested renders find one). In the canonical `Scaffold(Modifier.nestedScroll(
+- **The connection registry is snapshot state, one per root** (review of #429, Low 4; review of #433, H1). `HostNestedScrollRegistry`
+  keeps its connections in a `mutableStateMapOf`, so `resolve` is a read. One registry per ROOT lives in the root's `RootObjects`
+  (keliver-widget-composeui: a small per-root bag, `LocalRootObjects`, `ProvideRootObjects`), which the outermost render of a root
+  provides: `ComposeWidgetChildren.Render` (what `TreehouseContent` and `CachedFrameContent` render in production) and core's
+  `ScopedChildren.Render` (a core-only root). So the Scaffold's own modifier, its `topBar` and `content` slots and top-level lazy items
+  see the SAME registry, and two roots never share one. (First version: `ScopedChildren.Render` only, which production never calls
+  for the root: every slot made its own registry and the canonical Scaffold never collapsed; `ScrollBehaviorTest`'s production-root test
+  is the gate.) A registry keeps a stack per key: two bars that share one behaviour register the same id, the newest wins, and the other
+  remains when it leaves. In the canonical `Scaffold(Modifier.nestedScroll(
   sb.nestedScrollConnection), topBar = { TopAppBar(scrollBehavior = sb) })` the parent's modifier composes before the bar in the
   `topBar` slot has registered: it resolves nothing, leaves the modifier out for now, and recomposes with the connection when the
   registration lands. A key still missing after a frame is reported (`LaunchedEffect` + `withFrameNanos`), never one that was only late.
@@ -2761,7 +2767,8 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **The app bars take it.** The generator's remote-object binding now accepts a NULLABLE parameter (`scrollBehavior: TopAppBarScrollBehavior?
   = null` of `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`): the wire and the report event are nullable, a null
   binds nothing, the editor canvas draws the widget without it. Lock: `scrollBehavior` had its tag already (the old stub dropped it);
-  `scrollBehavior.report` is appended to the four bars at core level 27. `TopAppBarScrollBehavior` leaves `typeMessages`.
+  `scrollBehavior.report` is appended to the four bars at core level 28. `TopAppBarScrollBehavior` leaves `typeMessages`. A nullable
+  remote object is cast with `as?` on the host: a wire it cannot make a state of (undecodable, another class's) leaves the parameter null.
 - **`TopAppBarDefaults.pinnedScrollBehavior / enterAlwaysScrollBehavior / exitUntilCollapsedScrollBehavior(state = rememberTopAppBarState())`**
   must be members (an extension would need its own import, §32). The new config key `objectSupertypes` (`<Owner>:<supertype>`) makes the
   group that has the hand-written class write the whole `*Defaults` object in its guest (as §32's owners of object-member widgets) with a

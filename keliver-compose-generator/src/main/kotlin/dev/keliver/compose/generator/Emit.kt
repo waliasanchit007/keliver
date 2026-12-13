@@ -1559,7 +1559,8 @@ class Emitter(
     val sb = StringBuilder()
     run {
       // MS4-47 slice 2 (§41): a hand-written supertype carries the members that need a guest class this module declares.
-      val supertype = config.objectSupertypes.firstOrNull { it.substringBefore(':') == ownerFq }?.substringAfter(':')?.let { " : $it" }.orEmpty()
+      // An entry without ':' (the prototype's `gatea`) writes the object here with no supertype (review of #433, H2).
+      val supertype = config.objectSupertypes.firstOrNull { it.substringBefore(':') == ownerFq }?.takeIf { ':' in it }?.substringAfter(':')?.let { " : $it" }.orEmpty()
       sb.append("/** The guest's `$ownerFq`: the members the generated API names (design §5–§7). */\npublic object $simple$supertype {\n")
       for (m in group.sortedBy { it.name }) {
         when (m) {
