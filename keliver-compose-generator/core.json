@@ -516,6 +516,14 @@
         "reason": "core's extraFactories (design §31): the maker of TooltipBox's required positionProvider; TooltipBox is the optional group material3-overlays' (core's factoriesOf), and is sampled there with these factories (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
       },
       {
+        "spec": "androidx.compose.material3.ExposedDropdownMenuDefaults#TrailingIcon(expanded,modifier)",
+        "reason": "a member of an object whose arrow is drawn for the box a field sits in (the generated sample would call a bare `TrailingIcon`, which is not Compose's call); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample, with the factory textFieldColors and the constant ItemContentPadding (design §41)"
+      },
+      {
+        "spec": "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors",
+        "reason": "its consumer is a TextField inside an ExposedDropdownMenuBox (the optional group material3-overlays); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample (design §41); the factory is core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
         "spec": "androidx.compose.material3.SnackbarHostState",
         "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`. SnackbarHost (MS4-18) takes it as a remote object: ContainersTest drives the pair"
       },
