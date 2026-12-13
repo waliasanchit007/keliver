@@ -47,7 +47,8 @@ fun LargeCollapsingBar(onFraction: (Float) -> Unit) {
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = { LargeTopAppBar(title = { Text("Large title") }, scrollBehavior = scrollBehavior) },
   ) { padding ->
-    SideEffect { onFraction(scrollBehavior.state.collapsedFraction) }
+    val fraction = scrollBehavior.state.collapsedFraction
+    SideEffect { onFraction(fraction) }
     LazyColumn(contentPadding = padding) {
       items(rows) { Text("Row $it", Modifier.padding(16.dp)) }
     }
@@ -64,7 +65,8 @@ fun MediumCollapsingBar(onFraction: (Float) -> Unit) {
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = { MediumTopAppBar(title = { Text("Medium title") }, scrollBehavior = scrollBehavior) },
   ) { padding ->
-    SideEffect { onFraction(scrollBehavior.state.collapsedFraction) }
+    val fraction = scrollBehavior.state.collapsedFraction
+    SideEffect { onFraction(fraction) }
     LazyColumn(contentPadding = padding) {
       items(rows) { Text("Row $it", Modifier.padding(16.dp)) }
     }
@@ -81,7 +83,8 @@ fun EnterAlwaysBar(onFraction: (Float) -> Unit) {
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = { TopAppBar(title = { Text("Small title") }, scrollBehavior = scrollBehavior) },
   ) { padding ->
-    SideEffect { onFraction(scrollBehavior.state.collapsedFraction) }
+    val fraction = scrollBehavior.state.collapsedFraction
+    SideEffect { onFraction(fraction) }
     LazyColumn(contentPadding = padding) {
       items(rows) { Text("Row $it", Modifier.padding(16.dp)) }
     }
@@ -98,7 +101,8 @@ fun PinnedBar(onFraction: (Float) -> Unit) {
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = { TopAppBar(title = { Text("Pinned title") }, scrollBehavior = scrollBehavior) },
   ) { padding ->
-    SideEffect { onFraction(scrollBehavior.state.overlappedFraction) }
+    val fraction = scrollBehavior.state.overlappedFraction
+    SideEffect { onFraction(fraction) }
     LazyColumn(contentPadding = padding) {
       items(rows) { Text("Row $it", Modifier.padding(16.dp)) }
     }
