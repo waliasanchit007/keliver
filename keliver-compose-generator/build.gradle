@@ -288,12 +288,29 @@ def checkIconTasks = iconGroups.collect { g ->
 }
 tasks.register('generateComposeApiIcons') { dependsOn(generateIconTasks) }
 
+// MS4-34: llms.txt, docs/AGENT_GUIDE.md and docs/agent/<group>.md, written from the groups' checked-in editor
+// metadata and configs (llms.json lists them). No Compose input: a pure function of checked-in files, so it
+// runs after every group that writes metadata. A coverage PR that changes the catalog regenerates these.
+def llmsArgs = { List extra ->
+  ['--llms', file('llms.json').absolutePath, '--out-root', rootProject.projectDir.absolutePath] + extra
+}
+def generateLlms = tasks.register('generateComposeApiLlms', JavaExec) {
+  description = 'Regenerate llms.txt, the agent guide (docs/AGENT_GUIDE.md) and its group pages (docs/agent/) from the catalog'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'dev.keliver.compose.generator.MainKt'
+  args = llmsArgs([])
+}
+generateLlms.configure {
+  mustRunAfter(generateTasks)
+  mustRunAfter(generateValues)
+}
+
 // The aggregate stays what CI and the docs run; each group's own task is generateComposeApi<Group>
 // (generateComposeApiCore, ...Coil, ...Gatea), writing and checking only that group's files.
 tasks.register('generateComposeApi') {
   group = 'build'
   description = 'Regenerate every generated group (the product\'s core and coil, and the prototype), the shared values, the root schema and the editor dispatcher from Compose'
-  dependsOn(generateTasks + generateIconTasks + [generateValues, generateRoot, generateEditorRender])
+  dependsOn(generateTasks + generateIconTasks + [generateValues, generateRoot, generateEditorRender, generateLlms])
 }
 
 // GeneratorTest reads the same Compose API (and, for default texts, its sources) the generator does.
@@ -306,6 +323,16 @@ tasks.named('test') {
   inputs.files(fileTree(rootProject.file('keliver-compose-root-schema/src/main/kotlin'))).withPropertyName('rootSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-17d: the values' widget-API aliases, which core's callRecordTypes name (CallRecordParamTest and the core runs read them).
   inputs.files(fileTree(rootProject.file('keliver-compose-calls/src/commonMain/kotlin')) { include '**/GeneratedCallAliases.kt' }).withPropertyName('callAliases').withPathSensitivity(PathSensitivity.RELATIVE)
+  // MS4-34 (LlmsTest): the editor metadata and worked screen llms.json names, and the files it generates, read from the
+  // repository (llms.json itself is covered by the *.json input above).
+  inputs.files(
+    ['keliver-compose-core-schema/core.editor.json', 'keliver-compose-coil-schema/coil.editor.json',
+     'keliver-compose-material3-pickers-schema/material3-pickers.editor.json', 'keliver-compose-material3-overlays-schema/material3-overlays.editor.json',
+     'llms.txt', 'docs/AGENT_GUIDE.md'].collect { rootProject.file(it) },
+  ).withPropertyName('llmsInputsAndOutputs').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(fileTree(rootProject.file('docs/agent'))).withPropertyName('llmsPages').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(rootProject.file('keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt'))
+    .withPropertyName('agentGuideScreen').withPathSensitivity(PathSensitivity.RELATIVE)
   // OptionalGroupMoveTest: no name of dev.keliver.compose.material3 is declared by two of these guest modules.
   (['core'] + siblingGuestGroups).each { g ->
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))
@@ -358,8 +385,18 @@ def checkValues = tasks.register('checkComposeApiValues', JavaExec) {
   args = valuesArgs(['--check'])
 }
 
+def checkLlms = tasks.register('checkComposeApiLlms', JavaExec) {
+  description = 'Fails when the checked-in llms.txt, agent guide or its group pages differ from a fresh generation from the catalog (run generateComposeApiLlms)'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'dev.keliver.compose.generator.MainKt'
+  args = llmsArgs(['--check'])
+}
+
 tasks.register('checkComposeApi') {
   group = 'verification'
-  description = 'Fails when any generated group\'s (or the shared values\', or the root\'s, or the editor dispatcher\'s) checked-in sources or lock differ from a fresh generation, or a lock changed other than by appends'
-  dependsOn(checkTasks + checkIconTasks + [checkValues, checkRoot, checkEditorRender])
+  description = 'Fails when any generated group\'s (or the shared values\', or the root\'s, or the editor dispatcher\'s, or llms.txt\'s) checked-in sources or lock differ from a fresh generation, or a lock changed other than by appends'
+  dependsOn(checkTasks + checkIconTasks + [checkValues, checkRoot, checkEditorRender, checkLlms])
 }
+
+// llms.txt is a pure function of checked-in files, so the module's own `check` carries its freshness too.
+tasks.named('check') { dependsOn(checkLlms) }
