@@ -112,6 +112,58 @@ class StyleFieldsTest {
     assertEquals(ParagraphStyle(textAlign = TextAlign.End, lineHeight = 9.sp, hyphens = Hyphens.None), p)
   }
 
+  /** Compose's `alpha`: a colour span's is its colour's alpha, a gradient's is the one it was given, else NaN. */
+  @Test fun alphaIsComposesForAColourSpan() {
+    val half = red.copy(alpha = 0.5f)
+    assertEquals(half.alpha, SpanStyle(color = half).alpha)
+    assertEquals(1f, SpanStyle(color = red).alpha)
+    assertEquals(true, SpanStyle().alpha.isNaN())
+    assertEquals(0.25f, SpanStyle(Brush.linearGradient(listOf(red, blue)), 0.25f).alpha)
+    assertEquals(true, SpanStyle(Brush.linearGradient(listOf(red, blue))).alpha.isNaN())
+    // It is not on the wire: only a gradient's alpha is.
+    assertEquals(false, SpanStyleCodec.toJson(SpanStyle(color = half)).toString().contains("alpha"))
+    assertEquals(SpanStyle(color = half), roundTrip(SpanStyle(color = half)))
+  }
+
+  /** Compose's own range check, in the guest too: `topRatio` is in [0, 1] or -1. */
+  @Test fun alignmentHasComposesRangeCheck() {
+    for (bad in listOf(1.5f, -0.5f, Float.NaN, -2f)) assertEquals(true, runCatching { LineHeightStyle.Alignment(bad) }.isFailure, "$bad")
+    for (ok in listOf(-1f, 0f, 0.5f, 1f)) assertEquals(ok, LineHeightStyle.Alignment(ok).topRatio)
+    // A wire that carries a bad one fails the decode (the host skips that span).
+    val wire = Json.parseToJsonElement("""{"alignment":2.0,"trim":17,"mode":0}""")
+    assertEquals(true, runCatching { dev.keliver.compose.ui.text.style.LineHeightStyleCodec.fromJson(wire) }.isFailure)
+  }
+
+  @Test fun theWireCheckNamesWhatIsNewInsideAKnownKey() {
+    fun span(json: String) = dev.keliver.compose.ui.text.StyleWireCheck.spanProblems(Json.parseToJsonElement(json))
+    fun paragraph(json: String) = dev.keliver.compose.ui.text.StyleWireCheck.paragraphProblems(Json.parseToJsonElement(json))
+    assertEquals(emptyList(), span("""{"shadow":{"color":1,"x":0.0,"y":0.0,"blur":1.0},"brush":["r",[1,2],null,null,null,0],"drawStyle":["f"],"platformStyle":{}}"""))
+    assertEquals(1, span("""{"shadow":{"color":1,"x":0.0,"y":0.0,"blur":1.0,"z":1}}""").size)
+    assertEquals(1, span("""{"brush":["w",[1,2],null,null,"more"]}""").size)
+    assertEquals(1, span("""{"brush":["l",[1,2],null,[0.0,0.0,1.0],[0.0,0.0],0]}""").size)
+    assertEquals(2, span("""{"drawStyle":["s",1.0,2.0,3,3]}""").size)
+    assertEquals(1, span("""{"platformStyle":{"x":1}}""").size)
+    assertEquals(emptyList(), paragraph("""{"textDirection":5,"hyphens":2,"textMotion":1,"lineBreak":3,"lineHeightStyle":{"alignment":-1.0,"trim":16,"mode":2}}"""))
+    assertEquals(3, paragraph("""{"textDirection":0,"hyphens":3,"lineBreak":4}""").size)
+    assertEquals(1, paragraph("""{"lineHeightStyle":{"alignment":0.0,"trim":2,"mode":0}}""").size)
+  }
+
+  @Test fun invalidNamesWhatComposeRejects() {
+    val check = dev.keliver.compose.ui.text.StyleWireCheck
+    assertEquals(null, check.invalid(SpanStyle(Brush.linearGradient(listOf(red, blue)))))
+    assertEquals(null, check.invalid(SpanStyle(Brush.linearGradient(0f to red, 1f to blue))))
+    assertEquals(true, check.invalid(SpanStyle(Brush.linearGradient(listOf(red)))) != null)
+    assertEquals(true, check.invalid(SpanStyle(Brush.linearGradient(0f to red))) != null)
+    assertEquals(true, check.invalid(SpanStyle(Brush.radialGradient(listOf(red, blue), radius = 0f))) != null)
+    assertEquals(null, check.invalid(SpanStyle(Brush.radialGradient(listOf(red, blue)))))
+    assertEquals(true, check.invalid(SpanStyle(shadow = Shadow(red, Offset.Zero, -1f))) != null)
+    assertEquals(true, check.invalid(SpanStyle(drawStyle = Stroke(-1f))) != null)
+    assertEquals(null, check.invalid(SpanStyle(drawStyle = Stroke(0f))))
+    assertEquals(true, check.invalid(ParagraphStyle(lineHeight = (-1).sp)) != null)
+    assertEquals(null, check.invalid(ParagraphStyle(lineHeight = 0.sp)))
+    assertEquals(null, check.invalid(ParagraphStyle()))
+  }
+
   @Test fun anInfiniteOrUnspecifiedCoordinateCrossesAsNull() {
     val wire = BrushCodec.toJson(Brush.linearGradient(listOf(red, blue))).toString()
     assertEquals(true, wire.startsWith("""["l",[4291176488,4279592384],null,[0.0,0.0],[null,null],0]"""), wire)

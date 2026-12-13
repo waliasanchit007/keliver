@@ -980,7 +980,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   default applies and a guest that passes `border` gets the error. `DefaultsMirror.resolve`
   does this check; the non-elevated chips and the toggle button lose `border` in the guest for now
   (the elevated chips default it to `null`, so they keep it). `ProgressIndicatorDefaults.*StrokeCap`
-  has no mirror either, so `strokeCap` is dropped from the progress indicators.
+  cannot be written as a default in the guest (a `StrokeCap` mirror exists since MS4-49b, but no default is a snapshot of
+  one), so `strokeCap` is dropped from the progress indicators and the error stubs say so.
 - **A type only a deprecated overload returns is not mirrored.** `ChipBorder` (what the deprecated
   `assistChipBorder(borderColor, …)` overloads return; Compose replaced it by `BorderStroke?`) has no
   host converter and no use, so `DefaultsMirror` leaves those overloads out and no `ChipBorder` class

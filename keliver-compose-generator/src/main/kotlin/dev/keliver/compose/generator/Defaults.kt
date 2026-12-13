@@ -292,7 +292,12 @@ class DefaultsMirror(
       !source.composableGetter && type.fq in SNAPSHOT_TYPES && !type.nullable ->
         snapshot(ownerFq, name, type)?.let { Member.Snapshot(ownerFq, name, type, it) }
           ?: Member.Unsupported(ownerFq, name, readFailure ?: "its value could not be read")
-      else -> Member.Unsupported(ownerFq, name, "a ${if (source.composableGetter) "composable " else ""}${type.canonical()} has no mirror")
+      else -> {
+        val what = "a ${if (source.composableGetter) "composable " else ""}${type.canonical()}"
+        // A type that HAS a mirror (MS4-49b's `StrokeCap`) is not a type a default's snapshot or reference can be written as.
+        val reason = if (type.fq in HAND_MIRRORED_VALUES) "$what has a mirror, but a default of it cannot be written in the guest yet" else "$what has no mirror"
+        Member.Unsupported(ownerFq, name, reason)
+      }
     }
   }
 
@@ -537,6 +542,15 @@ class DefaultsMirror(
 
     /** Types a reference can stand for: their mirrors carry a name the host resolves. */
     val REFERENCE_TYPES = setOf("androidx.compose.ui.graphics.Color", "androidx.compose.ui.graphics.Shape")
+
+    /** Hand-written value mirrors (keliver-compose-values) a constant's type can be: they exist, but no default is written as one. */
+    val HAND_MIRRORED_VALUES = setOf(
+      "androidx.compose.ui.graphics.StrokeCap",
+      "androidx.compose.ui.graphics.StrokeJoin",
+      "androidx.compose.ui.graphics.TileMode",
+      "androidx.compose.ui.graphics.Brush",
+      "androidx.compose.ui.graphics.Shadow",
+    )
 
     /** Types a snapshot can be written as. */
     val SNAPSHOT_TYPES = setOf(

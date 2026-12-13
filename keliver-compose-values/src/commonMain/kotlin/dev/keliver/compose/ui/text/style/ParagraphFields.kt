@@ -191,9 +191,16 @@ public class LineHeightStyle(
   override fun hashCode(): Int = (alignment.topRatio.hashCode() * 31 + trim.value) * 31 + mode.value
   override fun toString(): String = "LineHeightStyle(alignment=$alignment, trim=$trim, mode=$mode)"
 
-  /** Compose's `Alignment(topRatio)`: 0 puts the extra space under the line, 1 above it, -1 is proportional. */
+  /**
+   * Compose's `Alignment(topRatio)`: 0 puts the extra space under the line, 1 above it, -1 is proportional. Compose's own
+   * check (`topRatio should be in [0..1] range or -1`) is here too, so a guest fails where native code fails, not the host.
+   */
   @JvmInline
   public value class Alignment(public val topRatio: Float) {
+    init {
+      require(topRatio in 0f..1f || topRatio == -1f) { "topRatio should be in [0..1] range or -1" }
+    }
+
     public companion object {
       @Stable public val Top: Alignment = Alignment(0f)
 

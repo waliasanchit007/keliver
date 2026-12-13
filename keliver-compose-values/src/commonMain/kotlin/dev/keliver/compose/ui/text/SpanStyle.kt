@@ -69,7 +69,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-49b: the guest mirror of `androidx.compose.ui.text.PlatformSpanStyle`, Compose's platform-specific span fields. It
- * carries no field here: a host draws the span with its own platform defaults (KNOWN_BUGS U58).
+ * carries no field here: `Default` is the only value a guest can build, and the host passes Compose's own `Default` for it, so
+ * its value equals native's. A platform field a guest cannot name (Android's own) is not reachable (KNOWN_BUGS U58).
  */
 @Immutable
 public class PlatformSpanStyle {
@@ -130,7 +131,14 @@ public class SpanStyle private constructor(
     color
   }
   public val brush: Brush? = if (brush is SolidColor) null else brush
-  public val alpha: Float = if (brush == null || brush is SolidColor) Float.NaN else alpha
+  private val brushAlpha: Float = if (brush == null || brush is SolidColor) Float.NaN else alpha
+
+  /** As Compose: the gradient [brush]'s alpha, else the colour's alpha (NaN when the span has neither). */
+  public val alpha: Float get() = when {
+    brush != null -> brushAlpha
+    foregroundColor != Color.Unspecified -> foregroundColor.alpha
+    else -> Float.NaN
+  }
 
   /** The colour of the span ([Color.Unspecified] when it has none, or a gradient [brush] instead). */
   public val color: Color get() = if (brush != null) Color.Unspecified else foregroundColor
@@ -287,7 +295,7 @@ public class SpanStyle private constructor(
   override fun equals(other: Any?): Boolean = other is SpanStyle &&
     other.foregroundColor == foregroundColor &&
     other.brush == brush &&
-    (other.alpha == alpha || (other.alpha.isNaN() && alpha.isNaN())) &&
+    (other.brushAlpha == brushAlpha || (other.brushAlpha.isNaN() && brushAlpha.isNaN())) &&
     other.fontSize == fontSize &&
     other.fontWeight == fontWeight &&
     other.fontStyle == fontStyle &&
@@ -305,7 +313,7 @@ public class SpanStyle private constructor(
     other.drawStyle == drawStyle
 
   override fun hashCode(): Int = listOf(
-    foregroundColor, brush, alpha, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing,
+    foregroundColor, brush, brushAlpha, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing,
     baselineShift, textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle, drawStyle,
   ).hashCode()
 

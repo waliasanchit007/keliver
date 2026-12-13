@@ -34,6 +34,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.PlatformParagraphStyle
+import androidx.compose.ui.text.PlatformSpanStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
@@ -61,6 +63,7 @@ import dev.keliver.compose.ui.text.ParagraphStyle as K_ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle as K_SpanStyle
 import dev.keliver.compose.ui.text.SpanStyleCodec
+import dev.keliver.compose.ui.text.StyleWireCheck
 import dev.keliver.compose.ui.text.TextLinkStyles as K_TextLinkStyles
 import dev.keliver.compose.ui.text.TextLinkStylesCodec
 import dev.keliver.compose.ui.text.font.FontSynthesis as K_FontSynthesis
@@ -157,6 +160,10 @@ internal class ParsedAnnotatedString private constructor(
       val list = annotations.mapNotNull { json ->
         try {
           parseAnnotation(json, text.length, send)
+        } catch (e: InvalidStyle) {
+          // A value Compose rejects (a gradient of one colour, a negative line height): it would throw in composition.
+          reportMismatchOnce("annotated string: an annotation of kind '${kindOf(json)}' holds ${e.message}, which Compose rejects; skipped")
+          null
         } catch (e: Exception) {
           reportMismatchOnce("annotated string: an annotation of kind '${kindOf(json)}' could not be read (${e::class.simpleName}); skipped")
           null
@@ -173,6 +180,33 @@ internal class ParsedAnnotatedString private constructor(
       for (key in keys) if (key !in known) reportMismatchOnce("annotated string: a $what field '${key.take(24)}' is not known to this host (a newer guest's); dropped")
     }
 
+    /** A style value Compose rejects; [message] is a fixed phrase naming it. */
+    private class InvalidStyle(message: String) : Exception(message)
+
+    /**
+     * What a newer guest's wire holds inside a known key (docs/COMPOSE_GENERATOR_DESIGN.md §38: a value's shape is frozen at
+     * 0.5.0, so a later field is a new top-level key). Reported once each; the rest of the style is read as known.
+     */
+    private fun reportProblems(problems: List<String>, what: String) {
+      for (problem in problems) reportMismatchOnce("annotated string: a $what value: $problem; read as known, the rest drawn")
+    }
+
+    private fun spanStyle(json: JsonElement): K_SpanStyle {
+      reportUnknownKeys(json, SpanStyleCodec.KEYS, "span style")
+      reportProblems(StyleWireCheck.spanProblems(json), "span style")
+      val style = SpanStyleCodec.fromJson(json)
+      StyleWireCheck.invalid(style)?.let { throw InvalidStyle(it) }
+      return style
+    }
+
+    private fun paragraphStyle(json: JsonElement): K_ParagraphStyle {
+      reportUnknownKeys(json, ParagraphStyleCodec.KEYS, "paragraph style")
+      reportProblems(StyleWireCheck.paragraphProblems(json), "paragraph style")
+      val style = ParagraphStyleCodec.fromJson(json)
+      StyleWireCheck.invalid(style)?.let { throw InvalidStyle(it) }
+      return style
+    }
+
     private fun parseAnnotation(json: JsonElement, length: Int, send: State<(Int) -> Unit>): Parsed? {
       val a: JsonArray = json.jsonArray
       val kind = a[0].jsonPrimitive.content
@@ -185,18 +219,19 @@ internal class ParsedAnnotatedString private constructor(
       fun listener(id: Int): LinkInteractionListener? = if (id < 0) null else LinkInteractionListener { send.value(id) }
       fun styles(i: Int): K_TextLinkStyles? = a.getOrNull(i)?.takeIf { it !is JsonNull }?.let { s ->
         reportUnknownKeys(s, TextLinkStylesCodec.KEYS, "link style")
-        (s as? JsonObject)?.values?.forEach { reportUnknownKeys(it, SpanStyleCodec.KEYS, "span style") }
-        TextLinkStylesCodec.fromJson(s)
+        (s as? JsonObject)?.values?.forEach {
+          reportUnknownKeys(it, SpanStyleCodec.KEYS, "span style")
+          reportProblems(StyleWireCheck.spanProblems(it), "span style")
+        }
+        TextLinkStylesCodec.fromJson(s).also { styles ->
+          listOfNotNull(styles.style, styles.focusedStyle, styles.hoveredStyle, styles.pressedStyle).forEach { style ->
+            StyleWireCheck.invalid(style)?.let { throw InvalidStyle(it) }
+          }
+        }
       }
       return when (kind) {
-        AnnotatedStringWire.SPAN -> {
-          reportUnknownKeys(a[3], SpanStyleCodec.KEYS, "span style")
-          Span(start, end, SpanStyleCodec.fromJson(a[3]))
-        }
-        AnnotatedStringWire.PARAGRAPH -> {
-          reportUnknownKeys(a[3], ParagraphStyleCodec.KEYS, "paragraph style")
-          Paragraph(start, end, ParagraphStyleCodec.fromJson(a[3]))
-        }
+        AnnotatedStringWire.SPAN -> Span(start, end, spanStyle(a[3]))
+        AnnotatedStringWire.PARAGRAPH -> Paragraph(start, end, paragraphStyle(a[3]))
         AnnotatedStringWire.URL -> Link(start, end, a[3].jsonPrimitive.content, null, styles(4), listener(a.getOrNull(5)?.jsonPrimitive?.int ?: -1))
         AnnotatedStringWire.CLICKABLE -> Link(start, end, null, a[3].jsonPrimitive.content, styles(4), listener(a.getOrNull(5)?.jsonPrimitive?.int ?: -1))
         AnnotatedStringWire.STRING -> StringAnnotation(start, end, a[3].jsonPrimitive.content, a[4].jsonPrimitive.content)
@@ -219,7 +254,8 @@ private fun K_SpanStyle.toCompose(): SpanStyle {
   val shadow = shadow?.toCompose()
   val drawStyle = drawStyle?.toCompose()
   val brush = brush?.toCompose()
-  // `platformStyle` carries no field: the platform's own defaults draw the span (KNOWN_BUGS U58).
+  // `platformStyle` carries no field: the guest's `Default` is Compose's `Default` (KNOWN_BUGS U58).
+  val platformStyle = platformStyle?.let { PlatformSpanStyle.Default }
   return if (brush != null) {
     SpanStyle(
       brush = brush,
@@ -237,6 +273,7 @@ private fun K_SpanStyle.toCompose(): SpanStyle {
       background = background.toCompose(),
       textDecoration = textDecoration?.toCompose(),
       shadow = shadow,
+      platformStyle = platformStyle,
       drawStyle = drawStyle,
     )
   } else {
@@ -255,6 +292,7 @@ private fun K_SpanStyle.toCompose(): SpanStyle {
       background = background.toCompose(),
       textDecoration = textDecoration?.toCompose(),
       shadow = shadow,
+      platformStyle = platformStyle,
       drawStyle = drawStyle,
     )
   }
@@ -265,6 +303,7 @@ private fun K_ParagraphStyle.toCompose(): ParagraphStyle = ParagraphStyle(
   textDirection = textDirection.toCompose(),
   lineHeight = lineHeight.toCompose(),
   textIndent = textIndent?.let { TextIndent(it.firstLine.toCompose(), it.restLine.toCompose()) },
+  platformStyle = platformStyle?.let { PlatformParagraphStyle.Default },
   lineHeightStyle = lineHeightStyle?.toCompose(),
   lineBreak = lineBreak.toCompose(),
   hyphens = hyphens.toCompose(),

@@ -143,15 +143,16 @@ class RichTextFieldsTest {
     assertEquals(emptyList(), differing, "pixels that differ between native Compose and the guest")
   }
 
-  /** The fields that show: native Compose draws them differently from each other (so a dropped field would be a failure above). */
-  @Test fun theVisibleFieldsAreVisible() {
-    val shown = listOf(2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 19)
-    val images = shown.map { render(guest = false, variant = it) }
-    for (i in images.indices) {
-      for (j in i + 1 until images.size) {
-        assertNotEquals(0, differingPixels(images[i], images[j], "ms4-49b/visible-diff.png"), "variants ${shown[i]} and ${shown[j]} draw alike")
-      }
-    }
+  /**
+   * The one pair of variants that draw the SAME text and differ only in a field (13 and 14: `LineBreak.Heading` against
+   * `LineBreak.Paragraph` in a 220 dp column), so the pixel comparison above is not empty for it: the field shows. The other
+   * variants draw different text, so no pair of them says anything about a field; every field is instead checked by `==`
+   * against Compose's own value (`theHostReadsEverySpanFieldAsComposeHasIt`, `…ParagraphField…`).
+   */
+  @Test fun lineBreakPresetsLayTheSameTextOutDifferently() {
+    val heading = render(guest = false, variant = 13)
+    val paragraph = render(guest = false, variant = 14)
+    assertNotEquals(0, differingPixels(heading, paragraph, "ms4-49b/linebreak-diff.png"), "Heading and Paragraph draw alike")
   }
 
   private fun decode(string: GuestAnnotatedString, reports: MutableList<String>? = null): AnnotatedString {
@@ -304,8 +305,7 @@ class RichTextFieldsTest {
     )
     val brush = GuestSpanStyle(GuestBrush.radialGradient(0f to red(), 1f to GuestColor(0xFF1565C0), center = Offset(1f, 2f), tileMode = GuestTileMode.Decal), 0.5f, fontSize = 12.guestSp)
     assertEquals(
-      """{"fontSize":""" + SpanStyleCodec.toJson(brush).toString().substringAfter("\"fontSize\":").substringBefore(",\"brush\"") +
-        ""","brush":["r",[4291176488,4279592384],[0.0,1.0],[1.0,2.0],null,3],"alpha":0.5}""",
+      """{"fontSize":"12sp","brush":["r",[4291176488,4279592384],[0.0,1.0],[1.0,2.0],null,3],"alpha":0.5}""",
       SpanStyleCodec.toJson(brush).toString(),
     )
     val paragraph = GuestParagraphStyle(
@@ -321,10 +321,8 @@ class RichTextFieldsTest {
     )
     val json = ParagraphStyleCodec.toJson(paragraph).toString()
     assertEquals(
-      """{"textAlign":3,"lineHeight":""" + json.substringAfter("\"lineHeight\":").substringBefore(",\"textDirection\"") +
-        ""","textDirection":2,"textIndent":{"firstLine":""" + json.substringAfter("\"firstLine\":").substringBefore(",\"restLine\"") +
-        ""","restLine":""" + json.substringAfter("\"restLine\":").substringBefore("},\"platformStyle\"") +
-        """},"platformStyle":{},"lineHeightStyle":{"alignment":0.0,"trim":17,"mode":2},"lineBreak":2,"hyphens":2,"textMotion":2}""",
+      """{"textAlign":3,"lineHeight":"20sp","textDirection":2,"textIndent":{"firstLine":"8sp","restLine":"4sp"},"platformStyle":{},""" +
+        """"lineHeightStyle":{"alignment":0.0,"trim":17,"mode":2},"lineBreak":2,"hyphens":2,"textMotion":2}""",
       json,
     )
     // And back: the codec round trip.
@@ -354,5 +352,121 @@ class RichTextFieldsTest {
     assertEquals(2, reports.size, "reports: $reports")
     assertTrue(reports.any { "'hologram'" in it } && reports.any { "'quantumLeading'" in it }, "reports: $reports")
     assertEquals(reports.distinct(), reports, "each reported once")
+  }
+
+  private fun wireOf(json: String) = AnnotatedStringWire(Json.parseToJsonElement(json))
+
+  /**
+   * §38's frozen shape: what a newer guest puts INSIDE a known key (an extra key in an object value, an extra element in an
+   * array value, an enumeration code this host does not map, a platform style that is not empty) is reported once, by what it
+   * is, and the rest of the span still draws (the known fields are read as the host knows them).
+   */
+  @Test fun aNewerShapeInsideAKnownKeyIsReportedOnceAndTheRestOfTheSpanDraws() {
+    val reports = mutableListOf<String>()
+    val wire = wireOf(
+      """["abc",[""" +
+        """["s",0,3,{"shadow":{"color":4291176488,"x":2.0,"y":3.0,"blur":4.0,"spread":1},"fontSynthesis":9}],""" +
+        // The same problems again in another span: reported once, not twice.
+        """["s",0,3,{"shadow":{"color":4291176488,"x":2.0,"y":3.0,"blur":4.0,"spread":1},"fontSynthesis":9}],""" +
+        """["s",0,3,{"brush":["l",[4291176488,4279592384],null,[0.0,0.0],[null,null],7,"pathEffect"],"textGeometricTransform":{"scaleX":1.5,"skewX":0.0,"skewY":2.0}}],""" +
+        """["s",0,3,{"drawStyle":["s",2.0,3.0,5,6,"pathEffect"],"color":4291176488}],""" +
+        """["s",0,3,{"platformStyle":{"emojiSupportMatch":1}}],""" +
+        """["p",0,3,{"textDirection":9,"hyphens":7,"textMotion":4,"lineBreak":8,"textIndent":{"firstLine":"4sp","restLine":"2sp","third":"1sp"},""" +
+        """"lineHeightStyle":{"alignment":0.5,"trim":17,"mode":9,"extra":1}}]]]""",
+    )
+    val shown = decode(wire, reports)
+    fun has(part: String) = assertTrue(reports.count { part in it } == 1, "'$part' once in $reports")
+    has("shadow has a field 'spread'")
+    has("fontSynthesis has the code '9'")
+    has("brush has 1 more element")
+    has("brush.tileMode has the code '7'")
+    has("textGeometricTransform has a field 'skewY'")
+    has("drawStyle has 1 more element")
+    has("drawStyle.cap has the code '5'")
+    has("drawStyle.join has the code '6'")
+    has("platformStyle is not empty")
+    has("textDirection has the code '9'")
+    has("hyphens has the code '7'")
+    has("textMotion has the code '4'")
+    has("lineBreak has the code '8'")
+    has("textIndent has a field 'third'")
+    has("lineHeightStyle has a field 'extra'")
+    has("lineHeightStyle.mode has the code '9'")
+    assertEquals(16, reports.size, "reports: $reports")
+    assertEquals(reports.distinct(), reports, "each reported once")
+    // The rest of every span still draws: the known parts are read as this host knows them.
+    assertEquals(5, shown.spanStyles.size)
+    assertEquals(Shadow(Color(0xFFC62828), Offset(2f, 3f), 4f), shown.spanStyles[0].item.shadow)
+    assertEquals(TextGeometricTransform(1.5f, 0f), shown.spanStyles[2].item.textGeometricTransform)
+    assertEquals(Brush.linearGradient(listOf(Color(0xFFC62828), Color(0xFF1565C0)), Offset(0f, 0f), Offset.Infinite, TileMode.Clamp), shown.spanStyles[2].item.brush)
+    assertEquals(Color(0xFFC62828), shown.spanStyles[3].item.color)
+    assertEquals(TextIndent(4.sp, 2.sp), shown.paragraphStyles.single().item.textIndent)
+    assertEquals(LineHeightStyle.Alignment(0.5f), shown.paragraphStyles.single().item.lineHeightStyle!!.alignment)
+  }
+
+  /**
+   * A value Compose rejects (or throws on at draw time) never reaches composition: the span is skipped ALONE and reported, the
+   * host does not throw and the good span beside it draws.
+   */
+  @Test fun aValueComposeRejectsSkipsItsSpanAloneAndTheHostDoesNotThrow() {
+    val good = """["s",0,3,{"color":4291176488}]"""
+    val c1 = "4291176488"
+    val c2 = "4279592384"
+    val bad = listOf(
+      "gradient stops and colours differ" to """["s",0,3,{"brush":["l",[$c1,$c2],[0.0],[0.0,0.0],[null,null],0]}]""",
+      "gradient with one colour and no stops" to """["s",0,3,{"brush":["l",[$c1],null,[0.0,0.0],[null,null],0]}]""",
+      "gradient with no colours and stops" to """["s",0,3,{"brush":["r",[],[],null,null,0]}]""",
+      "radial radius zero" to """["s",0,3,{"brush":["r",[$c1,$c2],null,null,0.0,0]}]""",
+      "sweep with one stop" to """["s",0,3,{"brush":["w",[$c1],[0.5],null]}]""",
+      "negative shadow blur" to """["s",0,3,{"shadow":{"color":$c1,"x":1.0,"y":1.0,"blur":-1.0}}]""",
+      "negative stroke width" to """["s",0,3,{"drawStyle":["s",-2.0,4.0,0,0]}]""",
+      "negative stroke miter" to """["s",0,3,{"drawStyle":["s",2.0,-4.0,0,0]}]""",
+      "alignment above one" to """["p",0,3,{"lineHeightStyle":{"alignment":2.0,"trim":17,"mode":0}}]""",
+      "alignment below minus one" to """["p",0,3,{"lineHeightStyle":{"alignment":-0.5,"trim":17,"mode":0}}]""",
+      "negative line height" to """["p",0,3,{"lineHeight":"-5sp"}]""",
+      "a link's style" to """["u",0,3,"https://example.com",{"style":{"brush":["l",[$c1],null,[0.0,0.0],[null,null],0]}},-1]""",
+    )
+    for ((what, annotation) in bad) {
+      val reports = mutableListOf<String>()
+      val shown = decode(wireOf("""["abc",[$good,$annotation]]"""), reports)
+      assertEquals("abc", shown.text, what)
+      assertEquals(listOf(SpanStyle(color = Color(0xFFC62828))), shown.spanStyles.map { it.item }, "$what: only the good span")
+      assertTrue(shown.paragraphStyles.isEmpty() && shown.getLinkAnnotations(0, 3).isEmpty(), "$what: the bad annotation is skipped")
+      assertEquals(1, reports.size, "$what: reports $reports")
+      assertTrue("skipped" in reports.single(), "$what: ${reports.single()}")
+    }
+    // Compose's own values pass: a one-stop-per-colour gradient, a zero blur, a line height of zero, the -1 alignment.
+    val reports = mutableListOf<String>()
+    val shown = decode(
+      wireOf(
+        """["abc",[["s",0,3,{"brush":["l",[$c1,$c2],[0.0,1.0],[0.0,0.0],[null,null],0],"shadow":{"color":$c1,"x":0.0,"y":0.0,"blur":0.0}}],""" +
+          """["p",0,3,{"lineHeight":"0sp","lineHeightStyle":{"alignment":-1.0,"trim":17,"mode":0}}]]]""",
+      ),
+      reports,
+    )
+    assertEquals(emptyList(), reports)
+    assertEquals(1, shown.spanStyles.size)
+    assertEquals(1, shown.paragraphStyles.size)
+  }
+
+  /** A guest fails where native code fails: `Alignment` has Compose's range check, so the guest never builds a value the host would reject. */
+  @Test fun theGuestsAlignmentRefusesWhatComposeRefuses() {
+    for (bad in listOf(1.5f, -0.5f, Float.NaN, 2f)) {
+      assertTrue(runCatching { GuestLineHeightStyle.Alignment(bad) }.isFailure, "$bad")
+      assertTrue(runCatching { LineHeightStyle.Alignment(bad) }.isFailure, "native $bad")
+    }
+    for (ok in listOf(-1f, 0f, 0.25f, 1f)) {
+      GuestLineHeightStyle.Alignment(ok)
+      LineHeightStyle.Alignment(ok)
+    }
+  }
+
+  /** The host's platform styles are Compose's own `Default`s, so a guest's value equals native's. */
+  @Test fun thePlatformStylesAreComposesDefaults() {
+    assertEquals(SpanStyle(platformStyle = androidx.compose.ui.text.PlatformSpanStyle.Default), hostSpan(GuestSpanStyle(platformStyle = GuestPlatformSpanStyle.Default)))
+    assertEquals(
+      ParagraphStyle(platformStyle = androidx.compose.ui.text.PlatformParagraphStyle.Default),
+      hostParagraph(GuestParagraphStyle(platformStyle = GuestPlatformParagraphStyle.Default)),
+    )
   }
 }
