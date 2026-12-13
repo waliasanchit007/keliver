@@ -33,8 +33,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.gestures.guest.EnterAlwaysBar as GuestEnterAlwaysBar
 import dev.keliver.compose.core.composeui.gestures.guest.LargeCollapsingBar as GuestLargeCollapsingBar
@@ -130,7 +130,7 @@ class ScrollBehaviorTest {
         saveImage("ms4-47/$name-${names[i]}-guest.png", g[i].image)
         assertEquals(0, differingPixels(n[i].image, g[i].image, "ms4-47/$name-${names[i]}-diff.png"), "$name at ${names[i]}: pixels that differ between native Compose and the guest")
         // (+ 0f: native's collapsed fraction at the top is -0.0, which the guest's unreported seed 0.0 equals.)
-        assertEquals(n[i].fraction + 0f, g[i].fraction + 0f,"$name at ${names[i]}: the fraction the guest reads is native's")
+        assertEquals(n[i].fraction + 0f, g[i].fraction + 0f, "$name at ${names[i]}: the fraction the guest reads is native's")
       }
       if (collapses) {
         assertTrue(n[1].fraction > 0f && n[1].fraction < 1f, "$name: mid-collapse is partway: ${n.map { it.fraction }}")
