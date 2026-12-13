@@ -142,31 +142,3 @@ fun DragCancelled(log: MutableList<String>, present: () -> Boolean) {
   }
   Box(Modifier.size(200.dp).background(Color(0xFFE8DEF8)).then(modifier))
 }
-
-/**
- * Guest-only (Shimmer is a Keliver extra, with no Compose original): a callback modifier chained on a Shimmer runs in the
- * composition's scope, so it is cancelled when the Shimmer leaves the composition (the review lows of 2026-12-13, item 1).
- */
-@OptIn(dev.keliver.compose.KeliverExperimentalApi::class)
-@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
-@Composable
-fun ShimmerDragCancelled(log: MutableList<String>, present: () -> Boolean) {
-  Box(Modifier.size(200.dp)) {
-    if (present()) {
-      dev.keliver.compose.extras.Shimmer(
-        Modifier.size(200.dp).draggable(
-          state = rememberDraggableState { },
-          orientation = Orientation.Horizontal,
-          onDragStarted = {
-            log += "started"
-            try {
-              awaitCancellation()
-            } finally {
-              log += "cancelled"
-            }
-          },
-        ),
-      )
-    }
-  }
-}
