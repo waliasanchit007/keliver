@@ -118,18 +118,18 @@ public class TextFieldState(public val remote: RemoteObject) {
   @Deprecated("Keliver: TextFieldState.selection is a TextRange, which the wire does not carry yet; use selectionStart and selectionEnd", level = DeprecationLevel.ERROR)
   public val selection: Nothing get() = error("not remote")
 
-  /** Replaces the text and places the cursor after it. */
-  public fun setTextAndPlaceCursorAtEnd(text: String) {
+  // MS4-17h2: Compose's own are EXTENSION functions (`import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd`), so
+  // Google's samples import them by name; a member of the same name would make that import unresolved. The public extensions
+  // are below the class; these are what they call.
+  internal fun placeTextAtEnd(text: String) {
     set(TextFieldStateMembers.SetTextAndPlaceCursorAtEnd, text, text.length, text.length)
   }
 
-  /** Replaces the text and selects all of it. */
-  public fun setTextAndSelectAll(text: String) {
+  internal fun selectAllOf(text: String) {
     set(TextFieldStateMembers.SetTextAndSelectAll, text, 0, text.length)
   }
 
-  /** Empties the text. */
-  public fun clearText() {
+  internal fun emptyText() {
     sendIfBound(TextFieldStateMembers.ClearText, buildJsonObject {})
     readBack("", 0, 0)
   }
@@ -200,6 +200,21 @@ public fun rememberTextFieldState(initialText: String = ""): TextFieldState {
     }
   }
   return remember(remote) { TextFieldState(remote) }
+}
+
+/** Replaces the text and places the cursor after it (Compose's `TextFieldState.setTextAndPlaceCursorAtEnd`, an extension). */
+public fun TextFieldState.setTextAndPlaceCursorAtEnd(text: String) {
+  placeTextAtEnd(text)
+}
+
+/** Replaces the text and selects all of it (Compose's extension). */
+public fun TextFieldState.setTextAndSelectAll(text: String) {
+  selectAllOf(text)
+}
+
+/** Empties the text (Compose's extension). */
+public fun TextFieldState.clearText() {
+  emptyText()
 }
 
 /**
