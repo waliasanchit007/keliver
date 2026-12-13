@@ -245,7 +245,7 @@ internal class ParsedAnnotatedString private constructor(
 }
 
 @Composable
-private fun K_SpanStyle.toCompose(): SpanStyle {
+internal fun K_SpanStyle.toCompose(): SpanStyle {
   val fontSynthesis = fontSynthesis?.toCompose()
   val fontFamily = fontFamily?.toCompose()
   val baselineShift = baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { BaselineShift(it.multiplier) }
@@ -298,7 +298,7 @@ private fun K_SpanStyle.toCompose(): SpanStyle {
   }
 }
 
-private fun K_ParagraphStyle.toCompose(): ParagraphStyle = ParagraphStyle(
+internal fun K_ParagraphStyle.toCompose(): ParagraphStyle = ParagraphStyle(
   textAlign = textAlign.toCompose(),
   textDirection = textDirection.toCompose(),
   lineHeight = lineHeight.toCompose(),

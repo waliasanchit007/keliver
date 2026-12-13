@@ -17,54 +17,202 @@ package dev.keliver.compose.ui.text
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.ui.graphics.Brush
+import dev.keliver.compose.ui.graphics.BrushCodec
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
+import dev.keliver.compose.ui.graphics.Shadow
+import dev.keliver.compose.ui.graphics.ShadowCodec
+import dev.keliver.compose.ui.graphics.drawscope.DrawStyle
+import dev.keliver.compose.ui.graphics.drawscope.DrawStyleCodec
 import dev.keliver.compose.ui.text.font.FontFamily
 import dev.keliver.compose.ui.text.font.FontFamilyCodec
 import dev.keliver.compose.ui.text.font.FontStyle
 import dev.keliver.compose.ui.text.font.FontStyleCodec
+import dev.keliver.compose.ui.text.font.FontSynthesis
+import dev.keliver.compose.ui.text.font.FontSynthesisCodec
 import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.font.FontWeightCodec
+import dev.keliver.compose.ui.text.intl.LocaleList
+import dev.keliver.compose.ui.text.intl.LocaleListCodec
+import dev.keliver.compose.ui.text.style.BaselineShift
+import dev.keliver.compose.ui.text.style.BaselineShiftCodec
+import dev.keliver.compose.ui.text.style.Hyphens
+import dev.keliver.compose.ui.text.style.HyphensCodec
+import dev.keliver.compose.ui.text.style.LineBreak
+import dev.keliver.compose.ui.text.style.LineBreakCodec
+import dev.keliver.compose.ui.text.style.LineHeightStyle
+import dev.keliver.compose.ui.text.style.LineHeightStyleCodec
 import dev.keliver.compose.ui.text.style.TextAlign
 import dev.keliver.compose.ui.text.style.TextAlignCodec
 import dev.keliver.compose.ui.text.style.TextDecoration
 import dev.keliver.compose.ui.text.style.TextDecorationCodec
+import dev.keliver.compose.ui.text.style.TextDirection
+import dev.keliver.compose.ui.text.style.TextDirectionCodec
+import dev.keliver.compose.ui.text.style.TextGeometricTransform
+import dev.keliver.compose.ui.text.style.TextGeometricTransformCodec
+import dev.keliver.compose.ui.text.style.TextIndent
+import dev.keliver.compose.ui.text.style.TextIndentCodec
+import dev.keliver.compose.ui.text.style.TextMotion
+import dev.keliver.compose.ui.text.style.TextMotionCodec
+import dev.keliver.compose.ui.text.style.isUnspecified
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import dev.keliver.compose.wire.JsonCodec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The guest mirror of `androidx.compose.ui.text.TextStyle` (the fields Gate A carries). A style
- * is a host reference ([reference]: `"LocalTextStyle"`, `"typography.titleMedium"`) plus the
- * fields the guest set; the host takes the reference and merges the set fields over it, so
- * `MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)` keeps following the
- * host's theme (docs/COMPOSE_GENERATOR_DESIGN.md §6, §7). A field left at its unspecified value
- * is not set.
+ * The guest mirror of `androidx.compose.ui.text.PlatformTextStyle`: a pair of the platform-specific span and paragraph
+ * fields, which a guest can only leave out or take as `Default` (see [PlatformSpanStyle]). Wire: `{}` with `"spanStyle":{}`
+ * and `"paragraphStyle":{}` for the ones that are set.
+ */
+@Immutable
+public class PlatformTextStyle(
+  public val spanStyle: PlatformSpanStyle? = null,
+  public val paragraphStyle: PlatformParagraphStyle? = null,
+) {
+  override fun equals(other: Any?): Boolean = other is PlatformTextStyle &&
+    other.spanStyle == spanStyle &&
+    other.paragraphStyle == paragraphStyle
+
+  override fun hashCode(): Int = 31 * (spanStyle?.hashCode() ?: 0) + (paragraphStyle?.hashCode() ?: 0)
+  override fun toString(): String = "PlatformTextStyle(spanStyle=$spanStyle, paragraphStyle=$paragraphStyle)"
+}
+
+/**
+ * The guest mirror of `androidx.compose.ui.text.TextStyle`. Every field Compose's has (MS4-49b made it complete: it is a
+ * [SpanStyle] and a [ParagraphStyle] together, as Compose's is), in Compose's constructor order with Compose's defaults, and
+ * `copy`, `merge`, `plus`, [toSpanStyle] and [toParagraphStyle] with Compose's semantics.
  *
- * Wire: `{"ref":"typography.titleMedium","set":{"fontWeight":700}}`.
+ * A style is a host reference ([reference]: `"LocalTextStyle"`, `"typography.titleMedium"`) plus the fields the guest set; the
+ * host takes the reference and merges the set fields over it, so
+ * `MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)` keeps following the host's theme
+ * (docs/COMPOSE_GENERATOR_DESIGN.md §6, §7). A field left at its unspecified value is not set. A [brush] replaces [color] (as
+ * in [SpanStyle]).
+ *
+ * Wire: `{"ref":"typography.titleMedium","set":{"fontWeight":700}}`; `set` holds the fields as the span and paragraph styles
+ * write them (one top-level key per field; the shape of a value is frozen at 0.5.0, §38).
  */
 @Immutable
 @Serializable(with = TextStyleCodec::class)
-public class TextStyle(
-  public val color: Color = Color.Unspecified,
-  public val fontSize: TextUnit = TextUnit.Unspecified,
-  public val fontWeight: FontWeight? = null,
-  public val fontStyle: FontStyle? = null,
-  public val fontFamily: FontFamily? = null,
-  public val letterSpacing: TextUnit = TextUnit.Unspecified,
-  public val textDecoration: TextDecoration? = null,
-  public val textAlign: TextAlign = TextAlign.Unspecified,
-  public val lineHeight: TextUnit = TextUnit.Unspecified,
+public class TextStyle private constructor(
+  internal val spanStyle: SpanStyle,
+  internal val paragraphStyle: ParagraphStyle,
 ) {
+  public constructor(
+    color: Color = Color.Unspecified,
+    fontSize: TextUnit = TextUnit.Unspecified,
+    fontWeight: FontWeight? = null,
+    fontStyle: FontStyle? = null,
+    fontSynthesis: FontSynthesis? = null,
+    fontFamily: FontFamily? = null,
+    fontFeatureSettings: String? = null,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    baselineShift: BaselineShift? = null,
+    textGeometricTransform: TextGeometricTransform? = null,
+    localeList: LocaleList? = null,
+    background: Color = Color.Unspecified,
+    textDecoration: TextDecoration? = null,
+    shadow: Shadow? = null,
+    drawStyle: DrawStyle? = null,
+    textAlign: TextAlign = TextAlign.Unspecified,
+    textDirection: TextDirection = TextDirection.Unspecified,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    textIndent: TextIndent? = null,
+    platformStyle: PlatformTextStyle? = null,
+    lineHeightStyle: LineHeightStyle? = null,
+    lineBreak: LineBreak = LineBreak.Unspecified,
+    hyphens: Hyphens = Hyphens.Unspecified,
+    textMotion: TextMotion? = null,
+  ) : this(
+    SpanStyle(
+      color, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift,
+      textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle?.spanStyle, drawStyle,
+    ),
+    ParagraphStyle(textAlign, textDirection, lineHeight, textIndent, platformStyle?.paragraphStyle, lineHeightStyle, lineBreak, hyphens, textMotion),
+  )
+
+  public constructor(
+    brush: Brush?,
+    alpha: Float = Float.NaN,
+    fontSize: TextUnit = TextUnit.Unspecified,
+    fontWeight: FontWeight? = null,
+    fontStyle: FontStyle? = null,
+    fontSynthesis: FontSynthesis? = null,
+    fontFamily: FontFamily? = null,
+    fontFeatureSettings: String? = null,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    baselineShift: BaselineShift? = null,
+    textGeometricTransform: TextGeometricTransform? = null,
+    localeList: LocaleList? = null,
+    background: Color = Color.Unspecified,
+    textDecoration: TextDecoration? = null,
+    shadow: Shadow? = null,
+    drawStyle: DrawStyle? = null,
+    textAlign: TextAlign = TextAlign.Unspecified,
+    textDirection: TextDirection = TextDirection.Unspecified,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    textIndent: TextIndent? = null,
+    platformStyle: PlatformTextStyle? = null,
+    lineHeightStyle: LineHeightStyle? = null,
+    lineBreak: LineBreak = LineBreak.Unspecified,
+    hyphens: Hyphens = Hyphens.Unspecified,
+    textMotion: TextMotion? = null,
+  ) : this(
+    SpanStyle(
+      brush, alpha, fontSize, fontWeight, fontStyle, fontSynthesis, fontFamily, fontFeatureSettings, letterSpacing, baselineShift,
+      textGeometricTransform, localeList, background, textDecoration, shadow, platformStyle?.spanStyle, drawStyle,
+    ),
+    ParagraphStyle(textAlign, textDirection, lineHeight, textIndent, platformStyle?.paragraphStyle, lineHeightStyle, lineBreak, hyphens, textMotion),
+  )
+
   /** The host value this style starts from, or null for a style built from scratch. */
   public var reference: String? = null
     private set
+
+  /**
+   * What the host found inside a decoded wire that this version does not read (a newer guest's field; see [StyleWireCheck]).
+   * Empty for a style a guest built. Not part of the style's value.
+   */
+  public var wireProblems: List<String> = emptyList()
+    internal set
+
+  public val color: Color get() = spanStyle.color
+  public val brush: Brush? get() = spanStyle.brush
+  public val alpha: Float get() = spanStyle.alpha
+  public val fontSize: TextUnit get() = spanStyle.fontSize
+  public val fontWeight: FontWeight? get() = spanStyle.fontWeight
+  public val fontStyle: FontStyle? get() = spanStyle.fontStyle
+  public val fontSynthesis: FontSynthesis? get() = spanStyle.fontSynthesis
+  public val fontFamily: FontFamily? get() = spanStyle.fontFamily
+  public val fontFeatureSettings: String? get() = spanStyle.fontFeatureSettings
+  public val letterSpacing: TextUnit get() = spanStyle.letterSpacing
+  public val baselineShift: BaselineShift? get() = spanStyle.baselineShift
+  public val textGeometricTransform: TextGeometricTransform? get() = spanStyle.textGeometricTransform
+  public val localeList: LocaleList? get() = spanStyle.localeList
+  public val background: Color get() = spanStyle.background
+  public val textDecoration: TextDecoration? get() = spanStyle.textDecoration
+  public val shadow: Shadow? get() = spanStyle.shadow
+  public val drawStyle: DrawStyle? get() = spanStyle.drawStyle
+  public val textAlign: TextAlign get() = paragraphStyle.textAlign
+  public val textDirection: TextDirection get() = paragraphStyle.textDirection
+  public val lineHeight: TextUnit get() = paragraphStyle.lineHeight
+  public val textIndent: TextIndent? get() = paragraphStyle.textIndent
+  public val platformStyle: PlatformTextStyle? get() =
+    if (spanStyle.platformStyle == null && paragraphStyle.platformStyle == null) null else PlatformTextStyle(spanStyle.platformStyle, paragraphStyle.platformStyle)
+  public val lineHeightStyle: LineHeightStyle? get() = paragraphStyle.lineHeightStyle
+  public val lineBreak: LineBreak get() = paragraphStyle.lineBreak
+  public val hyphens: Hyphens get() = paragraphStyle.hyphens
+  public val textMotion: TextMotion? get() = paragraphStyle.textMotion
+
+  private fun of(span: SpanStyle, paragraph: ParagraphStyle): TextStyle = TextStyle(span, paragraph).also { it.reference = reference }
 
   @Stable
   public fun copy(
@@ -72,44 +220,152 @@ public class TextStyle(
     fontSize: TextUnit = this.fontSize,
     fontWeight: FontWeight? = this.fontWeight,
     fontStyle: FontStyle? = this.fontStyle,
+    fontSynthesis: FontSynthesis? = this.fontSynthesis,
     fontFamily: FontFamily? = this.fontFamily,
+    fontFeatureSettings: String? = this.fontFeatureSettings,
     letterSpacing: TextUnit = this.letterSpacing,
+    baselineShift: BaselineShift? = this.baselineShift,
+    textGeometricTransform: TextGeometricTransform? = this.textGeometricTransform,
+    localeList: LocaleList? = this.localeList,
+    background: Color = this.background,
     textDecoration: TextDecoration? = this.textDecoration,
+    shadow: Shadow? = this.shadow,
+    drawStyle: DrawStyle? = this.drawStyle,
     textAlign: TextAlign = this.textAlign,
+    textDirection: TextDirection = this.textDirection,
     lineHeight: TextUnit = this.lineHeight,
-  ): TextStyle = TextStyle(color, fontSize, fontWeight, fontStyle, fontFamily, letterSpacing, textDecoration, textAlign, lineHeight)
-    .also { it.reference = reference }
+    textIndent: TextIndent? = this.textIndent,
+    platformStyle: PlatformTextStyle? = this.platformStyle,
+    lineHeightStyle: LineHeightStyle? = this.lineHeightStyle,
+    lineBreak: LineBreak = this.lineBreak,
+    hyphens: Hyphens = this.hyphens,
+    textMotion: TextMotion? = this.textMotion,
+  ): TextStyle = of(
+    spanStyle.copy(
+      color = color,
+      fontSize = fontSize,
+      fontWeight = fontWeight,
+      fontStyle = fontStyle,
+      fontSynthesis = fontSynthesis,
+      fontFamily = fontFamily,
+      fontFeatureSettings = fontFeatureSettings,
+      letterSpacing = letterSpacing,
+      baselineShift = baselineShift,
+      textGeometricTransform = textGeometricTransform,
+      localeList = localeList,
+      background = background,
+      textDecoration = textDecoration,
+      shadow = shadow,
+      platformStyle = platformStyle?.spanStyle,
+      drawStyle = drawStyle,
+    ),
+    paragraphStyle.copy(
+      textAlign = textAlign,
+      textDirection = textDirection,
+      lineHeight = lineHeight,
+      textIndent = textIndent,
+      platformStyle = platformStyle?.paragraphStyle,
+      lineHeightStyle = lineHeightStyle,
+      lineBreak = lineBreak,
+      hyphens = hyphens,
+      textMotion = textMotion,
+    ),
+  )
 
-  /** Compose's `merge`: [other]'s specified fields win. */
+  @Stable
+  public fun copy(
+    brush: Brush?,
+    alpha: Float = this.alpha,
+    fontSize: TextUnit = this.fontSize,
+    fontWeight: FontWeight? = this.fontWeight,
+    fontStyle: FontStyle? = this.fontStyle,
+    fontSynthesis: FontSynthesis? = this.fontSynthesis,
+    fontFamily: FontFamily? = this.fontFamily,
+    fontFeatureSettings: String? = this.fontFeatureSettings,
+    letterSpacing: TextUnit = this.letterSpacing,
+    baselineShift: BaselineShift? = this.baselineShift,
+    textGeometricTransform: TextGeometricTransform? = this.textGeometricTransform,
+    localeList: LocaleList? = this.localeList,
+    background: Color = this.background,
+    textDecoration: TextDecoration? = this.textDecoration,
+    shadow: Shadow? = this.shadow,
+    drawStyle: DrawStyle? = this.drawStyle,
+    textAlign: TextAlign = this.textAlign,
+    textDirection: TextDirection = this.textDirection,
+    lineHeight: TextUnit = this.lineHeight,
+    textIndent: TextIndent? = this.textIndent,
+    platformStyle: PlatformTextStyle? = this.platformStyle,
+    lineHeightStyle: LineHeightStyle? = this.lineHeightStyle,
+    lineBreak: LineBreak = this.lineBreak,
+    hyphens: Hyphens = this.hyphens,
+    textMotion: TextMotion? = this.textMotion,
+  ): TextStyle = of(
+    spanStyle.copy(
+      brush = brush,
+      alpha = alpha,
+      fontSize = fontSize,
+      fontWeight = fontWeight,
+      fontStyle = fontStyle,
+      fontSynthesis = fontSynthesis,
+      fontFamily = fontFamily,
+      fontFeatureSettings = fontFeatureSettings,
+      letterSpacing = letterSpacing,
+      baselineShift = baselineShift,
+      textGeometricTransform = textGeometricTransform,
+      localeList = localeList,
+      background = background,
+      textDecoration = textDecoration,
+      shadow = shadow,
+      platformStyle = platformStyle?.spanStyle,
+      drawStyle = drawStyle,
+    ),
+    paragraphStyle.copy(
+      textAlign = textAlign,
+      textDirection = textDirection,
+      lineHeight = lineHeight,
+      textIndent = textIndent,
+      platformStyle = platformStyle?.paragraphStyle,
+      lineHeightStyle = lineHeightStyle,
+      lineBreak = lineBreak,
+      hyphens = hyphens,
+      textMotion = textMotion,
+    ),
+  )
+
+  /** Compose's `merge`: [other]'s specified fields win (a [reference] stays this style's). */
   @Stable
   public fun merge(other: TextStyle?): TextStyle {
     if (other == null) return this
-    return TextStyle(
-      color = if (other.color != Color.Unspecified) other.color else color,
-      fontSize = if (other.fontSize != TextUnit.Unspecified) other.fontSize else fontSize,
-      fontWeight = other.fontWeight ?: fontWeight,
-      fontStyle = other.fontStyle ?: fontStyle,
-      fontFamily = other.fontFamily ?: fontFamily,
-      letterSpacing = if (other.letterSpacing != TextUnit.Unspecified) other.letterSpacing else letterSpacing,
-      textDecoration = other.textDecoration ?: textDecoration,
-      textAlign = if (other.textAlign != TextAlign.Unspecified) other.textAlign else textAlign,
-      lineHeight = if (other.lineHeight != TextUnit.Unspecified) other.lineHeight else lineHeight,
-    ).also { it.reference = reference }
+    return of(spanStyle.merge(other.spanStyle), paragraphStyle.merge(other.paragraphStyle))
   }
+
+  @Stable
+  public fun merge(other: SpanStyle): TextStyle = of(spanStyle.merge(other), paragraphStyle)
+
+  @Stable
+  public fun merge(other: ParagraphStyle): TextStyle = of(spanStyle, paragraphStyle.merge(other))
+
+  @Stable
+  public operator fun plus(other: TextStyle): TextStyle = this.merge(other)
+
+  @Stable
+  public operator fun plus(other: ParagraphStyle): TextStyle = this.merge(other)
+
+  @Stable
+  public operator fun plus(other: SpanStyle): TextStyle = this.merge(other)
+
+  /** The span fields of this style (Compose's `toSpanStyle`). */
+  public fun toSpanStyle(): SpanStyle = spanStyle
+
+  /** The paragraph fields of this style (Compose's `toParagraphStyle`). */
+  public fun toParagraphStyle(): ParagraphStyle = paragraphStyle
 
   override fun equals(other: Any?): Boolean = other is TextStyle &&
     other.reference == reference &&
-    other.color == color &&
-    other.fontSize == fontSize &&
-    other.fontWeight == fontWeight &&
-    other.fontStyle == fontStyle &&
-    other.fontFamily == fontFamily &&
-    other.letterSpacing == letterSpacing &&
-    other.textDecoration == textDecoration &&
-    other.textAlign == textAlign &&
-    other.lineHeight == lineHeight
+    other.spanStyle == spanStyle &&
+    other.paragraphStyle == paragraphStyle
 
-  override fun hashCode(): Int = listOf(reference, color, fontSize, fontWeight, fontStyle, fontFamily, letterSpacing, textDecoration, textAlign, lineHeight).hashCode()
+  override fun hashCode(): Int = listOf(reference, spanStyle, paragraphStyle).hashCode()
 
   override fun toString(): String = "TextStyle(ref=$reference, color=$color, fontSize=$fontSize, fontWeight=$fontWeight, …)"
 
@@ -122,8 +378,16 @@ public class TextStyle(
 }
 
 public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextStyle") {
+  /** The keys of `set` this codec reads. */
+  public val KEYS: Set<String> = setOf(
+    "color", "fontSize", "fontWeight", "fontStyle", "fontFamily", "letterSpacing", "textDecoration", "textAlign", "lineHeight",
+    // MS4-49b.
+    "fontSynthesis", "fontFeatureSettings", "baselineShift", "textGeometricTransform", "localeList", "background", "shadow", "brush", "alpha",
+    "drawStyle", "textDirection", "textIndent", "platformStyle", "lineHeightStyle", "lineBreak", "hyphens", "textMotion",
+  )
+
   override fun toJson(value: TextStyle): JsonElement = buildJsonObject {
-    value.reference?.let { put("ref", kotlinx.serialization.json.JsonPrimitive(it)) }
+    value.reference?.let { put("ref", JsonPrimitive(it)) }
     val set = buildJsonObject {
       if (value.color != Color.Unspecified) put("color", ColorCodec.toJson(value.color))
       if (value.fontSize != TextUnit.Unspecified) put("fontSize", TextUnitCodec.toJson(value.fontSize))
@@ -134,6 +398,32 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
       value.textDecoration?.let { put("textDecoration", TextDecorationCodec.toJson(it)) }
       if (value.textAlign != TextAlign.Unspecified) put("textAlign", TextAlignCodec.toJson(value.textAlign))
       if (value.lineHeight != TextUnit.Unspecified) put("lineHeight", TextUnitCodec.toJson(value.lineHeight))
+      // MS4-49b: the rest, in Compose's constructor order.
+      value.fontSynthesis?.let { put("fontSynthesis", FontSynthesisCodec.toJson(it)) }
+      value.fontFeatureSettings?.let { put("fontFeatureSettings", JsonPrimitive(it)) }
+      value.baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { put("baselineShift", BaselineShiftCodec.toJson(it)) }
+      value.textGeometricTransform?.let { put("textGeometricTransform", TextGeometricTransformCodec.toJson(it)) }
+      value.localeList?.let { put("localeList", LocaleListCodec.toJson(it)) }
+      if (value.background != Color.Unspecified) put("background", ColorCodec.toJson(value.background))
+      value.shadow?.let { put("shadow", ShadowCodec.toJson(it)) }
+      value.brush?.let { put("brush", BrushCodec.toJson(it)) }
+      if (value.brush != null && !value.alpha.isNaN()) put("alpha", JsonPrimitive(value.alpha))
+      value.drawStyle?.let { put("drawStyle", DrawStyleCodec.toJson(it)) }
+      if (value.textDirection != TextDirection.Unspecified) put("textDirection", TextDirectionCodec.toJson(value.textDirection))
+      value.textIndent?.let { put("textIndent", TextIndentCodec.toJson(it)) }
+      value.platformStyle?.let { p ->
+        put(
+          "platformStyle",
+          buildJsonObject {
+            if (p.spanStyle != null) put("spanStyle", buildJsonObject { })
+            if (p.paragraphStyle != null) put("paragraphStyle", buildJsonObject { })
+          },
+        )
+      }
+      value.lineHeightStyle?.let { put("lineHeightStyle", LineHeightStyleCodec.toJson(it)) }
+      if (!value.lineBreak.isUnspecified) put("lineBreak", LineBreakCodec.toJson(value.lineBreak))
+      if (value.hyphens != Hyphens.Unspecified) put("hyphens", HyphensCodec.toJson(value.hyphens))
+      value.textMotion?.let { put("textMotion", TextMotionCodec.toJson(it)) }
     }
     if (set.isNotEmpty()) put("set", set)
   }
@@ -141,18 +431,42 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
   override fun fromJson(json: JsonElement): TextStyle {
     val o = json.jsonObject
     val s = (o["set"] as? JsonObject) ?: JsonObject(emptyMap())
-    val style = TextStyle(
+    val brush = s["brush"]?.let { BrushCodec.fromJson(it) }
+    val platform = (s["platformStyle"] as? JsonObject)?.let {
+      PlatformTextStyle(
+        spanStyle = if (it.containsKey("spanStyle")) PlatformSpanStyle.Default else null,
+        paragraphStyle = if (it.containsKey("paragraphStyle")) PlatformParagraphStyle.Default else null,
+      )
+    }
+    val plain = TextStyle(
       color = s["color"]?.let(ColorCodec::fromJson) ?: Color.Unspecified,
       fontSize = s["fontSize"]?.let(TextUnitCodec::fromJson) ?: TextUnit.Unspecified,
       fontWeight = s["fontWeight"]?.let(FontWeightCodec::fromJson),
       fontStyle = s["fontStyle"]?.let(FontStyleCodec::fromJson),
+      fontSynthesis = s["fontSynthesis"]?.let(FontSynthesisCodec::fromJson),
       fontFamily = s["fontFamily"]?.let(FontFamilyCodec::fromJson),
+      fontFeatureSettings = s["fontFeatureSettings"]?.jsonPrimitive?.content,
       letterSpacing = s["letterSpacing"]?.let(TextUnitCodec::fromJson) ?: TextUnit.Unspecified,
+      baselineShift = s["baselineShift"]?.let(BaselineShiftCodec::fromJson),
+      textGeometricTransform = s["textGeometricTransform"]?.let(TextGeometricTransformCodec::fromJson),
+      localeList = s["localeList"]?.let(LocaleListCodec::fromJson),
+      background = s["background"]?.let(ColorCodec::fromJson) ?: Color.Unspecified,
       textDecoration = s["textDecoration"]?.let(TextDecorationCodec::fromJson),
+      shadow = s["shadow"]?.let(ShadowCodec::fromJson),
+      drawStyle = s["drawStyle"]?.let(DrawStyleCodec::fromJson),
       textAlign = s["textAlign"]?.let(TextAlignCodec::fromJson) ?: TextAlign.Unspecified,
+      textDirection = s["textDirection"]?.let(TextDirectionCodec::fromJson) ?: TextDirection.Unspecified,
       lineHeight = s["lineHeight"]?.let(TextUnitCodec::fromJson) ?: TextUnit.Unspecified,
+      textIndent = s["textIndent"]?.let(TextIndentCodec::fromJson),
+      platformStyle = platform,
+      lineHeightStyle = s["lineHeightStyle"]?.let(LineHeightStyleCodec::fromJson),
+      lineBreak = s["lineBreak"]?.let(LineBreakCodec::fromJson) ?: LineBreak.Unspecified,
+      hyphens = s["hyphens"]?.let(HyphensCodec::fromJson) ?: Hyphens.Unspecified,
+      textMotion = s["textMotion"]?.let(TextMotionCodec::fromJson),
     )
-    val ref = o["ref"]?.jsonPrimitive?.content ?: return style
-    return TextStyle.reference(ref).merge(style)
+    val style = if (brush != null) plain.copy(brush = brush, alpha = s["alpha"]?.jsonPrimitive?.float ?: Float.NaN) else plain
+    val problems = StyleWireCheck.textStyleProblems(s) + s.keys.filter { it !in KEYS }.map { "a field '${it.take(24)}' this host does not know" }
+    val ref = o["ref"]?.jsonPrimitive?.content ?: return style.also { it.wireProblems = problems }
+    return TextStyle.reference(ref).merge(style).also { it.wireProblems = problems }
   }
 }

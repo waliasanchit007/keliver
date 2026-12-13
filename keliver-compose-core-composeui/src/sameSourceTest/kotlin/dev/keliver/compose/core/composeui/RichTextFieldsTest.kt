@@ -16,6 +16,8 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
@@ -37,6 +39,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.BaselineShift
@@ -49,6 +52,7 @@ import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.core.composeui.samples.guest.RICH_TEXT_FIELD_VARIANTS
 import dev.keliver.compose.core.composeui.samples.guest.RichTextFieldsPanel as GuestRichTextFieldsPanel
 import dev.keliver.compose.core.composeui.samples.native.RichTextFieldsPanel as NativeRichTextFieldsPanel
@@ -64,8 +68,11 @@ import dev.keliver.compose.ui.text.ParagraphStyle as GuestParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.PlatformParagraphStyle as GuestPlatformParagraphStyle
 import dev.keliver.compose.ui.text.PlatformSpanStyle as GuestPlatformSpanStyle
+import dev.keliver.compose.ui.text.PlatformTextStyle as GuestPlatformTextStyle
 import dev.keliver.compose.ui.text.SpanStyle as GuestSpanStyle
 import dev.keliver.compose.ui.text.SpanStyleCodec
+import dev.keliver.compose.ui.text.TextStyle as GuestTextStyle
+import dev.keliver.compose.ui.text.TextStyleCodec
 import dev.keliver.compose.ui.text.buildAnnotatedString as guestBuildAnnotatedString
 import dev.keliver.compose.ui.text.font.FontSynthesis as GuestFontSynthesis
 import dev.keliver.compose.ui.text.intl.LocaleList as GuestLocaleList
@@ -94,7 +101,7 @@ import kotlinx.serialization.json.Json
  * equals the Compose value (`==`, so a field no pixel shows is checked too); `merge` and `plus` run in the guest with
  * Compose's result; the wire is golden; a key this host does not know is reported once and the rest draws.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, RedwoodCodegenApi::class)
 class RichTextFieldsTest {
   private val hosts = mutableListOf<GuestOnHost>()
 
@@ -144,15 +151,32 @@ class RichTextFieldsTest {
   }
 
   /**
-   * The one pair of variants that draw the SAME text and differ only in a field (13 and 14: `LineBreak.Heading` against
-   * `LineBreak.Paragraph` in a 220 dp column), so the pixel comparison above is not empty for it: the field shows. The other
-   * variants draw different text, so no pair of them says anything about a field; every field is instead checked by `==`
-   * against Compose's own value (`theHostReadsEverySpanFieldAsComposeHasIt`, `…ParagraphField…`).
+   * The pixel comparison above is not empty for the paragraph fields drawn over the long text (11: `textIndent`, 12:
+   * `lineHeight`/`lineHeightStyle`, 18: `merge`/`plus`): native Compose draws each differently from the SAME text with no
+   * paragraph style. (The other variants draw text of their own, so a pair of variants says nothing about a field; every
+   * field is checked by `==` against Compose's own value in `theHostReadsEvery…FieldAsComposeHasIt`, whether or not a pixel
+   * shows it. A reviewer's suggestion of 13 against 14, `LineBreak.Heading` against `Paragraph`, does not work: they lay this
+   * text out alike on the JVM.)
    */
-  @Test fun lineBreakPresetsLayTheSameTextOutDifferently() {
-    val heading = render(guest = false, variant = 13)
-    val paragraph = render(guest = false, variant = 14)
-    assertNotEquals(0, differingPixels(heading, paragraph, "ms4-49b/linebreak-diff.png"), "Heading and Paragraph draw alike")
+  @Test fun theParagraphFieldsOverTheLongTextShowAgainstTheSameTextWithNone() {
+    lateinit var plain: androidx.compose.ui.graphics.ImageBitmap
+    runComposeUiTest {
+      setContent {
+        MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
+          Box(Modifier.size(360.dp, 140.dp).testTag("slot")) {
+            androidx.compose.material3.Text(
+              "The quick brown fox jumps over the lazy dog while the sleepy cat watches from the warm window sill.",
+              modifier = Modifier.fillMaxWidth().padding(8.dp),
+            )
+          }
+        }
+      }
+      waitForIdle()
+      plain = onNodeWithTag("slot").captureToImage()
+    }
+    for (variant in listOf(11, 12, 18)) {
+      assertNotEquals(0, differingPixels(plain, render(guest = false, variant = variant), "ms4-49b/plain-vs-$variant.png"), "variant $variant draws like no paragraph style")
+    }
   }
 
   private fun decode(string: GuestAnnotatedString, reports: MutableList<String>? = null): AnnotatedString {
@@ -459,6 +483,171 @@ class RichTextFieldsTest {
       GuestLineHeightStyle.Alignment(ok)
       LineHeightStyle.Alignment(ok)
     }
+  }
+
+  private fun hostText(style: GuestTextStyle, reports: MutableList<String>? = null): TextStyle {
+    var shown: TextStyle? = null
+    val before = GeneratedMismatches.sink
+    if (reports != null) {
+      GeneratedMismatches.sink = { reports += it }
+      GeneratedMismatches.reset()
+    }
+    try {
+      runComposeUiTest {
+        setContent { MaterialTheme { shown = style.toCompose() } }
+        waitForIdle()
+      }
+    } finally {
+      GeneratedMismatches.sink = before
+    }
+    return shown!!
+  }
+
+  /** The hand `TextStyle` is complete: every field it has is Compose's own after the host reads it (`==`, whether or not a pixel shows it). */
+  @Test fun theHostReadsEveryTextStyleFieldAsComposeHasIt() {
+    val blue = Color(0xFF1565C0)
+    val rd = Color(0xFFC62828)
+    val gBlue = GuestColor(0xFF1565C0)
+    assertEquals(TextStyle(fontSynthesis = FontSynthesis.Style), hostText(GuestTextStyle(fontSynthesis = GuestFontSynthesis.Style)))
+    assertEquals(TextStyle(fontFeatureSettings = "smcp"), hostText(GuestTextStyle(fontFeatureSettings = "smcp")))
+    assertEquals(TextStyle(baselineShift = BaselineShift.Superscript), hostText(GuestTextStyle(baselineShift = GuestBaselineShift.Superscript)))
+    assertEquals(
+      TextStyle(textGeometricTransform = TextGeometricTransform(1.5f, -0.25f)),
+      hostText(GuestTextStyle(textGeometricTransform = GuestTextGeometricTransform(1.5f, -0.25f))),
+    )
+    assertEquals(TextStyle(localeList = LocaleList("ja-JP, en")), hostText(GuestTextStyle(localeList = GuestLocaleList("ja-JP, en"))))
+    assertEquals(TextStyle(background = rd), hostText(GuestTextStyle(background = red())))
+    assertEquals(TextStyle(shadow = Shadow(rd, Offset(2f, 3f), 4f)), hostText(GuestTextStyle(shadow = GuestShadow(red(), Offset(2f, 3f), 4f))))
+    assertEquals(
+      TextStyle(brush = Brush.linearGradient(listOf(rd, blue)), alpha = 0.5f),
+      hostText(GuestTextStyle(GuestBrush.linearGradient(listOf(red(), gBlue)), 0.5f)),
+    )
+    assertEquals(
+      TextStyle(drawStyle = Stroke(3f, 2f, StrokeCap.Square, StrokeJoin.Bevel)),
+      hostText(GuestTextStyle(drawStyle = GuestStroke(3f, 2f, GuestStrokeCap.Square, GuestStrokeJoin.Bevel))),
+    )
+    assertEquals(TextStyle(textDirection = TextDirection.Rtl), hostText(GuestTextStyle(textDirection = GuestTextDirection.Rtl)))
+    assertEquals(TextStyle(textIndent = TextIndent(10.sp, 4.sp)), hostText(GuestTextStyle(textIndent = GuestTextIndent(10.guestSp, 4.guestSp))))
+    assertEquals(
+      TextStyle(lineHeightStyle = LineHeightStyle.Default),
+      hostText(GuestTextStyle(lineHeightStyle = GuestLineHeightStyle.Default)),
+    )
+    assertEquals(TextStyle(lineBreak = LineBreak.Heading), hostText(GuestTextStyle(lineBreak = GuestLineBreak.Heading)))
+    assertEquals(TextStyle(hyphens = Hyphens.Auto), hostText(GuestTextStyle(hyphens = GuestHyphens.Auto)))
+    assertEquals(TextStyle(textMotion = TextMotion.Animated), hostText(GuestTextStyle(textMotion = GuestTextMotion.Animated)))
+    // The platform styles are Compose's Defaults, on the span part and on the paragraph part.
+    val platform = hostText(GuestTextStyle(platformStyle = GuestPlatformTextStyle(GuestPlatformSpanStyle.Default, GuestPlatformParagraphStyle.Default)))
+    assertEquals(androidx.compose.ui.text.PlatformSpanStyle.Default, platform.toSpanStyle().platformStyle)
+    assertEquals(androidx.compose.ui.text.PlatformParagraphStyle.Default, platform.toParagraphStyle().platformStyle)
+    // A reference keeps following the host's theme, with the fields set over it (copy and merge, in the guest).
+    var themed: Pair<TextStyle, TextStyle>? = null
+    runComposeUiTest {
+      setContent {
+        MaterialTheme {
+          val guest = GuestTextStyle.reference("typography.titleLarge").copy(shadow = GuestShadow(red(), Offset(1f, 1f), 2f), textIndent = GuestTextIndent(6.guestSp, 2.guestSp))
+          themed = guest.toCompose() to MaterialTheme.typography.titleLarge.merge(TextStyle(shadow = Shadow(rd, Offset(1f, 1f), 2f), textIndent = TextIndent(6.sp, 2.sp)))
+        }
+      }
+      waitForIdle()
+    }
+    assertEquals(themed!!.second, themed!!.first)
+  }
+
+  /** `copy`, `merge`, `plus`, `toSpanStyle` and `toParagraphStyle` of the hand `TextStyle` give what Compose's give (read through the host). */
+  @Test fun theTextStyleOperationsAreComposes() {
+    val a = GuestTextStyle(color = red(), fontSize = 20.guestSp, shadow = GuestShadow(red(), Offset(1f, 1f), 2f), textAlign = GuestTextAlign.End, lineHeight = 30.guestSp)
+    val b = GuestTextStyle(fontSize = 30.guestSp, baselineShift = GuestBaselineShift.Superscript, textDirection = GuestTextDirection.Rtl, hyphens = GuestHyphens.Auto)
+    val c = GuestTextStyle(GuestBrush.linearGradient(listOf(red(), GuestColor(0xFF1565C0))), 0.5f, textIndent = GuestTextIndent(4.guestSp, 2.guestSp))
+    for (x in listOf(a, b, c, GuestTextStyle())) {
+      for (y in listOf(a, b, c, GuestTextStyle())) {
+        assertEquals(hostText(x).merge(hostText(y)), hostText(x.merge(y)), "merge of $x and $y")
+        assertEquals(hostText(x).plus(hostText(y)), hostText(x + y), "plus of $x and $y")
+      }
+      assertEquals(hostText(x).merge(hostSpan(a.toSpanStyle())), hostText(x.merge(a.toSpanStyle())), "merge span")
+      assertEquals(hostText(x).merge(hostParagraph(b.toParagraphStyle())), hostText(x.merge(b.toParagraphStyle())), "merge paragraph")
+      assertEquals(hostText(x).toSpanStyle(), hostSpan(x.toSpanStyle()), "toSpanStyle")
+      assertEquals(hostText(x).toParagraphStyle(), hostParagraph(x.toParagraphStyle()), "toParagraphStyle")
+    }
+    // copy keeps the reference and the rest; a TextStyle's parts are the span and the paragraph styles.
+    val themed = GuestTextStyle.reference("typography.bodyLarge").copy(fontSize = 11.guestSp)
+    assertEquals("typography.bodyLarge", themed.copy(hyphens = GuestHyphens.None).reference)
+    assertEquals("typography.bodyLarge", themed.merge(a).reference)
+    assertEquals(GuestSpanStyle(color = red(), fontSize = 20.guestSp, shadow = GuestShadow(red(), Offset(1f, 1f), 2f)), a.toSpanStyle())
+    assertEquals(GuestParagraphStyle(textAlign = GuestTextAlign.End, lineHeight = 30.guestSp), a.toParagraphStyle())
+    assertEquals(a, a.copy())
+    assertEquals(a.hashCode(), a.copy().hashCode())
+  }
+
+  /** The text style's wire: golden, every new key set; and a newer guest's shape inside it is reported once, the rest read. */
+  @Test fun theTextStyleWireIsGoldenAndReportsWhatIsNew() {
+    val style = GuestTextStyle.reference("typography.titleMedium").copy(
+      color = red(),
+      fontSize = 12.guestSp,
+      fontSynthesis = GuestFontSynthesis.All,
+      fontFeatureSettings = "smcp",
+      baselineShift = GuestBaselineShift.Superscript,
+      textGeometricTransform = GuestTextGeometricTransform(1.5f, -0.25f),
+      localeList = GuestLocaleList("ja-JP, en"),
+      background = GuestColor(0xFF1565C0),
+      shadow = GuestShadow(red(), Offset(2f, 3f), 4f),
+      drawStyle = GuestStroke(2f, 3f, GuestStrokeCap.Round, GuestStrokeJoin.Bevel),
+      textAlign = GuestTextAlign.Center,
+      textDirection = GuestTextDirection.Rtl,
+      lineHeight = 20.guestSp,
+      textIndent = GuestTextIndent(8.guestSp, 4.guestSp),
+      platformStyle = GuestPlatformTextStyle(GuestPlatformSpanStyle.Default, GuestPlatformParagraphStyle.Default),
+      lineHeightStyle = GuestLineHeightStyle(GuestLineHeightStyle.Alignment.Top, GuestLineHeightStyle.Trim.Both, GuestLineHeightStyle.Mode.Tight),
+      lineBreak = GuestLineBreak.Heading,
+      hyphens = GuestHyphens.Auto,
+      textMotion = GuestTextMotion.Animated,
+    )
+    val json = TextStyleCodec.toJson(style).toString()
+    assertEquals(
+      """{"ref":"typography.titleMedium","set":{"color":4291176488,"fontSize":"12sp","textAlign":3,"lineHeight":"20sp","fontSynthesis":1,""" +
+        """"fontFeatureSettings":"smcp","baselineShift":0.5,"textGeometricTransform":{"scaleX":1.5,"skewX":-0.25},"localeList":["ja-JP","en"],""" +
+        """"background":4279592384,"shadow":{"color":4291176488,"x":2.0,"y":3.0,"blur":4.0},"drawStyle":["s",2.0,3.0,1,2],"textDirection":2,""" +
+        """"textIndent":{"firstLine":"8sp","restLine":"4sp"},"platformStyle":{"spanStyle":{},"paragraphStyle":{}},""" +
+        """"lineHeightStyle":{"alignment":0.0,"trim":17,"mode":2},"lineBreak":2,"hyphens":2,"textMotion":2}}""",
+      json,
+    )
+    assertEquals(style, TextStyleCodec.fromJson(Json.parseToJsonElement(json)))
+    assertTrue(TextStyleCodec.fromJson(Json.parseToJsonElement(json)).wireProblems.isEmpty())
+    // A brush with an alpha is the span's wire.
+    val brush = GuestTextStyle(GuestBrush.horizontalGradient(0f to red(), 1f to GuestColor(0xFF1565C0)), 0.5f, fontSize = 12.guestSp)
+    assertEquals(
+      """{"set":{"fontSize":"12sp","brush":["l",[4291176488,4279592384],[0.0,1.0],[0.0,0.0],[null,0.0],0],"alpha":0.5}}""",
+      TextStyleCodec.toJson(brush).toString(),
+    )
+    assertEquals(brush, TextStyleCodec.fromJson(Json.parseToJsonElement(TextStyleCodec.toJson(brush).toString())))
+    // A text style that sets none of the new fields is the first slice's wire.
+    assertEquals("""{"ref":"LocalTextStyle","set":{"fontWeight":700}}""", TextStyleCodec.toJson(GuestTextStyle.reference("LocalTextStyle").copy(fontWeight = dev.keliver.compose.ui.text.font.FontWeight.Bold)).toString())
+    // What a newer guest wrote: reported once each by the host, and the known fields still read.
+    val newer = TextStyleCodec.fromJson(
+      Json.parseToJsonElement(
+        """{"set":{"fontSize":"12sp","hologram":1,"shadow":{"color":4291176488,"x":2.0,"y":3.0,"blur":4.0,"spread":1},"textMotion":4,"platformStyle":{"x":{}}}}""",
+      ),
+    )
+    val reports = mutableListOf<String>()
+    val shown = hostText(newer, reports)
+    assertEquals(12.sp, shown.fontSize)
+    assertEquals(Shadow(Color(0xFFC62828), Offset(2f, 3f), 4f), shown.shadow)
+    assertEquals(4, reports.size, "reports: $reports")
+    assertTrue(reports.any { "'hologram'" in it } && reports.any { "'spread'" in it } && reports.any { "'4'" in it } && reports.any { "'x'" in it }, "reports: $reports")
+    assertEquals(reports.distinct(), reports)
+  }
+
+  /** A text style Compose would reject is not drawn from: its part is left out and reported, the host does not throw. */
+  @Test fun aTextStyleValueComposeRejectsLeavesItsPartOutAndTheHostDoesNotThrow() {
+    val reports = mutableListOf<String>()
+    val oneColour = GuestTextStyle(GuestBrush.linearGradient(listOf(red())), fontSize = 13.guestSp, textAlign = GuestTextAlign.Center)
+    val shown = hostText(oneColour, reports)
+    assertEquals(TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center), shown)
+    assertEquals(1, reports.size, "reports: $reports")
+    assertTrue("fewer than two colours" in reports.single(), reports.single())
+    val negativeLineHeight = GuestTextStyle(color = red(), lineHeight = (-3).guestSp)
+    val second = mutableListOf<String>()
+    assertEquals(TextStyle(color = Color(0xFFC62828)), hostText(negativeLineHeight, second))
+    assertTrue("negative line height" in second.single(), second.toString())
   }
 
   /** The host's platform styles are Compose's own `Default`s, so a guest's value equals native's. */

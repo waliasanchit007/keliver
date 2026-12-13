@@ -47,20 +47,33 @@ public object StyleWireCheck {
   private val MODE = 0..2
 
   /** Problems of a span style's wire (its top-level keys are the caller's). */
-  public fun spanProblems(json: JsonElement): List<String> {
+  public fun spanProblems(json: JsonElement): List<String> = spanProblems(json, platform = true)
+
+  /** Problems of a paragraph style's wire. */
+  public fun paragraphProblems(json: JsonElement): List<String> = paragraphProblems(json, platform = true)
+
+  /** Problems of a text style's `set` object: both parts' problems, and its own `platformStyle` (`spanStyle` and `paragraphStyle`, each empty). */
+  public fun textStyleProblems(json: JsonElement): List<String> {
+    val out = (spanProblems(json, platform = false) + paragraphProblems(json, platform = false)).toMutableList()
+    val platform = (json as? JsonObject)?.get("platformStyle") ?: return out
+    keys(out, "platformStyle", platform, setOf("spanStyle", "paragraphStyle"))
+    (platform as? JsonObject)?.values?.forEach { empty(out, it) }
+    return out
+  }
+
+  private fun spanProblems(json: JsonElement, platform: Boolean): List<String> {
     val o = json as? JsonObject ?: return emptyList()
     val out = mutableListOf<String>()
     o["fontSynthesis"]?.let { code(out, "fontSynthesis", it, FONT_SYNTHESIS) }
     o["shadow"]?.let { keys(out, "shadow", it, setOf("color", "x", "y", "blur")) }
     o["textGeometricTransform"]?.let { keys(out, "textGeometricTransform", it, setOf("scaleX", "skewX")) }
-    o["platformStyle"]?.let { empty(out, it) }
+    if (platform) o["platformStyle"]?.let { empty(out, it) }
     o["brush"]?.let { brush(out, it) }
     o["drawStyle"]?.let { drawStyle(out, it) }
     return out
   }
 
-  /** Problems of a paragraph style's wire. */
-  public fun paragraphProblems(json: JsonElement): List<String> {
+  private fun paragraphProblems(json: JsonElement, platform: Boolean): List<String> {
     val o = json as? JsonObject ?: return emptyList()
     val out = mutableListOf<String>()
     o["textDirection"]?.let { code(out, "textDirection", it, TEXT_DIRECTION) }
@@ -73,7 +86,7 @@ public object StyleWireCheck {
       (it as? JsonObject)?.get("trim")?.let { t -> code(out, "lineHeightStyle.trim", t) { c -> c in TRIM } }
       (it as? JsonObject)?.get("mode")?.let { m -> code(out, "lineHeightStyle.mode", m, MODE) }
     }
-    o["platformStyle"]?.let { empty(out, it) }
+    if (platform) o["platformStyle"]?.let { empty(out, it) }
     return out
   }
 

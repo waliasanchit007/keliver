@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontSynthesis
@@ -181,16 +182,58 @@ fun RichTextFieldsPanel(variant: Int) {
       modifier = wide,
     )
     // A gradient span merged with a colour keeps its gradient; a gradient merged over a colour replaces it.
-    else -> Text(
+    19 -> Text(
       buildAnnotatedString {
-        val g = Brush.linearGradient(listOf(Color(0xFF00897B), Color(0xFFD81B60)))
+        val g =Brush.linearGradient(listOf(Color(0xFF00897B), Color(0xFFD81B60)))
         withStyle(SpanStyle(brush = g, fontSize = 36.sp, fontWeight = FontWeight.Bold) + SpanStyle(color = Color(0xFF000000))) { append("Kept ") }
         withStyle(SpanStyle(color = Color(0xFF000000), fontSize = 36.sp, fontWeight = FontWeight.Bold).merge(SpanStyle(brush = g, alpha = 0.6f))) { append("Won") }
       },
+      modifier = wide,
+    )
+    // The hand TextStyle's fields: the same fields through `Text(style = TextStyle(…))`.
+    20 -> Text(
+      "Gradient style",
+      style = TextStyle(brush = Brush.linearGradient(listOf(Color(0xFFC62828), Color(0xFF1565C0))), fontSize = 40.sp, fontWeight = FontWeight.Bold),
+      modifier = wide,
+    )
+    21 -> Text("Shadow style", style = TextStyle(fontSize = 32.sp, color = Color(0xFF1B5E20), shadow = Shadow(Color(0xFFC62828), Offset(4f, 4f), 6f)), modifier = wide)
+    22 -> Text("x2 raised", style = TextStyle(baselineShift = BaselineShift.Superscript, fontSize = 28.sp), modifier = wide)
+    23 -> Text("stretched", style = TextStyle(textGeometricTransform = TextGeometricTransform(scaleX = 1.6f, skewX = -0.4f), fontSize = 24.sp), modifier = wide)
+    24 -> Text(
+      "Outline",
+      style = TextStyle(drawStyle = Stroke(width = 2f, miter = 3f, cap = StrokeCap.Round, join = StrokeJoin.Round), fontSize = 44.sp, color = Color(0xFF1565C0), fontWeight = FontWeight.Bold),
+      modifier = wide,
+    )
+    25 -> Text(
+      long,
+      style = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 30.sp,
+        textIndent = TextIndent(firstLine = 28.sp, restLine = 12.sp),
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None, LineHeightStyle.Mode.Fixed),
+      ),
+      modifier = wide,
+    )
+    26 -> Text("Hello, direction", style = TextStyle(textDirection = TextDirection.Rtl, textAlign = TextAlign.Start, background = Color(0xFFFFF59D)), modifier = wide)
+    27 -> Text(
+      long,
+      style = TextStyle(
+        hyphens = Hyphens.Auto,
+        lineBreak = LineBreak.Paragraph,
+        fontSynthesis = FontSynthesis.None,
+        localeList = LocaleList("en"),
+        fontFeatureSettings = "tnum",
+        textMotion = TextMotion.Static,
+      ),
+      modifier = Modifier.width(220.dp).padding(8.dp),
+    )
+    28 -> Text(
+      "Merged and copied",
+      style = TextStyle(fontSize = 30.sp, color = Color(0xFFC62828)).merge(SpanStyle(fontWeight = FontWeight.Bold)).merge(ParagraphStyle(textAlign = TextAlign.Center)).copy(background = Color(0xFFFFF59D)),
       modifier = wide,
     )
   }
 }
 
 /** The number of variants of [RichTextFieldsPanel]. */
-const val RICH_TEXT_FIELD_VARIANTS: Int = 20
+const val RICH_TEXT_FIELD_VARIANTS: Int = 29
