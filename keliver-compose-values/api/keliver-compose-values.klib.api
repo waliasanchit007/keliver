@@ -4351,7 +4351,6 @@ final object dev.keliver.compose.ui.text/SpanStyleCodec { // dev.keliver.compose
 }
 
 final object dev.keliver.compose.ui.text/StyleWireCheck { // dev.keliver.compose.ui.text/StyleWireCheck|null[0]
-    final fun invalid(dev.keliver.compose.ui.text/ParagraphStyle): kotlin/String? // dev.keliver.compose.ui.text/StyleWireCheck.invalid|invalid(dev.keliver.compose.ui.text.ParagraphStyle){}[0]
     final fun invalid(dev.keliver.compose.ui.text/SpanStyle): kotlin/String? // dev.keliver.compose.ui.text/StyleWireCheck.invalid|invalid(dev.keliver.compose.ui.text.SpanStyle){}[0]
     final fun paragraphProblems(kotlinx.serialization.json/JsonElement): kotlin.collections/List<kotlin/String> // dev.keliver.compose.ui.text/StyleWireCheck.paragraphProblems|paragraphProblems(kotlinx.serialization.json.JsonElement){}[0]
     final fun spanProblems(kotlinx.serialization.json/JsonElement): kotlin.collections/List<kotlin/String> // dev.keliver.compose.ui.text/StyleWireCheck.spanProblems|spanProblems(kotlinx.serialization.json.JsonElement){}[0]

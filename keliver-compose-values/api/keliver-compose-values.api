@@ -3305,7 +3305,6 @@ public final class dev/keliver/compose/ui/text/SpanStyleCodec {
 public final class dev/keliver/compose/ui/text/StyleWireCheck {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/StyleWireCheck;
-	public final fun invalid (Ldev/keliver/compose/ui/text/ParagraphStyle;)Ljava/lang/String;
 	public final fun invalid (Ldev/keliver/compose/ui/text/SpanStyle;)Ljava/lang/String;
 	public final fun paragraphProblems (Lkotlinx/serialization/json/JsonElement;)Ljava/util/List;
 	public final fun spanProblems (Lkotlinx/serialization/json/JsonElement;)Ljava/util/List;
