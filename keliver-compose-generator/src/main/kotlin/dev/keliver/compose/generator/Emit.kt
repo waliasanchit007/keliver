@@ -1824,7 +1824,14 @@ class Emitter(
             // A slot that takes a value (a padding handle, the placed composable) ignores it: the canvas draws the document's children.
             val lambda = if (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.PLACER) "{ _ -> slots.Render(\"$n\", null) }" else "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
             // Parenthesised: after `if (…)` a bare `{ … }` is a block, not the lambda.
-            args += "$n = ${if (c.present) "if (slots.has(\"$n\")) ($lambda) else null" else lambda}"
+            // A slot the node leaves out that has a default (a tab row's indicator) gets the stub's own default, as a compiled call would.
+            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable }
+            if (default != null) imports += expressionImports(default, d, mirror = true)
+            args += "$n = ${when {
+              c.present -> "if (slots.has(\"$n\")) ($lambda) else null"
+              default != null -> "if (slots.has(\"$n\")) ($lambda) else ($default)"
+              else -> lambda
+            }}"
           }
           ParamKind.EVENT -> args += "$n = a.action${t.functionParams.size}(\"$n\")"
           ParamKind.VALUE -> {

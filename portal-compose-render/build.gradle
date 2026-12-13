@@ -73,6 +73,8 @@ kotlin {
         implementation projects.keliverComposeMaterial3OverlaysComposeui
         // The guest samples' icons (the guest halves of icons-core and icons-extended).
         implementation projects.keliverComposeIconsExtendedCompose
+        // The host resolves the app's allowlist (the sample's ChevronRight); without it the canvas draws the placeholder.
+        implementation projects.keliverComposeIconsExtendedComposeui
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
         implementation libs.jetbrains.compose.foundation

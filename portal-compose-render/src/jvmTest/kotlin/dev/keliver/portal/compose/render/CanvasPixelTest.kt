@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.ScopedChildren
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
 import dev.keliver.compose.core.composeui.samples.native.SampleCard as NativeSampleCard
+import dev.keliver.compose.icons.extended.composeui.IconsExtended
 import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
 import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
@@ -225,6 +226,7 @@ private fun canvasOnHost(content: @Composable () -> Unit): CanvasOnHost {
     // The product groups the canvas draws: core and icons-core always; the optional groups a document may use.
     widgetSystem = keliverComposeWidgetSystem(
       coil = ComposeUiKeliverComposeCoilWidgetFactory(),
+      iconsExtended = IconsExtended,
       material3Pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory(),
       material3Overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory(),
     ),

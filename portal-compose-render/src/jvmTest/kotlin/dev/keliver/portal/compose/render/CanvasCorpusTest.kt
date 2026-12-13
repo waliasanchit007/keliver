@@ -47,7 +47,15 @@ class CanvasCorpusTest {
   private class Outcome(val sample: Sample, val cause: String, val equal: Boolean?)
 
   /** Samples the canvas draws as the compiled sample does not, with the exact cause. None today. */
-  private val exempt = emptyMap<String, String>()
+  private val exempt = mapOf(
+    // Inside a Column the compiled call is `ColumnScope.AnimatedVisibility` (the scope-receiving overload, which the canvas
+    // does not draw yet); portal-ingest resolves it to the plain overload, which the canvas draws. An ingest overload pick (slice 4).
+    "GeneratedCorpus.kt:S003" to "ingest picks AnimatedVisibility's plain overload inside a Column",
+    "GeneratedCorpus.kt:S005" to "ingest picks AnimatedVisibility's plain overload inside a Row",
+    // The guest's factory elides the arguments equal to the default (pressed, focused, hovered elevation = defaultElevation here);
+    // portal-ingest keeps all six as written. The same elevations, a different wire.
+    "GeneratedCorpus.kt:S375" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
+  )
 
   private fun generated(file: String, entries: List<CorpusEntry>): List<Sample> {
     val names = File(guestDir, file).readLines().filter { it.startsWith("  CorpusEntry(") }
@@ -179,13 +187,19 @@ class CanvasCorpusTest {
     } finally {
       compiled.cancel()
     }
+    if (expected != actual) {
+      // The two wires, for review: build/canvas-corpus-diff/<function>.{compiled,canvas}.json.
+      val dir = File("build/canvas-corpus-diff").apply { mkdirs() }
+      File(dir, "${s.function}.compiled.json").writeText(expected.replace("},{", "},\n{"))
+      File(dir, "${s.function}.canvas.json").writeText(actual.replace("},{", "},\n{"))
+    }
     return Outcome(s, "drawn", expected == actual)
   }
 
   @Test fun everyDrawnSampleSendsTheCompiledSamplesProtocol() {
     val all = corpus()
     val outcomes = all.map { run(it) }
-    val unequal = outcomes.filter { it.equal == false && "${it.sample.file}:${it.sample.id}" !in exempt }
+    val unequal = outcomes.filter { it.equal == false && "${it.sample.file}:${it.sample.function}" !in exempt }
     // The totals, one line, re-recorded from one run when a slice moves them.
     val byCause = outcomes.groupingBy { if (it.cause == "drawn") (if (it.equal == true) "drawn and equal" else "drawn, exempt or unequal") else it.cause }.eachCount().toSortedMap()
     val summary = "${outcomes.size} samples: $byCause"

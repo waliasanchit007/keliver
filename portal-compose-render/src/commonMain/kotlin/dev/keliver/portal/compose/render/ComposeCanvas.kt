@@ -182,7 +182,7 @@ internal class CanvasSlots(
   private val slotted = node.children.any { it is DocNode.Widget && it.type.startsWith("slot:") }
 
   /** Whether the node passes the slot [name] (an optional slot it leaves out is absent, not empty). */
-  public fun has(name: String): Boolean = if (slotted) node.children.any { it is DocNode.Widget && it.type == "slot:$name" } else true
+  public fun has(name: String): Boolean = if (slotted) node.children.any { it is DocNode.Widget && it.type == "slot:$name" } else node.children.isNotEmpty()
 
   /** The slot [name]'s content, its scoped modifiers resolved against [scope] (the slot lambda's receiver). */
   @Composable
