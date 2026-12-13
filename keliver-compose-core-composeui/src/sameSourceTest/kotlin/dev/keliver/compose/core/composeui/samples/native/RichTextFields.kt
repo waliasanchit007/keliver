@@ -184,7 +184,7 @@ fun RichTextFieldsPanel(variant: Int) {
     // A gradient span merged with a colour keeps its gradient; a gradient merged over a colour replaces it.
     19 -> Text(
       buildAnnotatedString {
-        val g =Brush.linearGradient(listOf(Color(0xFF00897B), Color(0xFFD81B60)))
+        val g = Brush.linearGradient(listOf(Color(0xFF00897B), Color(0xFFD81B60)))
         withStyle(SpanStyle(brush = g, fontSize = 36.sp, fontWeight = FontWeight.Bold) + SpanStyle(color = Color(0xFF000000))) { append("Kept ") }
         withStyle(SpanStyle(color = Color(0xFF000000), fontSize = 36.sp, fontWeight = FontWeight.Bold).merge(SpanStyle(brush = g, alpha = 0.6f))) { append("Won") }
       },

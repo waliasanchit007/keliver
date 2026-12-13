@@ -3264,6 +3264,18 @@ public final class dev/keliver/compose/ui/text/PlatformSpanStyle$Companion {
 	public final fun getDefault ()Ldev/keliver/compose/ui/text/PlatformSpanStyle;
 }
 
+public final class dev/keliver/compose/ui/text/PlatformTextStyle {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/keliver/compose/ui/text/PlatformSpanStyle;Ldev/keliver/compose/ui/text/PlatformParagraphStyle;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/text/PlatformSpanStyle;Ldev/keliver/compose/ui/text/PlatformParagraphStyle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getParagraphStyle ()Ldev/keliver/compose/ui/text/PlatformParagraphStyle;
+	public final fun getSpanStyle ()Ldev/keliver/compose/ui/text/PlatformSpanStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/ui/text/SpanStyle {
 	public static final field $stable I
 	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/text/PlatformSpanStyle;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3308,6 +3320,16 @@ public final class dev/keliver/compose/ui/text/SpanStyleCodec {
 	public final fun toJson (Ldev/keliver/compose/ui/text/SpanStyle;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/ui/text/StyleWireCheck {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/text/StyleWireCheck;
+	public final fun invalid (Ldev/keliver/compose/ui/text/ParagraphStyle;)Ljava/lang/String;
+	public final fun invalid (Ldev/keliver/compose/ui/text/SpanStyle;)Ljava/lang/String;
+	public final fun paragraphProblems (Lkotlinx/serialization/json/JsonElement;)Ljava/util/List;
+	public final fun spanProblems (Lkotlinx/serialization/json/JsonElement;)Ljava/util/List;
+	public final fun textStyleProblems (Lkotlinx/serialization/json/JsonElement;)Ljava/util/List;
+}
+
 public final class dev/keliver/compose/ui/text/TextLinkStyles {
 	public static final field $stable I
 	public fun <init> ()V
@@ -3333,24 +3355,52 @@ public final class dev/keliver/compose/ui/text/TextLinkStylesCodec {
 public final class dev/keliver/compose/ui/text/TextStyle {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/text/TextStyle$Companion;
-	public fun <init> ()V
-	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;IJLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy-dF6g1uY (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;IJ)Ldev/keliver/compose/ui/text/TextStyle;
-	public static synthetic fun copy-dF6g1uY$default (Ldev/keliver/compose/ui/text/TextStyle;JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;IJILjava/lang/Object;)Ldev/keliver/compose/ui/text/TextStyle;
+	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-CwW2Ero (Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;)Ldev/keliver/compose/ui/text/TextStyle;
+	public static synthetic fun copy-CwW2Ero$default (Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/graphics/Brush;FJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun copy-nyp5jQ0 (JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;)Ldev/keliver/compose/ui/text/TextStyle;
+	public static synthetic fun copy-nyp5jQ0$default (Ldev/keliver/compose/ui/text/TextStyle;JJLdev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontSynthesis;Ldev/keliver/compose/ui/text/font/FontFamily;Ljava/lang/String;JLdev/keliver/compose/ui/text/style/BaselineShift;Ldev/keliver/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/text/intl/LocaleList;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/graphics/Shadow;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;IIJLdev/keliver/compose/ui/text/style/TextIndent;Ldev/keliver/compose/ui/text/PlatformTextStyle;Ldev/keliver/compose/ui/text/style/LineHeightStyle;Ldev/keliver/compose/ui/text/style/LineBreak;ILdev/keliver/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/compose/ui/text/TextStyle;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlpha ()F
+	public final fun getBackground-G4xQfSE ()J
+	public final fun getBaselineShift-wG2bhxo ()Ldev/keliver/compose/ui/text/style/BaselineShift;
+	public final fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
 	public final fun getColor-G4xQfSE ()J
+	public final fun getDrawStyle ()Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;
 	public final fun getFontFamily ()Ldev/keliver/compose/ui/text/font/FontFamily;
+	public final fun getFontFeatureSettings ()Ljava/lang/String;
 	public final fun getFontSize-AVA18sc ()J
 	public final fun getFontStyle-myZOwXQ ()Ldev/keliver/compose/ui/text/font/FontStyle;
+	public final fun getFontSynthesis-6-QGJis ()Ldev/keliver/compose/ui/text/font/FontSynthesis;
 	public final fun getFontWeight ()Ldev/keliver/compose/ui/text/font/FontWeight;
+	public final fun getHyphens-K3kjIlI ()I
 	public final fun getLetterSpacing-AVA18sc ()J
+	public final fun getLineBreak ()Ldev/keliver/compose/ui/text/style/LineBreak;
 	public final fun getLineHeight-AVA18sc ()J
+	public final fun getLineHeightStyle ()Ldev/keliver/compose/ui/text/style/LineHeightStyle;
+	public final fun getLocaleList ()Ldev/keliver/compose/ui/text/intl/LocaleList;
+	public final fun getPlatformStyle ()Ldev/keliver/compose/ui/text/PlatformTextStyle;
 	public final fun getReference ()Ljava/lang/String;
+	public final fun getShadow ()Ldev/keliver/compose/ui/graphics/Shadow;
 	public final fun getTextAlign-h0MxBDQ ()I
 	public final fun getTextDecoration ()Ldev/keliver/compose/ui/text/style/TextDecoration;
+	public final fun getTextDirection-DqImJT4 ()I
+	public final fun getTextGeometricTransform ()Ldev/keliver/compose/ui/text/style/TextGeometricTransform;
+	public final fun getTextIndent ()Ldev/keliver/compose/ui/text/style/TextIndent;
+	public final fun getTextMotion ()Ldev/keliver/compose/ui/text/style/TextMotion;
+	public final fun getWireProblems ()Ljava/util/List;
 	public fun hashCode ()I
+	public final fun merge (Ldev/keliver/compose/ui/text/ParagraphStyle;)Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun merge (Ldev/keliver/compose/ui/text/SpanStyle;)Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun merge (Ldev/keliver/compose/ui/text/TextStyle;)Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun plus (Ldev/keliver/compose/ui/text/ParagraphStyle;)Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun plus (Ldev/keliver/compose/ui/text/SpanStyle;)Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun plus (Ldev/keliver/compose/ui/text/TextStyle;)Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun toParagraphStyle ()Ldev/keliver/compose/ui/text/ParagraphStyle;
+	public final fun toSpanStyle ()Ldev/keliver/compose/ui/text/SpanStyle;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -3365,6 +3415,7 @@ public final class dev/keliver/compose/ui/text/TextStyleCodec : dev/keliver/comp
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/TextStyleCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/TextStyle;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public final fun getKEYS ()Ljava/util/Set;
 	public fun toJson (Ldev/keliver/compose/ui/text/TextStyle;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
