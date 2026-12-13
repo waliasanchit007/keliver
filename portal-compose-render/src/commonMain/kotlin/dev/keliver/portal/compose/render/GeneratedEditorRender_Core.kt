@@ -245,60 +245,6 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         style = style,
       )
     }
-    "dev.keliver.compose.material3.Text#122" -> {
-      val text = return a.missing("text")
-      val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: (Color.Unspecified)
-      val fontSize = a.value("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified)
-      val fontStyle = if (a.has("fontStyle")) a.value("fontStyle", dev.keliver.compose.ui.text.font.FontStyleCodec) else (null)
-      val fontWeight = if (a.has("fontWeight")) a.value("fontWeight", dev.keliver.compose.ui.text.font.FontWeightCodec) else (null)
-      val fontFamily = if (a.has("fontFamily")) a.value("fontFamily", dev.keliver.compose.ui.text.font.FontFamilyCodec) else (null)
-      val letterSpacing = a.value("letterSpacing", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified)
-      val textDecoration = if (a.has("textDecoration")) a.value("textDecoration", dev.keliver.compose.ui.text.style.TextDecorationCodec) else (null)
-      val textAlign = if (a.has("textAlign")) a.value("textAlign", dev.keliver.compose.ui.text.style.TextAlignCodec) else (null)
-      val lineHeight = a.value("lineHeight", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified)
-      val overflow = a.value("overflow", dev.keliver.compose.ui.text.style.TextOverflowCodec) ?: (TextOverflow.Clip)
-      val softWrap = a.bool("softWrap") ?: (true)
-      val maxLines = a.int("maxLines") ?: (Int.MAX_VALUE)
-      val minLines = a.int("minLines") ?: (1)
-      val style = a.value("style", dev.keliver.compose.ui.text.TextStyleCodec) ?: (LocalTextStyle.current)
-      dev.keliver.compose.material3.Text(
-        text = text,
-        modifier = modifier,
-        color = color,
-        fontSize = fontSize,
-        fontStyle = fontStyle,
-        fontWeight = fontWeight,
-        fontFamily = fontFamily,
-        letterSpacing = letterSpacing,
-        textDecoration = textDecoration,
-        textAlign = textAlign,
-        lineHeight = lineHeight,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        inlineContent = { slots.Render("inlineContent", null) },
-        style = style,
-      )
-    }
-    "dev.keliver.compose.foundation.text.BasicText#123" -> {
-      val text = return a.missing("text")
-      val style = a.value("style", dev.keliver.compose.ui.text.TextStyleCodec) ?: (TextStyle.Default)
-      val overflow = a.value("overflow", dev.keliver.compose.ui.text.style.TextOverflowCodec) ?: (TextOverflow.Clip)
-      val softWrap = a.bool("softWrap") ?: (true)
-      val maxLines = a.int("maxLines") ?: (Int.MAX_VALUE)
-      val minLines = a.int("minLines") ?: (1)
-      dev.keliver.compose.foundation.text.BasicText(
-        text = text,
-        modifier = modifier,
-        style = style,
-        overflow = overflow,
-        softWrap = softWrap,
-        maxLines = maxLines,
-        minLines = minLines,
-        inlineContent = { slots.Render("inlineContent", null) },
-      )
-    }
     "dev.keliver.compose.material3.Icon#8" -> {
       val imageVector = a.value("imageVector", dev.keliver.compose.ui.graphics.vector.ImageVectorCodec) ?: return a.missing("imageVector")
       val contentDescription = a.string("contentDescription")
@@ -554,10 +500,10 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.material3.ListItem(
         headlineContent = { slots.Render("headlineContent", null) },
         modifier = modifier,
-        overlineContent = if (slots.has("overlineContent")) { slots.Render("overlineContent", null) } else null,
-        supportingContent = if (slots.has("supportingContent")) { slots.Render("supportingContent", null) } else null,
-        leadingContent = if (slots.has("leadingContent")) { slots.Render("leadingContent", null) } else null,
-        trailingContent = if (slots.has("trailingContent")) { slots.Render("trailingContent", null) } else null,
+        overlineContent = if (slots.has("overlineContent")) ({ slots.Render("overlineContent", null) }) else null,
+        supportingContent = if (slots.has("supportingContent")) ({ slots.Render("supportingContent", null) }) else null,
+        leadingContent = if (slots.has("leadingContent")) ({ slots.Render("leadingContent", null) }) else null,
+        trailingContent = if (slots.has("trailingContent")) ({ slots.Render("trailingContent", null) }) else null,
         colors = colors,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
@@ -816,8 +762,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         label = { slots.Render("label", null) },
         modifier = modifier,
         enabled = enabled,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
         shape = shape,
         colors = colors,
         elevation = elevation,
@@ -834,8 +780,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         label = { slots.Render("label", null) },
         modifier = modifier,
         enabled = enabled,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
         shape = shape,
         colors = colors,
         elevation = elevation,
@@ -854,8 +800,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         label = { slots.Render("label", null) },
         modifier = modifier,
         enabled = enabled,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
         shape = shape,
         colors = colors,
         elevation = elevation,
@@ -874,8 +820,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         label = { slots.Render("label", null) },
         modifier = modifier,
         enabled = enabled,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
         shape = shape,
         colors = colors,
         elevation = elevation,
@@ -894,9 +840,9 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         label = { slots.Render("label", null) },
         modifier = modifier,
         enabled = enabled,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        avatar = if (slots.has("avatar")) { slots.Render("avatar", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        avatar = if (slots.has("avatar")) ({ slots.Render("avatar", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
         shape = shape,
         colors = colors,
         elevation = elevation,
@@ -912,7 +858,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         label = { slots.Render("label", null) },
         modifier = modifier,
         enabled = enabled,
-        icon = if (slots.has("icon")) { slots.Render("icon", null) } else null,
+        icon = if (slots.has("icon")) ({ slots.Render("icon", null) }) else null,
         shape = shape,
         colors = colors,
         elevation = elevation,
@@ -929,7 +875,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         label = { slots.Render("label", null) },
         modifier = modifier,
         enabled = enabled,
-        icon = if (slots.has("icon")) { slots.Render("icon", null) } else null,
+        icon = if (slots.has("icon")) ({ slots.Render("icon", null) }) else null,
         shape = shape,
         colors = colors,
         elevation = elevation,
@@ -952,7 +898,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         modifier = modifier,
         containerColor = containerColor,
         contentColor = contentColor,
-        content = if (slots.has("content")) { slots.Render("content", this) } else null,
+        content = if (slots.has("content")) ({ slots.Render("content", this) }) else null,
       )
     }
     "dev.keliver.compose.material3.BadgedBox#65" -> {
@@ -1046,7 +992,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         checked = checked,
         onCheckedChange = a.action1("onCheckedChange"),
         modifier = modifier,
-        thumbContent = if (slots.has("thumbContent")) { slots.Render("thumbContent", null) } else null,
+        thumbContent = if (slots.has("thumbContent")) ({ slots.Render("thumbContent", null) }) else null,
         enabled = enabled,
         colors = colors,
       )
@@ -1101,13 +1047,13 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
-        label = if (slots.has("label")) { slots.Render("label", null) } else null,
-        placeholder = if (slots.has("placeholder")) { slots.Render("placeholder", null) } else null,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
-        prefix = if (slots.has("prefix")) { slots.Render("prefix", null) } else null,
-        suffix = if (slots.has("suffix")) { slots.Render("suffix", null) } else null,
-        supportingText = if (slots.has("supportingText")) { slots.Render("supportingText", null) } else null,
+        label = if (slots.has("label")) ({ slots.Render("label", null) }) else null,
+        placeholder = if (slots.has("placeholder")) ({ slots.Render("placeholder", null) }) else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
+        prefix = if (slots.has("prefix")) ({ slots.Render("prefix", null) }) else null,
+        suffix = if (slots.has("suffix")) ({ slots.Render("suffix", null) }) else null,
+        supportingText = if (slots.has("supportingText")) ({ slots.Render("supportingText", null) }) else null,
         isError = isError,
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
@@ -1140,13 +1086,13 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
-        label = if (slots.has("label")) { slots.Render("label", null) } else null,
-        placeholder = if (slots.has("placeholder")) { slots.Render("placeholder", null) } else null,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
-        prefix = if (slots.has("prefix")) { slots.Render("prefix", null) } else null,
-        suffix = if (slots.has("suffix")) { slots.Render("suffix", null) } else null,
-        supportingText = if (slots.has("supportingText")) { slots.Render("supportingText", null) } else null,
+        label = if (slots.has("label")) ({ slots.Render("label", null) }) else null,
+        placeholder = if (slots.has("placeholder")) ({ slots.Render("placeholder", null) }) else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
+        prefix = if (slots.has("prefix")) ({ slots.Render("prefix", null) }) else null,
+        suffix = if (slots.has("suffix")) ({ slots.Render("suffix", null) }) else null,
+        supportingText = if (slots.has("supportingText")) ({ slots.Render("supportingText", null) }) else null,
         isError = isError,
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
@@ -1348,7 +1294,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.material3.BottomAppBar(
         actions = { slots.Render("actions", this) },
         modifier = modifier,
-        floatingActionButton = if (slots.has("floatingActionButton")) { slots.Render("floatingActionButton", null) } else null,
+        floatingActionButton = if (slots.has("floatingActionButton")) ({ slots.Render("floatingActionButton", null) }) else null,
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,
@@ -1388,7 +1334,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         modifier = modifier,
         containerColor = containerColor,
         contentColor = contentColor,
-        header = if (slots.has("header")) { slots.Render("header", this) } else null,
+        header = if (slots.has("header")) ({ slots.Render("header", this) }) else null,
         content = { slots.Render("content", this) },
       )
     }
@@ -1403,7 +1349,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         icon = { slots.Render("icon", null) },
         modifier = modifier,
         enabled = enabled,
-        label = if (slots.has("label")) { slots.Render("label", null) } else null,
+        label = if (slots.has("label")) ({ slots.Render("label", null) }) else null,
         alwaysShowLabel = alwaysShowLabel,
         colors = colors,
       )
@@ -1418,7 +1364,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         selected = selected,
         onClick = a.action0("onClick"),
         icon = { slots.Render("icon", null) },
-        label = if (slots.has("label")) { slots.Render("label", null) } else null,
+        label = if (slots.has("label")) ({ slots.Render("label", null) }) else null,
         railExpanded = railExpanded,
         modifier = modifier,
         enabled = enabled,
@@ -1462,8 +1408,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         onClick = a.action0("onClick"),
         modifier = modifier,
         enabled = enabled,
-        text = if (slots.has("text")) { slots.Render("text", null) } else null,
-        icon = if (slots.has("icon")) { slots.Render("icon", null) } else null,
+        text = if (slots.has("text")) ({ slots.Render("text", null) }) else null,
+        icon = if (slots.has("icon")) ({ slots.Render("icon", null) }) else null,
         selectedContentColor = selectedContentColor,
         unselectedContentColor = unselectedContentColor,
       )
@@ -1557,8 +1503,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         selected = selected,
         onClick = a.action0("onClick"),
         modifier = modifier,
-        icon = if (slots.has("icon")) { slots.Render("icon", null) } else null,
-        badge = if (slots.has("badge")) { slots.Render("badge", null) } else null,
+        icon = if (slots.has("icon")) ({ slots.Render("icon", null) }) else null,
+        badge = if (slots.has("badge")) ({ slots.Render("badge", null) }) else null,
         shape = shape,
         colors = colors,
       )
@@ -1572,8 +1518,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val dismissActionContentColor = a.value("dismissActionContentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (SnackbarDefaults.dismissActionContentColor)
       dev.keliver.compose.material3.Snackbar(
         modifier = modifier,
-        action = if (slots.has("action")) { slots.Render("action", null) } else null,
-        dismissAction = if (slots.has("dismissAction")) { slots.Render("dismissAction", null) } else null,
+        action = if (slots.has("action")) ({ slots.Render("action", null) }) else null,
+        dismissAction = if (slots.has("dismissAction")) ({ slots.Render("dismissAction", null) }) else null,
         actionOnNewLine = actionOnNewLine,
         shape = shape,
         containerColor = containerColor,
@@ -1602,6 +1548,40 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     else -> return false
   }
   return true
+}
+
+/** Why this group does not draw the widget node of [type] (a widget it skips), or null. */
+internal fun skippedGeneratedCore(type: String): String? = when (type) {
+  "dev.keliver.compose.material3.Text#122" -> "inline content"
+  "dev.keliver.compose.foundation.text.BasicText#123" -> "inline content"
+  "dev.keliver.compose.foundation.lazy.LazyColumn#11" -> "lazy list"
+  "dev.keliver.compose.foundation.lazy.LazyRow#12" -> "lazy list"
+  "dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid#35" -> "lazy list"
+  "dev.keliver.compose.foundation.lazy.grid.LazyHorizontalGrid#36" -> "lazy list"
+  "dev.keliver.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid#37" -> "lazy list"
+  "dev.keliver.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid#38" -> "lazy list"
+  "dev.keliver.compose.foundation.pager.HorizontalPager#39" -> "lazy list"
+  "dev.keliver.compose.foundation.pager.VerticalPager#40" -> "lazy list"
+  "dev.keliver.compose.material3.RangeSlider#116" -> "K11 event"
+  "dev.keliver.compose.material3.TextField#77" -> "remote state"
+  "dev.keliver.compose.material3.OutlinedTextField#78" -> "remote state"
+  "dev.keliver.compose.foundation.text.BasicTextField#81" -> "remote state"
+  "dev.keliver.compose.material3.WideNavigationRail#114" -> "remote state"
+  "dev.keliver.compose.material3.carousel.HorizontalMultiBrowseCarousel#117" -> "lazy list"
+  "dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel#118" -> "lazy list"
+  "dev.keliver.compose.material3.carousel.HorizontalCenteredHeroCarousel#119" -> "lazy list"
+  "dev.keliver.compose.material3.ModalNavigationDrawer#100" -> "remote state"
+  "dev.keliver.compose.material3.DismissibleNavigationDrawer#101" -> "remote state"
+  "dev.keliver.compose.material3.ModalDrawerSheet#104" -> "remote state"
+  "dev.keliver.compose.material3.DismissibleDrawerSheet#106" -> "remote state"
+  "dev.keliver.compose.material3.SnackbarHost#109" -> "remote state"
+  "dev.keliver.compose.material3.SwipeToDismissBox#111" -> "K11 event"
+  "dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox#112" -> "remote state"
+  "dev.keliver.compose.material3.pulltorefresh.Indicator#113" -> "remote state"
+  "dev.keliver.compose.material3.SegmentedButton#97" -> "needs its parent's scope"
+  "dev.keliver.compose.material3.SegmentedButton#98" -> "needs its parent's scope"
+  "dev.keliver.compose.material3.NavigationBarItem#99" -> "needs its parent's scope"
+  else -> null
 }
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */
@@ -1676,8 +1656,8 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scope: 
     "onSizeChanged#64" -> m.onSizeChanged(onSizeChanged = a.action1("onSizeChanged"))
     "onGloballyPositioned#65" -> m.onGloballyPositioned(onGloballyPositioned = a.action1("onGloballyPositioned"))
     "onPlaced#66" -> m.onPlaced(onPlaced = a.action1("onPlaced"))
-    "onVisibilityChanged#67" -> run { val minDurationMs = a.value("minDurationMs", kotlin.LongCodec) ?: (0); val minFractionVisible = a.float("minFractionVisible") ?: (1f); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = a.action1("callback")) }
-    "onFirstVisible#68" -> run { val minDurationMs = a.value("minDurationMs", kotlin.LongCodec) ?: (0); val minFractionVisible = a.float("minFractionVisible") ?: (1f); m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = a.action0("callback")) }
+    "onVisibilityChanged#67" -> run { val minDurationMs = a.long("minDurationMs") ?: (0).toLong(); val minFractionVisible = a.float("minFractionVisible") ?: (1f); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = a.action1("callback")) }
+    "onFirstVisible#68" -> run { val minDurationMs = a.long("minDurationMs") ?: (0).toLong(); val minFractionVisible = a.float("minFractionVisible") ?: (1f); m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = a.action0("callback")) }
     "maskClip#69" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; (scope as? dev.keliver.compose.material3.carousel.CarouselItemScope)?.run { m.maskClip(shape = shape) } }
     "maskBorder#70" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; (scope as? dev.keliver.compose.material3.carousel.CarouselItemScope)?.run { m.maskBorder(border = border, shape = shape) } }
     else -> null

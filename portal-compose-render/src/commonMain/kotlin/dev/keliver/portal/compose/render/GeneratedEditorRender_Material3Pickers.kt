@@ -21,7 +21,7 @@ internal fun renderGeneratedMaterial3Pickers(type: String, a: CanvasArgs, modifi
         onDismissRequest = a.action0("onDismissRequest"),
         confirmButton = { slots.Render("confirmButton", null) },
         modifier = modifier,
-        dismissButton = if (slots.has("dismissButton")) { slots.Render("dismissButton", null) } else null,
+        dismissButton = if (slots.has("dismissButton")) ({ slots.Render("dismissButton", null) }) else null,
         shape = shape,
         tonalElevation = tonalElevation,
         colors = colors,
@@ -36,8 +36,8 @@ internal fun renderGeneratedMaterial3Pickers(type: String, a: CanvasArgs, modifi
         confirmButton = { slots.Render("confirmButton", null) },
         title = { slots.Render("title", null) },
         modifier = modifier,
-        modeToggleButton = if (slots.has("modeToggleButton")) { slots.Render("modeToggleButton", null) } else null,
-        dismissButton = if (slots.has("dismissButton")) { slots.Render("dismissButton", null) } else null,
+        modeToggleButton = if (slots.has("modeToggleButton")) ({ slots.Render("modeToggleButton", null) }) else null,
+        dismissButton = if (slots.has("dismissButton")) ({ slots.Render("dismissButton", null) }) else null,
         shape = shape,
         containerColor = containerColor,
         content = { slots.Render("content", this) },
@@ -46,6 +46,15 @@ internal fun renderGeneratedMaterial3Pickers(type: String, a: CanvasArgs, modifi
     else -> return false
   }
   return true
+}
+
+/** Why this group does not draw the widget node of [type] (a widget it skips), or null. */
+internal fun skippedGeneratedMaterial3Pickers(type: String): String? = when (type) {
+  "dev.keliver.compose.material3.TimeInput#1" -> "remote state"
+  "dev.keliver.compose.material3.TimePicker#2" -> "remote state"
+  "dev.keliver.compose.material3.DatePicker#3" -> "remote state"
+  "dev.keliver.compose.material3.DateRangePicker#4" -> "remote state"
+  else -> null
 }
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */

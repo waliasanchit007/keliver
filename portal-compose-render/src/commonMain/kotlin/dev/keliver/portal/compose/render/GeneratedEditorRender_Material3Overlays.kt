@@ -41,7 +41,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         sheetTonalElevation = sheetTonalElevation,
         sheetShadowElevation = sheetShadowElevation,
         sheetSwipeEnabled = sheetSwipeEnabled,
-        topBar = if (slots.has("topBar")) { slots.Render("topBar", null) } else null,
+        topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else null,
         containerColor = containerColor,
         contentColor = contentColor,
         content = { _ -> slots.Render("content", null) },
@@ -58,10 +58,10 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         onDismissRequest = a.action0("onDismissRequest"),
         confirmButton = { slots.Render("confirmButton", null) },
         modifier = modifier,
-        dismissButton = if (slots.has("dismissButton")) { slots.Render("dismissButton", null) } else null,
-        icon = if (slots.has("icon")) { slots.Render("icon", null) } else null,
-        title = if (slots.has("title")) { slots.Render("title", null) } else null,
-        text = if (slots.has("text")) { slots.Render("text", null) } else null,
+        dismissButton = if (slots.has("dismissButton")) ({ slots.Render("dismissButton", null) }) else null,
+        icon = if (slots.has("icon")) ({ slots.Render("icon", null) }) else null,
+        title = if (slots.has("title")) ({ slots.Render("title", null) }) else null,
+        text = if (slots.has("text")) ({ slots.Render("text", null) }) else null,
         shape = shape,
         containerColor = containerColor,
         iconContentColor = iconContentColor,
@@ -106,8 +106,8 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         text = { slots.Render("text", null) },
         onClick = a.action0("onClick"),
         modifier = modifier,
-        leadingIcon = if (slots.has("leadingIcon")) { slots.Render("leadingIcon", null) } else null,
-        trailingIcon = if (slots.has("trailingIcon")) { slots.Render("trailingIcon", null) } else null,
+        leadingIcon = if (slots.has("leadingIcon")) ({ slots.Render("leadingIcon", null) }) else null,
+        trailingIcon = if (slots.has("trailingIcon")) ({ slots.Render("trailingIcon", null) }) else null,
         enabled = enabled,
         colors = colors,
         contentPadding = contentPadding,
@@ -157,6 +157,16 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     else -> return false
   }
   return true
+}
+
+/** Why this group does not draw the widget node of [type] (a widget it skips), or null. */
+internal fun skippedGeneratedMaterial3Overlays(type: String): String? = when (type) {
+  "dev.keliver.compose.material3.ModalBottomSheet#1" -> "remote state"
+  "dev.keliver.compose.material3.TooltipBox#9" -> "remote state"
+  "dev.keliver.compose.material3.PlainTooltip#10" -> "needs its parent's scope"
+  "dev.keliver.compose.material3.RichTooltip#11" -> "needs its parent's scope"
+  "dev.keliver.compose.material3.ExposedDropdownMenu#13" -> "needs its parent's scope"
+  else -> null
 }
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */

@@ -66,6 +66,11 @@ internal fun renderGeneratedCoil(type: String, a: CanvasArgs, modifier: Modifier
   return true
 }
 
+/** Why this group does not draw the widget node of [type] (a widget it skips), or null. */
+internal fun skippedGeneratedCoil(type: String): String? = when (type) {
+  else -> null
+}
+
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */
 @Composable
 internal fun applyGeneratedCoil(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? {

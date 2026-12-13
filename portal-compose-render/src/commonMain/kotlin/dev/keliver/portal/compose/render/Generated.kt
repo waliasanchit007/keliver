@@ -15,6 +15,13 @@ internal fun renderGenerated(type: String, a: CanvasArgs, modifier: Modifier, sl
   renderGeneratedMaterial3Pickers(type, a, modifier, slots) ||
   renderGeneratedMaterial3Overlays(type, a, modifier, slots)
 
+/** Why no group draws the widget node of [type] (a widget one of them skips), or null. */
+internal fun skippedGenerated(type: String): String? =
+  skippedGeneratedCore(type) ?:
+  skippedGeneratedCoil(type) ?:
+  skippedGeneratedMaterial3Pickers(type) ?:
+  skippedGeneratedMaterial3Overlays(type)
+
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */
 @Composable
 internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? =

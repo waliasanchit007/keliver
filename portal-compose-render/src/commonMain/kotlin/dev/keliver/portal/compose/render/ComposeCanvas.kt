@@ -24,7 +24,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * ED0 spike (docs/ED0_SPIKE.md): what the canvas needs from the editor for one document — preview
+ * ED0 (docs/ED0_SPIKE.md): what the canvas needs from the editor for one document — preview
  * values for bindings, a sink for the actions a tap runs, and a place to report what it could not
  * draw.
  */
@@ -71,7 +71,7 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
         val modifier = modifierOf(node.modifiers, env, items, scope)
         val args = CanvasArgs(node.props, env, items, node.type)
         if (!renderGenerated(node.type, args, modifier, CanvasSlots(node, env, items))) {
-          env.problem("${node.type} is not a widget of the generated catalog")
+          env.problem(skippedGenerated(node.type)?.let { "${node.type} is not drawn yet: $it" } ?: "${node.type} is not a widget of the generated catalog")
         }
       }
     }
@@ -108,7 +108,7 @@ private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<
 private val ELEMENT = Regex("""^\d+:[A-Za-z_]\w*#\d+$""")
 
 /** A node's (or one modifier element's) arguments, decoded as the generated stub call asks for them. */
-public class CanvasArgs internal constructor(
+internal class CanvasArgs(
   private val values: Map<String, PropValue>,
   private val env: CanvasEnv,
   private val items: Map<String, Any?>,
@@ -123,6 +123,10 @@ public class CanvasArgs internal constructor(
   public fun bool(name: String): Boolean? = resolve(values[name]) as? Boolean
 
   public fun float(name: String): Float? = (resolve(values[name]) as? Number)?.toFloat()
+
+  public fun long(name: String): Long? = (resolve(values[name]) as? Number)?.toLong()
+
+  public fun double(name: String): Double? = (resolve(values[name]) as? Number)?.toDouble()
 
   /** A Compose value, decoded from its wire JSON with its own codec (null: absent or `null`). */
   public fun <T> value(name: String, codec: KSerializer<T>): T? {
@@ -163,7 +167,7 @@ public class CanvasArgs internal constructor(
 }
 
 /** A node's slots: its own children (one required content slot) or its `slot:<name>` nodes' children. */
-public class CanvasSlots internal constructor(
+internal class CanvasSlots(
   private val node: DocNode.Widget,
   private val env: CanvasEnv,
   private val items: Map<String, Any?>,
