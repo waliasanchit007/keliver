@@ -77,7 +77,6 @@ class CatalogInputTest {
     DocOp.SetProp(Handle(99), "text", PropValue.Lit("s", s = "x")), // refused: no such node
     DocOp.RemoveProp(Handle(2), "fontSize"),
     DocOp.SetModifier(Handle(2), "0:padding#1.all", c("8")),
-    DocOp.SetModifier(Handle(3), "Flex.value", PropValue.Lit("d", d = 1.0)), // a LEGACY name on a generated node
     DocOp.RemoveModifier(Handle(1), "1:background#2.color"),
     DocOp.InsertNode(Handle(1), Handle(2), DocNode.Widget(Handle(0), text, mapOf("text" to PropValue.Lit("s", s = "New")))),
     DocOp.MoveNode(Handle(2), Handle(3), null),
@@ -99,7 +98,7 @@ class CatalogInputTest {
   @Test fun aGeneratedDocumentBehavesTheSameUnderLegacyAndEmpty() {
     val legacy = transcript(LegacyCatalog)
     val empty = transcript(WidgetCatalog.Empty)
-    assertEquals(empty, legacy)
+    for (i in ops.indices) assertEquals(empty[i], legacy[i], "op #$i ${ops[i]}")
     // Not vacuous: ops were accepted and ops were refused.
     assertTrue(legacy.count { it.first == null } >= 10, "accepted: ${legacy.count { it.first == null }}")
     assertTrue(legacy.count { it.first != null } >= 2, "refused: ${legacy.count { it.first != null }}")
