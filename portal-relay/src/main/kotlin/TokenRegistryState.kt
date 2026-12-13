@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.OpBatch
@@ -23,6 +24,7 @@ import dev.keliver.portal.document.lit
 import dev.keliver.portal.document.mapAtoms
 import dev.keliver.portal.document.mapOperandTree
 import dev.keliver.portal.document.toAny
+import dev.keliver.portal.propSourceType
 import dev.keliver.portal.ingest.TokenEntry
 import dev.keliver.portal.ingest.TokenFileScan
 import dev.keliver.portal.ingest.TokenTable
@@ -314,7 +316,7 @@ object Tokens {
         // K6: an equality operand keeps its kind (the field's type follows it).
         OPERAND -> dev.keliver.portal.tokenKindOf(entry.value) in OPERAND_KINDS &&
           dev.keliver.portal.tokenKindOf(entry.value) == dev.keliver.portal.tokenKindOf(v.value.toAny())
-        null -> dev.keliver.portal.tokenFits(dev.keliver.portal.LegacyCatalog.propSourceType(type, key, components), entry.value)
+        null -> dev.keliver.portal.tokenFits(LegacyCatalog.propSourceType(type, key, components), entry.value)
         else -> dev.keliver.portal.tokenFits(source, entry.value)
       }
       if (!fits) {
