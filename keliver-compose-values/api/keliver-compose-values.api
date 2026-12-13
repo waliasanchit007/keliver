@@ -2175,24 +2175,6 @@ public final class dev/keliver/compose/material3/TimePickerLayoutType$Companion 
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/keliver/compose/material3/TooltipDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/TooltipDefaults;
-	public final fun getCaretSize ()Ljava/lang/Void;
-	public final fun getPlainTooltipContainerColor (Landroidx/compose/runtime/Composer;I)J
-	public final fun getPlainTooltipContainerShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getPlainTooltipContentColor (Landroidx/compose/runtime/Composer;I)J
-	public final fun getPlainTooltipMaxWidth-2cwfqtY ()F
-	public final fun getRichTooltipContainerShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getRichTooltipMaxWidth-2cwfqtY ()F
-	public final fun rememberPlainTooltipPositionProvider-JM_epJo (FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
-	public final fun rememberRichTooltipPositionProvider-JM_epJo (FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
-	public final fun rememberTooltipPositionProvider-JM_epJo (FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
-	public final fun rememberTooltipPositionProvider-PpmZWRY (Ljava/lang/Object;FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
-	public final fun richTooltipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/RichTooltipColors;
-	public final fun richTooltipColors-YakAjMo (JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RichTooltipColors;
-}
-
 public final class dev/keliver/compose/material3/TopAppBarColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/TopAppBarColors$Companion;

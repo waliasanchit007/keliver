@@ -1,3 +1,19 @@
+public abstract interface class dev/keliver/compose/material3/ExposedDropdownMenuBoxScope {
+	public synthetic fun ExposedDropdownMenu-Iur6vO0 (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZLdev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public fun ExposedDropdownMenu-fYmZ97w (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZLdev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public fun menuAnchor (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/material3/ExposedDropdownMenuAnchorType;Z)Ldev/keliver/Modifier;
+	public static synthetic fun menuAnchor$default (Ldev/keliver/compose/material3/ExposedDropdownMenuBoxScope;Ldev/keliver/Modifier;Ldev/keliver/calls/compose/material3/ExposedDropdownMenuAnchorType;ZILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/material3/ExposedDropdownMenuBoxScope$ComposeDefaultImpls {
+	public static final fun ExposedDropdownMenu$default-vRaag-A (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZLdev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/material3/ExposedDropdownMenuBoxScope;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/material3/ExposedDropdownMenuBoxScopeInstance : dev/keliver/compose/material3/ExposedDropdownMenuBoxScope {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ExposedDropdownMenuBoxScopeInstance;
+}
+
 public final class dev/keliver/compose/material3/GeneratedOverlaysKt {
 	public static final fun AlertDialog-3h8r_2E (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;JJJJFLjava/lang/Object;Landroidx/compose/runtime/Composer;III)V
 	public static final fun AlertDialog-blbEl-A (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;JJJJFLandroidx/compose/runtime/Composer;III)V
@@ -11,6 +27,7 @@ public final class dev/keliver/compose/material3/GeneratedOverlaysKt {
 	public static final fun DropdownMenu-swLdcUE (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;Ldev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DropdownMenuItem (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/MenuItemColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DropdownMenuItem (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/MenuItemColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ExposedDropdownMenuBox (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ModalBottomSheet-TZ4DulY (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/SheetState;FZLdev/keliver/compose/ui/graphics/Shape;JJFJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun ModalBottomSheet-mnK6SnE (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/SheetState;FZLdev/keliver/compose/ui/graphics/Shape;JJFJLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun PlainTooltip-M_58UhE (Ldev/keliver/compose/material3/TooltipScope;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;FLdev/keliver/compose/ui/graphics/Shape;JJFFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
@@ -104,6 +121,19 @@ public final class dev/keliver/compose/material3overlays/compose/GenDropdownMenu
 
 public final class dev/keliver/compose/material3overlays/compose/GenDropdownMenuItem1Kt {
 	public static final fun GenDropdownMenuItem1 (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZZLdev/keliver/compose/material3/MenuItemColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenExposedDropdownMenuBox1Kt {
+	public static final fun GenExposedDropdownMenuBox1 (ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/compose/GenExposedDropdownMenuBoxScope {
+	public fun genExposedDropdownMenuBoxScopeMenuAnchor1 (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/CallRecordWire;Z)Ldev/keliver/Modifier;
+	public static synthetic fun genExposedDropdownMenuBoxScopeMenuAnchor1$default (Ldev/keliver/compose/material3overlays/compose/GenExposedDropdownMenuBoxScope;Ldev/keliver/Modifier;Ldev/keliver/compose/wire/CallRecordWire;ZILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1Kt {
+	public static final fun GenExposedDropdownMenuBoxScopeExposedDropdownMenu1-ecdN_Bg (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/foundation/ScrollStateWire;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/material3overlays/compose/GenModalBottomSheet1Kt {

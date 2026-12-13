@@ -75,6 +75,8 @@ fun loadConfig(file: File): Config {
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
+    guestDefaultsOwners = strings("guestDefaultsOwners"),
+    ownScopes = strings("ownScopes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
@@ -136,8 +138,9 @@ fun loadConfig(file: File): Config {
     require(unknownHandWritten.isEmpty()) {
       "handWrittenRemoteObjects: no handWrittenRemoteHost branch for $unknownHandWritten (known: $KNOWN_HAND_WRITTEN_REMOTE)"
     }
-    // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's, internal to it.
-    require(c.base == null || c.callRecordTypes.isEmpty()) { "${c.group}: a group with a base has no callRecordTypes" }
+    // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's; since MS4-17h (§40) it is public for generated code,
+    // so a group with a base may list call-record types (its scoped modifiers and `*Defaults` factories take them).
+    require(c.base == null || c.guestDefaultsOwners.isEmpty()) { "${c.group}: guestDefaultsOwners is the values owner's (a group without a base)" }
     // MS4-51b: the host's evaluator (rememberHostPerFrame*) is core's runtime, internal to it.
     require(c.base == null || !c.perFrameBindings) { "${c.group}: a group with a base has no perFrameBindings" }
     require(c.base == null || c.handWrittenRemoteObjects.isEmpty()) {
@@ -371,8 +374,11 @@ fun generate(
   if (config.base != null) {
     // The base's applier and converters serve this group's renderers; its modifiers and `*Defaults`
     // factories would need the base to dispatch to this group (Q1's cross-group dispatch), so not yet.
-    val modifiers = plans.filterIsInstance<Plan.Generated>().filter { it.decl.kind != DeclKind.WIDGET }.map { it.decl.spec }
-    require(modifiers.isEmpty()) { "${config.group}: a group with a base has widgets only; it declares modifiers $modifiers" }
+    // MS4-17h (design §40): except the scoped modifiers of a scope the group declares itself (`ownScopes`), which the base's
+    // `applyScoped` reaches through the handler the group's factory registers (`ScopedModifiers`).
+    val modifiers = plans.filterIsInstance<Plan.Generated>().filter { it.decl.kind != DeclKind.WIDGET }
+      .filterNot { it.decl.kind == DeclKind.SCOPED_MODIFIER && "${it.decl.pkg}.${it.decl.owner}" in config.ownScopes }.map { it.decl.spec }
+    require(modifiers.isEmpty()) { "${config.group}: a group with a base has widgets only; it declares modifiers $modifiers (the scoped modifiers of its own scopes are the one exception, design §40)" }
     // MS4-17d: the IME-action bindings' host factories (`rememberHostKeyboardActions`) are core's, internal to it.
     val bound = plans.filterIsInstance<Plan.Generated>().flatMap { p -> p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }.map { "${p.decl.spec}#${it.param.name}" } }
     require(bound.isEmpty()) { "${config.group}: a group with a base cannot take IME-action bindings (design §30): $bound" }
@@ -401,6 +407,8 @@ fun generate(
     // The remote file is this run's output, like the values: read from it, not from a copy on disk that a first run lacks.
     val names = scanDeclaredNames(guestRoots, setOf("Generated.kt", GENERATED_DEFAULTS, REMOTE_FILE)).mapValues { it.value.toMutableSet() }.toMutableMap()
     for ((path, text) in values) if (path.substringAfterLast('/') == GENERATED_DEFAULTS) declaredNames(text, names)
+    // MS4-17h (§40): the objects the guest module declares instead of the values module.
+    for (o in config.guestDefaultsOwners) names.getOrPut(mirrorPackage(packageOf(o))) { mutableSetOf() }.add(o.substringAfterLast('.'))
     for (text in remote?.guest.orEmpty().values) declaredNames(text, names)
     // The values module's other files (hand-written) are on disk beside it.
     for ((pkg, n) in scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)

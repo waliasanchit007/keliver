@@ -12,6 +12,9 @@ import dev.keliver.compose.material3overlays.compose.GenBottomSheetScaffold1
 import dev.keliver.compose.material3overlays.compose.GenDockedSearchBar1
 import dev.keliver.compose.material3overlays.compose.GenDropdownMenu1
 import dev.keliver.compose.material3overlays.compose.GenDropdownMenuItem1
+import dev.keliver.compose.material3overlays.compose.GenExposedDropdownMenuBox1
+import dev.keliver.compose.material3overlays.compose.GenExposedDropdownMenuBoxScopeExposedDropdownMenu1
+import dev.keliver.compose.material3overlays.compose.GenExposedDropdownMenuBoxScopeMenuAnchor1Impl
 import dev.keliver.compose.material3overlays.compose.GenModalBottomSheet1
 import dev.keliver.compose.material3overlays.compose.GenSearchBar1
 import dev.keliver.compose.material3overlays.compose.GenTooltipBox1
@@ -530,9 +533,81 @@ public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
   text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ): Unit = throw UnsupportedOperationException("Keliver: 'tonalElevation': its default: `ElevationTokens.Level0` names Compose's non-public `ElevationTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'shadowElevation': its default: `RichTooltipTokens.ContainerElevation` names Compose's non-public `RichTooltipTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
+/** [Material Design exposed dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
+@androidx.compose.runtime.Composable
+public fun ExposedDropdownMenuBox(
+  expanded: kotlin.Boolean,
+  onExpandedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.ExposedDropdownMenuBoxScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  GenExposedDropdownMenuBox1(
+    expanded = expanded,
+    onExpandedChange = onExpandedChange,
+    content = { ExposedDropdownMenuBoxScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
 private object ColumnScopeInstanceOverlays : dev.keliver.compose.foundation.layout.ColumnScope
 
 private object TooltipScopeInstanceOverlays : dev.keliver.compose.material3.TooltipScope
+
+/** The guest's `androidx.compose.material3.ExposedDropdownMenuBoxScope`. */
+@androidx.compose.runtime.Immutable
+public interface ExposedDropdownMenuBoxScope {
+  /** Modifier which should be applied to an element inside the [ExposedDropdownMenuBoxScope], typically a text field or an icon within the text field. */
+  @androidx.compose.runtime.Stable
+  public fun dev.keliver.compose.ui.Modifier.menuAnchor(
+    type: dev.keliver.compose.material3.ExposedDropdownMenuAnchorType,
+    enabled: kotlin.Boolean = true,
+  ): dev.keliver.compose.ui.Modifier {
+    return then(GenExposedDropdownMenuBoxScopeMenuAnchor1Impl(type = dev.keliver.compose.internal.callRecordWire(type), enabled = enabled))
+  }
+  
+  /** Popup which contains content for Exposed Dropdown Menu. */
+  @androidx.compose.runtime.Composable
+  public fun ExposedDropdownMenu(
+    expanded: kotlin.Boolean,
+    onDismissRequest: () -> kotlin.Unit,
+    modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+    scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
+    matchAnchorWidth: kotlin.Boolean = true,
+    shape: dev.keliver.compose.ui.graphics.Shape = MenuDefaults.shape,
+    containerColor: dev.keliver.compose.ui.graphics.Color = MenuDefaults.containerColor,
+    tonalElevation: dev.keliver.compose.ui.unit.Dp = MenuDefaults.TonalElevation,
+    shadowElevation: dev.keliver.compose.ui.unit.Dp = MenuDefaults.ShadowElevation,
+    border: dev.keliver.compose.foundation.BorderStroke? = null,
+    content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+  ) {
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+    val default_shape = MenuDefaults.shape
+    val default_containerColor = MenuDefaults.containerColor
+    val default_tonalElevation = MenuDefaults.TonalElevation
+    val default_shadowElevation = MenuDefaults.ShadowElevation
+    GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
+      expanded = expanded,
+      onDismissRequest = onDismissRequest,
+      scrollState = scrollState.wire,
+      matchAnchorWidth = matchAnchorWidth,
+      shape = if (shape == default_shape) null else shape,
+      containerColor = if (containerColor == default_containerColor) null else containerColor,
+      tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
+      shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
+      border = border,
+      content = { ColumnScopeInstanceOverlays.content() },
+      modifierEvent = split.events,
+      modifier = split.modifier,
+    )
+  }
+  
+  
+}
+
+@PublishedApi
+internal object ExposedDropdownMenuBoxScopeInstance : ExposedDropdownMenuBoxScope
 
 @Deprecated("Keliver: `AlertDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
