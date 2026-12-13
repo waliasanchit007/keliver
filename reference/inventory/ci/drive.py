@@ -24,6 +24,9 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from anr_dialog import wait_button_center  # noqa: E402
+
 SERIAL, EV, SCENARIO = sys.argv[1], sys.argv[2], sys.argv[3]
 TITLE = sys.argv[4] if len(sys.argv) > 4 else "Inventory"
 LABEL = sys.argv[5] if len(sys.argv) > 5 else SCENARIO
@@ -37,8 +40,34 @@ def adb(*args, check=True):
     return subprocess.run(["adb", "-s", SERIAL, *args], capture_output=True, text=True, check=check).stdout
 
 
+ANR_RETRIES = 2
+
+
 def dump(tag):
-    """The current view hierarchy, saved as evidence. Never a stale file."""
+    """The current view hierarchy, saved as evidence. Never a stale file.
+
+    When the dump shows the system's "isn't responding" dialog over the app (anr_dialog.py: run
+    48940330709, "System UI isn't responding" covered the emulator and every title read failed), tap
+    "Wait", let the screen settle and read again, at most ANR_RETRIES times; each is said in a log line, and
+    the dump with the dialog is kept under the tag "<tag>-anr<N>" (never read as the state's own)."""
+    root = dump_once(tag)
+    for attempt in range(1, ANR_RETRIES + 1):
+        wait = wait_button_center(root)
+        if wait is None:
+            break
+        print(f"  ANR   the system's 'isn't responding' dialog covered the screen at {tag}: tapping Wait "
+              f"({attempt}/{ANR_RETRIES}), then reading again")
+        os.replace(os.path.join(EV, f"{LABEL}-{seq[0]:02d}-{tag}.xml"), os.path.join(EV, f"{LABEL}-{seq[0]:02d}-{tag}-anr{attempt}.xml"))
+        adb("shell", "input", "tap", str(wait[0]), str(wait[1]), check=False)
+        time.sleep(5)
+        root = dump_once(tag)
+    if wait_button_center(root) is not None:
+        print(f"  ANR   the dialog was still there after {ANR_RETRIES} waits at {tag}: giving up, "
+              f"the dump with the dialog is the state's own")
+    return root
+
+
+def dump_once(tag):
     seq[0] += 1
     remote = f"/sdcard/inv-{LABEL}-{seq[0]:02d}.xml"
     for _ in range(6):

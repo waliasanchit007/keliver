@@ -767,11 +767,38 @@ HF="$APPF/host-ios/build.gradle"
 # NF5 H0: the 0.5 line's files (the Android host's): host features handed over, the back gate
 # passed through, and that line's declaration of the host features.
 KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
-[ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
+[ -n "$PH" ] && sed -e 's/@@PACKAGE@@/com.example.demo.host/' -e 's/@@OWNS_COIL_SINGLETON@@/true/' "$PH/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
   && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.implemented' "$KF" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && ok "NF5 H0: an app on 0.5.0 gets the 0.5 line's KeliverLine.kt and HostFeatures.kt in its iOS host" \
   || bad "NF5 H0: the iOS host's KeliverLine.kt or HostFeatures.kt of an app on 0.5.0"
+# MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
+# reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
+# renderers in iosMain; pickers and overlays are the "no-" files without the flags.
+ID="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host"; CD="$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host"
+sub05() { sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/groups/$1"; }
+[ -n "$PH" ] && grep -q "implementation 'dev.keliver:keliver-compose-root-composeui:0.5.0'" "$HF" \
+  && grep -q "implementation 'dev.keliver:keliver-compose-root-protocol-host:0.5.0'" "$HF" \
+  && grep -q "implementation 'dev.keliver:keliver-compose-icons-core-composeui:0.5.0'" "$HF" \
+  && grep -q '^    commonMain {$' "$HF" && grep -q "implementation 'dev.keliver:keliver-compose-core-composeui:0.5.0'" "$HF" \
+  && ! grep -q 'keliver-material' "$HF" && ! grep -q 'pickers-composeui\|overlays-composeui' "$HF" \
+  && sub05 no-pickers.kt | cmp -s - "$ID/PickersGroup.kt" && sub05 no-pickers-level.kt | cmp -s - "$CD/PickersLevel.kt" \
+  && sub05 no-overlays.kt | cmp -s - "$ID/OverlaysGroup.kt" && sub05 no-overlays-level.kt | cmp -s - "$CD/OverlaysLevel.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
+  && ok "MS4-32: an app on 0.5.0 gets the generated root in its iOS host (core, coil, values, icons-core; no pickers, no overlays, no keliver-material)" \
+  || bad "MS4-32: the generated iOS host of an app on 0.5.0: $(grep -hE 'keliver-compose|commonMain' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
+cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"
+keliver_require_isolated_store "$DISP" "$APPG" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPG" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" --pickers --overlays 2>&1 )"; rc=$?
+GI="$APPG/host-ios/src/iosMain/kotlin/com/example/demo/host"; GC="$APPG/host-ios/src/commonMain/kotlin/com/example/demo/host"
+[ "$rc" = 0 ] && [ "$(grep -c 'material3-pickers-composeui:0.5.0' "$APPG/host-ios/build.gradle")" = 2 ] \
+  && [ "$(grep -c 'material3-overlays-composeui:0.5.0' "$APPG/host-ios/build.gradle")" = 2 ] \
+  && sub05 pickers.kt | cmp -s - "$GI/PickersGroup.kt" && sub05 pickers-level.kt | cmp -s - "$GC/PickersLevel.kt" \
+  && sub05 overlays.kt | cmp -s - "$GI/OverlaysGroup.kt" && sub05 overlays-level.kt | cmp -s - "$GC/OverlaysLevel.kt" \
+  && ok "MS4-32 (D4): --pickers --overlays ship both optional groups in the iOS host (iosMain and commonMain dependencies, renderers, levels)" \
+  || bad "MS4-32 (D4): --pickers --overlays on iOS (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 # Coil, its Ktor fetcher and the Darwin engine: pinned on the 0.4 line as before; from keliver-image
 # at the app's version on the 0.5 line, so Ktor's client and its Darwin engine cannot split.
 grep -qx "        implementation 'io.coil-kt.coil3:coil-network-ktor3:3.3.0' // images over the network" "$H/build.gradle" \
@@ -819,6 +846,16 @@ keliver_require_isolated_store "$DISP" "$A41" > /dev/null || { echo "isolation g
   && check_manifest "0.4.1, the iOS host" "$A41/host-ios" "$MF/ios.sha256" || bad "0.4.1: the iOS scaffold failed"
 ( cd "$A41" && "$SCAFFOLD" --embed --into "$DISP/line-0.4.1-existing" --bundle-server https://bundles.example --channel beta --public-key-file "$KEY" > /dev/null 2>&1 ) \
   && check_manifest "0.4.1, the iOS --embed" "$DISP/line-0.4.1-existing/keliver-host-ios" "$MF/ios-embed.sha256" || bad "0.4.1: the iOS --embed scaffold failed"
+# L4 (the slice 2 review): the 0.4 line's iOS scaffold refuses --pickers and --overlays, and writes nothing.
+for flag in --pickers --overlays; do
+  A41F="$DISP/line-0.4.1-flag$flag"; mkdir -p "$A41F/src/jsMain/kotlin/screens"
+  cp "$DISP/portal.json.good" "$A41F/keliver.portal.json"; cp "$APP/settings.gradle" "$A41F/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$A41F/src/jsMain/kotlin/screens/"
+  bash "$ROOT/scripts/keliver-app-wrapper.sh" "$A41F" > /dev/null
+  keliver_require_isolated_store "$DISP" "$A41F" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+  out="$( cd "$A41F" && "$SCAFFOLD" "$flag" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+  [ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "--pickers and --overlays are for Keliver 0.5 and later" && [ ! -e "$A41F/host-ios" ] \
+    && ok "MS4-32 (D4): the 0.4 line's iOS scaffold refuses $flag and writes nothing" || bad "MS4-32 (D4): $flag on the 0.4 line's iOS scaffold (rc=$rc)"
+done
 E41="$DISP/line-0.4.1-existing/keliver-host-ios"
 cmp -s "$A41/gradlew" "$E41/gradlew" && cmp -s "$A41/gradle/wrapper/gradle-wrapper.jar" "$E41/gradle/wrapper/gradle-wrapper.jar" && [ -x "$E41/gradlew" ] \
   && ok "0.4.1, the iOS --embed: gradlew and gradle-wrapper.jar are the app's (not hashed: they follow the wrapper)" \
