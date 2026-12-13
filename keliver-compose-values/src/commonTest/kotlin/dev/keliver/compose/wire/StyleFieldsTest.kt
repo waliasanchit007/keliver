@@ -156,12 +156,13 @@ class StyleFieldsTest {
     assertEquals(true, check.invalid(SpanStyle(Brush.linearGradient(0f to red))) != null)
     assertEquals(true, check.invalid(SpanStyle(Brush.radialGradient(listOf(red, blue), radius = 0f))) != null)
     assertEquals(null, check.invalid(SpanStyle(Brush.radialGradient(listOf(red, blue)))))
-    assertEquals(true, check.invalid(SpanStyle(shadow = Shadow(red, Offset.Zero, -1f))) != null)
-    assertEquals(true, check.invalid(SpanStyle(drawStyle = Stroke(-1f))) != null)
-    assertEquals(null, check.invalid(SpanStyle(drawStyle = Stroke(0f))))
-    assertEquals(true, check.invalid(ParagraphStyle(lineHeight = (-1).sp)) != null)
-    assertEquals(null, check.invalid(ParagraphStyle(lineHeight = 0.sp)))
-    assertEquals(null, check.invalid(ParagraphStyle()))
+    // What native Compose does not throw on is not named: a negative or NaN blur, a negative stroke width or miter.
+    assertEquals(null, check.invalid(SpanStyle(shadow = Shadow(red, Offset.Zero, -1f))))
+    assertEquals(null, check.invalid(SpanStyle(shadow = Shadow(red, Offset.Zero, Float.NaN))))
+    assertEquals(null, check.invalid(SpanStyle(drawStyle = Stroke(-1f, -2f))))
+    // The guest's ParagraphStyle checks a negative line height as Compose's does.
+    assertEquals(true, runCatching { ParagraphStyle(lineHeight = (-1).sp) }.exceptionOrNull() is IllegalStateException)
+    assertEquals(0.sp, ParagraphStyle(lineHeight = 0.sp).lineHeight)
   }
 
   @Test fun anInfiniteOrUnspecifiedCoordinateCrossesAsNull() {

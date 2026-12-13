@@ -438,6 +438,10 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
         paragraphStyle = if (it.containsKey("paragraphStyle")) PlatformParagraphStyle.Default else null,
       )
     }
+    // Compose throws on a negative line height (the guest's ParagraphStyle does too): a wire that carries one must not throw
+    // in the host's decode, so the line height is left out and reported.
+    val wireLineHeight = s["lineHeight"]?.let(TextUnitCodec::fromJson) ?: TextUnit.Unspecified
+    val lineHeightRejected = wireLineHeight != TextUnit.Unspecified && !(wireLineHeight.value >= 0f)
     val plain = TextStyle(
       color = s["color"]?.let(ColorCodec::fromJson) ?: Color.Unspecified,
       fontSize = s["fontSize"]?.let(TextUnitCodec::fromJson) ?: TextUnit.Unspecified,
@@ -456,7 +460,7 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
       drawStyle = s["drawStyle"]?.let(DrawStyleCodec::fromJson),
       textAlign = s["textAlign"]?.let(TextAlignCodec::fromJson) ?: TextAlign.Unspecified,
       textDirection = s["textDirection"]?.let(TextDirectionCodec::fromJson) ?: TextDirection.Unspecified,
-      lineHeight = s["lineHeight"]?.let(TextUnitCodec::fromJson) ?: TextUnit.Unspecified,
+      lineHeight = if (lineHeightRejected) TextUnit.Unspecified else wireLineHeight,
       textIndent = s["textIndent"]?.let(TextIndentCodec::fromJson),
       platformStyle = platform,
       lineHeightStyle = s["lineHeightStyle"]?.let(LineHeightStyleCodec::fromJson),
@@ -465,7 +469,9 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
       textMotion = s["textMotion"]?.let(TextMotionCodec::fromJson),
     )
     val style = if (brush != null) plain.copy(brush = brush, alpha = s["alpha"]?.jsonPrimitive?.float ?: Float.NaN) else plain
-    val problems = StyleWireCheck.textStyleProblems(s) + s.keys.filter { it !in KEYS }.map { "a field '${it.take(24)}' this host does not know" }
+    val problems = StyleWireCheck.textStyleProblems(s) +
+      (if (lineHeightRejected) listOf("lineHeight is negative, which Compose throws on; left out") else emptyList()) +
+      s.keys.filter { it !in KEYS }.map { "a field '${it.take(24)}' this host does not know" }
     val ref = o["ref"]?.jsonPrimitive?.content ?: return style.also { it.wireProblems = problems }
     return TextStyle.reference(ref).merge(style).also { it.wireProblems = problems }
   }

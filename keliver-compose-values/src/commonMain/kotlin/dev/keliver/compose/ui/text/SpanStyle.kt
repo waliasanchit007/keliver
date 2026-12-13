@@ -394,6 +394,11 @@ public class ParagraphStyle(
   public val hyphens: Hyphens = Hyphens.Unspecified,
   public val textMotion: TextMotion? = null,
 ) {
+  init {
+    // Compose's own check (ParagraphStyle's constructor), the same exception type: a guest fails where native code fails.
+    check(lineHeight == TextUnit.Unspecified || lineHeight.value >= 0f) { "lineHeight can't be negative (${lineHeight.value})" }
+  }
+
   public fun copy(
     textAlign: TextAlign = this.textAlign,
     textDirection: TextDirection = this.textDirection,

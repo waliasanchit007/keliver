@@ -2589,17 +2589,21 @@ host's real `AnimatedContent` keeps the outgoing one alive.
     `textIndent`, `lineHeightStyle`), an extra element in an array value (`brush`, `drawStyle`, a brush's point) and a
     non-empty `platformStyle`. What it can read of such a value is still drawn (the unknown code reads as its default).
     The check is `StyleWireCheck` (keliver-compose-values), shared by the annotated-string host and the text style's.
-  - **A value Compose rejects never reaches composition (review round).** `ParsedAnnotatedString.of` validates every style
-    inside its per-annotation try/catch (`StyleWireCheck.invalid`): the span, paragraph or link whose style holds a gradient
-    with fewer than two colours or whose colours and stops differ in number (Compose's `validateColorStops`, and Android's
-    `Gradient`), a radial gradient whose radius is not above zero (Android's `RadialGradient`), a negative or not-a-number
-    shadow blur, stroke width or miter, or a negative line height (Compose's `ParagraphStyle` check) is skipped ALONE and
-    reported, as the unknown kinds are, and the rest of the string draws. A `LineHeightStyle.Alignment` outside [0, 1] and not -1
-    (Compose's own `check(topRatio in 0f..1f || topRatio == -1f)` in its constructor; quoted from memory, the sources were not
-    opened, and the test `theGuestsAlignmentRefusesWhatComposeRefuses` builds both) now fails in the guest where native code
-    fails, and a wire carrying one fails the decode (skipped). The stroke, blur and radius rules are Keliver's conservative
-    ones (a platform paint or shader would misbehave or throw), not quotations of a Compose `require`. A text style with such a
-    value leaves that part (the character or the paragraph fields) out and reports it, rather than throwing.
+  - **A value Compose THROWS on never reaches composition (review round).** The rule is "skip only what Compose itself
+    throws on; pass through anything native Compose draws" (the host is Compose, so a pass-through is pixel identity).
+    `ParsedAnnotatedString.of` validates every style inside its per-annotation try/catch (`StyleWireCheck.invalid`): the span
+    or link whose style holds a gradient with fewer than two colours or whose colours and stops differ in number (Compose's
+    `validateColorStops`, and Android's `Gradient`) or a radial gradient whose radius is not above zero (Android's
+    `RadialGradient` throws; Skia tolerates it) is skipped ALONE and reported, as the unknown kinds are, and the rest of the
+    string draws. The guest's `LineHeightStyle.Alignment` (outside [0, 1] and not -1) and `ParagraphStyle` (a negative or NaN
+    line height) have Compose's own checks, with Compose's exception type (`check`: `IllegalStateException`; quoted from memory,
+    the sources were not opened, and the tests `theGuestsAlignmentRefusesWhatComposeRefuses` and
+    `aTextStyleValueComposeRejects…` compare the guest's exception class with native's), so a guest fails where native code
+    fails, and a wire carrying one fails the decode (the annotation is skipped; a text style leaves the line height out and
+    reports it). NOT skipped, because nothing throws: a negative or NaN shadow blur (Android's `setShadowLayer` drops the
+    shadow, Skia draws it unblurred), a negative stroke width or miter (Skia ignores the value); those pass through
+    (`whatComposeDoesNotThrowOnPassesThrough`), with lower confidence for a NaN blur (U58). A text style whose character
+    part holds a gradient Compose throws on leaves that part out and reports it, rather than throwing.
   - **Gate** (`RichTextFieldsTest`, on the JVM and the iOS simulator): twenty-nine panels draw each field (twenty for the
     spans and paragraphs and `merge`/`plus`, nine through `Text(style = TextStyle(…))`) alone, native against the guest, 0
     pixels differing; the host's reading of each field equals Compose's value (`==`, so a field no pixel shows is checked

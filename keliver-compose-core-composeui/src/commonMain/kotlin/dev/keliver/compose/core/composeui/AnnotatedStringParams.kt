@@ -202,9 +202,8 @@ internal class ParsedAnnotatedString private constructor(
     private fun paragraphStyle(json: JsonElement): K_ParagraphStyle {
       reportUnknownKeys(json, ParagraphStyleCodec.KEYS, "paragraph style")
       reportProblems(StyleWireCheck.paragraphProblems(json), "paragraph style")
-      val style = ParagraphStyleCodec.fromJson(json)
-      StyleWireCheck.invalid(style)?.let { throw InvalidStyle(it) }
-      return style
+      // A negative line height fails the decode (the guest's ParagraphStyle has Compose's check): skipped and reported.
+      return ParagraphStyleCodec.fromJson(json)
     }
 
     private fun parseAnnotation(json: JsonElement, length: Int, send: State<(Int) -> Unit>): Parsed? {

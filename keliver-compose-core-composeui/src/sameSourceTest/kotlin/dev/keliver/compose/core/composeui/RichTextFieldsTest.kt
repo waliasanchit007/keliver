@@ -429,8 +429,10 @@ class RichTextFieldsTest {
   }
 
   /**
-   * A value Compose rejects (or throws on at draw time) never reaches composition: the span is skipped ALONE and reported, the
-   * host does not throw and the good span beside it draws.
+   * A value Compose (or Android's shader under it) THROWS on never reaches composition: the annotation is skipped ALONE and
+   * reported, the host does not throw and the good span beside it draws. Only what throws is here: a gradient of fewer than
+   * two colours, colours and stops of different number, a non-positive radial radius, an `Alignment` outside Compose's range,
+   * a negative line height.
    */
   @Test fun aValueComposeRejectsSkipsItsSpanAloneAndTheHostDoesNotThrow() {
     val good = """["s",0,3,{"color":4291176488}]"""
@@ -442,9 +444,6 @@ class RichTextFieldsTest {
       "gradient with no colours and stops" to """["s",0,3,{"brush":["r",[],[],null,null,0]}]""",
       "radial radius zero" to """["s",0,3,{"brush":["r",[$c1,$c2],null,null,0.0,0]}]""",
       "sweep with one stop" to """["s",0,3,{"brush":["w",[$c1],[0.5],null]}]""",
-      "negative shadow blur" to """["s",0,3,{"shadow":{"color":$c1,"x":1.0,"y":1.0,"blur":-1.0}}]""",
-      "negative stroke width" to """["s",0,3,{"drawStyle":["s",-2.0,4.0,0,0]}]""",
-      "negative stroke miter" to """["s",0,3,{"drawStyle":["s",2.0,-4.0,0,0]}]""",
       "alignment above one" to """["p",0,3,{"lineHeightStyle":{"alignment":2.0,"trim":17,"mode":0}}]""",
       "alignment below minus one" to """["p",0,3,{"lineHeightStyle":{"alignment":-0.5,"trim":17,"mode":0}}]""",
       "negative line height" to """["p",0,3,{"lineHeight":"-5sp"}]""",
@@ -473,11 +472,30 @@ class RichTextFieldsTest {
     assertEquals(1, shown.paragraphStyles.size)
   }
 
+  /**
+   * What native Compose does NOT throw on passes through, so the host draws what native draws: a negative shadow blur, a
+   * negative stroke width or miter (nothing is skipped, nothing reported). The host's value equals Compose's.
+   */
+  @Test fun whatComposeDoesNotThrowOnPassesThrough() {
+    val reports = mutableListOf<String>()
+    val shown = decode(
+      wireOf(
+        """["abc",[["s",0,3,{"shadow":{"color":4291176488,"x":1.0,"y":1.0,"blur":-1.0}}],["s",0,3,{"drawStyle":["s",-2.0,-4.0,0,0]}]]]""",
+      ),
+      reports,
+    )
+    assertEquals(emptyList(), reports)
+    assertEquals(Shadow(Color(0xFFC62828), Offset(1f, 1f), -1f), shown.spanStyles[0].item.shadow)
+    assertEquals(Stroke(-2f, -4f, StrokeCap.Butt, StrokeJoin.Miter), shown.spanStyles[1].item.drawStyle)
+  }
+
   /** A guest fails where native code fails: `Alignment` has Compose's range check, so the guest never builds a value the host would reject. */
   @Test fun theGuestsAlignmentRefusesWhatComposeRefuses() {
     for (bad in listOf(1.5f, -0.5f, Float.NaN, 2f)) {
-      assertTrue(runCatching { GuestLineHeightStyle.Alignment(bad) }.isFailure, "$bad")
-      assertTrue(runCatching { LineHeightStyle.Alignment(bad) }.isFailure, "native $bad")
+      val guest = runCatching { GuestLineHeightStyle.Alignment(bad) }.exceptionOrNull()
+      val native = runCatching { LineHeightStyle.Alignment(bad) }.exceptionOrNull()
+      assertTrue(native != null, "native $bad")
+      assertEquals(native!!::class, guest?.let { it::class }, "the same exception type for $bad")
     }
     for (ok in listOf(-1f, 0f, 0.25f, 1f)) {
       GuestLineHeightStyle.Alignment(ok)
@@ -644,10 +662,16 @@ class RichTextFieldsTest {
     assertEquals(TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center), shown)
     assertEquals(1, reports.size, "reports: $reports")
     assertTrue("fewer than two colours" in reports.single(), reports.single())
-    val negativeLineHeight = GuestTextStyle(color = red(), lineHeight = (-3).guestSp)
+    // A negative line height throws in the guest, as in Compose (the same exception type); a wire that carries one does not
+    // throw in the host: the line height is left out, reported, and the rest is read.
+    val native = runCatching { androidx.compose.ui.text.ParagraphStyle(lineHeight = (-3).sp) }.exceptionOrNull()
+    assertTrue(native != null, "native throws too")
+    assertEquals(native!!::class, runCatching { GuestTextStyle(color = red(), lineHeight = (-3).guestSp) }.exceptionOrNull()?.let { it::class })
+    assertEquals(native::class, runCatching { GuestParagraphStyle(lineHeight = (-3).guestSp) }.exceptionOrNull()?.let { it::class })
     val second = mutableListOf<String>()
-    assertEquals(TextStyle(color = Color(0xFFC62828)), hostText(negativeLineHeight, second))
-    assertTrue("negative line height" in second.single(), second.toString())
+    val fromWire = TextStyleCodec.fromJson(Json.parseToJsonElement("""{"set":{"color":4291176488,"lineHeight":"-3sp"}}"""))
+    assertEquals(TextStyle(color = Color(0xFFC62828)), hostText(fromWire, second))
+    assertTrue("lineHeight is negative" in second.single(), second.toString())
   }
 
   /** The host's platform styles are Compose's own `Default`s, so a guest's value equals native's. */

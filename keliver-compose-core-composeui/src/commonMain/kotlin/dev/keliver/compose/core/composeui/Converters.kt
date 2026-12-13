@@ -225,7 +225,7 @@ public fun K_TextStyle.toCompose(): TextStyle {
     }
   }
   // MS4-49b: every field a TextStyle has is its span part and its paragraph part, read as an annotated string reads them.
-  // What a newer guest added inside a known key is reported; a value Compose rejects drops its part (never a throw).
+  // What a newer guest added inside a known key is reported; a value Compose throws on drops its part (never a throw here).
   for (problem in wireProblems) reportMismatchOnce("text style: $problem; read as known, the rest drawn")
   val span = toSpanStyle()
   val paragraph = toParagraphStyle()
@@ -233,10 +233,7 @@ public fun K_TextStyle.toCompose(): TextStyle {
     reportMismatchOnce("text style: it holds $it, which Compose rejects; its character fields are left out")
     base
   } ?: base.merge(span.toCompose())
-  return StyleWireCheck.invalid(paragraph)?.let {
-    reportMismatchOnce("text style: it holds $it, which Compose rejects; its paragraph fields are left out")
-    withSpan
-  } ?: withSpan.merge(paragraph.toCompose())
+  return withSpan.merge(paragraph.toCompose())
 }
 
 @RedwoodCodegenApi

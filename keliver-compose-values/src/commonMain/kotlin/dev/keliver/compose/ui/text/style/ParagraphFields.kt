@@ -198,7 +198,7 @@ public class LineHeightStyle(
   @JvmInline
   public value class Alignment(public val topRatio: Float) {
     init {
-      require(topRatio in 0f..1f || topRatio == -1f) { "topRatio should be in [0..1] range or -1" }
+      check(topRatio in 0f..1f || topRatio == -1f) { "topRatio should be in [0..1] range or -1" }
     }
 
     public companion object {

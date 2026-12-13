@@ -144,11 +144,14 @@ public object StyleWireCheck {
   }
 
   /**
-   * Why Compose (or the platform's shader and paint under it) would reject [style], or null. A guest that builds the value
-   * fails in its own constructor where one exists (`LineHeightStyle.Alignment`, `FontWeight`); this is for a wire that did not
-   * come from this guest's constructors. The gradient rules are Compose's own (`validateColorStops`: colours and stops equal in
-   * number, at least two colours without stops) and Android's `Gradient` (at least two colours, a radial radius above zero,
-   * which a Skia shader tolerates); a negative shadow blur or stroke width has no meaning on either platform.
+   * Why Compose (or the platform shader under it) THROWS on [style], or null; only what throws is named, anything native
+   * Compose draws passes through (the host is Compose, so that is pixel identity). A guest that builds the value fails in its
+   * own constructor where one exists (`LineHeightStyle.Alignment`, `FontWeight`, `ParagraphStyle`'s line height); this is for
+   * a wire that did not come from this guest's constructors. The gradient rules are Compose's own (`validateColorStops`:
+   * colours and stops equal in number, at least two colours without stops) and Android's `Gradient` (at least two colours, a
+   * radial radius above zero: Skia on iOS and the desktop tolerates both, Android throws). A negative or NaN shadow blur, and a
+   * negative stroke width or miter, are NOT named: nothing throws on them (Android drops the shadow, Skia ignores the stroke
+   * value); that is lower-confidence for a NaN blur (KNOWN_BUGS U58).
    */
   public fun invalid(style: SpanStyle): String? {
     style.brush?.let { brush ->
@@ -159,17 +162,6 @@ public object StyleWireCheck {
       val radius = p.radius
       if (p.kind == "r" && radius != null && !(radius > 0f)) return "a radial gradient whose radius is not above zero"
     }
-    style.shadow?.let { if (!(it.blurRadius >= 0f)) return "a shadow whose blur radius is negative or not a number" }
-    (style.drawStyle as? dev.keliver.compose.ui.graphics.drawscope.Stroke)?.let {
-      if (!(it.width >= 0f) || !(it.miter >= 0f)) return "a stroke whose width or miter is negative or not a number"
-    }
-    return null
-  }
-
-  /** Why Compose would reject [style] (`ParagraphStyle`'s own check: a line height may not be negative), or null. */
-  public fun invalid(style: ParagraphStyle): String? {
-    val h = style.lineHeight
-    if (h != dev.keliver.compose.ui.unit.TextUnit.Unspecified && !(h.value >= 0f)) return "a negative line height"
     return null
   }
 }
