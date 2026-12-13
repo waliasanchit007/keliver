@@ -177,6 +177,24 @@ class CompareTest(unittest.TestCase):
                                        (340, 120, 370, 150, "image", "KeyboardArrowRight")])
         self.assertEqual(["Paper cups", "In stock: 12"], c.ios_strings(self.legacy, "P2-v1"))
 
+    def test_ios_a_row_labelled_by_its_chevron_and_a_merged_row_read_alike(self):
+        # ios-host run 49023786645's two shapes over the same texts: the legacy host's ListItem row is a button
+        # labelled only "KeyboardArrowRight" (its chevron's description); the 0.5 host's row button merges its
+        # texts and that description. Both only repeat what is inside them (the texts and the chevron image).
+        texts = [(16, 190, 265, 214, "staticText", "Espresso beans, dark roast 1kg"), (16, 214, 172, 234, "staticText", "BEAN-001 · 12 on hand")]
+        self.ax(self.legacy, "P2-v1", [(0, 176, 321, 248, "button", "KeyboardArrowRight"), texts[0],
+                                       (281, 200, 305, 224, "image", "KeyboardArrowRight"), texts[1]])
+        self.ax(self.ported, "P2-v1", [(0, 176, 402, 248, "button", "Espresso beans, dark roast 1kg, KeyboardArrowRight, BEAN-001 · 12 on hand"),
+                                       texts[0], (362, 200, 386, 224, "image", "KeyboardArrowRight"), texts[1]])
+        expected = ["Espresso beans", "dark roast 1kg", "BEAN-001 · 12 on hand"]
+        self.assertEqual(expected, c.ios_strings(self.legacy, "P2-v1"))
+        self.assertEqual(expected, c.ios_strings(self.ported, "P2-v1"))
+
+    def test_ios_a_chevron_label_with_no_picture_inside_stays_a_string(self):
+        # Without the chevron image inside it, a row's "KeyboardArrowRight" label is not explained by its children.
+        self.ax(self.legacy, "P2-v1", [(0, 176, 321, 248, "button", "KeyboardArrowRight"), (16, 190, 265, 214, "staticText", "Espresso beans")])
+        self.assertEqual(["KeyboardArrowRight", "Espresso beans"], c.ios_strings(self.legacy, "P2-v1"))
+
     def test_ios_two_elements_with_the_same_frame_and_label_count_once(self):
         self.ax(self.legacy, "P2-v1", [(0, 100, 390, 130, "other", "Inventory"), (0, 100, 390, 130, "staticText", "Inventory")])
         self.assertEqual(["Inventory"], c.ios_strings(self.legacy, "P2-v1"))

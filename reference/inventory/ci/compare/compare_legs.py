@@ -163,27 +163,28 @@ def order_rows(boxes):
 # Element types the accessibility dump (AddOne.swift's DumpStrings) names that are pictures, not text: an
 # icon's description ("KeyboardArrowRight") is not a string the screen shows.
 AX_PICTURES = {"image", "icon"}
-# Only elements TYPED image or icon are dropped. A row-level label that is an icon's description (a button
-# labelled "KeyboardArrowRight") is still a string here; it must match on both legs, and REQUIRED makes a
-# reading that holds only such labels INCOMPLETE.
+# Only elements TYPED image or icon are dropped as strings (they still count as a container's children, so a
+# row whose label only repeats its texts and its icon's description is dropped too). A row-level label that
+# is an icon's description with NO such picture inside the row is still a string here; it must match on
+# both legs, and REQUIRED makes a reading that holds only such labels INCOMPLETE.
 
 
 def ios_strings(directory, name):
     """The strings the app's accessibility tree showed in a state (ios.sh's ax_dump -> <name>.ax.tsv, one
     element per line: minX, minY, maxX, maxY in points (y down), type, label), or None. The dump already
     holds only elements with a label, a non-empty frame, inside the screen; the status bar is not in the
-    app's tree. Here: elements typed image or icon dropped (not a button or row whose label is an icon's
-    description: that stays a string, see AX_PICTURES); a label split into its lines and at ", " (the same split as
+    app's tree. Here: elements typed image or icon dropped as strings (they still count as a container's
+    children, see AX_PICTURES); a label split into its lines and at ", " (the same split as
     Android's merged nodes, so a leg that merges a row's children into one node and a leg that keeps them
     apart read alike); a container whose strings are all given by the elements inside it dropped (a leg
     may report a merged parent AND its children); the rest ordered by rows like the OCR."""
     path = os.path.join(directory, name + ".ax.tsv")
     if not os.path.isfile(path):
         return None
-    els = []
+    els = []  # (x0, y0, x1, y1, pieces, picture)
     for line in open(path, encoding="utf-8").read().splitlines():
         parts = line.split("\t", 5)
-        if len(parts) != 6 or parts[4] in AX_PICTURES:
+        if len(parts) != 6:
             continue
         try:
             x0, y0, x1, y1 = (float(p) for p in parts[:4])
@@ -192,9 +193,15 @@ def ios_strings(directory, name):
         label = parts[5].replace("\\t", " ").replace("\\n", "\n")
         pieces = normalise(piece for part in label.split("\n") for piece in part.split(", "))
         if pieces:
-            els.append((x0, y0, x1, y1, pieces))
+            els.append((x0, y0, x1, y1, pieces, parts[4] in AX_PICTURES))
     kept = []
-    for i, (x0, y0, x1, y1, pieces) in enumerate(els):
+    for i, (x0, y0, x1, y1, pieces, picture) in enumerate(els):
+        if picture:
+            continue
+        # A picture inside a container still counts as its child here: a row labelled only with its chevron's
+        # description ("KeyboardArrowRight", the legacy iOS host's ListItem), or with its texts AND that
+        # description (the 0.5 host's merged row), only repeats what is inside it, and is dropped (ios-host
+        # run 49023786645: both shapes, over the same staticText children).
         inside = set()
         for j, e in enumerate(els):
             same = all(abs(a - b) <= 1 for a, b in zip(e[:4], (x0, y0, x1, y1)))
