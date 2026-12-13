@@ -213,6 +213,26 @@ class RedwoodBuildPlugin : Plugin<Project> {
               // style alone did not keep it off): an `&&` chain may wrap several operands per line, and a
               // chain already one operand per line still passes.
               "ktlint_standard_condition-wrapping" to "disabled",
+              // The other rules ktlint 1.3.1 documents as run only under `ktlint_official` ("only run when
+              // `ktlint_code_style` is set to `ktlint_official` or when the rule is enabled explicitly": the 1.3.1 standard
+              // rules page, documentation/snapshot/docs/rules/standard.md) and its experimental rules (off unless
+              // `ktlint_standard_<id> = enabled`: rules/experimental.md), named off as condition-wrapping is, so no fresh JVM
+              // can turn one on. Disabling only removes findings. Cited from those two pages only; a rule 1.3.1 gates in
+              // code without saying so in its docs is not listed.
+              "ktlint_standard_blank-line-before-declaration" to "disabled",
+              "ktlint_standard_chain-method-continuation" to "disabled",
+              "ktlint_standard_if-else-bracing" to "disabled",
+              "ktlint_standard_if-else-wrapping" to "disabled",
+              "ktlint_standard_multiline-expression-wrapping" to "disabled",
+              "ktlint_standard_no-blank-line-in-list" to "disabled",
+              "ktlint_standard_no-consecutive-comments" to "disabled",
+              "ktlint_standard_no-empty-first-line-in-class-body" to "disabled",
+              "ktlint_standard_string-template-indent" to "disabled",
+              "ktlint_standard_try-catch-finally-spacing" to "disabled",
+              "ktlint_standard_blank-lines-between-when-conditions" to "disabled",
+              "ktlint_standard_kdoc" to "disabled",
+              "ktlint_standard_mixed-condition-operators" to "disabled",
+              "ktlint_standard_square-brackets-spacing" to "disabled",
               // Lowercase names are great for grouping multiple functions and/or types.
               "ktlint_standard_filename" to "disabled",
               // Making something an expression body should be a choice around readability.

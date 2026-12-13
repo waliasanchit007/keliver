@@ -2242,8 +2242,11 @@ host's features, never from what the lambda read (the verify review of #422 foun
   probe, which throws or reports at once.
 - `Modifier.offset { … }` is made outside a composable call, so its probe cannot read the features: the refusal waits in
   the guest, and the next widget stub's `rememberModifierEvents` settles it with its composition's features
-  (`settlePerFrameRefusals`). That stub is the one the modifier is passed to, in the same composition. The check is one
-  global read per stub. On the host, an input whose animation cannot be set up (a spec it cannot decode, an infinite
+  (`settlePerFrameRefusals`). That is the NEXT stub to compose after the modifier is made, usually the one the modifier is
+  passed to, but not necessarily (a wrapper composable may compose another stub first; the refusal is a global, so any
+  stub's composition settles it with ITS host features). A hand-written composable settles it only through
+  `rememberModifierEvents` (the extras' `Shimmer` did not until the review lows of 2026-12-13); a modifier no stub
+  follows is not settled at all. The check is one global read per stub. On the host, an input whose animation cannot be set up (a spec it cannot decode, an infinite
 transition without its spec) draws `fb` and reports once, as a form it cannot decode does.
 
 **The messages** (every one pinned in `PerFrameProbeTest`; each ends by saying the lambda runs a few hundred times when
