@@ -24,10 +24,10 @@ import dev.keliver.portal.document.lit
 import dev.keliver.portal.document.mapAtoms
 import dev.keliver.portal.document.mapOperandTree
 import dev.keliver.portal.document.toAny
-import dev.keliver.portal.propSourceType
 import dev.keliver.portal.ingest.TokenEntry
 import dev.keliver.portal.ingest.TokenFileScan
 import dev.keliver.portal.ingest.TokenTable
+import dev.keliver.portal.propSourceType
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
