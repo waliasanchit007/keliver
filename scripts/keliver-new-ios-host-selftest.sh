@@ -839,7 +839,7 @@ out="$( cd "$APPC" && "$SCAFFOLD" --bundle-server https://bundles.example --publ
 printf 'package com.example.demo.schema.composeui\n' > "$APPC/composeui/src/commonMain/kotlin/com/example/demo/schema/composeui/Generated.kt"
 mkdir -p "$DISP/ios-embed-components/MyApp.xcodeproj"; printf 'PRODUCT_NAME = "MyApp";\n' > "$DISP/ios-embed-components/MyApp.xcodeproj/project.pbxproj"
 out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$DISP/ios-embed-components" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && grep -q "^includeBuild('../ios-components') {$" "$DISP/ios-embed-components/keliver-host-ios/settings.gradle" \
+[ "$rc" = 0 ] && grep -q "^includeBuild('../../ios-components') {$" "$DISP/ios-embed-components/keliver-host-ios/settings.gradle" \
   && printf '%s' "$out" | grep -q '^  app components   key 100: ' \
   && ok "MS4-32 slice 3: --embed (the iOS framework) includes the app's build at its relative path" || bad "MS4-32 slice 3: iOS --embed with components (rc=$rc): $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
 # Coil, its Ktor fetcher and the Darwin engine: pinned on the 0.4 line as before; from keliver-image
