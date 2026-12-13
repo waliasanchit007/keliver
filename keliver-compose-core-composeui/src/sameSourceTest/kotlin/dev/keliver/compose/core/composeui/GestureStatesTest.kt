@@ -34,6 +34,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
@@ -47,12 +48,14 @@ import dev.keliver.compose.core.composeui.gestures.guest.DragRecorder as GuestDr
 import dev.keliver.compose.core.composeui.gestures.guest.DragSettles as GuestDragSettles
 import dev.keliver.compose.core.composeui.gestures.guest.NestedScrollHost as GuestNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.guest.ReversedDragRecorder as GuestReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.guest.TransformRecorder as GuestTransformRecorder
 import dev.keliver.compose.core.composeui.gestures.native.DragCancelled as NativeDragCancelled
 import dev.keliver.compose.core.composeui.gestures.native.DragReadout as NativeDragReadout
 import dev.keliver.compose.core.composeui.gestures.native.DragRecorder as NativeDragRecorder
 import dev.keliver.compose.core.composeui.gestures.native.DragSettles as NativeDragSettles
 import dev.keliver.compose.core.composeui.gestures.native.NestedScrollHost as NativeNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.native.ReversedDragRecorder as NativeReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.native.TransformRecorder as NativeTransformRecorder
 import dev.keliver.compose.ui.input.nestedscroll.HostNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.KeliverGuestNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.NestedScrollConnection as GuestNestedScrollConnection
@@ -175,6 +178,35 @@ class GestureStatesTest {
     saveImage("ms4-47/drag-readout-native.png", nativeImage)
     saveImage("ms4-47/drag-readout-guest.png", guestImage)
     assertEquals(0, differingPixels(nativeImage, guestImage, "ms4-47/drag-readout-diff.png"), "pixels that differ between native Compose and the guest after the same drag")
+  }
+
+  // ---- transformable (§41, slice 2) ----------------------------------------------------------------------------------
+
+  private fun ComposeUiTest.pinch() {
+    onNodeWithTag("slot").performTouchInput {
+      pinch(Offset(70f, 100f), Offset(40f, 100f), Offset(130f, 100f), Offset(170f, 110f))
+    }
+  }
+
+  @Test fun aPinchGivesTheGuestTheChangesNativeComposeGives() = runComposeUiTest {
+    val nativeLog = mutableListOf<String>()
+    val guestLog = mutableListOf<String>()
+    var showGuest by mutableStateOf(false)
+    val host = guestOnHost { GuestTransformRecorder(guestLog) }.also { hosts += it }
+    setContent {
+      MaterialTheme {
+        Box(Modifier.size(200.dp).testTag("slot")) { if (showGuest) host.root.Render(null) else NativeTransformRecorder(nativeLog) }
+      }
+    }
+    waitForIdle()
+    pinch()
+    waitForIdle()
+    showGuest = true
+    settle(host)
+    pinch()
+    settle(host)
+    assertTrue(nativeLog.size >= 2, "the pinch produced changes: $nativeLog")
+    assertEquals(nativeLog, guestLog, "the same zoom, pan and rotation changes, bit for bit and in order")
   }
 
   // ---- nestedScroll (§41): only host-resolved connections are sent ---------------------------------------------------

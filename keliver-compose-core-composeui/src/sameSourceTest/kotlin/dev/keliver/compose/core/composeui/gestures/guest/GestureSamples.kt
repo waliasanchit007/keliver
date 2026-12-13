@@ -25,6 +25,8 @@ import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.draggable
 import dev.keliver.compose.foundation.gestures.rememberDraggableState
+import dev.keliver.compose.foundation.gestures.rememberTransformableState
+import dev.keliver.compose.foundation.gestures.transformable
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
@@ -141,4 +143,15 @@ fun DragCancelled(log: MutableList<String>, present: () -> Boolean) {
     Modifier
   }
   Box(Modifier.size(200.dp).background(Color(0xFFE8DEF8)).then(modifier))
+}
+
+/** Every change of a pinch: zoom, pan and rotation (`transformable`; MS4-47 slice 2). */
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
+@Composable
+fun TransformRecorder(log: MutableList<String>) {
+  Box(
+    Modifier.size(200.dp)
+      .background(Color(0xFFE8DEF8))
+      .transformable(state = rememberTransformableState { zoom, pan, rotation -> log += "t $zoom ${pan.x},${pan.y} $rotation" }),
+  )
 }
