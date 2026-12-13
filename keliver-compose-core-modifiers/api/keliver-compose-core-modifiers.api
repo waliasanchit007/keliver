@@ -3,6 +3,16 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraAnimated 
 	public abstract fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraDraggable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOnEvent ()I
+	public abstract fun getOnStarted ()Z
+	public abstract fun getOnStopped ()Z
+	public abstract fun getOrientation ()I
+	public abstract fun getReverseDirection ()Z
+	public abstract fun getStartDragImmediately ()Z
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraDrawBehind : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getBlock ()Ljava/lang/String;
 	public abstract fun getOnSize ()I
@@ -42,6 +52,10 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraFocusRest
 public abstract interface class dev/keliver/compose/core/modifier/ExtraGraphicsLayer : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getBlock ()Ljava/lang/String;
 	public abstract fun getOnSize ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraNestedScroll : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getConnection ()Ljava/lang/String;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraOnFocusChanged : dev/keliver/Modifier$UnscopedElement {
