@@ -29,8 +29,9 @@ import dev.keliver.compose.wire.CallRecordWire
  * after this host was built), or one whose result is not a [T]. The mismatch is reported once and the
  * renderer passes Compose's own default, as an unknown `*Defaults` factory does. Never a crash in composition.
  */
+@dev.keliver.RedwoodCodegenApi // MS4-17h (§40): a based group's renderers and scoped modifiers (material3-overlays' `menuAnchor`) call it too.
 @Composable
-internal inline fun <reified T : Any> CallRecordWire.replayAs(): T? = remember(this) {
+public inline fun <reified T : Any> CallRecordWire.replayAs(): T? = remember(this) {
   val made = try {
     GeneratedReplay.replay(json)
   } catch (e: Exception) {

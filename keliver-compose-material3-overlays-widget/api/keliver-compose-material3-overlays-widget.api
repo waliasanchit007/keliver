@@ -81,6 +81,27 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun trailingIconPresent (Z)V
 }
 
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenExposedDropdownMenuBox1 : dev/keliver/widget/Widget {
+	public abstract fun expanded (Z)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onExpandedChange (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun expanded (Z)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun matchAnchorWidth (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
+	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenModalBottomSheet1 : dev/keliver/widget/Widget {
 	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
@@ -152,6 +173,8 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Kel
 	public abstract fun GenDockedSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenDockedSearchBar1;
 	public abstract fun GenDropdownMenu1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenu1;
 	public abstract fun GenDropdownMenuItem1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenuItem1;
+	public abstract fun GenExposedDropdownMenuBox1 ()Ldev/keliver/compose/material3overlays/widget/GenExposedDropdownMenuBox1;
+	public abstract fun GenExposedDropdownMenuBoxScopeExposedDropdownMenu1 ()Ldev/keliver/compose/material3overlays/widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1;
 	public abstract fun GenModalBottomSheet1 ()Ldev/keliver/compose/material3overlays/widget/GenModalBottomSheet1;
 	public abstract fun GenSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenSearchBar1;
 	public abstract fun GenTooltipBox1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipBox1;

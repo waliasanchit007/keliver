@@ -110,6 +110,31 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun trailingIconPresent(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenDropdownMenuItem1.trailingIconPresent|trailingIconPresent(kotlin.Boolean){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1|null[0]
+    abstract val content // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun expanded(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1.expanded|expanded(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onExpandedChange(kotlin/Function1<kotlin/Boolean, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1.onExpandedChange|onExpandedChange(kotlin.Function1<kotlin.Boolean,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1|null[0]
+    abstract val content // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun border(dev.keliver.compose.foundation/BorderStroke?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.border|border(dev.keliver.compose.foundation.BorderStroke?){}[0]
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun expanded(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.expanded|expanded(kotlin.Boolean){}[0]
+    abstract fun matchAnchorWidth(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.matchAnchorWidth|matchAnchorWidth(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun scrollState(dev.keliver.compose.foundation/ScrollStateWire) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.scrollState|scrollState(dev.keliver.compose.foundation.ScrollStateWire){}[0]
+    abstract fun shadowElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.shadowElevation|shadowElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1|null[0]
     abstract val content // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1.content.<get-content>|<get-content>(){}[0]
@@ -195,6 +220,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun GenDockedSearchBar1(): dev.keliver.compose.material3overlays.widget/GenDockedSearchBar1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenDockedSearchBar1|GenDockedSearchBar1(){}[0]
     abstract fun GenDropdownMenu1(): dev.keliver.compose.material3overlays.widget/GenDropdownMenu1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenDropdownMenu1|GenDropdownMenu1(){}[0]
     abstract fun GenDropdownMenuItem1(): dev.keliver.compose.material3overlays.widget/GenDropdownMenuItem1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenDropdownMenuItem1|GenDropdownMenuItem1(){}[0]
+    abstract fun GenExposedDropdownMenuBox1(): dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBox1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenExposedDropdownMenuBox1|GenExposedDropdownMenuBox1(){}[0]
+    abstract fun GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(): dev.keliver.compose.material3overlays.widget/GenExposedDropdownMenuBoxScopeExposedDropdownMenu1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenExposedDropdownMenuBoxScopeExposedDropdownMenu1|GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(){}[0]
     abstract fun GenModalBottomSheet1(): dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenModalBottomSheet1|GenModalBottomSheet1(){}[0]
     abstract fun GenSearchBar1(): dev.keliver.compose.material3overlays.widget/GenSearchBar1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenSearchBar1|GenSearchBar1(){}[0]
     abstract fun GenTooltipBox1(): dev.keliver.compose.material3overlays.widget/GenTooltipBox1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenTooltipBox1|GenTooltipBox1(){}[0]
