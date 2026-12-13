@@ -214,11 +214,12 @@ class RedwoodBuildPlugin : Plugin<Project> {
               // chain already one operand per line still passes.
               "ktlint_standard_condition-wrapping" to "disabled",
               // The other rules ktlint 1.3.1 documents as run only under `ktlint_official` ("only run when
-              // `ktlint_code_style` is set to `ktlint_official` or when the rule is enabled explicitly": the 1.3.1 standard
-              // rules page, documentation/snapshot/docs/rules/standard.md) and its experimental rules (off unless
-              // `ktlint_standard_<id> = enabled`: rules/experimental.md), named off as condition-wrapping is, so no fresh JVM
-              // can turn one on. Disabling only removes findings. Cited from those two pages only; a rule 1.3.1 gates in
-              // code without saying so in its docs is not listed.
+              // `ktlint_code_style` is set to `ktlint_official` or when the rule is enabled explicitly": ktlint's standard
+              // rules page, documentation/snapshot/docs/rules/standard.md, read 2026-12-13, not at the 1.3.1 tag) and its
+              // experimental rules (off unless `ktlint_standard_<id> = enabled`: rules/experimental.md), named off as
+              // condition-wrapping is, so no fresh JVM can turn one on. Disabling only removes findings. Cited from those two
+              // pages only; a rule 1.3.1 gates in code without saying so in its docs is not listed. Re-check this list on a
+              // ktlint upgrade: a rule that leaves experimental status would otherwise stay disabled unnoticed.
               "ktlint_standard_blank-line-before-declaration" to "disabled",
               "ktlint_standard_chain-method-continuation" to "disabled",
               "ktlint_standard_if-else-bracing" to "disabled",
