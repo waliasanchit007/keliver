@@ -75,7 +75,8 @@ const val GENERATED_DEFAULTS = "GeneratedDefaults.kt"
 /** The editor interpreter's dispatcher file (MS4-41, G0): calls each group's interpreter in order. */
 const val EDITOR_DISPATCHER = "Generated.kt"
 
-private fun groupSuffix(group: String) = group.replaceFirstChar { it.uppercase() }
+// A hyphenated group (`material3-pickers`) becomes camel case: the suffix names a Kotlin function and a file.
+private fun groupSuffix(group: String) = group.split('-').joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
 
 /** A group's own editor-interpreter file; no other group writes or deletes it. */
 fun editorRenderFile(group: String) = "GeneratedEditorRender_${groupSuffix(group)}.kt"

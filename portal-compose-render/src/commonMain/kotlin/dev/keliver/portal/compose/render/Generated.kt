@@ -10,9 +10,15 @@ import dev.keliver.compose.ui.Modifier
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when no group generated it. */
 @Composable
 internal fun renderGenerated(type: String, a: CanvasArgs, modifier: Modifier, slots: CanvasSlots): Boolean =
-  renderGeneratedGatea(type, a, modifier, slots)
+  renderGeneratedCore(type, a, modifier, slots) ||
+  renderGeneratedCoil(type, a, modifier, slots) ||
+  renderGeneratedMaterial3Pickers(type, a, modifier, slots) ||
+  renderGeneratedMaterial3Overlays(type, a, modifier, slots)
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */
 @Composable
 internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? =
-  applyGeneratedGatea(m, key, a, scope)
+  applyGeneratedCore(m, key, a, scope) ?:
+  applyGeneratedCoil(m, key, a, scope) ?:
+  applyGeneratedMaterial3Pickers(m, key, a, scope) ?:
+  applyGeneratedMaterial3Overlays(m, key, a, scope)
