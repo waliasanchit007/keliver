@@ -133,7 +133,14 @@ internal class CanvasArgs(
     val lit = values[name] as? PropValue.Lit ?: return null.also { if (name in values) env.problem("$owner: `$name` is bound; the ED0 canvas draws a bound Compose value at its default") }
     if (lit.tag != "c") return null
     val json = lit.s ?: return null
-    return if (json == "null") null else Json.decodeFromString(codec, json)
+    if (json == "null") return null
+    // A value whose JSON the guest's codec cannot read (a state's handle, say) is reported and left to the stub's default.
+    return try {
+      Json.decodeFromString(codec, json)
+    } catch (e: Exception) {
+      env.problem("$owner: `$name` could not be read from the document (${e::class.simpleName}: ${e.message?.take(80)})")
+      null
+    }
   }
 
   public fun action0(name: String): () -> Unit = { fire(name, null) }

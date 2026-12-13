@@ -17,6 +17,18 @@ redwoodBuild {
 // The product's samples (the corpus the canvas is checked against) are core-composeui's same-source folders.
 def samples = rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples')
 
+// A source set takes directories, not file trees: the wanted sample files are copied into one under build/.
+def sampleSources = { String name, String folder, List<String> only, List<String> except ->
+  def copy = tasks.register("copySamples_${name}", Sync) {
+    from(new File(samples, folder)) {
+      if (!only.isEmpty()) include(only)
+      if (!except.isEmpty()) exclude(except)
+    }
+    into layout.buildDirectory.dir("samples/${name}")
+  }
+  return copy.map { it.destinationDir }
+}
+
 kotlin {
   jvm()
   wasmJs { browser() }
@@ -36,19 +48,21 @@ kotlin {
     }
     commonTest {
       // The core group's sample screen (SampleCard), compiled against the guest stubs: what the canvas is compared with.
-      kotlin.srcDir(fileTree(dir: new File(samples, 'guest'), include: 'SampleCard.kt'))
+      kotlin.srcDir(sampleSources('commonTest', 'guest', ['SampleCard.kt'], []))
       dependencies {
         implementation libs.kotlin.test
         implementation projects.keliverComposeRootProtocolGuest
+        // The sample's icons: ChevronRight is an icons-extended name (the app's allowlist).
+        implementation projects.keliverComposeIconsExtendedCompose
         implementation projects.keliverProtocolGuest
         implementation projects.keliverProtocolHost
       }
     }
     jvmTest {
       // Every same-source guest sample: the corpus (generated and hand-written) the canvas is checked against.
-      kotlin.srcDir(fileTree(dir: new File(samples, 'guest'), exclude: 'SampleCard.kt'))
+      kotlin.srcDir(sampleSources('jvmTestGuest', 'guest', [], ['SampleCard.kt']))
       // The same sample as native Compose: what the canvas's pixels are compared with.
-      kotlin.srcDir(fileTree(dir: new File(samples, 'native'), include: 'SampleCard.kt'))
+      kotlin.srcDir(sampleSources('jvmTestNative', 'native', ['SampleCard.kt'], []))
       dependencies {
         implementation projects.portalIngest
         implementation projects.keliverComposeRootComposeui
