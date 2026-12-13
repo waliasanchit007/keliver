@@ -500,7 +500,7 @@ core dev.keliver.compose.material3.CenterAlignedTopAppBar#82
   expandedHeight: dp = TopAppBarDefaults.TopAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.Checkbox#72
   checked: boolean (doc)
   onCheckedChange: event (doc)
@@ -758,7 +758,7 @@ core dev.keliver.compose.material3.LargeTopAppBar#84
   expandedHeight: dp = TopAppBarDefaults.LargeAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.LeadingIconTab#94
   selected: boolean (doc)
   onClick: event (doc)
@@ -802,7 +802,7 @@ core dev.keliver.compose.material3.MediumTopAppBar#83
   expandedHeight: dp = TopAppBarDefaults.MediumAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.ModalDrawerSheet#103
   modifier: modifier (doc)
   drawerShape: shape = DrawerDefaults.shape (doc)
@@ -1271,7 +1271,7 @@ core dev.keliver.compose.material3.TopAppBar#23
   expandedHeight: dp = TopAppBarDefaults.TopAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.TriStateCheckbox#73
   state: toggleableState (doc)
   onClick: event (doc)

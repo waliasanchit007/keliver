@@ -132,7 +132,9 @@ class CorpusEmitTest {
       // MS4-51b (§37) on top: the two `progress = { }` indicators and `offset { }`/`absoluteOffset { }` (a constant lambda each;
       // PerFrameTest follows animations): 281 full.
       // MS4-49: the two AnnotatedString widgets are exempt (hand same-source samples RichTextPanel and InlineContentPanel): none 18.
-      listOf(281, 7, 0, 18),
+      // MS4-47 slice 2 (§41.1): the four top app bars take a `scrollBehavior` (a remote object the corpus cannot build natively: its
+      // scroll behaviour is the same-source ScrollBehaviorTest's), so they are partial now: 277 full, 11 partial.
+      listOf(277, 11, 0, 18),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
