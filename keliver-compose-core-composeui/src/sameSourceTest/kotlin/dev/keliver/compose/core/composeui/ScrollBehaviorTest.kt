@@ -89,17 +89,18 @@ class ScrollBehaviorTest {
     native: @Composable (onFraction: (Float) -> Unit) -> Unit,
     guest: @Composable (onFraction: (Float) -> Unit) -> Unit,
   ): Pair<List<Shot>, List<Shot>> {
-    var fraction = -1f
+    var nativeFraction = -1f
+    var guestFraction = -1f
     var showGuest by mutableStateOf(false)
-    val host = guestOnHost { guest { fraction = it } }.also { hosts += it }
+    val host = guestOnHost { guest { guestFraction = it } }.also { hosts += it }
     setContent {
       MaterialTheme {
         Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
-          if (showGuest) host.root.Render(null) else native { fraction = it }
+          if (showGuest) host.root.Render(null) else native { nativeFraction = it }
         }
       }
     }
-    fun shot() = Shot(onNodeWithTag("slot").captureToImage(), fraction)
+    fun shot() = Shot(onNodeWithTag("slot").captureToImage(), if (showGuest) guestFraction else nativeFraction)
     settle(null)
     val nativeShots = mutableListOf(shot())
     scrollBy(null, 40f)
@@ -107,7 +108,6 @@ class ScrollBehaviorTest {
     scrollBy(null, 400f)
     nativeShots += shot()
     showGuest = true
-    fraction = -1f
     settle(host)
     val guestShots = mutableListOf(shot())
     scrollBy(host, 40f)

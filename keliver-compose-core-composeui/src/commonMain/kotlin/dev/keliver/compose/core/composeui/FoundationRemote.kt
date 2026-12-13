@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.text.input.TextFieldState
@@ -113,13 +115,18 @@ internal fun handWrittenRemoteHost(wire: RemoteObjectWire, report: (RemoteReport
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun hostTopAppBarScrollBehavior(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): TopAppBarScrollBehavior? = key(wire.id) {
+private fun hostTopAppBarScrollBehavior(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): TopAppBarScrollBehavior? =
+  key(wire.id) { keyedTopAppBarScrollBehavior(wire, report) }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun keyedTopAppBarScrollBehavior(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): TopAppBarScrollBehavior? {
   val stateWire = (wire.init["state"] as? JsonObject)?.let { runCatching { Json.decodeFromJsonElement(RemoteObjectWire.serializer(), it) }.getOrNull() }
-    ?: return@key null
+    ?: return null
   val currentReport by rememberUpdatedState(report)
   val state = GeneratedRemoteObjects.hostTopAppBarState(stateWire) { nested ->
     currentReport(RemoteReport(fields = mapOf(TopAppBarScrollBehaviorMembers.NestedStateReport to Json.encodeToJsonElement(RemoteReport.serializer(), nested))))
-  } ?: return@key null
+  } ?: return null
   val kind = when ((wire.init["kind"] as? JsonPrimitive)?.intOrNull) {
     1 -> TopAppBarScrollKind.EnterAlways
     2 -> TopAppBarScrollKind.ExitUntilCollapsed
@@ -131,5 +138,5 @@ private fun hostTopAppBarScrollBehavior(wire: RemoteObjectWire, report: (RemoteR
     registry?.register(wire.id, behavior.nestedScrollConnection)
     onDispose { registry?.unregister(wire.id, behavior.nestedScrollConnection) }
   }
-  behavior
+  return behavior
 }

@@ -336,6 +336,8 @@ class Emitter(
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
       for (s in guestScopes) taken.getOrPut(mirrorPackage(packageOf(s))) { mutableSetOf() }.add(s.substringAfterLast('.'))
       for (n in placeholders) taken.getOrPut(mirrorPackage(packageOf(n))) { mutableSetOf() }.add(n.removePrefix(packageOf(n) + ".").substringBefore('.'))
+      // MS4-47 slice 2: a `*Defaults` object this guest writes for its hand-written supertype (§41) is declared here.
+      for (o in config.objectSupertypes.map { it.substringBefore(':') }) taken.getOrPut(mirrorPackage(packageOf(o))) { mutableSetOf() }.add(o.substringAfterLast('.'))
       for (m in scopeMarkers.values) taken.getOrPut(mirrorPackage(packageOf(m))) { mutableSetOf() }.add(m.substringAfterLast('.'))
       // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
       // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.

@@ -245,12 +245,14 @@ class GestureStatesTest {
         MaterialTheme {
           CompositionLocalProvider(LocalHostNestedScrolls provides registry) {
             Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) }
+            // Composed after the guest's modifier in the same pass (a bar in a later slot): it registers in its effect.
+            androidx.compose.runtime.DisposableEffect(Unit) {
+              registry.register("late", Recording(guestLog))
+              onDispose { }
+            }
           }
         }
       }
-      settle(host)
-      // The renderer that makes the connection composes later and registers it.
-      registry.register("late", Recording(guestLog))
       settle(host)
       scrollUp()
       settle(host)
