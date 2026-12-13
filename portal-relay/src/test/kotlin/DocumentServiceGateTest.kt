@@ -56,6 +56,7 @@ class DocumentServiceGateTest {
     Contract(),
     0,
     7,
+    dev.keliver.portal.LegacyCatalog,
   )
 
   private fun component(name: String, withModifier: Boolean) = ComponentSpec(

@@ -44,6 +44,7 @@ class ShippedClasspathTest {
       "portal-document-jvm-$PROJECT_VERSION.jar",
       "portal-flow-jvm-$PROJECT_VERSION.jar",
       "portal-core-jvm-$PROJECT_VERSION.jar",
+      "portal-legacy-catalog-jvm-$PROJECT_VERSION.jar", // MS4-53: LegacyCatalog + the legacy exporter
       "keliver-compose-values-jvm-$PROJECT_VERSION.jar",
       "keliver-compose-jvm-$PROJECT_VERSION.jar",
       "keliver-widget-jvm-$PROJECT_VERSION.jar",

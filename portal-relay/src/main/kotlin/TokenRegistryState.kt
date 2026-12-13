@@ -314,7 +314,7 @@ object Tokens {
         // K6: an equality operand keeps its kind (the field's type follows it).
         OPERAND -> dev.keliver.portal.tokenKindOf(entry.value) in OPERAND_KINDS &&
           dev.keliver.portal.tokenKindOf(entry.value) == dev.keliver.portal.tokenKindOf(v.value.toAny())
-        null -> dev.keliver.portal.tokenFits(dev.keliver.portal.propSourceType(type, key, components), entry.value)
+        null -> dev.keliver.portal.tokenFits(dev.keliver.portal.LegacyCatalog.propSourceType(type, key, components), entry.value)
         else -> dev.keliver.portal.tokenFits(source, entry.value)
       }
       if (!fits) {

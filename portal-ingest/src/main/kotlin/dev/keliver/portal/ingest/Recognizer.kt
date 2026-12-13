@@ -23,6 +23,7 @@ import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.Cond
 import dev.keliver.portal.ELSE_TYPE
 import dev.keliver.portal.EmptyComponentRegistry
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.PropSpec
 import dev.keliver.portal.RESERVED_COMPONENT_NAMES
@@ -499,7 +500,7 @@ object Recognizer {
   }
 
   private fun docNodeToWidget(n: DocNode.Widget): WidgetNode =
-    UiDocument("_", n, Contract(), 0, 0).toWidgetTree()
+    UiDocument("_", n, Contract(), 0, 0, LegacyCatalog).toWidgetTree()
 
   private fun scalarKind(typeText: String): PropKind? = when (typeText.removeSuffix("?").trim()) {
     "String" -> PropKind.Text
@@ -1071,7 +1072,7 @@ object Recognizer {
      */
     private fun tokenArg(type: String, name: String, text: String): PropValue.Token? {
       val token = tokens.lookup(text) ?: return null
-      return token.takeIf { tokenFits(propSourceType(type, name, components), litValue(it.value)) }
+      return token.takeIf { tokenFits(LegacyCatalog.propSourceType(type, name, components), litValue(it.value)) }
     }
 
     /**
@@ -1080,7 +1081,7 @@ object Recognizer {
      * reference ([templateRef]); otherwise null (the call stays RawCode).
      */
     private fun templateArg(type: String, name: String, ve: KtExpression, itemScope: Set<String>): PropValue.Template? {
-      if (propSourceType(type, name, components) != "String") return null
+      if (LegacyCatalog.propSourceType(type, name, components) != "String") return null
       return TemplateSyntax.parse(ve) { templateRef(it, itemScope) }
     }
 
@@ -1152,7 +1153,7 @@ object Recognizer {
      */
     private fun listArg(type: String, name: String, ve: KtExpression, itemScope: Set<String>): PropValue? {
       if (widgetSpec(type) == null) return null
-      val tag = listKindOf(propSourceType(type, name, components)) ?: return null
+      val tag = listKindOf(LegacyCatalog.propSourceType(type, name, components)) ?: return null
       val element = listElementType(tag)
       val items = ListSyntax.elements(ve)?.map { e ->
         val lit = parseLiteral(e.text.trim())
@@ -1201,7 +1202,7 @@ object Recognizer {
      * why, when it is arithmetic outside the grammar).
      */
     private fun arithArg(type: String, name: String, ve: KtExpression, itemScope: Set<String>): PropValue? {
-      val read = when (propSourceType(type, name, components)) {
+      val read = when (LegacyCatalog.propSourceType(type, name, components)) {
         "Int" -> {
           if (ctx is NameCtx.Component) intLocals[ve.text.trim()]?.let { return it }
           ArithSyntax.readInt(ve, operands(itemScope, dp = false))
