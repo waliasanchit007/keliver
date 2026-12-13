@@ -366,6 +366,8 @@ class Emitter(
         is Plan.ErrorStub -> sb.append(errorStub(d, p.params, p.message, imports(d.mirrorPkg)))
       }
     }
+    // MS4-47 slice 2 (§41): an owner with a hand-written supertype is written here too, with no widget stubs.
+    for (ownerFq in config.objectSupertypes.map { it.substringBefore(':') }) objectMembers.getOrPut(ownerFq) { StringBuilder() }
     for ((ownerFq, stubs) in objectMembers) {
       val pkg = mirrorPackage(packageOf(ownerFq))
       out(pkg).append(defaultsObject(ownerFq, defaults?.all.orEmpty().filter { it.ownerFq == ownerFq }, imports(pkg), stubs.toString()))
@@ -537,7 +539,9 @@ class Emitter(
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) {
-      append("  val ${c.param.name}Wire = ${c.param.name}.remote.bind()\n")
+      // A nullable one (`scrollBehavior = null`) binds nothing.
+      val dot = if (c.param.type.nullable) "?." else "."
+      append("  val ${c.param.name}Wire = ${c.param.name}${dot}remote${dot}bind()\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }) {
       append("  val ${c.param.name}Binding = ${TypeMap.actionBinding.getValue(c.param.type.fq).first}(${c.param.name})\n")
@@ -620,7 +624,10 @@ class Emitter(
         ParamKind.VALUE -> when {
           // A remote object's state (MS4-43): bound to this widget from its first composition (the wire is the
           // property, the host's report the event), so the screen never names the binding.
-          c.param.type.fq in TypeMap.remoteState -> append("    $n = ${n}Wire,\n    ${n}Report = $n::onHostReport,\n")
+          c.param.type.fq in TypeMap.remoteState -> {
+            val report = if (c.param.type.nullable) "$n?.let { it::onHostReport }" else "$n::onHostReport"
+            append("    $n = ${n}Wire,\n    ${n}Report = $report,\n")
+          }
           // MS4-17d (§30): IME-action handlers stay in the guest; what crosses is which actions have one.
           c.param.type.fq in TypeMap.actionBinding -> append("    $n = ${n}Binding.wire,\n    ${n}Event = ${n}Binding::onEvent,\n")
           // MS4-51b (§37): the lambda is probed here, in composition, and its form crosses; a guest state it reads
@@ -1296,6 +1303,10 @@ class Emitter(
       if (d.objectOwner != null) {
         return "val $n = (hostedState(p_$n as ${TypeMap.REMOTE_WIRE}) as? ${t.fq}) ?: $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
       }
+      // MS4-47 slice 2: a nullable one (`scrollBehavior`) is made only when the guest sent a wire.
+      if (t.nullable) {
+        return "val $n = (p_$n as ${TypeMap.REMOTE_WIRE}?)?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq} }"
+      }
       return "val $n = $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
     }
     // MS4-17d (§30): Compose's handlers, made for the actions the guest handles; each sends its action back. Not sent
@@ -1482,7 +1493,9 @@ class Emitter(
   }
 
   /** The owners (fq) of the composable members this group generates as widgets (§32). */
-  private val objectMemberOwners: Set<String> by lazy { widgets.mapNotNull { it.decl.objectOwnerFq }.toSet() }
+  private val objectMemberOwners: Set<String> by lazy {
+    widgets.mapNotNull { it.decl.objectOwnerFq }.toSet() + config.objectSupertypes.map { it.substringBefore(':') }
+  }
 
   /**
    * The guest's object for [ownerFq]: the `*Defaults` members the generated API names (§5–§7) and, for an owner of object-member
@@ -1492,7 +1505,9 @@ class Emitter(
     val simple = ownerFq.substringAfterLast('.')
     val sb = StringBuilder()
     run {
-      sb.append("/** The guest's `$ownerFq`: the members the generated API names (design §5–§7). */\npublic object $simple {\n")
+      // MS4-47 slice 2 (§41): a hand-written supertype carries the members that need a guest class this module declares.
+      val supertype = config.objectSupertypes.firstOrNull { it.substringBefore(':') == ownerFq }?.substringAfter(':')?.let { " : $it" }.orEmpty()
+      sb.append("/** The guest's `$ownerFq`: the members the generated API names (design §5–§7). */\npublic object $simple$supertype {\n")
       for (m in group.sortedBy { it.name }) {
         when (m) {
           is DefaultsMirror.Member.Reference -> {
@@ -1736,7 +1751,8 @@ class Emitter(
       // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
       if (w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } }) continue
       // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
-      if (w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) continue
+      // (A nullable one, `scrollBehavior = null`, is drawn without it: the canvas takes the stub's default.)
+      if (w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable }) continue
       // Nor an extension widget that needs its parent's scope (MS4-17b, §31): the canvas's renderGenerated takes no scope.
       if (w.decl.scopeReceiver != null) continue
       val d = w.decl
@@ -1820,7 +1836,7 @@ class Emitter(
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
     // A call record (MS4-17d) has no document codec yet: the stub's default. Nor IME-action handlers (guest code).
     // A per-frame lambda (MS4-51b) has no document value either: guest code.
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.perFrameOf(t) != null) {
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable)) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"

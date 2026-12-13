@@ -19,13 +19,20 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.setTextAndSelectAll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.text.TextRange
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.foundation.text.input.TextFieldStateMembers
+import dev.keliver.compose.foundation.text.input.TopAppBarScrollBehaviorMembers
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -93,5 +100,36 @@ internal fun handWrittenRemoteHost(wire: RemoteObjectWire, report: (RemoteReport
     RemoteHost(wire, state, TextFieldStateRemote, report)
     state
   }
+  HandWrittenRemoteTypes.TopAppBarScrollBehavior -> hostTopAppBarScrollBehavior(wire, report)
   else -> null
+}
+
+/**
+ * MS4-47 slice 2 (design §41): the real scroll behaviour for a guest's behaviour [wire]. It carries its kind and the wire of the
+ * guest's `TopAppBarState`; the real state is made here (the generated creator), over which Compose's own behaviour is made, and its
+ * connection is registered under the behaviour's id in the root's registry, where the guest's `Modifier.nestedScroll(
+ * behavior.nestedScrollConnection)` resolves it. The state's own reports travel inside the behaviour's report
+ * ([TopAppBarScrollBehaviorMembers.NestedStateReport]).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun hostTopAppBarScrollBehavior(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): TopAppBarScrollBehavior? = key(wire.id) {
+  val stateWire = (wire.init["state"] as? JsonObject)?.let { runCatching { Json.decodeFromJsonElement(RemoteObjectWire.serializer(), it) }.getOrNull() }
+    ?: return@key null
+  val currentReport by rememberUpdatedState(report)
+  val state = GeneratedRemoteObjects.hostTopAppBarState(stateWire) { nested ->
+    currentReport(RemoteReport(fields = mapOf(TopAppBarScrollBehaviorMembers.NestedStateReport to Json.encodeToJsonElement(RemoteReport.serializer(), nested))))
+  } ?: return@key null
+  val kind = when ((wire.init["kind"] as? JsonPrimitive)?.intOrNull) {
+    1 -> TopAppBarScrollKind.EnterAlways
+    2 -> TopAppBarScrollKind.ExitUntilCollapsed
+    else -> TopAppBarScrollKind.Pinned
+  }
+  val behavior = rememberTopAppBarScrollBehavior(kind, state)
+  val registry = LocalHostNestedScrolls.current
+  DisposableEffect(registry, wire.id, behavior) {
+    registry?.register(wire.id, behavior.nestedScrollConnection)
+    onDispose { registry?.unregister(wire.id, behavior.nestedScrollConnection) }
+  }
+  behavior
 }

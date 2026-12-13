@@ -229,6 +229,41 @@ class GestureStatesTest {
 
   @OptIn(KeliverGeneratedApi::class)
   @Test
+  fun aConnectionRegisteredAfterTheModifierResolvesWithoutAReport() = runComposeUiTest {
+    // The canonical order (review of #429, Low 4): the parent's Modifier.nestedScroll(sb.nestedScrollConnection) composes
+    // before the bar in a later slot registers the behaviour. The registry is snapshot state, so the modifier recomposes.
+    val nativeLog = nativeScrolls()
+    val reports = mutableListOf<String>()
+    val oldSink = GeneratedMismatches.sink
+    GeneratedMismatches.reset()
+    GeneratedMismatches.sink = { reports += it }
+    try {
+      val guestLog = mutableListOf<String>()
+      val registry = HostNestedScrollRegistry()
+      val host = guestOnHost { GuestNestedScrollHost(HostNestedScrollConnection("late")) }.also { hosts += it }
+      setContent {
+        MaterialTheme {
+          CompositionLocalProvider(LocalHostNestedScrolls provides registry) {
+            Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) }
+          }
+        }
+      }
+      settle(host)
+      // The renderer that makes the connection composes later and registers it.
+      registry.register("late", Recording(guestLog))
+      settle(host)
+      scrollUp()
+      settle(host)
+      assertEquals(nativeLog, guestLog, "the late registration reached the scroll native Compose gave its own")
+      assertEquals(emptyList(), reports, "nothing was reported: the key was only late")
+    } finally {
+      GeneratedMismatches.sink = oldSink
+      GeneratedMismatches.reset()
+    }
+  }
+
+  @OptIn(KeliverGeneratedApi::class)
+  @Test
   fun aKeyTheHostDoesNotKnowIsLeftOutAndReportedNotThrown() = runComposeUiTest {
     val reports = mutableListOf<String>()
     val oldSink = GeneratedMismatches.sink

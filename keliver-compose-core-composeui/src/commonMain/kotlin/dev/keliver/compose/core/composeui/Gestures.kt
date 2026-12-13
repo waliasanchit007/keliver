@@ -19,9 +19,12 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -81,7 +84,10 @@ private const val KIND_STOPPED = 2
  * one registers it here while it is composed; `Modifier.nestedScroll` resolves the key and applies the real connection.
  */
 internal class HostNestedScrollRegistry {
-  private val connections = HashMap<String, NestedScrollConnection>()
+  // Snapshot state (review of #429, Low 4): `resolve` is a read, so a composable that resolved a key before the renderer that
+  // makes the connection had registered it (a parent's `Modifier.nestedScroll(sb.nestedScrollConnection)` composes before the
+  // `topBar` slot's bar) is recomposed when the registration lands.
+  private val connections = mutableStateMapOf<String, NestedScrollConnection>()
 
   fun register(key: String, connection: NestedScrollConnection) {
     connections[key] = connection
@@ -94,14 +100,26 @@ internal class HostNestedScrollRegistry {
   fun resolve(key: String): NestedScrollConnection? = connections[key]
 }
 
-internal val LocalHostNestedScrolls = staticCompositionLocalOf { HostNestedScrollRegistry() }
+/**
+ * The registry of the root being rendered: [ScopedChildren.Render] provides a new one where none is provided yet (the outermost
+ * `Render` of a root), so two roots never share connections. Null outside a root.
+ */
+internal val LocalHostNestedScrolls = compositionLocalOf<HostNestedScrollRegistry?> { null }
 
 /** `Modifier.nestedScroll(connection)` with the host's own connection; a key nothing registered is reported once and left out. */
 @Composable
 internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: GeneratedWidget?): Modifier {
-  val connection = LocalHostNestedScrolls.current.resolve(p.connection)
+  val registry = LocalHostNestedScrolls.current
+  val connection = registry?.resolve(p.connection)
   if (connection == null) {
-    reportMismatchOnce("nestedScroll: the host has no connection named '${p.connection}'; the modifier is left out")
+    // The renderer that makes the connection may not have composed yet (a bar in a later slot): it registers, the registry's
+    // state changes and this recomposes with the connection. Only a key still missing after a frame is reported.
+    LaunchedEffect(p.connection, registry) {
+      withFrameNanos { }
+      if (registry?.resolve(p.connection) == null) {
+        reportMismatchOnce("nestedScroll: the host has no connection named '${p.connection}'; the modifier is left out")
+      }
+    }
     return this
   }
   return nestedScroll(connection)
