@@ -13,6 +13,23 @@ abstract interface dev.keliver.compose.core.modifier/ExtraAnimated : dev.keliver
         abstract fun <get-ref>(): dev.keliver.compose.animation.core/AnimatedRef // dev.keliver.compose.core.modifier/ExtraAnimated.ref.<get-ref>|<get-ref>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraDraggable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraDraggable|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/ExtraDraggable.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraDraggable.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val onEvent // dev.keliver.compose.core.modifier/ExtraDraggable.onEvent|{}onEvent[0]
+        abstract fun <get-onEvent>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraDraggable.onEvent.<get-onEvent>|<get-onEvent>(){}[0]
+    abstract val onStarted // dev.keliver.compose.core.modifier/ExtraDraggable.onStarted|{}onStarted[0]
+        abstract fun <get-onStarted>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraDraggable.onStarted.<get-onStarted>|<get-onStarted>(){}[0]
+    abstract val onStopped // dev.keliver.compose.core.modifier/ExtraDraggable.onStopped|{}onStopped[0]
+        abstract fun <get-onStopped>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraDraggable.onStopped.<get-onStopped>|<get-onStopped>(){}[0]
+    abstract val orientation // dev.keliver.compose.core.modifier/ExtraDraggable.orientation|{}orientation[0]
+        abstract fun <get-orientation>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraDraggable.orientation.<get-orientation>|<get-orientation>(){}[0]
+    abstract val reverseDirection // dev.keliver.compose.core.modifier/ExtraDraggable.reverseDirection|{}reverseDirection[0]
+        abstract fun <get-reverseDirection>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraDraggable.reverseDirection.<get-reverseDirection>|<get-reverseDirection>(){}[0]
+    abstract val startDragImmediately // dev.keliver.compose.core.modifier/ExtraDraggable.startDragImmediately|{}startDragImmediately[0]
+        abstract fun <get-startDragImmediately>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraDraggable.startDragImmediately.<get-startDragImmediately>|<get-startDragImmediately>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraDrawBehind : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraDrawBehind|null[0]
     abstract val block // dev.keliver.compose.core.modifier/ExtraDrawBehind.block|{}block[0]
         abstract fun <get-block>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraDrawBehind.block.<get-block>|<get-block>(){}[0]
@@ -72,6 +89,11 @@ abstract interface dev.keliver.compose.core.modifier/ExtraGraphicsLayer : dev.ke
         abstract fun <get-block>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.block.<get-block>|<get-block>(){}[0]
     abstract val onSize // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.onSize|{}onSize[0]
         abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.onSize.<get-onSize>|<get-onSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraNestedScroll : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraNestedScroll|null[0]
+    abstract val connection // dev.keliver.compose.core.modifier/ExtraNestedScroll.connection|{}connection[0]
+        abstract fun <get-connection>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraNestedScroll.connection.<get-connection>|<get-connection>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/ExtraOnFocusChanged : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraOnFocusChanged|null[0]

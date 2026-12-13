@@ -68,9 +68,17 @@ class FoundationWithoutStateTest {
     assertTrue("`selectable` (modifier in `androidx.compose.foundation.selection`) is not in the generated API" !in selection, "no generic message left for selectable")
   }
 
-  @Test fun scrollableNamesMS4_15() {
+  /**
+   * MS4-47 (§41, K13): the scrollable family and the draggable pair are hand-written in the guest (Scrollable.kt, Draggable.kt),
+   * with Compose's own signatures, so the generator leaves their names out; scrollable's error names the alternatives.
+   */
+  @Test fun scrollableAndDraggableAreHandWrittenInTheGuest() {
     val gestures = File(guestRoot, "foundation/gestures/Generated.kt").readText()
-    assertTrue("MS4-15" in gestures, "scrollable's message names MS4-15")
+    for (name in listOf("scrollable", "draggable", "rememberDraggableState", "rememberScrollableState")) {
+      assertTrue(Regex("""fun (?:dev\.keliver\.compose\.ui\.Modifier\.)?$name\(""").find(gestures) == null, "$name is not a generated stub")
+    }
+    val hand = File(guestRoot, "foundation/gestures/Scrollable.kt").readText()
+    assertTrue("Modifier.draggable" in hand && "verticalScroll" in hand && "K13" in hand, "scrollable's error names the alternatives")
   }
 
   @Test fun anEventArgumentIsRefusedOutsideToggleable() {

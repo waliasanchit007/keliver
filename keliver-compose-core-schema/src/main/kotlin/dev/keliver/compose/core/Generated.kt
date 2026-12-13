@@ -230,6 +230,8 @@ import dev.keliver.schema.Widget
     ExtraFocusManager::class,
     ExtraSemantics::class,
     ExtraProgressSemantics::class,
+    ExtraDraggable::class,
+    ExtraNestedScroll::class,
   ],
   dependencies = [
   ],
