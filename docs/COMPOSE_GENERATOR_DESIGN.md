@@ -1206,8 +1206,8 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
   its generated widget system takes each group's factory as nullable (MS4-03):
   `<AppRoot>WidgetSystem(<AppRoot> = …, KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
   <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
-  the app root's `ProtocolWidgetSystemFactory`. Wiring this into the host templates
-  (`production-host`, `ios-host`) is MS4-32's job.
+  the app root's `ProtocolWidgetSystemFactory`. The host scaffolders write this wiring for an app with components
+  (MS4-32 slice 3, §33.1).
 - **After the review of #393** (fix round, 2026-12-05):
   - **Stale files are the group's own** (M1). Only a `Generated.kt` whose header says this entry wrote it
     for an app (the components' or the root's) is deleted or reported stale, so an adopter may point
@@ -2156,9 +2156,22 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     are refused; the one case lost is a generated guest using no group, which renders nothing.
   - *Done in slice 2:* the 0.5 host is the generated root (core, coil, values and icons-core shipped; pickers and
     overlays only with the scaffolder flags), its `HostFeatures.kt` declares the levels of the groups it ships
-    (core, coil, values; key 100 from the app's own composeui constants is slice 3), and `servesLegacySchema` is
-    false (D1). `HostFeaturesTemplateTest` fails the day a host references a group's renderers without declaring its
-    level.
+    (core, coil, values), and `servesLegacySchema` is false (D1). `HostFeaturesTemplateTest` fails the day a host
+    references a group's renderers without declaring its level.
+  - *Done in slice 3 (key 100 on the host).* The host scaffolders (Android, Android `--embed`, iOS; the 0.5 line only)
+    ask `keliver-app-components.py detect`, the same detection `keliver-new-publish-target` calls (one implementation),
+    and for an app with components rewrite the staged host at the line's seam: `KeliverLine.kt` returns the app root's
+    `<Root>WidgetSystem` (core, the groups the root lists, the app's group, icons-core installed as the Keliver root
+    does) and `<Root>HostProtocol.Factory`; `HostFeatures.kt`'s `generatedLevels()` adds `appComponentsLevels()`, which
+    is `KeliverHostFeatures.compose(<composeui package>.api.ComposeApi.KEY, .LEVEL)` (the app's own constants, never a
+    number); two files from the line's `app-components/` templates sit beside them. The names are read from the
+    app's `keliverAppComponents { … }` block (literals only), the app's modules reach the host by a composite build with
+    synthetic coordinates (`keliver-app:<name>`, substituted for the app's composeui and root-protocol-host
+    projects), so no group or version of the app's is needed. Refusals, with nothing written: no readable block,
+    renderers never generated, `--pickers`/`--overlays` for a root that lists no such group. A host of an app without
+    components, and the whole 0.4 line, are byte for byte what they were (the 0.4.1 manifests did not move).
+    Not built here: the reference app's component and the local-maven legs' end-to-end check of key 100 (the app needs a
+    multi-module layout and the generator on the route: MS4_PLAN, MS4-32 row).
   - *Limits of detection (U50):* the scaffolder misses an app whose lock was renamed (`lock = …`), one that applies the
     plugin through a version-catalog alias, and one that applies it from a binary convention plugin; it then writes no
     `requiredKeys` (the plugin still writes `100@M` when the group is on the classpath; only the fail-closed check is

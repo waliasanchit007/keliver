@@ -511,6 +511,21 @@ why, a component that is:
 - given a default that names one of your own declarations (use a literal or a Compose value such as
   `MaterialTheme.colorScheme.primary`; your host module then depends on Material 3).
 
+**The host (0.5 line).** `keliver-new-production-host.sh` (with or without `--embed`) and `keliver-new-ios-host.sh`
+detect an app with components the way `keliver-new-publish-target` does (the plugin in a build file, or a
+`keliver-app.lock.json`; one implementation, `keliver-app-components.py`), and write a host that renders them and
+declares their level. The host's widget system is the app root's generated `<Root>WidgetSystem` (core, the Keliver
+groups your root lists in `keliverAppComponents { root { keliverGroups } }`, and your group), its protocol the
+root's, and `HostFeatures.kt` declares key 100 from your composeui module's own `ComposeApi.KEY` and `.LEVEL`. It reads
+the names from your `keliverAppComponents { … }` block, so the block must spell `schemaPackage`, `schemaName`,
+`hostDir` and `root { packageName; name }` as literals; the generated renderers must be committed (it refuses
+otherwise: run `generateKeliverAppComponents`). Your modules reach the host **from your build**, as a composite
+build: the standalone host's `settings.gradle` gets `includeBuild('..')` with the app's composeui module and the
+module that applies `dev.keliver.generator.protocol.host` for your root substituted in; an `--embed` module in your
+own Gradle build takes them as project dependencies, and into another app it prints the lines for that app's
+`settings.gradle`. For iOS, those modules need the iOS targets. `--pickers` and `--overlays` apply only to a root that
+lists those groups. An app without components, and the 0.4 line, get exactly the host they got before.
+
 [`app-components-fixture/`](../app-components-fixture) is a complete example: two components, one
 with a slot and one with an event, a nullable parameter and an expression default, and a same-source
 pixel test. Design:

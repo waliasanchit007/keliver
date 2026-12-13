@@ -37,6 +37,8 @@ tasks.withType(Test).configureEach {
   // reruns them instead of leaving the task UP-TO-DATE or FROM-CACHE (KNOWN_BUGS: undeclared test inputs).
   inputs.dir(rootProject.file('scripts/templates')).withPropertyName('hostTemplates').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.file(rootProject.file('scripts/keliver-runtime-line.sh')).withPropertyName('runtimeLineTable')
+  // MS4-32 slice 3: HostFeaturesTemplateTest holds the app-components scaffolder's anchors in the 0.5 line's files.
+  inputs.file(rootProject.file('scripts/keliver-app-components.py')).withPropertyName('appComponentsScaffolder')
 }
 
 dependencies {

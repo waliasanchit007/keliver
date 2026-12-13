@@ -141,6 +141,52 @@ class HostFeaturesTemplateTest {
     assertEquals(hostline_0_4.HostFeatures.servesLegacySchema, hosttemplate.HostFeatures.servesLegacySchema)
   }
 
+  /**
+   * MS4-32 slice 3 (key 100 on the host): an app with components gets, from `keliver-app-components.py`, a host that
+   * renders the app root's widget system and declares the app group's level. Those are textual rewrites of the 0.5
+   * line's KeliverLine.kt and HostFeatures.kt, so this holds (a) each anchor the script rewrites to appear exactly once,
+   * (b) the default host (no components) to declare no key 100 and name no app root, (c) the two app-components templates to
+   * pair a group's renderers with its level (the rule above, for the app's own group), and (d) the 0.4 line to have none.
+   */
+  @Test
+  fun anAppWithComponentsDeclaresItsLevelAtTheSeamTheScriptRewrites() {
+    val line = File(templates, "production-host/src/line-0.5")
+    val keliverLine = File(line, "kotlin/KeliverLine.kt").readText()
+    val hostFeatures = File(line, "kotlin/HostFeatures.kt").readText()
+    val script = File("../scripts/keliver-app-components.py").readText()
+    // (a) The anchors: the script's must_replace targets, as they sit in the templates (Python escapes unfolded).
+    val anchors = listOf(
+      keliverLine to "  return keliverComposeWidgetSystem(\n    coil = ComposeUiKeliverComposeCoilWidgetFactory(),\n" +
+        "    material3Pickers = pickersFactory(),\n    material3Overlays = overlaysFactory(),\n  )\n",
+      keliverLine to "internal val LINE_HOST_PROTOCOL_FACTORY = KeliverComposeHostProtocol.Factory\n",
+      keliverLine to "import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol\n",
+      keliverLine to "import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem\n",
+      keliverLine to "import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory\n",
+      hostFeatures to "      pickersLevels() +\n      overlaysLevels()\n",
+    )
+    for ((text, anchor) in anchors) {
+      assertEquals(1, text.windowed(anchor.length).count { it == anchor }, "the script rewrites ${anchor.trim().lines().first()}: not exactly one in the template")
+      // The same text, as the script spells it (a Python string with \n escapes).
+      assertTrue(anchor.trim().lines().first().trim() in script, "keliver-app-components.py no longer names ${anchor.trim().lines().first().trim()}")
+    }
+    // (b) The default host: no key 100.
+    assertFalse("appComponentsLevels" in hostFeatures || "appRootWidgetSystem" in keliverLine, "the default 0.5 host names the app's components")
+    // (c) The app's group: its renderers' file builds the root's widget system; its level file declares the group's own constants.
+    val group = File(line, "app-components/AppComponentsGroup.kt").readText()
+    val level = File(line, "app-components/AppComponentsLevel.kt").readText()
+    assertTrue("internal fun appRootWidgetSystem(): @@APP_ROOT_NAME@@WidgetSystem<@Composable (Modifier) -> Unit>" in group)
+    assertTrue("ComposeUi%sWidgetFactory" in script, "the script wires the app group's renderers into the root's widget system")
+    assertTrue("IconRegistry.install(listOf(IconsCore))" in group, "the app root's system installs icons-core as the Keliver root's does")
+    assertTrue(
+      "KeliverHostFeatures.compose(AppComponentsApi.KEY, AppComponentsApi.LEVEL)" in level &&
+        "import @@APP_COMPOSEUI_PACKAGE@@.api.ComposeApi as AppComponentsApi" in level,
+      "the app's level is its composeui module's own ComposeApi constants, never a number",
+    )
+    assertFalse(Regex("""compose\(\s*"?\d""").containsMatchIn(level), "key 100's declaration names a number")
+    // (d) The 0.4 line has no app-components wiring.
+    assertFalse(File(templates, "production-host/src/line-0.4/app-components").exists())
+  }
+
   /** What each line's dependency list names (the scaffolders fill the build files' @@LINE_DEPENDENCIES@@ from it). */
   @Test
   fun eachLinesDependenciesAreItsWidgetLibraries() {
