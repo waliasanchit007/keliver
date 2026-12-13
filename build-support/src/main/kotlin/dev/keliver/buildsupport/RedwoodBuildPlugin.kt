@@ -596,7 +596,11 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
     targets(ModifiedTargetGroup(group, emptyMap()))
   }
 
-  override fun publishing() {
+  override fun publishing() = publishing(tool = false)
+
+  override fun toolPublishing() = publishing(tool = true)
+
+  private fun publishing(tool: Boolean) {
     val isBom = project.path == ":keliver-bom"
 
     project.plugins.apply("com.vanniktech.maven.publish")
@@ -703,6 +707,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
           it.suppressGeneratedFiles.set(false) // document generated code
         }
       }
+
+      // A tool (MS4-54) is reached only through javaexec: no explicit API, no API dump.
+      if (tool) return
 
       // Published modules should be explicit about their API visibility.
       var explicit = false
