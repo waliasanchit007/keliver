@@ -34,6 +34,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraTransformable
+import dev.keliver.widget.compose.LocalRootObjects
+import dev.keliver.widget.compose.RootObjects
 
 /**
  * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41): the host's half of `Modifier.draggable`. Compose's own `draggable` runs the
@@ -104,16 +106,24 @@ internal class HostNestedScrollRegistry {
   fun resolve(key: String): NestedScrollConnection? = connections[key]
 }
 
-/**
- * The registry of the root being rendered: [ScopedChildren.Render] provides a new one where none is provided yet (the outermost
- * `Render` of a root), so two roots never share connections. Null outside a root.
- */
+/** A registry a caller provides itself (tests); otherwise the root's ([currentNestedScrollRegistry]). */
 internal val LocalHostNestedScrolls = compositionLocalOf<HostNestedScrollRegistry?> { null }
+
+private object NestedScrollRegistryKey
+
+/**
+ * The registry of the root being rendered: one per root, kept in the root's [RootObjects] (provided by whoever renders the root:
+ * `ComposeWidgetChildren.Render` in production, `ScopedChildren.Render` for a core-only root), so the modifier of a widget, its
+ * slots and its lazy items all see the same one, and two roots never share connections. Null outside a root.
+ */
+@Composable
+internal fun currentNestedScrollRegistry(): HostNestedScrollRegistry? =
+  LocalHostNestedScrolls.current ?: LocalRootObjects.current?.getOrPut(NestedScrollRegistryKey) { HostNestedScrollRegistry() }
 
 /** `Modifier.nestedScroll(connection)` with the host's own connection; a key nothing registered is reported once and left out. */
 @Composable
 internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: GeneratedWidget?): Modifier {
-  val registry = LocalHostNestedScrolls.current
+  val registry = currentNestedScrollRegistry()
   val connection = registry?.resolve(p.connection)
   if (connection == null) {
     // The renderer that makes the connection may not have composed yet (a bar in a later slot): it registers, the registry's

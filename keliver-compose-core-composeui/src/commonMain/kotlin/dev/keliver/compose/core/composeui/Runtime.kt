@@ -43,6 +43,7 @@ import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.ProvideRootObjects
 import dev.keliver.widget.compose.keliverVisualModifierApplier
 import kotlin.reflect.KClass
 
@@ -401,12 +402,7 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   @Composable
   public fun Render(scope: Any?) {
     // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections.
-    if (LocalHostNestedScrolls.current == null) {
-      val registry = remember { HostNestedScrollRegistry() }
-      CompositionLocalProvider(LocalHostNestedScrolls provides registry) { RenderScoped(scope) }
-    } else {
-      RenderScoped(scope)
-    }
+    ProvideRootObjects { RenderScoped(scope) }
   }
 
   @Composable

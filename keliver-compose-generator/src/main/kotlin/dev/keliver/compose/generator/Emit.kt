@@ -1350,9 +1350,10 @@ class Emitter(
       if (d.objectOwner != null) {
         return "val $n = (hostedState(p_$n as ${TypeMap.REMOTE_WIRE}) as? ${t.fq}) ?: $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
       }
-      // MS4-47 slice 2: a nullable one (`scrollBehavior`) is made only when the guest sent a wire.
+      // MS4-47 slice 2: a nullable one (`scrollBehavior`) is made only when the guest sent a wire, and `as?`: a wire the host cannot
+      // make a state of (undecodable, another class's) leaves it null, as a guest that sent none (review of #433, M1).
       if (t.nullable) {
-        return "val $n = (p_$n as ${TypeMap.REMOTE_WIRE}?)?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq} }"
+        return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} }"
       }
       return "val $n = $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
     }

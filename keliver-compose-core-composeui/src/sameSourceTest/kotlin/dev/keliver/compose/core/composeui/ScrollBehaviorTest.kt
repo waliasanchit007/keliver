@@ -87,15 +87,21 @@ class ScrollBehaviorTest {
   private fun ComposeUiTest.positions(
     native: @Composable (onFraction: (Float) -> Unit) -> Unit,
     guest: @Composable (onFraction: (Float) -> Unit) -> Unit,
+    production: Boolean,
   ): Pair<List<Shot>, List<Shot>> {
     var nativeFraction = -1f
     var guestFraction = -1f
     var showGuest by mutableStateOf(false)
-    val host = guestOnHost { guest { guestFraction = it } }.also { hosts += it }
+    val host = guestOnHost(productionRoot = production) { guest { guestFraction = it } }.also { hosts += it }
     setContent {
       MaterialTheme {
         Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
-          if (showGuest) host.root.Render(null) else native { nativeFraction = it }
+          if (showGuest) {
+            // Production's root is a ComposeWidgetChildren (TreehouseContent, CachedFrameContent), not core's ScopedChildren.
+            if (production) host.productionRoot!!.Render() else host.root.Render(null)
+          } else {
+            native { nativeFraction = it }
+          }
         }
       }
     }
@@ -118,13 +124,13 @@ class ScrollBehaviorTest {
 
   private val names = listOf("top", "mid", "collapsed")
 
-  private fun ComposeUiTest.same(name: String, native: @Composable (onFraction: (Float) -> Unit) -> Unit, guest: @Composable (onFraction: (Float) -> Unit) -> Unit, collapses: Boolean) {
+  private fun ComposeUiTest.same(name: String, native: @Composable (onFraction: (Float) -> Unit) -> Unit, guest: @Composable (onFraction: (Float) -> Unit) -> Unit, collapses: Boolean, production: Boolean = false) {
     val reports = mutableListOf<String>()
     val oldSink = GeneratedMismatches.sink
     GeneratedMismatches.reset()
     GeneratedMismatches.sink = { reports += it }
     try {
-      val (n, g) = positions(native, guest)
+      val (n, g) = positions(native, guest, production)
       for (i in 0..2) {
         saveImage("ms4-47/$name-${names[i]}-native.png", n[i].image)
         saveImage("ms4-47/$name-${names[i]}-guest.png", g[i].image)
@@ -145,6 +151,11 @@ class ScrollBehaviorTest {
 
   @Test fun largeTopAppBarCollapsesLikeNative() = runComposeUiTest {
     same("large", { NativeLargeCollapsingBar(it) }, { GuestLargeCollapsingBar(it) }, collapses = true)
+  }
+
+  /** The H1 test of #433's review: production renders the root with a `ComposeWidgetChildren`, not core's `ScopedChildren`. */
+  @Test fun largeTopAppBarCollapsesLikeNativeOnProductionsRoot() = runComposeUiTest {
+    same("large-production", { NativeLargeCollapsingBar(it) }, { GuestLargeCollapsingBar(it) }, collapses = true, production = true)
   }
 
   @Test fun mediumTopAppBarCollapsesLikeNative() = runComposeUiTest {

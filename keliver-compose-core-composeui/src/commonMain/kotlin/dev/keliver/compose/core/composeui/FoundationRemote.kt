@@ -133,7 +133,7 @@ private fun keyedTopAppBarScrollBehavior(wire: RemoteObjectWire, report: (Remote
     else -> TopAppBarScrollKind.Pinned
   }
   val behavior = rememberTopAppBarScrollBehavior(kind, state)
-  val registry = LocalHostNestedScrolls.current
+  val registry = currentNestedScrollRegistry()
   DisposableEffect(registry, wire.id, behavior) {
     registry?.register(wire.id, behavior.nestedScrollConnection)
     onDispose { registry?.unregister(wire.id, behavior.nestedScrollConnection) }
