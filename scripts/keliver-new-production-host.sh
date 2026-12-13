@@ -750,6 +750,32 @@ done
 for f in $GROUP_FILES; do
   subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"
 done
+# MS4-32 slice 3: an app with app components (key 100; the detection keliver-new-publish-target.sh uses, one
+# implementation) gets a host that renders them and declares their level: the app root's widget system and
+# protocol, the app's composeui module and its root's host protocol as dependencies (from the app's own build),
+# and key 100 in generatedLevels(). The 0.5 line only; an app without components is not touched by this.
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  [ -f "$HERE/keliver-app-components.py" ] || fail "keliver-app-components.py is missing beside this script ($HERE)."
+  if python3 "$HERE/keliver-app-components.py" detect "$APP"; then
+    AC_KIND=android; AC_INCLUDE=".."; AC_FLAGS=()
+    if $EMBED; then
+      AC_KIND=embed
+      if [ "$INTO" = "$APP" ]; then AC_FLAGS+=(--into-app); fi
+      AC_INCLUDE="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$INTO")"
+    fi
+    $PICKERS && AC_FLAGS+=(--pickers)
+    $OVERLAYS && AC_FLAGS+=(--overlays)
+    AC_OUT="$(python3 "$HERE/keliver-app-components.py" stage "$AC_KIND" "$APP" "$STAGE" "$PACKAGE" "$LINE_SRC/.." "$AC_INCLUDE" ${AC_FLAGS[@]+"${AC_FLAGS[@]}"})" \
+      || fail "${AC_OUT#ERROR }"
+    case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
+  fi
+fi
+# The summary's app-components lines: what was wired, and what the embed host's app must add.
+ac_report() {
+  [ -n "${AC_OUT:-}" ] || return 0
+  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+}
 # ED3: the debug link, in the debug source set only (its activity, its check and its intent
 # filter): a release build compiles and merges none of it. The library's debug variant is the
 # one an app's debug build uses.
@@ -816,6 +842,7 @@ if $EMBED; then
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
+  ac_report
   echo "next, in YOUR app (nothing of it was changed):"
   echo "  settings.gradle:      include ':$MODULE'"
   echo "  app/build.gradle:     implementation project(':$MODULE')"
@@ -850,6 +877,7 @@ echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
+ac_report
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"

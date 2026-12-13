@@ -131,6 +131,9 @@ cp scripts/keliver-new-screen.sh scripts/keliver-new-component.sh scripts/kelive
 # NF2: sourced by keliver-init and those scaffolders (which Zipline an app's Keliver version needs);
 # not a command, so not executable.
 cp scripts/keliver-runtime-line.sh "$STAGE/bin/"
+# MS4-32 slice 3: what the scaffolders know about an app's own components (key 100): the publish target's guest
+# side and the host scaffolders' host side call it, one implementation. A script they run, not a command.
+cp scripts/keliver-app-components.py "$STAGE/bin/"
 # The production-host scaffolder's templates: an Android module's SOURCE, with
 # no key in it — the key is copied from the adopter's own store when they run
 # the scaffolder. It finds them at bin/../templates.

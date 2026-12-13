@@ -828,6 +828,84 @@ keliver_require_isolated_store "$DISP" "$APPO" > /dev/null || { echo "isolation 
 out="$( cd "$APPO" && "$SCAFFOLD" --pickers --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "--pickers and --overlays are for Keliver 0.5 and later" \
   && ok "MS4-32 (D4): the 0.4 line refuses --pickers" || bad "MS4-32 (D4): --pickers on the 0.4 line (rc=$rc)"
+# MS4-32 slice 3: an app WITH app components (applies dev.keliver.app-components: the detection keliver-new-publish-target.sh
+# uses, one implementation in keliver-app-components.py) gets a host that renders them and declares key 100 (the 0.5 line only).
+. "$ROOT/scripts/keliver-app-components-fixture.sh"
+mkcomp() { # <dir> <keliver version> [<groups>]: a fixture app with components, on that Keliver version
+  mkdir -p "$1/src/jsMain/kotlin/screens"
+  printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "%s", "widgetVersion": 1 } }\n' "$2" > "$1/keliver.portal.json"
+  cp "$APP/settings.gradle" "$1/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$1/src/jsMain/kotlin/screens/"
+  keliver_components_fixture "$1" ${3:+"$3"}
+  keliver_require_isolated_store "$DISP" "$1" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+}
+APPC="$DISP/components-0-5-0"; mkcomp "$APPC" 0.5.0
+out="$( cd "$APPC" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+CD="$APPC/host-android/src/main/kotlin/com/example/demo/host"; CB="$APPC/host-android/build.gradle"; CS="$APPC/host-android/settings.gradle"
+[ "$rc" = 0 ] && grep -q "implementation 'keliver-app:app-components-host'" "$CB" && grep -q "implementation 'keliver-app:app-components-root-protocol'" "$CB" \
+  && grep -q "^includeBuild('..') {$" "$CS" && grep -q "substitute module('keliver-app:app-components-host') using project(':composeui')" "$CS" \
+  && grep -q "substitute module('keliver-app:app-components-root-protocol') using project(':root-protocol-host')" "$CS" \
+  && grep -q '^  return appRootWidgetSystem()$' "$CD/KeliverLine.kt" && grep -q '^internal val LINE_HOST_PROTOCOL_FACTORY = DemoRootHostProtocol.Factory$' "$CD/KeliverLine.kt" \
+  && grep -q '^import com.example.demo.root.protocol.host.DemoRootHostProtocol$' "$CD/KeliverLine.kt" \
+  && grep -q '^      appComponentsLevels()$' "$CD/HostFeatures.kt" && grep -q 'val servesLegacySchema: Boolean = false' "$CD/HostFeatures.kt" \
+  && grep -q '^import com.example.demo.schema.composeui.api.ComposeApi as AppComponentsApi$' "$CD/AppComponentsLevel.kt" \
+  && grep -q '^internal fun appComponentsLevels(): Set<String> = KeliverHostFeatures.compose(AppComponentsApi.KEY, AppComponentsApi.LEVEL)$' "$CD/AppComponentsLevel.kt" \
+  && grep -q '^internal fun appRootWidgetSystem(): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^    DemoComponents = ComposeUiDemoComponentsWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^    KeliverComposeCoil = ComposeUiKeliverComposeCoilWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^import com.example.demo.schema.composeui.ComposeUiDemoComponentsWidgetFactory$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^import com.example.demo.root.widget.DemoRootWidgetSystem$' "$CD/AppComponentsGroup.kt" \
+  && ! grep -q 'MaterialPickers\|pickersFactory' "$CD/AppComponentsGroup.kt" \
+  && printf '%s' "$out" | grep -q '^  app components   key 100: com.example.demo.schema.DemoComponents, the app root com.example.demo.root.DemoRoot (groups: core, coil), modules :composeui and :root-protocol-host$' \
+  && ok "MS4-32 slice 3: an app with components on 0.5.0 gets its root's widget system and protocol, its composeui dependency (from the app's build) and the key-100 declaration" \
+  || bad "MS4-32 slice 3: the host of an app with components (rc=$rc): $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
+# Everything else of that host is the plain 0.5 host's, byte for byte: only the four Kotlin files beside the widget system, the two build files differ.
+APPN="$DISP/plain-0-5-0"; mkdir -p "$APPN/src/jsMain/kotlin/screens"
+cp "$DISP/fork-0-5-0-groups/keliver.portal.json" "$APP/settings.gradle" "$APPN/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPN/src/jsMain/kotlin/screens/"
+keliver_require_isolated_store "$DISP" "$APPN" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+( cd "$APPN" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" > /dev/null 2>&1 )
+diffs="$(diff -rq "$APPN/host-android" "$APPC/host-android" | sed -E 's#^(Only in |Files )##' | grep -vE 'KeliverLine.kt|HostFeatures.kt|AppComponentsGroup.kt|AppComponentsLevel.kt|/build.gradle|/settings.gradle|: (build.gradle|settings.gradle|AppComponents)' || true)"
+[ -z "$diffs" ] && ok "MS4-32 slice 3: that host differs from an app-without-components host in the two build files and four Kotlin files only" \
+  || bad "MS4-32 slice 3: unexpected differences from the plain host: $(printf '%s' "$diffs" | head -3 | tr '\n' ' ')"
+# The same app on the 0.4 line, and an app without components on 0.5: no app-components file, no include.
+APPC4="$DISP/components-0-4-1"; mkcomp "$APPC4" 0.4.1
+( cd "$APPC4" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" > /dev/null 2>&1 )
+! ls "$APPC4/host-android/src/main/kotlin/com/example/demo/host" | grep -q AppComponents && ! grep -q includeBuild "$APPC4/host-android/settings.gradle" \
+  && ! ls "$APPN/host-android/src/main/kotlin/com/example/demo/host" | grep -q AppComponents && ! grep -q 'includeBuild\|keliver-app:' "$APPN/host-android/settings.gradle" "$APPN/host-android/build.gradle" \
+  && ok "MS4-32 slice 3: the 0.4 line (components or not) and a 0.5 app without components get no app-components wiring" \
+  || bad "MS4-32 slice 3: app-components wiring where there must be none"
+# An app root that lists the pickers: --pickers wires them; without the flag the root gets none (the factory is null).
+APPCP="$DISP/components-pickers"; mkcomp "$APPCP" 0.5.0 "'core', 'material3pickers'"
+out="$( cd "$APPCP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --pickers 2>&1 )"; rc=$?
+CPD="$APPCP/host-android/src/main/kotlin/com/example/demo/host"
+[ "$rc" = 0 ] && grep -q '^    KeliverComposeMaterial3Pickers = pickersFactory(),$' "$CPD/AppComponentsGroup.kt" && ! grep -q 'KeliverComposeCoil\|Overlays' "$CPD/AppComponentsGroup.kt" \
+  && grep -q "keliver-compose-material3-pickers-composeui" "$APPCP/host-android/build.gradle" \
+  && ok "MS4-32 slice 3: an app root that lists pickers gets the line's pickers factory with --pickers, and no coil or overlays" \
+  || bad "MS4-32 slice 3: the app root's pickers (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# Refusals, with nothing written: the renderers were never generated; --overlays for a root that lists none.
+APPCR="$DISP/components-refuse"; mkcomp "$APPCR" 0.5.0
+rm "$APPCR/composeui/src/commonMain/kotlin/com/example/demo/schema/composeui/Generated.kt"
+out="$( cd "$APPCR" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "run generateKeliverAppComponents" && [ ! -e "$APPCR/host-android" ] \
+  && ok "MS4-32 slice 3: components whose renderers were never generated are refused (nothing written)" || bad "MS4-32 slice 3: the ungenerated components (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+out="$( cd "$APPC" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --overlays 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "lists no material3overlays" && [ ! -e "$APPC/host-android" ] \
+  && ok "MS4-32 slice 3: --overlays for an app root that lists no overlays is refused (nothing written)" || bad "MS4-32 slice 3: --overlays on a root without them (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+rm -rf "$APPC/host-android"
+# --embed: into the app's own build, the dependencies are project dependencies; into another app, the lines to add are printed.
+out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$APPC" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q "implementation project(':composeui')" "$APPC/keliver-host/build.gradle" && grep -q "implementation project(':root-protocol-host')" "$APPC/keliver-host/build.gradle" \
+  && grep -q '^  return appRootWidgetSystem()$' "$APPC/keliver-host/src/main/kotlin/com/example/demo/host/KeliverLine.kt" && ! grep -q 'keliver-app:' "$APPC/keliver-host/build.gradle" \
+  && ok "MS4-32 slice 3: --embed into the app's own build: project dependencies, the app root's widget system" || bad "MS4-32 slice 3: --embed into the app (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+EXC="$DISP/embed-other"; mkdir -p "$EXC"; printf "rootProject.name = 'other'\n" > "$EXC/settings.gradle"
+out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$EXC" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q "implementation 'keliver-app:app-components-host'" "$EXC/keliver-host/build.gradle" \
+  && printf '%s' "$out" | grep -q "note: .*includeBuild('../components-0-5-0') {" && printf '%s' "$out" | grep -q "substitute module('keliver-app:app-components-host') using project(':composeui')" \
+  && ok "MS4-32 slice 3: --embed into ANOTHER app prints the includeBuild lines for its settings.gradle (nothing of it changed)" || bad "MS4-32 slice 3: --embed into another app (rc=$rc): $(printf '%s' "$out" | tail -4 | tr '\n' ' ')"
+# One detection: the helper the publish-target scaffolder calls says the same for the app, a lock alone, and a plain app.
+HELPER="$ROOT/scripts/keliver-app-components.py"; [ -f "$HELPER" ] || HELPER="$(dirname "$SCAFFOLD")/keliver-app-components.py"
+APPL="$DISP/lock-only"; mkdir -p "$APPL/m"; printf '{}\n' > "$APPL/m/keliver-app.lock.json"
+python3 "$HELPER" detect "$APPC" && python3 "$HELPER" detect "$APPL" && ! python3 "$HELPER" detect "$APPN" \
+  && ok "MS4-32 slice 3: the shared detection (an app with the plugin, an app with only the lock, a plain app)" || bad "MS4-32 slice 3: the shared detection"
 KELIVER_HOST_ZIPLINE_VERSION=1.28.0-keliver.9 KELIVER_HOST_KOTLIN_VERSION=2.4.99 bash -c 'cd "$1" && rm -rf host-android && "$2" --bundle-server "$3" --public-key-file "$4"' _ "$DISP/fork-0-5-0" "$SCAFFOLD" "$SERVER" "$KEY" > /dev/null 2>&1; rc=$?
 [ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' version '1.28.0-keliver.9'$" "$DISP/fork-0-5-0/host-android/build.gradle" \
   && grep -q "id 'org.jetbrains.kotlin.android' version '2.4.99'" "$DISP/fork-0-5-0/host-android/build.gradle" \
