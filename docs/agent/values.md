@@ -30,14 +30,14 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 - `<EnterTransition>.plus(enter: EnterTransition)`
 - `EnterTransition.None`
-- `Horizontal,clip:Boolean,initialWidth:Function1<Int,Int>).androidx.compose.animation.expandHorizontally(clip: Boolean = …)`
-- `Vertical,clip:Boolean,initialHeight:Function1<Int,Int>).androidx.compose.animation.expandVertically(clip: Boolean = …)`
-- `expandIn(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment,clip:Boolean,initialSize:Function1<IntSize,IntSize>).androidx.compose.animation.expandIn(expandFrom: Alignment = …, clip: Boolean = …)`
-- `fadeIn(animationSpec:FiniteAnimationSpec<Float>,initialAlpha:Float).androidx.compose.animation.fadeIn(initialAlpha: Float = …)`
-- `scaleIn(animationSpec:FiniteAnimationSpec<Float>,initialScale:Float,transformOrigin:TransformOrigin).androidx.compose.animation.scaleIn(initialScale: Float = …, transformOrigin: TransformOrigin = …)`
-- `slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>).androidx.compose.animation.slideInHorizontally()`
-- `slideInVertically(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetY:Function1<Int,Int>).androidx.compose.animation.slideInVertically()`
-- `unveilIn(animationSpec:FiniteAnimationSpec<Color>,initialColor:Color,matchParentSize:Boolean).androidx.compose.animation.unveilIn(initialColor: Color = …, matchParentSize: Boolean = …)`
+- `expandHorizontally(clip: Boolean = …)`
+- `expandIn(expandFrom: Alignment = …, clip: Boolean = …)`
+- `expandVertically(clip: Boolean = …)`
+- `fadeIn(initialAlpha: Float = …)`
+- `scaleIn(initialScale: Float = …, transformOrigin: TransformOrigin = …)`
+- `slideInHorizontally()`
+- `slideInVertically()`
+- `unveilIn(initialColor: Color = …, matchParentSize: Boolean = …)`
 
 ### `ExitTransition`
 
@@ -45,20 +45,20 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 - `<ExitTransition>.plus(exit: ExitTransition)`
 - `ExitTransition.None`
-- `Horizontal,clip:Boolean,targetWidth:Function1<Int,Int>).androidx.compose.animation.shrinkHorizontally(clip: Boolean = …)`
-- `Vertical,clip:Boolean,targetHeight:Function1<Int,Int>).androidx.compose.animation.shrinkVertically(clip: Boolean = …)`
-- `fadeOut(animationSpec:FiniteAnimationSpec<Float>,targetAlpha:Float).androidx.compose.animation.fadeOut(targetAlpha: Float = …)`
-- `scaleOut(animationSpec:FiniteAnimationSpec<Float>,targetScale:Float,transformOrigin:TransformOrigin).androidx.compose.animation.scaleOut(targetScale: Float = …, transformOrigin: TransformOrigin = …)`
-- `shrinkOut(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment,clip:Boolean,targetSize:Function1<IntSize,IntSize>).androidx.compose.animation.shrinkOut(shrinkTowards: Alignment = …, clip: Boolean = …)`
-- `slideOutHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetX:Function1<Int,Int>).androidx.compose.animation.slideOutHorizontally()`
-- `slideOutVertically(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetY:Function1<Int,Int>).androidx.compose.animation.slideOutVertically()`
-- `veilOut(animationSpec:FiniteAnimationSpec<Color>,targetColor:Color,matchParentSize:Boolean).androidx.compose.animation.veilOut(targetColor: Color = …, matchParentSize: Boolean = …)`
+- `fadeOut(targetAlpha: Float = …)`
+- `scaleOut(targetScale: Float = …, transformOrigin: TransformOrigin = …)`
+- `shrinkHorizontally(clip: Boolean = …)`
+- `shrinkOut(shrinkTowards: Alignment = …, clip: Boolean = …)`
+- `shrinkVertically(clip: Boolean = …)`
+- `slideOutHorizontally()`
+- `slideOutVertically()`
+- `veilOut(targetColor: Color = …, matchParentSize: Boolean = …)`
 
 ### `MutableContentTransform`
 
 `import dev.keliver.calls.compose.animation.MutableContentTransform`
 
-- `MutableContentTransform(initialVeilMatchParentSize:Boolean,targetVeilMatchParentSize:Boolean,initialOffsetVelocityProvider:Function0<Offset>?,targetOffsetVelocityProvider:Function0<Offset>?,block:Function1<MutableContentTransform,Unit>).androidx.compose.animation.MutableContentTransform(initialVeilMatchParentSize: Boolean = …, targetVeilMatchParentSize: Boolean = …)`
+- `MutableContentTransform(initialVeilMatchParentSize: Boolean = …, targetVeilMatchParentSize: Boolean = …)`
 
 ### `MutableTransform`
 
@@ -70,7 +70,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.animation.SizeTransform`
 
-- `SizeTransform(clip:Boolean,sizeAnimationSpec:Function2<IntSize,IntSize,FiniteAnimationSpec<IntSize>>).androidx.compose.animation.SizeTransform(clip: Boolean = …)`
+- `SizeTransform(clip: Boolean = …)`
 
 ### `AnimationEndReason`
 
@@ -97,44 +97,44 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.animation.core.Easing`
 
-- `Ease.androidx.compose.animation.core.Ease`
-- `EaseIn.androidx.compose.animation.core.EaseIn`
-- `EaseInBack.androidx.compose.animation.core.EaseInBack`
-- `EaseInBounce.androidx.compose.animation.core.EaseInBounce`
-- `EaseInCirc.androidx.compose.animation.core.EaseInCirc`
-- `EaseInCubic.androidx.compose.animation.core.EaseInCubic`
-- `EaseInElastic.androidx.compose.animation.core.EaseInElastic`
-- `EaseInExpo.androidx.compose.animation.core.EaseInExpo`
-- `EaseInOut.androidx.compose.animation.core.EaseInOut`
-- `EaseInOutBack.androidx.compose.animation.core.EaseInOutBack`
-- `EaseInOutBounce.androidx.compose.animation.core.EaseInOutBounce`
-- `EaseInOutCirc.androidx.compose.animation.core.EaseInOutCirc`
-- `EaseInOutCubic.androidx.compose.animation.core.EaseInOutCubic`
-- `EaseInOutElastic.androidx.compose.animation.core.EaseInOutElastic`
-- `EaseInOutExpo.androidx.compose.animation.core.EaseInOutExpo`
-- `EaseInOutQuad.androidx.compose.animation.core.EaseInOutQuad`
-- `EaseInOutQuart.androidx.compose.animation.core.EaseInOutQuart`
-- `EaseInOutQuint.androidx.compose.animation.core.EaseInOutQuint`
-- `EaseInOutSine.androidx.compose.animation.core.EaseInOutSine`
-- `EaseInQuad.androidx.compose.animation.core.EaseInQuad`
-- `EaseInQuart.androidx.compose.animation.core.EaseInQuart`
-- `EaseInQuint.androidx.compose.animation.core.EaseInQuint`
-- `EaseInSine.androidx.compose.animation.core.EaseInSine`
-- `EaseOut.androidx.compose.animation.core.EaseOut`
-- `EaseOutBack.androidx.compose.animation.core.EaseOutBack`
-- `EaseOutBounce.androidx.compose.animation.core.EaseOutBounce`
-- `EaseOutCirc.androidx.compose.animation.core.EaseOutCirc`
-- `EaseOutCubic.androidx.compose.animation.core.EaseOutCubic`
-- `EaseOutElastic.androidx.compose.animation.core.EaseOutElastic`
-- `EaseOutExpo.androidx.compose.animation.core.EaseOutExpo`
-- `EaseOutQuad.androidx.compose.animation.core.EaseOutQuad`
-- `EaseOutQuart.androidx.compose.animation.core.EaseOutQuart`
-- `EaseOutQuint.androidx.compose.animation.core.EaseOutQuint`
-- `EaseOutSine.androidx.compose.animation.core.EaseOutSine`
-- `FastOutLinearInEasing.androidx.compose.animation.core.FastOutLinearInEasing`
-- `FastOutSlowInEasing.androidx.compose.animation.core.FastOutSlowInEasing`
-- `LinearEasing.androidx.compose.animation.core.LinearEasing`
-- `LinearOutSlowInEasing.androidx.compose.animation.core.LinearOutSlowInEasing`
+- `Ease()`
+- `EaseIn()`
+- `EaseInBack()`
+- `EaseInBounce()`
+- `EaseInCirc()`
+- `EaseInCubic()`
+- `EaseInElastic()`
+- `EaseInExpo()`
+- `EaseInOut()`
+- `EaseInOutBack()`
+- `EaseInOutBounce()`
+- `EaseInOutCirc()`
+- `EaseInOutCubic()`
+- `EaseInOutElastic()`
+- `EaseInOutExpo()`
+- `EaseInOutQuad()`
+- `EaseInOutQuart()`
+- `EaseInOutQuint()`
+- `EaseInOutSine()`
+- `EaseInQuad()`
+- `EaseInQuart()`
+- `EaseInQuint()`
+- `EaseInSine()`
+- `EaseOut()`
+- `EaseOutBack()`
+- `EaseOutBounce()`
+- `EaseOutCirc()`
+- `EaseOutCubic()`
+- `EaseOutElastic()`
+- `EaseOutExpo()`
+- `EaseOutQuad()`
+- `EaseOutQuart()`
+- `EaseOutQuint()`
+- `EaseOutSine()`
+- `FastOutLinearInEasing()`
+- `FastOutSlowInEasing()`
+- `LinearEasing()`
+- `LinearOutSlowInEasing()`
 
 ### `FloatAnimationSpec`
 
@@ -190,7 +190,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 - `<BorderStroke>.copy(width: Dp = …, brush: Brush = …)`
 - `BorderStroke(width: Dp, brush: Brush)`
-- `BorderStroke(width:Dp,color:Color).androidx.compose.foundation.BorderStroke(width: Dp, color: Color)`
+- `BorderStroke(width: Dp, color: Color)`
 
 ### `MarqueeAnimationMode`
 
@@ -203,7 +203,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.foundation.MarqueeSpacing`
 
-- `MarqueeSpacing(spacing:Dp).androidx.compose.foundation.MarqueeSpacing(spacing: Dp)`
+- `MarqueeSpacing(spacing: Dp)`
 - `MarqueeSpacing.fractionOfContainer(fraction: Float)`
 
 ### `MutatePriority`
@@ -264,9 +264,9 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.foundation.layout.PaddingValues`
 
-- `PaddingValues(all:Dp).androidx.compose.foundation.layout.PaddingValues(all: Dp)`
-- `PaddingValues(horizontal:Dp,vertical:Dp).androidx.compose.foundation.layout.PaddingValues(horizontal: Dp = …, vertical: Dp = …)`
-- `PaddingValues(start:Dp,top:Dp,end:Dp,bottom:Dp).androidx.compose.foundation.layout.PaddingValues(start: Dp = …, top: Dp = …, end: Dp = …, bottom: Dp = …)`
+- `PaddingValues(all: Dp)`
+- `PaddingValues(horizontal: Dp = …, vertical: Dp = …)`
+- `PaddingValues(start: Dp = …, top: Dp = …, end: Dp = …, bottom: Dp = …)`
 - `PaddingValues.Zero`
 
 ### `WindowInsetsSides`
@@ -287,27 +287,27 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape`
 
-- `AbsoluteCutCornerShape(corner:CornerSize).androidx.compose.foundation.shape.AbsoluteCutCornerShape(corner: CornerSize)`
-- `AbsoluteCutCornerShape(percent:Int).androidx.compose.foundation.shape.AbsoluteCutCornerShape(percent: Int)`
-- `AbsoluteCutCornerShape(size:Dp).androidx.compose.foundation.shape.AbsoluteCutCornerShape(size: Dp)`
-- `AbsoluteCutCornerShape(size:Float).androidx.compose.foundation.shape.AbsoluteCutCornerShape(size: Float)`
+- `AbsoluteCutCornerShape(corner: CornerSize)`
+- `AbsoluteCutCornerShape(percent: Int)`
+- `AbsoluteCutCornerShape(size: Dp)`
+- `AbsoluteCutCornerShape(size: Float)`
 - `AbsoluteCutCornerShape(topLeft: CornerSize, topRight: CornerSize, bottomRight: CornerSize, bottomLeft: CornerSize)`
-- `AbsoluteCutCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp).androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft: Dp = …, topRight: Dp = …, bottomRight: Dp = …, bottomLeft: Dp = …)`
-- `AbsoluteCutCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float).androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft: Float = …, topRight: Float = …, bottomRight: Float = …, bottomLeft: Float = …)`
-- `AbsoluteCutCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int).androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeftPercent: Int = …, topRightPercent: Int = …, bottomRightPercent: Int = …, bottomLeftPercent: Int = …)`
+- `AbsoluteCutCornerShape(topLeft: Dp = …, topRight: Dp = …, bottomRight: Dp = …, bottomLeft: Dp = …)`
+- `AbsoluteCutCornerShape(topLeft: Float = …, topRight: Float = …, bottomRight: Float = …, bottomLeft: Float = …)`
+- `AbsoluteCutCornerShape(topLeftPercent: Int = …, topRightPercent: Int = …, bottomRightPercent: Int = …, bottomLeftPercent: Int = …)`
 
 ### `AbsoluteRoundedCornerShape`
 
 `import dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape`
 
-- `AbsoluteRoundedCornerShape(corner:CornerSize).androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(corner: CornerSize)`
-- `AbsoluteRoundedCornerShape(percent:Int).androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(percent: Int)`
-- `AbsoluteRoundedCornerShape(size:Dp).androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size: Dp)`
-- `AbsoluteRoundedCornerShape(size:Float).androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size: Float)`
+- `AbsoluteRoundedCornerShape(corner: CornerSize)`
+- `AbsoluteRoundedCornerShape(percent: Int)`
+- `AbsoluteRoundedCornerShape(size: Dp)`
+- `AbsoluteRoundedCornerShape(size: Float)`
 - `AbsoluteRoundedCornerShape(topLeft: CornerSize, topRight: CornerSize, bottomRight: CornerSize, bottomLeft: CornerSize)`
-- `AbsoluteRoundedCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp).androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft: Dp = …, topRight: Dp = …, bottomRight: Dp = …, bottomLeft: Dp = …)`
-- `AbsoluteRoundedCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float).androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft: Float = …, topRight: Float = …, bottomRight: Float = …, bottomLeft: Float = …)`
-- `AbsoluteRoundedCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int).androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeftPercent: Int = …, topRightPercent: Int = …, bottomRightPercent: Int = …, bottomLeftPercent: Int = …)`
+- `AbsoluteRoundedCornerShape(topLeft: Dp = …, topRight: Dp = …, bottomRight: Dp = …, bottomLeft: Dp = …)`
+- `AbsoluteRoundedCornerShape(topLeft: Float = …, topRight: Float = …, bottomRight: Float = …, bottomLeft: Float = …)`
+- `AbsoluteRoundedCornerShape(topLeftPercent: Int = …, topRightPercent: Int = …, bottomRightPercent: Int = …, bottomLeftPercent: Int = …)`
 
 ### `CornerBasedShape`
 
@@ -320,37 +320,37 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.foundation.shape.CornerSize`
 
-- `CornerSize(percent:Int).androidx.compose.foundation.shape.CornerSize(percent: Int)`
-- `CornerSize(size:Dp).androidx.compose.foundation.shape.CornerSize(size: Dp)`
-- `CornerSize(size:Float).androidx.compose.foundation.shape.CornerSize(size: Float)`
-- `ZeroCornerSize.androidx.compose.foundation.shape.ZeroCornerSize`
+- `CornerSize(percent: Int)`
+- `CornerSize(size: Dp)`
+- `CornerSize(size: Float)`
+- `ZeroCornerSize()`
 
 ### `CutCornerShape`
 
 `import dev.keliver.calls.compose.foundation.shape.CutCornerShape`
 
-- `CutCornerShape(corner:CornerSize).androidx.compose.foundation.shape.CutCornerShape(corner: CornerSize)`
-- `CutCornerShape(percent:Int).androidx.compose.foundation.shape.CutCornerShape(percent: Int)`
-- `CutCornerShape(size:Dp).androidx.compose.foundation.shape.CutCornerShape(size: Dp)`
-- `CutCornerShape(size:Float).androidx.compose.foundation.shape.CutCornerShape(size: Float)`
+- `CutCornerShape(corner: CornerSize)`
+- `CutCornerShape(percent: Int)`
+- `CutCornerShape(size: Dp)`
+- `CutCornerShape(size: Float)`
 - `CutCornerShape(topStart: CornerSize, topEnd: CornerSize, bottomEnd: CornerSize, bottomStart: CornerSize)`
-- `CutCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp).androidx.compose.foundation.shape.CutCornerShape(topStart: Dp = …, topEnd: Dp = …, bottomEnd: Dp = …, bottomStart: Dp = …)`
-- `CutCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float).androidx.compose.foundation.shape.CutCornerShape(topStart: Float = …, topEnd: Float = …, bottomEnd: Float = …, bottomStart: Float = …)`
-- `CutCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int).androidx.compose.foundation.shape.CutCornerShape(topStartPercent: Int = …, topEndPercent: Int = …, bottomEndPercent: Int = …, bottomStartPercent: Int = …)`
+- `CutCornerShape(topStart: Dp = …, topEnd: Dp = …, bottomEnd: Dp = …, bottomStart: Dp = …)`
+- `CutCornerShape(topStart: Float = …, topEnd: Float = …, bottomEnd: Float = …, bottomStart: Float = …)`
+- `CutCornerShape(topStartPercent: Int = …, topEndPercent: Int = …, bottomEndPercent: Int = …, bottomStartPercent: Int = …)`
 
 ### `RoundedCornerShape`
 
 `import dev.keliver.calls.compose.foundation.shape.RoundedCornerShape`
 
-- `CircleShape.androidx.compose.foundation.shape.CircleShape`
-- `RoundedCornerShape(corner:CornerSize).androidx.compose.foundation.shape.RoundedCornerShape(corner: CornerSize)`
-- `RoundedCornerShape(percent:Int).androidx.compose.foundation.shape.RoundedCornerShape(percent: Int)`
-- `RoundedCornerShape(size:Dp).androidx.compose.foundation.shape.RoundedCornerShape(size: Dp)`
-- `RoundedCornerShape(size:Float).androidx.compose.foundation.shape.RoundedCornerShape(size: Float)`
+- `CircleShape()`
+- `RoundedCornerShape(corner: CornerSize)`
+- `RoundedCornerShape(percent: Int)`
+- `RoundedCornerShape(size: Dp)`
+- `RoundedCornerShape(size: Float)`
 - `RoundedCornerShape(topStart: CornerSize, topEnd: CornerSize, bottomEnd: CornerSize, bottomStart: CornerSize)`
-- `RoundedCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp).androidx.compose.foundation.shape.RoundedCornerShape(topStart: Dp = …, topEnd: Dp = …, bottomEnd: Dp = …, bottomStart: Dp = …)`
-- `RoundedCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float).androidx.compose.foundation.shape.RoundedCornerShape(topStart: Float = …, topEnd: Float = …, bottomEnd: Float = …, bottomStart: Float = …)`
-- `RoundedCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int).androidx.compose.foundation.shape.RoundedCornerShape(topStartPercent: Int = …, topEndPercent: Int = …, bottomEndPercent: Int = …, bottomStartPercent: Int = …)`
+- `RoundedCornerShape(topStart: Dp = …, topEnd: Dp = …, bottomEnd: Dp = …, bottomStart: Dp = …)`
+- `RoundedCornerShape(topStart: Float = …, topEnd: Float = …, bottomEnd: Float = …, bottomStart: Float = …)`
+- `RoundedCornerShape(topStartPercent: Int = …, topEndPercent: Int = …, bottomEndPercent: Int = …, bottomStartPercent: Int = …)`
 
 ### `KeyboardActions`
 
@@ -815,19 +815,19 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<CornerRadius>.unaryMinus()`
 - `CornerRadius(packedValue: Long)`
 - `CornerRadius.Zero`
-- `lerp(start:CornerRadius,stop:CornerRadius,fraction:Float).androidx.compose.ui.geometry.lerp(start: CornerRadius, stop: CornerRadius, fraction: Float)`
+- `lerp(start: CornerRadius, stop: CornerRadius, fraction: Float)`
 
 ### `RoundRect`
 
 `import dev.keliver.calls.compose.ui.geometry.RoundRect`
 
 - `<RoundRect>.copy(left: Float = …, top: Float = …, right: Float = …, bottom: Float = …, topLeftCornerRadius: CornerRadius = …, topRightCornerRadius: CornerRadius = …, bottomRightCornerRadius: CornerRadius = …, bottomLeftCornerRadius: CornerRadius = …)`
-- `RoundRect(left:Float,top:Float,right:Float,bottom:Float,cornerRadius:CornerRadius).androidx.compose.ui.geometry.RoundRect(left: Float, top: Float, right: Float, bottom: Float, cornerRadius: CornerRadius)`
-- `RoundRect(left:Float,top:Float,right:Float,bottom:Float,radiusX:Float,radiusY:Float).androidx.compose.ui.geometry.RoundRect(left: Float, top: Float, right: Float, bottom: Float, radiusX: Float, radiusY: Float)`
-- `RoundRect(rect:Rect,cornerRadius:CornerRadius).androidx.compose.ui.geometry.RoundRect(rect: Rect, cornerRadius: CornerRadius)`
-- `RoundRect(rect:Rect,radiusX:Float,radiusY:Float).androidx.compose.ui.geometry.RoundRect(rect: Rect, radiusX: Float, radiusY: Float)`
+- `RoundRect(left: Float, top: Float, right: Float, bottom: Float, cornerRadius: CornerRadius)`
+- `RoundRect(left: Float, top: Float, right: Float, bottom: Float, radiusX: Float, radiusY: Float)`
+- `RoundRect(rect: Rect, cornerRadius: CornerRadius)`
+- `RoundRect(rect: Rect, radiusX: Float, radiusY: Float)`
 - `RoundRect.Zero`
-- `lerp(start:RoundRect,stop:RoundRect,fraction:Float).androidx.compose.ui.geometry.lerp(start: RoundRect, stop: RoundRect, fraction: Float)`
+- `lerp(start: RoundRect, stop: RoundRect, fraction: Float)`
 
 ### `BlendMode`
 
@@ -873,7 +873,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.graphics.BlurEffect`
 
-- `BlurEffect(radiusX:Float,radiusY:Float,edgeTreatment:TileMode).androidx.compose.ui.graphics.BlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: TileMode = …)`
+- `BlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: TileMode = …)`
 - `BlurEffect(renderEffect: RenderEffect?, radiusX: Float, radiusY: Float = …, edgeTreatment: TileMode = …)`
 
 ### `ClipOp`
@@ -940,9 +940,9 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.graphics.LayerOutsets`
 
-- `LayerOutsets(all:Dp).androidx.compose.ui.graphics.LayerOutsets(all: Dp)`
+- `LayerOutsets(all: Dp)`
 - `LayerOutsets(left: Dp = …, top: Dp = …, right: Dp = …, bottom: Dp = …)`
-- `LayerOutsets(vertical:Dp,horizontal:Dp).androidx.compose.ui.graphics.LayerOutsets(vertical: Dp, horizontal: Dp)`
+- `LayerOutsets(vertical: Dp, horizontal: Dp)`
 - `LayerOutsets.Zero`
 
 ### `LightingColorFilter`
@@ -961,7 +961,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.graphics.OffsetEffect`
 
-- `OffsetEffect(offsetX:Float,offsetY:Float).androidx.compose.ui.graphics.OffsetEffect(offsetX: Float, offsetY: Float)`
+- `OffsetEffect(offsetX: Float, offsetY: Float)`
 - `OffsetEffect(renderEffect: RenderEffect?, offset: Offset)`
 
 ### `PaintingStyle`
@@ -999,8 +999,8 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.graphics.PathSegment`
 
-- `CloseSegment.androidx.compose.ui.graphics.CloseSegment`
-- `DoneSegment.androidx.compose.ui.graphics.DoneSegment`
+- `CloseSegment()`
+- `DoneSegment()`
 
 ### `PointMode`
 
@@ -1019,10 +1019,10 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.graphics.Shader`
 
-- `CompositeShader(dst:Shader,src:Shader,blendMode:BlendMode).androidx.compose.ui.graphics.CompositeShader(dst: Shader, src: Shader, blendMode: BlendMode)`
-- `LinearGradientShader(from:Offset,to:Offset,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode).androidx.compose.ui.graphics.LinearGradientShader(from: Offset, to: Offset, colors: List<Color>, colorStops: List<Float>? = …, tileMode: TileMode = …)`
-- `RadialGradientShader(center:Offset,radius:Float,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode).androidx.compose.ui.graphics.RadialGradientShader(center: Offset, radius: Float, colors: List<Color>, colorStops: List<Float>? = …, tileMode: TileMode = …)`
-- `SweepGradientShader(center:Offset,colors:List<Color>,colorStops:List<Float>?).androidx.compose.ui.graphics.SweepGradientShader(center: Offset, colors: List<Color>, colorStops: List<Float>? = …)`
+- `CompositeShader(dst: Shader, src: Shader, blendMode: BlendMode)`
+- `LinearGradientShader(from: Offset, to: Offset, colors: List<Color>, colorStops: List<Float>? = …, tileMode: TileMode = …)`
+- `RadialGradientShader(center: Offset, radius: Float, colors: List<Color>, colorStops: List<Float>? = …, tileMode: TileMode = …)`
+- `SweepGradientShader(center: Offset, colors: List<Color>, colorStops: List<Float>? = …)`
 
 ### `Shadow`
 
@@ -1031,13 +1031,13 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<Shadow>.copy(color: Color = …, offset: Offset = …, blurRadius: Float = …)`
 - `Shadow(color: Color = …, offset: Offset = …, blurRadius: Float = …)`
 - `Shadow.None`
-- `lerp(start:Shadow,stop:Shadow,fraction:Float).androidx.compose.ui.graphics.lerp(start: Shadow, stop: Shadow, fraction: Float)`
+- `lerp(start: Shadow, stop: Shadow, fraction: Float)`
 
 ### `Shape`
 
 `import dev.keliver.calls.compose.ui.graphics.Shape`
 
-- `RectangleShape.androidx.compose.ui.graphics.RectangleShape`
+- `RectangleShape()`
 
 ### `SolidColor`
 
@@ -1085,7 +1085,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 `import dev.keliver.calls.compose.ui.graphics.TransformOrigin`
 
 - `<TransformOrigin>.copy(pivotFractionX: Float = …, pivotFractionY: Float = …)`
-- `TransformOrigin(pivotFractionX:Float,pivotFractionY:Float).androidx.compose.ui.graphics.TransformOrigin(pivotFractionX: Float, pivotFractionY: Float)`
+- `TransformOrigin(pivotFractionX: Float, pivotFractionY: Float)`
 - `TransformOrigin.Center`
 
 ### `VertexMode`
@@ -1141,8 +1141,8 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine`
 
-- `FirstBaseline.androidx.compose.ui.layout.FirstBaseline`
-- `LastBaseline.androidx.compose.ui.layout.LastBaseline`
+- `FirstBaseline()`
+- `LastBaseline()`
 
 ### `ScaleFactor`
 
@@ -1153,15 +1153,15 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<ScaleFactor>.div(operand: Float)`
 - `<ScaleFactor>.times(operand: Float)`
 - `ScaleFactor(packedValue: Long)`
-- `ScaleFactor(scaleX:Float,scaleY:Float).androidx.compose.ui.layout.ScaleFactor(scaleX: Float, scaleY: Float)`
+- `ScaleFactor(scaleX: Float, scaleY: Float)`
 - `ScaleFactor.Unspecified`
-- `lerp(start:ScaleFactor,stop:ScaleFactor,fraction:Float).androidx.compose.ui.layout.lerp(start: ScaleFactor, stop: ScaleFactor, fraction: Float)`
+- `lerp(start: ScaleFactor, stop: ScaleFactor, fraction: Float)`
 
 ### `SubcomposeSlotReusePolicy`
 
 `import dev.keliver.calls.compose.ui.layout.SubcomposeSlotReusePolicy`
 
-- `SubcomposeSlotReusePolicy(maxSlotsToRetainForReuse:Int).androidx.compose.ui.layout.SubcomposeSlotReusePolicy(maxSlotsToRetainForReuse: Int)`
+- `SubcomposeSlotReusePolicy(maxSlotsToRetainForReuse: Int)`
 
 ### `WindowInsetsRulers`
 
@@ -1221,8 +1221,8 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<AnnotatedString>.subSequence(range: TextRange)`
 - `<AnnotatedString>.subSequence(startIndex: Int, endIndex: Int)`
 - `AnnotatedString(text: String)`
-- `AnnotatedString(text:String,paragraphStyle:ParagraphStyle).androidx.compose.ui.text.AnnotatedString(text: String, paragraphStyle: ParagraphStyle)`
-- `AnnotatedString(text:String,spanStyle:SpanStyle,paragraphStyle:ParagraphStyle?).androidx.compose.ui.text.AnnotatedString(text: String, spanStyle: SpanStyle, paragraphStyle: ParagraphStyle? = …)`
+- `AnnotatedString(text: String, paragraphStyle: ParagraphStyle)`
+- `AnnotatedString(text: String, spanStyle: SpanStyle, paragraphStyle: ParagraphStyle? = …)`
 
 ### `Bullet`
 
@@ -1241,7 +1241,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<ParagraphStyle>.plus(other: ParagraphStyle)`
 - `<ParagraphStyle>.toParagraphStyle()`
 - `ParagraphStyle(textAlign: TextAlign = …, textDirection: TextDirection = …, lineHeight: TextUnit = …, textIndent: TextIndent? = …, lineHeightStyle: LineHeightStyle? = …, lineBreak: LineBreak = …, hyphens: Hyphens = …, textMotion: TextMotion? = …)`
-- `lerp(start:ParagraphStyle,stop:ParagraphStyle,fraction:Float).androidx.compose.ui.text.lerp(start: ParagraphStyle, stop: ParagraphStyle, fraction: Float)`
+- `lerp(start: ParagraphStyle, stop: ParagraphStyle, fraction: Float)`
 
 ### `Placeholder`
 
@@ -1273,7 +1273,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<SpanStyle>.toSpanStyle()`
 - `SpanStyle(brush: Brush?, alpha: Float = …, fontSize: TextUnit = …, fontWeight: FontWeight? = …, fontStyle: FontStyle? = …, fontSynthesis: FontSynthesis? = …, fontFamily: FontFamily? = …, fontFeatureSettings: String? = …, letterSpacing: TextUnit = …, baselineShift: BaselineShift? = …, textGeometricTransform: TextGeometricTransform? = …, background: Color = …, textDecoration: TextDecoration? = …, shadow: Shadow? = …, drawStyle: DrawStyle? = …)`
 - `SpanStyle(color: Color = …, fontSize: TextUnit = …, fontWeight: FontWeight? = …, fontStyle: FontStyle? = …, fontSynthesis: FontSynthesis? = …, fontFamily: FontFamily? = …, fontFeatureSettings: String? = …, letterSpacing: TextUnit = …, baselineShift: BaselineShift? = …, textGeometricTransform: TextGeometricTransform? = …, background: Color = …, textDecoration: TextDecoration? = …, shadow: Shadow? = …, drawStyle: DrawStyle? = …)`
-- `lerp(start:SpanStyle,stop:SpanStyle,fraction:Float).androidx.compose.ui.text.lerp(start: SpanStyle, stop: SpanStyle, fraction: Float)`
+- `lerp(start: SpanStyle, stop: SpanStyle, fraction: Float)`
 
 ### `StringAnnotation`
 
@@ -1306,8 +1306,8 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.text.TextRange`
 
-- `TextRange(index:Int).androidx.compose.ui.text.TextRange(index: Int)`
-- `TextRange(start:Int,end:Int).androidx.compose.ui.text.TextRange(start: Int, end: Int)`
+- `TextRange(index: Int)`
+- `TextRange(start: Int, end: Int)`
 - `TextRange.Zero`
 
 ### `TextStyle`
@@ -1326,8 +1326,8 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `TextStyle(brush: Brush?, alpha: Float = …, fontSize: TextUnit = …, fontWeight: FontWeight? = …, fontStyle: FontStyle? = …, fontSynthesis: FontSynthesis? = …, fontFamily: FontFamily? = …, fontFeatureSettings: String? = …, letterSpacing: TextUnit = …, baselineShift: BaselineShift? = …, textGeometricTransform: TextGeometricTransform? = …, background: Color = …, textDecoration: TextDecoration? = …, shadow: Shadow? = …, drawStyle: DrawStyle? = …, textAlign: TextAlign = …, textDirection: TextDirection = …, lineHeight: TextUnit = …, textIndent: TextIndent? = …, lineHeightStyle: LineHeightStyle? = …, lineBreak: LineBreak = …, hyphens: Hyphens = …, textMotion: TextMotion? = …)`
 - `TextStyle(color: Color = …, fontSize: TextUnit = …, fontWeight: FontWeight? = …, fontStyle: FontStyle? = …, fontSynthesis: FontSynthesis? = …, fontFamily: FontFamily? = …, fontFeatureSettings: String? = …, letterSpacing: TextUnit = …, baselineShift: BaselineShift? = …, textGeometricTransform: TextGeometricTransform? = …, background: Color = …, textDecoration: TextDecoration? = …, shadow: Shadow? = …, drawStyle: DrawStyle? = …, textAlign: TextAlign = …, textDirection: TextDirection = …, lineHeight: TextUnit = …, textIndent: TextIndent? = …, lineHeightStyle: LineHeightStyle? = …, lineBreak: LineBreak = …, hyphens: Hyphens = …, textMotion: TextMotion? = …)`
 - `TextStyle.Default`
-- `lerp(start:TextStyle,stop:TextStyle,fraction:Float).androidx.compose.ui.text.lerp(start: TextStyle, stop: TextStyle, fraction: Float)`
-- `resolveDefaults(style:TextStyle,direction:LayoutDirection).androidx.compose.ui.text.resolveDefaults(style: TextStyle, direction: LayoutDirection)`
+- `lerp(start: TextStyle, stop: TextStyle, fraction: Float)`
+- `resolveDefaults(style: TextStyle, direction: LayoutDirection)`
 
 ### `TtsAnnotation`
 
@@ -1350,8 +1350,8 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.text.font.FontFamily`
 
-- `).androidx.compose.ui.text.font.FontFamily(vararg fonts: Font)`
-- `FontFamily(fonts:List<Font>).androidx.compose.ui.text.font.FontFamily(fonts: List<Font>)`
+- `FontFamily(fonts: List<Font>)`
+- `FontFamily(vararg fonts: Font)`
 
 ### `FontLoadingStrategy`
 
@@ -1402,7 +1402,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `FontWeight.W700`
 - `FontWeight.W800`
 - `FontWeight.W900`
-- `lerp(start:FontWeight,stop:FontWeight,fraction:Float).androidx.compose.ui.text.font.lerp(start: FontWeight, stop: FontWeight, fraction: Float)`
+- `lerp(start: FontWeight, stop: FontWeight, fraction: Float)`
 
 ### `GenericFontFamily`
 
@@ -1598,7 +1598,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `BaselineShift.Subscript`
 - `BaselineShift.Superscript`
 - `BaselineShift.Unspecified`
-- `lerp(start:BaselineShift,stop:BaselineShift,fraction:Float).androidx.compose.ui.text.style.lerp(start: BaselineShift, stop: BaselineShift, fraction: Float)`
+- `lerp(start: BaselineShift, stop: BaselineShift, fraction: Float)`
 
 ### `Hyphens`
 
@@ -1674,7 +1674,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 - `<TextGeometricTransform>.copy(scaleX: Float = …, skewX: Float = …)`
 - `TextGeometricTransform(scaleX: Float = …, skewX: Float = …)`
-- `lerp(start:TextGeometricTransform,stop:TextGeometricTransform,fraction:Float).androidx.compose.ui.text.style.lerp(start: TextGeometricTransform, stop: TextGeometricTransform, fraction: Float)`
+- `lerp(start: TextGeometricTransform, stop: TextGeometricTransform, fraction: Float)`
 
 ### `TextIndent`
 
@@ -1683,7 +1683,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<TextIndent>.copy(firstLine: TextUnit = …, restLine: TextUnit = …)`
 - `TextIndent(firstLine: TextUnit = …, restLine: TextUnit = …)`
 - `TextIndent.None`
-- `lerp(start:TextIndent,stop:TextIndent,fraction:Float).androidx.compose.ui.text.style.lerp(start: TextIndent, stop: TextIndent, fraction: Float)`
+- `lerp(start: TextIndent, stop: TextIndent, fraction: Float)`
 
 ### `TextMotion`
 
@@ -1723,10 +1723,10 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<DpOffset>.minus(other: DpOffset)`
 - `<DpOffset>.plus(other: DpOffset)`
 - `DpOffset(packedValue: Long)`
-- `DpOffset(x:Dp,y:Dp).androidx.compose.ui.unit.DpOffset(x: Dp, y: Dp)`
+- `DpOffset(x: Dp, y: Dp)`
 - `DpOffset.Unspecified`
 - `DpOffset.Zero`
-- `lerp(start:DpOffset,stop:DpOffset,fraction:Float).androidx.compose.ui.unit.lerp(start: DpOffset, stop: DpOffset, fraction: Float)`
+- `lerp(start: DpOffset, stop: DpOffset, fraction: Float)`
 
 ### `DpRect`
 
@@ -1747,10 +1747,10 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<DpSize>.plus(other: DpSize)`
 - `<DpSize>.times(other: Float)`
 - `<DpSize>.times(other: Int)`
-- `DpSize(width:Dp,height:Dp).androidx.compose.ui.unit.DpSize(width: Dp, height: Dp)`
+- `DpSize(width: Dp, height: Dp)`
 - `DpSize.Unspecified`
 - `DpSize.Zero`
-- `lerp(start:DpSize,stop:DpSize,fraction:Float).androidx.compose.ui.unit.lerp(start: DpSize, stop: DpSize, fraction: Float)`
+- `lerp(start: DpSize, stop: DpSize, fraction: Float)`
 
 ### `IntOffset`
 
@@ -1765,10 +1765,10 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<IntOffset>.times(operand: Float)`
 - `<IntOffset>.unaryMinus()`
 - `IntOffset(packedValue: Long)`
-- `IntOffset(x:Int,y:Int).androidx.compose.ui.unit.IntOffset(x: Int, y: Int)`
+- `IntOffset(x: Int, y: Int)`
 - `IntOffset.Max`
 - `IntOffset.Zero`
-- `lerp(start:IntOffset,stop:IntOffset,fraction:Float).androidx.compose.ui.unit.lerp(start: IntOffset, stop: IntOffset, fraction: Float)`
+- `lerp(start: IntOffset, stop: IntOffset, fraction: Float)`
 
 ### `IntRect`
 
@@ -1780,12 +1780,12 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<IntRect>.intersect(other: IntRect)`
 - `<IntRect>.translate(offset: IntOffset)`
 - `<IntRect>.translate(translateX: Int, translateY: Int)`
-- `IntRect(center:IntOffset,radius:Int).androidx.compose.ui.unit.IntRect(center: IntOffset, radius: Int)`
+- `IntRect(center: IntOffset, radius: Int)`
 - `IntRect(left: Int, top: Int, right: Int, bottom: Int)`
-- `IntRect(offset:IntOffset,size:IntSize).androidx.compose.ui.unit.IntRect(offset: IntOffset, size: IntSize)`
-- `IntRect(topLeft:IntOffset,bottomRight:IntOffset).androidx.compose.ui.unit.IntRect(topLeft: IntOffset, bottomRight: IntOffset)`
+- `IntRect(offset: IntOffset, size: IntSize)`
+- `IntRect(topLeft: IntOffset, bottomRight: IntOffset)`
 - `IntRect.Zero`
-- `lerp(start:IntRect,stop:IntRect,fraction:Float).androidx.compose.ui.unit.lerp(start: IntRect, stop: IntRect, fraction: Float)`
+- `lerp(start: IntRect, stop: IntRect, fraction: Float)`
 
 ### `LayoutDirection`
 
@@ -1814,5 +1814,5 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `<Velocity>.rem(operand: Float)`
 - `<Velocity>.times(operand: Float)`
 - `<Velocity>.unaryMinus()`
-- `Velocity(x:Float,y:Float).androidx.compose.ui.unit.Velocity(x: Float, y: Float)`
+- `Velocity(x: Float, y: Float)`
 - `Velocity.Zero`

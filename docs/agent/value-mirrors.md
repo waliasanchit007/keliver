@@ -16,6 +16,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimatedContentScope` — interface
 - `AnimatedContentTransitionScope` — class
 - `ContentTransform` — class
+- `EnterTransition` — class
+- `ExitTransition` — class
 - `SizeTransform` — function; interface
 - `Transition` — function
 - `VectorConverter` — extension property on `Color.Companion`
@@ -103,7 +105,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `Arrangement` — object
 - `IntrinsicSize` — class
-- `PaddingValues` — function
+- `PaddingValues` — class; function
 
 ### `import dev.keliver.compose.foundation.lazy.*`
 
@@ -137,6 +139,9 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.text.*`
 
 - `BasicTextFieldDefaults` — object
+- `INLINE_CONTENT_TAG` — property
+- `InlineTextContent` — class
+- `appendInlineContent` — extension function on `AnnotatedString.Builder`
 
 ### `import dev.keliver.compose.foundation.text.input.*`
 
@@ -242,10 +247,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `BiasAlignment` — class
 - `Modifier` — typealias
 
-### `import dev.keliver.compose.ui.focus.*`
-
-- `FocusRemoteMembers` — object
-
 ### `import dev.keliver.compose.ui.graphics.*`
 
 - `BlendMode` — class
@@ -256,7 +257,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `FilterQuality` — class
 - `RectangleShape` — property
 - `Shape` — class
-- `ShapeReference` — class
 - `isSpecified` — extension property on `Color`
 - `isUnspecified` — extension property on `Color`
 
@@ -314,6 +314,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `Density` — interface
 - `Dp` — class
+- `IntOffset` — class
+- `IntSize` — class
 - `LayoutDirection` — class
 - `TextUnit` — class; function
 - `TextUnitType` — class

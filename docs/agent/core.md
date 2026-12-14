@@ -23,14 +23,14 @@ Widgets: 98 (overloads: 122). Modifiers: 55 (overloads: 72). Write them exactly 
 
 ### `import dev.keliver.compose.foundation.layout.*`
 
-- `Box(modifier: Modifier = Modifier)` — A box with no content that can participate in layout, drawing, pointer input due to the modifier applied to it.
 - `Box(modifier: Modifier = Modifier, contentAlignment: Alignment = Alignment.TopStart, propagateMinConstraints: Boolean = false, content: @Composable BoxScope.() -> Unit)` — A layout composable with content.
+- `Box(modifier: Modifier)` — A box with no content that can participate in layout, drawing, pointer input due to the modifier applied to it.
 - `BoxWithConstraints(modifier: Modifier = Modifier, contentAlignment: Alignment = Alignment.TopStart, propagateMinConstraints: Boolean = false, content: @Composable BoxWithConstraintsScope.() -> Unit)` — A composable that defines its own content according to the available space, based on the incoming constraints or the current LayoutDirection.
 - `Column(modifier: Modifier = Modifier, verticalArrangement: Vertical = Arrangement.Top, horizontalAlignment: Horizontal = Alignment.Start, content: @Composable ColumnScope.() -> Unit)` — A layout composable that places its children in a vertical sequence.
 - `FlowColumn(modifier: Modifier = Modifier, verticalArrangement: Vertical = Arrangement.Top, horizontalArrangement: Horizontal = Arrangement.Start, itemHorizontalAlignment: Horizontal = Alignment.Start, maxItemsInEachColumn: Int = Int.MAX_VALUE, maxLines: Int = Int.MAX_VALUE, overflow: unsupported = FlowColumnOverflow.Clip (leave it out), content: @Composable FlowColumnScope.() -> Unit)` — FlowColumn is a layout that fills items from top to bottom, and when it runs out of space on the bottom, moves to the next "column" or "line" on the right or left based… **Opt in:** `@OptIn(ExperimentalLayoutApi::class)`.
 - `FlowRow(modifier: Modifier = Modifier, horizontalArrangement: Horizontal = Arrangement.Start, verticalArrangement: Vertical = Arrangement.Top, itemVerticalAlignment: Vertical = Alignment.Top, maxItemsInEachRow: Int = Int.MAX_VALUE, maxLines: Int = Int.MAX_VALUE, overflow: unsupported = FlowRowOverflow.Clip (leave it out), content: @Composable FlowRowScope.() -> Unit)` — FlowRow is a layout that fills items from left to right (ltr) in LTR layouts or right to left (rtl) in RTL layouts and when it runs out of space, moves to the next "row"… **Opt in:** `@OptIn(ExperimentalLayoutApi::class)`.
 - `Row(modifier: Modifier = Modifier, horizontalArrangement: Horizontal = Arrangement.Start, verticalAlignment: Vertical = Alignment.Top, content: @Composable RowScope.() -> Unit)` — A layout composable that places its children in a horizontal sequence.
-- `Spacer(modifier: Modifier = Modifier)` — Component that represents an empty space layout, whose size can be defined using Modifier.width, Modifier.height and Modifier.size modifiers.
+- `Spacer(modifier: Modifier)` — Component that represents an empty space layout, whose size can be defined using Modifier.width, Modifier.height and Modifier.size modifiers.
 
 ### `import dev.keliver.compose.foundation.lazy.*`
 

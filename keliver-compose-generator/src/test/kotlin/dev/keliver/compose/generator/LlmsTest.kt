@@ -284,8 +284,9 @@ class LlmsTest {
           "producers": [{"tag": 1, "key": "androidx.compose.animation.ContentTransform#<init>(a:Float)", "call": "ctor", "params": [{"name": "a", "type": "Float", "optional": false, "vararg": false}]}]},
         "androidx.compose.animation.EnterTransition": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.EnterTransition", "interface": true,
           "producers": [
-            {"tag": 2, "key": "androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)", "call": "static",
-             "params": [{"name": "animationSpec", "type": "FiniteAnimationSpec<IntOffset>", "optional": true, "vararg": false}, {"name": "initialOffsetX", "type": "Function1<Int,Int>", "optional": true, "vararg": false}]},
+            {"tag": 2, "key": "androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)", "call": "package_fn", "params": []},
+            {"tag": 5, "key": "androidx.compose.animation.unveilIn(animationSpec:FiniteAnimationSpec<Color>,initialColor:Color)", "call": "package_fn",
+             "params": [{"name": "initialColor", "type": "Color", "optional": true, "vararg": false}]},
             {"tag": 3, "key": "androidx.compose.animation.EnterTransition.Companion#None", "call": "static", "params": []},
             {"tag": 4, "key": "androidx.compose.animation.EnterTransition#plus(enter:EnterTransition)", "call": "member", "params": [{"name": "enter", "type": "EnterTransition", "optional": false, "vararg": false}]}]},
         "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
@@ -306,7 +307,8 @@ class LlmsTest {
     assertFalse("Indication" in page || "FlexBoxConfig" in page, page)
     assertTrue("2 more exist" in page, page)
     // A producer with no owner in its key is a top-level function: its name and parameters, no junk after them.
-    assertTrue("- `slideInHorizontally(animationSpec: FiniteAnimationSpec<IntOffset> = …, initialOffsetX: Function1<Int,Int> = …)`" in page, page)
+    // (Only the parameters that cross are listed: a spec and a lambda are not producers' arguments.)
+    assertTrue("- `slideInHorizontally()`" in page && "- `unveilIn(initialColor: Color = …)`" in page, page)
     assertTrue("- `EnterTransition.None`" in page && "- `<EnterTransition>.plus(enter: EnterTransition)`" in page, page)
     assertFalse(".androidx" in page, page)
   }
