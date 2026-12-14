@@ -17,7 +17,7 @@
 #   - a timeout or connection failure on one line that names plugins.gradle.org or
 #     repo*.maven.org ("Could not GET ...", "Read timed out", "Connect to ... failed").
 #
-# Environment: RETRY_LOG (default $RUNNER_TEMP or the temp dir) names the directory
+# Environment: RETRY_DELAY (default 60) is the seconds to wait before the retry; RETRY_LOG (default $RUNNER_TEMP or the temp dir) names the directory
 # for the attempt logs; RETRY_SIGNATURE overrides the regex (the self-test uses it).
 set -uo pipefail
 
@@ -38,6 +38,9 @@ status=${PIPESTATUS[0]}
 if grep -Eq "$SIGNATURE" "$LOG"; then
   echo "::warning::resolution flake (exit $status): the output matches a Plugin Portal / repository resolution failure; running \`$*\` once more"
   rm -f "$LOG"
+  # Back off first: an immediate retry hit the same failing Portal answer (2026-12-14, the editor
+  # E2E job's retry failed 7 s after the first attempt, 6 s builds both).
+  sleep "${RETRY_DELAY:-60}"
   "$@"
   exit $?
 fi

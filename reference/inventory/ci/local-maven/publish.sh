@@ -57,7 +57,9 @@ t0=$(date +%s)
 set +e
 # No daemon and the Kotlin compiler in-process: nothing of this build stays in memory for the
 # emulator or the simulator that follows it.
-( cd "$REPO" && ./gradlew --console=plain --no-configuration-cache --no-daemon \
+# One retry, with a back-off, only for a Plugin Portal resolution failure (com.gradle.develocity
+# 4.1 on 2026-12-13/14: the run's own log showed it at the Portal, not an offline flag).
+( cd "$REPO" && bash "$REPO/scripts/ci-retry-on-resolution-flake.sh" ./gradlew --console=plain --no-configuration-cache --no-daemon \
     -Pkotlin.compiler.execution.strategy=in-process \
     -I "$HERE/publish.init.gradle" \
     -PkeliverVersion="$VERSION" -PkeliverRefMavenDir="$DIR" \
@@ -69,7 +71,7 @@ set -e
 secs=$(( $(date +%s) - t0 ))
 if [ "$rc" -ne 0 ]; then
   echo "publish.sh: the publish failed (exit $rc, ${secs} s):" >&2
-  grep -E "What went wrong|^e: |error:" -A4 "$EV/local-maven-publish.log" | head -40 >&2
+  grep -E "What went wrong|^e: |error:" -A12 "$EV/local-maven-publish.log" | head -60 >&2
   exit 1
 fi
 {

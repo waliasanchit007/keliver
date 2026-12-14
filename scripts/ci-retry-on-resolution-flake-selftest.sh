@@ -13,7 +13,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 RETRY="$HERE/ci-retry-on-resolution-flake.sh"
 W="$(mktemp -d "${TMPDIR:-/tmp}/ci-retry-selftest.XXXXXX")" || exit 2
 trap 'rm -rf "$W"' EXIT
-export RETRY_LOG="$W"
+export RETRY_LOG="$W" RETRY_DELAY=0
 pass=0; fail=0
 ok()  { printf '  PASS  %s\n' "$1"; pass=$((pass+1)); }
 bad() { printf '  FAIL  %s\n' "$1"; fail=$((fail+1)); }
