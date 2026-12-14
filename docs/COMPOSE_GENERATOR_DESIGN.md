@@ -2785,7 +2785,7 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 
 ### 41.2 Slice 3: `anchoredDraggable` and `scrollable(ScrollState)`
 
-- **`AnchoredDraggableState<T>` is a remote object carried on the modifier**, as the focus requester is (§30): `Modifier.anchoredDraggable(state,
+- **`AnchoredDraggableState<T>` is a remote object carried on the modifier**, as the focus requester is (MS4-44): `Modifier.anchoredDraggable(state,
   orientation, enabled, …)` sends `ExtraAnchoredDraggable` (modifier tag 516: the state's `RemoteObjectWire`, `orientation`, `enabled`,
   `reverseDirection` -1/0/1, `onEvent`), outside the lock. The guest's state is a MIRROR of a real `AnchoredDraggableState<Int>` the host makes
   from the wire. **`T` never crosses:** the guest gives each distinct value a small integer the first time it sees it (an index in its own

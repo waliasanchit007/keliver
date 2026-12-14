@@ -1461,6 +1461,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenWideNavigatio
 }
 
 public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
+	public abstract fun ExtraAnchoredDraggable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnchoredDraggable;)V
 	public abstract fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public abstract fun ExtraAnimatedContent ()Ldev/keliver/compose/core/widget/ExtraAnimatedContent;
 	public abstract fun ExtraCrossfade ()Ldev/keliver/compose/core/widget/ExtraCrossfade;
@@ -1481,6 +1482,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraProgressSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public abstract fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public abstract fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public abstract fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public abstract fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
