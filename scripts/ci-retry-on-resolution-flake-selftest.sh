@@ -61,5 +61,27 @@ run 1 "Execution failed for task ':test'. There were failing tests." 1
 run 1 "Could not resolve com.example:lib:1.0 (internal mirror)" 1
 { [ $RC = 1 ] && [ "$RUNS" = 1 ]; } && ok "a resolution failure elsewhere (not the portal/central) is not retried" || bad "other resolution: rc=$RC runs=$RUNS"
 
+# A curl shim on PATH: records its arguments, answers 404, so no network is used.
+mkdir -p "$W/bin"
+cat > "$W/bin/curl" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" > "$W/curl-args"
+printf 404
+EOF
+chmod +x "$W/bin/curl"
+MARKER="- Plugin Repositories (could not resolve plugin artifact 'com.gradle.develocity:com.gradle.develocity.gradle.plugin:4.1')"
+rm -f "$W/curl-args"
+PATH="$W/bin:$PATH" run 1 "Plugin [id: 'com.gradle.develocity', version: '4.1'] was not found in any of the following sources:
+$MARKER"
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ] \
+  && grep -q 'HTTP status 404 for https://plugins.gradle.org/m2/com/gradle/develocity/com.gradle.develocity.gradle.plugin/4.1/com.gradle.develocity.gradle.plugin-4.1.pom' <<<"$OUT" \
+  && grep -q -- '--max-time 20' "$W/curl-args"; } \
+  && ok "the retry prints the marker POM's HTTP status (curl stubbed)" || bad "http status: rc=$RC runs=$RUNS out=$OUT"
+
+rm -f "$W/curl-args"
+PATH="$W/bin:$PATH" run 1 "Plugin [id: 'com.gradle.develocity', version: '4.1'] was not found in any of the following sources:"
+{ [ $RC = 0 ] && grep -q 'HTTP status 404 for .*com.gradle.develocity.gradle.plugin-4.1.pom' <<<"$OUT"; } \
+  && ok "the coordinate is derived from the Plugin [id, version] line when no artifact is named" || bad "derived coordinate: rc=$RC out=$OUT"
+
 echo "=== $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -69,6 +69,9 @@ set +e
 rc=$?
 set -e
 secs=$(( $(date +%s) - t0 ))
+# The retry's warning (and the marker's HTTP status it prints) went to the log file: show them in the
+# job log whether or not the retried publish passed. secs then includes the first attempt and the back-off.
+grep -E '::warning::resolution flake|resolution flake: HTTP status' "$EV/local-maven-publish.log" >&2 || true
 if [ "$rc" -ne 0 ]; then
   echo "publish.sh: the publish failed (exit $rc, ${secs} s):" >&2
   grep -E "What went wrong|^e: |error:" -A12 "$EV/local-maven-publish.log" | head -60 >&2

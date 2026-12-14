@@ -669,6 +669,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # A Gradle cache, as Build has (default: read-only except on main), so the develocity marker and
+      # the rest are not all fetched cold from the Plugin Portal on every run (PR #442).
+      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
