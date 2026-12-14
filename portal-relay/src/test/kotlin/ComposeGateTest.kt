@@ -357,13 +357,10 @@ class ComposeGateTest {
 
   @Test
   fun thePublisherReadsTheValueAsTheHostsDo() {
-    for (
-      value in listOf(
-        "10@19,18@2,values@1", "100@3", "", "10", "10@0", "core@1", "010@1", "2001@1", "10@1,10@2", "values@1,values@1",
-        // MS4-23 (design §33.2): the extras key.
-        "10@27,extras@2,values@1", "extras@1,extras@2", "extra@1", "Extras@1", "extras@0",
-      )
-    ) {
+    val cases = listOf("10@19,18@2,values@1", "100@3", "", "10", "10@0", "core@1", "010@1", "2001@1", "10@1,10@2", "values@1,values@1") +
+      // MS4-23 (design §33.2): the extras key.
+      listOf("10@27,extras@2,values@1", "extras@1,extras@2", "extra@1", "Extras@1", "extras@0")
+    for (value in cases) {
       val manifest = """{"modules":{},"metadata":{"keliver.compose":"$value"}}"""
       val publisher = signedCompose(manifest)
       val hostReading = parseCompose(value)

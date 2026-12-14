@@ -143,7 +143,11 @@ fun updateExtrasLock(old: ExtrasLock?, api: ApiExtras, widgetNames: List<String>
     }
   val widgets = entries(old?.widgets.orEmpty(), api.widgets)
   val modifiers = entries(old?.modifiers.orEmpty(), api.modifiers)
-  val level = if (old == null) 1 else if (grew) base + 1 else base
+  val level = when {
+    old == null -> 1
+    grew -> base + 1
+    else -> base
+  }
   fun stamp(m: Map<String, ExtraEntry>) = m.mapValues { (_, e) ->
     e.copy(
       since = if (e.since < 0) level else e.since,
