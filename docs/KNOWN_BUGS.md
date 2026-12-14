@@ -1265,6 +1265,20 @@ difference 17 of 255; every other frame agrees. A value that is itself still mov
 Fix: the host's values of one transition share a running state (a per-guest registry keyed by `"tr":<id>`, which also
 fixes U47), host-only. Design §28.
 
+**Costed 2026-12-15 (not fixed in the parity-u43-u46 PR).** The fix needs a start time the host cannot set today:
+`AnimationState.animateTo(..., sequentialAnimation = true)` starts at the STATE's own `lastFrameTimeNanos`, which for a
+settled value is its old last frame (it has no public setter), so a settled value cannot borrow its sibling's frame time
+through `animateTransitionValue` (`Animation.kt`). Plan (about 1.5 agent-days with U47): (1) a per-guest `TransitionClocks`
+registry (owner: the guest's host session, reachable like `LastReference`'s owner), keyed by the reference's `"tr"`,
+holding the transition's last frame time and a running count, updated by each running value's frame; (2) replace
+`AnimationState.animateTo` in `animateTransitionValue` with the same loop on `TargetBasedAnimation` plus a `startTimeNanos`
+chosen from the clock (the sibling-running case) or the value's own last frame (interrupted case), carrying value, velocity
+vector and `isRunning` as `AnimationState` does (read animation-core 1.12.2 `SuspendAnimation.kt` and `Transition.kt`
+`TransitionAnimationState.updateAnimation` first); (3) with `"seg"`, re-create every value on a target-state change (U47).
+Tests: flip `aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` and
+`aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` to equality, on the JVM and `iosSimulatorArm64Test`.
+(The session that costed this could not read the animation-core sources: unzipping them was not permitted in its shell.)
+
 ### U45. A guest's default keyboard action (`defaultKeyboardAction`, `performDefaultAction`) runs a message late and can order against `LocalFocusManager` calls — OPEN, ACCEPTED FOR 0.5.0 (found 2026-12-05, MS4-17d review)
 
 A handler's request for Compose's default (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) crosses
@@ -1283,7 +1297,20 @@ A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextFiel
 with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
 says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
 
-### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — OPEN, CAUSE NOT INVESTIGATED (found 2026-12-05, MS4-20b)
+### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — NOT OURS: the same difference exists between two identical NATIVE panels (investigated 2026-12-15; found 2026-12-05, MS4-20b)
+
+**Investigated 2026-12-15.** The three pixels are (63,25), (61,59) and (60,60) of the 200x240 slot: anti-aliased edge pixels
+of the box's right and bottom-right corners, with coverage differing by up to 8 of 255 (alpha 0.722 against 0.753 at the first).
+Control `u43ControlNativeTwice` (`AnimationFamilyTest`): the SAME native panel in BOTH slots of the harness's Row, no guest, no
+host, differs in exactly the same three pixels with the same largest channel difference 8. So neither the generated
+`background` renderer, the shape converter, nor the guest's tree is the cause (the guest builds `RoundedCornerShape` and
+`background(color, shape)` with the same values as native); two identical native draws at the two Row positions anti-alias
+those corner pixels differently (Compose/Skia raster, not Keliver). Nothing to fix; the harness's `alpha(0.9f)` on the
+Dp panels stays (a layer draws both slots the same). Pinned by the control and by `aStaticRoundedBoxWithoutALayerDiffersByThreePixels`
+(which now also asserts the three pixels), so a Compose/Skia change that removes it shows. Not found: WHY the second slot
+differs (a sub-pixel offset of the second box in Row was not measured); that is the platform's, not worth more.
+
+(Original entry:)
 
 `Box(Modifier.size(48.dp).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))`, with no `alpha`, `graphicsLayer` or
 other layer, renders 3 pixels differently (largest channel difference 8 of 255) in the guest on the host's generated
