@@ -968,7 +968,7 @@ differs from Compose, each a compile error or a documented difference, not a sil
 - **Remote-object fields are inputs since slice 2a** (design §37.1): a field (or no-argument `Float` function) a class
   lists in `perFrameFields` (today `SwipeToDismissBoxState.progress` and `requireOffset()`) is the form's input, read by
   the host from its own state each frame (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`:
-  41 frames while a finger drags and the box settles, 0 differing pixels, 0 batches). Such a form is `PerFrameForm`
+  41 frames while a finger drags and the box settles, 0 differing pixels, 0 batches, on the JVM and the iOS simulator). Such a form is `PerFrameForm`
   version 2; every other form stays version 1. What still differs: (a) a field and an animated value in ONE lambda are
   two inputs, refused with their message (`{ state.progress * fill }`); (b) any other field of a remote object is an
   ordinary observed read, a constant of the form that the host's report re-probes, so a lambda over a field nobody listed

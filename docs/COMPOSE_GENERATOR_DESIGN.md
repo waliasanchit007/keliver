@@ -2410,9 +2410,11 @@ the A12 timing that decides it.
 guest each in its own session): `PerFrameSwipePanel` holds a `SwipeToDismissBox`, a bar on `{ state.progress }`, a
 marker on `offset { IntOffset(state.requireOffset().roundToInt(), 0) }` and a bar on an animated value. The animated
 bar's target changes, a finger drags the box 12 px a frame for 10 frames, lets go, and the box settles over 30 frames:
-41 frames compared, 0 differing pixels, 0 batches from the drag's start. The forms crossed are pinned: progress a v2
-pass-through of member 1, the marker a v2 `IntOffset` of member 9 (a rounded pass-through in x, 0 in y), the animated
-bar a v1 form. `AnchoredDraggableState` is not on main (MS4-47), so the `SwipeToDismissBoxState` stands in for it; its
+41 frames compared, 0 differing pixels, 0 batches from the drag's start, on the JVM and the iOS simulator. The forms
+crossed are pinned: progress a v2 pass-through of member 1, the marker a v2 `IntOffset` of member 9 (a rounded
+pass-through in x, 0 in y), the animated bar a v1 form. On the iOS simulator the marker's intercept is 2^-25, not 0: the
+guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f)`) steps one ULP below 0.5, and slice
+1's rounded fit reads the intercept from the step (a slice-1 trait of the fit; pixels equal). `AnchoredDraggableState` is not on main (MS4-47), so the `SwipeToDismissBoxState` stands in for it; its
 `requireOffset()` is the same reader.
 
 **What remains after slice 2a (costed):**
