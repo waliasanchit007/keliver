@@ -95,6 +95,12 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics
 	public abstract fun getVerticalValue ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraTransformable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getLockRotationOnZoomPan ()Z
+	public abstract fun getOnEvent ()I
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenAbsoluteOffset1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getOffset ()Ldev/keliver/compose/wire/PerFrameForm;
 }

@@ -118,6 +118,7 @@
     "Filled.History", "Filled.Receipt", "Filled.Warning", "Filled.KeyboardArrowRight", "Filled.Search", "Filled.Info"
   ],
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry"],
+  "objectSupertypes": ["androidx.compose.material3.TopAppBarDefaults"],
   "frameRules": {
     "notDrawnStrings": ["contentDescription"],
     "exceptions": [
