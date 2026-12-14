@@ -47,7 +47,10 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
   /** The host's `settledValue`, as last reported (observed from the first read; at most once a frame). */
   public val settledValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
-  /** The host's `progress`, as last reported (observed from the first read; at most once a frame). */
+  /**
+   * The host's `progress`, as last reported (observed from the first read; at most once a frame). Inside a per-frame lambda
+   * (`progress = { … }`, `Modifier.offset { … }`) the host evaluates it each frame from its own state, and it is not observed.
+   */
   public val progress: kotlin.Float get() = remote.read(1)?.jsonPrimitive?.floatOrNull ?: 0f
 
   /** The host's `dismissDirection`, as last reported (observed from the first read; at most once a frame). */
