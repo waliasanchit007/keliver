@@ -47,6 +47,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 
 /** MS4-49b: the new `SpanStyle` and `ParagraphStyle` fields in the guest (these run on the JS engine too): round trips and `merge`. */
 class StyleFieldsTest {
@@ -166,8 +173,17 @@ class StyleFieldsTest {
   }
 
   @Test fun anInfiniteOrUnspecifiedCoordinateCrossesAsNull() {
-    val wire = BrushCodec.toJson(Brush.linearGradient(listOf(red, blue))).toString()
-    assertEquals(true, wire.startsWith("""["l",[4291176488,4279592384],null,[0.0,0.0],[null,null],0]"""), wire)
+    // Compared as structure and by numeric value: JS prints a whole Double as `0`, the JVM as `0.0`, and every decoder reads both.
+    val wire = BrushCodec.toJson(Brush.linearGradient(listOf(red, blue))).jsonArray
+    assertEquals("l", wire[0].jsonPrimitive.content)
+    assertEquals(listOf(4291176488L, 4279592384L), wire[1].jsonArray.map { it.jsonPrimitive.long })
+    assertEquals(JsonNull, wire[2])
+    assertEquals(listOf(0f, 0f), wire[3].jsonArray.map { it.jsonPrimitive.float })
+    assertEquals(listOf<JsonElement>(JsonNull, JsonNull), wire[4].jsonArray.toList())
+    assertEquals(0, wire[5].jsonPrimitive.int)
+    // A whole-number float is read back by the decoder in either spelling.
+    val spelled = listOf("[0.0,0.0]", "[0,0]").map { BrushCodec.parts(Json.parseToJsonElement("""["l",[4291176488,4279592384],null,$it,[null,null],0]""")).points }
+    assertEquals(listOf(listOf(0f, 0f, null, null), listOf(0f, 0f, null, null)), spelled)
     assertEquals("""["f"]""", DrawStyleCodec.toJson(Fill).toString())
   }
 }
