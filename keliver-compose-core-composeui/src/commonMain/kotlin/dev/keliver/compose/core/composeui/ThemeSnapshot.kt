@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.isSp
+import androidx.compose.ui.unit.TextUnitType
 import dev.keliver.ui.ShapeSnapshot
 import dev.keliver.ui.TextStyleSnapshot
 import dev.keliver.ui.ThemeSnapshot
@@ -115,9 +115,9 @@ public fun themeSnapshot(): ThemeSnapshot {
 }
 
 private fun TextStyle.snapshot() = TextStyleSnapshot(
-  fontSize = fontSize.takeIf { it.isSp }?.value,
-  lineHeight = lineHeight.takeIf { it.isSp }?.value,
-  letterSpacing = letterSpacing.takeIf { it.isSp }?.value,
+  fontSize = fontSize.takeIf { it.type == TextUnitType.Sp }?.value,
+  lineHeight = lineHeight.takeIf { it.type == TextUnitType.Sp }?.value,
+  letterSpacing = letterSpacing.takeIf { it.type == TextUnitType.Sp }?.value,
   fontWeight = fontWeight?.weight,
 )
 

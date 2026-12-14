@@ -118,10 +118,10 @@ class ThemeSnapshotTest {
     waitForIdle()
     val colors = snapshot!!.colors
     assertEquals(36, colors.keys.count { it.startsWith("colorScheme.") })
-    for ((name, argb) in ThemeSnapshot.Baseline.colors) {
-      if (name == "LocalContentColor") continue
-      assertEquals(argb, colors[name], "baseline $name: ${argb.toString(16)} vs ${colors[name]?.toString(16)}")
-    }
+    val differing = ThemeSnapshot.Baseline.colors
+      .filter { (name, argb) -> name != "LocalContentColor" && colors[name] != argb }
+      .map { (name, argb) -> "$name baseline ${argb.toString(16)}, Material3 ${colors[name]?.toString(16)}" }
+    assertEquals(emptyList(), differing)
   }
 
   @Test fun theSnapshotCarriesTypographyAndShapes() = runComposeUiTest {
@@ -134,7 +134,17 @@ class ThemeSnapshotTest {
     assertEquals(500, s.textStyles["typography.titleMedium"]!!.fontWeight)
     assertEquals(12f, s.shapes["shapes.medium"]!!.topStart)
     // A theme read through a reference is still a reference: the same wire as before.
-    assertEquals("colorScheme.primary", GuestTheme.colorScheme.primary.referenceName)
+    assertEquals("colorScheme.primary", dev.keliver.compose.material3.ColorScheme.primary.referenceName)
+  }
+
+  @Test fun theFirstFrameReadsTheSnapshotTheHostBoundWith() = runComposeUiTest {
+    val counts = ThemeCounts()
+    val black = ThemeSnapshot(colors = mapOf("colorScheme.primary" to 0xFF000000))
+    val host = guestOnHost(uiConfigurations = MutableStateFlow(UiConfiguration(theme = black))) { Reads(counts) }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    assertEquals(1, counts.reads, "composed once, with the host's value from the start")
+    assertClose(0f, textOf("reads"), "black primary")
   }
 
   @Test fun aThemeSwitchRecomposesOnlyTheScopeThatReads() = runComposeUiTest {
@@ -155,8 +165,9 @@ class ThemeSnapshotTest {
       }
     }
     settle(host)
+    // This guest was created before the host's first snapshot arrived, so its reader recomposed once for it.
     assertEquals(1, counts.passesReferences)
-    assertEquals(1, counts.reads, "the first frame reads the host's snapshot, not the baseline")
+    val readsBefore = counts.reads
     assertClose(lightColorScheme().primary.luminance(), textOf("reads"), "light primary")
 
     // The host switches to dark: a new configuration with another snapshot.
@@ -165,7 +176,7 @@ class ThemeSnapshotTest {
     settle(host)
 
     assertEquals(1, counts.passesReferences, "a scope that only passes references recomposed")
-    assertEquals(2, counts.reads, "the reading scope recomposes exactly once")
+    assertEquals(readsBefore + 1, counts.reads, "the reading scope recomposes exactly once")
     assertClose(dark.primary.luminance(), textOf("reads"), "dark primary")
   }
 }
