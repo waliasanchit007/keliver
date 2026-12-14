@@ -2334,6 +2334,77 @@ output kinds (and a new modifier tag), so both are a `v` 2 and a new core lock l
 `Density`'s members need no wire change, but the guest's `Density` must carry the host's density and a density change
 must re-probe.
 
+### 37.1 MS4-51b slice 2a: remote-object fields as per-frame inputs; remembered probes
+
+Slice 1 refused a remote object's field inside a per-frame lambda (the maintainer's ruling of 2026-12-09: refusing first
+is compatible, allowing later is additive). This slice allows the fields the generator flags, and stops probing on
+recompositions that change nothing. Ownership: the probe runtime and the input side of the wire are this slice's;
+`graphicsLayer {}`'s setters, `Density` and the `absoluteOffset` stub rule are slice 2b's (output side).
+
+**Which fields are inputs: metadata, not a type** (the note's §3.1 step 1, review M1). The group config lists them,
+`"perFrameFields": ["<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>", …]`: the field's domain (the ladder never
+leaves it, so a lambda that validates its input is not refused at ±2^24) and its usual range (the ladder's dense part).
+Core lists `SwipeToDismissBoxState#progress` (domain and usual range 0..1) and `SwipeToDismissBoxState#requireOffset()`
+(±2^24, usual ±1000 px). A member is either a `Float` field or **a no-argument `Float` function that is a field in
+disguise** (`requireOffset()`, which slice 1's proxy stubbed as "returns a value synchronously"): the proxy gets a real
+`requireOffset()` that reads the host's last report (observed from its first read, as a field) and throws Compose's
+`IllegalStateException` when there is none, as Compose throws before the anchors exist. The metadata is lock-tracked:
+each listed member is a `types` line of the class's lock entry, `"@perFrame.<member>": "<lo>..<hi>;<ulo>..<uhi>"`, and
+a function member is a crossing member with its own tag. Both append, so core's lock gains a level (28 on this base); a
+changed range is a changed `types` line, which `checkAppendOnly` refuses (a lock reset is the only way to change it).
+An unlisted field (`currentValue`, `dismissDirection`, `targetValue`) is **an ordinary read** inside a per-frame lambda:
+observed, a constant of the form, re-probed when the host reports a change (one round trip late, the note's
+`CanScrollSample` case). No field is refused any more; slice 1's "remote field" message is gone with its rule.
+
+**The guest.** `RemoteObject.perFrame(member, PerFrameField(…))` (the generated factory calls it) records the metadata. In
+probe mode `RemoteObject.read` of a listed member goes to the probe, not to the field map: at discovery it returns the
+newest value known **without observing it** (`peek`; when there is none, 0 clamped into the domain, so a
+`requireOffset()` before the first report probes instead of throwing) and records `(object, member)` as an input; at a
+probe it returns the probe value for the chosen input and aborts for any other (slice 1's rules, unchanged: one input,
+any second hooked read is the two-input error, animated or remote alike). Nothing a probe does marks a listed field
+observed, so **the guest is never told the field per frame**: the traffic the binding removes. A listed field read
+outside a probe is an ordinary observed read (a captured value; its report is the remainder).
+
+**The wire: `PerFrameForm` version 2, only where needed.** A form whose input is a remote field is written
+```
+{"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1}},"out":[…],"ctor":…?,"fb":[…]}
+```
+`obj` is the guest's object id, `cls` its class tag (`RemoteObjectWire.type`), `m` the member's lock tag. Every other
+form (animated input, constant) is still written as version 1, byte for byte as slice 1 wrote it, so nothing a v1 host
+evaluates changes. The decoder reads versions 1 and 2 and stays closed: a `remote` input in a version-1 form, an unknown
+key in `remote`, a non-integer `cls` or `m`, or both `anim` and `remote`, is a `PerFrameFormException`.
+**What an old host does.** A bundle compiled against level 28 names `10@28` in `keliver.compose`, so a host below it
+refuses the bundle (MS4-23's gate; the whole-group level of Q5), whatever forms it sends. Where no gate runs (a test
+host, the editor's canvas on an older build), a v1-only decoder meets `"v":2`: `PerFrameFormException`, the host draws
+`fb` (the value at rest) and reports once (`reportMismatchOnce`), as for any form it cannot decode. Slice 2b's output
+kinds (`graphicsLayer {}`) take the same version 2 if they land before the 0.5.0 freeze (no released host knows v1 alone;
+a decision for the maintainer), else version 3.
+
+**The host: a registry by guest id, read in the phase that reads the value.** `RemoteHost` (every bound remote object)
+registers `(id → class tag, real state, dispatcher)` in a `HostRemoteObjects` registry while it is composed, and removes
+its own entry when it leaves. The registry is observable state (a snapshot map), so a form whose lambda looks the id up
+before the state registers is re-run when it does. It is **per root**: the outermost generated `ScopedChildren` provides a
+fresh one, and a lookup that misses there tries the process-wide default, where a top-level widget under a non-generated
+root registers (ids are a guest's own, `r1` in every guest, so two guests can meet only in that default; the
+per-root provider for a legacy root is MS4-32's). The renderer passes Compose `{ form(read()) }`, where `read()` is the
+dispatcher's typed reader (`readFloat(state, member)`, generated per class for the listed members: `state.progress`, no
+JSON, no allocation). Compose reads it in its own phase (draw for a progress indicator, placement for `offset {}`), so a
+swipe re-places or re-draws without recomposing, as natively, and **nothing crosses while the gesture runs**. An id not
+registered, a class tag that does not match, or a reader that has no value (`requireOffset()` before the anchors: Compose
+throws there) draws `fb`.
+
+**Remembered probes.** Slice 1 probed on every recomposition of the caller. Now each probe is a `derivedStateOf` over the
+lambda, cached by the lambda instance (Compose's strong skipping keeps a lambda instance while its captures are the same):
+it is recomputed only when a snapshot state it read changed (guest state, an animated target, a discrete host field), so a
+recomposition that changes none of them costs one cache lookup. An animated input whose spec or label changed without its
+target also re-probes (the form carries them). The cache is bounded (the most recent 256 lambdas). **The per-site budget**
+(the note's §9.3): a site (`LinearProgressIndicator(progress = { … })`) that probes more than 30 times within one second (the
+guest's monotonic clock) reports once through `AnimationMismatches`, naming the site and the count, and keeps probing: a
+lambda whose guest state changes every guest frame (a drag offset kept in guest state, the note's row 11) is the case.
+Falling back to sending values (the note's option) is not built: it would change pixels, and the report says what to do.
+**Not built here: probes after the first frame** (a release build drawing the value at rest first): the remainder, with
+the A12 timing that decides it.
+
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
 What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the
