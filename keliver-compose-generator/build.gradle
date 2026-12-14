@@ -98,6 +98,10 @@ def groups = [
       // MS4-05a: the same-source corpus (guest and native copies) and its coverage report.
       '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
       '--out-corpus-report', file('corpus.core.report.md').absolutePath,
+      // MS4-23 (design §33.2): the hand-written extras' lock (the `extras` key of keliver.compose), kept from the schema's
+      // API file (run :keliver-compose-core-schema:redwoodApiGenerate first after changing Extras.kt).
+      '--extras-lock', file('core-extras.lock.json').absolutePath,
+      '--extras-api', rootProject.file('keliver-compose-core-schema/keliver-api.xml').absolutePath,
     ],
   ],
   [
@@ -304,6 +308,8 @@ tasks.named('test') {
   // from the working directory: without these a cached pass could outlive a change to them.
   inputs.files(fileTree(projectDir) { include '*.json' }).withPropertyName('configsAndLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree(rootProject.file('keliver-compose-root-schema/src/main/kotlin'))).withPropertyName('rootSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
+  // MS4-23 (design §33.2): ExtrasLockTest holds core-extras.lock.json (a *.json above) to core's schema API file.
+  inputs.file(rootProject.file('keliver-compose-core-schema/keliver-api.xml')).withPropertyName('coreSchemaApi').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-17d: the values' widget-API aliases, which core's callRecordTypes name (CallRecordParamTest and the core runs read them).
   inputs.files(fileTree(rootProject.file('keliver-compose-calls/src/commonMain/kotlin')) { include '**/GeneratedCallAliases.kt' }).withPropertyName('callAliases').withPathSensitivity(PathSensitivity.RELATIVE)
   // OptionalGroupMoveTest: no name of dev.keliver.compose.material3 is declared by two of these guest modules.
@@ -317,6 +323,8 @@ tasks.named('test') {
     'keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt',
     'keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt',
     'keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt',
+    // MS4-23: ComposeApiTest reads core's host constants (ComposeApi and ExtrasApi).
+    'keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/api/Generated.kt',
   ].each { path ->
     inputs.file(rootProject.file(path)).withPropertyName("generated_${path.replaceAll('[^A-Za-z0-9]', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
   }

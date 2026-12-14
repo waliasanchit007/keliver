@@ -14,3 +14,16 @@ public object ComposeApi {
   /** The level of the lock these renderers were generated at. */
   public const val LEVEL: Int = 27
 }
+
+/**
+ * The level of core's hand-written extras (core-extras.lock.json) these renderers implement (MS4-23, design §33.2). A
+ * host that installs core's renderers declares it beside core's own level, with
+ * `KeliverHostFeatures.compose(ExtrasApi.KEY, ExtrasApi.LEVEL)`.
+ */
+public object ExtrasApi {
+  /** This lock's key in `keliver.compose`: the hand-written extras' lock (core-extras.lock.json). */
+  public const val KEY: String = "extras"
+
+  /** The level of the extras lock these renderers implement. */
+  public const val LEVEL: Int = 1
+}

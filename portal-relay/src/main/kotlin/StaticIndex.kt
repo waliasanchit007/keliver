@@ -126,16 +126,17 @@ internal fun withSignedBridges(constraints: JsonObject?, signed: SignedBridges):
 
 /**
  * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §33): the `compose` constraint an entry for [manifestJson]
- * carries, read from the manifest's SIGNED `keliver.compose` (`10@19,18@2,values@1`: each generated
- * group's dependency tag, or `values`, at the level the guest compiled against; written by the
- * dev.keliver.compose-manifest plugin), as `{"10": 19, "18": 2, "values": 1}`. [constraint] is null
+ * carries, read from the manifest's SIGNED `keliver.compose` (`10@19,18@2,extras@1,values@1`: each
+ * generated group's dependency tag, `extras` (core's hand-written extras, §33.2) or `values`, at the
+ * level the guest compiled against; written by the dev.keliver.compose-manifest plugin), as
+ * `{"10": 19, "18": 2, "extras": 1, "values": 1}`. [constraint] is null
  * when the bundle needs no generated group; [problem] is set when the value is malformed. The same
  * rules as the hosts' `parseCompose` (BundleIndex.kt); ComposeGateTest holds the two together.
  */
 internal data class SignedCompose(val constraint: JsonObject?, val problem: String?)
 
 internal const val COMPOSE_METADATA_KEY = "keliver.compose"
-private val COMPOSE_ITEM_RE = Regex("(values|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})")
+private val COMPOSE_ITEM_RE = Regex("(values|extras|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})")
 
 internal fun signedCompose(manifestJson: String): SignedCompose {
   val root = runCatching { Json.parseToJsonElement(manifestJson) as? JsonObject }.getOrNull()
@@ -147,9 +148,9 @@ internal fun signedCompose(manifestJson: String): SignedCompose {
   val levels = linkedMapOf<String, JsonElement>()
   for (item in text.split(',')) {
     val m = COMPOSE_ITEM_RE.matchEntire(item)
-      ?: return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY '$text' is not <tag or values>@<level>,… (at '$item')")
+      ?: return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY '$text' is not <tag, extras or values>@<level>,… (at '$item')")
     val (key, level) = m.destructured
-    if (key != "values" && key.toInt() > 2000) return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY names dependency tag $key, above 2000")
+    if (key != "values" && key != "extras" && key.toInt() > 2000) return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY names dependency tag $key, above 2000")
     if (levels.put(key, JsonPrimitive(level.toInt())) != null) return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY names $key twice")
   }
   return SignedCompose(JsonObject(mapOf("compose" to JsonObject(levels))), null)

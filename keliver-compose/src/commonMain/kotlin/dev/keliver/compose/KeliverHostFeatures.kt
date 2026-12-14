@@ -129,9 +129,9 @@ public object KeliverHostFeatures {
   /**
    * The prefix of a generated-API level (MS4-23, docs/COMPOSE_GENERATOR_DESIGN.md §33):
    * `keliver.compose.<key>@<level>`, where the key is a generated group's dependency tag on the root
-   * (core 10, coil 17, material3-pickers 18, material3-overlays 19, an app's components group 100) or
-   * `values` (the values lock). Not a `const`: every constant here is a feature name (a JVM test
-   * holds them to [requirements]).
+   * (core 10, coil 17, material3-pickers 18, material3-overlays 19, an app's components group 100),
+   * `extras` (core's hand-written extras, §33.2) or `values` (the values lock). Not a `const`: every
+   * constant here is a feature name (a JVM test holds them to [requirements]).
    */
   public val COMPOSE_PREFIX: String get() = "keliver.compose."
 
@@ -140,12 +140,13 @@ public object KeliverHostFeatures {
    * generated at [level]: `keliver.compose.<key>@1` up to `keliver.compose.<key>@<level>`, every level
    * it implements, as for any feature. Pass the group's generated host constants:
    * `compose(ComposeApi.KEY, ComposeApi.LEVEL)` (`dev.keliver.compose.core.composeui.api.ComposeApi`
-   * for core). The host's bundle gate then admits a bundle whose signed `keliver.compose` needs at
-   * most that level of [key]; a group a host declares nothing of is level 0, and a bundle that needs
-   * any level of it is refused. A guest may read the same names from [LocalHostFeatures].
+   * for core, and `ExtrasApi` beside it for core's extras). The host's bundle gate then admits a bundle
+   * whose signed `keliver.compose` needs at most that level of [key]; a group a host declares nothing
+   * of is level 0, and a bundle that needs any level of it is refused. A guest may read the same names
+   * from [LocalHostFeatures].
    */
   public fun compose(key: String, level: Int): Set<String> {
-    require(isComposeKey(key)) { "a generated-API key is a dependency tag (1 to 2000) or 'values', not '$key'" }
+    require(isComposeKey(key)) { "a generated-API key is a dependency tag (1 to 2000), 'extras' or 'values', not '$key'" }
     require(level >= 1) { "a generated-API level is at least 1, not $level" }
     return (1..level).mapTo(LinkedHashSet()) { "$COMPOSE_PREFIX$key@$it" }
   }
@@ -159,7 +160,7 @@ public object KeliverHostFeatures {
     return isComposeKey(key) && level.isNotEmpty() && level.first() != '0' && level.length <= 9 && level.all { it in '0'..'9' }
   }
 
-  private fun isComposeKey(key: String): Boolean = key == "values" ||
+  private fun isComposeKey(key: String): Boolean = key == "values" || key == "extras" ||
     (key.isNotEmpty() && key.first() != '0' && key.length <= 4 && key.all { it in '0'..'9' } && key.toInt() <= 2000)
 
   /**
