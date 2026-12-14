@@ -302,11 +302,14 @@ internal const val COMPOSE_METADATA_KEY = "keliver.compose"
  */
 internal const val COMPOSE_FEATURE_PREFIX = "keliver.compose."
 
-/** A generated group's dependency tag (1 to 2000, no leading zero) or the values lock's key. */
-private val COMPOSE_KEY = Regex("values|[1-9][0-9]{0,3}")
-private val COMPOSE_ITEM = Regex("(values|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})")
+/**
+ * A generated group's dependency tag (1 to 2000, no leading zero), the values lock's key, or `extras`: core's
+ * hand-written extras' level (design §33.2), which a host one level older refuses like any group's.
+ */
+private val COMPOSE_KEY = Regex("values|extras|[1-9][0-9]{0,3}")
+private val COMPOSE_ITEM = Regex("(values|extras|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})")
 
-private fun composeKeyOk(key: String) = COMPOSE_KEY.matches(key) && (key == "values" || key.toInt() <= 2000)
+private fun composeKeyOk(key: String) = COMPOSE_KEY.matches(key) && (key == "values" || key == "extras" || key.toInt() <= 2000)
 
 /**
  * The generated-API levels [features] (a host's HostFeatures.implemented) declare: for each key,
