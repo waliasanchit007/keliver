@@ -523,6 +523,12 @@ if [ "$LIBRARIES" = local-maven ]; then
   . "$HERE/w3/ios-static.sh"
   # shellcheck source=m0/site-v9.sh
   . "$HERE/m0/site-v9.sh"
+  # M0's T2 builds the Benchmark and Release configurations, and a release-type build refuses an http://
+  # REPORT_URL (checkReleaseUrls). W6 (above) pointed it at the relay's http://; on the other routes W5's
+  # last row clears it (w5/ios-update.sh:121) before M0 runs, and this route skips W5. Clear it the same way.
+  sed -i '' 's|REPORT_URL: String = "[^"]*"|REPORT_URL: String = ""|' "$CFG"
+  grep -q 'REPORT_URL: String = ""' "$CFG" && ok "M0 (site): HostConfig's REPORT_URL cleared for T2's release-type builds (as W5 leaves it on the other routes)" \
+    || bad "M0 (site): REPORT_URL was not cleared: T2's release builds would refuse the http:// one"
   # shellcheck source=m0/ios-timing.sh
   . "$HERE/m0/ios-timing.sh"
   echo "SKIP W2, W5's rows, WS6 and W8: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh" >> "$EV/ios.results"
