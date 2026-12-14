@@ -142,13 +142,24 @@ public data class UiDocument(
    * MS4-53: the widget grammar this document is validated against — INPUT, not
    * state: every op reads it (modifier scopes, Dp clamping, token/template/list
    * fits, conditional and arithmetic placement), `copy` carries it and it is
-   * NEVER serialized. A document read from JSON ([DocJson]) has
-   * [WidgetCatalog.Empty] until the reader says which catalog it was
-   * made under (`copy(catalog = …)`); a document built in code must name one
+   * NEVER serialized. Read a document from JSON with [decode], which names
+   * the catalog; the bare serializer ([DocJson]) can only give
+   * [WidgetCatalog.Empty]. A document built in code must name one
    * (no default: a forgotten catalog fails to compile).
    */
   val catalog: WidgetCatalog,
 ) {
+  public companion object {
+    /**
+     * MS4-53 (review of #440, L1): reads a document from its JSON ([DocJson]) under [catalog], the
+     * grammar it was made under. Prefer it to `DocJson.decodeFromString<UiDocument>`, which can only
+     * give [WidgetCatalog.Empty] (the wire does not carry the catalog): a document whose ops then
+     * check no modifier scope and clamp no Dp, silently.
+     */
+    public fun decode(json: String, catalog: WidgetCatalog): UiDocument =
+      DocJson.decodeFromString(UiDocumentSerializer, json).copy(catalog = catalog)
+  }
+
   public data class ApplyResult(val doc: UiDocument, val inverse: DocOp?)
   public data class TryResult(val result: ApplyResult?, val error: String?)
   public data class BatchResult(val doc: UiDocument, val inverseBatch: List<DocOp>)

@@ -612,7 +612,7 @@ private fun refetchDoc(refreshPanels: Boolean = true, cb: (() -> Unit)? = null) 
       goToCrumb(target.components.size - 1, opened = false)
       return@addEventListener
     }
-    val decoded = runCatching { DocJson.decodeFromString<UiDocument>(xhr.responseText) }
+    val decoded = runCatching { UiDocument.decode(xhr.responseText, LegacyCatalog) }
     if (decoded.getOrNull()?.let { !target.isAnsweredBy(it.screen) } == true) {
       // K1: a relay older than component editing sent its screen — never show (and edit) it as the
       // component. Review 6: checked before its undo depths are read (they are the screen's).
@@ -3910,7 +3910,10 @@ private fun propRowInner(
         input.addEventListener("change", { _ -> editProp(nodeId, key, input.checked) })
       }
     }
-    PropKind.IntList, PropKind.FloatList -> {
+    // MS4-53: the generated kinds come from ComposeWidgetCatalog, which this (legacy) shell does not read yet (MS4-30).
+    PropKind.IntList, PropKind.FloatList,
+    PropKind.Dp, PropKind.TextUnit, PropKind.Shape, PropKind.Alignment, PropKind.Arrangement, PropKind.Icon, PropKind.Code,
+    -> {
       layout = PropRow.Layout.Stacked
       input.setAttribute("type", "text")
       input.setAttribute("disabled", "disabled")
