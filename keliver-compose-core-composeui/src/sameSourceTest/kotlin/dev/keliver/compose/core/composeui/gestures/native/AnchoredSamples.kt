@@ -57,7 +57,8 @@ private fun <T> AnchoredDraggableState<T>.line(): String =
 fun AnchoredSheet(onState: (String) -> Unit) {
   val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
   SideEffect { state.updateAnchors(DraggableAnchors { SheetValue.Closed at 0f; SheetValue.Open at 160f }) }
-  SideEffect { onState(state.line()) }
+  val reading = state.line()
+  SideEffect { onState(reading) }
   Box(Modifier.size(200.dp).background(Color(0xFFEADDFF))) {
     Box(
       Modifier.size(100.dp)
@@ -74,7 +75,8 @@ fun AnchoredSheet(onState: (String) -> Unit) {
 fun AnchoredProgrammatic(open: Boolean, onState: (String) -> Unit) {
   val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
   SideEffect { state.updateAnchors(DraggableAnchors { SheetValue.Closed at 0f; SheetValue.Open at 160f }) }
-  SideEffect { onState(state.line()) }
+  val reading = state.line()
+  SideEffect { onState(reading) }
   LaunchedEffect(open) {
     if (open) state.animateTo(SheetValue.Open) else state.snapTo(SheetValue.Closed)
   }
@@ -94,7 +96,8 @@ fun AnchoredProgrammatic(open: Boolean, onState: (String) -> Unit) {
 fun AnchoredThree(onState: (String) -> Unit) {
   val state = remember { AnchoredDraggableState(initialValue = 1) }
   SideEffect { state.updateAnchors(DraggableAnchors { 0 at 0f; 1 at 60f; 2 at 120f }) }
-  SideEffect { onState(state.line() + "/" + state.progress(1, 2)) }
+  val reading = state.line() + "/" + state.progress(1, 2)
+  SideEffect { onState(reading) }
   Column {
     Text("${state.currentValue}")
     Box(Modifier.size(200.dp, 60.dp).background(Color(0xFFEADDFF))) {
@@ -118,8 +121,7 @@ fun ScrollableInsideScroll() {
   val outer = rememberScrollState()
   val inner = rememberScrollState()
   Column(Modifier.size(200.dp).verticalScroll(outer)) {
-    repeat(4) { Text("Row $it", Modifier.padding(8.dp)) }
     Box(Modifier.size(200.dp, 100.dp).background(Color(0xFFEADDFF)).scrollable(inner, Orientation.Vertical)) { Text("inner") }
-    repeat(8) { Text("Row ${it + 4}", Modifier.padding(8.dp)) }
+    repeat(12) { Text("Row $it", Modifier.padding(8.dp)) }
   }
 }
