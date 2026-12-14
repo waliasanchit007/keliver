@@ -45,6 +45,8 @@ kotlin {
         implementation project(':keliver-compose-coil-composeui')
         implementation project(':keliver-compose-material3-pickers-composeui')
         implementation project(':keliver-compose-material3-overlays-composeui')
+        // coil's renderers draw through Coil's singleton loader, which the editor sets (installEditorImageLoader).
+        implementation libs.coil.compose.full
         api libs.kotlinx.serialization.json
         api libs.kotlinx.coroutines.core
         api libs.jetbrains.compose.runtime

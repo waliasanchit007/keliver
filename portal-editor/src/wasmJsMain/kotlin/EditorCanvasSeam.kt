@@ -171,8 +171,8 @@ internal class MockRow(
   override val entries: Set<Map.Entry<String, Any?>>
     get() {
       val prefixes = listOf("$itemsField.$itemVar.", "$itemVar.")
-      val keys = mocks.keys.mapNotNull { k -> prefixes.firstOrNull { k.startsWith(it) }?.let { k.removePrefix(it) } }.toSortedSet()
-      return keys.associateWith { get(it) }.entries
+      val keys = mocks.keys.mapNotNull { k -> prefixes.firstOrNull { k.startsWith(it) }?.let { k.removePrefix(it) } }.distinct().sorted()
+      return keys.associateWith { key -> get(key) }.entries
     }
 }
 

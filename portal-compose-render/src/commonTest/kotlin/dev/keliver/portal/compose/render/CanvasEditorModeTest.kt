@@ -101,7 +101,7 @@ class CanvasEditorModeTest {
     args.action0("onClick")()
     args.action0("onPlain")()
     args.action1("onIt")(7)
-    assertEquals(listOf("open" to "n2", "save" to "\"x\"", "pick" to 7), fired)
+    assertEquals(listOf<Pair<String, Any?>>("open" to "n2", "save" to "\"x\"", "pick" to 7), fired)
   }
 
   /** How often node [handle]'s tag is in [wire] (`-1` is not counted in `-10`). */
