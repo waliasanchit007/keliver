@@ -10,7 +10,11 @@ anr_dump() {
     adb -s "$SERIAL" shell uiautomator dump "$remote" > /dev/null 2>&1
     adb -s "$SERIAL" shell cat "$remote" > "$local_file"
     tap="$(python3 -I "$HERE/anr_dialog.py" "$local_file" 2>/dev/null || true)"
-    [ -n "$tap" ] && [ "$attempt" -lt 2 ] || break
+    [ -n "$tap" ] || break
+    if [ "$attempt" -eq 2 ]; then
+      echo "  ANR   the dialog was still there after 2 waits ($local_file): giving up, the dump with the dialog is the state's own"
+      break
+    fi
     echo "  ANR   the system's 'isn't responding' dialog covered the screen ($local_file): tapping Wait ($((attempt + 1))/2), then dumping again"
     # shellcheck disable=SC2086  # "x y" is two arguments
     adb -s "$SERIAL" shell input tap $tap

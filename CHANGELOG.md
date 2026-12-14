@@ -288,12 +288,6 @@ New:
   resolve it as Kotlin does (the nearest enclosing scope): `SingleChoiceSegmentedButtonRow`/
   `MultiChoiceSegmentedButtonRow` with `SegmentedButton`, `NavigationBarItem` (core), and `TooltipBox`/
   `PlainTooltip`/`RichTooltip` with `TooltipState` (material3-overlays) (#401).
-- Google's Compose samples (695) vendored as the realistic same-source corpus, with an expected-status manifest
-  (a ratchet: 139 compile as guest code after #403) and a probe that lists newly compiling samples; a semantics
-  oracle beside the pixel oracle (native and guest unmerged semantics trees compared over the generated corpus
-  and the compiling Google samples); coil's `AsyncImage` has a same-source set of its own (a fake image loader,
-  0 differing pixels), and the generator's config gains `corpus.coveredBy` for samples that live in another
-  module's tests (#397).
 - The generated API carries a compatibility level per group: generated `ComposeApi` constants (`KEY`, `LEVEL`)
   for each group, the values lock and an app's components. The `dev.keliver.compose-manifest` Gradle plugin
   writes `keliver.compose` into a guest's signed Zipline manifest from them, and fails the build when a known
@@ -383,9 +377,6 @@ Changed:
   the guest's composed → frame end from 365 to 223.5 ms. It costs about 1.7 MB of compiled code on the phone
   (THREE_WAY_BENCHMARK.md, "NF4: composed to drawn") (#286). An app can leave it out (see the tools bundle's
   `keliver.hostBaselineProfile`, below) (#290).
-- Host templates (0.5 line): a bundle's unknown tag is reported once per tag, with the outcome and reason
-  `schema-mismatch` (the tag in the report's app-only `detail`), instead of being ignored silently. The
-  0.4 line is unchanged (#330).
 - Guest API (core): every public declaration of the included Compose packages that has a guest type for its receiver and is not generated is now a compile error that names the alternative, not "unresolved reference"; FlexBox, Grid and Style say they come in a 0.5.x once Compose stabilises them (#338).
 - keliver-tooling-schema: the frame-rule parser refuses a `@NeverCached` property that is neither nullable nor has a default value (NF5 A3a) (#341).
 - Zipline fork 1.28.0-keliver.2 (published 2026-11-29; Keliver's own dependency moved to it in #340):
@@ -426,6 +417,12 @@ Build:
 - Same-source corpus generated per lock entry (core, icons-core) with a pixel oracle on the JVM and the iOS
   simulator (nightly, and on PRs that touch what it checks), a host-fault canary and a per-API coverage
   report (#373).
+- Google's Compose samples (695) vendored as the realistic same-source corpus, with an expected-status manifest
+  (a ratchet: 139 compile as guest code after #403) and a probe that lists newly compiling samples; a semantics
+  oracle beside the pixel oracle (native and guest unmerged semantics trees compared over the generated corpus
+  and the compiling Google samples); coil's `AsyncImage` has a same-source set of its own (a fake image loader,
+  0 differing pixels), and the generator's config gains `corpus.coveredBy` for samples that live in another
+  module's tests (#397).
 - Spotless names ktlint's code style (`intellij_idea`), so a pull request's check is as strict as main's (#391);
   Tooling test modules fork a fresh JVM every four test classes (#376).
 - ktlint's `condition-wrapping` rule is disabled by name, so `spotlessCheck` gives the same verdict in every JVM
@@ -543,24 +540,32 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   implements (none yet; none ever on the 0.4 line). In an update swap, the hidden app no longer
   receives back (0.5 line). The last good bundle's record carries the release's sequence and
   module digest and is written through (#316).
-- - Portal: `/report` accepts the `schema-mismatch` outcome and reason; `GET /reports` counts reasons per
+- Portal: `/report` accepts the `schema-mismatch` outcome and reason; `GET /reports` counts reasons per
   bundle and `/reports/view` shows them (#330).
+- Host templates (0.5 line): a bundle's unknown tag is reported once per tag, with the outcome and reason
+  `schema-mismatch` (the tag in the report's app-only `detail`), instead of being ignored silently. The
+  0.4 line is unchanged (#330).
 - `keliver-new-editor.sh` no longer lists the shut-down JetBrains Space repository, which made a new
   editor's plugin resolution fail (#335).
 - Editor: the Compose call-record value reader and speller are generated from G1 (#381); Compose ingest is on
   by default for screens on the generated API, and the relay serves the generated catalog (#382).
 - Portal: the `Compiled_<screen>.kt` stamp is a digest of the screen source, so it no longer churns in git on
   edits that leave the source unchanged (#396).
-- Tools: `keliver-publish` and the relay publish `constraints.compose`. The host templates skip and refuse a
+- `keliver-publish` and the relay publish `constraints.compose`. The host templates skip and refuse a
   bundle needing a generated group or level they lack, reported as `compose-missing`; a 0.4 host refuses every
   such bundle (#404).
 - Editor: reads `SegmentedButtonDefaults.itemShape`, `*Defaults` colour/position-provider factories,
   scope-receiving widgets nested under wrappers, and `Modifier.semantics {}`/`clearAndSetSemantics {}`/`testTag`
   (#412).
-- Tools: `keliver-new-publish-target` applies `dev.keliver.compose-manifest` on the 0.5 line (and `requiredKeys.add('100')` for an app with components); host templates gate bundles without `keliver.compose` (reason `compose-legacy`) once a host renders only generated groups (#423).
-- Tools bundle: `bin/keliver-migrate` (the MS4-31 migration tool) ships beside `keliver-publish` (#427).
-- The editor reads `a..b` float ranges, `LazyColumn`/`LazyRow` `item`/`items`/`itemsIndexed` content, `remember<X>State()` factories, `animateContentSize()` and `Color(-1)`; `keliver-migrate` converts `Overflow.Scroll`, plain lazy lists and `animateContentSize()` without `--accept-rawcode` (#428).
-- 0.5.0: the production hosts' 0.5 line is the generated root (core, coil, values, icons-core; `--pickers`/`--overlays` add the optional groups); an `--embed` host leaves the app's Coil singleton alone (#430).
+- `keliver-new-publish-target` applies `dev.keliver.compose-manifest` on the 0.5 line (and
+  `requiredKeys.add('100')` for an app with components); host templates gate bundles without `keliver.compose`
+  (reason `compose-legacy`) once a host renders only generated groups (#423).
+- `bin/keliver-migrate` (the MS4-31 migration tool) ships beside `keliver-publish` (#427).
+- The editor reads `a..b` float ranges, `LazyColumn`/`LazyRow` `item`/`items`/`itemsIndexed` content,
+  `remember<X>State()` factories, `animateContentSize()` and `Color(-1)`; `keliver-migrate` converts
+  `Overflow.Scroll`, plain lazy lists and `animateContentSize()` without `--accept-rawcode` (#428).
+- The production hosts' 0.5 line is the generated root (core, coil, values, icons-core; `--pickers`/`--overlays`
+  add the optional groups); an `--embed` host leaves the app's Coil singleton alone (#430).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)
