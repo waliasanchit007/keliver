@@ -7,8 +7,9 @@
 > compileSdk 37 and minSdk 23, no iosX64; nothing published (it ships in libraries 0.5.0).
 
 Ordered by (impact on the adoption thesis) × (how soon it bites). Every item lists
-its evidence — nothing here is speculative. **Status: 2026-10-27.** "Current
-priorities" (below the adoption findings) is the ranked list to pick work from;
+its evidence — nothing here is speculative. **Status: 2026-10-27** (the
+2026-12-15 status of the milestones is at the top of "Current priorities"). "Current
+priorities" (below the adoption findings) is the ranked list of 2026-10-27;
 "Adoption findings (2026-10)" carries a status line per item. The rest was written
 2026-09-23, after tools
 0.3.5 and the first reference app whose development route uses only published
@@ -427,6 +428,17 @@ reject them, the portal becomes designer-only, and the two-way thesis dies socia
     LaunchedEffect misuse, shared state in presenters) enforced mechanically.
 
 ## Current priorities
+
+**Status 2026-12-15.** The work is ordered by [`PLAN_2026-11.md`](PLAN_2026-11.md)'s milestones, and
+the state of each is in [`MS4_PLAN.md`](MS4_PLAN.md) and [`DELIVERY_PLAN.md`](DELIVERY_PLAN.md), not in
+the 2026-10-27 ranking below: MS0 and MS1 are merged (#220, #222); MS2 and MS3 (Gates A and B) are
+done, and Gate B confirmed the generated API on 2026-11-24 (the verdict, #307); **MS4 is the work in progress**: the
+0.5.0 build, where the generated groups, the editor's ingest, the migration tool and NF5's cached first
+frame are partly merged and MS4_PLAN's section 2.1 lists every row, with its state (the calendar there
+is revision 4's baseline, with the candidate planned for early April 2027); MS5 (libraries 0.5.0, then a
+tools release) follows the owner's go on the candidate; MS6 to MS8 are unchanged. The only releases
+since the 2026-10-27 ranking are tools 0.3.14 to 0.3.18 and the Zipline fork `1.28.0-keliver.1` (2026-11-24) and `1.28.0-keliver.2`
+(2026-11-29; `CLAUDE.md` has the current ones). The ranked list below is the 2026-10-27 one, kept as written.
 
 **From 2026-11-09, ranked by [`PLAN_2026-11.md`](PLAN_2026-11.md):** MS0 housekeeping (that
 plan's pull request, an Android emulator image); MS1 Kotlin 2.4.20 with Zipline 1.28.0 (merged
