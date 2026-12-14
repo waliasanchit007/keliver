@@ -268,14 +268,11 @@ class EndToEndTest {
    */
   @Test fun whatTheToolStillReportsSaysWhyAndWhichRowUnblocksIt() {
     val cases = listOf(
-      "AsyncImage(url = \"u\")" to "MS4-29",
-      "IconButton(imageUrl = \"u\")" to "MS4-29",
-      "BottomSheet(visible = true) {}" to "MS4-29",
+      // MS4-29d: AsyncImage, IconButton and the grids convert (the fixtures hold them); these four stay.
+      "BottomSheet(visible = true) {}" to "MS4-29d",
       "DropdownMenu(expanded = true, options = listOf(\"a\"))" to "index",
-      "LazyVerticalGrid(columns = 2) {}" to "MS4-29",
-      "LazyHorizontalGrid(rows = 2) {}" to "MS4-29",
-      "HorizontalPager {}" to "MS4-29",
-      "VerticalPager {}" to "MS4-29",
+      "HorizontalPager {}" to "when (page)",
+      "VerticalPager {}" to "when (page)",
       // the second clause of the BottomSheet reason, and the tool-limit reason's owner statement
       "BottomSheet(visible = true) {}" to "keyboard",
       "DropdownMenu(expanded = true, options = listOf(\"a\"))" to "no MS4 row",

@@ -114,7 +114,10 @@ private val LEGACY_PACKAGES = mapOf(
 )
 
 /** Legacy `Modifier.x(..)` elements that are members of the layout scopes (no import), by name. */
-private val LAYOUT_MODIFIERS = setOf("margin", "width", "height", "size", "flex", "grow", "shrink", "horizontalAlignment", "verticalAlignment")
+/** The legacy OutlinedTextField's `keyboardType` ints and the generated `KeyboardType` names (0 = text: nothing written). */
+private val KEYBOARD_TYPES = mapOf(1 to "Number", 2 to "Decimal", 3 to "Email", 4 to "Phone")
+
+private val LAYOUT_MODIFIERS =setOf("margin", "width", "height", "size", "flex", "grow", "shrink", "horizontalAlignment", "verticalAlignment")
 
 /** Legacy imports whose generated counterpart is the same name in another package. */
 private val IMPORT_SWAPS = mapOf(
@@ -314,6 +317,13 @@ private class Run(
   private fun intLiteral(e: KtExpression, prop: String): Int = render(e).trim().toIntOrNull()
     ?: throw Unconvertible("`$prop` is `${e.text.take(30)}`: a value only known at run time cannot be decided at conversion time (the legacy host's 0 means unset); write it by hand")
 
+  /** A legacy property that must be a literal Boolean (it decides what is emitted). */
+  private fun boolLiteral(e: KtExpression, prop: String): Boolean = when (render(e).trim()) {
+    "true" -> true
+    "false" -> false
+    else -> throw Unconvertible("`$prop` is `${e.text.take(30)}`: a value only known at run time cannot be decided at conversion time; write it by hand")
+  }
+
   /** A handler: a lambda or any expression as written, `{}` when absent or `null` (Compose wants it non-null). */
   private fun handler(e: KtExpression?): String = if (isNull(e)) "{}" else render(e!!)
 
@@ -405,7 +415,18 @@ private class Run(
           args["leadingText"]?.takeUnless(::isEmptyString)?.let { parts += "leadingIcon = ${optionalSlot(call, name, "leadingText", it)}" }
           args["supportingText"]?.takeUnless(::isEmptyString)?.let { parts += "supportingText = ${optionalSlot(call, name, "supportingText", it)}" }
           args["isError"]?.let { parts += "isError = ${render(it)}" }
-          args["keyboardType"]?.let { if (intLiteral(it, "keyboardType") != 0) throw Unconvertible("`keyboardType`: KeyboardOptions(keyboardType = ..) compiles, but the portal reads it as RawCode (a KeyboardOptions value is not in the editor's value table; MS4-29's generated value table); write it by hand") }
+          // MS4-29d: the portal reads KeyboardOptions(..) now. 1 number, 2 decimal, 3 email, 4 phone; 5 (password) also masks the text
+          // (the legacy host used PasswordVisualTransformation), which the editor does not read yet: reported.
+          args["keyboardType"]?.let { e ->
+            val kind = KEYBOARD_TYPES[intLiteral(e, "keyboardType")]
+            if (intLiteral(e, "keyboardType") == 5) throw Unconvertible("`keyboardType` 5 (password): the legacy host also masked the text with PasswordVisualTransformation, which the portal reads as RawCode; write it by hand")
+            if (kind != null) {
+              parts += "keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.$kind)"
+              needed += setOf("dev.keliver.compose.foundation.text.KeyboardOptions", "dev.keliver.compose.ui.text.input.KeyboardType")
+            } else if (intLiteral(e, "keyboardType") != 0) {
+              throw Unconvertible("`keyboardType` is ${render(e)}: the legacy host knew 0 to 5")
+            }
+          }
           // The legacy host: the outline is this colour focused and unfocused (0 = the theme's).
           args["borderArgb"]?.let { e ->
             val argb = ValueRules.literalArgb(render(e))
@@ -482,6 +503,89 @@ private class Run(
         parts += "onClick = ${handler(args["onClick"])}"
         args["modifier"]?.let { parts += "modifier = ${render(it)}" }
         parts += "label = ${textSlot(need("label"))}"
+      }
+      "asyncImage" -> {
+        // MS4-29d. The legacy host: fillWidth (fillMaxWidth + ContentScale.FillWidth) overrides widthDp and contentScale; then
+        // height, blur, a tint as a ColorFilter, and the click on the modifier. Blur has no generated counterpart: reported.
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        args["blurDp"]?.let { if (intLiteral(it, "blurDp") != 0) throw Unconvertible("`blurDp`: Modifier.blur has no generated counterpart (the legacy host blurred the image); write it by hand") }
+        val fill = args["fillWidth"]?.let { boolLiteral(it, "fillWidth") } ?: false
+        val scale = args["contentScale"]?.let { intLiteral(it, "contentScale") } ?: 0
+        val tint = args["tintArgb"]?.let { e ->
+          ValueRules.literalArgb(render(e))
+            ?: throw Unconvertible("`tintArgb` is `${e.text.take(30)}`: a tint that is a variable cannot be decided at conversion time (0 means none)")
+        } ?: 0
+        parts += "model = ${render(need("url"))}"
+        parts += "contentDescription = null"
+        val scaleName = when {
+          fill -> "FillWidth"
+          scale == 1 -> "Crop"
+          scale == 2 -> "FillBounds"
+          scale == 0 -> null
+          else -> throw Unconvertible("`contentScale` is $scale: the legacy host knew 0 (fit), 1 (crop) and 2 (fill bounds) only")
+        }
+        scaleName?.let {
+          parts += "contentScale = ContentScale.$it"
+          needed += "dev.keliver.compose.ui.layout.ContentScale"
+        }
+        if (tint != 0) {
+          parts += "colorFilter = ColorFilter.tint(${ValueRules.colorHex(tint)})"
+          needed += setOf("dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.graphics.ColorFilter")
+        }
+        val tail = mutableListOf<String>()
+        val width = args["widthDp"]?.let { intLiteral(it, "widthDp") } ?: 0
+        val height = args["heightDp"]?.let { intLiteral(it, "heightDp") } ?: 0
+        if (fill) {
+          tail += "fillMaxWidth()"
+          needed += "dev.keliver.compose.foundation.layout.fillMaxWidth"
+        } else if (width > 0) {
+          tail += "width($width.dp)"
+          needed += "dev.keliver.compose.foundation.layout.width"
+        }
+        if (height > 0) {
+          tail += "height($height.dp)"
+          needed += "dev.keliver.compose.foundation.layout.height"
+        }
+        if (width > 0 || height > 0) needed += "dev.keliver.compose.ui.unit.dp"
+        val click = args["onClick"]
+        if (!isNull(click)) {
+          if (click is KtLambdaExpression) {
+            tail += "clickable ${render(click)}"
+          } else {
+            tail += "clickable(onClick = ${render(click!!)})"
+          }
+          needed += "dev.keliver.compose.foundation.clickable"
+        }
+        composeModifier(tail, args["modifier"])?.let {
+          parts += "modifier = $it"
+          needed += "dev.keliver.compose.ui.Modifier"
+        }
+        return emit(call, fn, parts, null)
+      }
+      "iconButton" -> {
+        // MS4-29d. The legacy host: an IconButton holding the URL image (no description).
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        parts += "onClick = ${handler(args["onClick"])}"
+        args["modifier"]?.let { parts += "modifier = ${render(it)}" }
+        needed += "dev.keliver.coil3.compose.AsyncImage"
+        return emit(call, fn, parts, "{ AsyncImage(model = ${render(need("imageUrl"))}, contentDescription = null) }")
+      }
+      "lazyGrid" -> {
+        // MS4-29d. `columns` / `rows` (a literal count) becomes `GridCells.Fixed(n)`, and each child call of the legacy block an
+        // `item { }`: a statement that is not a widget call (a loop, a condition) needs the author's `items(list)`, so it is reported.
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        val axis = if (name == "LazyVerticalGrid") "columns" else "rows"
+        val count = args[axis]?.let { intLiteral(it, axis) } ?: 2
+        if (count < 1) throw Unconvertible("`$axis` is $count: GridCells.Fixed needs a positive count")
+        parts += "$axis = GridCells.Fixed($count)"
+        args["modifier"]?.let { parts += "modifier = ${render(it)}" }
+        needed += "dev.keliver.compose.foundation.lazy.grid.GridCells"
+        val body = (trailing(call) as? KtLambdaExpression)?.bodyExpression?.statements.orEmpty()
+        val bad = body.firstOrNull { it !is KtCallExpression && it !is KtDotQualifiedExpression }
+        if (bad != null) throw Unconvertible("the grid's block holds `${bad.text.take(30)}`, which is not a widget call: the generated grid needs `items(list) { .. }` for that, and the tool does not guess the list; write it by hand")
+        val indent = indentOfLineOf(call)
+        val items = body.joinToString("\n") { "$indent  item { ${render(it)} }" }
+        return emit(call, fn, parts, if (body.isEmpty()) "{ }" else "{\n$items\n$indent}")
       }
       "alertDialog" -> {
         // The legacy host: the dismiss request and the dismiss button both call onDismiss; the confirm button calls onConfirm.
