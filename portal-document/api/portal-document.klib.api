@@ -987,6 +987,7 @@ final class dev.keliver.portal.document/UiDocument { // dev.keliver.portal.docum
     }
 
     final object Companion { // dev.keliver.portal.document/UiDocument.Companion|null[0]
+        final fun decode(kotlin/String, dev.keliver.portal/WidgetCatalog): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/UiDocument.Companion.decode|decode(kotlin.String;dev.keliver.portal.WidgetCatalog){}[0]
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.portal.document/UiDocument> // dev.keliver.portal.document/UiDocument.Companion.serializer|serializer(){}[0]
     }
 }

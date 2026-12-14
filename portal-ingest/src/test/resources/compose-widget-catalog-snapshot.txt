@@ -1,0 +1,1007 @@
+W dev.keliver.compose.foundation.layout.Box#1 [core] children
+  contentAlignment: Alignment (Alignment)
+  propagateMinConstraints: Bool (Boolean)
+W dev.keliver.compose.foundation.layout.Box#2 [core]
+W dev.keliver.compose.foundation.layout.Row#3 [core] children
+  horizontalArrangement: Arrangement (Arrangement.Horizontal)
+  verticalAlignment: Alignment (Alignment.Vertical)
+W dev.keliver.compose.foundation.layout.Column#4 [core] children
+  verticalArrangement: Arrangement (Arrangement.Vertical)
+  horizontalAlignment: Alignment (Alignment.Horizontal)
+W dev.keliver.compose.foundation.layout.Spacer#5 [core]
+W dev.keliver.compose.foundation.layout.FlowRow#6 [core] children
+  horizontalArrangement: Arrangement (Arrangement.Horizontal)
+  verticalArrangement: Arrangement (Arrangement.Vertical)
+  itemVerticalAlignment: Alignment (Alignment.Vertical)
+  maxItemsInEachRow: Int (Int)
+  maxLines: Int (Int)
+W dev.keliver.compose.foundation.layout.FlowColumn#28 [core] children
+  verticalArrangement: Arrangement (Arrangement.Vertical)
+  horizontalArrangement: Arrangement (Arrangement.Horizontal)
+  itemHorizontalAlignment: Alignment (Alignment.Horizontal)
+  maxItemsInEachColumn: Int (Int)
+  maxLines: Int (Int)
+W dev.keliver.compose.foundation.text.BasicText#29 [core]
+  text: Text (String)
+  style: Code (TextStyle)
+  overflow: Code (TextOverflow)
+  softWrap: Bool (Boolean)
+  maxLines: Int (Int)
+  minLines: Int (Int)
+  sample {text=Text}
+W dev.keliver.compose.material3.Text#7 [core]
+  text: Text (String)
+  color: Color (Color)
+  fontSize: TextUnit (TextUnit)
+  fontStyle: Code (FontStyle)
+  fontWeight: Code (FontWeight)
+  fontFamily: Code (FontFamily)
+  letterSpacing: TextUnit (TextUnit)
+  textDecoration: Code (TextDecoration)
+  textAlign: Code (TextAlign)
+  lineHeight: TextUnit (TextUnit)
+  overflow: Code (TextOverflow)
+  softWrap: Bool (Boolean)
+  maxLines: Int (Int)
+  minLines: Int (Int)
+  style: Code (TextStyle)
+  sample {text=Text}
+W dev.keliver.compose.material3.Icon#8 [core]
+  imageVector: Icon (ImageVector)
+  contentDescription: Text (String)
+  tint: Color (Color)
+W dev.keliver.compose.foundation.Image#9 [core]
+  painter: Code (Painter)
+  contentDescription: Text (String)
+  alignment: Alignment (Alignment)
+  contentScale: Code (ContentScale)
+  alpha: Double (Float)
+  colorFilter: Code (ColorFilter)
+W dev.keliver.compose.foundation.Image#10 [core]
+  imageVector: Icon (ImageVector)
+  contentDescription: Text (String)
+  alignment: Alignment (Alignment)
+  contentScale: Code (ContentScale)
+  alpha: Double (Float)
+  colorFilter: Code (ColorFilter)
+W dev.keliver.compose.foundation.lazy.LazyColumn#11 [core] children
+  state: Code (LazyListState)
+  contentPadding: Code (PaddingValues)
+  reverseLayout: Bool (Boolean)
+  verticalArrangement: Arrangement (Arrangement.Vertical)
+  horizontalAlignment: Alignment (Alignment.Horizontal)
+  userScrollEnabled: Bool (Boolean)
+W dev.keliver.compose.foundation.lazy.LazyRow#12 [core] children
+  state: Code (LazyListState)
+  contentPadding: Code (PaddingValues)
+  reverseLayout: Bool (Boolean)
+  horizontalArrangement: Arrangement (Arrangement.Horizontal)
+  verticalAlignment: Alignment (Alignment.Vertical)
+  userScrollEnabled: Bool (Boolean)
+W dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid#35 [core] children
+  columns: Code (GridCells)
+  state: Code (LazyGridState)
+  contentPadding: Code (PaddingValues)
+  reverseLayout: Bool (Boolean)
+  verticalArrangement: Arrangement (Arrangement.Vertical)
+  horizontalArrangement: Arrangement (Arrangement.Horizontal)
+  userScrollEnabled: Bool (Boolean)
+W dev.keliver.compose.foundation.lazy.grid.LazyHorizontalGrid#36 [core] children
+  rows: Code (GridCells)
+  state: Code (LazyGridState)
+  contentPadding: Code (PaddingValues)
+  reverseLayout: Bool (Boolean)
+  horizontalArrangement: Arrangement (Arrangement.Horizontal)
+  verticalArrangement: Arrangement (Arrangement.Vertical)
+  userScrollEnabled: Bool (Boolean)
+W dev.keliver.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid#37 [core] children
+  columns: Code (StaggeredGridCells)
+  state: Code (LazyStaggeredGridState)
+  contentPadding: Code (PaddingValues)
+  reverseLayout: Bool (Boolean)
+  verticalItemSpacing: Dp (Dp)
+  horizontalArrangement: Arrangement (Arrangement.Horizontal)
+  userScrollEnabled: Bool (Boolean)
+W dev.keliver.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid#38 [core] children
+  rows: Code (StaggeredGridCells)
+  state: Code (LazyStaggeredGridState)
+  contentPadding: Code (PaddingValues)
+  reverseLayout: Bool (Boolean)
+  verticalArrangement: Arrangement (Arrangement.Vertical)
+  horizontalItemSpacing: Dp (Dp)
+  userScrollEnabled: Bool (Boolean)
+W dev.keliver.compose.foundation.pager.HorizontalPager#39 [core] children
+  state: Code (PagerState)
+  contentPadding: Code (PaddingValues)
+  pageSize: Code (PageSize)
+  pageSpacing: Dp (Dp)
+  verticalAlignment: Alignment (Alignment.Vertical)
+  userScrollEnabled: Bool (Boolean)
+  reverseLayout: Bool (Boolean)
+W dev.keliver.compose.foundation.pager.VerticalPager#40 [core] children
+  state: Code (PagerState)
+  contentPadding: Code (PaddingValues)
+  pageSize: Code (PageSize)
+  pageSpacing: Dp (Dp)
+  horizontalAlignment: Alignment (Alignment.Horizontal)
+  userScrollEnabled: Bool (Boolean)
+  reverseLayout: Bool (Boolean)
+W dev.keliver.compose.material3.Icon#13 [core]
+  painter: Code (Painter)
+  contentDescription: Text (String)
+  tint: Color (Color)
+W dev.keliver.compose.material3.Surface#14 [core] children
+  shape: Shape (Shape)
+  color: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.Surface#15 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  color: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.Card#16 [core] children
+  shape: Shape (Shape)
+  colors: Code (CardColors)
+  elevation: Code (CardElevation)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.Card#17 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (CardColors)
+  elevation: Code (CardElevation)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.Button#18 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ButtonColors)
+  elevation: Code (ButtonElevation)
+  border: Code (BorderStroke)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.TextButton#19 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ButtonColors)
+  elevation: Code (ButtonElevation)
+  border: Code (BorderStroke)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.OutlinedButton#20 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ButtonColors)
+  elevation: Code (ButtonElevation)
+  border: Code (BorderStroke)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.IconButton#21 [core] children events=onClick
+  enabled: Bool (Boolean)
+  colors: Code (IconButtonColors)
+  shape: Shape (Shape)
+W dev.keliver.compose.material3.HorizontalDivider#22 [core]
+  thickness: Dp (Dp)
+  color: Color (Color)
+W dev.keliver.compose.material3.TopAppBar#23 [core] children
+  expandedHeight: Dp (Dp)
+  colors: Code (TopAppBarColors)
+W dev.keliver.compose.material3.Scaffold#30 [core] children
+  floatingActionButtonPosition: Code (FabPosition)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+W dev.keliver.compose.material3.FloatingActionButton#31 [core] children events=onClick
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  elevation: Code (FloatingActionButtonElevation)
+W dev.keliver.compose.material3.ListItem#32 [core] children
+  colors: Code (ListItemColors)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+W dev.keliver.compose.material3.Surface#41 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  color: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  border: Code (BorderStroke)
+  sample {selected=false}
+W dev.keliver.compose.material3.Surface#42 [core] children events=onCheckedChange
+  checked: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  color: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  border: Code (BorderStroke)
+  sample {checked=false}
+W dev.keliver.compose.material3.ElevatedCard#43 [core] children
+  shape: Shape (Shape)
+  colors: Code (CardColors)
+  elevation: Code (CardElevation)
+W dev.keliver.compose.material3.ElevatedCard#44 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (CardColors)
+  elevation: Code (CardElevation)
+W dev.keliver.compose.material3.OutlinedCard#45 [core] children
+  shape: Shape (Shape)
+  colors: Code (CardColors)
+  elevation: Code (CardElevation)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.OutlinedCard#46 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (CardColors)
+  elevation: Code (CardElevation)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.ElevatedButton#47 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ButtonColors)
+  elevation: Code (ButtonElevation)
+  border: Code (BorderStroke)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.FilledTonalButton#48 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ButtonColors)
+  elevation: Code (ButtonElevation)
+  border: Code (BorderStroke)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.FilledIconButton#49 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (IconButtonColors)
+W dev.keliver.compose.material3.FilledTonalIconButton#50 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (IconButtonColors)
+W dev.keliver.compose.material3.OutlinedIconButton#51 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (IconButtonColors)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.IconToggleButton#52 [core] children events=onCheckedChange
+  checked: Bool (Boolean)
+  enabled: Bool (Boolean)
+  colors: Code (IconToggleButtonColors)
+  shape: Shape (Shape)
+  sample {checked=false}
+W dev.keliver.compose.material3.FilledIconToggleButton#53 [core] children events=onCheckedChange
+  checked: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (IconToggleButtonColors)
+  sample {checked=false}
+W dev.keliver.compose.material3.FilledTonalIconToggleButton#54 [core] children events=onCheckedChange
+  checked: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (IconToggleButtonColors)
+  sample {checked=false}
+W dev.keliver.compose.material3.OutlinedIconToggleButton#55 [core] children events=onCheckedChange
+  checked: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (IconToggleButtonColors)
+  sample {checked=false}
+W dev.keliver.compose.material3.AssistChip#56 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ChipColors)
+  elevation: Code (ChipElevation)
+W dev.keliver.compose.material3.ElevatedAssistChip#57 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ChipColors)
+  elevation: Code (ChipElevation)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.FilterChip#58 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (SelectableChipColors)
+  elevation: Code (SelectableChipElevation)
+  sample {selected=false}
+W dev.keliver.compose.material3.ElevatedFilterChip#59 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (SelectableChipColors)
+  elevation: Code (SelectableChipElevation)
+  border: Code (BorderStroke)
+  sample {selected=false}
+W dev.keliver.compose.material3.InputChip#60 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (SelectableChipColors)
+  elevation: Code (SelectableChipElevation)
+  sample {selected=false}
+W dev.keliver.compose.material3.SuggestionChip#61 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ChipColors)
+  elevation: Code (ChipElevation)
+W dev.keliver.compose.material3.ElevatedSuggestionChip#62 [core] children events=onClick
+  enabled: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (ChipColors)
+  elevation: Code (ChipElevation)
+  border: Code (BorderStroke)
+W dev.keliver.compose.material3.VerticalDivider#63 [core]
+  thickness: Dp (Dp)
+  color: Color (Color)
+W dev.keliver.compose.material3.Badge#64 [core] children
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+W dev.keliver.compose.material3.BadgedBox#65 [core] children
+W dev.keliver.compose.material3.CircularProgressIndicator#66 [core]
+  color: Color (Color)
+  strokeWidth: Dp (Dp)
+  trackColor: Color (Color)
+  gapSize: Dp (Dp)
+W dev.keliver.compose.material3.LinearProgressIndicator#67 [core]
+  color: Color (Color)
+  trackColor: Color (Color)
+  gapSize: Dp (Dp)
+W dev.keliver.compose.material3.CircularProgressIndicator#120 [core]
+  progress: Code (Function0)
+  color: Color (Color)
+  strokeWidth: Dp (Dp)
+  trackColor: Color (Color)
+  gapSize: Dp (Dp)
+W dev.keliver.compose.material3.LinearProgressIndicator#121 [core]
+  progress: Code (Function0)
+  color: Color (Color)
+  trackColor: Color (Color)
+  gapSize: Dp (Dp)
+W dev.keliver.compose.material3.Checkbox#72 [core] events=onCheckedChange
+  checked: Bool (Boolean)
+  enabled: Bool (Boolean)
+  colors: Code (CheckboxColors)
+  sample {checked=false}
+W dev.keliver.compose.material3.TriStateCheckbox#73 [core] events=onClick
+  state: Code (ToggleableState)
+  enabled: Bool (Boolean)
+  colors: Code (CheckboxColors)
+W dev.keliver.compose.material3.Switch#74 [core] children events=onCheckedChange
+  checked: Bool (Boolean)
+  enabled: Bool (Boolean)
+  colors: Code (SwitchColors)
+  sample {checked=false}
+W dev.keliver.compose.material3.RadioButton#75 [core] events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  colors: Code (RadioButtonColors)
+  sample {selected=false}
+W dev.keliver.compose.material3.Slider#76 [core] events=onValueChange,onValueChangeFinished
+  value: Double (Float)
+  enabled: Bool (Boolean)
+  valueRange: Code (ClosedFloatingPointRange)
+  steps: Int (Int)
+  colors: Code (SliderColors)
+  sample {value=0.0}
+W dev.keliver.compose.material3.RangeSlider#116 [core] events=onValueChange,onValueChangeFinished
+  value: Code (ClosedFloatingPointRange)
+  enabled: Bool (Boolean)
+  valueRange: Code (ClosedFloatingPointRange)
+  steps: Int (Int)
+  colors: Code (SliderColors)
+W dev.keliver.compose.material3.TextField#77 [core] children
+  state: Code (TextFieldState)
+  enabled: Bool (Boolean)
+  readOnly: Bool (Boolean)
+  textStyle: Code (TextStyle)
+  isError: Bool (Boolean)
+  keyboardOptions: Code (KeyboardOptions)
+  onKeyboardAction: Code (KeyboardActionHandler)
+  lineLimits: Code (TextFieldLineLimits)
+  scrollState: Code (ScrollState)
+  shape: Shape (Shape)
+  colors: Code (TextFieldColors)
+W dev.keliver.compose.material3.OutlinedTextField#78 [core] children
+  state: Code (TextFieldState)
+  enabled: Bool (Boolean)
+  readOnly: Bool (Boolean)
+  textStyle: Code (TextStyle)
+  isError: Bool (Boolean)
+  keyboardOptions: Code (KeyboardOptions)
+  onKeyboardAction: Code (KeyboardActionHandler)
+  lineLimits: Code (TextFieldLineLimits)
+  scrollState: Code (ScrollState)
+  shape: Shape (Shape)
+  colors: Code (TextFieldColors)
+W dev.keliver.compose.material3.TextField#79 [core] children events=onValueChange
+  value: Text (String)
+  enabled: Bool (Boolean)
+  readOnly: Bool (Boolean)
+  textStyle: Code (TextStyle)
+  isError: Bool (Boolean)
+  visualTransformation: Code (VisualTransformation)
+  keyboardOptions: Code (KeyboardOptions)
+  keyboardActions: Code (KeyboardActions)
+  singleLine: Bool (Boolean)
+  maxLines: Int (Int)
+  minLines: Int (Int)
+  shape: Shape (Shape)
+  colors: Code (TextFieldColors)
+  sample {value=Value}
+W dev.keliver.compose.material3.OutlinedTextField#80 [core] children events=onValueChange
+  value: Text (String)
+  enabled: Bool (Boolean)
+  readOnly: Bool (Boolean)
+  textStyle: Code (TextStyle)
+  isError: Bool (Boolean)
+  visualTransformation: Code (VisualTransformation)
+  keyboardOptions: Code (KeyboardOptions)
+  keyboardActions: Code (KeyboardActions)
+  singleLine: Bool (Boolean)
+  maxLines: Int (Int)
+  minLines: Int (Int)
+  shape: Shape (Shape)
+  colors: Code (TextFieldColors)
+  sample {value=Value}
+W dev.keliver.compose.foundation.text.BasicTextField#81 [core]
+  state: Code (TextFieldState)
+  enabled: Bool (Boolean)
+  readOnly: Bool (Boolean)
+  textStyle: Code (TextStyle)
+  keyboardOptions: Code (KeyboardOptions)
+  onKeyboardAction: Code (KeyboardActionHandler)
+  lineLimits: Code (TextFieldLineLimits)
+  scrollState: Code (ScrollState)
+W dev.keliver.compose.material3.SmallFloatingActionButton#68 [core] children events=onClick
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  elevation: Code (FloatingActionButtonElevation)
+W dev.keliver.compose.material3.LargeFloatingActionButton#69 [core] children events=onClick
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  elevation: Code (FloatingActionButtonElevation)
+W dev.keliver.compose.material3.ExtendedFloatingActionButton#70 [core] children events=onClick
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  elevation: Code (FloatingActionButtonElevation)
+W dev.keliver.compose.material3.ExtendedFloatingActionButton#71 [core] children events=onClick
+  expanded: Bool (Boolean)
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  elevation: Code (FloatingActionButtonElevation)
+W dev.keliver.compose.foundation.layout.BoxWithConstraints#33 [core] children
+  contentAlignment: Alignment (Alignment)
+  propagateMinConstraints: Bool (Boolean)
+W dev.keliver.compose.foundation.text.BasicTextField#34 [core] children events=onValueChange
+  value: Text (String)
+  enabled: Bool (Boolean)
+  readOnly: Bool (Boolean)
+  textStyle: Code (TextStyle)
+  keyboardOptions: Code (KeyboardOptions)
+  keyboardActions: Code (KeyboardActions)
+  singleLine: Bool (Boolean)
+  maxLines: Int (Int)
+  minLines: Int (Int)
+  visualTransformation: Code (VisualTransformation)
+  sample {value=Value}
+W dev.keliver.compose.animation.AnimatedVisibility#24 [core] children
+  visible: Bool (Boolean)
+  enter: Code (EnterTransition)
+  exit: Code (ExitTransition)
+  label: Text (String)
+  sample {visible=false}
+W dev.keliver.compose.animation.AnimatedVisibility#25 [core] children
+  visible: Bool (Boolean)
+  enter: Code (EnterTransition)
+  exit: Code (ExitTransition)
+  label: Text (String)
+  sample {visible=false}
+W dev.keliver.compose.animation.AnimatedVisibility#26 [core] children
+  visible: Bool (Boolean)
+  enter: Code (EnterTransition)
+  exit: Code (ExitTransition)
+  label: Text (String)
+  sample {visible=false}
+W dev.keliver.compose.material3.CenterAlignedTopAppBar#82 [core] children
+  expandedHeight: Dp (Dp)
+  colors: Code (TopAppBarColors)
+W dev.keliver.compose.material3.MediumTopAppBar#83 [core] children
+  collapsedHeight: Dp (Dp)
+  expandedHeight: Dp (Dp)
+  colors: Code (TopAppBarColors)
+W dev.keliver.compose.material3.LargeTopAppBar#84 [core] children
+  collapsedHeight: Dp (Dp)
+  expandedHeight: Dp (Dp)
+  colors: Code (TopAppBarColors)
+W dev.keliver.compose.material3.BottomAppBar#85 [core] children
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.BottomAppBar#86 [core] children
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.NavigationBar#87 [core] children
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+W dev.keliver.compose.material3.NavigationRail#88 [core] children
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+W dev.keliver.compose.material3.NavigationRailItem#89 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  alwaysShowLabel: Bool (Boolean)
+  colors: Code (NavigationRailItemColors)
+  sample {selected=false}
+W dev.keliver.compose.material3.WideNavigationRail#114 [core] children
+  state: Code (WideNavigationRailState)
+  shape: Shape (Shape)
+  colors: Code (WideNavigationRailColors)
+W dev.keliver.compose.material3.WideNavigationRailItem#115 [core] children events=onClick
+  selected: Bool (Boolean)
+  railExpanded: Bool (Boolean)
+  enabled: Bool (Boolean)
+  iconPosition: Code (NavigationItemIconPosition)
+  colors: Code (NavigationItemColors)
+  sample {selected=false, railExpanded=false}
+W dev.keliver.compose.material3.carousel.HorizontalMultiBrowseCarousel#117 [core] children
+  state: Code (CarouselState)
+  preferredItemWidth: Dp (Dp)
+  itemSpacing: Dp (Dp)
+  userScrollEnabled: Bool (Boolean)
+  minSmallItemWidth: Dp (Dp)
+  maxSmallItemWidth: Dp (Dp)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel#118 [core] children
+  state: Code (CarouselState)
+  itemWidth: Dp (Dp)
+  itemSpacing: Dp (Dp)
+  userScrollEnabled: Bool (Boolean)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.carousel.HorizontalCenteredHeroCarousel#119 [core] children
+  state: Code (CarouselState)
+  maxItemWidth: Dp (Dp)
+  itemSpacing: Dp (Dp)
+  userScrollEnabled: Bool (Boolean)
+  minSmallItemWidth: Dp (Dp)
+  maxSmallItemWidth: Dp (Dp)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.PrimaryTabRow#90 [core] children
+  selectedTabIndex: Int (Int)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.SecondaryTabRow#91 [core] children
+  selectedTabIndex: Int (Int)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.Tab#92 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  selectedContentColor: Color (Color)
+  unselectedContentColor: Color (Color)
+  sample {selected=false}
+W dev.keliver.compose.material3.Tab#93 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  selectedContentColor: Color (Color)
+  unselectedContentColor: Color (Color)
+  sample {selected=false}
+W dev.keliver.compose.material3.LeadingIconTab#94 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  selectedContentColor: Color (Color)
+  unselectedContentColor: Color (Color)
+  sample {selected=false}
+W dev.keliver.compose.material3.ModalNavigationDrawer#100 [core] children
+  drawerState: Code (DrawerState)
+  gesturesEnabled: Bool (Boolean)
+  scrimColor: Color (Color)
+W dev.keliver.compose.material3.DismissibleNavigationDrawer#101 [core] children
+  drawerState: Code (DrawerState)
+  gesturesEnabled: Bool (Boolean)
+W dev.keliver.compose.material3.PermanentNavigationDrawer#102 [core] children
+W dev.keliver.compose.material3.ModalDrawerSheet#103 [core] children
+  drawerShape: Shape (Shape)
+  drawerContainerColor: Color (Color)
+  drawerContentColor: Color (Color)
+  drawerTonalElevation: Dp (Dp)
+W dev.keliver.compose.material3.ModalDrawerSheet#104 [core] children
+  drawerState: Code (DrawerState)
+  drawerShape: Shape (Shape)
+  drawerContainerColor: Color (Color)
+  drawerContentColor: Color (Color)
+  drawerTonalElevation: Dp (Dp)
+W dev.keliver.compose.material3.DismissibleDrawerSheet#105 [core] children
+  drawerShape: Shape (Shape)
+  drawerContainerColor: Color (Color)
+  drawerContentColor: Color (Color)
+  drawerTonalElevation: Dp (Dp)
+W dev.keliver.compose.material3.DismissibleDrawerSheet#106 [core] children
+  drawerState: Code (DrawerState)
+  drawerShape: Shape (Shape)
+  drawerContainerColor: Color (Color)
+  drawerContentColor: Color (Color)
+  drawerTonalElevation: Dp (Dp)
+W dev.keliver.compose.material3.PermanentDrawerSheet#107 [core] children
+  drawerShape: Shape (Shape)
+  drawerContainerColor: Color (Color)
+  drawerContentColor: Color (Color)
+  drawerTonalElevation: Dp (Dp)
+W dev.keliver.compose.material3.NavigationDrawerItem#108 [core] children events=onClick
+  selected: Bool (Boolean)
+  shape: Shape (Shape)
+  colors: Code (NavigationDrawerItemColors)
+  sample {selected=false}
+W dev.keliver.compose.material3.SnackbarHost#109 [core]
+  hostState: Code (SnackbarHostState)
+W dev.keliver.compose.material3.Snackbar#110 [core] children
+  actionOnNewLine: Bool (Boolean)
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  actionContentColor: Color (Color)
+  dismissActionContentColor: Color (Color)
+W dev.keliver.compose.material3.SwipeToDismissBox#111 [core] children events=onDismiss
+  state: Code (SwipeToDismissBoxState)
+  enableDismissFromStartToEnd: Bool (Boolean)
+  enableDismissFromEndToStart: Bool (Boolean)
+  gesturesEnabled: Bool (Boolean)
+W dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox#112 [core] children events=onRefresh
+  isRefreshing: Bool (Boolean)
+  state: Code (PullToRefreshState)
+  contentAlignment: Alignment (Alignment)
+  sample {isRefreshing=false}
+W dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator#113 [core]
+  state: Code (PullToRefreshState)
+  isRefreshing: Bool (Boolean)
+  containerColor: Color (Color)
+  color: Color (Color)
+  maxDistance: Dp (Dp)
+  sample {isRefreshing=false}
+W dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95 [core] children
+  space: Dp (Dp)
+W dev.keliver.compose.material3.MultiChoiceSegmentedButtonRow#96 [core] children
+  space: Dp (Dp)
+W dev.keliver.compose.material3.SegmentedButton#97 [core] children events=onClick
+  selected: Bool (Boolean)
+  shape: Shape (Shape)
+  enabled: Bool (Boolean)
+  colors: Code (SegmentedButtonColors)
+  contentPadding: Code (PaddingValues)
+  sample {selected=false}
+W dev.keliver.compose.material3.SegmentedButton#98 [core] children events=onCheckedChange
+  checked: Bool (Boolean)
+  shape: Shape (Shape)
+  enabled: Bool (Boolean)
+  colors: Code (SegmentedButtonColors)
+  contentPadding: Code (PaddingValues)
+  sample {checked=false}
+W dev.keliver.compose.material3.NavigationBarItem#99 [core] children events=onClick
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+  alwaysShowLabel: Bool (Boolean)
+  colors: Code (NavigationBarItemColors)
+  sample {selected=false}
+W dev.keliver.coil3.compose.AsyncImage#1 [coil]
+  model: Code (Any)
+  contentDescription: Text (String)
+  alignment: Alignment (Alignment)
+  contentScale: Code (ContentScale)
+  alpha: Double (Float)
+  colorFilter: Code (ColorFilter)
+  filterQuality: Code (FilterQuality)
+  clipToBounds: Bool (Boolean)
+W dev.keliver.coil3.compose.AsyncImage#2 [coil]
+  model: Code (Any)
+  contentDescription: Text (String)
+  placeholder: Code (Painter)
+  error: Code (Painter)
+  alignment: Alignment (Alignment)
+  contentScale: Code (ContentScale)
+  alpha: Double (Float)
+  colorFilter: Code (ColorFilter)
+  filterQuality: Code (FilterQuality)
+  clipToBounds: Bool (Boolean)
+W dev.keliver.compose.material3.TimeInput#1 [material3-pickers]
+  state: Code (TimePickerState)
+  colors: Code (TimePickerColors)
+W dev.keliver.compose.material3.TimePicker#2 [material3-pickers]
+  state: Code (TimePickerState)
+  colors: Code (TimePickerColors)
+  layoutType: Code (TimePickerLayoutType)
+W dev.keliver.compose.material3.DatePicker#3 [material3-pickers]
+  state: Code (DatePickerState)
+  dateFormatter: Code (DatePickerFormatter)
+  colors: Code (DatePickerColors)
+  showModeToggle: Bool (Boolean)
+W dev.keliver.compose.material3.DateRangePicker#4 [material3-pickers]
+  state: Code (DateRangePickerState)
+  dateFormatter: Code (DatePickerFormatter)
+  colors: Code (DatePickerColors)
+  showModeToggle: Bool (Boolean)
+W dev.keliver.compose.material3.DatePickerDialog#5 [material3-pickers] children events=onDismissRequest
+  shape: Shape (Shape)
+  tonalElevation: Dp (Dp)
+  colors: Code (DatePickerColors)
+W dev.keliver.compose.material3.TimePickerDialog#6 [material3-pickers] children events=onDismissRequest
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+W dev.keliver.compose.material3.ModalBottomSheet#1 [material3-overlays] children events=onDismissRequest
+  sheetState: Code (SheetState)
+  sheetMaxWidth: Dp (Dp)
+  sheetGesturesEnabled: Bool (Boolean)
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  scrimColor: Color (Color)
+W dev.keliver.compose.material3.BottomSheetScaffold#2 [material3-overlays] children
+  sheetPeekHeight: Dp (Dp)
+  sheetMaxWidth: Dp (Dp)
+  sheetShape: Shape (Shape)
+  sheetContainerColor: Color (Color)
+  sheetContentColor: Color (Color)
+  sheetTonalElevation: Dp (Dp)
+  sheetShadowElevation: Dp (Dp)
+  sheetSwipeEnabled: Bool (Boolean)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+W dev.keliver.compose.material3.AlertDialog#3 [material3-overlays] children events=onDismissRequest
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  iconContentColor: Color (Color)
+  titleContentColor: Color (Color)
+  textContentColor: Color (Color)
+  tonalElevation: Dp (Dp)
+W dev.keliver.compose.material3.BasicAlertDialog#4 [material3-overlays] children events=onDismissRequest
+W dev.keliver.compose.material3.DropdownMenu#5 [material3-overlays] children events=onDismissRequest
+  expanded: Bool (Boolean)
+  scrollState: Code (ScrollState)
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  border: Code (BorderStroke)
+  sample {expanded=false}
+W dev.keliver.compose.material3.DropdownMenuItem#6 [material3-overlays] children events=onClick
+  enabled: Bool (Boolean)
+  colors: Code (MenuItemColors)
+  contentPadding: Code (PaddingValues)
+W dev.keliver.compose.material3.SearchBar#7 [material3-overlays] children events=onExpandedChange
+  expanded: Bool (Boolean)
+  shape: Shape (Shape)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  sample {expanded=false}
+W dev.keliver.compose.material3.DockedSearchBar#8 [material3-overlays] children events=onExpandedChange
+  expanded: Bool (Boolean)
+  shape: Shape (Shape)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  sample {expanded=false}
+W dev.keliver.compose.material3.TooltipBox#9 [material3-overlays] children events=onDismissRequest
+  positionProvider: Code (PopupPositionProvider)
+  state: Code (TooltipState)
+  focusable: Bool (Boolean)
+  enableUserInput: Bool (Boolean)
+  hasAction: Bool (Boolean)
+W dev.keliver.compose.material3.PlainTooltip#10 [material3-overlays] children
+  caretShape: Shape (Shape)
+  maxWidth: Dp (Dp)
+  shape: Shape (Shape)
+  contentColor: Color (Color)
+  containerColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+W dev.keliver.compose.material3.RichTooltip#11 [material3-overlays] children
+  caretShape: Shape (Shape)
+  maxWidth: Dp (Dp)
+  shape: Shape (Shape)
+  colors: Code (RichTooltipColors)
+W dev.keliver.compose.material3.ExposedDropdownMenuBox#12 [material3-overlays] children events=onExpandedChange
+  expanded: Bool (Boolean)
+  sample {expanded=false}
+W dev.keliver.compose.material3.ExposedDropdownMenu#13 [material3-overlays] children events=onDismissRequest
+  expanded: Bool (Boolean)
+  scrollState: Code (ScrollState)
+  matchAnchorWidth: Bool (Boolean)
+  shape: Shape (Shape)
+  containerColor: Color (Color)
+  tonalElevation: Dp (Dp)
+  shadowElevation: Dp (Dp)
+  border: Code (BorderStroke)
+  sample {expanded=false}
+M wrapContentSize#36 .wrapContentSize
+  align: Alignment (Alignment)
+  unbounded: Bool (Boolean)
+M wrapContentWidth#37 .wrapContentWidth
+  align: Alignment (Alignment.Horizontal)
+  unbounded: Bool (Boolean)
+M wrapContentHeight#38 .wrapContentHeight
+  align: Alignment (Alignment.Vertical)
+  unbounded: Bool (Boolean)
+M requiredSize#39 .requiredSize
+  size: Dp (Dp)
+M requiredSize#40 .requiredSize
+  width: Dp (Dp)
+  height: Dp (Dp)
+M requiredWidth#41 .requiredWidth
+  width: Dp (Dp)
+M requiredHeight#42 .requiredHeight
+  height: Dp (Dp)
+M requiredWidth#43 .requiredWidth
+  intrinsicSize: Code (IntrinsicSize)
+M requiredHeight#44 .requiredHeight
+  intrinsicSize: Code (IntrinsicSize)
+M requiredSizeIn#45 .requiredSizeIn
+  minWidth: Dp (Dp)
+  minHeight: Dp (Dp)
+  maxWidth: Dp (Dp)
+  maxHeight: Dp (Dp)
+M requiredWidthIn#46 .requiredWidthIn
+  min: Dp (Dp)
+  max: Dp (Dp)
+M requiredHeightIn#47 .requiredHeightIn
+  min: Dp (Dp)
+  max: Dp (Dp)
+M sizeIn#48 .sizeIn
+  minWidth: Dp (Dp)
+  minHeight: Dp (Dp)
+  maxWidth: Dp (Dp)
+  maxHeight: Dp (Dp)
+M widthIn#49 .widthIn
+  min: Dp (Dp)
+  max: Dp (Dp)
+M heightIn#50 .heightIn
+  min: Dp (Dp)
+  max: Dp (Dp)
+M defaultMinSize#51 .defaultMinSize
+  minWidth: Dp (Dp)
+  minHeight: Dp (Dp)
+M width#52 .width
+  intrinsicSize: Code (IntrinsicSize)
+M height#53 .height
+  intrinsicSize: Code (IntrinsicSize)
+M aspectRatio#54 .aspectRatio
+  ratio: Double (Float)
+  matchHeightConstraintsFirst: Bool (Boolean)
+M selectable#55 .selectable
+  selected: Bool (Boolean)
+  enabled: Bool (Boolean)
+M selectableGroup#56 .selectableGroup
+M toggleable#57 .toggleable
+  value: Bool (Boolean)
+  enabled: Bool (Boolean)
+M triStateToggleable#59 .triStateToggleable
+  state: Code (ToggleableState)
+  enabled: Bool (Boolean)
+M focusable#58 .focusable
+  enabled: Bool (Boolean)
+M padding#1 .padding
+  all: Dp (Dp)
+M padding#2 .padding
+  horizontal: Dp (Dp)
+  vertical: Dp (Dp)
+M padding#3 .padding
+  start: Dp (Dp)
+  top: Dp (Dp)
+  end: Dp (Dp)
+  bottom: Dp (Dp)
+M padding#4 .padding
+  paddingValues: Code (PaddingValues)
+M size#5 .size
+  size: Dp (Dp)
+M size#6 .size
+  width: Dp (Dp)
+  height: Dp (Dp)
+M width#7 .width
+  width: Dp (Dp)
+M height#8 .height
+  height: Dp (Dp)
+M fillMaxWidth#9 .fillMaxWidth
+  fraction: Double (Float)
+M fillMaxHeight#10 .fillMaxHeight
+  fraction: Double (Float)
+M fillMaxSize#11 .fillMaxSize
+  fraction: Double (Float)
+M weight#12 .weight scopes=dev.keliver.compose.foundation.layout.Row#3,dev.keliver.compose.material3.Button#18,dev.keliver.compose.material3.TextButton#19,dev.keliver.compose.material3.OutlinedButton#20,slot:actions,dev.keliver.compose.material3.ElevatedButton#47,dev.keliver.compose.material3.FilledTonalButton#48,slot:content,dev.keliver.compose.material3.ExtendedFloatingActionButton#70,dev.keliver.compose.material3.BottomAppBar#86,dev.keliver.compose.material3.NavigationBar#87,slot:backgroundContent
+  weight: Double (Float)
+  fill: Bool (Boolean)
+M align#13 .align scopes=dev.keliver.compose.foundation.layout.Row#3,dev.keliver.compose.material3.Button#18,dev.keliver.compose.material3.TextButton#19,dev.keliver.compose.material3.OutlinedButton#20,slot:actions,dev.keliver.compose.material3.ElevatedButton#47,dev.keliver.compose.material3.FilledTonalButton#48,slot:content,dev.keliver.compose.material3.ExtendedFloatingActionButton#70,dev.keliver.compose.material3.BottomAppBar#86,dev.keliver.compose.material3.NavigationBar#87,slot:backgroundContent
+  alignment: Alignment (Alignment.Vertical)
+M weight#14 .weight scopes=dev.keliver.compose.foundation.layout.Column#4,dev.keliver.compose.material3.Card#16,dev.keliver.compose.material3.Card#17,dev.keliver.compose.material3.ElevatedCard#43,dev.keliver.compose.material3.ElevatedCard#44,dev.keliver.compose.material3.OutlinedCard#45,dev.keliver.compose.material3.OutlinedCard#46,slot:header,slot:content,dev.keliver.compose.material3.Tab#93,dev.keliver.compose.material3.ModalDrawerSheet#103,dev.keliver.compose.material3.ModalDrawerSheet#104,dev.keliver.compose.material3.DismissibleDrawerSheet#105,dev.keliver.compose.material3.DismissibleDrawerSheet#106,dev.keliver.compose.material3.PermanentDrawerSheet#107,dev.keliver.compose.material3.ModalBottomSheet#1,slot:sheetContent,dev.keliver.compose.material3.DropdownMenu#5,dev.keliver.compose.material3.ExposedDropdownMenu#13
+  weight: Double (Float)
+  fill: Bool (Boolean)
+M align#15 .align scopes=dev.keliver.compose.foundation.layout.Column#4,dev.keliver.compose.material3.Card#16,dev.keliver.compose.material3.Card#17,dev.keliver.compose.material3.ElevatedCard#43,dev.keliver.compose.material3.ElevatedCard#44,dev.keliver.compose.material3.OutlinedCard#45,dev.keliver.compose.material3.OutlinedCard#46,slot:header,slot:content,dev.keliver.compose.material3.Tab#93,dev.keliver.compose.material3.ModalDrawerSheet#103,dev.keliver.compose.material3.ModalDrawerSheet#104,dev.keliver.compose.material3.DismissibleDrawerSheet#105,dev.keliver.compose.material3.DismissibleDrawerSheet#106,dev.keliver.compose.material3.PermanentDrawerSheet#107,dev.keliver.compose.material3.ModalBottomSheet#1,slot:sheetContent,dev.keliver.compose.material3.DropdownMenu#5,dev.keliver.compose.material3.ExposedDropdownMenu#13
+  alignment: Alignment (Alignment.Horizontal)
+M align#16 .align scopes=dev.keliver.compose.foundation.layout.Box#1,slot:badge,slot:content,slot:indicator
+  alignment: Alignment (Alignment)
+M matchParentSize#17 .matchParentSize scopes=dev.keliver.compose.foundation.layout.Box#1,slot:badge,slot:content,slot:indicator
+M background#18 .background
+  color: Color (Color)
+  shape: Shape (Shape)
+M border#19 .border
+  width: Dp (Dp)
+  color: Color (Color)
+  shape: Shape (Shape)
+M border#20 .border
+  border: Code (BorderStroke)
+  shape: Shape (Shape)
+M clickable#21 .clickable
+  enabled: Bool (Boolean)
+M horizontalScroll#22 .horizontalScroll
+  state: Code (ScrollState)
+  enabled: Bool (Boolean)
+  reverseScrolling: Bool (Boolean)
+M verticalScroll#23 .verticalScroll
+  state: Code (ScrollState)
+  enabled: Bool (Boolean)
+  reverseScrolling: Bool (Boolean)
+M clip#24 .clip
+  shape: Shape (Shape)
+M alpha#25 .alpha
+  alpha: Double (Float)
+M shadow#26 .shadow
+  elevation: Dp (Dp)
+  shape: Shape (Shape)
+  clip: Bool (Boolean)
+  ambientColor: Color (Color)
+  spotColor: Color (Color)
+M fillParentMaxSize#27 .fillParentMaxSize scopes=lazy:item,lazy:items,lazy:itemsIndexed
+  fraction: Double (Float)
+M fillParentMaxWidth#28 .fillParentMaxWidth scopes=lazy:item,lazy:items,lazy:itemsIndexed
+  fraction: Double (Float)
+M fillParentMaxHeight#29 .fillParentMaxHeight scopes=lazy:item,lazy:items,lazy:itemsIndexed
+  fraction: Double (Float)
+M animateItem#30 .animateItem scopes=lazy:item,lazy:items,lazy:itemsIndexed
+M animateItem#60 .animateItem
+M animateItem#61 .animateItem
+M offset#31 .offset
+  x: Dp (Dp)
+  y: Dp (Dp)
+M offset#71 .offset
+  offset: Code (Function0)
+M absoluteOffset#72 .absoluteOffset
+  offset: Code (Function0)
+M rotate#32 .rotate
+  degrees: Double (Float)
+M scale#33 .scale
+  scale: Double (Float)
+M animateContentSize#34 .animateContentSize
+  animationSpec: Code (FiniteAnimationSpec)
+M animateContentSize#35 .animateContentSize
+  animationSpec: Code (FiniteAnimationSpec)
+  alignment: Alignment (Alignment)
+M focusTarget#62 .focusTarget
+M focusGroup#63 .focusGroup
+M onSizeChanged#64 .onSizeChanged
+M onGloballyPositioned#65 .onGloballyPositioned
+M onPlaced#66 .onPlaced
+M onVisibilityChanged#67 .onVisibilityChanged
+  minDurationMs: Int (Long)
+  minFractionVisible: Double (Float)
+M onFirstVisible#68 .onFirstVisible
+  minDurationMs: Int (Long)
+  minFractionVisible: Double (Float)
+M maskClip#69 .maskClip
+  shape: Shape (Shape)
+M maskBorder#70 .maskBorder
+  border: Code (BorderStroke)
+  shape: Shape (Shape)
+M menuAnchor#1 .menuAnchor scopes=dev.keliver.compose.material3.ExposedDropdownMenuBox#12
+  type: Code (ExposedDropdownMenuAnchorType)
+  enabled: Bool (Boolean)
