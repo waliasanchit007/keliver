@@ -180,6 +180,7 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
   fun scopeOf(parentType: String?): String? {
     parentType ?: return null
     // MS4-29c: an `item { }` / `items { }` block's content is a `LazyItemScope` (`fillParentMaxWidth`, `animateItem`).
+    if (parentType == "lazy:page") return null
     if (parentType.startsWith("lazy:grid:")) return LAZY_GRID_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     if (parentType.startsWith("lazy:")) return LAZY_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     val slot = parentType.substringAfter('/', "")
@@ -260,9 +261,11 @@ internal object ComposeSyntax {
     if (prefixOfAll.size == 1) return Bound.Ok(prefixOfAll.single())
     // MS4-29d (U63): the same rule for the other shape, `padding(horizontal, vertical)` against `padding(start, top, end, bottom)`:
     // the candidate that leaves FEWEST defaults unused wins, when the candidates' parameter types are all equal (the compiler's
-    // `Modifier.padding()` pick, recorded by OverloadResolutionProbeTest). A candidate with a differently typed parameter stays a tie.
-    val typeSets = tied.map { c -> c.names().map { it.second }.toSet() }
-    if (typeSets.distinct().size == 1) {
+    // `Modifier.padding()` pick, recorded by OverloadResolutionProbeTest), and for `AsyncImage(model, contentDescription)` against the
+    // overload that adds `placeholder`/`error`. Equal types means: a parameter name that two candidates share has one type in both
+    // (the passed arguments' parameters included); a candidate that types a shared name differently stays a tie.
+    val sameTypes = tied.flatMap { c -> c.names() }.groupBy({ it.first }, { it.second }).values.all { it.distinct().size == 1 }
+    if (sameTypes) {
       fun Binding.unused() = entry.params.count { it.name !in args && !it.required && it.kind != "unsupported" }
       val fewest = tied.minOf { it.unused() }
       tied.filter { it.unused() == fewest }.singleOrNull()?.let { return Bound.Ok(it) }

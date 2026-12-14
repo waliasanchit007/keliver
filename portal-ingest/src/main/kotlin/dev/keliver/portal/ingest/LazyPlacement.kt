@@ -21,7 +21,12 @@ import dev.keliver.portal.document.PropValue
 /** The generated `LazyColumn` / `LazyRow` (a widget type `…foundation.lazy.LazyColumn#<tag>`): the only parents of `lazy:*` blocks. */
 internal fun isLazyListType(type: String?): Boolean =
   type?.substringBefore('/')?.substringBefore('#')
-    ?.let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") || isLazyGridName(it) } == true
+    ?.let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") || isLazyGridName(it) || isPagerName(it) } == true
+
+private fun isPagerName(name: String): Boolean = name.endsWith(".foundation.pager.HorizontalPager") || name.endsWith(".foundation.pager.VerticalPager")
+
+/** MS4-29d: the generated `HorizontalPager` / `VerticalPager`, whose one content lambda is a `lazy:page` node. */
+internal fun isPagerType(type: String?): Boolean = type?.substringBefore('/')?.substringBefore('#')?.let(::isPagerName) == true
 
 private fun isLazyGridName(name: String): Boolean =
   name.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || name.endsWith(".foundation.lazy.grid.LazyHorizontalGrid")
@@ -40,7 +45,7 @@ internal object LazyPlacement {
     val declared = HashSet<String>()
     fun collect(n: DocNode) {
       if (n !is DocNode.Widget) return
-      if (n.type == "lazy:items" || n.type == "lazy:itemsIndexed") (n.props["item"] as? PropValue.Lit)?.s?.let { declared += it }
+      if (n.type == "lazy:items" || n.type == "lazy:itemsIndexed" || n.type == "lazy:page") (n.props["item"] as? PropValue.Lit)?.s?.let { declared += it }
       n.children.forEach(::collect)
     }
     collect(root)
@@ -64,7 +69,7 @@ internal object LazyPlacement {
     }
     (n.props.values + n.modifiers.values).firstNotNullOfOrNull(::reads)?.let { return "${n.type} reads `$it`, the item of an items block, outside it" }
     // A forEach's item is in scope in its body as an items block's is in its block (the implicit `it` of both included).
-    val inner = if (n.type == "lazy:items" || n.type == "lazy:itemsIndexed" || n.type == "Repeat") {
+    val inner = if (n.type == "lazy:items" || n.type == "lazy:itemsIndexed" || n.type == "lazy:page" || n.type == "Repeat") {
       vars + ((n.props["item"] as? PropValue.Lit)?.s ?: "it")
     } else {
       vars

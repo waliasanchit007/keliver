@@ -615,7 +615,7 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
   val out = HashSet<String>()
   var p = parentOf(root, h)
   while (p != null) {
-    if (p.type == "Repeat" || p.type == LAZY_ITEMS || p.type == LAZY_ITEMS_INDEXED) {
+    if (p.type == "Repeat" || p.type == LAZY_ITEMS || p.type == LAZY_ITEMS_INDEXED || p.type == LAZY_PAGE) {
       out += (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() } ?: "item"
     }
     p = parentOf(root, p.handle)
@@ -626,12 +626,14 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
 private const val LAZY_PREFIX = "lazy:"
 private const val LAZY_ITEMS = "lazy:items"
 private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
+private const val LAZY_PAGE = "lazy:page"
 
 /** The generated `LazyColumn` / `LazyRow` (a widget type `…foundation.lazy.LazyColumn#<tag>`): the parents of `lazy:*` blocks. */
 private fun isLazyListType(type: String): Boolean =
   type.substringBefore('#').let {
     it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") ||
-      it.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || it.endsWith(".foundation.lazy.grid.LazyHorizontalGrid")
+      it.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || it.endsWith(".foundation.lazy.grid.LazyHorizontalGrid") ||
+      it.endsWith(".foundation.pager.HorizontalPager") || it.endsWith(".foundation.pager.VerticalPager")
   }
 
 /** The `LazyItemScope` modifiers (`Modifier.fillParentMaxWidth()` …) only an `item { }` block's content may use. */

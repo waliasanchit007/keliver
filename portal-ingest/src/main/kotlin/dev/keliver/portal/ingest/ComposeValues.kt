@@ -547,7 +547,20 @@ internal object ComposeValues {
     }
   }
 
-  private fun handValueAlias(type: String): String? = when (type) {
+  /**
+   * MS4-29d: a call-record type the widget API names through its alias (`dev.keliver.compose.foundation.text.KeyboardOptions`, a
+   * typealias of `dev.keliver.calls.compose.foundation.text.KeyboardOptions` that `GeneratedCallAliases.kt` declares): the table keys
+   * the mirror's own name and the source's, not the alias, so the alias reads as the mirror.
+   */
+  private fun callsAlias(type: String): String? {
+    val bare = type.removeSuffix("?")
+    if (!bare.startsWith("dev.keliver.compose.") || bare in HAND_VALUE_TYPES || GeneratedComposeValueTable.supports(bare)) return null
+    // A type a `*Defaults` factory makes (`ButtonColors`) is read through the factory, not as a recorded call.
+    if (ComposeIngest.catalog().factoriesMaking(bare).isNotEmpty()) return null
+    return ("dev.keliver.calls.compose." + bare.removePrefix("dev.keliver.compose.")).takeIf { GeneratedComposeValueTable.supports(it) }
+  }
+
+  private fun handValueAlias(type: String): String? = callsAlias(type) ?: when (type) {
     "androidx.compose.ui.Alignment.Horizontal" -> ALIGNMENT_H
     "androidx.compose.ui.Alignment.Vertical" -> ALIGNMENT_V
     "androidx.compose.foundation.layout.Arrangement.Horizontal" -> ARRANGEMENT_H
@@ -848,12 +861,20 @@ internal object ComposeValues {
   private fun rememberedState(x: KtExpression, type: String): Read? {
     if (!isStateType(type)) return null
     val simple = type.removeSuffix("?").substringAfterLast('.')
-    val c = call(x) ?: return null
-    if (c.receiver != null || c.name != "remember$simple") return null
+    val c = parsedCall(x) ?: (x as? KtCallExpression)?.let { k -> (k.calleeExpression as? KtNameReferenceExpression)?.let { ParsedCall(null, it.getReferencedName(), k.valueArguments) } } ?: return null
+    // MS4-29d: `rememberModalBottomSheetState(..)` makes a `SheetState`, whose factory is not named after its type.
+    val factory = if (simple == "SheetState") "rememberModalBottomSheetState" else "remember$simple"
+    if (c.receiver != null || c.name != factory) return null
     val shown = "`${x.text.oneLine()}`"
     for (arg in c.args) {
       val e = arg.getArgumentExpression()
-      if (arg is org.jetbrains.kotlin.psi.KtLambdaArgument || e == null || !isLiteral(e)) {
+      // MS4-29d: a trailing lambda whose body is one literal (`rememberPagerState { 3 }`: the page count) is as literal as an argument.
+      val lambda = (arg as? org.jetbrains.kotlin.psi.KtLambdaArgument)?.getLambdaExpression() ?: e as? org.jetbrains.kotlin.psi.KtLambdaExpression
+      if (lambda != null) {
+        val body = lambda.bodyExpression?.statements?.singleOrNull()
+        if (lambda.valueParameters.isEmpty() && body != null && isLiteral(body)) continue
+      }
+      if (lambda != null || e == null || !isLiteral(e)) {
         return Read.No("$shown: `${arg.text.oneLine()}` is not a literal; a state factory is kept as written only when its arguments are literals (a binding, local or item variable may be out of scope after a move)")
       }
     }
