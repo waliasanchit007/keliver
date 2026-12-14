@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -226,6 +227,15 @@ internal object CanvasProblems {
     onChange()
   }
 
+  /** The generated canvas left (another kind of screen is shown): its problems go, and the panel hears so. */
+  fun leave() {
+    shown = null
+    if (seen.isEmpty()) return
+    seen.clear()
+    changed = true
+    flush()
+  }
+
   internal fun clear() {
     seen.clear()
     shown = null
@@ -328,6 +338,7 @@ internal fun GeneratedCanvas(entry: AppPreviewEntry) {
       GeneratedDocument()
     }
   }
+  DisposableEffect(Unit) { onDispose { CanvasProblems.leave() } }
   CompositionLocalProvider(LocalWidgetDecorator provides EditorSelectionDecorator) {
     CanvasViewport(entry, scrollsItself = generatedScrollsItself(portalDoc.value)) { root.Render(null) }
   }

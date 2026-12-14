@@ -132,6 +132,10 @@ class EditorCanvasSeamTest {
     CanvasProblems.flush()
     assertEquals(emptyList(), CanvasProblems.problems(), "another document's problems go")
     assertEquals(2, heard)
+    CanvasProblems.report("y is not drawn")
+    CanvasProblems.leave()
+    assertEquals(emptyList(), CanvasProblems.problems(), "a legacy screen shows none of them")
+    assertEquals(3, heard, "and the panel hears it at once")
   }
 
   @Test fun anEditorCanvasEnvTagsNodesAndSendsActionsToTheSink() {
