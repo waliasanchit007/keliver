@@ -1953,6 +1953,26 @@ A unit test pins, per group, exactly which members are off `@Replayable` and why
 reviewed choice. Strict mode is on for the root protocol host (the product's root schema has no members of
 its own, and the list has one section per dependency); `redwoodFrameRulesCheck` covers it.
 
+**First corpus pass of A4b's pixel test** (`ProductCorpusFrameGateTest`, core-composeui's JVM tests; a measurement,
+not yet a ratchet). Each sample of the generated corpus (537: core, pickers, overlays, icons) runs as a guest
+under a root with the real `Modifier.cachedFrame`; its protocol batches go through the real recorder, and the stored
+frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **425 equal, 4 differ,
+108 not recorded, 0 failed**. The 108 are the recorder refusing the screen (fail closed), by reason:
+
+| Reason | Samples | Widgets |
+|---|---|---|
+| a scroller not at its origin (`ScrollOrigin` hooks are slice 2) | 22 | the four grids, both pagers, the three carousels, `animateItem` and `maskClip`/`maskBorder` inside them |
+| a window, popup or live input taken off `@Replayable` by config | about 50 | the dialogs, sheets, menus, search bars, tooltips, the text fields |
+| a host-state handle, no hook yet | about 25 | the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`, the four pickers |
+| input during the recording | 7 | `onFirstVisible`, `onVisibilityChanged`, `onGloballyPositioned`, `onPlaced`, `onSizeChanged` (the host's reports are sent to the guest as events) |
+
+The 4 that differ are `CircularProgressIndicator` and `LinearProgressIndicator`, defaults and explicit (131 to
+435 pixels). Not yet investigated: this table's own rule says an indeterminate indicator is Material's own loop, which
+restarts at the swap, so the likely cause is the loop's phase; the slice-2 follow-up decides whether to exclude them,
+snap them or accept the movement (I4 allows it). The pass found one gap by itself: core's hand-written extras were
+unannotated, so every lazy list's `ExtraLazyItem` blocked the write; they are annotated by hand now, as the
+prototype's.
+
 ## 8. Alternatives considered and rejected
 
 | Alternative | Why not |
