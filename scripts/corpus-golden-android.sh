@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+#
+# MS4-33 slice 1: the corpus's golden screens on a running Android emulator or device (CorpusGoldenAndroidTest in
+# keliver-compose-core-composeui/src/androidGolden): every generated corpus sample is drawn natively and then through
+# the guest in the same place, and the pixels and the semantics trees are compared. The control sample must differ.
+#
+#   scripts/corpus-golden-android.sh <evidence-dir> [corpusFilter]
+#
+# Writes <evidence-dir>/android/golden.tsv (one line per sample: id, pixel verdict, semantics verdict),
+# control.tsv, the differing samples' pictures, and the Gradle test report. The exit status is Gradle's: non-zero when a
+# control does not differ, a sample fails to render, or a difference is not in the test's expected list. With a
+# corpusFilter (a substring of a sample id) only those samples run, for a look, and there is no verdict on them.
+# Needs one adb device (ANDROID_SERIAL picks it) and JAVA_HOME at JDK 17.
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO="$(cd "$HERE/.." && pwd -P)"
+EV="$(mkdir -p "${1:?usage: $0 <evidence-dir> [corpusFilter]}" && cd "$1" && pwd -P)"
+FILTER="${2:-}"
+cd "$REPO" || exit 2
+
+adb start-server >/dev/null 2>&1
+SERIAL="${ANDROID_SERIAL:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}"
+[ -n "$SERIAL" ] || { echo "corpus-golden-android: no adb device" >&2; exit 2; }
+export ANDROID_SERIAL="$SERIAL"
+adb -s "$SERIAL" wait-for-device
+for _ in $(seq 1 60); do
+  [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+  sleep 2
+done
+# A system dialog (an ANR of another process on a slow emulator) in front of the test's window makes its captures
+# pictures of the dialog: dismiss any and switch the animations off, as the reference app's route does.
+adb -s "$SERIAL" shell settings put global window_animation_scale 0 >/dev/null 2>&1
+adb -s "$SERIAL" shell settings put global transition_animation_scale 0 >/dev/null 2>&1
+adb -s "$SERIAL" shell settings put global animator_duration_scale 0 >/dev/null 2>&1
+adb -s "$SERIAL" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+adb -s "$SERIAL" shell wm dismiss-keyguard >/dev/null 2>&1
+{
+  echo "device: $SERIAL, $(adb -s "$SERIAL" shell getprop ro.product.model | tr -d '\r'), api $(adb -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
+  echo "size: $(adb -s "$SERIAL" shell wm size | tr -d '\r' | tail -1), density: $(adb -s "$SERIAL" shell wm density | tr -d '\r' | tail -1)"
+} | tee "$EV/android-device.txt"
+
+args=(:keliver-compose-core-composeui:connectedDebugAndroidTest -DRELEASE_SIGNING_ENABLED=false)
+[ -n "$FILTER" ] && args+=("-Pandroid.testInstrumentationRunnerArguments.corpusFilter=$FILTER")
+./gradlew "${args[@]}"
+rc=$?
+
+OUT="$EV/android"
+rm -rf "$OUT"; mkdir -p "$OUT"
+# AGP copies the test's additional output (golden.tsv, control.tsv, the pictures) here, one directory per device.
+found=0
+for d in $(find keliver-compose-core-composeui/build/outputs/connected_android_test_additional_output -type d -name connected 2>/dev/null); do
+  cp -R "$d"/. "$OUT"/ && found=1
+done
+[ -d keliver-compose-core-composeui/build/reports/androidTests ] && cp -R keliver-compose-core-composeui/build/reports/androidTests "$OUT/report"
+[ "$found" = 1 ] || echo "corpus-golden-android: the run left no additional test output (see the Gradle report)" >&2
+tsv="$(find "$OUT" -name golden.tsv | head -1)"
+if [ -n "$tsv" ]; then
+  echo "samples: $(wc -l < "$tsv" | tr -d ' ')"
+  echo "pixels equal: $(awk -F'\t' '$2=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$2 ~ /^differ/' "$tsv" | wc -l | tr -d ' '), failed: $(awk -F'\t' '$2 ~ /^failed/' "$tsv" | wc -l | tr -d ' ')"
+  echo "semantics equal: $(awk -F'\t' '$3=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$3 ~ /^differ/' "$tsv" | wc -l | tr -d ' ')"
+fi
+exit "$rc"
