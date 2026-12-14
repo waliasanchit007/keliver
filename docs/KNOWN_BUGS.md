@@ -1016,8 +1016,16 @@ reported once, a frame after composition, as a connection the host does not have
 registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
 behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
 host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
-connection is back. Not shared per root and id (costed above 1.5 h). (11) `anchoredDraggable` and `scrollable(ScrollState)`
-are not built yet (MS4_PLAN's MS4-47 row).
+connection is back. Not shared per root and id (costed above 1.5 h).
+**Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
+`isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
+guest's copy one frame late, and `Modifier.offset { state.requireOffset() }` (a per-frame lambda) is REFUSED by MS4-51b's remote-read rule
+(its binding has no remote-field input yet: costed in §41.2). (14) `AnchoredDraggableDefaults.flingBehavior` (a threshold lambda that must
+answer at once, K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, `animateToWithDecay` and the deprecated `startDragImmediately`
+overloads are errors or absent; `flingBehavior`, `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent (the host's
+default fling applies). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
+animation running on the host when anchors change restarts as in Compose. (16) `scrollable(ScrollState)` makes one host state per widget
+(as `verticalScroll` does): the same `ScrollState` on two widgets scrolls two host states, and the guest cannot read its `value`.
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
 

@@ -2782,3 +2782,38 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **Not built (costed in MS4_PLAN's MS4-47 row):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
   remote object whose `T` crosses as an index into the anchors; anchors as values), `scrollable(ScrollState, …)` over the host's state
   (the verticalScroll handle path), and the drag-following visuals after MS4-51b.
+
+### 41.2 Slice 3: `anchoredDraggable` and `scrollable(ScrollState)`
+
+- **`AnchoredDraggableState<T>` is a remote object carried on the modifier**, as the focus requester is (§30): `Modifier.anchoredDraggable(state,
+  orientation, enabled, …)` sends `ExtraAnchoredDraggable` (modifier tag 516: the state's `RemoteObjectWire`, `orientation`, `enabled`,
+  `reverseDirection` -1/0/1, `onEvent`), outside the lock. The guest's state is a MIRROR of a real `AnchoredDraggableState<Int>` the host makes
+  from the wire. **`T` never crosses:** the guest gives each distinct value a small integer the first time it sees it (an index in its own
+  list, kept for the life of the state), the anchors travel in the wire's `init` as `[[id, position], …]`, and the host's state is over those
+  ids, so reports are never ambiguous when the anchors change. `DraggableAnchors { A at 0f }` is built in the guest (Compose's own
+  `closestAnchor` rules).
+- **Host to guest: event words, not a `RemoteReport`.** The modifier channel carries only integers, so the state's fields do not travel as
+  tagged JSON fields. `ModifierRemoteElement` gained `onReport` and `settings`: with `onReport` the first word of an event is a kind, 0 the
+  command acknowledgements (as the focus objects' words, after the kind), 1 a snapshot: current, settled and target value ids, the
+  offset and the last velocity as exact floats (two 16-bit words each), whether an animation runs. The host sends a snapshot from a
+  `snapshotFlow` when any of them changes (once a frame), never before the anchors are set (the guest keeps its own offset until then).
+  A remote element with no feature (`feature = null`) is still bound in `rememberModifierEvents` (its commands need `bind()`).
+- **Commands:** `animateTo(target, animationSpec)` and `snapTo(target)` (extension functions, as Compose's) are remote commands
+  (`AnchoredDraggableMembers`, hand-written type 1005) awaited until the host's call returns; Compose cancels `animateTo` when a drag begins
+  and the guest's caller is cancelled as well. After a command returns the guest's mirror is at the target.
+- **`updateAnchors`** snaps the guest's copy at once (Compose's `trySnapTo`) and is sent in the wire; the host applies it in a side effect
+  (Compose's own `updateAnchors`). Two overloads replace Compose's default argument so the host, not a one-frame-old guest offset, chooses the
+  default target. `AnchoredDraggableState.Saver()` saves the current value.
+- **What is not in the guest (errors with a message):** `AnchoredDraggableDefaults.flingBehavior` (a `positionalThreshold` lambda the host asks
+  at the end of each drag: K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the deprecated `startDragImmediately` overloads.
+  `flingBehavior`, `overscrollEffect` and `interactionSource` can only be null or are not sent; the host's default fling applies.
+- **Drag-following visuals are the costed remainder.** `offset`/`requireOffset()` call `RemoteObject.noteRemoteRead()`, so a per-frame lambda
+  (`Modifier.offset { IntOffset(state.requireOffset()…) }`) is refused by MS4-51b's remote-read rule. Following the drag every frame needs
+  a remote-field input kind in `PerFrameForm` and a per-root registry of hosted states (the host's `AnchoredDraggableState` registered under
+  the wire's id in `RootObjects`, as the connection registry is); about one agent-day. Until then a visual reads the guest's copy of the
+  offset in composition, one guest frame late.
+- **`Modifier.scrollable(ScrollState, orientation, …)`** (`ExtraScrollable`, tag 517) is Compose's own `scrollable` on the host over the real
+  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. One host state per widget: the same guest `ScrollState` on two widgets
+  scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
+- **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
+  from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
