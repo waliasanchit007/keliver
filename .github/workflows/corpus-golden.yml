@@ -93,20 +93,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - name: Simulator — CorpusTest and the semantics oracle (control included)
-        run: >
-          ./gradlew
-          :keliver-compose-core-composeui:iosSimulatorArm64Test
-          --tests 'dev.keliver.compose.core.composeui.CorpusTest'
-          --tests 'dev.keliver.compose.core.composeui.SemanticsCorpusTest'
-          -DRELEASE_SIGNING_ENABLED=false
-      # The test fails the run on a difference not in its lists; the files are written whether it passed or not.
-      - name: Results
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir -p evidence/ios
-          cp -R keliver-compose-core-composeui/build/gate-ios/iosSimulatorArm64Test/corpus/. evidence/ios/ || true
-          cp -R keliver-compose-core-composeui/build/gate-ios/iosSimulatorArm64Test/corpus-control/. evidence/ios/control-pictures/ 2>/dev/null || true
+      # CorpusTest and the semantics oracle (the control included) fail the run on a difference not in their lists; the
+      # files are written, and copied to evidence/ios, whether it passed or not.
+      - name: Simulator — the corpus, native and guest in the same place
+        run: bash scripts/corpus-golden-ios.sh "$GITHUB_WORKSPACE/evidence"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

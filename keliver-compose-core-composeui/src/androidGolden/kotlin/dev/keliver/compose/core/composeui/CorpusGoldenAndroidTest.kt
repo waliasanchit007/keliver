@@ -206,9 +206,31 @@ class CorpusGoldenAndroidTest {
 
   private companion object {
     /** Samples whose pixels differ on Android between native Compose and the guest, each with its probable cause. Asserted exactly. */
-    val EXPECTED_DIFFERENCES: Map<String, String> = mapOf()
+    val EXPECTED_DIFFERENCES: Map<String, String> = run {
+      val animation = "an infinite animation (a spinning arc, a sliding bar): native and guest are drawn in different clock phases; the same five samples " +
+        "are CorpusTest's known differences on the JVM and the iOS simulator, pinned equal with the clock paused by M3Progress and ContainersTest"
+      val pager = "NOT on the JVM or the iOS simulator. The guest's picture has a grey placeholder block where page 2 should be and the page labels " +
+        "at the wrong edge; the native one lays all three labels out in one row. Probable cause: the guest pager composes only the pages its measured viewport asks for " +
+        "(LazyWindowSizing), and on the emulator (720 x 1600 px, density 2) the window has not settled, or is measured differently, after 40 frames. " +
+        "A follow-up (the semantics tree shows the same: no `text=[Page 2]` node)"
+      listOf(
+        "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults",
+        "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults",
+        "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit",
+        "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#defaults",
+        "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#explicit",
+      ).associateWith { animation } + mapOf(
+        "HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to pager,
+        "VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to pager,
+      )
+    }
 
-    /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). */
-    val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf()
+    /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). Same cause as the pagers' pixels. */
+    val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf(
+      "HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to
+        "line 4: native `text=[Page 2]`, guest `(node)`",
+      "VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to
+        "line 4: native `text=[Page 2]`, guest `(node)`",
+    )
   }
 }

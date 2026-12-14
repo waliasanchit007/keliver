@@ -4,7 +4,7 @@
 # keliver-compose-core-composeui/src/androidGolden): every generated corpus sample is drawn natively and then through
 # the guest in the same place, and the pixels and the semantics trees are compared. The control sample must differ.
 #
-#   scripts/corpus-golden-android.sh <evidence-dir> [corpusFilter]
+#   scripts/corpus-golden-android.sh <evidence-dir> [corpusFilter] [avd-to-boot]
 #
 # Writes <evidence-dir>/android/golden.tsv (one line per sample: id, pixel verdict, semantics verdict),
 # control.tsv, the differing samples' pictures, and the Gradle test report. The exit status is Gradle's: non-zero when a
@@ -19,6 +19,14 @@ FILTER="${2:-}"
 cd "$REPO" || exit 2
 
 adb start-server >/dev/null 2>&1
+# A local run with no emulator up: the third argument names an AVD to boot headless (CI's emulator runner boots its own).
+AVD="${3:-}"
+if [ -n "$AVD" ] && ! adb devices | awk 'NR>1 && $2=="device"' | grep -q .; then
+  EMU="${ANDROID_HOME:-$HOME/Library/Android/sdk}/emulator/emulator"
+  nohup "$EMU" -avd "$AVD" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$EV/emulator.log" 2>&1 &
+  echo "booting $AVD (log: $EV/emulator.log)"
+  for _ in $(seq 1 90); do adb devices | awk 'NR>1 && $2=="device"' | grep -q . && break; sleep 2; done
+fi
 SERIAL="${ANDROID_SERIAL:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}"
 [ -n "$SERIAL" ] || { echo "corpus-golden-android: no adb device" >&2; exit 2; }
 export ANDROID_SERIAL="$SERIAL"

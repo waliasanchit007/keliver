@@ -2745,3 +2745,40 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   modifiers as unknown ones (a draggable that does not drag; reported by MS4-04's channel).
 - **The editor.** A screen with `Modifier.draggable` or `Modifier.nestedScroll` is RawCode in the editor, like `Modifier.semantics`
   (§34): the ingest grammar reads generated modifiers only (MS4-29 owns it).
+
+## 42. MS4-33 slice 1: golden screens for the corpus, native in place on the emulator and the simulator
+
+MS4-05a's `CorpusTest` already compares every generated sample's native picture with the guest's, but on Skiko (the
+JVM, and the iOS simulator in the nightly). Bar 9 (C5) asks for the platforms' own renderers, so slice 1 adds the Android
+emulator and gives both platforms one result format and a control.
+
+- **The golden is the native rendering.** No checked-in picture: each sample is drawn natively, then through the guest
+  (the real protocol into the generated host renderers), in the same slot of the same window, the host's clock advanced 40
+  frames each. Pixels must be equal and the unmerged semantics trees ([`SemanticsOracle`]) equal. Checked-in goldens stay
+  for the reference app's named states (slice 2) and the web canvas's protocol equality (after MS4-30).
+- **Android: an instrumented test in core-composeui** (`src/androidGolden/.../CorpusGoldenAndroidTest.kt`,
+  `connectedDebugAndroidTest`), not a separate app module: the harness needs core's `internal` runtime, and a module of its
+  own would have to republish it. It runs the activity's window (`runAndroidComposeUiTest<ComponentActivity>`), the slot
+  captured with `captureToImage` (PixelCopy of the window), at the device's density. The shared pieces are the same-source
+  files, copied by a `Sync` task (`syncAndroidGoldenSources`) into `build/generated/androidGolden`: `Corpus.kt`,
+  `CorpusShared.kt` (`PairOutcome`, the slot, `CorpusTheme`, the verdict lines), `GuestHost.kt` (`guestOnHost`, moved out of
+  `SameSourceTest.kt` with no change), `TestRoot.kt`, `SemanticsOracle.kt`, `GoldenChecks.kt` and the generated samples. The
+  Skiko harness (`runSkikoComposeUiTest`) and the other same-source tests do not compile on Android, so nothing else is
+  copied; `corpusEnabled()` moved to its own file (an `expect` cannot sit in the copy).
+- **iOS: the existing path.** `CorpusTest` and `SemanticsCorpusTest` with `KELIVER_IOS_CORPUS=1`; they now also write
+  `corpus/golden.tsv` and `corpus/control.tsv`.
+- **One format.** A line is `id TAB pixel verdict TAB semantics verdict`; a verdict is `equal`, `differ: ...` or
+  `failed: ...`. `scripts/corpus-golden-results.sh` merges the two platforms' files into `results.tsv` (every sample, both
+  platforms, both verdicts) and a summary.
+- **The control must differ**, on both platforms: a native `Box` sample against the guest's `Box` of another mode (pixels),
+  and the `Icon` sample against a host that drops `contentDescription` (same pixels, different tree: the semantics control).
+  A control that matches fails the test.
+- **The ratchet.** A pixel difference not in the platform's expected list fails, and so does a listed sample that now draws
+  equal (the list only shrinks), as for `CorpusTest`. Android's list is `EXPECTED_DIFFERENCES` in the test (with the cause);
+  the iOS list is `CorpusTest.KNOWN_DIFFERENCES`.
+- **What the Android run does not compare.** A popup, dialog or sheet is a window of its own on Android, outside the slot's
+  node, so its pixels are not in the picture (the Skiko runs draw it into the scene); its semantics tree is compared.
+  Slice 2 or a window-level capture can close this.
+- **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
+  locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
+  job whose artifact is `corpus-golden-results`).

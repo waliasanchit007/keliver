@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,33 +67,13 @@ import dev.keliver.compose.core.composeui.samples.native.M3Progress as NativeM3P
 import dev.keliver.compose.core.composeui.samples.native.SampleCard as NativeSampleCard
 import dev.keliver.compose.core.composeui.samples.native.SampleOrders as NativeSampleOrders
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
-import dev.keliver.compose.foundation.lazy.LazyWindowSizing
-import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
-import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
-import dev.keliver.compose.wire.KeliverGeneratedApi
-import dev.keliver.leaks.LeakDetector
-import dev.keliver.protocol.Change
-import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
-import dev.keliver.protocol.guest.ProtocolRedwoodComposition
-import dev.keliver.protocol.guest.guestRedwoodVersion
-import dev.keliver.protocol.host.HostProtocolAdapter
-import dev.keliver.protocol.host.UiChange
-import dev.keliver.protocol.host.hostRedwoodVersion
-import dev.keliver.ui.Cancellable
-import dev.keliver.ui.OnBackPressedCallback
-import dev.keliver.ui.OnBackPressedDispatcher
-import dev.keliver.ui.UiConfiguration
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 
 /**
  * Gate A's fidelity criterion on the JVM (docs/COMPOSE_GENERATOR_DESIGN.md §16): one screen file,
@@ -772,4 +751,3 @@ internal expect fun writeArtifact(path: String, bytes: ByteArray)
 
 /** Encodes ARGB [pixels] (row-major) as a PNG and writes it with [writeArtifact]. */
 internal expect fun writePng(path: String, width: Int, height: Int, pixels: IntArray)
-

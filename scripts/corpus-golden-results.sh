@@ -27,7 +27,10 @@ ios_control="$(find "$PARTS" -path '*ios*' -name control.tsv 2>/dev/null | head 
       printf "%s\t%s\t%s\t%s\t%s\n", id, (id in ap ? ap[id] : "not run"), (id in as ? as[id] : "not run"), (id in ip ? ip[id] : "not run"), (id in is ? is[id] : "not run") } }
   ' "$android" "$ios"
 } > "$OUT/results.tsv"
-cat "$android_control" "$ios_control" 2>/dev/null > "$OUT/controls.tsv" || true
+: > "$OUT/controls.tsv"
+for f in "$android_control" "$ios_control"; do
+  [ -n "$f" ] && [ -f "$f" ] && { cat "$f"; echo; } >> "$OUT/controls.tsv"
+done
 
 count() { awk -F'\t' -v col="$1" -v pat="$2" 'NR > 1 && $col ~ pat' "$OUT/results.tsv" | wc -l | tr -d ' '; }
 total="$(awk 'END { print NR - 1 }' "$OUT/results.tsv")"
