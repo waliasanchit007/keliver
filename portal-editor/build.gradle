@@ -34,6 +34,17 @@ kotlin {
         api project(':portal-core')
         api project(':portal-render')
         api project(':portal-document')
+        // MS4-30 slice 2: the generated canvas (a Compose-shaped document), its product-root guest and host
+        // protocols, and every product group's renderers (owner decision 6). Implementation: the editor's
+        // published API (runPortalEditor) names none of them.
+        implementation project(':portal-compose-render')
+        implementation project(':keliver-compose-root-protocol-guest')
+        implementation project(':keliver-compose-root-protocol-host')
+        implementation project(':keliver-compose-root-composeui')
+        implementation project(':keliver-compose-core-composeui')
+        implementation project(':keliver-compose-coil-composeui')
+        implementation project(':keliver-compose-material3-pickers-composeui')
+        implementation project(':keliver-compose-material3-overlays-composeui')
         api libs.kotlinx.serialization.json
         api libs.kotlinx.coroutines.core
         api libs.jetbrains.compose.runtime

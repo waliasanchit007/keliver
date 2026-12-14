@@ -17,6 +17,7 @@ package dev.keliver.portal.compose.render
 
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.platform.testTag
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.toAny
@@ -29,13 +30,26 @@ import kotlinx.serialization.json.Json
  * draw.
  */
 public class CanvasEnv(
-  /** A binding's preview value (a component parameter, a screen field `x` of `b.x`), or null. */
+  /**
+   * A binding's preview value (a component parameter, a screen field `x` of `b.x`), or null. A Repeat's source is a
+   * [List]; a row that is a [Map] answers its item's fields (`note.title` is row `note`'s `title`). A [String] bound
+   * where a number or a Boolean is asked for is read as one (the editor's preview values are text).
+   */
   public val bind: (String) -> Any? = { null },
   /** An action the canvas ran: its name and argument. */
   public val action: (String, Any?) -> Unit = { _, _ -> },
   /** Something the canvas did not draw, and why. */
   public val problem: (String) -> Unit = {},
+  /**
+   * MS4-30 slice 2, the editor's selection: each drawn widget also carries the guest's `Modifier.testTag` of
+   * [EDITOR_NODE_TAG] and its document node's handle (a Repeat's rows, their template's), which the editor's host hook
+   * turns into the node's bounds. Off (the default) the canvas sends exactly what the compiled screen sends.
+   */
+  public val tagNodes: Boolean = false,
 )
+
+/** The prefix of the test tag [CanvasEnv.tagNodes] puts on each drawn widget; the document handle follows it. */
+public const val EDITOR_NODE_TAG: String = "keliver-editor:"
 
 /**
  * Draws [root], a document read from Compose-shaped code, inside the guest composition the editor
@@ -56,7 +70,7 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
       "Repeat" -> {
         val field = (node.props["items"] as? PropValue.Lit)?.s.orEmpty()
         val item = (node.props["item"] as? PropValue.Lit)?.s ?: "it"
-        val list = (if (field in items) items[field] else env.bind(field)) as? List<*> ?: emptyList<Any?>()
+        val list = valueOf(field, items, env) as? List<*> ?: emptyList<Any?>()
         for (x in list) {
           for (c in node.children) CanvasNode(c, env, items + (item to x), scope)
         }
@@ -68,7 +82,8 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
         for (c in chosen) CanvasNode(c, env, items, scope)
       }
       else -> {
-        val modifier = modifierOf(node.modifiers, env, items, scope)
+        val modified = modifierOf(node.modifiers, env, items, scope)
+        val modifier = if (env.tagNodes) modified.testTag("$EDITOR_NODE_TAG${node.handle.v}") else modified
         val args = CanvasArgs(node.props, env, items, node.type)
         if (!renderGenerated(node.type, args, modifier, CanvasSlots(node, env, items))) {
           env.problem(skippedGenerated(node.type)?.let { "${node.type} is not drawn yet: $it" } ?: "${node.type} is not a widget of the generated catalog")
@@ -81,9 +96,9 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
 /** A single-term condition (`field`, `test`, `negate`), as a Condition node's props hold it. */
 private fun condition(node: DocNode.Widget, env: CanvasEnv, items: Map<String, Any?>): Boolean {
   val field = (node.props["field"] as? PropValue.Lit)?.s ?: return false
-  val v = if (field in items) items[field] else env.bind(field)
+  val v = valueOf(field, items, env)
   val holds = when ((node.props["test"] as? PropValue.Lit)?.s) {
-    null -> v == true
+    null -> v == true || (v as? String)?.trim() == "true"
     "empty" -> (v as? String).isNullOrEmpty()
     "blank" -> (v as? String).isNullOrBlank()
     else -> false.also { env.problem("the ED0 canvas reads only single-term Boolean and emptiness conditions") }
@@ -107,6 +122,17 @@ private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<
 
 private val ELEMENT = Regex("""^\d+:[A-Za-z_]\w*#\d+$""")
 
+/** A binding's value: a Repeat's item (or a field of an item that is a [Map]), else the environment's. */
+internal fun valueOf(field: String, items: Map<String, Any?>, env: CanvasEnv): Any? {
+  if (field in items) return items[field]
+  val head = field.substringBefore('.')
+  if (head != field && head in items) {
+    val row = items[head]
+    if (row is Map<*, *>) return row[field.substringAfter('.')]
+  }
+  return env.bind(field)
+}
+
 /** A node's (or one modifier element's) arguments, decoded as the generated stub call asks for them. */
 internal class CanvasArgs(
   private val values: Map<String, PropValue>,
@@ -118,15 +144,18 @@ internal class CanvasArgs(
 
   public fun string(name: String): String? = resolve(values[name])?.let { it as? String ?: it.toString() }
 
-  public fun int(name: String): Int? = (resolve(values[name]) as? Number)?.toInt()
+  public fun int(name: String): Int? = (resolve(values[name]) as? Number)?.toInt() ?: bound(name)?.toIntOrNull()
 
-  public fun bool(name: String): Boolean? = resolve(values[name]) as? Boolean
+  public fun bool(name: String): Boolean? = resolve(values[name]) as? Boolean ?: bound(name)?.toBooleanStrictOrNull()
 
-  public fun float(name: String): Float? = (resolve(values[name]) as? Number)?.toFloat()
+  public fun float(name: String): Float? = (resolve(values[name]) as? Number)?.toFloat() ?: bound(name)?.toFloatOrNull()
 
-  public fun long(name: String): Long? = (resolve(values[name]) as? Number)?.toLong()
+  public fun long(name: String): Long? = (resolve(values[name]) as? Number)?.toLong() ?: bound(name)?.toLongOrNull()
 
-  public fun double(name: String): Double? = (resolve(values[name]) as? Number)?.toDouble()
+  public fun double(name: String): Double? = (resolve(values[name]) as? Number)?.toDouble() ?: bound(name)?.toDoubleOrNull()
+
+  /** A bound argument's preview value when it is text (the editor's preview values are), trimmed; else null. */
+  private fun bound(name: String): String? = (values[name] as? PropValue.Bind)?.let { (lookup(it.field) as? String)?.trim() }
 
   /** A Compose value, decoded from its wire JSON with its own codec (null: absent or `null`). */
   public fun <T> value(name: String, codec: KSerializer<T>): T? {
@@ -155,7 +184,16 @@ internal class CanvasArgs(
 
   private fun fire(name: String, payload: Any?) {
     val a = values[name] as? PropValue.Action ?: return
-    env.action(a.name, if (a.arg == "it") payload else a.arg)
+    val arg = a.arg
+    env.action(
+      a.name,
+      when {
+        arg == "it" -> payload
+        // An item's field (`onClick = { open(note.id) }` in a Repeat): the row's value.
+        arg != null && arg.substringBefore('.') in items -> valueOf(arg, items, env)
+        else -> arg
+      },
+    )
   }
 
   private fun resolve(v: PropValue?): Any? = when (v) {
@@ -167,10 +205,7 @@ internal class CanvasArgs(
     else -> null.also { env.problem("$owner: a ${v::class.simpleName} value is drawn at its default by the ED0 canvas") }
   }
 
-  private fun lookup(field: String): Any? = when {
-    field in items -> items[field]
-    else -> env.bind(field)
-  }
+  private fun lookup(field: String): Any? = valueOf(field, items, env)
 }
 
 /** A node's slots: its own children (one required content slot) or its `slot:<name>` nodes' children. */
