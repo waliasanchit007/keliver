@@ -23,7 +23,7 @@ KeliverComposeCore: widget CenterAlignedTopAppBar
 KeliverComposeCore: widget Checkbox
 KeliverComposeCore: widget Checkbox.checked: kotlin.Boolean
 KeliverComposeCore: widget Checkbox.enabled: kotlin.Boolean
-KeliverComposeCore: widget CircularProgressIndicator
+KeliverComposeCore: widget CircularProgressIndicator x2
 KeliverComposeCore: widget Column
 KeliverComposeCore: widget ColumnScopeAnimatedVisibility
 KeliverComposeCore: widget ColumnScopeAnimatedVisibility.visible: kotlin.Boolean
@@ -78,7 +78,7 @@ KeliverComposeCore: widget LazyRow
 KeliverComposeCore: widget LeadingIconTab
 KeliverComposeCore: widget LeadingIconTab.enabled: kotlin.Boolean
 KeliverComposeCore: widget LeadingIconTab.selected: kotlin.Boolean
-KeliverComposeCore: widget LinearProgressIndicator
+KeliverComposeCore: widget LinearProgressIndicator x2
 KeliverComposeCore: widget ListItem
 KeliverComposeCore: widget MediumTopAppBar
 KeliverComposeCore: widget ModalDrawerSheet
@@ -162,6 +162,7 @@ KeliverComposeCore: widget WideNavigationRailItem
 KeliverComposeCore: widget WideNavigationRailItem.enabled: kotlin.Boolean
 KeliverComposeCore: widget WideNavigationRailItem.railExpanded: kotlin.Boolean
 KeliverComposeCore: widget WideNavigationRailItem.selected: kotlin.Boolean
+KeliverComposeCore: modifier AbsoluteOffset
 KeliverComposeCore: modifier Alpha
 KeliverComposeCore: modifier AnimateContentSize x2
 KeliverComposeCore: modifier AspectRatio
@@ -196,7 +197,7 @@ KeliverComposeCore: modifier LazyItemScopeFillParentMaxHeight
 KeliverComposeCore: modifier LazyItemScopeFillParentMaxSize
 KeliverComposeCore: modifier LazyItemScopeFillParentMaxWidth
 KeliverComposeCore: modifier LazyStaggeredGridItemScopeAnimateItem
-KeliverComposeCore: modifier Offset
+KeliverComposeCore: modifier Offset x2
 KeliverComposeCore: modifier OnFirstVisible
 KeliverComposeCore: modifier OnFirstVisible.minDurationMs: kotlin.Long
 KeliverComposeCore: modifier OnFirstVisible.minFractionVisible: kotlin.Float

@@ -1186,7 +1186,7 @@ public data class GenLinearProgressIndicator1(
 @Replayable
 @Widget(120)
 public data class GenCircularProgressIndicator2(
-  @Property(1) @NotData val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(1) @StyleToken val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(5) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1198,7 +1198,7 @@ public data class GenCircularProgressIndicator2(
 @Replayable
 @Widget(121)
 public data class GenLinearProgressIndicator2(
-  @Property(1) @NotData val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(1) @StyleToken val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) @NotData val gapSize: dev.keliver.compose.ui.unit.Dp?,
@@ -2484,14 +2484,14 @@ public data class GenOffset1(
 @Replayable
 @Modifier(71)
 public data class GenOffset2(
-  @NotData val offset: dev.keliver.compose.wire.PerFrameForm,
+  @StyleToken val offset: dev.keliver.compose.wire.PerFrameForm,
 )
 
 /** `androidx.compose.foundation.layout.absoluteOffset`: Offset the content by [offset] px. */
 @Replayable
 @Modifier(72)
 public data class GenAbsoluteOffset1(
-  @NotData val offset: dev.keliver.compose.wire.PerFrameForm,
+  @StyleToken val offset: dev.keliver.compose.wire.PerFrameForm,
 )
 
 /** `androidx.compose.ui.draw.rotate`: Sets the degrees the view is rotated around the center of the composable. */

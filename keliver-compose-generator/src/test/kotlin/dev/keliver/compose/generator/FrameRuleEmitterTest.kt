@@ -184,11 +184,11 @@ class FrameRuleEmitterTest {
 
   @Test fun everyGeneratedGroupHasFrameRules() {
     // MS4_PLAN 2.2: A1 classified the prototype's group; MS4-36 carries the rules to the product's groups.
-    // icons-core has no schema (an icon resolver), so it has none.
+    // icons-core has no schema (an icon resolver, not a widget group: loadConfig does not read it), so it has none.
     for (group in listOf("gatea", "core", "coil", "material3-pickers", "material3-overlays")) {
       assertNotNull(loadConfig(File("$group.json")).frameRules, "$group.json has frameRules")
     }
-    assertNull(loadConfig(File("icons-core.json")).frameRules)
+    assertFalse("frameRules" in File("icons-core.json").readText())
   }
 
   @Test fun aControlsOwnStateIsAReviewedValueNotAnAnnotation() {
@@ -242,6 +242,10 @@ class FrameRuleEmitterTest {
         "GenText2", "GenBasicText2", "GenWideNavigationRail1", "GenModalNavigationDrawer1", "GenDismissibleNavigationDrawer1",
         "GenModalDrawerSheet2", "GenDismissibleDrawerSheet2", "GenSnackbarHost1", "GenSwipeToDismissBox1", "GenPullToRefreshBox1",
         "GenPullToRefreshDefaultsIndicator1",
+        // The grids, pagers and carousels take a host-owned state handle (ScrollOrigin: slice 2).
+        "GenLazyVerticalGrid1", "GenLazyHorizontalGrid1", "GenLazyVerticalStaggeredGrid1", "GenLazyHorizontalStaggeredGrid1",
+        "GenHorizontalPager1", "GenVerticalPager1", "GenHorizontalMultiBrowseCarousel1", "GenHorizontalUncontainedCarousel1",
+        "GenHorizontalCenteredHeroCarousel1",
       ),
       "coil" to emptySet(),
       "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),

@@ -93,7 +93,7 @@ class ScopeMemberTest {
   /** The schema has the group's own scope marker and the modifier, scoped to it. */
   @Test fun theSchemaHasTheScopedModifier() {
     assertTrue("public object GenExposedDropdownMenuBoxScope" in schema)
-    assertTrue(Regex("""@Modifier\(\d+, GenExposedDropdownMenuBoxScope::class\)\npublic data class \w*menuAnchor\w*\(\n\s+val type: dev.keliver.compose.wire.CallRecordWire""", RegexOption.IGNORE_CASE).containsMatchIn(schema), schema.substringAfter("menuAnchor").take(300))
+    assertTrue(Regex("""@Modifier\(\d+, GenExposedDropdownMenuBoxScope::class\)\npublic data class \w*menuAnchor\w*\(\n\s+(@StyleToken )?val type: dev.keliver.compose.wire.CallRecordWire""", RegexOption.IGNORE_CASE).containsMatchIn(schema), schema.substringAfter("menuAnchor").take(300))
   }
 
   /** One new level of the overlays group, appended: the three widgets and the modifier; the existing tags are untouched. */

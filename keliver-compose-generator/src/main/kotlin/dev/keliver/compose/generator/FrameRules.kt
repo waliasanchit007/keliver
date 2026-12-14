@@ -203,9 +203,10 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       t.fq == "kotlin.String" -> ""
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
       // MS4-36: a call record names a Compose call by its class and arguments (a position, an anchor type):
-      // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) carries numbers only.
+      // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) travels as one JSON form
+      // (a binding name and its numbers, no text), which `@NotData` refuses for its type: `@StyleToken`, kept.
       t.fq in STYLE_TOKENS || t.fq in TypeMap.opaque || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord -> "StyleToken"
-      TypeMap.perFrameOf(t) != null -> "NotData"
+      TypeMap.perFrameOf(t) != null -> "StyleToken"
       // A control's own state (a tri-state checkbox's): a value Shell keeps, so it is on the review list, as `checked`.
       TypeMap.isPrimitive(t) || TypeMap.isFloatRange(t) || t.fq == TOGGLEABLE_STATE -> ""
       // Host-state handles (`TypeMap.remoteState`: a drawer's, a snackbar host's, a picker's state) and structured
