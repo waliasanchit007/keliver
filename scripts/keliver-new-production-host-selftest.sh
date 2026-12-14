@@ -822,6 +822,39 @@ GD="$APPG/host-android/src/main/kotlin/com/example/demo/host"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/overlays-level.kt" | cmp -s - "$GD/OverlaysLevel.kt" \
   && ok "MS4-32 (D4): --pickers --overlays ship both optional groups (dependencies, renderers, levels)" \
   || bad "MS4-32 (D4): --pickers --overlays (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
+groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1], encoding="utf-8")).get("composeGroups") or ["-"]))' "$1" 2>/dev/null; }
+[ "$(groups_of "$DISP/fork-0-5-0/keliver.portal.json")" = "core,coil,values,icons-core" ] \
+  && [ "$(groups_of "$DISP/fork-0-5-1-SNAPSHOT/keliver.portal.json")" = "core,coil,values,icons-core" ] \
+  && [ "$(groups_of "$APP/keliver.portal.json")" = "-" ] \
+  && ok "MS4-53: a default 0.5 host writes the default group set to composeGroups (core, coil, values, icons-core); the 0.4 line writes none" \
+  || bad "MS4-53: composeGroups after the default hosts: $(groups_of "$DISP/fork-0-5-0/keliver.portal.json") / $(groups_of "$APP/keliver.portal.json")"
+# APPG's file came from fork-0-5-0, so it already names the default set: kept, with a note that the editor does not offer the extra groups.
+[ "$(groups_of "$APPG/keliver.portal.json")" = "core,coil,values,icons-core" ] \
+  && printf '%s' "$out" | grep -q "this host ships material3-pickers, material3-overlays, which keliver.portal.json's composeGroups does not name" \
+  && ok "MS4-53: a host with more groups than composeGroups names keeps the file's set and says so" \
+  || bad "MS4-53: --pickers --overlays over an existing composeGroups: $(groups_of "$APPG/keliver.portal.json") $(printf '%s' "$out" | grep -i compose | tr '\n' ' ')"
+APPP="$DISP/fork-0-5-0-groups-fresh"; mkdir -p "$APPP/src/jsMain/kotlin/screens"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d.pop("composeGroups", None); json.dump(d, open(sys.argv[2], "w"))' "$DISP/fork-0-5-0/keliver.portal.json" "$APPP/keliver.portal.json"
+cp "$APP/settings.gradle" "$APPP/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPP/src/jsMain/kotlin/screens/"
+keliver_require_isolated_store "$DISP" "$APPP" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --overlays 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && [ "$(groups_of "$APPP/keliver.portal.json")" = "core,coil,values,icons-core,material3-overlays" ] \
+  && printf '%s' "$out" | grep -q 'editor groups    \["core", "coil", "values", "icons-core", "material3-overlays"\] (written' \
+  && ok "MS4-53: --overlays writes its group to composeGroups (an app with no group set yet)" \
+  || bad "MS4-53: --overlays on a fresh app (rc=$rc): $(groups_of "$APPP/keliver.portal.json") $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# A host without a group the file names is refused, and writes nothing (no host, the file unchanged).
+APPR="$DISP/fork-0-5-0-groups-refused"; mkdir -p "$APPR/src/jsMain/kotlin/screens"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["composeGroups"]=["core","coil","values","icons-core","material3-pickers"]; json.dump(d, open(sys.argv[2], "w"))' "$DISP/fork-0-5-0/keliver.portal.json" "$APPR/keliver.portal.json"
+cp "$APPR/keliver.portal.json" "$DISP/groups-refused.json.before"
+cp "$APP/settings.gradle" "$APPR/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPR/src/jsMain/kotlin/screens/"
+keliver_require_isolated_store "$DISP" "$APPR" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPR" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "composeGroups names material3-pickers, which this host would not ship" \
+  && printf '%s' "$out" | grep -q "Pass --pickers, or remove them from composeGroups" \
+  && [ ! -e "$APPR/host-android" ] && cmp -s "$DISP/groups-refused.json.before" "$APPR/keliver.portal.json" \
+  && ok "MS4-53: a host without a group composeGroups names is refused, and nothing is written" \
+  || bad "MS4-53: composeGroups naming pickers, no --pickers (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 APPO="$DISP/old-groups"; mkdir -p "$APPO/src/jsMain/kotlin/screens"
 cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$APPO/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPO/src/jsMain/kotlin/screens/"
 keliver_require_isolated_store "$DISP" "$APPO" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }

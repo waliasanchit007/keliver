@@ -42,6 +42,20 @@
 #
 #   keliver_version_at_least <have> <want>
 # true when version <have> is <want> or newer, by its numeric fields (9.7.0 >= 9.5.0, 8.13 < 9.0).
+#
+#   keliver_compose_groups_check <keliver.portal.json> <pickers: true|false> <overlays: true|false>
+# (0.5 line and later; MS4-53 slice 2, owner decision 7) the app's generated group set, which the relay's
+# GET /compose-catalog serves to the editor: core, coil, values and icons-core (D4), plus material3-pickers
+# and material3-overlays for --pickers and --overlays. Sets KELIVER_COMPOSE_GROUPS (the host's set, as a
+# JSON array) and KELIVER_COMPOSE_GROUPS_ACTION: `write` (the file names no composeGroups: the host's set
+# is written there), `keep` (it names this set, or a part of it: the editor offers no group a host lacks;
+# KELIVER_COMPOSE_GROUPS_NOTE then says which groups this host ships that the file does not name). REFUSED
+# (returns 1, KELIVER_COMPOSE_GROUPS_ERROR) when the file names a group this host would not ship: the
+# editor would offer widgets it cannot draw. Needs python3, as the scaffolders do.
+#
+#   keliver_compose_groups_write <keliver.portal.json>
+# (after keliver_compose_groups_check said `write`) sets composeGroups in the file (indent 2, key order
+# kept), through a temporary file and a rename. Returns 1 when it cannot.
 
 # The toolchain of each line: one row per key, one column per line, the lines named in the LINE row
 # (oldest first; KELIVER_LINES is read from it). A line is a <major>.<minor>, and every Keliver
@@ -163,6 +177,62 @@ keliver_line_image_dependencies() {
       echo "implementation 'io.ktor:ktor-client-darwin:$TOOLCHAIN_KTOR'           // coil's network engine on iOS" ;;
     *) return 1 ;;
   esac
+}
+
+keliver_compose_groups_check() {
+  local file="${1:-}" pickers="${2:-false}" overlays="${3:-false}" out
+  KELIVER_COMPOSE_GROUPS=""; KELIVER_COMPOSE_GROUPS_ACTION=""; KELIVER_COMPOSE_GROUPS_NOTE=""; KELIVER_COMPOSE_GROUPS_ERROR=""
+  out="$(python3 - "$file" "$pickers" "$overlays" <<'PY'
+import json, sys
+path, pickers, overlays = sys.argv[1], sys.argv[2] == 'true', sys.argv[3] == 'true'
+host = ['core', 'coil', 'values', 'icons-core']
+if pickers: host.append('material3-pickers')
+if overlays: host.append('material3-overlays')
+flag = {'material3-pickers': '--pickers', 'material3-overlays': '--overlays'}
+try:
+    with open(path, encoding='utf-8') as f:
+        cfg = json.load(f)
+except Exception as e:
+    print('ERROR keliver.portal.json cannot be read or parsed (%s: %s).' % (type(e).__name__, e)); sys.exit(1)
+have = cfg.get('composeGroups') if isinstance(cfg, dict) else None
+print(json.dumps(host))
+if have is None:
+    print('write'); sys.exit(0)
+if not isinstance(have, list) or not all(isinstance(g, str) for g in have):
+    print('ERROR keliver.portal.json\'s composeGroups is not a list of group names: %s' % json.dumps(have)); sys.exit(1)
+lacking = [g for g in have if g not in host]
+if lacking:
+    flags = ' '.join(flag[g] for g in lacking if g in flag)
+    fix = ('Pass %s, or remove them from composeGroups.' % flags) if flags else 'Remove them from composeGroups.'
+    print('ERROR keliver.portal.json\'s composeGroups names %s, which this host would not ship, so the editor would offer '
+          'widgets it cannot draw. %s' % (', '.join(lacking), fix)); sys.exit(1)
+print('keep')
+extra = [g for g in host if g not in have]
+if extra:
+    print('note: this host ships %s, which keliver.portal.json\'s composeGroups does not name: the editor does not offer them. '
+          'Add them there once every host of this app ships them.' % ', '.join(extra))
+PY
+)" || { KELIVER_COMPOSE_GROUPS_ERROR="$(printf '%s\n' "$out" | sed -n 's/^ERROR //p' | head -1)"; [ -n "$KELIVER_COMPOSE_GROUPS_ERROR" ] || KELIVER_COMPOSE_GROUPS_ERROR="the app's group set could not be read (python3 is required)"; return 1; }
+  KELIVER_COMPOSE_GROUPS="$(printf '%s\n' "$out" | sed -n 1p)"
+  KELIVER_COMPOSE_GROUPS_ACTION="$(printf '%s\n' "$out" | sed -n 2p)"
+  KELIVER_COMPOSE_GROUPS_NOTE="$(printf '%s\n' "$out" | sed -n 3p)"
+  return 0
+}
+
+keliver_compose_groups_write() {
+  local file="${1:-}"
+  [ -n "$KELIVER_COMPOSE_GROUPS" ] || return 1
+  python3 - "$file" "$KELIVER_COMPOSE_GROUPS" <<'PY'
+import json, os, sys
+path, groups = sys.argv[1], json.loads(sys.argv[2])
+with open(path, encoding='utf-8') as f:
+    cfg = json.load(f)
+cfg['composeGroups'] = groups
+tmp = path + '.keliver-tmp'
+with open(tmp, 'w', encoding='utf-8') as f:
+    f.write(json.dumps(cfg, indent=2, ensure_ascii=False) + '\n')
+os.replace(tmp, path)
+PY
 }
 
 keliver_version_at_least() {
