@@ -1375,7 +1375,7 @@ public fun OutlinedIconToggleButton(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(2): nullable=true; no mirrorable default: ] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun OutlinedIconToggleButton(
   checked: kotlin.Boolean,
@@ -1387,7 +1387,7 @@ public fun OutlinedIconToggleButton(
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(2): nullable=true; no mirrorable default: ] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1422,7 +1422,7 @@ public fun AssistChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(4): nullable=false; no mirrorable default: borderColor=AssistChipTokens.FlatOutlineColor.value, disabledBorderColor=AssistChipTokens.FlatDisabledOutlineColor.value.copy( alpha = AssistChipTokens.FlatDisabledOutlineOpacity ), borderWidth=AssistChipTokens.FlatOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun AssistChip(
   onClick: () -> kotlin.Unit,
@@ -1436,7 +1436,7 @@ public fun AssistChip(
   elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(4): nullable=false; no mirrorable default: borderColor=AssistChipTokens.FlatOutlineColor.value, disabledBorderColor=AssistChipTokens.FlatDisabledOutlineColor.value.copy( alpha = AssistChipTokens.FlatDisabledOutlineOpacity ), borderWidth=AssistChipTokens.FlatOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1524,7 +1524,7 @@ public fun FilterChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(8): nullable=false; no mirrorable default: borderColor=FilterChipTokens.FlatUnselectedOutlineColor.value, disabledBorderColor=FilterChipTokens.FlatDisabledUnselectedOutlineColor.value.copy( alpha = FilterChipTokens.FlatDisabledUnselectedOutlineOpacity ), borderWidth=FilterChipTokens.FlatUnselectedOutlineWidth, selectedBorderWidth=FilterChipTokens.FlatSelectedOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun FilterChip(
   selected: kotlin.Boolean,
@@ -1539,7 +1539,7 @@ public fun FilterChip(
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(8): nullable=false; no mirrorable default: borderColor=FilterChipTokens.FlatUnselectedOutlineColor.value, disabledBorderColor=FilterChipTokens.FlatDisabledUnselectedOutlineColor.value.copy( alpha = FilterChipTokens.FlatDisabledUnselectedOutlineOpacity ), borderWidth=FilterChipTokens.FlatUnselectedOutlineWidth, selectedBorderWidth=FilterChipTokens.FlatSelectedOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1633,7 +1633,7 @@ public fun InputChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(8): nullable=false; no mirrorable default: borderColor=InputChipTokens.UnselectedOutlineColor.value, disabledBorderColor=InputChipTokens.DisabledUnselectedOutlineColor.value.copy( alpha = InputChipTokens.DisabledUnselectedOutlineOpacity ), borderWidth=InputChipTokens.UnselectedOutlineWidth, selectedBorderWidth=InputChipTokens.SelectedOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun InputChip(
   selected: kotlin.Boolean,
@@ -1649,7 +1649,7 @@ public fun InputChip(
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(8): nullable=false; no mirrorable default: borderColor=InputChipTokens.UnselectedOutlineColor.value, disabledBorderColor=InputChipTokens.DisabledUnselectedOutlineColor.value.copy( alpha = InputChipTokens.DisabledUnselectedOutlineOpacity ), borderWidth=InputChipTokens.UnselectedOutlineWidth, selectedBorderWidth=InputChipTokens.SelectedOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1681,7 +1681,7 @@ public fun SuggestionChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(4): nullable=false; no mirrorable default: borderColor=SuggestionChipTokens.FlatOutlineColor.value, disabledBorderColor=SuggestionChipTokens.FlatDisabledOutlineColor.value.copy( alpha = SuggestionChipTokens.FlatDisabledOutlineOpacity ), borderWidth=SuggestionChipTokens.FlatOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SuggestionChip(
   onClick: () -> kotlin.Unit,
@@ -1694,7 +1694,7 @@ public fun SuggestionChip(
   elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(4): nullable=false; no mirrorable default: borderColor=SuggestionChipTokens.FlatOutlineColor.value, disabledBorderColor=SuggestionChipTokens.FlatDisabledOutlineColor.value.copy( alpha = SuggestionChipTokens.FlatDisabledOutlineOpacity ), borderWidth=SuggestionChipTokens.FlatOutlineWidth] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable

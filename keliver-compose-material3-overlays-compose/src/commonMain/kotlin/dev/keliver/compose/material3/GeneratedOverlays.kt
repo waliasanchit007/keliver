@@ -368,7 +368,7 @@ public fun SearchBar(
   )
 }
 
-@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(3): nullable=false; no mirrorable default: containerColor=SearchBarTokens.ContainerColor.value, dividerColor=SearchViewTokens.DividerColor.value, inputFieldColors=inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, )] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SearchBar(
   inputField: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -381,7 +381,7 @@ public fun SearchBar(
   shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
   windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(3): nullable=false; no mirrorable default: containerColor=SearchBarTokens.ContainerColor.value, dividerColor=SearchViewTokens.DividerColor.value, inputFieldColors=inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, )] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design search](https://m3.material.io/components/search/overview) A search bar represents a floating search field that allows users to enter a keyword or phrase and get relevant information. */
 @androidx.compose.runtime.Composable
@@ -412,7 +412,7 @@ public fun DockedSearchBar(
   )
 }
 
-@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(3): nullable=false; no mirrorable default: containerColor=SearchBarTokens.ContainerColor.value, dividerColor=SearchViewTokens.DividerColor.value, inputFieldColors=inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, )] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun DockedSearchBar(
   inputField: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -424,7 +424,7 @@ public fun DockedSearchBar(
   tonalElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.TonalElevation,
   shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies [overload(3): nullable=false; no mirrorable default: containerColor=SearchBarTokens.ContainerColor.value, dividerColor=SearchViewTokens.DividerColor.value, inputFieldColors=inputFieldColors( focusedContainerColor = containerColor, unfocusedContainerColor = containerColor, disabledContainerColor = containerColor, )] (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material TooltipBox that wraps a composable with a tooltip. */
 @androidx.compose.runtime.Composable
