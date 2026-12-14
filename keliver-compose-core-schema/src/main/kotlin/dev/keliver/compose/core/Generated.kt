@@ -503,7 +503,7 @@ public data class GenLazyRow1(
 @Scrolls
 @Widget(35)
 public data class GenLazyVerticalGrid1(
-  @Property(1) val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
+  @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
   @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
@@ -522,7 +522,7 @@ public data class GenLazyVerticalGrid1(
 @Scrolls
 @Widget(36)
 public data class GenLazyHorizontalGrid1(
-  @Property(1) val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
+  @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
   @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
@@ -541,7 +541,7 @@ public data class GenLazyHorizontalGrid1(
 @Scrolls
 @Widget(37)
 public data class GenLazyVerticalStaggeredGrid1(
-  @Property(1) val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
+  @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
   @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
@@ -560,7 +560,7 @@ public data class GenLazyVerticalStaggeredGrid1(
 @Scrolls
 @Widget(38)
 public data class GenLazyHorizontalStaggeredGrid1(
-  @Property(1) val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
+  @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
   @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
@@ -582,7 +582,7 @@ public data class GenHorizontalPager1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(4) val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
+  @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
   @Property(6) @NotData val pageSpacing: dev.keliver.compose.ui.unit.Dp,
   @Property(7) @StyleToken val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
   @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
@@ -601,7 +601,7 @@ public data class GenVerticalPager1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(4) val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
+  @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
   @Property(6) @NotData val pageSpacing: dev.keliver.compose.ui.unit.Dp,
   @Property(7) @StyleToken val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
   @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
@@ -758,13 +758,14 @@ public data class GenTopAppBar1(
 )
 
 /** `androidx.compose.material3.Scaffold`: [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
+@Replayable
 @Widget(30)
 public data class GenScaffold1(
   @Children(2) val topBar: () -> Unit,
   @Children(3) val bottomBar: () -> Unit,
   @Children(4) val snackbarHost: () -> Unit,
   @Children(5) val floatingActionButton: () -> Unit,
-  @Property(6) val floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(6) @StyleToken val floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?,
   @Property(7) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(8) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(10) val content: () -> Unit,
@@ -1182,9 +1183,10 @@ public data class GenLinearProgressIndicator1(
 )
 
 /** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Replayable
 @Widget(120)
 public data class GenCircularProgressIndicator2(
-  @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(1) @NotData val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(5) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1193,9 +1195,10 @@ public data class GenCircularProgressIndicator2(
 )
 
 /** `androidx.compose.material3.LinearProgressIndicator`: [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Replayable
 @Widget(121)
 public data class GenLinearProgressIndicator2(
-  @Property(1) val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(1) @NotData val progress: dev.keliver.compose.wire.PerFrameForm,
   @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) @NotData val gapSize: dev.keliver.compose.ui.unit.Dp?,
@@ -1214,6 +1217,7 @@ public data class GenCheckbox1(
 )
 
 /** `androidx.compose.material3.TriStateCheckbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/guidelines) Checkboxes can have a parent-child relationship with other checkboxes. */
+@Replayable
 @Widget(73)
 public data class GenTriStateCheckbox1(
   @Property(1) val state: dev.keliver.compose.ui.state.ToggleableState,
@@ -1298,7 +1302,7 @@ public data class GenTextField1(
   @Children(13) val supportingText: () -> Unit,
   @Property(33) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
-  @Property(17) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(18) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(34) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
   @Property(19) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
@@ -1331,7 +1335,7 @@ public data class GenOutlinedTextField1(
   @Children(13) val supportingText: () -> Unit,
   @Property(33) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
-  @Property(17) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(18) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(34) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
   @Property(19) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
@@ -1365,8 +1369,8 @@ public data class GenTextField2(
   @Children(13) val supportingText: () -> Unit,
   @Property(30) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
-  @Property(15) val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(16) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(17) val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(18) val singleLine: kotlin.Boolean,
@@ -1401,8 +1405,8 @@ public data class GenOutlinedTextField2(
   @Children(13) val supportingText: () -> Unit,
   @Property(30) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
-  @Property(15) val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(16) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(17) val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(18) val singleLine: kotlin.Boolean,
@@ -1421,7 +1425,7 @@ public data class GenBasicTextField2(
   @Property(3) val enabled: kotlin.Boolean,
   @Property(4) val readOnly: kotlin.Boolean,
   @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(7) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(7) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(8) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(17) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
   @Property(9) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
@@ -1503,13 +1507,13 @@ public data class GenBasicTextField1(
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,
   @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(7) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(7) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
   @Property(8) val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(18) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(9) val singleLine: kotlin.Boolean,
   @Property(10) @NotData val maxLines: kotlin.Int?,
   @Property(11) @NotData val minLines: kotlin.Int,
-  @Property(12) val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(12) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
   @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1666,6 +1670,7 @@ public data class GenWideNavigationRail1(
 )
 
 /** `androidx.compose.material3.WideNavigationRailItem`: Material Design wide navigation rail item. */
+@Replayable
 @Widget(115)
 public data class GenWideNavigationRailItem1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1675,7 +1680,7 @@ public data class GenWideNavigationRailItem1(
   @Property(11) @NotData val labelPresent: kotlin.Boolean,
   @Property(5) val railExpanded: kotlin.Boolean,
   @Property(7) val enabled: kotlin.Boolean,
-  @Property(8) val iconPosition: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(8) @StyleToken val iconPosition: dev.keliver.compose.wire.CallRecordWire?,
   @Property(9) @StyleToken val colors: dev.keliver.compose.material3.NavigationItemColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -2092,15 +2097,17 @@ public data class GenRequiredHeight1(
 )
 
 /** `androidx.compose.foundation.layout.requiredWidth`: Declare the width of the content to be exactly the same as the min or max intrinsic width of the content. */
+@Replayable
 @Modifier(43)
 public data class GenRequiredWidth2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.requiredHeight`: Declare the height of the content to be exactly the same as the min or max intrinsic height of the content. */
+@Replayable
 @Modifier(44)
 public data class GenRequiredHeight2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.requiredSizeIn`: Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp, and the height of the content to be between [minHeight]dp and [maxHeight]dp. */
@@ -2164,15 +2171,17 @@ public data class GenDefaultMinSize1(
 )
 
 /** `androidx.compose.foundation.layout.width`: Declare the preferred width of the content to be the same as the min or max intrinsic width of the content. */
+@Replayable
 @Modifier(52)
 public data class GenWidth2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.height`: Declare the preferred height of the content to be the same as the min or max intrinsic height of the content. */
+@Replayable
 @Modifier(53)
 public data class GenHeight2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.aspectRatio`: Attempts to size the content to match a specified aspect ratio by trying to match one of the incoming constraints in the following order: [Constraints.maxWidth], [Constraints.maxHeight], [Constraints.minWidth], [Constraints.minHeight] if [matchHeightConstraintsFirst] is `false` (which is the default), or [Constraints.maxHeight], [Constraints.maxWidth], [Constraints.minHeight], [Constraints.minWidth] if [matchHeightConstraintsFirst] is `true`. */
@@ -2207,6 +2216,7 @@ public data class GenToggleable1(
 )
 
 /** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
+@Replayable
 @Modifier(59)
 public data class GenTriStateToggleable1(
   val state: dev.keliver.compose.ui.state.ToggleableState,
@@ -2471,15 +2481,17 @@ public data class GenOffset1(
 )
 
 /** `androidx.compose.foundation.layout.offset`: Offset the content by [offset] px. */
+@Replayable
 @Modifier(71)
 public data class GenOffset2(
-  val offset: dev.keliver.compose.wire.PerFrameForm,
+  @NotData val offset: dev.keliver.compose.wire.PerFrameForm,
 )
 
 /** `androidx.compose.foundation.layout.absoluteOffset`: Offset the content by [offset] px. */
+@Replayable
 @Modifier(72)
 public data class GenAbsoluteOffset1(
-  val offset: dev.keliver.compose.wire.PerFrameForm,
+  @NotData val offset: dev.keliver.compose.wire.PerFrameForm,
 )
 
 /** `androidx.compose.ui.draw.rotate`: Sets the degrees the view is rotated around the center of the composable. */

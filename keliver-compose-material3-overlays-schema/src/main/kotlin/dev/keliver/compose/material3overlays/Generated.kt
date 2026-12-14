@@ -245,9 +245,10 @@ public data class GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
 )
 
 /** `androidx.compose.material3.ExposedDropdownMenuBoxScope.menuAnchor`: Modifier which should be applied to an element inside the [ExposedDropdownMenuBoxScope], typically a text field or an icon within the text field. */
+@Replayable
 @Modifier(1, GenExposedDropdownMenuBoxScope::class)
 public data class GenExposedDropdownMenuBoxScopeMenuAnchor1(
-  val type: dev.keliver.compose.wire.CallRecordWire,
+  @StyleToken val type: dev.keliver.compose.wire.CallRecordWire,
   val enabled: kotlin.Boolean = true,
 )
 
