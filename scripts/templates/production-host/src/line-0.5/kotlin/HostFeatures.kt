@@ -35,6 +35,8 @@ internal object HostFeatures {
     "keliver.focus@1",
     // MS4-20c: AnimatedContent and Crossfade (widget tags 505 and 506).
     "keliver.animatedContent@1",
+    // MS4-14: the theme snapshot (KeliverLine.kt provides LocalThemeSnapshot under the host's MaterialTheme).
+    "keliver.themeSnapshot@1",
   ) + generatedLevels()
 
   /**

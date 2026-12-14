@@ -2755,8 +2755,8 @@ reference, the wire, the host feature and what an old host does.
 - **Contents (`dev.keliver.ui.ThemeSnapshot`, keliver-runtime).** Three maps, keyed by the reference names the guest already
   uses (`ColorRefs.names` and the `typography.*` and `shapes.*` names): `colors` (`colorScheme.primary` → ARGB as a `Long`; the
   36 `colorScheme.*` names the renderer's `resolveColor` resolves, and `LocalContentColor` as it is at the host's content root),
-  `textStyles` (`typography.titleMedium` → font size, line height and letter spacing in sp, font weight; an unspecified size is
-  `NaN`) and `shapes` (`shapes.medium` → the four corner sizes in dp: a rounded shape's; a cut-corner or other shape has no
+  `textStyles` (`typography.titleMedium` → font size, line height and letter spacing in sp, font weight; an unspecified or
+  `em` size is null) and `shapes` (`shapes.medium` → the four corner sizes in dp: a rounded shape's; a cut-corner or other shape has no
   entry). Nothing a host cannot state as a number crosses: font families, brushes and the dynamic-colour tonal palette are not in it.
 - **When it is sent.** It is a field of `UiConfiguration` (`theme: ThemeSnapshot? = null`), so it travels where dark mode and
   density already do: in the first configuration the host binds (the first frame, never later than the first composition) and in

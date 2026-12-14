@@ -106,6 +106,14 @@ public object KeliverHostFeatures {
   public const val ANIMATION_AUDIT_1: String = "keliver.animationAudit@1"
 
   /**
+   * The theme snapshot (MS4-14, docs/COMPOSE_GENERATOR_DESIGN.md §42): the host fills `UiConfiguration.theme` with its
+   * colour scheme, typography and shapes, on the first configuration and on every change, so a guest's read of a theme
+   * value (`MaterialTheme.colorScheme.primary.luminance()`) is the host's. A guest of a host without it reads the Material 3
+   * baseline light scheme; rendering never depends on it.
+   */
+  public const val THEME_SNAPSHOT_1: String = "keliver.themeSnapshot@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -121,6 +129,7 @@ public object KeliverHostFeatures {
     FOCUS_1 to emptySet(),
     ANIMATED_CONTENT_1 to emptySet(),
     ANIMATION_AUDIT_1 to emptySet(),
+    THEME_SNAPSHOT_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */

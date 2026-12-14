@@ -65,6 +65,11 @@ public class UiConfiguration(
    * alignment means right or left.
    */
   public val layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+  /**
+   * The host's theme as numbers, for a guest that reads a theme value (docs/COMPOSE_GENERATOR_DESIGN.md §42).
+   * Null from a host without `keliver.themeSnapshot@1`.
+   */
+  public val theme: ThemeSnapshot? = null,
 ) {
   public fun copy(
     darkMode: Boolean = this.darkMode,
@@ -73,6 +78,7 @@ public class UiConfiguration(
     viewportSize: Size? = this.viewportSize,
     density: Double = this.density,
     layoutDirection: LayoutDirection = this.layoutDirection,
+    theme: ThemeSnapshot? = this.theme,
   ): UiConfiguration = UiConfiguration(
     darkMode = darkMode,
     safeAreaInsets = safeAreaInsets,
@@ -80,6 +86,7 @@ public class UiConfiguration(
     viewportSize = viewportSize,
     density = density,
     layoutDirection = layoutDirection,
+    theme = theme,
   )
 
   public companion object
