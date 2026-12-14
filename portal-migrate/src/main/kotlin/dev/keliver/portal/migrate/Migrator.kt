@@ -117,7 +117,7 @@ private val LEGACY_PACKAGES = mapOf(
 /** The legacy OutlinedTextField's `keyboardType` ints and the generated `KeyboardType` names (0 = text: nothing written). */
 private val KEYBOARD_TYPES = mapOf(1 to "Number", 2 to "Decimal", 3 to "Email", 4 to "Phone")
 
-private val LAYOUT_MODIFIERS =setOf("margin", "width", "height", "size", "flex", "grow", "shrink", "horizontalAlignment", "verticalAlignment")
+private val LAYOUT_MODIFIERS = setOf("margin", "width", "height", "size", "flex", "grow", "shrink", "horizontalAlignment", "verticalAlignment")
 
 /** Legacy imports whose generated counterpart is the same name in another package. */
 private val IMPORT_SWAPS = mapOf(

@@ -808,8 +808,12 @@ class MigratorTest {
     assertTrue("LazyHorizontalGrid(rows = GridCells.Fixed(2)) { }" in s, s)
     assertTrue("keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)" in s, s)
     for (import in listOf(
-      "dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.foundation.lazy.grid.GridCells", "dev.keliver.compose.foundation.text.KeyboardOptions",
-      "dev.keliver.compose.ui.text.input.KeyboardType", "dev.keliver.compose.ui.graphics.ColorFilter", "dev.keliver.compose.ui.layout.ContentScale",
+      "dev.keliver.coil3.compose.AsyncImage",
+      "dev.keliver.compose.foundation.lazy.grid.GridCells",
+      "dev.keliver.compose.foundation.text.KeyboardOptions",
+      "dev.keliver.compose.ui.text.input.KeyboardType",
+      "dev.keliver.compose.ui.graphics.ColorFilter",
+      "dev.keliver.compose.ui.layout.ContentScale",
     )) {
       assertTrue("import $import\n" in s, "$import: $s")
     }
