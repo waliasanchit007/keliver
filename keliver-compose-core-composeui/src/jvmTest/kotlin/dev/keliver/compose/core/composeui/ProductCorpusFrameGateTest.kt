@@ -39,6 +39,10 @@ import dev.keliver.compose.FrameContent
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.cachedFrame
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
+import dev.keliver.compose.core.composeui.samples.guest.generatedIconCorpus as guestIconCorpus
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.fillMaxSize as guestFillMaxSize
 import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Rules

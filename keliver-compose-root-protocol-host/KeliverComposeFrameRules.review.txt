@@ -41,6 +41,9 @@ KeliverComposeCore: widget ElevatedSuggestionChip
 KeliverComposeCore: widget ElevatedSuggestionChip.enabled: kotlin.Boolean
 KeliverComposeCore: widget ExtendedFloatingActionButton x2
 KeliverComposeCore: widget ExtendedFloatingActionButton.expanded: kotlin.Boolean
+KeliverComposeCore: widget ExtraLazyItem
+KeliverComposeCore: widget ExtraRetained
+KeliverComposeCore: widget ExtraRetainedEntry
 KeliverComposeCore: widget FilledIconButton
 KeliverComposeCore: widget FilledIconButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget FilledIconToggleButton
@@ -180,6 +183,8 @@ KeliverComposeCore: modifier Clip
 KeliverComposeCore: modifier ColumnScopeAlign
 KeliverComposeCore: modifier ColumnScopeWeight
 KeliverComposeCore: modifier DefaultMinSize
+KeliverComposeCore: modifier ExtraAnimated
+KeliverComposeCore: modifier ExtraPress
 KeliverComposeCore: modifier FillMaxHeight
 KeliverComposeCore: modifier FillMaxSize
 KeliverComposeCore: modifier FillMaxWidth
