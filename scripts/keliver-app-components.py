@@ -44,6 +44,9 @@ GROUPS = {
 }
 
 
+GROUPS_BY_NAME = set(GROUPS)
+
+
 class Refusal(Exception):
     pass
 
@@ -71,7 +74,8 @@ def has_components(app):
     for root, f in walk(app):
         if f == 'keliver-app.lock.json':
             return True
-        if is_build_file(f) and PLUGIN in read(os.path.join(root, f)):
+        # Comments are stripped: a comment naming the plugin is not an application of it (review of #437, L6).
+        if is_build_file(f) and PLUGIN in strip_comments(read(os.path.join(root, f))):
             return True
     return False
 
@@ -99,8 +103,37 @@ def string_of(body, key):
 
 
 def file_of(body, key):
-    m = re.search(r'\b' + re.escape(key) + r'\s*(?:=|\.set\()\s*(?:project\([^)]*\)\.)?file\(\s*[\x22\x27]([^\x22\x27]+)[\x22\x27]\s*\)', body)
-    return m.group(1) if m else None
+    """(project path or None, path) of `key = file('p')` or the plugin KDoc's `key = project(':x').file('p')`; None if neither."""
+    m = re.search(r'\b' + re.escape(key) + r'\s*(?:=|\.set\()\s*(?:project\(\s*[\x22\x27](:[^\x22\x27]+)[\x22\x27]\s*\)\s*\.)?'
+                  r'file\(\s*[\x22\x27]([^\x22\x27]+)[\x22\x27]\s*\)', body)
+    return (m.group(1), m.group(2)) if m else None
+
+
+def groups_of(root_dsl):
+    """The root's keliverGroups: a list of string literals (default core); present but unreadable is refused."""
+    m = re.search(r'\bkeliverGroups\b', root_dsl)
+    if not m:
+        return ['core']
+    rest = root_dsl[m.end():]
+    o = re.match(r'\s*(?:=|\.set\(|\.addAll\()?\s*(?:listOf|setOf|arrayListOf|mutableListOf)?\s*([\[(])', rest)
+    if not o:
+        raise Refusal("root { keliverGroups } is present but is not a list of string literals this can read "
+                      "(['core', 'coil'] or listOf('core', 'coil')): the host's widget system must list exactly the groups of the app's root.")
+    open_, close_ = o.group(1), {'[': ']', '(': ')'}[o.group(1)]
+    depth, i = 1, o.end()
+    while i < len(rest) and depth:
+        depth += 1 if rest[i] == open_ else (-1 if rest[i] == close_ else 0)
+        i += 1
+    content = rest[o.end():i - 1] if depth == 0 else None
+    q = r'[\x22\x27][^\x22\x27]*[\x22\x27]'
+    if content is None or re.sub(r'[\s,]', '', re.sub(q, '', content)) != '':
+        raise Refusal("root { keliverGroups } holds something other than string literals (a variable, an interpolation, a call): "
+                      "write the list out, because the host's widget system must list exactly the groups of the app's root.")
+    items = [s[1:-1] for s in re.findall(q, content)]
+    unknown = [s for s in items if s not in GROUPS_BY_NAME]
+    if unknown or any('$' in s for s in items):
+        raise Refusal("root { keliverGroups } names %s, which is not one of core, coil, material3pickers, material3overlays." % unknown)
+    return items or ['core']
 
 
 def module_of(src_dir):
@@ -111,18 +144,21 @@ def module_of(src_dir):
 
 def describe(app):
     """What the app's build says about its components, or a Refusal naming what to fix."""
+    # The build file that holds the keliverAppComponents { block (the extension exists only where the plugin is applied, by its
+    # id, a catalog alias or a convention plugin: the block is what this reads, not how the plugin got there).
     comp_dir, dsl = None, None
     for root, f in walk(app):
         if is_build_file(f):
             text = strip_comments(read(os.path.join(root, f)))
-            if PLUGIN in text and 'keliverAppComponents' in text:
+            if re.search(r'\bkeliverAppComponents\s*\{', text):
                 comp_dir, dsl = root, block(text, 'keliverAppComponents')
                 break
     if dsl is None:
-        raise Refusal("no module of this app applies %s with a keliverAppComponents { } block this can read: the app has "
-                      "components (a keliver-app.lock.json or the plugin), but the host's wiring is read from that block "
+        raise Refusal("no build file of this app holds a keliverAppComponents { } block this can read: the app has "
+                      "components (a keliver-app.lock.json or the plugin %s), but the host's wiring is read from that block "
                       "(group, schemaPackage, schemaName, hostDir, root { packageName, name, schemaDir, keliverGroups }). "
-                      "Write it in a build.gradle (docs/USAGE.md, App components)." % PLUGIN)
+                      "Write it in a build.gradle or build.gradle.kts of the module that applies the plugin "
+                      "(docs/USAGE.md, App components)." % PLUGIN)
     root_dsl = block(dsl, 'root') or ''
     d = {
         'schemaPackage': string_of(dsl, 'schemaPackage'), 'schemaName': string_of(dsl, 'schemaName'),
@@ -132,16 +168,25 @@ def describe(app):
     missing = [k for k, v in d.items() if not v]
     if missing:
         raise Refusal("%s's keliverAppComponents block names no value this can read for: %s (each is a string or a "
-                      "file('...') literal)." % (os.path.relpath(comp_dir, app) if comp_dir != app else 'the app', ', '.join(missing)))
-    listed = re.findall(r'[\x22\x27](core|coil|material3pickers|material3overlays)[\x22\x27]',
-                        (re.search(r'keliverGroups[^\n]*', root_dsl) or [''])[0]) or ['core']
-    if 'core' not in listed:
-        listed.insert(0, 'core')
-    d['groups'] = listed
+                      "file('...') / project(':x').file('...') literal)." % (os.path.relpath(comp_dir, app) if comp_dir != app else 'the app', ', '.join(missing)))
+    # Every value is written into Kotlin: an interpolation (`$`) would fail only at compile time (review of #437, L1).
+    for k in ('schemaPackage', 'schemaName', 'rootPackage', 'rootName'):
+        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*', d[k]):
+            raise Refusal("keliverAppComponents %s = '%s' is not a plain Kotlin name (an interpolation or a value this cannot "
+                          "read); write it out as a literal." % (k, d[k]))
+    d['groups'] = groups_of(root_dsl)
+    if 'core' not in d['groups']:
+        d['groups'].insert(0, 'core')
     comp_rel = os.path.relpath(comp_dir, app)
-    host_module = os.path.normpath(os.path.join(comp_rel, module_of(d['hostDir']) or ''))
-    if module_of(d['hostDir']) is None:
-        raise Refusal("hostDir '%s' is not a module's src/<set>/kotlin directory." % d['hostDir'])
+    host_proj, host_path = d['hostDir']
+    if host_proj:
+        # The plugin KDoc's form: project(':x').file('src/commonMain/kotlin'): the module is that project.
+        host_module = os.path.normpath(project_dir(app, host_proj))
+        d['hostProjectGiven'] = host_proj
+    else:
+        if module_of(host_path) is None:
+            raise Refusal("hostDir '%s' is not a module's src/<set>/kotlin directory." % host_path)
+        host_module = os.path.normpath(os.path.join(comp_rel, module_of(host_path)))
     pkg_path = d['schemaPackage'].replace('.', '/')
     generated = os.path.join(app, host_module, 'src', 'commonMain', 'kotlin', pkg_path, 'composeui', 'Generated.kt')
     if not os.path.isfile(generated):
@@ -153,19 +198,59 @@ def describe(app):
     for root, f in walk(app):
         if is_build_file(f):
             text = strip_comments(read(os.path.join(root, f)))
-            if 'dev.keliver.generator.protocol.host' in text:
+            # The protocol-host marker in either spelling: the plugin id, or a catalog alias (libs.plugins.….protocol.host).
+            if re.search(r'dev\.keliver\.generator\.protocol\.host|protocol[.\-_]host', text):
                 rs = block(text, 'redwoodSchema') or ''
                 if string_of(rs, 'type') == want:
                     proto = os.path.relpath(root, app)
                     break
     if proto is None:
-        raise Refusal("no module of this app applies dev.keliver.generator.protocol.host for the app's root %s (its "
-                      "redwoodSchema { type = '%s' }): the host speaks the root's protocol." % (want, want))
+        raise Refusal("no module of this app applies the host protocol generator (dev.keliver.generator.protocol.host, by id or "
+                      "catalog alias) with redwoodSchema { type = '%s' }: the host speaks the app root's protocol." % want)
     d['composeuiModule'] = host_module
     d['protocolModule'] = proto
-    d['composeuiProject'] = project_path(app, host_module)
+    d['composeuiProject'] = d.get('hostProjectGiven') or project_path(app, host_module)
     d['protocolProject'] = project_path(app, proto)
     return d
+
+
+def settings_mappings(app):
+    """[(project path, directory)] from `project(':x').projectDir = file('dir')` lines of the app's settings."""
+    out = []
+    for name in ('settings.gradle', 'settings.gradle.kts'):
+        t = strip_comments(read(os.path.join(app, name)))
+        for m in re.finditer(r'project\(\s*[\x22\x27](:[^\x22\x27]+)[\x22\x27]\s*\)\.projectDir\s*=\s*file\(\s*[\x22\x27]([^\x22\x27]+)[\x22\x27]\s*\)', t):
+            out.append((m.group(1), m.group(2)))
+    return out
+
+
+def project_dir(app, project):
+    """The directory of a Gradle project: a projectDir mapping in the app's settings, else its path as directories."""
+    for p, dirname in settings_mappings(app):
+        if p == project:
+            return dirname
+    return project.strip(':').replace(':', os.sep)
+
+
+def check_targets(app, module_dir, kind):
+    """M3 (review of #437): the app's composeui module must be consumable by the host: jvm() as well as the iOS targets for the
+    iOS host (its shared source set compiles for the JVM too), a jvm() or Android target for an Android host. Refused only when
+    the module's own build file has a kotlin { } block that lacks them: a module configured elsewhere (a convention plugin) is
+    not guessed at."""
+    for name in ('build.gradle', 'build.gradle.kts'):
+        t = strip_comments(read(os.path.join(app, module_dir, name)))
+        if not re.search(r'\bkotlin\s*\{', t):
+            continue
+        jvm = re.search(r'\bjvm\s*\(', t) is not None
+        android = re.search(r'\b(androidTarget|androidLibrary|android)\s*[({]', t) is not None
+        ios = re.search(r'\b(iosArm64|iosSimulatorArm64|iosX64|ios)\s*\(', t) is not None
+        if kind == 'ios' and not (jvm and ios):
+            raise Refusal("the app's components host module %s/%s has a kotlin { } block without %s: the iOS host needs the iOS targets "
+                          "AND jvm() from it (its shared source set also compiles for the JVM). Add them, or scaffold without the "
+                          "components." % (module_dir, name, 'jvm()' if not jvm else 'iosArm64()/iosSimulatorArm64()'))
+        if kind != 'ios' and not (jvm or android):
+            raise Refusal("the app's components host module %s/%s has a kotlin { } block with neither jvm() nor an Android target: "
+                          "the Android host has no variant of it to consume." % (module_dir, name))
 
 
 def project_path(app, module_dir):
@@ -187,6 +272,7 @@ def must_replace(text, old, new, what):
 
 def stage(kind, app, stage_dir, package, templates, include_path, pickers, overlays, into_app):
     d = describe(app)
+    check_targets(app, d['composeuiModule'], 'ios' if kind == 'ios' else 'android')
     pkg_path = package.replace('.', '/')
     if kind == 'ios':
         line_dir = os.path.join(stage_dir, 'src', 'iosMain', 'kotlin', pkg_path)
@@ -256,6 +342,10 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
     t = read(hf)
     t = must_replace(t, "      pickersLevels() +\n      overlaysLevels()\n",
                      "      pickersLevels() +\n      overlaysLevels() +\n      appComponentsLevels()\n", 'HostFeatures.kt generatedLevels')
+    if 'coil' not in d['groups']:
+        # The app's root lists no coil: its widget system renders none, so the host must not declare coil's level (a bundle
+        # that needs it is then refused with compose-missing, instead of being admitted and drawing blank; review of #437, M1).
+        t = must_replace(t, "      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +\n", '', 'HostFeatures.kt coil level')
     write(hf, t)
     write(os.path.join(line_dir, 'AppComponentsGroup.kt'), template('AppComponentsGroup.kt'))
     write(os.path.join(level_dir, 'AppComponentsLevel.kt'), template('AppComponentsLevel.kt'))
@@ -292,7 +382,8 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
                "includeBuild('%s') {\n  dependencySubstitution {\n%s  }\n}\n" % (include_path, subst))
     if kind == 'embed':
         if not into_app:
-            notes.append("settings.gradle (YOUR app's, nothing of it was changed), add:" + include.replace('\n', '\n    '))
+            notes.append("settings.gradle (YOUR app's, nothing of it was changed), add (the relative path needs the two "
+                         "repositories checked out side by side, as they are here):" + include.replace('\n', '\n    '))
     else:
         write(sg, read(sg) + include)
         if kind == 'ios':
@@ -306,7 +397,12 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
 
 def main(argv):
     if len(argv) >= 3 and argv[1] == 'detect':
-        return 0 if has_components(argv[2]) else 1
+        # Exit 0 = components, 1 = none; anything else (a crash exits 2) is an error the scaffolders refuse on, never "none".
+        try:
+            return 0 if has_components(argv[2]) else 1
+        except Exception as e:  # noqa: BLE001
+            print('ERROR detecting app components: %s: %s' % (type(e).__name__, e), file=sys.stderr)
+            return 2
     if len(argv) >= 8 and argv[1] == 'stage':
         flags = argv[8:]
         try:

@@ -436,7 +436,10 @@ done
 AC_OUT=""
 if [ "$KELIVER_LINE" = 0.5 ]; then
   [ -f "$HERE/keliver-app-components.py" ] || fail "keliver-app-components.py is missing beside this script ($HERE)."
-  if python3 "$HERE/keliver-app-components.py" detect "$APP"; then
+  # Exit 0 = components, 1 = none; any other exit (the helper's own crash is 2) is refused, never read as "none".
+  AC_RC=0; python3 "$HERE/keliver-app-components.py" detect "$APP" || AC_RC=$?
+  [ "$AC_RC" -le 1 ] || fail "keliver-app-components.py could not tell whether this app has app components (exit $AC_RC); fix that first."
+  if [ "$AC_RC" = 0 ]; then
     AC_INCLUDE=".."; AC_FLAGS=()
     $EMBED && AC_INCLUDE="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$TARGET")"
     $PICKERS && AC_FLAGS+=(--pickers)

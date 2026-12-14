@@ -901,6 +901,55 @@ out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$EXC" --bundle-server "$SERVER
 [ "$rc" = 0 ] && grep -q "implementation 'keliver-app:app-components-host'" "$EXC/keliver-host/build.gradle" \
   && printf '%s' "$out" | grep -q "note: .*includeBuild('../components-0-5-0') {" && printf '%s' "$out" | grep -q "substitute module('keliver-app:app-components-host') using project(':composeui')" \
   && ok "MS4-32 slice 3: --embed into ANOTHER app prints the includeBuild lines for its settings.gradle (nothing of it changed)" || bad "MS4-32 slice 3: --embed into another app (rc=$rc): $(printf '%s' "$out" | tail -4 | tr '\n' ' ')"
+# Review of #437 (M1): an app root that lists no coil gets a host that does not declare coil's level (its widget system renders none).
+grep -q '^      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +$' "$CD/HostFeatures.kt" || bad "M1: the default components host (core, coil) lost coil's level"
+APPK="$DISP/components-core-only"; mkcomp "$APPK" 0.5.0 "'core'"
+out="$( cd "$APPK" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+KD2="$APPK/host-android/src/main/kotlin/com/example/demo/host"
+[ "$rc" = 0 ] && ! grep -q 'CoilApi.KEY' "$KD2/HostFeatures.kt" && grep -q 'KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL)' "$KD2/HostFeatures.kt" \
+  && grep -q '^      appComponentsLevels()$' "$KD2/HostFeatures.kt" && ! grep -q 'KeliverComposeCoil' "$KD2/AppComponentsGroup.kt" \
+  && ok "M1: an app root with core only gets a host that declares no coil level and renders no coil" \
+  || bad "M1: the core-only app root's host (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# M2: the documented layouts: a catalog alias for the plugin (docs/USAGE.md) and for the protocol-host plugin, the plugin KDoc's
+# project(':x').file(...) hostDir resolved through the settings, and the plugin applied by id (apply false) in ANOTHER build file.
+APPA="$DISP/components-alias"; mkcomp "$APPA" 0.5.0
+printf "plugins {\n  alias(libs.plugins.keliver.app.components)\n}\n" > "$APPA/components/build.gradle.head"
+sed -e "/^apply plugin: 'dev.keliver.app-components'/d" -e "s#hostDir = file('../composeui/src/commonMain/kotlin')#hostDir = project(':ui').file('src/commonMain/kotlin')#" "$APPC/components/build.gradle" > "$APPA/components/build.gradle.body"
+cat "$APPA/components/build.gradle.head" "$APPA/components/build.gradle.body" > "$APPA/components/build.gradle"; rm "$APPA/components/build.gradle.head" "$APPA/components/build.gradle.body"
+mv "$APPA/composeui" "$APPA/ui"
+printf "plugins {\n  alias(libs.plugins.keliver.generator.protocol.host)\n}\n\nredwoodSchema {\n  type = \"com.example.demo.root.DemoRoot\"\n}\n" > "$APPA/root-protocol-host/build.gradle"
+printf "plugins { id 'dev.keliver.app-components' apply false }\n" > "$APPA/build.gradle"
+printf "project(':ui').projectDir = file('ui')\n" >> "$APPA/settings.gradle"
+out="$( cd "$APPA" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q "substitute module('keliver-app:app-components-host') using project(':ui')" "$APPA/host-android/settings.gradle" \
+  && grep -q "substitute module('keliver-app:app-components-root-protocol') using project(':root-protocol-host')" "$APPA/host-android/settings.gradle" \
+  && ok "M2: a catalog alias for the plugin and for the protocol host, hostDir = project(':ui').file(...) through the settings, the plugin also applied elsewhere" \
+  || bad "M2: the documented layouts (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# L1: values that would fail only at compile time are refused up front; an unreadable keliverGroups too. Nothing written.
+refuses_comp() { # <label> <fragment> <dir>
+  local o r; o="$( cd "$3" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; r=$?
+  [ "$r" != 0 ] && printf '%s' "$o" | grep -q -- "$2" && [ ! -e "$3/host-android" ] && ok "$1 (refused, nothing written)" || bad "$1 (rc=$r): $(printf '%s' "$o" | head -2 | tr '\n' ' ')"
+}
+APPI="$DISP/components-interp"; mkcomp "$APPI" 0.5.0
+sed "s/schemaName = 'DemoComponents'/schemaName = '\${prefix}Components'/" "$APPC/components/build.gradle" > "$APPI/components/build.gradle"
+refuses_comp "L1: an interpolated schemaName" "is not a plain Kotlin name" "$APPI"
+APPV="$DISP/components-groupvar"; mkcomp "$APPV" 0.5.0
+sed "s/keliverGroups = \['core', 'coil'\]/keliverGroups = groupsOfTheApp/" "$APPC/components/build.gradle" > "$APPV/components/build.gradle"
+refuses_comp "L1: a keliverGroups that is not a literal list" "keliverGroups" "$APPV"
+APPM="$DISP/components-multiline"; mkcomp "$APPM" 0.5.0
+sed "s/keliverGroups = \['core', 'coil'\]/keliverGroups = listOf(\n      'core',\n      'coil',\n    )/" "$APPC/components/build.gradle" > "$APPM/components/build.gradle"
+out="$( cd "$APPM" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q 'groups: core, coil' <<<"$out" && ok "L1: a multi-line listOf( keliverGroups is read whole" || bad "L1: the multi-line keliverGroups (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# M3: a composeui module with no consumable variant for the host is refused early (only when its own kotlin { } block says so).
+APPT="$DISP/components-notarget"; mkcomp "$APPT" 0.5.0
+printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\nkotlin {\n  iosArm64()\n}\n" > "$APPT/composeui/build.gradle"
+refuses_comp "M3: a composeui module with neither jvm() nor an Android target (Android host)" "neither jvm() nor an Android target" "$APPT"
+# L2: the detection's own failure is not "no components".
+python3 "$ROOT/scripts/keliver-app-components.py" detect > /dev/null 2>&1; [ "$?" = 2 ] \
+  && ok "L2: the detection exits 2 when it cannot answer (the scaffolders refuse on anything but 0 and 1)" || bad "L2: detect without an app did not exit 2"
+# L6: a comment that names the plugin is not an application of it.
+APPX="$DISP/comment-only"; mkdir -p "$APPX/m"; printf "// apply plugin: 'dev.keliver.app-components' (later)\n" > "$APPX/m/build.gradle"
+python3 "$ROOT/scripts/keliver-app-components.py" detect "$APPX" && bad "L6: a comment naming the plugin counted as components" || ok "L6: a comment naming the plugin is not components"
 # One detection: the helper the publish-target scaffolder calls says the same for the app, a lock alone, and a plain app.
 HELPER="$ROOT/scripts/keliver-app-components.py"; [ -f "$HELPER" ] || HELPER="$(dirname "$SCAFFOLD")/keliver-app-components.py"
 APPL="$DISP/lock-only"; mkdir -p "$APPL/m"; printf '{}\n' > "$APPL/m/keliver-app.lock.json"
