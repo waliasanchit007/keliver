@@ -967,8 +967,11 @@ differs from Compose, each a compile error or a documented difference, not a sil
   for every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write; fixed after the verify review
   of #422): a widget stub (`LinearProgressIndicator(progress = { … })`) reads the host's features and throws there; a
   `Modifier.offset { … }` is made outside a composable call, so its refusal is thrown (or reported) by the widget stub the
-  modifier is passed to, in the same composition. A modifier made outside any composition waits for the next widget
-  stub. The debug-build sampled check is MS4-51b's remainder.
+  modifier is passed to, in the same composition: precisely, the NEXT stub to compose after the modifier is made, which
+  is usually that one but not always (a wrapper composable may compose another stub first), and only a stub that calls
+  `rememberModifierEvents` settles it (all generated stubs and, since the lows batch of 2026-12-13, `Shimmer`; one that
+  never composes afterwards leaves the refusal unsettled). A modifier made outside any composition waits for the next
+  widget stub. The debug-build sampled check is MS4-51b's remainder.
 - **Silent wrong pixels, by design of the probe** (review of #422): a lambda that is wrong only between probe points (a
   narrow branch or spike that is continuous where probed), that depends on inputs beyond about ±2^24, or that overflows
   an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
@@ -3542,6 +3545,13 @@ What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
   click never reaches a guest node that no longer exists; native would deliver it.
 - A batch that changes A's children and is followed by one that switches to B before the host recomposes leaves the leaving
   copy without that change (it is snapshotted when the host recomposes; at most one frame of A's state is lost).
+- **Native's semantics tree has one more (empty) top-level node** than the guest's for `AnimatedContent` and `Crossfade`
+  (pixels equal; found when #415 made Google's `SimpleAnimatedContentSample` and `CrossfadeSample` compile, listed in
+  `keliver-compose-google-samples/expected-differences.txt`, #422's review L2). It is a node of native's own that the guest's
+  host widget does not repeat; its source is NOT identified. Not caused by #422 and predates it. An accessibility service
+  sees one more empty node under native; the follow-up is MS4-20c's: find the node's source (native's `AnimatedContent`
+  layout), then either repeat it on the host or accept it with its cause. `GoogleSamplesTest` compares the semantics text
+  exactly, so any other change to these two trees still fails.
 - Nothing enforces that a node under these widgets is never pooled for reuse (`Modifier.reuse` is not in the generated API
   today); an exit longer than the host's leak-detector threshold would be reported as a leak (unlikely at normal durations).
 
