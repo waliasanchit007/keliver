@@ -316,6 +316,9 @@ public abstract interface class dev/keliver/compose/core/composeui/IconResolver 
 	public abstract fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 
+public abstract interface annotation class dev/keliver/compose/core/composeui/KeliverWidgetDecoratorApi : java/lang/annotation/Annotation {
+}
+
 public final class dev/keliver/compose/core/composeui/PressKt {
 	public static final field PRESS_HOST_FEATURE Ljava/lang/String;
 	public static final fun getLocalPressSignalTiming ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -352,6 +355,14 @@ public final class dev/keliver/compose/core/composeui/ScopedChildren : dev/keliv
 	public fun move (III)V
 	public fun onModifierUpdated (ILdev/keliver/widget/Widget;)V
 	public fun remove (II)V
+}
+
+public abstract interface class dev/keliver/compose/core/composeui/WidgetDecorator {
+	public abstract fun decorate (Ldev/keliver/Modifier;)Landroidx/compose/ui/Modifier;
+}
+
+public final class dev/keliver/compose/core/composeui/WidgetDecoratorKt {
+	public static final fun getLocalWidgetDecorator ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class dev/keliver/compose/core/composeui/api/ComposeApi {
