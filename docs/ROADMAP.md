@@ -679,6 +679,10 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
     re-create every value on a state change, as Compose's `Transition.updateTarget` does. Fixes KNOWN_BUGS U47 (a
     running value whose own target is unchanged keeps its tween) and U46 (a settled value retargeted while a sibling runs
     starts a frame late). Design §28, "What still differs".
+26. `--app-components-from <group>:<version>` on the host scaffolders (about 0.5 day, not before the 0.5.0 freeze): for an
+    adopter whose guest app lives in ANOTHER repository, the app's composeui and root-protocol modules come as Maven
+    coordinates instead of the composite build (drop `includeBuild`, add the repository and the version to the synthetic
+    `keliver-app:<name>` dependencies MS4-32 slice 3 writes). Design §33.1, "Done in slice 3".
 
 ## Recently completed (context for readers)
 

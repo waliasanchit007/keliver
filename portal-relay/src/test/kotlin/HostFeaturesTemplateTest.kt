@@ -163,6 +163,8 @@ class HostFeaturesTemplateTest {
       keliverLine to "import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem\n",
       keliverLine to "import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory\n",
       hostFeatures to "      pickersLevels() +\n      overlaysLevels()\n",
+      // M1 of the review: an app root without coil must not declare coil's level, so the script removes this line.
+      hostFeatures to "      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +\n",
     )
     for ((text, anchor) in anchors) {
       assertEquals(1, text.windowed(anchor.length).count { it == anchor }, "the script rewrites ${anchor.trim().lines().first()}: not exactly one in the template")
@@ -171,6 +173,7 @@ class HostFeaturesTemplateTest {
     }
     // (b) The default host: no key 100.
     assertFalse("appComponentsLevels" in hostFeatures || "appRootWidgetSystem" in keliverLine, "the default 0.5 host names the app's components")
+    assertTrue("if 'coil' not in d['groups']:" in script, "the script must drop coil's level for a root that lists no coil")
     // (c) The app's group: its renderers' file builds the root's widget system; its level file declares the group's own constants.
     val group = File(line, "app-components/AppComponentsGroup.kt").readText()
     val level = File(line, "app-components/AppComponentsLevel.kt").readText()

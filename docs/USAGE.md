@@ -516,15 +516,22 @@ detect an app with components the way `keliver-new-publish-target` does (the plu
 `keliver-app.lock.json`; one implementation, `keliver-app-components.py`), and write a host that renders them and
 declares their level. The host's widget system is the app root's generated `<Root>WidgetSystem` (core, the Keliver
 groups your root lists in `keliverAppComponents { root { keliverGroups } }`, and your group), its protocol the
-root's, and `HostFeatures.kt` declares key 100 from your composeui module's own `ComposeApi.KEY` and `.LEVEL`. It reads
-the names from your `keliverAppComponents { … }` block, so the block must spell `schemaPackage`, `schemaName`,
-`hostDir` and `root { packageName; name }` as literals; the generated renderers must be committed (it refuses
-otherwise: run `generateKeliverAppComponents`). Your modules reach the host **from your build**, as a composite
+root's, and `HostFeatures.kt` declares key 100 from your composeui module's own `ComposeApi.KEY` and `.LEVEL`; it declares
+coil's level only when your root lists `coil` (and the pickers and overlays levels only with the flags). It reads the names
+from your `keliverAppComponents { … }` block, in whichever build file holds it (the plugin may be applied by its id, a
+version-catalog alias or a convention plugin: the block is what counts), so the block must spell `schemaPackage`,
+`schemaName`, `hostDir` (`file('…')` or `project(':x').file('…')`) and `root { packageName; name }` as plain literals (no
+`$` interpolation), and `keliverGroups` as a list of string literals; the generated renderers must be committed (it
+refuses otherwise: run `generateKeliverAppComponents`). Your modules reach the host **from your build**, as a composite
 build: the standalone host's `settings.gradle` gets `includeBuild('..')` with the app's composeui module and the
-module that applies `dev.keliver.generator.protocol.host` for your root substituted in; an `--embed` module in your
-own Gradle build takes them as project dependencies, and into another app it prints the lines for that app's
-`settings.gradle`. For iOS, those modules need the iOS targets. `--pickers` and `--overlays` apply only to a root that
-lists those groups. An app without components, and the 0.4 line, get exactly the host they got before.
+module that applies the host protocol generator (`dev.keliver.generator.protocol.host`, by id or catalog alias, with
+`redwoodSchema { type }` naming your root) substituted in; an `--embed` module in your own Gradle build takes them as
+project dependencies, and into another app it prints the lines for that app's `settings.gradle` (a relative
+`includeBuild` path: the two repositories must be checked out side by side). **Target requirements:** the composeui
+module must be consumable by the host: for iOS it needs `jvm()` **as well as** the iOS targets (the host's shared source
+set also compiles for the JVM), and for Android a `jvm()` or Android target; the scaffolder refuses early when the
+module's own `kotlin { }` block lacks them. `--pickers` and `--overlays` apply only to a root that lists those groups. An
+app without components, and the 0.4 line, get exactly the host they got before.
 
 [`app-components-fixture/`](../app-components-fixture) is a complete example: two components, one
 with a slot and one with an event, a nullable parameter and an expression default, and a same-source
