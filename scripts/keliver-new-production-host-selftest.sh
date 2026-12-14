@@ -902,7 +902,8 @@ out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$EXC" --bundle-server "$SERVER
   && printf '%s' "$out" | grep -q "note: .*includeBuild('../components-0-5-0') {" && printf '%s' "$out" | grep -q "substitute module('keliver-app:app-components-host') using project(':composeui')" \
   && ok "MS4-32 slice 3: --embed into ANOTHER app prints the includeBuild lines for its settings.gradle (nothing of it changed)" || bad "MS4-32 slice 3: --embed into another app (rc=$rc): $(printf '%s' "$out" | tail -4 | tr '\n' ' ')"
 # Review of #437 (M1): an app root that lists no coil gets a host that does not declare coil's level (its widget system renders none).
-grep -q '^      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +$' "$CD/HostFeatures.kt" || bad "M1: the default components host (core, coil) lost coil's level"
+grep -q '^      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +$' "$APPN/host-android/src/main/kotlin/com/example/demo/host/HostFeatures.kt" \
+  || bad "M1: the plain host lost coil's level"
 APPK="$DISP/components-core-only"; mkcomp "$APPK" 0.5.0 "'core'"
 out="$( cd "$APPK" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 KD2="$APPK/host-android/src/main/kotlin/com/example/demo/host"
@@ -923,6 +924,7 @@ printf "project(':ui').projectDir = file('ui')\n" >> "$APPA/settings.gradle"
 out="$( cd "$APPA" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && grep -q "substitute module('keliver-app:app-components-host') using project(':ui')" "$APPA/host-android/settings.gradle" \
   && grep -q "substitute module('keliver-app:app-components-root-protocol') using project(':root-protocol-host')" "$APPA/host-android/settings.gradle" \
+  && grep -q '^      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +$' "$APPA/host-android/src/main/kotlin/com/example/demo/host/HostFeatures.kt" \
   && ok "M2: a catalog alias for the plugin and for the protocol host, hostDir = project(':ui').file(...) through the settings, the plugin also applied elsewhere" \
   || bad "M2: the documented layouts (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 # L1: values that would fail only at compile time are refused up front; an unreadable keliverGroups too. Nothing written.
