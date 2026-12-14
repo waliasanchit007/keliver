@@ -234,8 +234,9 @@ public fun runPortalEditor(entry: AppPreviewEntry, flows: dev.keliver.portal.ren
     }
     // MS4-30: one canvas per document kind (EditorCanvasSeam.kt). A change of kind recreates the
     // guest composition and its host: the two speak different protocols.
-    androidx.compose.runtime.key(canvasKindOf(portalDoc.value)) {
-      when (canvasKindOf(portalDoc.value)) {
+    val kind = canvasKindOf(portalDoc.value)
+    androidx.compose.runtime.key(kind) {
+      when (kind) {
         CanvasKind.Legacy -> LegacyCanvas(entry)
         CanvasKind.Generated -> GeneratedCanvas(entry)
         CanvasKind.Mixed -> MixedKindNotice()

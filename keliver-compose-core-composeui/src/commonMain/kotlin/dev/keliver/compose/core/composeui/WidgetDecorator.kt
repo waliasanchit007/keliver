@@ -30,7 +30,7 @@ import dev.keliver.Modifier as KeliverModifier
 public annotation class KeliverWidgetDecoratorApi
 
 /**
- * MS4-30 (docs/ED0_SPIKE.md §5): decorates each widget a [ScopedChildren] draws. [decorate] is given the widget's guest
+ * MS4-30 slice 2 (docs/ED0_SPIKE.md §4): decorates each widget a [ScopedChildren] draws. [decorate] is given the widget's guest
  * modifier (the elements the guest sent, decoded: a `testTag` arrives as core's `ExtraSemantics`) and answers a Compose
  * modifier the host puts in FRONT of the widget's own (so it sees the widget's outer bounds, padding included), or null
  * to leave the widget as it is. The editor answers a bounds reporter for a widget whose guest tag names a document node,
