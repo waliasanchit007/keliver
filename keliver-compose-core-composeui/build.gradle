@@ -106,6 +106,9 @@ kotlin {
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
+        // MS4-36: ProductCorpusFrameGateTest records and replays frames (NF5 A4b's pixel test over the corpus).
+        implementation projects.keliverTreehouseHost
+        implementation projects.keliverTreehouseHostComposeui
         // RetainedHostBackTest, PressSignalTest: keliver-nav's retained stack on the host container
         // (keliver-nav has jvm and js targets only, so not in sameSourceTest).
         implementation projects.keliverNav
