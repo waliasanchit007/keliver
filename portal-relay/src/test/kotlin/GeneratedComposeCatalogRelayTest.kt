@@ -14,53 +14,111 @@
  * limitations under the License.
  */
 import com.sun.net.httpserver.HttpServer
+import dev.keliver.portal.ComposeWidgetCatalog
+import java.io.File
+import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.URI
 import java.nio.charset.StandardCharsets
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class GeneratedComposeCatalogRelayTest {
-  @Test fun endpointServesEveryGroupDeclaredByTheGeneratedRoot() {
+  private val timeInput = "dev.keliver.compose.material3.TimeInput"
+
+  private class Served(val status: Int, val body: String, val groupsHeader: String?)
+
+  private fun serve(groups: List<String>?, resource: String? = null): Served {
     val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0))
-    GeneratedComposeCatalogRelay.register(server) { _, block -> block() }
+    if (resource == null) {
+      GeneratedComposeCatalogRelay.register(server, groups) { ex, block -> handle(ex, block) }
+    } else {
+      GeneratedComposeCatalogRelay.register(server, groups, resource) { ex, block -> handle(ex, block) }
+    }
     server.start()
     try {
-      val response = URI("http://127.0.0.1:${server.address.port}/compose-catalog").toURL()
-        .openStream().bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-      val catalog = Json.parseToJsonElement(response).jsonArray
-      val root = resourceJson("/compose-editor/root.json")
-      val expected = root.jsonObject["dependencies"]!!.jsonArray.map {
-        it.jsonObject["type"]!!.jsonPrimitive.content.substringAfter("dev.keliver.compose.").substringBefore('.')
-      }.toSet()
-      // A group name may carry hyphens its package segment drops (material3-pickers / material3pickers),
-      // the optional pickers and overlays groups included.
-      val actualGroups = catalog.map { it.jsonObject["group"]!!.jsonPrimitive.content }
-      assertEquals(expected, actualGroups.map { it.replace("-", "") }.toSet())
-      assertEquals(setOf("core", "coil", "material3-pickers", "material3-overlays"), actualGroups.toSet())
+      val connection = URI("http://127.0.0.1:${server.address.port}/compose-catalog").toURL().openConnection() as HttpURLConnection
+      val status = connection.responseCode
+      val stream = if (status < 400) connection.inputStream else connection.errorStream
+      val body = stream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+      return Served(status, body, connection.getHeaderField(GeneratedComposeCatalogRelay.GROUPS_HEADER))
     } finally {
       server.stop(0)
     }
   }
 
+  private fun groupsOf(body: String) = Json.parseToJsonElement(body).jsonArray.map { it.jsonObject["group"]!!.jsonPrimitive.content }
+
+  @Test fun theRootsGroupsArePackagedAndAnAppNamingThemAllGetsThemAll() {
+    val all = listOf("core", "coil", "values", "icons-core", "material3-pickers", "material3-overlays")
+    val served = serve(all)
+    assertEquals(200, served.status)
+    val actualGroups = groupsOf(served.body)
+    val root = resourceJson("/compose-editor/root.json")
+    val expected = root.jsonObject["dependencies"]!!.jsonArray.map {
+      it.jsonObject["type"]!!.jsonPrimitive.content.substringAfter("dev.keliver.compose.").substringBefore('.')
+    }.toSet()
+    // A group name may carry hyphens its package segment drops (material3-pickers / material3pickers),
+    // the optional pickers and overlays groups included.
+    assertEquals(expected, actualGroups.map { it.replace("-", "") }.toSet())
+    assertEquals(setOf("core", "coil", "material3-pickers", "material3-overlays"), actualGroups.toSet())
+    assertEquals(all.joinToString(","), served.groupsHeader)
+    assertNotNull(ComposeWidgetCatalog.parseCatalog(served.body).widgets.firstOrNull { it.type.startsWith("$timeInput#") })
+  }
+
+  /** MS4-53 slice 2 (owner decision 7): an app whose keliver.portal.json names no group set gets core, coil, values, icons-core. */
+  @Test fun anAppWithoutPickersIsNotOfferedTimeInput() {
+    val served = serve(null)
+    assertEquals(200, served.status)
+    assertEquals(listOf("core", "coil"), groupsOf(served.body), "values and icons-core carry no widget metadata")
+    assertEquals("core,coil,values,icons-core", served.groupsHeader)
+    val catalog = ComposeWidgetCatalog.parseCatalog(served.body)
+    assertNull(catalog.widgets.firstOrNull { it.type.startsWith("$timeInput#") }, "TimeInput is the pickers group's")
+    assertTrue(catalog.widgets.any { it.type.startsWith("dev.keliver.compose.material3.Text#") })
+    // --pickers alone: TimeInput, and still no overlays.
+    val pickers = serve(listOf("core", "coil", "values", "icons-core", "material3-pickers"))
+    assertEquals(listOf("core", "coil", "material3-pickers"), groupsOf(pickers.body))
+    assertNotNull(ComposeWidgetCatalog.parseCatalog(pickers.body).widgets.firstOrNull { it.type.startsWith("$timeInput#") })
+  }
+
+  @Test fun anUnknownGroupOrASetWithoutCoreIsAnErrorResponse() {
+    val unknown = serve(listOf("core", "material3-pikers"))
+    assertEquals(500, unknown.status)
+    assertTrue("`material3-pikers`, which this relay does not know" in unknown.body, unknown.body)
+    val noCore = serve(listOf("coil"))
+    assertEquals(500, noCore.status)
+    assertTrue("must name `core`" in noCore.body, noCore.body)
+  }
+
+  @Test fun keliverPortalJsonCarriesTheGroupSet() {
+    val dir = createTempDirectory("compose-groups").toFile()
+    try {
+      File(dir, "keliver.portal.json").writeText("""{"composeGroups": ["core", "coil", "material3-pickers"]}""")
+      assertEquals(listOf("core", "coil", "material3-pickers"), loadPortalConfig(dir).composeGroups)
+      File(dir, "keliver.portal.json").writeText("""{"port": 8077}""")
+      assertNull(loadPortalConfig(dir).composeGroups)
+      File(dir, "keliver.portal.json").writeText("""{"composeGroups": ["core", "core"]}""")
+      assertFailsWith<IllegalArgumentException> { loadPortalConfig(dir) }
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
   /** L4: through the relay's real `handle`, a catalog missing from the classpath is a 500 with the message, not a hang. */
   @Test fun aMissingCatalogIsAnErrorResponseThroughTheRelaysWrapper() {
-    val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0))
-    GeneratedComposeCatalogRelay.register(server, resource = "/compose-editor/does-not-exist.json") { ex, block -> handle(ex, block) }
-    server.start()
-    try {
-      val connection = URI("http://127.0.0.1:${server.address.port}/compose-catalog").toURL().openConnection() as java.net.HttpURLConnection
-      assertEquals(500, connection.responseCode)
-      val body = connection.errorStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-      val error = Json.parseToJsonElement(body).jsonObject["error"]!!.jsonPrimitive.content
-      assertEquals("generated Compose catalog is missing from the portal-relay classpath", error)
-    } finally {
-      server.stop(0)
-    }
+    val served = serve(null, resource = "/compose-editor/does-not-exist.json")
+    assertEquals(500, served.status)
+    val error = Json.parseToJsonElement(served.body).jsonObject["error"]!!.jsonPrimitive.content
+    assertEquals("generated Compose catalog is missing from the portal-relay classpath", error)
   }
 
   private fun resourceJson(path: String): kotlinx.serialization.json.JsonElement {
