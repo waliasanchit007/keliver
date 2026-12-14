@@ -907,7 +907,7 @@ grep -q '^      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +$' "$AP
 APPK="$DISP/components-core-only"; mkcomp "$APPK" 0.5.0 "'core'"
 out="$( cd "$APPK" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
 KD2="$APPK/host-android/src/main/kotlin/com/example/demo/host"
-[ "$rc" = 0 ] && ! grep -q 'CoilApi.KEY' "$KD2/HostFeatures.kt" && grep -q 'KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL)' "$KD2/HostFeatures.kt" \
+[ "$rc" = 0 ] && ! grep -q 'CoilApi' "$KD2/HostFeatures.kt" && grep -q 'KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL)' "$KD2/HostFeatures.kt" \
   && grep -q '^      appComponentsLevels()$' "$KD2/HostFeatures.kt" && ! grep -q 'KeliverComposeCoil' "$KD2/AppComponentsGroup.kt" \
   && ok "M1: an app root with core only gets a host that declares no coil level and renders no coil" \
   || bad "M1: the core-only app root's host (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
@@ -946,9 +946,20 @@ out="$( cd "$APPM" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$
 APPT="$DISP/components-notarget"; mkcomp "$APPT" 0.5.0
 printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\nkotlin {\n  iosArm64()\n}\n" > "$APPT/composeui/build.gradle"
 refuses_comp "M3: a composeui module with neither jvm() nor an Android target (Android host)" "neither jvm() nor an Android target" "$APPT"
-# L2: the detection's own failure is not "no components".
-python3 "$ROOT/scripts/keliver-app-components.py" detect > /dev/null 2>&1; [ "$?" = 2 ] \
-  && ok "L2: the detection exits 2 when it cannot answer (the scaffolders refuse on anything but 0 and 1)" || bad "L2: detect without an app did not exit 2"
+# Review round 2 (M1): targets written with a block are targets (`jvm { }`); a file that declares none (kotlin { sourceSets { } }
+# only: a convention plugin declares them) is not guessed at.
+for variant in "jvm-block|kotlin {\n  jvm {\n    compilerOptions {}\n  }\n}" "sourcesets-only|kotlin {\n  sourceSets {\n    commonMain {}\n  }\n}"; do
+  vn="${variant%%|*}"; vb="${variant#*|}"; APPW="$DISP/components-$vn"; mkcomp "$APPW" 0.5.0
+  printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\n$vb\n" > "$APPW/composeui/build.gradle"
+  out="$( cd "$APPW" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
+  [ "$rc" = 0 ] && [ -f "$APPW/host-android/build.gradle" ] && ok "M3: a composeui module with $vn is accepted by the Android host" \
+    || bad "M3: composeui with $vn (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+done
+printf '%s' "$(cd "$APPT" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1)" | grep -q "Add jvm() explicitly" \
+  && ok "M3: the refusal says the fix (add jvm() explicitly)" || bad "M3: the refusal does not say the fix"
+# L2: the detection's own failure is not "no components": a crash inside it (the self-test hook) exits 2 through main's handler.
+KELIVER_APP_COMPONENTS_SELFTEST_CRASH=1 python3 "$ROOT/scripts/keliver-app-components.py" detect "$APPC" > /dev/null 2>"$DISP/crash.err"; [ "$?" = 2 ] && grep -q "crash requested" "$DISP/crash.err" \
+  && ok "L2: a crash inside the detection exits 2 (the scaffolders refuse on anything but 0 and 1)" || bad "L2: the detection's crash did not exit 2"
 # L6: a comment that names the plugin is not an application of it.
 APPX="$DISP/comment-only"; mkdir -p "$APPX/m"; printf "// apply plugin: 'dev.keliver.app-components' (later)\n" > "$APPX/m/build.gradle"
 python3 "$ROOT/scripts/keliver-app-components.py" detect "$APPX" && bad "L6: a comment naming the plugin counted as components" || ok "L6: a comment naming the plugin is not components"

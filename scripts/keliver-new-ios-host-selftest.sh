@@ -849,7 +849,7 @@ cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPK/"; cp "$APP/src/jsM
 keliver_components_fixture "$APPK" "'core'"; bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPK"
 keliver_require_isolated_store "$DISP" "$APPK" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APPK" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" = 0 ] && ! grep -q 'CoilApi.KEY' "$APPK/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
+[ "$rc" = 0 ] && ! grep -q 'CoilApi' "$APPK/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && grep -q 'CoilApi.KEY' "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" && ! grep -q 'KeliverComposeCoil' "$APPK/host-ios/src/iosMain/kotlin/com/example/demo/host/AppComponentsGroup.kt" \
   && ok "M1: an app root with core only gets an iOS host that declares no coil level" || bad "M1: the core-only iOS host (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 APPT="$DISP/ios-components-nojvm"; mkdir -p "$APPT/src/jsMain/kotlin/screens"
@@ -858,12 +858,19 @@ keliver_components_fixture "$APPT"; bash "$ROOT/scripts/keliver-app-wrapper.sh" 
 printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\nkotlin {\n  iosArm64()\n  iosSimulatorArm64()\n}\n" > "$APPT/composeui/build.gradle"
 keliver_require_isolated_store "$DISP" "$APPT" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APPT" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "without jvm()" && [ ! -e "$APPT/host-ios" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "declares targets but not jvm()" && [ ! -e "$APPT/host-ios" ] \
   && ok "M3: an iOS host is refused early when the app's composeui module has no jvm() (nothing written)" || bad "M3: iOS, composeui without jvm() (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\nkotlin {\n  jvm()\n}\n" > "$APPT/composeui/build.gradle"
 out="$( cd "$APPT" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
 [ "$rc" != 0 ] && printf '%s' "$out" | grep -q "iosArm64()/iosSimulatorArm64()" && [ ! -e "$APPT/host-ios" ] \
   && ok "M3: an iOS host is refused early when the app's composeui module has no iOS targets (nothing written)" || bad "M3: iOS, composeui without iOS targets (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+# Review round 2: targets written with a block are targets; a file declaring none (sourceSets only) is a convention plugin's business.
+for variant in "blocks|kotlin {\n  jvm {}\n  iosArm64 {}\n  iosSimulatorArm64 {}\n}" "sourcesets-only|kotlin {\n  sourceSets {\n    commonMain {}\n  }\n}"; do
+  rm -rf "$APPT/host-ios"; printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\n${variant#*|}\n" > "$APPT/composeui/build.gradle"
+  out="$( cd "$APPT" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+  [ "$rc" = 0 ] && [ -f "$APPT/host-ios/build.gradle" ] && ok "M3: a composeui module with ${variant%%|*} is accepted by the iOS host" \
+    || bad "M3: iOS, composeui with ${variant%%|*} (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+done
 # Coil, its Ktor fetcher and the Darwin engine: pinned on the 0.4 line as before; from keliver-image
 # at the app's version on the 0.5 line, so Ktor's client and its Darwin engine cannot split.
 grep -qx "        implementation 'io.coil-kt.coil3:coil-network-ktor3:3.3.0' // images over the network" "$H/build.gradle" \

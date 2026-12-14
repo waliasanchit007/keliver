@@ -165,6 +165,7 @@ class HostFeaturesTemplateTest {
       hostFeatures to "      pickersLevels() +\n      overlaysLevels()\n",
       // M1 of the review: an app root without coil must not declare coil's level, so the script removes this line.
       hostFeatures to "      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +\n",
+      hostFeatures to "import dev.keliver.compose.coil.composeui.api.ComposeApi as CoilApi\n",
     )
     for ((text, anchor) in anchors) {
       assertEquals(1, text.windowed(anchor.length).count { it == anchor }, "the script rewrites ${anchor.trim().lines().first()}: not exactly one in the template")

@@ -71,6 +71,8 @@ def read(path):
 
 def has_components(app):
     """An app with app components keeps the group's lock beside the module that applies the plugin, and applies it."""
+    if os.environ.get('KELIVER_APP_COMPONENTS_SELFTEST_CRASH'):
+        raise RuntimeError('crash requested by the self-test')  # reaches main's handler: exit 2, never "none"
     for root, f in walk(app):
         if f == 'keliver-app.lock.json':
             return True
@@ -241,16 +243,24 @@ def check_targets(app, module_dir, kind):
         t = strip_comments(read(os.path.join(app, module_dir, name)))
         if not re.search(r'\bkotlin\s*\{', t):
             continue
-        jvm = re.search(r'\bjvm\s*\(', t) is not None
-        android = re.search(r'\b(androidTarget|androidLibrary|android)\s*[({]', t) is not None
-        ios = re.search(r'\b(iosArm64|iosSimulatorArm64|iosX64|ios)\s*\(', t) is not None
+        # A target is declared as a call or with a block (`jvm()`, `jvm { }`, `iosArm64 { }`).
+        call = r'\s*[({]'
+        jvm = re.search(r'\bjvm' + call, t) is not None
+        android = re.search(r'\b(androidTarget|androidLibrary|android)' + call, t) is not None
+        ios = re.search(r'\b(iosArm64|iosSimulatorArm64|iosX64|ios)' + call, t) is not None
+        other = re.search(r'\b(js|wasmJs|wasmWasi|linuxX64|linuxArm64|macosArm64|macosX64|mingwX64|tvos\w*|watchos\w*)' + call, t) is not None
+        if not (jvm or android or ios or other):
+            # No target declared in this file (a kotlin { sourceSets { } } block only): a convention plugin declares them; not guessed at.
+            continue
         if kind == 'ios' and not (jvm and ios):
-            raise Refusal("the app's components host module %s/%s has a kotlin { } block without %s: the iOS host needs the iOS targets "
-                          "AND jvm() from it (its shared source set also compiles for the JVM). Add them, or scaffold without the "
-                          "components." % (module_dir, name, 'jvm()' if not jvm else 'iosArm64()/iosSimulatorArm64()'))
+            raise Refusal("the app's components host module %s/%s declares targets but not %s: the iOS host needs the iOS targets "
+                          "AND jvm() from it (its shared source set also compiles for the JVM). Add them explicitly "
+                          "(jvm() and iosArm64()/iosSimulatorArm64(); repeating a target a convention plugin declares is harmless), "
+                          "or scaffold without the components." % (module_dir, name, 'jvm()' if not jvm else 'iosArm64()/iosSimulatorArm64()'))
         if kind != 'ios' and not (jvm or android):
-            raise Refusal("the app's components host module %s/%s has a kotlin { } block with neither jvm() nor an Android target: "
-                          "the Android host has no variant of it to consume." % (module_dir, name))
+            raise Refusal("the app's components host module %s/%s declares targets but neither jvm() nor an Android target: "
+                          "the Android host has no variant of it to consume. Add jvm() explicitly (repeating a target a convention "
+                          "plugin declares is harmless)." % (module_dir, name))
 
 
 def project_path(app, module_dir):
@@ -346,6 +356,7 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
         # The app's root lists no coil: its widget system renders none, so the host must not declare coil's level (a bundle
         # that needs it is then refused with compose-missing, instead of being admitted and drawing blank; review of #437, M1).
         t = must_replace(t, "      KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +\n", '', 'HostFeatures.kt coil level')
+        t = must_replace(t, "import dev.keliver.compose.coil.composeui.api.ComposeApi as CoilApi\n", '', 'HostFeatures.kt coil import')
     write(hf, t)
     write(os.path.join(line_dir, 'AppComponentsGroup.kt'), template('AppComponentsGroup.kt'))
     write(os.path.join(level_dir, 'AppComponentsLevel.kt'), template('AppComponentsLevel.kt'))
@@ -396,13 +407,18 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
 
 
 def main(argv):
+    # Exit 0 = components, 1 = none; anything else (a crash of any kind exits 2) is an error the scaffolders refuse on,
+    # never "none".
+    try:
+        return run(argv)
+    except Exception as e:  # noqa: BLE001
+        print('ERROR keliver-app-components.py: %s: %s' % (type(e).__name__, e), file=sys.stderr)
+        return 2
+
+
+def run(argv):
     if len(argv) >= 3 and argv[1] == 'detect':
-        # Exit 0 = components, 1 = none; anything else (a crash exits 2) is an error the scaffolders refuse on, never "none".
-        try:
-            return 0 if has_components(argv[2]) else 1
-        except Exception as e:  # noqa: BLE001
-            print('ERROR detecting app components: %s: %s' % (type(e).__name__, e), file=sys.stderr)
-            return 2
+        return 0 if has_components(argv[2]) else 1
     if len(argv) >= 8 and argv[1] == 'stage':
         flags = argv[8:]
         try:
