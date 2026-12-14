@@ -51,7 +51,11 @@ class AppComponentsPublishedToolTest {
     dir.deleteRecursively()
     val source = File(repoRoot, "app-components-fixture")
     for (module in listOf("components", "schema", "compose", "composeui", "root-schema")) {
-      File(source, module).copyRecursively(File(dir, module), overwrite = true)
+      val from = File(source, module)
+      // Not each module's build/ or .kotlin/: stale output, and wasted I/O after the full-graph build.
+      from.walkTopDown().onEnter { it.name != "build" && it.name != ".kotlin" }.filter { it.isFile }.forEach {
+        it.copyTo(File(dir, "$module/${it.relativeTo(from).path}"), overwrite = true)
+      }
     }
     // Only the checked-in inputs and outputs are compared; the siblings are plain directories (not in settings).
 
@@ -85,7 +89,6 @@ class AppComponentsPublishedToolTest {
       |    classpath 'dev.keliver:keliver-gradle-plugin:$redwoodVersion'
       |    classpath libs.kotlin.gradlePlugin
       |    classpath libs.kotlin.composePlugin
-      |    classpath libs.jetbrains.compose.gradlePlugin
       |  }
       |  repositories {
       |    $repositories
@@ -99,7 +102,6 @@ class AppComponentsPublishedToolTest {
       |
       """.trimMargin(),
     )
-    File(repoRoot, "gradle/wrapper").copyRecursively(File(dir, "gradle/wrapper"), overwrite = true)
     return dir
   }
 
@@ -115,6 +117,10 @@ class AppComponentsPublishedToolTest {
     val result = runner(dir, ":components:dependencies", "--configuration", "keliverComposeGenerator").build()
     assertThat(result.output).contains("dev.keliver:keliver-compose-generator:$redwoodVersion")
     assertThat(result.output).doesNotContain("project :keliver-compose-generator")
+    // An unresolvable artifact prints "<coordinate> FAILED" and still contains the coordinate.
+    assertThat(result.output).doesNotContain("FAILED")
+    // The repository's metadata was read: the generator's own dependencies (the compiler's PSI) came with it.
+    assertThat(result.output).contains("org.jetbrains.kotlin:kotlin-compiler-embeddable")
     // The module's own metadata: its dependencies come with it (the compiler's PSI), so the javaexec classpath is complete.
     assertThat(File(localMaven, "dev/keliver/keliver-compose-generator/$redwoodVersion/keliver-compose-generator-$redwoodVersion.pom").exists())
       .isEqualTo(true)

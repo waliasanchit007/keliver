@@ -602,6 +602,12 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
 
   private fun publishing(tool: Boolean) {
     val isBom = project.path == ":keliver-bom"
+    if (tool) {
+      // A tool has no API dump: a multiplatform module would publish klibs nobody tracks.
+      project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        error("Project ${project.path}: toolPublishing() is for JVM-only tools; a multiplatform module uses publishing().")
+      }
+    }
 
     project.plugins.apply("com.vanniktech.maven.publish")
 
