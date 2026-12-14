@@ -1825,7 +1825,7 @@ class Emitter(
             val lambda = if (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.PLACER) "{ _ -> slots.Render(\"$n\", null) }" else "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
             // Parenthesised: after `if (…)` a bare `{ … }` is a block, not the lambda.
             // A slot the node leaves out that has a default (a tab row's indicator) gets the stub's own default, as a compiled call would.
-            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable }
+            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }
             if (default != null) imports += expressionImports(default, d, mirror = true)
             args += "$n = ${when {
               c.present -> "if (slots.has(\"$n\")) ($lambda) else null"

@@ -67,6 +67,7 @@ import dev.keliver.compose.material3.DrawerDefaults
 import dev.keliver.compose.material3.FabPosition
 import dev.keliver.compose.material3.FilterChipDefaults
 import dev.keliver.compose.material3.FloatingActionButtonDefaults
+import dev.keliver.compose.material3.HorizontalDivider
 import dev.keliver.compose.material3.IconButtonDefaults
 import dev.keliver.compose.material3.InputChipDefaults
 import dev.keliver.compose.material3.ListItemDefaults
@@ -456,8 +457,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.material3.TopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
-        navigationIcon = { slots.Render("navigationIcon", null) },
-        actions = { slots.Render("actions", this) },
+        navigationIcon = if (slots.has("navigationIcon")) ({ slots.Render("navigationIcon", null) }) else ({}),
+        actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         expandedHeight = expandedHeight,
         colors = colors,
       )
@@ -468,10 +469,10 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(containerColor))
       dev.keliver.compose.material3.Scaffold(
         modifier = modifier,
-        topBar = { slots.Render("topBar", null) },
-        bottomBar = { slots.Render("bottomBar", null) },
-        snackbarHost = { slots.Render("snackbarHost", null) },
-        floatingActionButton = { slots.Render("floatingActionButton", null) },
+        topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else ({}),
+        bottomBar = if (slots.has("bottomBar")) ({ slots.Render("bottomBar", null) }) else ({}),
+        snackbarHost = if (slots.has("snackbarHost")) ({ slots.Render("snackbarHost", null) }) else ({}),
+        floatingActionButton = if (slots.has("floatingActionButton")) ({ slots.Render("floatingActionButton", null) }) else ({}),
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
@@ -1252,8 +1253,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.material3.CenterAlignedTopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
-        navigationIcon = { slots.Render("navigationIcon", null) },
-        actions = { slots.Render("actions", this) },
+        navigationIcon = if (slots.has("navigationIcon")) ({ slots.Render("navigationIcon", null) }) else ({}),
+        actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         expandedHeight = expandedHeight,
         colors = colors,
       )
@@ -1265,8 +1266,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.material3.MediumTopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
-        navigationIcon = { slots.Render("navigationIcon", null) },
-        actions = { slots.Render("actions", this) },
+        navigationIcon = if (slots.has("navigationIcon")) ({ slots.Render("navigationIcon", null) }) else ({}),
+        actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
@@ -1279,8 +1280,8 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       dev.keliver.compose.material3.LargeTopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
-        navigationIcon = { slots.Render("navigationIcon", null) },
-        actions = { slots.Render("actions", this) },
+        navigationIcon = if (slots.has("navigationIcon")) ({ slots.Render("navigationIcon", null) }) else ({}),
+        actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
@@ -1381,7 +1382,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         modifier = modifier,
         containerColor = containerColor,
         contentColor = contentColor,
-        divider = { slots.Render("divider", null) },
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
         tabs = { slots.Render("tabs", null) },
       )
     }
@@ -1394,7 +1395,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         modifier = modifier,
         containerColor = containerColor,
         contentColor = contentColor,
-        divider = { slots.Render("divider", null) },
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
         tabs = { slots.Render("tabs", null) },
       )
     }
