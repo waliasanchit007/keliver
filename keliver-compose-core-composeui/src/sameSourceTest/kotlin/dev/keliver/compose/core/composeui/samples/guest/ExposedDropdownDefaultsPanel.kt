@@ -34,7 +34,7 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.unit.dp
 
 /**
- * MS4-17h2 (design §41): Compose's own exposed-dropdown sample, written as it writes it: the field's `trailingIcon` is
+ * MS4-17h2 (design §40 (5)): Compose's own exposed-dropdown sample, written as it writes it: the field's `trailingIcon` is
  * `ExposedDropdownMenuDefaults.TrailingIcon(expanded)`, its `colors` are `ExposedDropdownMenuDefaults.textFieldColors()`, the items'
  * `contentPadding` is `ExposedDropdownMenuDefaults.ItemContentPadding`, and the menu is sized with `Modifier.exposedDropdownSize`
  * (box A: the default, the anchor's width; box B: `matchAnchorWidth = false`, the items' own width).

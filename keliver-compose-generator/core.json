@@ -517,11 +517,11 @@
       },
       {
         "spec": "androidx.compose.material3.ExposedDropdownMenuDefaults#TrailingIcon(expanded,modifier)",
-        "reason": "a member of an object whose arrow is drawn for the box a field sits in (the generated sample would call a bare `TrailingIcon`, which is not Compose's call); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample, with the factory textFieldColors and the constant ItemContentPadding (design §41)"
+        "reason": "a member of an object whose arrow is drawn for the box a field sits in (the generated sample would call a bare `TrailingIcon`, which is not Compose's call); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample, with the factory textFieldColors and the constant ItemContentPadding (design §40 (5))"
       },
       {
         "spec": "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors",
-        "reason": "its consumer is a TextField inside an ExposedDropdownMenuBox (the optional group material3-overlays); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample (design §41); the factory is core's (the values owner's lock and the shared call-record replay)"
+        "reason": "its consumer is a TextField inside an ExposedDropdownMenuBox (the optional group material3-overlays); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample (design §40 (5)); the factory is core's (the values owner's lock and the shared call-record replay)"
       },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",

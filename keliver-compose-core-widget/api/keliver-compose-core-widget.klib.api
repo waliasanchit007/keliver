@@ -442,6 +442,11 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenElevatedS
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenElevatedSuggestionChip1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenExposedDropdownMenuDefaultsTrailingIcon1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenExposedDropdownMenuDefaultsTrailingIcon1|null[0]
+    abstract fun expanded(kotlin/Boolean) // dev.keliver.compose.core.widget/GenExposedDropdownMenuDefaultsTrailingIcon1.expanded|expanded(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenExposedDropdownMenuDefaultsTrailingIcon1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1|null[0]
     abstract val content // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.content.<get-content>|<get-content>(){}[0]
@@ -1812,6 +1817,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenElevatedCard2(): dev.keliver.compose.core.widget/GenElevatedCard2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedCard2|GenElevatedCard2(){}[0]
     abstract fun GenElevatedFilterChip1(): dev.keliver.compose.core.widget/GenElevatedFilterChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedFilterChip1|GenElevatedFilterChip1(){}[0]
     abstract fun GenElevatedSuggestionChip1(): dev.keliver.compose.core.widget/GenElevatedSuggestionChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedSuggestionChip1|GenElevatedSuggestionChip1(){}[0]
+    abstract fun GenExposedDropdownMenuDefaultsTrailingIcon1(): dev.keliver.compose.core.widget/GenExposedDropdownMenuDefaultsTrailingIcon1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenExposedDropdownMenuDefaultsTrailingIcon1|GenExposedDropdownMenuDefaultsTrailingIcon1(){}[0]
     abstract fun GenExtendedFloatingActionButton1(): dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenExtendedFloatingActionButton1|GenExtendedFloatingActionButton1(){}[0]
     abstract fun GenExtendedFloatingActionButton2(): dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenExtendedFloatingActionButton2|GenExtendedFloatingActionButton2(){}[0]
     abstract fun GenFillMaxHeight1(#A, dev.keliver.compose.core.modifier/GenFillMaxHeight1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenFillMaxHeight1|GenFillMaxHeight1(1:0;dev.keliver.compose.core.modifier.GenFillMaxHeight1){}[0]

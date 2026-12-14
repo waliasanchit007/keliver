@@ -227,7 +227,7 @@ class ExposedDropdownTest {
     return NestedRun(shots, listOf(menuA, menuB), listOf(anchorA, anchorB))
   }
 
-  // MS4-17h2 (design §41): the box written as Compose's sample writes it (TrailingIcon, textFieldColors, ItemContentPadding,
+  // MS4-17h2 (design §40 (5)): the box written as Compose's sample writes it (TrailingIcon, textFieldColors, ItemContentPadding,
   // menuAnchor, exposedDropdownSize): 0 differing pixels in the four states, equal item bounds, and the menu sizes follow
   // `matchAnchorWidth` (box A: the anchor's width; box B: its items' own).
   @Test fun aBoxWrittenWithTheDefaultsAsComposeSamplesWriteItMatchesNativePixelForPixel() {
