@@ -59,8 +59,8 @@ class OverloadResolutionProbeTest {
 
   /**
    * Kotlin 2 also accepts a `padding()`-shaped pair (`g(h, v)` against `g(s, t, e, b)`: the one with fewer unused defaults wins).
-   * The recognizer does not follow it there (ComposeIngestTest pins `padding()` as ambiguous) because the generated `padding`
-   * overloads are not these: it reads only the prefix case, where the pick is certain. Recorded so a change shows here.
+   * MS4-29d: the recognizer follows it (ComposeIngestTest pins `padding()` as the one with fewer unused defaults, #2) where the
+   * candidates' shared parameter names have equal types. Recorded so a change shows here.
    */
   @Test fun aPaddingShapedPairAlsoCompilesWithTheCallInTheCompiler() {
     assertEquals(

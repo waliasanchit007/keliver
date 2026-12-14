@@ -1009,7 +1009,15 @@ naming the host-side connections). A guest object passed to `Modifier.nestedScro
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
 
-### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
+### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
+
+**Fixed (MS4-29d).** `ComposeSyntax.bind` now takes, among candidates that all leave defaults unused, the one with the fewest
+unused defaults, only when every parameter name the candidates share has one type in all of them (the compiler's rule as
+`OverloadResolutionProbeTest` records it). `padding()` binds to `padding(horizontal, vertical)` (#2); `AsyncImage(model,
+contentDescription)` binds to the overload without `placeholder`/`error`. A pair that types a shared name differently stays
+ambiguous (`EditorFormsIngestTest.theOverloadPrefixRuleNeedsTheSameTypesOnTheSharedParameters`). Write-back follows: removing
+both of `padding(horizontal, vertical)`'s arguments is now surgical (`ComposeWriteBackTest`). The original record:
+
 
 `OverloadResolutionProbeTest` runs the compiler on an overload pair of `padding`'s shape, `g(h = 0, v = 0)` against
 `g(s = 0, t = 0, e = 0, b = 0)`: a no-argument call compiles and takes the overload that leaves fewer defaults unused. The recognizer

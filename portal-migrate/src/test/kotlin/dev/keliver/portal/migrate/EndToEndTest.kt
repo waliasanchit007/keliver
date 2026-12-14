@@ -164,6 +164,30 @@ class EndToEndTest {
     assertTrue("import dev.keliver.compose.animation.animateContentSize" in out.source, out.source)
   }
 
+  /**
+   * MS4-29d, D14's last step on the tool's own output: the converted widgets screen (now with the image widgets, the grids and a
+   * keyboard type) and the reference app's converted inventory screen take a one-property edit with only that property's bytes changed.
+   */
+  @Test fun aPropertyEditOnAConvertedScreenWritesBackSurgically() {
+    fun roundTrip(name: String, match: (DocNode.Widget) -> Boolean, prop: String, old: String, new: String) {
+      val source = File(converted, name).readText()
+      val rec = ComposeIngest.with(catalog) { Recognizer.recognize(name, source, components = registry) } ?: error("$name: no screen")
+      assertEquals(emptyList(), raws(rec.root), "$name: 0 RawCode")
+      val original = dev.keliver.portal.document.UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 100000)
+      val node = widgets(rec.root).first(match)
+      val edited = original.apply(dev.keliver.portal.document.DocOp.SetProp(node.handle, prop, dev.keliver.portal.document.PropValue.Lit("s", s = new))).doc
+      val outcome = ComposeIngest.with(catalog) { dev.keliver.portal.ingest.WriteBack.attempt(source, edited, fileName = name, base = original, components = registry) }
+      val merged = (outcome as? dev.keliver.portal.ingest.WriteBack.Outcome.Merged)?.text ?: error("$name: write-back did not merge: $outcome")
+      assertEquals(source.replaceFirst("\"$old\"", "\"$new\""), merged, name)
+    }
+    fun text(literal: String): (DocNode.Widget) -> Boolean = { w ->
+      w.type.contains(".material3.Text#") && (w.props["text"] as? dev.keliver.portal.document.PropValue.Lit)?.s == literal
+    }
+    roundTrip("s3/widgets.kt", text("Title"), "text", "Title", "Heading")
+    roundTrip("s3/widgets.kt", text("two"), "text", "two", "second")
+    roundTrip("s0/inventory.kt", text("Search by name or SKU"), "text", "Search by name or SKU", "Find an item")
+  }
+
   @Test fun theFixturesConvertWithNothingReported() {
     for (name in listOf("s3/widgets.kt", "s3/layout.kt")) {
       val outcome = Migrator().convert(name, File(legacy, name).readText())

@@ -198,14 +198,20 @@ names the line, the member and the reason.
   `verticalScroll(rememberScrollState())`, `LazyColumn`/`LazyRow` content (`item`/`items`/`itemsIndexed`),
   `animateContentSize()` and `Color(-1)`, so the tool now converts the first three** (the fixtures hold them,
   compiled and ingested at 0 RawCode). What stays reported: a **refreshable** lazy list (the recipe is an app component and
-  its `LazyListScope` content cannot cross one; `--accept-rawcode` still converts it). **The reported members that wait on MS4-29** (slice 2 probed each generated
-  target through the recognizer; the reason is in the table's `reported` field and in the report): `AsyncImage` and
-  `IconButton` (the recognizer finds `AsyncImage` ambiguous between two overloads; `colorFilter` is not in the value
-  table), `LazyVerticalGrid`/`LazyHorizontalGrid` (a `GridCells` value), `HorizontalPager`/`VerticalPager` (a
-  `PagerState`), `BottomSheet` (a `SheetState`; the legacy host also fully expands, lifts above the keyboard and slides
-  out), `DropdownMenu` (it writes an index into the author's handler), `OutlinedTextField` with a non-zero
-  `keyboardType` (`KeyboardOptions`), and an icon that is not in icons-core (MS4-19's extended group, with an app
-  allowlist). **A literal Button colour is no longer reported (slice 2):** MS4-17i's ingest reads
+  its `LazyListScope` content cannot cross one; `--accept-rawcode` still converts it). **MS4-29d made the editor read
+  `GridCells`, a grid's `item`/`items` content, `rememberPagerState { n }`, `rememberModalBottomSheetState(..)`,
+  `KeyboardOptions(..)`, `AsyncImage`/`IconButton`'s overload pick and `padding()`, so the tool now converts**
+  `AsyncImage` (url, scale, width/height, a literal tint as `ColorFilter.tint`, click; **reported:** a non-zero `blurDp`,
+  a tint or `fillWidth` that is a variable), `IconButton`, `LazyVerticalGrid`/`LazyHorizontalGrid` (a literal count as
+  `GridCells.Fixed(n)`, each child call an `item { }`; **reported:** a block statement that is not a widget call, a count that
+  is not a literal) and `OutlinedTextField`'s `keyboardType` 1–4 (number, decimal, email, phone). **What still waits**
+  (the reason is in the table's `reported` field and in the report): `HorizontalPager`/`VerticalPager` (the legacy children
+  are N pages and the generated pager has one page lambda, so the pages need a `when (page)`, which the portal reads as
+  RawCode; the editor reads the pager's `state` and page lambda now), `BottomSheet` (the state reads; the legacy host also
+  fully expands, lifts above the keyboard and slides out: behaviour the author writes), `DropdownMenu` (it writes an index into
+  the author's handler), `OutlinedTextField` with `keyboardType = 5` (password: the legacy host also masked the text with
+  `PasswordVisualTransformation`, which reads as RawCode), and an icon that is not in icons-core (MS4-19's extended group,
+  with an app allowlist). **A literal Button colour is no longer reported (slice 2):** MS4-17i's ingest reads
   `ButtonDefaults.buttonColors(..)`, so `containerArgb`/`contentArgb` (0 = the theme's, adds nothing) and
   `cornerRadiusDp` convert; only a colour or radius that is a variable or an expression is reported. A colour literal is written in the hex form the editor reads
   (`-1` becomes `Color(0xFFFFFFFF)`; `Color(-1)` reads too since MS4-29c), and a literal `rotate(5)`, `alpha(50)` or `scale(110)`
@@ -256,10 +262,14 @@ and `checkKeliverAppComponents` passes with it present.
   `theFixturesUseEveryConvertEntryOfTheTable` covers them. The probe behind the "still reported" list (every generated
   target ingested once) is the table's `reported` reasons, each pinned by
   `EndToEndTest.whatTheToolStillReportsSaysWhyAndWhichRowUnblocksIt`.
+- **MS4-29d:** the fixtures also hold `AsyncImage` (three forms), `IconButton`, both grids and a `keyboardType`; the
+  command converts them, `compileTestKotlin` compiles the result, 0 RawCode on ingest, and
+  `EndToEndTest.aPropertyEditOnAConvertedScreenWritesBackSurgically` edits one `Text` in the converted fixture and in the
+  converted `inventory.kt` and checks that only that literal's bytes change (D14's last step).
 - **Not here:** the screenshot comparison against the legacy screens (the row's "legacy-to-Compose tolerance") and the
   rest of the reference app (MS4-32), the `bin/` launcher and MS4-32's templates, the members that wait on MS4-29's
   reading (above), and the editor reading a `ScrollState`, the lazy DSL, `animateContentSize` and an `Int` colour
-  (MS4-29 owns them).
+  (MS4-29c did them; MS4-29d did the grids, states, `KeyboardOptions` and overloads).
 
 ## How MS4-32 uses it
 
