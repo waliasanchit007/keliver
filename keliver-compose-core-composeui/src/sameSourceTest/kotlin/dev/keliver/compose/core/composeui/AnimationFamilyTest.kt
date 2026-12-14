@@ -534,9 +534,42 @@ class AnimationFamilyTest {
     val host = guestOnHost { GuestStaticRoundedBoxPanel() }.also(guests::add)
     mount(host) { NativeStaticRoundedBoxPanel() }
     compare("bisect-static", frames)
+    assertEquals(u43Pixels, differingPixelSet(), "the pixels that differ (U43)")
     println("BISECT static rounded box, no layer, native vs guest: $frames; largest channel difference ${maxChannel["bisect-static"]}")
     assertTrue(frames.single().second in 1..10, "the static difference changed: $frames; if 0 it is fixed, remove the Dp panels' alpha")
     assertTrue(maxChannel.getValue("bisect-static") in 1..16, "largest channel difference ${maxChannel["bisect-static"]}")
+  }
+
+  /** The pixels (x, y) at which the "native" and "guest" slots differ: three anti-aliased edge pixels of the box's right and bottom-right corner. */
+  private val u43Pixels = setOf(63 to 25, 61 to 59, 60 to 60)
+
+  private fun ComposeUiTest.differingPixelSet(): Set<Pair<Int, Int>> {
+    val a = onNodeWithTag("native").captureToImage().toPixelMap()
+    val b = onNodeWithTag("guest").captureToImage().toPixelMap()
+    return buildSet { for (y in 0 until a.height) for (x in 0 until a.width) if (a[x, y] != b[x, y]) add(x to y) }
+  }
+
+  /**
+   * U43 CONTROL, PINNED (KNOWN_BUGS U43): the SAME native panel in both slots, no guest at all, differs in the SAME three
+   * pixels by the same largest channel difference. So the difference is not the guest's or the host's: it is between two
+   * identical native draws at the two places in the test's Row (Compose/Skia's anti-aliasing), which no renderer can fix.
+   */
+  @Test fun u43ControlNativeTwice() = runComposeUiTest {
+    val frames = mutableListOf<Pair<String, Int>>()
+    mainClock.autoAdvance = false
+    setContent {
+      MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
+        Row {
+          Box(Modifier.size(200.dp, 240.dp).testTag("native")) { NativeStaticRoundedBoxPanel() }
+          Box(Modifier.size(200.dp, 240.dp).testTag("guest")) { NativeStaticRoundedBoxPanel() }
+        }
+      }
+    }
+    repeat(3) { mainClock.advanceTimeByFrame() }
+    compare("u43-control", frames)
+    println("U43 CONTROL native twice: $frames; largest ${maxChannel["u43-control"]}")
+    assertEquals(u43Pixels, differingPixelSet(), "the same three pixels as the guest's")
+    assertEquals(8, maxChannel.getValue("u43-control"))
   }
 
   /** The same box sized by an animated `Dp` at rest: the same 3 pixels, so animation is not the cause. */
