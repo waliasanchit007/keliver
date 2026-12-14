@@ -34,6 +34,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredProgrammatic as GuestAnchoredProgrammatic
+import dev.keliver.compose.core.composeui.gestures.guest.AnchoredRebind as GuestAnchoredRebind
+import dev.keliver.compose.core.composeui.gestures.native.AnchoredRebind as NativeAnchoredRebind
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredSheet as GuestAnchoredSheet
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredThree as GuestAnchoredThree
 import dev.keliver.compose.core.composeui.gestures.guest.ScrollableInsideScroll as GuestScrollableInsideScroll
@@ -51,9 +53,10 @@ private typealias Step = ComposeUiTest.() -> Unit
 
 /**
  * MS4-47 slice 3 (design §41.2): `anchoredDraggable` with `AnchoredDraggableState`, and `scrollable(ScrollState)`. The same source
- * against native Compose and against the guest on the host, on PRODUCTION's root shape (a `ComposeWidgetChildren`): the pixels and the
- * values the state reads (current, settled, target, offset) at rest, in the middle of a drag (the finger still down), settled after the
- * drag, and moved by `animateTo` and `snapTo`.
+ * against native Compose and against the guest on the host, on PRODUCTION's root shape (a `ComposeWidgetChildren`; one test uses core's own root on purpose):
+ * the pixels and the values the state reads (current, settled, target, offset) at rest, in the middle of a drag (the finger still down),
+ * settled after the drag, and moved by `animateTo` and `snapTo`. Every shot is taken after five pump rounds ([settle]), so the guest's
+ * one-frame lag (U64 (13)) is not what is compared: the state it settles at is.
  */
 @OptIn(ExperimentalTestApi::class)
 class AnchoredDraggableTest {
@@ -199,10 +202,30 @@ class AnchoredDraggableTest {
     assertSame("three", labels, n, g)
   }
 
-  @Test fun aScrollableScrollStateTakesTheDragFromTheColumnBehindIt() = runComposeUiTest {
+  @Test fun aReversedScrollableScrollStateTakesTheDragFromTheColumnBehindIt() = runComposeUiTest {
     val labels = listOf("rest", "dragged-over-the-box")
     val steps: List<Step> = listOf({}, finger(100f to 80f, 100f to 50f, 100f to 20f, release = true))
     val (n, g) = shots({ NativeScrollableInsideScroll() }, { GuestScrollableInsideScroll() }, steps)
+    // The box's own state (reverseDirection = true: an upward drag is a positive delta; its extent is unbounded) takes the whole drag, so
+    // the column behind does not scroll. This fails if the guest drops `scrollable` (the column then scrolls: the delta reaches it).
+    assertEquals(0, differingPixels(n[0].image, n[1].image, "ms4-47c/scrollable-native-moved-diff.png"), "native: the column did not scroll")
+    assertEquals(0, differingPixels(g[0].image, g[1].image, "ms4-47c/scrollable-guest-moved-diff.png"), "the guest: the column did not scroll either")
     assertSame("scrollable", labels, n, g)
+  }
+
+  /** The re-bind case (review of this slice, M1): a hoisted state keeps its position when the modifier leaves composition and returns. */
+  @Test fun aHoistedStateKeepsItsPositionWhenTheModifierLeavesAndComesBack() = runComposeUiTest {
+    var show by mutableStateOf(true)
+    val labels = listOf("rest", "settled-open", "modifier-gone", "modifier-back")
+    val steps: List<Step> = listOf(
+      { show = true },
+      finger(50f to 50f, 50f to 100f, 50f to 150f, release = true),
+      { show = false },
+      { show = true },
+    )
+    val (n, g) = shots({ NativeAnchoredRebind(show, it) }, { GuestAnchoredRebind(show, it) }, steps)
+    assertEquals("Open/Open/Open/160.0", n[1].line, "native: dragged open")
+    assertEquals("Open/Open/Open/160.0", n[3].line, "native: still Open once the modifier is back")
+    assertSame("rebind", labels, n, g)
   }
 }

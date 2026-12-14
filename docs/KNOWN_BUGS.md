@@ -1024,7 +1024,16 @@ guest's copy one frame late, and `Modifier.offset { state.requireOffset() }` (a 
 answer at once, K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, `animateToWithDecay` and the deprecated `startDragImmediately`
 overloads are errors or absent; `flingBehavior`, `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent (the host's
 default fling applies). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
-animation running on the host when anchors change restarts as in Compose. (16) `scrollable(ScrollState)` makes one host state per widget
+animation running on the host when anchors change restarts as in Compose. A host state made again (the modifier left composition and
+came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
+position; an explicit `updateAnchors(…, newTarget)` is given to the host once, until the host's first report with anchors set clears it.
+On a host without modifier tag 516 the gesture is missing (reported once by MS4-04's channel) and `animateTo`/`snapTo` wait for ever
+instead of failing: moot once 0.5.0 freezes the wire. (17) **The host reports the offset and the velocity on every frame of every drag,
+settle and `animateTo`, even for a screen that reads only `currentValue`** (one event of nine words plus the handle per frame): a field
+should be reported only once the guest has read it (`RemoteObject`'s rule). Not fixed here: the guest's first read of `offset` would
+have to set a flag in the wire from inside a composition (a state write during composition, or the object's read-signal channel, which
+this object does not use because its fields are not `RemoteObject` fields); costed ~0.5 d with its own tests. A decision for the PR.
+(`interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.) (16) `scrollable(ScrollState)` makes one host state per widget
 (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls two host states, and the guest cannot read its `value`.
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)

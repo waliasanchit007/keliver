@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.animation.core.wire
@@ -214,7 +215,8 @@ public object AnchoredDraggableDefaults {
  * Compose's `AnchoredDraggableState`: the state of [anchoredDraggable]. Its [anchors] and its commands ([animateTo], [snapTo]) go to the
  * host's real state; its fields are the host's, as last reported (a guest frame after the host moved), so a visual that follows the drag
  * reads them one frame late (the per-frame binding that follows every frame is the costed remainder, §41.2). Pass it to one
- * [anchoredDraggable] at a time.
+ * [anchoredDraggable] at a time. [T] needs a stable `equals` and `hashCode` (an enum, an `Int`, a data class): each distinct value is kept,
+ * with its id, for the life of the state, so values made fresh on each update with identity equality would accumulate.
  */
 @Stable
 public class AnchoredDraggableState<T>(initialValue: T) {
@@ -235,14 +237,21 @@ public class AnchoredDraggableState<T>(initialValue: T) {
 
   private fun valueOf(id: Int): T? = if (id in keys.indices) keys[id] else null
 
-  private val initialId = idOf(initialValue)
+  init {
+    idOf(initialValue)
+  }
 
-  /** The anchors' target the last [updateAnchors] asked the host to settle at, as a value id (-1: the host chooses). */
+  /**
+   * The anchors' target the last [updateAnchors] asked the host to settle at, as a value id (-1: the host chooses). Cleared once the host
+   * has reported with its anchors set, so a host state made later (the modifier left composition and came back) is not given it again.
+   */
   private var anchorsTarget: Int by mutableStateOf(-1)
 
   internal val remote: RemoteObject = RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.AnchoredDraggableState, "AnchoredDraggableState") {
     buildJsonObject {
-      put("initial", initialId)
+      // Where a host state made NOW starts: the current value, as Compose's hoisted state keeps its position when the modifier leaves
+      // composition and comes back. Read without observation: the wire is not rebuilt on each value change.
+      put("initial", Snapshot.withoutReadObservation { idOf(currentValue) })
       put("target", anchorsTarget)
       val a = anchors
       put(
@@ -296,8 +305,13 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   public val isAnimationRunning: Boolean get() = animating
 
   /** The velocity of the last known animation (as last reported). */
-  public var lastVelocity: Float by mutableFloatStateOf(0f)
-    private set
+  public val lastVelocity: Float
+    get() {
+      remote.noteRemoteRead()
+      return velocityState
+    }
+
+  private var velocityState: Float by mutableFloatStateOf(0f)
 
   /** The anchors, as last given to [updateAnchors]. */
   public var anchors: DraggableAnchors<T> by mutableStateOf(emptyDraggableAnchors())
@@ -305,6 +319,8 @@ public class AnchoredDraggableState<T>(initialValue: T) {
 
   /** The fraction of the offset between [from] and [to], within 0..1, or 1 if they are the same. */
   public fun progress(from: T, to: T): Float {
+    // The offset moves every frame on the host: a per-frame lambda that reads the progress is refused like one that reads the offset.
+    remote.noteRemoteRead()
     val fromOffset = anchors.positionOf(from)
     val toOffset = anchors.positionOf(to)
     val currentOffset = offsetState.coerceIn(min(fromOffset, toOffset), max(fromOffset, toOffset))
@@ -388,7 +404,9 @@ public class AnchoredDraggableState<T>(initialValue: T) {
     val reported = Float.fromBits((words[4] shl 16) or (words[5] and 0xFFFF))
     // A host with no anchors yet has no offset: never overwrite a position the guest already knows with it.
     if (!reported.isNaN()) offsetState = reported
-    lastVelocity = Float.fromBits((words[6] shl 16) or (words[7] and 0xFFFF))
+    velocityState = Float.fromBits((words[6] shl 16) or (words[7] and 0xFFFF))
+    // The host has its anchors (it reported an offset): an explicit target is applied, not to be given to a host state made later.
+    if (!reported.isNaN() && anchorsTarget != -1) anchorsTarget = -1
     animating = words[8] != 0
   }
 
@@ -461,7 +479,7 @@ private fun <T> Modifier.anchored(state: AnchoredDraggableState<T>, orientation:
 
 /**
  * Compose's `Modifier.anchoredDraggable(state, orientation, enabled, …)`: the gesture and the settle are Compose's own on the host.
- * [interactionSource] is not sent. [overscrollEffect] and [flingBehavior] can only be null here (their types have no guest value); the
+ * [interactionSource] is NOT sent: a guest `collectIsDraggedAsState()` on it is never true (U64 (14)). [overscrollEffect] and [flingBehavior] can only be null here (their types have no guest value); the
  * host's default fling applies.
  */
 public fun <T> Modifier.anchoredDraggable(

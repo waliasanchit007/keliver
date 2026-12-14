@@ -134,8 +134,9 @@ fun AnchoredThree(onState: (String) -> Unit) {
 }
 
 /**
- * A `scrollable(ScrollState)` box inside a scrolling column: a drag over the box goes to the box's own state (which takes all of it, as
- * the state has no extent yet), so the column behind it does not scroll.
+ * A `scrollable(ScrollState, reverseDirection = true)` box inside a scrolling column: an upward drag over the box is a positive delta
+ * for the box's own state (reversed), which takes all of it (the state has no extent yet), so the column behind it does not scroll.
+ * Without `reverseDirection` the delta is negative, the state (at 0) takes nothing, and the column scrolls.
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
@@ -143,7 +144,34 @@ fun ScrollableInsideScroll() {
   val outer = rememberScrollState()
   val inner = rememberScrollState()
   Column(Modifier.size(200.dp).verticalScroll(outer)) {
-    Box(Modifier.size(200.dp, 100.dp).background(Color(0xFFEADDFF)).scrollable(inner, Orientation.Vertical)) { Text("inner") }
+    Box(Modifier.size(200.dp, 100.dp).background(Color(0xFFEADDFF)).scrollable(inner, Orientation.Vertical, reverseDirection = true)) { Text("inner") }
     repeat(12) { Text("Row $it", Modifier.padding(8.dp)) }
+  }
+}
+
+/** The sheet's state is hoisted above an `if`: when [show] turns false the modifier leaves composition, and the state keeps its position. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredRebind(show: Boolean, onState: (String) -> Unit) {
+  val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
+  SideEffect {
+    state.updateAnchors(
+      DraggableAnchors {
+        SheetValue.Closed at 0f
+        SheetValue.Open at 160f
+      },
+    )
+  }
+  val reading = state.line()
+  SideEffect { onState(reading) }
+  Box(Modifier.size(200.dp).background(Color(0xFFEADDFF))) {
+    if (show) {
+      Box(
+        Modifier.size(100.dp)
+          .offset(y = (if (state.offset.isNaN()) 0f else state.offset).dp)
+          .anchoredDraggable(state, Orientation.Vertical)
+          .background(Color(0xFF6750A4)),
+      )
+    }
   }
 }

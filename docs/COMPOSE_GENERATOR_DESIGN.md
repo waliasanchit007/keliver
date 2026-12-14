@@ -2817,3 +2817,9 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
 - **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
   from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
+- **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
+  again (the modifier left composition and returned) starts where the hoisted state is, and an explicit target is cleared once the host has
+  reported with anchors set; `progress(from, to)` and `lastVelocity` are remote reads like `offset` (a per-frame lambda that reads them is
+  refused); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
+  state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
+  never reads it is U64 (17), a decision.
