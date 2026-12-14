@@ -181,7 +181,9 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
 - **Overload choice** approximates Kotlin's without types: arguments must read as their
   parameter's kind, and of several candidates the one that uses no default value wins; any other
   tie is ambiguous (RawCode). Two overloads that differ only by a value parameter's type, with the
-  same name, can be ambiguous where Kotlin is not; none of Gate A's group's overloads are. A binding
+  same name, can be ambiguous where Kotlin is not; the product groups have such a pair: inside a Column or Row,
+  `AnimatedVisibility` resolves to the plain overload where Kotlin picks the scope extension (corpus samples S003 and
+  S005, named exemptions in `CanvasCorpusTest`; slice 4's scope chain closes it). A binding
   fits any parameter type, so `Modifier.padding(b.inset)` is ambiguous between #1 and #4 and the
   whole widget is RawCode: safe, but coarse.
 

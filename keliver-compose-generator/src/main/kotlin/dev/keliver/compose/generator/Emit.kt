@@ -1926,9 +1926,11 @@ class Emitter(
       else -> {
         imports += expressionImports(default, d, mirror = true)
         // An integer literal default (`0`) of a Long or Double parameter: converted, so the two branches agree.
-        val fallback = when (t.fq) {
-          "kotlin.Long" -> "($default).toLong()"
-          "kotlin.Double" -> "($default).toDouble()"
+        // Only a numeric literal is converted: `null` (a nullable parameter's default) has no `toLong()`.
+        val numeric = Regex("""-?\d[\d_]*(\.\d+)?[fFlL]?""").matches(default.trim())
+        val fallback = when {
+          numeric && t.fq == "kotlin.Long" -> "($default).toLong()"
+          numeric && t.fq == "kotlin.Double" -> "($default).toDouble()"
           else -> "($default)"
         }
         if (t.nullable) "if (a.has(\"$n\")) $read else $fallback" else "$read ?: $fallback"

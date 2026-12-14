@@ -249,8 +249,8 @@ jobs:
       # MS4-31's recipes (migration-recipes, the legacy tool's app components) are checked the same way: the
       # check generates the group into build/ first (every recipe must cross) and the lock must only grow;
       # their tests, and the migration tool's (:portal-migrate:test), are reached by the root `test` below.
-      # portal-compose-render is the ED0 spike's canvas (docs/ED0_SPIKE.md): its golden document
-      # is what portal-ingest reads from Gate A's sample, so an ingest change that moves it fails here.
+      # portal-compose-render is the editor canvas (docs/ED0_SPIKE.md, MS4-30): its golden document
+      # is what portal-ingest reads from core's SampleCard, so an ingest change that moves it fails here.
       - name: Compose-generated group is fresh
         run: >
           ./gradlew

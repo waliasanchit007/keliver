@@ -104,7 +104,7 @@ class CanvasCorpusTest {
 
   private class Outcome(val sample: Sample, val cause: String, val equal: Boolean?)
 
-  /** Samples the canvas draws as the compiled sample does not, with the exact cause. None today. */
+  /** Samples the canvas draws as the compiled sample does not, with the exact cause (each is a known ingest or guest difference). */
   private val exempt = mapOf(
     // Inside a Column the compiled call is `ColumnScope.AnimatedVisibility` (the scope-receiving overload, which the canvas
     // does not draw yet); portal-ingest resolves it to the plain overload, which the canvas draws. An ingest overload pick (slice 4).
@@ -187,6 +187,17 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
   )
 
+  /** A new composable in a hand sample file must be listed above (as `generated()` counts the generated files' entries). */
+  @Test fun theHandSampleListNamesEveryComposableOfTheHandFiles() {
+    val onDisk = (guestDir.listFiles()!!.filter { it.name.endsWith(".kt") && it.name !in generatedFiles }).associate { f ->
+      val lines = f.readLines()
+      f.name to lines.indices.filter { Regex("""^(private |internal )?fun (\w+\.)?\w+\(""").containsMatchIn(lines[it]) && (1..4).any { back -> lines.getOrNull(it - back) == "@Composable" } }
+        .map { Regex("""fun (?:\w+\.)?(\w+)\(""").find(lines[it])!!.groupValues[1] }
+    }.filterValues { it.isNotEmpty() }
+    val listed = handSamples.groupBy({ it.file }, { it.function })
+    assertEquals(onDisk.toSortedMap().mapValues { it.value.sorted() }, listed.toSortedMap().mapValues { it.value.sorted() }, "hand sample files and their composables")
+  }
+
   private fun corpus(): List<Sample> = generated("GeneratedCorpus.kt", generatedCorpus) +
     generated("GeneratedCorpusPickers.kt", generatedCorpusPickers) +
     generated("GeneratedCorpusOverlays.kt", generatedCorpusOverlays) +
@@ -215,13 +226,22 @@ class CanvasCorpusTest {
 
   private fun count(n: DocNode, f: (DocNode) -> Boolean): Int = (if (f(n)) 1 else 0) + ((n as? DocNode.Widget)?.children.orEmpty().sumOf { count(it, f) })
 
+  /** A canvas problem's cause: a skip reason the generator names, or a short fixed label (never an anonymous bucket). */
   private fun causeOf(problem: String): String = when {
     "is not drawn yet: " in problem -> problem.substringAfter("is not drawn yet: ")
     Regex("""the modifier \d+:\w+#511 """).containsMatchIn(problem) -> "hand modifier 511"
-    else -> "other"
+    Regex("""the modifier \d+:\w+#\d+ is not drawn""").containsMatchIn(problem) -> "modifier not drawn"
+    "could not be read from the document" in problem -> "unreadable value"
+    "is bound; the ED0 canvas draws a bound Compose value" in problem -> "bound Compose value"
+    "is not a widget of the generated catalog" in problem -> "not in the generated catalog"
+    "`" in problem && problem.endsWith("is missing") -> "required argument missing"
+    else -> "unnamed: $problem"
   }
 
-  private val priority = listOf("RawCode", "lazy list", "needs its parent's scope", "hand modifier 511", "K11 event", "remote state")
+  private val priority = listOf("RawCode", "lazy list", "needs its parent's scope", "hand modifier 511", "K11 event", "remote state", "inline content")
+
+  /** The problems each not-drawn sample reported, for the totals file (so no cause hides in a count). */
+  private val reported = mutableMapOf<String, List<String>>()
 
   private fun run(s: Sample): Outcome {
     val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true) ?: return Outcome(s, "RawCode", null)
@@ -236,7 +256,8 @@ class CanvasCorpusTest {
     }
     if (problems.isNotEmpty()) {
       val causes = problems.map(::causeOf)
-      return Outcome(s, priority.firstOrNull { it in causes } ?: "other", null)
+      reported["${s.file}:${s.function}"] = problems
+      return Outcome(s, priority.firstOrNull { it in causes } ?: causes.first(), null)
     }
     val call = s.call ?: return Outcome(s, "no compiled call", null)
     val compiled = GuestWire { call() }
@@ -255,13 +276,19 @@ class CanvasCorpusTest {
   }
 
   @Test fun everyDrawnSampleSendsTheCompiledSamplesProtocol() {
+    // Old diffs would sit beside today's: start from an empty directory.
+    File("build/canvas-corpus-diff").deleteRecursively()
     val all = corpus()
     val outcomes = all.map { run(it) }
     val unequal = outcomes.filter { it.equal == false && "${it.sample.file}:${it.sample.function}" !in exempt }
     // The totals, one line, re-recorded from one run when a slice moves them.
     val byCause = outcomes.groupingBy { if (it.cause == "drawn") (if (it.equal == true) "drawn and equal" else "drawn, exempt or unequal") else it.cause }.eachCount().toSortedMap()
     val summary = "${outcomes.size} samples: $byCause"
-    File("build/canvas-corpus-totals.txt").apply { parentFile.mkdirs() }.writeText(summary + "\n" + unequal.joinToString("\n") { "UNEQUAL ${it.sample.file} ${it.sample.function} ${it.sample.id}" })
+    // Every sample the canvas reported on, with its problems: the causes behind the counts (RawCode ones are ingest's, not listed).
+    val notDrawn = outcomes.filter { "${it.sample.file}:${it.sample.function}" in reported }
+      .joinToString("\n") { "NOT DRAWN [${it.cause}] ${it.sample.file} ${it.sample.function}: ${reported.getValue("${it.sample.file}:${it.sample.function}").joinToString(" | ")}" }
+    File("build/canvas-corpus-totals.txt").apply { parentFile.mkdirs() }
+      .writeText(summary + "\n" + unequal.joinToString("\n") { "UNEQUAL ${it.sample.file} ${it.sample.function} ${it.sample.id}" } + "\n" + notDrawn + "\n")
     assertEquals(emptyList(), unequal.map { "${it.sample.file}:${it.sample.function}" }, "drawn samples whose protocol differs from the compiled sample's")
     assertEquals(EXPECTED_TOTALS, summary, "the corpus totals (re-record from build/canvas-corpus-totals.txt)")
   }
