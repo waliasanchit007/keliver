@@ -15,6 +15,10 @@ kotlin {
       if (providers.gradleProperty('noGroupMarker').isPresent()) {
         kotlin.exclude('**/api/**')
       }
+      // MS4-23 (design §33.2): a core klib from before the extras key (its ComposeApi without ExtrasApi).
+      if (providers.gradleProperty('noExtrasMarker').isPresent()) {
+        kotlin.exclude('**/api/GeneratedExtras.kt')
+      }
     }
   }
 }
