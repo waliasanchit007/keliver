@@ -17,14 +17,17 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
@@ -35,6 +38,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
 
 // Remote objects on the host (MS4-43, G2; docs/COMPOSE_GENERIC_MECHANISMS.md section 1.2): the part
 // written once. GeneratedRemote.kt writes, per state class, the dispatcher and the factory call; the
@@ -53,6 +58,66 @@ import kotlinx.serialization.json.JsonObject
 public interface RemoteDispatcher<S> {
   public fun read(state: S, member: Int): JsonElement?
   public suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
+
+  /**
+   * MS4-51b slice 2a (design §37.1): a per-frame member's value for a form the host evaluates each frame, read in the phase
+   * that uses it (so a change re-places or re-draws without recomposing). The generator overrides it, typed, for the
+   * group's `perFrameFields`; NaN for a member it does not know or that has no value yet.
+   */
+  public fun readFloat(state: S, member: Int): Float = try {
+    (read(state, member) as? JsonPrimitive)?.takeIf { !it.isString }?.floatOrNull ?: Float.NaN
+  } catch (e: IllegalStateException) {
+    Float.NaN
+  }
+}
+
+/**
+ * MS4-51b slice 2a (design §37.1): the remote objects a root's widgets have bound, by the guest's id, for the per-frame forms
+ * that read their fields from widgets other than the one the state was passed to (a progress bar beside a swipe). An
+ * observable map: a form whose lambda looks an id up before its state registers runs again when it does.
+ */
+internal class HostRemoteObjects {
+  private class Entry(val cls: Int, val state: Any?, val dispatcher: RemoteDispatcher<Any?>)
+
+  private val entries = mutableStateMapOf<String, Entry>()
+
+  /** Registers [state] for guest id [id] (class tag [cls]); returns its removal, which removes only this entry. */
+  internal fun <S> register(id: String, cls: Int, state: S, dispatcher: RemoteDispatcher<S>): () -> Unit {
+    @Suppress("UNCHECKED_CAST")
+    val e = Entry(cls, state, dispatcher as RemoteDispatcher<Any?>)
+    entries[id] = e
+    return { if (entries[id] === e) entries.remove(id) }
+  }
+
+  /** Whether [id] of class [cls] is registered here (a snapshot read). */
+  internal fun has(id: String, cls: Int): Boolean = entries[id]?.cls == cls
+
+  /** [member] of the state registered as [id], if it is of class [cls]; NaN otherwise (a snapshot read: call it in the phase). */
+  internal fun readFloat(id: String, cls: Int, member: Int): Float {
+    val e = entries[id]?.takeIf { it.cls == cls } ?: return Float.NaN
+    return e.dispatcher.readFloat(e.state, member)
+  }
+
+  companion object {
+    /** Where a widget under a root that provides none registers (a non-generated root's top-level widgets). */
+    val Default: HostRemoteObjects = HostRemoteObjects()
+  }
+}
+
+/** The root's registry, or null where none is provided (then [HostRemoteObjects.Default]). */
+internal val LocalHostRemoteObjects = staticCompositionLocalOf<HostRemoteObjects?> { null }
+
+/** The registry a form reads: this root's, falling back to the process-wide default for an id it does not have. */
+@Composable
+internal fun hostRemoteReader(): (id: String, cls: Int, member: Int) -> Float {
+  val local = LocalHostRemoteObjects.current
+  return remember(local) {
+    if (local == null) {
+      HostRemoteObjects.Default::readFloat
+    } else {
+      { id, cls, member -> if (local.has(id, cls)) local.readFloat(id, cls, member) else HostRemoteObjects.Default.readFloat(id, cls, member) }
+    }
+  }
 }
 
 /**
@@ -92,6 +157,12 @@ internal const val SETTLE_MILLIS = 300L
 public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
   val currentReport by rememberUpdatedState(report)
   SideEffect { remoteStateProbe?.invoke(wire.id, state) }
+  // MS4-51b slice 2a: the per-frame forms of this root find the real state by the guest's id.
+  val registry = LocalHostRemoteObjects.current ?: HostRemoteObjects.Default
+  DisposableEffect(registry, wire.id, wire.type, state, dispatcher) {
+    val unregister = registry.register(wire.id, wire.type, state, dispatcher)
+    onDispose(unregister)
+  }
   val started = remember { mutableSetOf<Int>() }
   started.retainAll(wire.commands.mapTo(HashSet()) { it.seq })
   for (command in wire.commands) {

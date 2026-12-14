@@ -57,9 +57,36 @@ import kotlin.metadata.visibility
 class RemoteObjectEmitter(private val index: GenericIndex, private val src: SourceReader, private val config: Config, private val lock: LockBuilder) {
   /** A class's members, as classified. */
   class Member(val key: String, val kind: Kind, val name: String, val detail: String) {
-    /** SETTER: a `var`'s setter, which crosses as a command that is not awaited (the field is [OBSERVED] by the same name). */
-    enum class Kind { OBSERVED, AWAITED, UNAWAITED, SETTER, STUB }
+    /**
+     * SETTER: a `var`'s setter, which crosses as a command that is not awaited (the field is [OBSERVED] by the same name).
+     * FIELD_FUNCTION: a no-argument `Float` function the config lists as a per-frame field (`requireOffset()`, design §37.1):
+     * a field in disguise, read from the host's last report like an [OBSERVED] field.
+     */
+    enum class Kind { OBSERVED, AWAITED, UNAWAITED, SETTER, STUB, FIELD_FUNCTION }
   }
+
+  /** A per-frame member's domain and usual range (config `perFrameFields`, design §37.1). */
+  class PerFrameRange(val lo: Float, val hi: Float, val usualLo: Float, val usualHi: Float) {
+    /** As the lock records it: `<lo>..<hi>;<usual lo>..<usual hi>`. */
+    override fun toString(): String = "$lo..$hi;$usualLo..$usualHi"
+  }
+
+  /** `perFrameFields` by class, then by member key (a field's name, or `name()`). */
+  private val perFrame: Map<String, Map<String, PerFrameRange>> = config.perFrameFields.map { spec ->
+    val (head, ranges) = spec.split('=', limit = 2).also { require(it.size == 2) { "perFrameFields: `$spec` has no `=<lo>..<hi>;<usual>`" } }
+    val fq = head.substringBefore('#')
+    val member = head.substringAfter('#', "").ifEmpty { error("perFrameFields: `$spec` names no member (`<class>#<member>`)") }
+    val parts = ranges.split(';').map { r ->
+      val (a, b) = r.split("..").also { require(it.size == 2) { "perFrameFields: `$spec`: `$r` is not `<lo>..<hi>`" } }
+      a.trim().toFloat() to b.trim().toFloat()
+    }
+    require(parts.size == 2) { "perFrameFields: `$spec` needs a domain and a usual range" }
+    val range = PerFrameRange(parts[0].first, parts[0].second, parts[1].first, parts[1].second)
+    require(range.lo < range.hi && range.usualLo < range.usualHi && range.usualLo >= range.lo && range.usualHi <= range.hi) {
+      "perFrameFields: `$spec`: the usual range must lie inside the domain"
+    }
+    Triple(fq, member, range)
+  }.groupBy({ it.first }, { it.second to it.third }).mapValues { (_, v) -> v.toMap() }
 
   class ClassReport(val fq: String, val tag: Int, val members: List<Member>, val factory: String) {
     val observed get() = members.filter { it.kind == Member.Kind.OBSERVED }
@@ -281,7 +308,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         val unit = fqOf(f.returnType) == "kotlin.Unit"
         val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
         val name = f.name
+        val fieldFunction = f.valueParameters.isEmpty() && !f.isSuspend && fqOf(f.returnType) == "kotlin.Float" && !f.returnType.isNullable &&
+          "${f.name}()" in perFrame[fq].orEmpty()
         out += when {
+          fieldFunction -> Member("${f.name}()", Member.Kind.FIELD_FUNCTION, name, "${f.name}(): kotlin.Float")
           ps.unsupported != null -> Member(key, Member.Kind.STUB, name, "`$sn.$name` takes ${ps.unsupported}, which does not cross to the guest")
           !f.isSuspend && !unit -> Member(key, Member.Kind.STUB, name, "`$sn.$name` returns a value synchronously: the host's answer cannot be waited for in composition")
           f.isSuspend && !unit && !crosses(f.returnType) -> Member(key, Member.Kind.STUB, name, "`$sn.$name` returns ${shortType(f.returnType)}, a type that does not cross to the guest")
@@ -328,6 +358,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     for (p in factoryParams(pkg, factory).sent) {
       out["@init.${p.name}"] = if (isSupplier(p.type)) "()->" + typeKey(p.type.arguments.single().type!!) else typeKey(p.type)
     }
+    // MS4-51b slice 2a: a per-frame member's domain and usual range are wire (the probe ladders over them).
+    for ((member, range) in perFrame[fq].orEmpty()) out["@perFrame.$member"] = range.toString()
     return out
   }
 
@@ -349,6 +381,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val registry = mutableListOf<String>()
     val creatorBranches = mutableListOf<String>()
     val simpleNames = mutableSetOf<String>()
+    val listed = specs.map { it.substringBefore('|').substringBefore('#') }.toSet()
+    require(listed.containsAll(perFrame.keys)) { "perFrameFields: not remote objects of this group: ${perFrame.keys - listed}" }
     for (spec in specs) {
       val head = spec.substringBefore('|')
       val fq = head.substringBefore('#')
@@ -359,6 +393,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       require(k.visibility == Visibility.PUBLIC) { "$fq is not public" }
       require(simpleNames.add(simple(fq))) { "two remote objects named ${simple(fq)}: the host's dispatcher names are their simple names" }
       val members = classify(fq)
+      for (member in perFrame[fq].orEmpty().keys) {
+        val ok = members.any { m ->
+          m.key == member && (m.kind == Member.Kind.FIELD_FUNCTION || (m.kind == Member.Kind.OBSERVED && typeKey(propertyType(fq, m.name)) == "kotlin.Float"))
+        }
+        require(ok) { "perFrameFields: $fq has no Float field or no-argument Float function `$member`" }
+      }
       val crossing = members.filter { it.kind != Member.Kind.STUB }
       val ctor = factoryName == "<init>"
       val factory = if (ctor) null else factoryOf(fq, factoryName)
@@ -390,7 +430,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         require(typeKey(p.type) == typeKey(propertyType(fq, field))) { "$spec: restore `$param=$field`: the types differ (${typeKey(p.type)} and ${typeKey(propertyType(fq, field))})" }
         tag(m)
       }
-      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory))
+      // MS4-51b slice 2a: each per-frame member's metadata, recorded on the guest's object (design §37.1).
+      val perFrameLines = perFrame[fq].orEmpty().map { (member, r) ->
+        val m = members.first { it.key == member }
+        "r.perFrame(${tag(m)}, dev.keliver.compose.remote.PerFrameField(\"$sn.$member\", ${r.lo}f, ${r.hi}f, ${r.usualLo}f, ${r.usualHi}f))"
+      }
+      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines)
       hostBodies += hostDispatcher(fq, sn, members, tag, commands)
       creatorBranches += "    ${entry.tag} -> ${creatorName(sn)}(wire, report)\n"
       registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg)
@@ -475,6 +520,15 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
           }
         }
         Member.Kind.SETTER -> {}
+        Member.Kind.FIELD_FUNCTION -> {
+          // MS4-51b slice 2a (design §37.1): a field in disguise. Inside a per-frame lambda it is the probe's input; elsewhere
+          // the host's last report, observed from the first read. Before any report it throws, as Compose does before the
+          // anchors exist.
+          g.append("  /**\n   * The host's `${m.key}`, as last reported (observed from the first read; at most once a frame). Inside a per-frame lambda\n")
+          g.append("   * (`Modifier.offset { … }`) the host evaluates it each frame from its own state. Throws, as Compose does, before the host has a value.\n   */\n")
+          g.append("  public fun ${m.name}(): kotlin.Float = remote.read(${tag(m)})?.jsonPrimitive?.floatOrNull ?: throw IllegalStateException(")
+          g.append("\"Keliver: `$sn.${m.key}` was read before the host reported a value (Compose throws before it has one, too).\")\n")
+        }
         Member.Kind.AWAITED, Member.Kind.UNAWAITED -> {
           val (owner, f) = commands.getValue(m.key)
           val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
@@ -498,7 +552,17 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     g.append("}\n\n")
   }
 
-  private fun guestFactory(g: StringBuilder, fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, restore: Map<String, Int>, seeds: Map<Int, String> = emptyMap()) {
+  private fun guestFactory(
+    g: StringBuilder,
+    fq: String,
+    sn: String,
+    typeTag: Int,
+    factoryName: String,
+    ps: Params,
+    restore: Map<String, Int>,
+    seeds: Map<Int, String> = emptyMap(),
+    perFrameLines: List<String> = emptyList(),
+  ) {
     val params = ps.sent.joinToString(", ") { p ->
       val t = if (isSupplier(p.type)) "() -> ${guestTypeOf(p.type.arguments.single().type!!)}" else guestTypeOf(p.type)
       "${p.name}: $t" + (ps.defaults[p.name]?.let { " = $it" } ?: "")
@@ -526,14 +590,16 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val value = encodeGuest(prm.type, param)
       if (param in restore) "restore.saved?.get(\"$param\") ?: $value" else value
     }
-    if (restore.isEmpty() && onlySeeds.isNotEmpty()) {
+    if (restore.isEmpty() && (onlySeeds.isNotEmpty() || perFrameLines.isNotEmpty())) {
       g.append(".also { r ->\n")
       for ((tag, value) in onlySeeds) g.append("      r.seed($tag, $value)\n")
+      for (line in perFrameLines) g.append("      $line\n")
       g.append("    }")
     }
     if (restore.isNotEmpty()) {
       g.append(".also { r ->\n")
       for ((tag, value) in onlySeeds) g.append("      r.seed($tag, $value)\n")
+      for (line in perFrameLines) g.append("      $line\n")
       for ((p, tag) in restore) {
         val prm = ps.sent.first { it.name == p }
         g.append("      r.seed($tag, restore.saved?.get(\"$p\") ?: ${encodeGuest(prm.type, p)})\n")
@@ -603,7 +669,25 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     for (m in members.filter { it.kind == Member.Kind.OBSERVED }) {
       append("    ${tag(m)} -> ${encodeHost(propertyType(fq, m.name), "state.${m.name}")}\n")
     }
+    // A field in disguise throws before Compose has a value (`requireOffset()` before the anchors): nothing to report yet.
+    for (m in members.filter { it.kind == Member.Kind.FIELD_FUNCTION }) {
+      append("    ${tag(m)} -> try {\n      kotlinx.serialization.json.JsonPrimitive(state.${m.name}())\n    } catch (e: IllegalStateException) {\n      null\n    }\n")
+    }
     append("    else -> null\n  }\n\n")
+    // MS4-51b slice 2a (design §37.1): the per-frame members, typed, for a form the host evaluates each frame (no JSON, no
+    // allocation). NaN where Compose has no value yet; the form then draws its fallback.
+    val perFrameMembers = perFrame[fq].orEmpty().keys.map { k -> members.first { it.key == k } }
+    if (perFrameMembers.isNotEmpty()) {
+      append("  override fun readFloat(state: $fq, member: Int): Float = when (member) {\n")
+      for (m in perFrameMembers) {
+        if (m.kind == Member.Kind.FIELD_FUNCTION) {
+          append("    ${tag(m)} -> try {\n      state.${m.name}()\n    } catch (e: IllegalStateException) {\n      Float.NaN\n    }\n")
+        } else {
+          append("    ${tag(m)} -> state.${m.name}\n")
+        }
+      }
+      append("    else -> Float.NaN\n  }\n\n")
+    }
     val enumArguments = members.any { m ->
       when (m.kind) {
         Member.Kind.SETTER -> enumOf(propertyType(fq, m.name)) != null

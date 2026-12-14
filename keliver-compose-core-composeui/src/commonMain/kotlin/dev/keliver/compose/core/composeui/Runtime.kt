@@ -400,6 +400,18 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
 
   @Composable
   public fun Render(scope: Any?) {
+    // MS4-51b slice 2a (design §37.1): the outermost generated container (a guest's root) gives its widgets their own
+    // registry of remote objects, so two guests' ids (`r1` in each) never meet.
+    if (LocalHostRemoteObjects.current == null) {
+      val registry = remember { HostRemoteObjects() }
+      CompositionLocalProvider(LocalHostRemoteObjects provides registry) { RenderScoped(scope) }
+    } else {
+      RenderScoped(scope)
+    }
+  }
+
+  @Composable
+  private fun RenderScoped(scope: Any?) {
     // §31: a scope some scope-receiving renderer needs is also given to the widgets nested below this slot's own children.
     if (scope != null && ScopeChain.isNeeded(scope)) {
       val parent = LocalScopeChain.current

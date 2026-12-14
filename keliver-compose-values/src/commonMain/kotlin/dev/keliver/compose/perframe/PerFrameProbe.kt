@@ -19,21 +19,32 @@ package dev.keliver.compose.perframe
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.structuralEqualityPolicy
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.COLOR_READ
 import dev.keliver.compose.animation.core.DP_READ
 import dev.keliver.compose.animation.core.ReadHandle
+import dev.keliver.compose.remote.PerFrameField
+import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.unit.Density
 import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameComponent
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameInput
+import dev.keliver.compose.wire.PerFrameRemoteInput
 import dev.keliver.compose.wire.perFrameFormJson
+import kotlin.time.TimeSource
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
 
 /*
  * MS4-51b (docs/PER_FRAME_LAMBDAS.md §3.1, docs/COMPOSE_GENERATOR_DESIGN.md §37): the guest's side of a per-frame value
@@ -114,21 +125,36 @@ public fun settlePerFrameRefusals(debug: Boolean) {
 @ReadOnlyComposable
 public fun perFrameDebugHost(): Boolean = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
 
-/** One call's probing state, read by the hook in the animated reference's `State` getter. */
+/**
+ * A remote object's per-frame member read inside a probe (design §37.1): an input, as an animated reference's
+ * [ReadHandle] is. Equal for the same object and member.
+ */
+internal class RemoteRead(val obj: RemoteObject, val member: Int, val field: PerFrameField) {
+  override fun equals(other: Any?): Boolean = other is RemoteRead && other.obj === obj && other.member == member
+  override fun hashCode(): Int = obj.hashCode() * 31 + member
+}
+
+/**
+ * One call's probing state, read by the hooks: the animated reference's `State` getter ([read]) and
+ * `RemoteObject.read` of a per-frame member ([readRemote]). An input is a [ReadHandle] or a [RemoteRead].
+ */
 internal class ProbeRun {
   var discovering = true
-  var chosen: ReadHandle<*>? = null
+  var chosen: Any? = null
   var x = 0f
 
   /** The hooked reads at discovery, in order, with the value each returned. */
-  val discovered = LinkedHashMap<ReadHandle<*>, Any?>()
+  val discovered = LinkedHashMap<Any, Any?>()
 
   /** A hooked read of another input during a probe (set even when the abort's throw is caught). */
-  var second: ReadHandle<*>? = null
+  var second: Any? = null
   var readChosen = false
 
-  /** The class of a remote object whose field the lambda read (RemoteObject.read sets it), or null. */
-  var remoteRead: String? = null
+  /** The animated input and the reference its form carries (a changed spec or label re-probes: design §37.1). */
+  var inputRef: Pair<ReadHandle<*>, AnimatedRef>? = null
+
+  /** A refusal left for the next widget stub to settle: such a result is not remembered. */
+  var unsettled = false
 
   /** The hook: what a read of [handle]'s value returns while this run is active ([rest] reads the real value). */
   fun <T> read(handle: ReadHandle<T>, rest: () -> T): T {
@@ -144,18 +170,44 @@ internal class ProbeRun {
     second = handle
     throw ProbeAbort
   }
+
+  /**
+   * The remote hook (design §37.1): at discovery, the newest value known ([rest], which observes nothing; with none, 0
+   * clamped into the field's domain, so a `requireOffset()` before the host's first report probes instead of throwing);
+   * at a probe, the probe value for the chosen input, an abort for any other.
+   */
+  fun readRemote(obj: RemoteObject, member: Int, field: PerFrameField, rest: () -> JsonElement?): JsonElement {
+    val key = RemoteRead(obj, member, field)
+    if (discovering) {
+      val v = discovered.getOrPut(key) {
+        val known = (rest() as? JsonPrimitive)?.takeIf { !it.isString }?.floatOrNull?.takeIf { it.isFinite() } ?: 0f
+        fr(known.coerceIn(field.domainStart, field.domainEnd))
+      } as Float
+      return JsonPrimitive(v)
+    }
+    if (key == chosen) {
+      readChosen = true
+      return JsonPrimitive(x)
+    }
+    second = key
+    throw ProbeAbort
+  }
 }
 
 /** What a stub's message calls the lambda's parameter: `LinearProgressIndicator(progress = { … })`. */
 private class Site(val text: String)
 
-private fun describe(h: ReadHandle<*>): String = h.ref.label?.let { "the animated value '$it' (${h.kind})" } ?: "an animated value of ${h.kind}"
+private fun describe(h: Any): String = when (h) {
+  is ReadHandle<*> -> h.ref.label?.let { "the animated value '$it' (${h.kind})" } ?: "an animated value of ${h.kind}"
+  is RemoteRead -> "the host's per-frame field `${h.field.name}`"
+  else -> h.toString()
+}
 
 private const val FORMS =
   "The host evaluates the value itself (`{ anim }`), a straight line of it (`1f - p`, `lerp(a, b, p)`), clamped (`coerceIn`), " +
     "with `abs`, up to 4 corners, and `roundToInt()` of a straight line."
 
-private fun message(site: Site, input: ReadHandle<*>?, e: NotBindable): String {
+private fun message(site: Site, input: Any?, e: NotBindable): String {
   val reads = input?.let { " reads ${describe(it)}, but" } ?: ""
   val head = "Keliver: `${site.text}`$reads"
   return when (e.kind) {
@@ -178,10 +230,6 @@ private fun message(site: Site, input: ReadHandle<*>?, e: NotBindable): String {
     NotBindable.Kind.COLOUR ->
       "$head it reads ${e.detail}; a per-frame lambda follows a Float or Dp animation. A colour that follows an animation is " +
         "`animateColorAsState`'s: pass it to a colour parameter."
-    NotBindable.Kind.REMOTE ->
-      "$head it reads a field of `${e.detail}`, which the host reports at most once a frame: a per-frame lambda that follows " +
-        "it would lag the gesture and probe again at every report. Remote-object fields as per-frame inputs are not in this " +
-        "version; use the host's own widget for a visual that tracks the gesture (the default indicator or background)."
   } + SIDE_EFFECTS
 }
 
@@ -196,6 +244,13 @@ private const val SIDE_EFFECTS =
  */
 private fun usualRange(h: ReadHandle<*>, target: Float): ProbeRange =
   if (h.type == DP_READ) ProbeRange(minOf(0f, target), maxOf(1000f, target)) else ProbeRange(minOf(0f, target), maxOf(1f, target))
+
+/**
+ * A remote per-frame field's range (design §37.1): its metadata's usual range, widened to the value at rest, and its
+ * domain, which the ladder never leaves (a `progress` is probed over 0..1 only).
+ */
+private fun remoteRange(f: PerFrameField, rest: Float): ProbeRange =
+  ProbeRange(minOf(f.usualStart, rest), maxOf(f.usualEnd, rest), lo = f.domainStart, hi = f.domainEnd)
 
 /** Counts of the last probe run, for tests and MS4-20d's cost records. */
 @KeliverGeneratedApi
@@ -217,13 +272,22 @@ public object PerFrameProbeStats {
  * Probes [lambda] and returns its form. [components] reads output component `k` of a result as a `Float`; [rounded] says
  * the components are `Int`s (a rounded form, step 6).
  */
-private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, Int) -> Float, rounded: Boolean, ctor: String?, debug: Boolean?): PerFrameForm {
-  val run = ProbeRun()
+private fun <R> probe(
+  site: Site,
+  lambda: () -> R,
+  size: Int,
+  components: (R, Int) -> Float,
+  rounded: Boolean,
+  ctor: String?,
+  debug: Boolean?,
+  run: ProbeRun = ProbeRun(),
+): PerFrameForm {
   var wrote = false
   val previous = PerFrameProbes.current
   var calls = 0
-  var input: ReadHandle<*>? = null
+  var input: Any? = null
   var atRest: FloatArray? = null
+  PerFrameBudget.count(site.text)
   try {
     PerFrameProbes.current = run
     return Snapshot.observe(writeObserver = { wrote = true }) {
@@ -233,9 +297,8 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
       val fallback = FloatArray(size) { components(rest, it) }
       atRest = fallback
       if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-      run.remoteRead?.let { throw NotBindable(it, NotBindable.Kind.REMOTE) }
       val reads = run.discovered.keys.toList()
-      reads.firstOrNull { it.type == COLOR_READ }?.let { throw NotBindable(describe(it), NotBindable.Kind.COLOUR) }
+      reads.firstOrNull { it is ReadHandle<*> && it.type == COLOR_READ }?.let { throw NotBindable(describe(it), NotBindable.Kind.COLOUR) }
       if (reads.size > 1) {
         throw NotBindable("it reads two host values (${reads.joinToString(" and ") { describe(it) }})", NotBindable.Kind.TWO_INPUTS)
       }
@@ -258,7 +321,7 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
         is dev.keliver.compose.ui.unit.Dp -> v.value
         else -> error("Keliver: an animated value of an unexpected type: $v")
       }
-      if (!target.isFinite()) throw NotBindable("the animated value is not finite ($target)", NotBindable.Kind.NOT_FINITE)
+      if (!target.isFinite()) throw NotBindable("${describe(h)} is not finite ($target)", NotBindable.Kind.NOT_FINITE)
       run.discovering = false
       run.chosen = h
       fun at(x: Float, k: Int): Float {
@@ -286,28 +349,41 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
           throw NotBindable("it reads ${describe(h)} at rest but not at input $x, so it follows another value there", NotBindable.Kind.TWO_INPUTS)
         }
         if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-        run.remoteRead?.let { throw NotBindable(it, NotBindable.Kind.REMOTE) }
         @Suppress("UNCHECKED_CAST")
         return components(result as R, k)
       }
-      val range = usualRange(h, target)
+      val range = when (h) {
+        is RemoteRead -> remoteRange(h.field, target)
+        else -> usualRange(h as ReadHandle<*>, target)
+      }
       val out = List(size) { k ->
         val f: (Float) -> Float = { x -> at(fr(x), k) }
         (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
       }
-      perFrameFormJson(PerFrameInput(h.ref, if (h.type == DP_READ) PerFrameForm.INPUT_DP else PerFrameForm.INPUT_FLOAT, fr(target)), out, ctor, fallback)
+      when (h) {
+        is RemoteRead -> perFrameFormJson(PerFrameRemoteInput(h.obj.id, h.obj.type, h.member), out, ctor, fallback)
+        else -> {
+          h as ReadHandle<*>
+          run.inputRef = h to h.ref
+          perFrameFormJson(PerFrameInput(h.ref, if (h.type == DP_READ) PerFrameForm.INPUT_DP else PerFrameForm.INPUT_FLOAT, fr(target)), out, ctor, fallback)
+        }
+      }
     }
   } catch (e: NotBindable) {
     val text = message(site, input, e)
     // The build comes from the host's features, not from what the lambda read (review of #422): the stub's [debug], else an
     // audited input (its host declared the feature), else not known here: the next widget stub settles it.
-    val audited = input?.audit == true || run.discovered.keys.any { it.audit }
+    val audited = (input as? ReadHandle<*>)?.audit == true || run.discovered.keys.any { it is ReadHandle<*> && it.audit }
     when (PerFrameProbes.strictOverride ?: debug ?: if (audited) true else null) {
       true -> throw PerFrameLambdaException(text)
       // A release build (the maintainer's ruling 2026-12-09): the value at rest, constant, and one report. An over-the-air
       // screen must not crash on a form only production reaches (a guest-state branch, an input outside the usual range).
       false -> AnimationMismatches.report(text + RELEASE_NOTE)
-      null -> PerFrameProbes.pending += text
+      null -> {
+        PerFrameProbes.pending += text
+        // Not remembered: the stub that settles it may throw (a debug host), and a retried composition must find it again.
+        run.unsettled = true
+      }
     }
     val fb = FloatArray(size) { k -> atRest?.getOrNull(k)?.takeIf { it.isFinite() }?.let { fr(it) } ?: 0f }
     return perFrameFormJson(null, List(size) { PerFrameComponent.Constant(fb[it]) }, ctor, fb)
@@ -326,7 +402,7 @@ private fun <R> probe(site: Site, lambda: () -> R, size: Int, components: (R, In
  */
 @KeliverGeneratedApi
 public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?): PerFrameForm =
-  probe(Site(site), lambda, 1, { v, _ -> v }, rounded = false, ctor = null, debug = debug)
+  PerFrameCache.form(lambda, site, debug) { run -> probe(Site(site), lambda, 1, { v, _ -> v }, rounded = false, ctor = null, debug = debug, run = run) }
 
 /** [perFrameFloat] where the build is not known (null `debug`). */
 @KeliverGeneratedApi
@@ -342,7 +418,97 @@ private object ProbeDensity : Density
  */
 @KeliverGeneratedApi
 public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?): PerFrameForm =
-  probe(Site(site), { ProbeDensity.lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug)
+  PerFrameCache.form(lambda, site, debug) { run ->
+    probe(Site(site), { ProbeDensity.lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
+  }
+
+/** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */
+private class Probed(val form: PerFrameForm, val inputRef: Pair<ReadHandle<*>, AnimatedRef>?, val unsettled: Boolean) {
+  override fun equals(other: Any?): Boolean = other is Probed && other.form == form
+  override fun hashCode(): Int = form.hashCode()
+}
+
+/**
+ * MS4-51b slice 2a (design §37.1): probes remembered. Each lambda's probe is a `derivedStateOf`, so it runs again only when
+ * a snapshot state it read changed (guest state, an animated target, a discrete host field); a recomposition that changes
+ * none of them costs a lookup. Keyed by the lambda instance (Compose's strong skipping keeps an instance while its
+ * captures are the same), bounded to the most recent [SIZE]. A reference whose spec or label changed without its target
+ * re-probes too; a refusal left for the next stub ([ProbeRun.unsettled]) is never kept.
+ */
+internal object PerFrameCache {
+  const val SIZE: Int = 256
+
+  private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>)
+
+  // Insertion order is recency: a hit is removed and put back at the end; the first key is the least recently used.
+  private val entries = LinkedHashMap<Any, Entry>()
+
+  /** Entries kept now (tests). */
+  val size: Int get() = entries.size
+
+  fun clear() = entries.clear()
+
+  fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm {
+    entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug }?.let { e ->
+      val p = e.state.value
+      // Re-probed just now into a refusal for the next stub: returned, no longer kept.
+      if (p.unsettled) return p.form
+      val current = p.inputRef?.let { (h, ref) -> h.ref == ref } ?: true
+      if (current) {
+        entries[lambda] = e
+        return p.form
+      }
+    }
+    val state = derivedStateOf(structuralEqualityPolicy()) {
+      val run = ProbeRun()
+      Probed(probe(run), run.inputRef, run.unsettled)
+    }
+    val p = state.value
+    if (!p.unsettled) {
+      entries[lambda] = Entry(site, debug, state)
+      if (entries.size > SIZE) entries.remove(entries.keys.first())
+    }
+    return p.form
+  }
+}
+
+/**
+ * The per-site budget (design §37.1, the note's §9.3): a site that probes more than [PER_SECOND] times within one second
+ * reports once, naming the site and the count. It keeps probing (sending values instead would change pixels).
+ */
+internal object PerFrameBudget {
+  const val PER_SECOND: Int = 30
+
+  private val origin = TimeSource.Monotonic.markNow()
+
+  /** Milliseconds on the guest's monotonic clock; tests replace it. */
+  var clock: () -> Long = { origin.elapsedNow().inWholeMilliseconds }
+
+  private class Window(var start: Long, var count: Int, var reported: Boolean)
+
+  private val sites = HashMap<String, Window>()
+
+  fun reset() = sites.clear()
+
+  fun count(site: String) {
+    val now = clock()
+    val w = sites.getOrPut(site) { Window(now, 0, false) }
+    if (now - w.start >= 1000) {
+      w.start = now
+      w.count = 0
+    }
+    w.count++
+    if (w.count > PER_SECOND && !w.reported) {
+      w.reported = true
+      AnimationMismatches.report(
+        "Keliver: `$site` was probed ${w.count} times within one second. A per-frame lambda is probed again (a few hundred " +
+          "calls) whenever guest state it reads changes, so guest state that changes every frame makes it probe every frame. " +
+          "Read a value that changes every frame from the host inside the lambda (an animated value, a host state's " +
+          "per-frame field such as `SwipeToDismissBoxState.progress`), and keep guest state for what changes at events.",
+      )
+    }
+  }
+}
 
 /** [perFrameIntOffset] where the build is not known (null `debug`): what a generated modifier calls. */
 @KeliverGeneratedApi
