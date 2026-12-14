@@ -836,7 +836,7 @@ object Recognizer {
       // MS4-29c: a `LazyListScope` block's `item { }` / `items(list) { }` calls are this node's children.
       e.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(e.type) }?.let { p ->
         val lambda = ComposeSyntax.lambdaOf(b.args.getValue(p.name))!!
-        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope) }
+        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope, isLazyGridType(e.type)) }
         return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)
       }
       val single = e.singleContentSlot
@@ -877,7 +877,7 @@ object Recognizer {
      * `key` and `contentType` stay code references (a String literal of the source text, as a `Repeat`'s list does), and the item's
      * names are `item` / `index`. Anything else in the block is RawCode with the reason.
      */
-    private fun lazyBlock(st: KtExpression, itemScope: Set<String>): DocNode {
+    private fun lazyBlock(st: KtExpression, itemScope: Set<String>, grid: Boolean = false): DocNode {
       val call = st as? KtCallExpression
         ?: return raw(st, "a lazy list's content holds `item { }`, `items(…) { }` and `itemsIndexed(…) { }` calls only")
       val name = call.calleeExpression?.text.orEmpty()
@@ -937,7 +937,7 @@ object Recognizer {
       val outer = typed?.let { itemTypes[it] }
       if (typed != null) itemTypes[typed] = itemMemberTypes(field!!)
       val children = try {
-        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "lazy:$name") }
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (grid) "lazy:grid:$name" else "lazy:$name") }
       } finally {
         if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
       }

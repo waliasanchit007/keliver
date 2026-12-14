@@ -629,7 +629,10 @@ private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
 
 /** The generated `LazyColumn` / `LazyRow` (a widget type `…foundation.lazy.LazyColumn#<tag>`): the parents of `lazy:*` blocks. */
 private fun isLazyListType(type: String): Boolean =
-  type.substringBefore('#').let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") }
+  type.substringBefore('#').let {
+    it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") ||
+      it.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || it.endsWith(".foundation.lazy.grid.LazyHorizontalGrid")
+  }
 
 /** The `LazyItemScope` modifiers (`Modifier.fillParentMaxWidth()` …) only an `item { }` block's content may use. */
 private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem")

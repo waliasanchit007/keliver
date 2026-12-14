@@ -21,7 +21,13 @@ import dev.keliver.portal.document.PropValue
 /** The generated `LazyColumn` / `LazyRow` (a widget type `…foundation.lazy.LazyColumn#<tag>`): the only parents of `lazy:*` blocks. */
 internal fun isLazyListType(type: String?): Boolean =
   type?.substringBefore('/')?.substringBefore('#')
-    ?.let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") } == true
+    ?.let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") || isLazyGridName(it) } == true
+
+private fun isLazyGridName(name: String): Boolean =
+  name.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || name.endsWith(".foundation.lazy.grid.LazyHorizontalGrid")
+
+/** MS4-29d: the generated `LazyVerticalGrid` / `LazyHorizontalGrid`, whose item blocks are in `LazyGridItemScope`. */
+internal fun isLazyGridType(type: String?): Boolean = type?.substringBefore('/')?.substringBefore('#')?.let(::isLazyGridName) == true
 
 /**
  * MS4-29c: where a document may put lazy-list nodes, checked before write-back writes anything. A `lazy:*` block belongs directly in a
@@ -73,6 +79,6 @@ internal object LazyPlacement {
   /** Whether a modifier-map key (`3:fillParentMaxWidth#41`, `3:…#41.arg`) is a generated modifier of `LazyItemScope`. */
   private fun isItemScoped(key: String): Boolean {
     if (!ComposeSyntax.isElementKey(key)) return false
-    return ComposeIngest.catalog().modifier(key.substringAfter(':').substringBefore('.'))?.scope == LAZY_ITEM_SCOPE
+    return ComposeIngest.catalog().modifier(key.substringAfter(':').substringBefore('.'))?.scope.let { it == LAZY_ITEM_SCOPE || it == LAZY_GRID_ITEM_SCOPE }
   }
 }
