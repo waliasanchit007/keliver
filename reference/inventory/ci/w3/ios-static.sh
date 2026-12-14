@@ -80,6 +80,11 @@ else
 fi
 
 SCREEN="$APP/src/jsMain/kotlin/screens/inventory.kt"
+# The constraints a W3 row's own edit leaves alone. On the local-maven route every entry carries `compose` (the
+# generated levels) and `engine`, and a generated-only host skips an entry without `compose` (MS4-32 R1), so the
+# rows that rewrite or compare an entry's constraints (S13, S15, w3_caps) must not read or drop those two.
+# Empty on the central and repo legs: their rows behave as before.
+W3_KEEP=""; if [ "${LIBRARIES:-central}" = local-maven ]; then W3_KEEP="compose engine"; fi
 w3_title(){  # $1 from, $2 to: the edit a developer makes; no relay involved
   sed -i '' "s/text = \"$1\"/text = \"$2\"/" "$SCREEN" && grep -q "text = \"$2\"" "$SCREEN"
 }
@@ -265,7 +270,7 @@ reads S12-promoted Backroom && ok "S12: after the promotion the screen reads 'Ba
 # S13 (W4.5): a staged rollout at 0%. v5 ("Loft") is in the index on stable,
 # but no install's bucket is below 0, so this host stays on v4.
 w3_title Backroom Loft && w3_publish v5-rollout0 --rollout 0 && grep -q "published v5 (sequence 5, channel stable" "$EV/w3-publish-v5-rollout0.log" \
-  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==5 and e["constraints"]=={"rollout":0} else 1)' "$W3/site/bundles/index.json" \
+  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==5 and {k:v for k,v in e["constraints"].items() if k not in sys.argv[2].split()}=={"rollout":0} else 1)' "$W3/site/bundles/index.json" "$W3_KEEP" \
   && ok "S13: keliver-publish wrote v5 at sequence 5 with constraints.rollout 0" || { bad "S13: publish v5 at rollout 0"; tail -20 "$EV/w3-publish-v5-rollout0.log"; }
 launch rollout0
 C="$EV/rollout0.console.txt"
@@ -300,7 +305,7 @@ reads rollout-halted Loft && ok "S14b: the screen still reads Loft" || bad "S14b
 # S15 (W4.5): a host-version gate. v6 ("Attic") needs host version 999; this host
 # is version 1 (versionCode / CFBundleVersion), so it skips v6 and stays on v5.
 w3_title Loft Attic && w3_publish v6-gated --min-host-version 999 && grep -q "published v6 (sequence 6, channel stable" "$EV/w3-publish-v6-gated.log" \
-  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==6 and e["constraints"]=={"minHostVersion":999} else 1)' "$W3/site/bundles/index.json" \
+  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==6 and {k:v for k,v in e["constraints"].items() if k not in sys.argv[2].split()}=={"minHostVersion":999} else 1)' "$W3/site/bundles/index.json" "$W3_KEEP" \
   && ok "S15: keliver-publish wrote v6 with constraints.minHostVersion 999" || { bad "S15: publish v6"; tail -20 "$EV/w3-publish-v6-gated.log"; }
 cp "$W3/site/bundles/index.json" "$EV/w3-index-w45.json" 2>/dev/null
 launch gated
@@ -318,8 +323,8 @@ reads gated Loft && ok "S15: the screen still reads Loft" || bad "S15: the scree
 # so v6 loads ("Attic"). The CLI's index is put back afterwards.
 cp "$W3/site/bundles/index.json" "$W3/index.s15"
 w3_caps(){  # $1 = the one capability v6's entry requires
-  python3 -c 'import json,sys; p,c=sys.argv[1:3]; i=json.load(open(p)); e=[x for x in i["entries"] if x["sequence"]==6][0]; e.pop("constraints",None); e["capabilities"]=[c]; json.dump(i,open(p,"w"))' \
-    "$W3/site/bundles/index.json" "$1"
+  python3 -c 'import json,sys; p,c,keep=sys.argv[1:4]; i=json.load(open(p)); e=[x for x in i["entries"] if x["sequence"]==6][0]; k={n:v for n,v in e.get("constraints",{}).items() if n in keep.split()}; e.pop("constraints",None); k and e.update(constraints=k); e["capabilities"]=[c]; json.dump(i,open(p,"w"))' \
+    "$W3/site/bundles/index.json" "$1" "$W3_KEEP"
 }
 w3_caps HostCamera@1 && cp "$W3/site/bundles/index.json" "$EV/w3-index-s16-missing.json" \
   && ok "S16: v6's entry now requires HostCamera@1 and nothing else gates it" || bad "S16: could not edit the index"
