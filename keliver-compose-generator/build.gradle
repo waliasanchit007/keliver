@@ -333,10 +333,14 @@ tasks.named('test') {
       [llmsFile(llmsConfig.workedScreen), rootProject.file('llms.txt'), rootProject.file('docs/AGENT_GUIDE.md')],
   ).withPropertyName('llmsInputsAndOutputs').withPathSensitivity(PathSensitivity.RELATIVE)
   llmsConfig.groups.each { g ->
-    (g.sources ?: []).each { src ->
-      inputs.files(fileTree(llmsFile(src))).withPropertyName("llmsSources_${g.name.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+    (g.sources ?: []).eachWithIndex { src, i ->
+      // A source is a directory, or one file.
+      def f = llmsFile(src)
+      inputs.files(f.isDirectory() ? fileTree(f) : files(f)).withPropertyName("llmsSources_${g.name.replace('-', '_')}_$i").withPathSensitivity(PathSensitivity.RELATIVE)
     }
   }
+  // LlmsTest pins llms.json's repoDocsBase to the library version it is read against.
+  inputs.file(rootProject.file('build-support/src/main/kotlin/dev/keliver/buildsupport/RedwoodBuildPlugin.kt')).withPropertyName('libraryVersion').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree(rootProject.file('docs/agent'))).withPropertyName('llmsPages').withPathSensitivity(PathSensitivity.RELATIVE)
   // OptionalGroupMoveTest: no name of dev.keliver.compose.material3 is declared by two of these guest modules.
   (['core'] + siblingGuestGroups).each { g ->

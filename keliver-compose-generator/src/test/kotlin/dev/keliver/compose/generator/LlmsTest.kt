@@ -250,6 +250,31 @@ class LlmsTest {
     assertTrue("(https://example.org/blob/v0.5.0/docs/SCREEN_ARCHITECTURE.md)" in pinned.getValue("docs/AGENT_GUIDE.md"))
   }
 
+  /** N1: Compose makes the modifier required where it is the overload's only parameter (`Box(modifier)`, `Spacer(modifier)`). */
+  @Test fun aModifierThatIsTheOnlyParameterHasNoDefault() {
+    val e = obj(
+      """
+      {"group": "demo", "widgets": [
+        {"name": "Gap", "compose": "demo.Gap", "guest": "dev.keliver.demo.Gap", "palette": "demo", "tag": 1, "schemaClass": "GenGap1", "params": [{"name": "modifier", "kind": "modifier"}]},
+        {"name": "Gap", "compose": "demo.Gap", "guest": "dev.keliver.demo.Gap", "palette": "demo", "tag": 2, "schemaClass": "GenGap2",
+         "params": [{"name": "modifier", "kind": "modifier"}, {"name": "size", "kind": "float", "type": "kotlin.Float"}]}],
+       "modifiers": []}
+      """.trimIndent(),
+    )
+    val page = llmsFiles(input(widgetsEditor = e)).getValue("docs/agent/demo.md")
+    assertTrue("- `Gap(modifier: Modifier)`" in page, page)
+    assertTrue("- `Gap(modifier: Modifier = Modifier, size: Float)`" in page, page)
+  }
+
+  /** The repository-only documents are pinned to a release tag; it must follow the library version (0.4.1 now, so 0.5.0). */
+  @Test fun theRepoDocsPinFollowsTheLibraryVersion() {
+    val version = Regex("KELIVER_VERSION = \"(\\d+)\\.(\\d+)\\.(\\d+)\"").find(File("../build-support/src/main/kotlin/dev/keliver/buildsupport/RedwoodBuildPlugin.kt").readText())!!
+    val (major, minor, patch) = version.destructured
+    val tag = loadLlmsInput(File("llms.json")).repoDocsBase.substringAfterLast("/blob/")
+    val allowed = setOf("v$major.$minor.$patch", "v$major.${minor.toInt() + 1}.0")
+    assertTrue(tag in allowed, "llms.json's repoDocsBase pins $tag; the library is at $major.$minor.$patch, so it must be one of $allowed (update it with the release)")
+  }
+
   /** M2: a value type a group declares unsupported is not offered on the values page. */
   @Test fun theValuesPageOmitsWhatTheConfigsDeclareUnsupported() {
     val values = obj(
@@ -257,6 +282,12 @@ class LlmsTest {
       {"types": {
         "androidx.compose.animation.ContentTransform": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.ContentTransform", "interface": false,
           "producers": [{"tag": 1, "key": "androidx.compose.animation.ContentTransform#<init>(a:Float)", "call": "ctor", "params": [{"name": "a", "type": "Float", "optional": false, "vararg": false}]}]},
+        "androidx.compose.animation.EnterTransition": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.EnterTransition", "interface": true,
+          "producers": [
+            {"tag": 2, "key": "androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)", "call": "static",
+             "params": [{"name": "animationSpec", "type": "FiniteAnimationSpec<IntOffset>", "optional": true, "vararg": false}, {"name": "initialOffsetX", "type": "Function1<Int,Int>", "optional": true, "vararg": false}]},
+            {"tag": 3, "key": "androidx.compose.animation.EnterTransition.Companion#None", "call": "static", "params": []},
+            {"tag": 4, "key": "androidx.compose.animation.EnterTransition#plus(enter:EnterTransition)", "call": "member", "params": [{"name": "enter", "type": "EnterTransition", "optional": false, "vararg": false}]}]},
         "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
         "androidx.compose.foundation.layout.FlexBoxConfig": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "interface": false, "producers": []}}}
       """.trimIndent(),
@@ -274,6 +305,10 @@ class LlmsTest {
     assertTrue("ContentTransform" in page, page)
     assertFalse("Indication" in page || "FlexBoxConfig" in page, page)
     assertTrue("2 more exist" in page, page)
+    // A producer with no owner in its key is a top-level function: its name and parameters, no junk after them.
+    assertTrue("- `slideInHorizontally(animationSpec: FiniteAnimationSpec<IntOffset> = …, initialOffsetX: Function1<Int,Int> = …)`" in page, page)
+    assertTrue("- `EnterTransition.None`" in page && "- `<EnterTransition>.plus(enter: EnterTransition)`" in page, page)
+    assertFalse(".androidx" in page, page)
   }
 
   /** M3: the hand-written mirrors are read from the sources: public top-level declarations, without the wire plumbing. */
@@ -301,11 +336,26 @@ class LlmsTest {
       public fun plumbing() {}
 
       public typealias Spacing = Dp
+
+      @OptIn(KeliverGeneratedApi::class)
+      public class IntOffset(public val x: Int)
+
+      @OptIn(KeliverGeneratedApi::class) public class IntSize(public val w: Int)
+
+      @KeliverGeneratedApi public fun entryPoint() {}
+
+      public class ShapeReference
+
+      public object FocusRemoteMembers
       """.trimIndent(),
     )
     File(root, "wire/Wire.kt").writeText("package dev.keliver.compose.wire\n\npublic object Wire\n")
     val decls = scanMirrors(root)
-    assertEquals(listOf("Dp:class", "Int.dp:val", "Float.dp:val", "Spacing:typealias").sorted(), decls.map { "${it.name}:${it.kind}" }.sorted())
+    // N2: `@OptIn(KeliverGeneratedApi::class)` uses the marker (the type stays); only the marker itself hides (`entryPoint`).
+    assertEquals(
+      listOf("Dp:class", "Int.dp:val", "Float.dp:val", "Spacing:typealias", "IntOffset:class", "IntSize:class").sorted(),
+      decls.map { "${it.name}:${it.kind}" }.sorted(),
+    )
     val group = LlmsGroup("value-mirrors", "Mirrors", "m", "mirrors", false, listOf("dev.keliver:values"), null, null, emptyList(), decls)
     val page = llmsFiles(LlmsInput("D", "d", listOf(group), "import dev.keliver.compose.ui.unit.dp\nimport dev.keliver.compose.ui.unit.Dp")).getValue("docs/agent/value-mirrors.md")
     assertTrue("### `import dev.keliver.compose.ui.unit.*`" in page, page)
@@ -400,6 +450,10 @@ class LlmsTest {
       assertTrue(expected in mirrors, "$expected is on the mirrors page")
     }
     assertFalse("Codec" in mirrors, "the wire codecs are plumbing")
+    for (listed in listOf("`IntOffset`", "`IntSize`", "`PaddingValues`", "`InlineTextContent`")) assertTrue(listed in mirrors, "$listed has an import on the mirrors page")
+    for (plumbing in listOf("FocusRemoteMembers", "ShapeReference")) assertFalse(plumbing in mirrors, "$plumbing is plumbing")
+    assertTrue("- `Box(modifier: Modifier)`" in core && "- `Spacer(modifier: Modifier)`" in core, "the modifier-only overloads have a required modifier")
+    assertFalse(".androidx" in values, "no producer line carries its key")
     val txt = files.getValue("llms.txt")
     assertFalse("SCREEN_ARCHITECTURE" in txt, "llms.txt does not send an agent to the legacy examples")
     assertFalse("## Optional" in txt)

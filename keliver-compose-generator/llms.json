@@ -30,7 +30,10 @@
       "kind": "mirrors",
       "optional": false,
       "artifacts": ["dev.keliver:keliver-compose-values"],
-      "sources": ["../keliver-compose-values/src/commonMain/kotlin"]
+      "sources": [
+        "../keliver-compose-values/src/commonMain/kotlin",
+        "../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/InlineTextContent.kt"
+      ]
     },
     {
       "name": "icons-core",

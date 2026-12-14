@@ -106,7 +106,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
     val iconsFile = g.str("iconsConfig")?.let(::file)
     val sourceRoots = g.arr("sources").map { file(it.jsonPrimitive.content) }
     require(editorFile == null || editorFile.isFile) { "${configFile.name}: ${g.str("name")}: editor metadata $editorFile does not exist" }
-    require(sourceRoots.all { it.isDirectory }) { "${configFile.name}: ${g.str("name")}: a source root does not exist: $sourceRoots" }
+    require(sourceRoots.all { it.exists() }) { "${configFile.name}: ${g.str("name")}: a source root does not exist: $sourceRoots" }
     LlmsGroup(
       name = g.getValue("name").jsonPrimitive.content,
       title = g.getValue("title").jsonPrimitive.content,
@@ -136,6 +136,12 @@ private val declaration = Regex(
     "(class|interface|object|typealias|fun|val|var)\\s+(?:<[^>]*>\\s*)?([A-Za-z_][\\w.]*)",
 )
 
+/**
+ * The annotation that marks a declaration as the generated API's own (not for a screen). Only the marker itself counts:
+ * `@OptIn(KeliverGeneratedApi::class)` on a public mirror (`IntOffset`, `PaddingValues`) uses the marker and stays listed.
+ */
+private val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi)\\b")
+
 /** Packages of the value mirrors that are wire plumbing, not something a screen writes. */
 private val plumbingPackages = setOf("wire", "remote", "perframe")
 
@@ -146,7 +152,9 @@ private val plumbingPackages = setOf("wire", "remote", "perframe")
  */
 internal fun scanMirrors(root: File): List<MirrorDecl> {
   val out = sortedMapOf<String, MirrorDecl>()
-  for (f in root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }) {
+  // A source root is a directory, or one file (a mirror that lives beside generated code, like `InlineTextContent`).
+  val files = if (root.isFile) listOf(root) else root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }.toList()
+  for (f in files) {
     var pkg = ""
     var hidden = false
     for (line in f.readLines()) {
@@ -154,14 +162,15 @@ internal fun scanMirrors(root: File): List<MirrorDecl> {
         line.startsWith("package ") -> pkg = line.removePrefix("package ").trim()
         line.startsWith("@") && !line.contains("public ") -> {
           // An annotation on its own line applies to the next declaration.
-          if ("RedwoodCodegenApi" in line || "KeliverGeneratedApi" in line) hidden = true
+          if (internalMarker.containsMatchIn(line)) hidden = true
         }
         line.isNotEmpty() && !line[0].isWhitespace() -> {
           val m = declaration.find(line)
-          if (m != null && pkg.isNotEmpty() && !hidden && "RedwoodCodegenApi" !in line && "KeliverGeneratedApi" !in line) {
+          if (m != null && pkg.isNotEmpty() && !hidden && !internalMarker.containsMatchIn(line)) {
             val (kind, name) = m.destructured
             val leaf = pkg.substringAfterLast('.')
-            val plumbing = leaf in plumbingPackages || pkg == "dev.keliver.compose" || name.endsWith("Codec") || name.endsWith("Refs") || name.startsWith("Generated")
+            val plumbing = leaf in plumbingPackages || pkg == "dev.keliver.compose" || name.endsWith("Codec") || name.endsWith("Refs") ||
+              name.endsWith("Reference") || name.endsWith("RemoteMembers") || name.startsWith("Generated")
             if (!plumbing) out["$pkg|$kind|$name"] = MirrorDecl(pkg, kind, name)
           }
           if (!line.startsWith("@")) hidden = false
@@ -307,11 +316,12 @@ private fun typeLabel(p: JsonObject, entry: JsonObject): String = when (val kind
   }
 }
 
-private fun defaultLabel(p: JsonObject): String {
+private fun defaultLabel(p: JsonObject, entry: JsonObject): String {
   val d = p.str("default")?.replace(Regex("\\s+"), " ")
   return when {
-    // Every stub declares `modifier: Modifier = Modifier`.
-    p.str("kind") == "modifier" -> " = Modifier"
+    // Stubs declare `modifier: Modifier = Modifier`, except the overloads whose only parameter is the modifier
+    // (`Box(modifier)`, `Spacer(modifier)`): Compose makes it required there, and so do the stubs.
+    p.str("kind") == "modifier" -> if (entry.objs("params").size == 1) "" else " = Modifier"
     // An optional slot is `(@Composable …)? = null` in Compose: say so once, not a `null` default on a non-null type.
     p.str("kind") == "slot" && (p.bool("optional") || d == "null") -> " (optional)"
     d != null -> " = " + if (d.length > 60) d.take(59) + "…" else d
@@ -323,7 +333,7 @@ private fun signature(entry: JsonObject, modifier: Boolean): String {
   val name = entry.getValue("name").jsonPrimitive.content
   val params = entry.objs("params").joinToString(", ") { p ->
     val unsupported = if (p.str("kind") == "unsupported") " (leave it out)" else ""
-    "${p.getValue("name").jsonPrimitive.content}: ${typeLabel(p, entry)}${defaultLabel(p)}$unsupported"
+    "${p.getValue("name").jsonPrimitive.content}: ${typeLabel(p, entry)}${defaultLabel(p, entry)}$unsupported"
   }
   val receiver = entry.str("receiverScope")?.let { "${simple(it)}." } ?: ""
   return if (modifier) "Modifier.$name($params)" else "$receiver$name($params)"
@@ -515,7 +525,12 @@ private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
       when (p.getValue("call").jsonPrimitive.content) {
         "ctor" -> "$owner($params)"
         "member" -> "<$owner>.$member($params)"
-        else -> "${simple(key.substringBefore('#').removeSuffix(".Companion"))}.$member" + if ("(" in key) "($params)" else ""
+        // A top-level function has no owner in its key (`androidx.compose.animation.slideInHorizontally(a:A,b:B)`).
+        else -> if ('#' !in key) {
+          "${key.substringBefore('(').substringAfterLast('.')}($params)"
+        } else {
+          "${simple(key.substringBefore('#').removeSuffix(".Companion"))}.$member" + if ("(" in key) "($params)" else ""
+        }
       }
     }
     for (line in producers.sorted()) append("- `").append(line).append("`\n")
