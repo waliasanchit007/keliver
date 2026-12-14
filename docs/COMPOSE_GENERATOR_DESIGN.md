@@ -2311,12 +2311,13 @@ slice).
 **What remains (costed, MS4-51b's remainder, about 4.25 of the note's 8.5 days):**
 - **The debug-build sampled check** over `keliver.animationAudit@1` with versioned samples (the release fallback landed
   in the fix round). 0.5 day.
-- **Probes after the first frame, remembered** (§6 and the probe gate): probes run at composition and on every
+- **Probes after the first frame, remembered** (§6 and the probe gate; remembered probes and the budget DONE in §37.1,
+  probing after the first frame still open): probes run at composition and on every
   recomposition of the caller (the stub does not remember the form); remember it keyed on the lambda and the states its
   probe read, draw the value at rest first and probe after, with the per-site budget (a stub that re-probes more than N
   times a second falls back to sending values). 0.5 day.
 - **Remote-object fields as inputs** (`SwipeToDismissBoxState.progress`, G2's per-field metadata, the registry): 1.5
-  days (the note's 0.5 + 1).
+  days (the note's 0.5 + 1). DONE in §37.1.
 - **`graphicsLayer {}`'s layer-phase setters**, by perturbation (G3's recorded scope): 0.75 day.
 - **`Density`'s members** inside `offset { }` (`8.dp.roundToPx()`): the guest's `Density` has none, so a lambda that
   converts units does not compile; the probe density and the host's need the same scale, and the form gains the density
@@ -2404,6 +2405,25 @@ lambda whose guest state changes every guest frame (a drag offset kept in guest 
 Falling back to sending values (the note's option) is not built: it would change pixels, and the report says what to do.
 **Not built here: probes after the first frame** (a release build drawing the value at rest first): the remainder, with
 the A12 timing that decides it.
+
+**The gate** (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`, same source, native and
+guest each in its own session): `PerFrameSwipePanel` holds a `SwipeToDismissBox`, a bar on `{ state.progress }`, a
+marker on `offset { IntOffset(state.requireOffset().roundToInt(), 0) }` and a bar on an animated value. The animated
+bar's target changes, a finger drags the box 12 px a frame for 10 frames, lets go, and the box settles over 30 frames:
+41 frames compared, 0 differing pixels, 0 batches from the drag's start. The forms crossed are pinned: progress a v2
+pass-through of member 1, the marker a v2 `IntOffset` of member 9 (a rounded pass-through in x, 0 in y), the animated
+bar a v1 form. `AnchoredDraggableState` is not on main (MS4-47), so the `SwipeToDismissBoxState` stands in for it; its
+`requireOffset()` is the same reader.
+
+**What remains after slice 2a (costed):**
+- Probes after the first frame, in a release build (draw at rest, probe after; the budget's fallback): 0.5 day, after
+  the A12 timing.
+- A debug-build report of a listed field read OUTSIDE a per-frame lambda (a captured `state.progress` steps at the
+  report's rate, U51's lag): 0.25 day.
+- `AnchoredDraggableState.offset` and `requireOffset()` with MS4-47's `anchoredDraggable`: one `perFrameFields` line
+  each, a lock level, and its same-source drag gate: 0.25 day there.
+- The per-root registry under a legacy (non-generated) root: MS4-32's, as for MS4-47's connection registry.
+- The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 

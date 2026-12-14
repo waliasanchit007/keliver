@@ -230,6 +230,53 @@ class RemoteObjectEmitTest {
     assertTrue(e?.message?.contains("Name the factory") == true, "$e")
   }
 
+  private val swipeFq = "androidx.compose.material3.SwipeToDismissBoxState"
+
+  private fun emitPerFrame(vararg fields: String): Triple<RemoteObjectEmitter.Result, Lock, LockBuilder> {
+    val builder = LockBuilder(Lock("t"))
+    val cfg = Config(
+      "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+      perFrameFields = fields.toList(),
+    )
+    val result = RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(swipeFq))
+    return Triple(result, builder.build(), builder)
+  }
+
+  /**
+   * MS4-51b slice 2a (design §37.1): `perFrameFields` marks a Float field, or a no-argument Float function, as a per-frame
+   * input. The function crosses (it was a compile-time error), the factory registers both with their ranges, the lock's
+   * types carry the ranges (so a change is a lock change), and the host's dispatcher reads them typed.
+   */
+  @Test fun aPerFrameFieldIsAnInputWithItsRangesInTheLock() {
+    val (result, lock) = emitPerFrame("$swipeFq#progress=0..1;0..1", "$swipeFq#requireOffset()=-16777216..16777216;-1000..1000")
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    val entry = lock.remotes.getValue(swipeFq)
+    val offset = entry.params.getValue("requireOffset()")
+    val progress = entry.params.getValue("progress")
+    assertTrue("public fun requireOffset(): kotlin.Float = remote.read($offset)?.jsonPrimitive?.floatOrNull ?: throw IllegalStateException(" in guest)
+    assertTrue("returns a value synchronously" !in guest.substringAfter("class SwipeToDismissBoxState").substringBefore("\n}\n"), "requireOffset is no longer a stub")
+    assertTrue("r.perFrame($progress, dev.keliver.compose.remote.PerFrameField(\"SwipeToDismissBoxState.progress\", 0.0f, 1.0f, 0.0f, 1.0f))" in guest)
+    assertTrue("r.perFrame($offset, dev.keliver.compose.remote.PerFrameField(\"SwipeToDismissBoxState.requireOffset()\", -1.6777216E7f, 1.6777216E7f, -1000.0f, 1000.0f))" in guest)
+    assertEquals("0.0..1.0;0.0..1.0", entry.types["@perFrame.progress"])
+    assertEquals("kotlin.Float", entry.types["requireOffset()"])
+    assertTrue("override fun readFloat(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int): Float = when (member) {\n    $progress -> state.progress" in host, host)
+    // Without the config the function stays a compile-time error and nothing is registered.
+    val (plain, plainLock) = emitPerFrame()
+    val plainGuest = plain.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    assertTrue("`SwipeToDismissBoxState.requireOffset` returns a value synchronously" in plainGuest)
+    assertTrue("r.perFrame(" !in plainGuest && "readFloat" !in plain.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt"))
+    assertTrue(plainLock.remotes.getValue(swipeFq).types.keys.none { it.startsWith("@perFrame.") })
+  }
+
+  @Test fun aPerFrameFieldThatIsNotAFloatOrOutOfItsDomainIsRefused() {
+    fun refusal(vararg fields: String) = kotlin.runCatching { emitPerFrame(*fields) }.exceptionOrNull()?.message.orEmpty()
+    assertTrue("has no Float field or no-argument Float function `currentValue`" in refusal("$swipeFq#currentValue=0..1;0..1"))
+    assertTrue("the usual range must lie inside the domain" in refusal("$swipeFq#progress=0..1;0..2"))
+    assertTrue("not remote objects of this group" in refusal("androidx.compose.foundation.pager.PagerState#currentPageOffsetFraction=-1..1;-1..1"))
+    assertTrue("has no `=<lo>..<hi>;<usual>`" in refusal("$swipeFq#progress"))
+  }
+
   @Test fun coverageOfTheNineteenStateClasses() {
     val survey = GenericSurvey(index)
     val builder = LockBuilder(Lock("t"))

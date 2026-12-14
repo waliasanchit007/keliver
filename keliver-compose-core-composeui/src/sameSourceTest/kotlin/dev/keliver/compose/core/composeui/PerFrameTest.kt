@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -44,9 +46,11 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel as Gu
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameDragPanel as GuestPerFrameDragPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel as GuestPerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel as GuestPerFrameProgressPanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel as GuestPerFrameSwipePanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameDragPanel as NativePerFrameDragPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameOffsetPanel as NativePerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameProgressPanel as NativePerFrameProgressPanel
+import dev.keliver.compose.core.composeui.samples.native.PerFrameSwipePanel as NativePerFrameSwipePanel
 import dev.keliver.compose.perframe.PerFrameLambdaException
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.AfterTest
@@ -322,22 +326,93 @@ class PerFrameTest {
   }
 
   /**
-   * The verify review of #422: the build is the HOST's, whatever the lambda reads. `progress = { state.progress }` reads
-   * only a remote object's field (no animated value, so nothing carried the audit mark before the fix): a debug host
-   * throws its own message at the composition (the widget stub passes the host's build).
+   * Slice 2a (design §37.1) ended slice 1's refusal of every remote field: a field its class does not list as per-frame is
+   * an ordinary observed read, a constant of the form that a host report re-probes. In a debug host nothing throws, and
+   * nothing is reported in a release host.
    */
-  @Test fun aRemoteFieldOnlyLambdaThrowsItsMessageInADebugHost() {
-    val e = assertFailsWith<PerFrameLambdaException> {
-      guestOnHost { CompositionLocalProvider(LocalHostFeatures provides debugHost) { GuestPerFrameRemoteOnlyPanel() } }.also(guests::add)
+  @Test fun aRemoteFieldThatIsNotPerFrameIsAConstantOfTheForm() = withReports { reports ->
+    for (features in listOf(debugHost, emptySet())) {
+      val host = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides features) { GuestPerFrameRemoteOnlyPanel() } }.also(guests::add)
+      assertTrue(host.wire.any { "\"out\":[{\"k\":0.25}]" in it }, "the field's value as a constant form: ${host.wire}")
     }
-    assertTrue("`SwipeToDismissBoxState`" in e.message!! && "not in this version" in e.message!!, e.message)
+    assertEquals(emptyList(), reports)
   }
 
-  /** The same lambda in a release host: drawn at the field's value at rest (0.25), one report. */
-  @Test fun aRemoteFieldOnlyLambdaDrawsAtRestAndReportsOnceInAReleaseHost() = withReports { reports ->
-    val host = guestOnHost { GuestPerFrameRemoteOnlyPanel() }.also(guests::add)
-    assertTrue(host.wire.any { "\"out\":[{\"k\":0.25}]" in it }, "the field's value at rest as a constant form: ${host.wire}")
-    assertEquals(1, reports.count { "`SwipeToDismissBoxState`" in it && "Drawn at its value at rest" in it }, reports.toString())
+  /** [swipeRun]'s frames: the finger moves 12 px a frame for [swipeFrames] frames, then the box settles. */
+  private val swipeFrames = 10
+  private val settleFrames = 30
+
+  private class SwipeRun(val shots: List<ImageBitmap>, val batchesWhileMoving: Int, val wire: List<String>)
+
+  /**
+   * [PerFrameSwipePanel][NativePerFrameSwipePanel] alone in its session (as the progress gate, so the bars' pixels are drawn
+   * at the same place): the animated bar's target changes, a finger drags the box, lets go, and the box settles. The
+   * guest's batches are counted from the drag's start: the drag and the settle must send none.
+   */
+  private fun swipeRun(guest: Boolean): SwipeRun {
+    val shots = mutableListOf<ImageBitmap>()
+    var batches = -1
+    var wire = emptyList<String>()
+    runComposeUiTest {
+      mainClock.autoAdvance = false
+      val done = mutableStateOf(false)
+      val host = if (guest) guestOnHost { GuestPerFrameSwipePanel(done.value) }.also(guests::add) else null
+      slot { if (host != null) host.root.Render(null) else NativePerFrameSwipePanel(done.value) }
+      fun frame() {
+        mainClock.advanceTimeByFrame()
+        if (host != null) pumpAt(host)
+      }
+      repeat(3) { frame() }
+      shots += onNodeWithTag("slot").captureToImage()
+      done.value = true
+      Snapshot.sendApplyNotifications()
+      if (host != null) pumpAt(host)
+      val atStart = host?.wire?.size ?: 0
+      onNodeWithTag("slot").performTouchInput { down(Offset(20f, 24f)) }
+      repeat(swipeFrames) {
+        onNodeWithTag("slot").performTouchInput { moveBy(Offset(12f, 0f)) }
+        frame()
+        shots += onNodeWithTag("slot").captureToImage()
+      }
+      onNodeWithTag("slot").performTouchInput { up() }
+      repeat(settleFrames) {
+        frame()
+        shots += onNodeWithTag("slot").captureToImage()
+      }
+      batches = (host?.wire?.size ?: 0) - atStart
+      wire = host?.wire?.toList().orEmpty()
+    }
+    return SwipeRun(shots, batches, wire)
+  }
+
+  /**
+   * MS4-51b slice 2a's gate (design §37.1): `progress = { state.progress }` and `Modifier.offset { IntOffset(
+   * state.requireOffset().roundToInt(), 0) }` on a `SwipeToDismissBoxState`, with a bar following an animated value on the
+   * same screen. The fields crossed once as inputs of version-2 forms; the host reads its own state each frame, while the
+   * finger drags and while the box settles, and nothing crosses the bridge meanwhile.
+   */
+  @Test fun aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns() {
+    val native = swipeRun(guest = false)
+    val guest = swipeRun(guest = true)
+    val all = guest.wire.joinToString("\n")
+    assertTrue(Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":1}},"out":\[\{"pass":true}]""").containsMatchIn(all), "progress: a v2 pass-through of member 1: $all")
+    assertTrue(
+      Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":9}},"out":\[\{"lines":\[\[1,0]],"r":true},\{"k":0}],"ctor":"IntOffset"""").containsMatchIn(all),
+      "the marker: a v2 IntOffset form of member 9, a rounded pass-through in x and 0 in y: $all",
+    )
+    assertTrue("{\"v\":1,\"in\":{\"anim\":" in all, "the animated bar's form stays version 1: $all")
+    val frames = native.shots.indices.map { i ->
+      val label = when {
+        i == 0 -> "swipe-start"
+        i <= swipeFrames -> "swipe-drag-$i"
+        else -> "swipe-settle-${(i - swipeFrames) * 16}ms"
+      }
+      label to differingPixels(native.shots[i], guest.shots[i], "ms4-51b2a/$label-diff.png")
+    }
+    println("MS4-51b slice 2a gate, swipe: ${frames.size} frames compared, ${frames.count { it.second != 0 }} differ")
+    assertTrue(differingPixels(native.shots[1], native.shots[swipeFrames], "ms4-51b2a/swipe-native-moved-diff.png") > 0, "native's panel follows the finger")
+    assertAllEqual(frames)
+    assertEquals(0, guest.batchesWhileMoving, "change batches that crossed the bridge while the finger dragged and the box settled")
   }
 
   /**

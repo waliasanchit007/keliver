@@ -510,7 +510,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         Member.Kind.OBSERVED -> {
           val t = propertyType(fq, m.name)
           val setter = members.firstOrNull { it.kind == Member.Kind.SETTER && it.name == m.name }
-          g.append("  /** The host's `${m.name}`, as last reported (observed from the first read; at most once a frame). */\n")
+          if (m.key in perFrame[fq].orEmpty()) {
+            g.append("  /**\n   * The host's `${m.name}`, as last reported (observed from the first read; at most once a frame). Inside a per-frame lambda\n")
+            g.append("   * (`progress = { … }`, `Modifier.offset { … }`) the host evaluates it each frame from its own state, and it is not observed.\n   */\n")
+          } else {
+            g.append("  /** The host's `${m.name}`, as last reported (observed from the first read; at most once a frame). */\n")
+          }
           if (setter == null) {
             g.append("  public val ${m.name}: ${guestTypeOf(t)} get() = ${decodeGuest(t, "remote.read(${tag(m)})", initial = true)}\n")
           } else {
