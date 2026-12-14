@@ -27,7 +27,7 @@ internal class Args(argv: Array<String>) {
   val materialSources = File(map.getValue("--material-sources"))
   val layoutSources = File(map.getValue("--layout-sources"))
   val classpath: List<File> = map.getValue("--classpath").split(File.pathSeparator).map(::File)
-  /** MS4-53: portal-legacy-catalog's commonMain (portal-core holds no generated file). */
+  // MS4-53: portal-legacy-catalog's commonMain (portal-core holds no generated file).
   val outLegacyCatalog = File(map.getValue("--out-legacy-catalog"))
   val outRender = File(map.getValue("--out-render"))
 }
