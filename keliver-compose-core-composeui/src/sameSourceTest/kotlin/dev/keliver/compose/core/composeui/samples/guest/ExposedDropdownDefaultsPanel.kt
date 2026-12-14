@@ -31,6 +31,7 @@ import dev.keliver.compose.material3.ExposedDropdownMenuDefaults
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp
 
 /**
@@ -56,7 +57,12 @@ fun ExposedDropdownDefaultsPanel() {
         readOnly = true,
         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedA) },
-        colors = ExposedDropdownMenuDefaults.textFieldColors(),
+        // Box A passes non-default colours (the wire carries the 38 colour parameters; MS4-17h2 review M1); box B keeps the defaults.
+        colors = ExposedDropdownMenuDefaults.textFieldColors(
+          focusedContainerColor = Color(0xFFFFE0E0),
+          unfocusedContainerColor = Color(0xFFFFE0E0),
+          unfocusedTrailingIconColor = Color(0xFF00AA00),
+        ),
       )
       ExposedDropdownMenu(expanded = expandedA, onDismissRequest = { expandedA = false }, modifier = Modifier.exposedDropdownSize()) {
         for (option in listOf("Apple", "Banana", "Cherry")) {

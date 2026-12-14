@@ -244,6 +244,21 @@ class ExposedDropdownTest {
     }
     assertEquals(n.menus, g.menus, "the open menus' item bounds")
     assertEquals(n.anchors, g.anchors, "the anchors' text bounds")
+    // MS4-17h2 review M1: box A's non-default colours cross (the container colour and the trailing icon's colour), and are drawn.
+    val pink = Color(0xFFFFE0E0)
+    val green = Color(0xFF00AA00)
+    for ((who, image) in listOf("native" to n.shots[0], "guest" to g.shots[0])) {
+      val pixels = image.toPixelMap()
+      var pinkCount = 0
+      var greenCount = 0
+      for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
+        val c = pixels[x, y]
+        if (c == pink) pinkCount++
+        if (c == green) greenCount++
+      }
+      assertTrue(pinkCount > 1000, "$who: box A's container is the passed colour ($pinkCount pixels)")
+      assertTrue(greenCount > 0, "$who: box A's trailing icon is the passed colour ($greenCount pixels)")
+    }
     assertEquals(g.anchors[0].width, g.menus[0].width, "box A (the default exposedDropdownSize): the menu is as wide as its anchor")
     assertTrue(g.menus[1].width < g.anchors[1].width, "box B (matchAnchorWidth = false): the menu is narrower than its anchor: ${g.menus[1]} vs ${g.anchors[1]}")
   }

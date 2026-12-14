@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
@@ -56,7 +57,12 @@ fun ExposedDropdownDefaultsPanel() {
         readOnly = true,
         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedA) },
-        colors = ExposedDropdownMenuDefaults.textFieldColors(),
+        // Box A passes non-default colours (the wire carries the 38 colour parameters; MS4-17h2 review M1); box B keeps the defaults.
+        colors = ExposedDropdownMenuDefaults.textFieldColors(
+          focusedContainerColor = Color(0xFFFFE0E0),
+          unfocusedContainerColor = Color(0xFFFFE0E0),
+          unfocusedTrailingIconColor = Color(0xFF00AA00),
+        ),
       )
       ExposedDropdownMenu(expanded = expandedA, onDismissRequest = { expandedA = false }, modifier = Modifier.exposedDropdownSize()) {
         for (option in listOf("Apple", "Banana", "Cherry")) {
