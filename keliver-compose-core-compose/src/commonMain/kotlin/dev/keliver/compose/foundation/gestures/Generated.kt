@@ -23,25 +23,9 @@ public fun AnchoredDraggableState(initialValue: Any?, anchors: Any?, positionalT
 @dev.keliver.compose.KeliverErrorStub
 public fun Draggable2DState(onDelta: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'builder': `androidx.compose.foundation.gestures.DraggableAnchorsConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DraggableAnchors(builder: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: 'consumeScrollDelta': `(androidx.compose.ui.geometry.Offset)->androidx.compose.ui.geometry.Offset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Scrollable2DState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `anchoredDraggable` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.anchoredDraggable(state: Any?, reverseDirection: Any?, orientation: Any?, enabled: Any? = null, interactionSource: Any? = null, overscrollEffect: Any? = null, flingBehavior: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `anchoredDraggable` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.anchoredDraggable(state: Any?, reverseDirection: Any?, orientation: Any?, enabled: Any? = null, interactionSource: Any? = null, overscrollEffect: Any? = null, startDragImmediately: Any? = null, flingBehavior: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `anchoredDraggable` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.anchoredDraggable(state: Any?, orientation: Any?, enabled: Any? = null, interactionSource: Any? = null, overscrollEffect: Any? = null, flingBehavior: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `animateBy` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -160,14 +144,6 @@ public val LocalBringIntoViewSpec: Any?
 @dev.keliver.compose.KeliverErrorStub
 public interface AnchoredDragScope
 
-@Deprecated("Keliver: `AnchoredDraggableDefaults` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object AnchoredDraggableDefaults
-
-@Deprecated("Keliver: `AnchoredDraggableState` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class AnchoredDraggableState<T> private constructor()
-
 @Deprecated("Keliver: `BringIntoViewSpec` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface BringIntoViewSpec
@@ -183,14 +159,6 @@ public interface DragScope
 @Deprecated("Keliver: `Draggable2DState` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface Draggable2DState
-
-@Deprecated("Keliver: `DraggableAnchors` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface DraggableAnchors<T>
-
-@Deprecated("Keliver: `DraggableAnchorsConfig` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DraggableAnchorsConfig<T> private constructor()
 
 @Deprecated("Keliver: `GestureCancellationException` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

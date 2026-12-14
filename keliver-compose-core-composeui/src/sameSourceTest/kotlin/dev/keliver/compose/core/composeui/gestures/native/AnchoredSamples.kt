@@ -1,0 +1,125 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui.gestures.native
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.gestures.snapTo
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+// MS4-47 slice 3's same-source samples: `anchoredDraggable` with `AnchoredDraggableState` and `DraggableAnchors`, and
+// `scrollable(ScrollState)`. The guest copy differs only in imports (SameSourceFilesTest.onlyImportsDiffer).
+
+enum class SheetValue { Closed, Open }
+
+/** What the state reads now, as one line: current, settled and target value, and the offset (or `-` before the anchors). */
+private fun <T> AnchoredDraggableState<T>.line(): String =
+  "$currentValue/$settledValue/$targetValue/${if (offset.isNaN()) "-" else offset.toString()}"
+
+/**
+ * A sheet-like two-anchor draggable: a square that follows its state's offset and is dragged vertically between Closed (0) and Open
+ * (160). [onState] is told what the state reads after each composition.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredSheet(onState: (String) -> Unit) {
+  val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
+  SideEffect { state.updateAnchors(DraggableAnchors { SheetValue.Closed at 0f; SheetValue.Open at 160f }) }
+  SideEffect { onState(state.line()) }
+  Box(Modifier.size(200.dp).background(Color(0xFFEADDFF))) {
+    Box(
+      Modifier.size(100.dp)
+        .offset(y = (if (state.offset.isNaN()) 0f else state.offset).dp)
+        .anchoredDraggable(state, Orientation.Vertical)
+        .background(Color(0xFF6750A4)),
+    )
+  }
+}
+
+/** The same sheet moved by commands: [open] animates it to Open, and snaps it back to Closed when it turns false. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredProgrammatic(open: Boolean, onState: (String) -> Unit) {
+  val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
+  SideEffect { state.updateAnchors(DraggableAnchors { SheetValue.Closed at 0f; SheetValue.Open at 160f }) }
+  SideEffect { onState(state.line()) }
+  LaunchedEffect(open) {
+    if (open) state.animateTo(SheetValue.Open) else state.snapTo(SheetValue.Closed)
+  }
+  Box(Modifier.size(200.dp).background(Color(0xFFEADDFF))) {
+    Box(
+      Modifier.size(100.dp)
+        .offset(y = (if (state.offset.isNaN()) 0f else state.offset).dp)
+        .anchoredDraggable(state, Orientation.Vertical)
+        .background(Color(0xFF6750A4)),
+    )
+  }
+}
+
+/** Three integer anchors on a horizontal drag, with the direction reversed, and the progress between two of them. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredThree(onState: (String) -> Unit) {
+  val state = remember { AnchoredDraggableState(initialValue = 1) }
+  SideEffect { state.updateAnchors(DraggableAnchors { 0 at 0f; 1 at 60f; 2 at 120f }) }
+  SideEffect { onState(state.line() + "/" + state.progress(1, 2)) }
+  Column {
+    Text("${state.currentValue}")
+    Box(Modifier.size(200.dp, 60.dp).background(Color(0xFFEADDFF))) {
+      Box(
+        Modifier.size(60.dp)
+          .offset(x = (if (state.offset.isNaN()) 0f else state.offset).dp)
+          .anchoredDraggable(state, reverseDirection = true, orientation = Orientation.Horizontal)
+          .background(Color(0xFF6750A4)),
+      )
+    }
+  }
+}
+
+/**
+ * A `scrollable(ScrollState)` box inside a scrolling column: a drag over the box goes to the box's own state (which takes all of it, as
+ * the state has no extent yet), so the column behind it does not scroll.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ScrollableInsideScroll() {
+  val outer = rememberScrollState()
+  val inner = rememberScrollState()
+  Column(Modifier.size(200.dp).verticalScroll(outer)) {
+    repeat(4) { Text("Row $it", Modifier.padding(8.dp)) }
+    Box(Modifier.size(200.dp, 100.dp).background(Color(0xFFEADDFF)).scrollable(inner, Orientation.Vertical)) { Text("inner") }
+    repeat(8) { Text("Row ${it + 4}", Modifier.padding(8.dp)) }
+  }
+}

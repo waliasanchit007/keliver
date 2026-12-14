@@ -15,27 +15,49 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
+import dev.keliver.compose.core.modifier.ExtraScrollable
 import dev.keliver.compose.core.modifier.ExtraTransformable
+import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
+import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41): the host's half of `Modifier.draggable`. Compose's own `draggable` runs the
@@ -182,4 +204,121 @@ internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: Gene
     snapshotFlow { state.isTransformInProgress }.collect { send(1, intArrayOf(if (it) 1 else 0)) }
   }
   return transformable(state = state, lockRotationOnZoomPan = p.lockRotationOnZoomPan, enabled = p.enabled)
+}
+
+/**
+ * MS4-47 slice 3 (§41.2): the host's half of `Modifier.anchoredDraggable`. The real state is an `AnchoredDraggableState<Int>` over the
+ * guest's value ids, made from the wire's `init`; its anchors follow the wire's (Compose's own `updateAnchors`), the guest's
+ * `animateTo` and `snapTo` run on it as remote commands, and Compose's own `anchoredDraggable` runs the gesture and the settle. What
+ * the guest mirrors (value ids, offset, velocity, whether an animation runs) is sent as one event after each frame it changes in.
+ */
+@Composable
+internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, owner: GeneratedWidget?): Modifier {
+  val wire = e.state
+  val initial = wire.init["initial"]?.jsonPrimitive?.int ?: 0
+  val state = remember(wire.id) { AnchoredDraggableState(initialValue = initial) }
+  val handle by rememberUpdatedState(e.onEvent)
+  val sink by rememberUpdatedState(owner)
+  val anchorsJson = wire.init["anchors"]
+  val anchors = remember(anchorsJson) { hostAnchors(anchorsJson) }
+  val target = wire.init["target"]?.jsonPrimitive?.int ?: -1
+  SideEffect {
+    if (anchors.size > 0) {
+      if (target >= 0) state.updateAnchors(anchors, target) else state.updateAnchors(anchors)
+    }
+  }
+  key(wire.id) {
+    RemoteHost(wire, state, AnchoredDraggableRemote, anchoredAcknowledge({ handle }, { sink }))
+  }
+  LaunchedEffect(state) {
+    snapshotFlow {
+      AnchoredSnapshot(
+        state.currentValue,
+        state.settledValue,
+        state.targetValue,
+        state.offset.toRawBits(),
+        state.lastVelocity.toRawBits(),
+        state.isAnimationRunning,
+      )
+    }.collect { s ->
+      val receive = sink?.modifierEventSink
+      // Nothing to say before the anchors are set (the guest has no offset either).
+      if (receive != null && handle >= 0 && !Float.fromBits(s.offset).isNaN()) {
+        val words = intArrayOf(
+          1,
+          s.current,
+          s.settled,
+          s.target,
+          (s.offset ushr 16) and 0xFFFF,
+          s.offset and 0xFFFF,
+          (s.velocity ushr 16) and 0xFFFF,
+          s.velocity and 0xFFFF,
+          if (s.animating) 1 else 0,
+        )
+        for (w in words) receive(-1 - w)
+        receive(handle)
+      }
+    }
+  }
+  val orientation = if (e.orientation == 1) Orientation.Horizontal else Orientation.Vertical
+  return if (e.reverseDirection < 0) {
+    anchoredDraggable(state = state, orientation = orientation, enabled = e.enabled)
+  } else {
+    anchoredDraggable(state = state, reverseDirection = e.reverseDirection == 1, orientation = orientation, enabled = e.enabled)
+  }
+}
+
+private data class AnchoredSnapshot(
+  val current: Int,
+  val settled: Int,
+  val target: Int,
+  val offset: Int,
+  val velocity: Int,
+  val animating: Boolean,
+)
+
+/** The wire's `[[id, position], …]` as the host's anchors over the guest's value ids. */
+private fun hostAnchors(json: JsonElement?): DraggableAnchors<Int> {
+  val pairs = (json as? JsonArray)?.map { it.jsonArray } ?: emptyList()
+  return DraggableAnchors {
+    for (pair in pairs) pair[0].jsonPrimitive.int at pair[1].jsonPrimitive.float
+  }
+}
+
+private object AnchoredDraggableRemote : RemoteDispatcher<AnchoredDraggableState<Int>> {
+  override fun read(state: AnchoredDraggableState<Int>, member: Int): JsonElement? = null
+
+  override suspend fun invoke(state: AnchoredDraggableState<Int>, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
+    AnchoredDraggableMembers.AnimateTo -> {
+      val spec = args["spec"]?.let { AnimationSpecWire(it).toAnimationSpec<Float>() }
+      val target = args.getValue("target").jsonPrimitive.int
+      if (spec != null) state.animateTo(target, spec) else state.animateTo(target)
+      JsonNull
+    }
+    AnchoredDraggableMembers.SnapTo -> {
+      state.snapTo(args.getValue("target").jsonPrimitive.int)
+      JsonNull
+    }
+    else -> null
+  }
+}
+
+/** Command acknowledgements as the focus objects send them, behind the kind word 0 (the event also carries state snapshots). */
+private fun anchoredAcknowledge(handle: () -> Int, owner: () -> GeneratedWidget?): (RemoteReport) -> Unit = { report ->
+  val sink = owner()?.modifierEventSink
+  if (sink != null && handle() >= 0 && (report.done.isNotEmpty() || report.failed.isNotEmpty() || report.cancelled.isNotEmpty())) {
+    sink(-1)
+    for (s in report.done.keys) sink(-1 - s * 4)
+    for (s in report.failed.keys) sink(-1 - (s * 4 + 1))
+    for (s in report.cancelled) sink(-1 - (s * 4 + 2))
+    sink(handle())
+  }
+}
+
+/** `Modifier.scrollable(ScrollState, …)` (MS4-47 slice 3, §41.2): Compose's own over the real state the wire makes, as `verticalScroll`'s. */
+@Composable
+internal fun Modifier.applyExtraScrollable(e: ExtraScrollable, owner: GeneratedWidget?): Modifier {
+  val state = e.state.toCompose()
+  val orientation = if (e.orientation == 1) Orientation.Horizontal else Orientation.Vertical
+  return scrollable(state = state, orientation = orientation, enabled = e.enabled, reverseDirection = e.reverseDirection)
 }
