@@ -294,7 +294,9 @@ class CanvasCorpusTest {
   }
 
   private companion object {
-    // Recorded from one run (MS4-30 slice 1). The three "exempt" are the named exemptions above.
-    const val EXPECTED_TOTALS = "597 samples: {K11 event=1, RawCode=330, drawn and equal=206, drawn, exempt or unequal=3, lazy list=11, needs its parent's scope=1, other=4, remote state=41}"
+    // Recorded from one run (MS4-30 slice 1). The three "exempt" are the named exemptions above. The four "unreadable value" are
+    // S137-S140: horizontalScroll/verticalScroll(state = rememberScrollState()), whose document value the ScrollState codec cannot
+    // read (a code reference, not a wire value): the canvas reports it and does not draw the modifier (slice 4).
+    const val EXPECTED_TOTALS = "597 samples: {K11 event=1, RawCode=330, drawn and equal=206, drawn, exempt or unequal=3, lazy list=11, needs its parent's scope=1, remote state=41, unreadable value=4}"
   }
 }
