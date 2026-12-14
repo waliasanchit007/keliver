@@ -105,13 +105,15 @@ internal object ComposeManifest {
    */
   fun crossCheck(scanned: Scanned, requiredKeys: Set<String>): List<String> {
     val problems = mutableListOf<String>()
-    for (klib in scanned.klibs) for (group in knownGroups(klib.uniqueName)) {
-      if (group.key in scanned.levels) continue
-      problems += "the JS classpath holds ${klib.uniqueName} (${klib.path}), Keliver's ${group.label} group, but no " +
-        "$ITEM_PREFIX${group.key}@<level>] item was found in it or in any other klib of the classpath. Without the " +
-        "item this bundle would carry no gate for the group, and a host built without it would load the bundle. " +
-        "Use a ${group.artifact} release that carries the group's ComposeApi (0.5.0 or later); if it does, the " +
-        "klib is one this plugin cannot read (its strings.knt is not where the scan looks): report it."
+    for (klib in scanned.klibs) {
+      for (group in knownGroups(klib.uniqueName)) {
+        if (group.key in scanned.levels) continue
+        problems += "the JS classpath holds ${klib.uniqueName} (${klib.path}), Keliver's ${group.label} group, but no " +
+          "$ITEM_PREFIX${group.key}@<level>] item was found in it or in any other klib of the classpath. Without the " +
+          "item this bundle would carry no gate for the group, and a host built without it would load the bundle. " +
+          "Use a ${group.artifact} release that carries the group's ComposeApi (0.5.0 or later); if it does, the " +
+          "klib is one this plugin cannot read (its strings.knt is not where the scan looks): report it."
+      }
     }
     for (key in requiredKeys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }) {
       if (key in scanned.levels) continue

@@ -111,3 +111,7 @@ Changes since:
   no declared group means "nothing to limit") and no host renders both schemas, so nothing behaves differently. One
   file moves, `BundleIndex.kt`, one line in each of the four manifests, and nothing else. Recomputed from the
   selftests' own output (`KELIVER_HOST_MANIFEST_WRITE=1`).
+- All four, MS4-23's extras key (design §33.2): the shared `BundleIndex.kt`'s key grammar accepts `extras`
+  (`COMPOSE_KEY`, `COMPOSE_ITEM`, `composeKeyOk` and their KDoc). One file moves, `BundleIndex.kt`, one line in each of the
+  four manifests, and nothing else. No behaviour change on the 0.4 line: it declares no generated level, so it refuses every
+  bundle that carries `keliver.compose`, with or without `extras`. Recomputed from the selftest's own output.
