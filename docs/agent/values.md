@@ -6,7 +6,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-225 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling.
+208 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. 17 more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -192,17 +192,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `BorderStroke(width: Dp, brush: Brush)`
 - `BorderStroke(width:Dp,color:Color).androidx.compose.foundation.BorderStroke(width: Dp, color: Color)`
 
-### `Indication`
-
-`import dev.keliver.calls.compose.foundation.Indication`
-
-
-### `IndicationNodeFactory`
-
-`import dev.keliver.calls.compose.foundation.IndicationNodeFactory`
-
-- `ripple(bounded:Boolean,radius:Dp,color:Color).androidx.compose.material3.ripple(bounded: Boolean = …, radius: Dp = …, color: Color = …)`
-
 ### `MarqueeAnimationMode`
 
 `import dev.keliver.calls.compose.foundation.MarqueeAnimationMode`
@@ -239,74 +228,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `ContextualFlowRowOverflow.Clip`
 - `ContextualFlowRowOverflow.Visible`
 
-### `FlexAlignContent`
-
-`import dev.keliver.calls.compose.foundation.layout.FlexAlignContent`
-
-- `FlexAlignContent.Center`
-- `FlexAlignContent.End`
-- `FlexAlignContent.SpaceAround`
-- `FlexAlignContent.SpaceBetween`
-- `FlexAlignContent.Start`
-- `FlexAlignContent.Stretch`
-
-### `FlexAlignItems`
-
-`import dev.keliver.calls.compose.foundation.layout.FlexAlignItems`
-
-- `FlexAlignItems.Baseline`
-- `FlexAlignItems.Center`
-- `FlexAlignItems.End`
-- `FlexAlignItems.Start`
-- `FlexAlignItems.Stretch`
-
-### `FlexAlignSelf`
-
-`import dev.keliver.calls.compose.foundation.layout.FlexAlignSelf`
-
-- `FlexAlignSelf.Auto`
-- `FlexAlignSelf.Baseline`
-- `FlexAlignSelf.Center`
-- `FlexAlignSelf.End`
-- `FlexAlignSelf.Start`
-- `FlexAlignSelf.Stretch`
-
-### `FlexBasis`
-
-`import dev.keliver.calls.compose.foundation.layout.FlexBasis`
-
-- `FlexBasis.Auto`
-- `FlexBasis.Dp(value: Dp)`
-- `FlexBasis.Percent(value: Float)`
-
-### `FlexDirection`
-
-`import dev.keliver.calls.compose.foundation.layout.FlexDirection`
-
-- `FlexDirection.Column`
-- `FlexDirection.ColumnReverse`
-- `FlexDirection.Row`
-- `FlexDirection.RowReverse`
-
-### `FlexJustifyContent`
-
-`import dev.keliver.calls.compose.foundation.layout.FlexJustifyContent`
-
-- `FlexJustifyContent.Center`
-- `FlexJustifyContent.End`
-- `FlexJustifyContent.SpaceAround`
-- `FlexJustifyContent.SpaceBetween`
-- `FlexJustifyContent.SpaceEvenly`
-- `FlexJustifyContent.Start`
-
-### `FlexWrap`
-
-`import dev.keliver.calls.compose.foundation.layout.FlexWrap`
-
-- `FlexWrap.NoWrap`
-- `FlexWrap.Wrap`
-- `FlexWrap.WrapReverse`
-
 ### `FlowColumnOverflow`
 
 `import dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow`
@@ -332,30 +253,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 - `Fr(value: Float)`
 
-### `GridFlow`
-
-`import dev.keliver.calls.compose.foundation.layout.GridFlow`
-
-- `GridFlow.Column`
-- `GridFlow.Row`
-
-### `GridTrackSize`
-
-`import dev.keliver.calls.compose.foundation.layout.GridTrackSize`
-
-- `GridTrackSize.Auto`
-- `GridTrackSize.Fixed(size: Dp)`
-- `GridTrackSize.Flex(weight: Fr)`
-- `GridTrackSize.MaxContent`
-- `GridTrackSize.MinContent`
-- `GridTrackSize.MinMax(min: Dp, max: Fr)`
-- `GridTrackSize.Percentage(value: Float)`
-
-### `GridTrackSpec`
-
-`import dev.keliver.calls.compose.foundation.layout.GridTrackSpec`
-
-
 ### `IntrinsicSize`
 
 `import dev.keliver.calls.compose.foundation.layout.IntrinsicSize`
@@ -371,14 +268,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `PaddingValues(horizontal:Dp,vertical:Dp).androidx.compose.foundation.layout.PaddingValues(horizontal: Dp = …, vertical: Dp = …)`
 - `PaddingValues(start:Dp,top:Dp,end:Dp,bottom:Dp).androidx.compose.foundation.layout.PaddingValues(start: Dp = …, top: Dp = …, end: Dp = …, bottom: Dp = …)`
 - `PaddingValues.Zero`
-
-### `WindowInsets`
-
-`import dev.keliver.calls.compose.foundation.layout.WindowInsets`
-
-- `WindowInsets().androidx.compose.foundation.layout.WindowInsets()`
-- `WindowInsets(left:Dp,top:Dp,right:Dp,bottom:Dp).androidx.compose.foundation.layout.WindowInsets(left: Dp = …, top: Dp = …, right: Dp = …, bottom: Dp = …)`
-- `WindowInsets(left:Int,top:Int,right:Int,bottom:Int).androidx.compose.foundation.layout.WindowInsets(left: Int = …, top: Int = …, right: Int = …, bottom: Int = …)`
 
 ### `WindowInsetsSides`
 
@@ -479,12 +368,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `KeyboardOptions(capitalization: KeyboardCapitalization = …, autoCorrect: Boolean, keyboardType: KeyboardType = …, imeAction: ImeAction = …, showKeyboardOnFocus: Boolean? = …)`
 - `KeyboardOptions(capitalization: KeyboardCapitalization = …, autoCorrectEnabled: Boolean? = …, keyboardType: KeyboardType = …, imeAction: ImeAction = …, showKeyboardOnFocus: Boolean? = …)`
 - `KeyboardOptions.Default`
-
-### `TextAutoSize`
-
-`import dev.keliver.calls.compose.foundation.text.TextAutoSize`
-
-- `TextAutoSize.StepBased(minFontSize: TextUnit = …, maxFontSize: TextUnit = …, stepSize: TextUnit = …)`
 
 ### `ButtonColors`
 
@@ -993,22 +876,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `BlurEffect(radiusX:Float,radiusY:Float,edgeTreatment:TileMode).androidx.compose.ui.graphics.BlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: TileMode = …)`
 - `BlurEffect(renderEffect: RenderEffect?, radiusX: Float, radiusY: Float = …, edgeTreatment: TileMode = …)`
 
-### `Brush`
-
-`import dev.keliver.calls.compose.ui.graphics.Brush`
-
-- `Brush.composite(dstBrush: Brush, srcBrush: Brush, blendMode: BlendMode)`
-- `Brush.horizontalGradient(colors: List<Color>, startX: Float = …, endX: Float = …, tileMode: TileMode = …)`
-- `Brush.horizontalGradient(vararg colorStops: Pair<Float,Color>, startX: Float = …, endX: Float = …, tileMode: TileMode = …)`
-- `Brush.linearGradient(colors: List<Color>, start: Offset = …, end: Offset = …, tileMode: TileMode = …)`
-- `Brush.linearGradient(vararg colorStops: Pair<Float,Color>, start: Offset = …, end: Offset = …, tileMode: TileMode = …)`
-- `Brush.radialGradient(colors: List<Color>, center: Offset = …, radius: Float = …, tileMode: TileMode = …)`
-- `Brush.radialGradient(vararg colorStops: Pair<Float,Color>, center: Offset = …, radius: Float = …, tileMode: TileMode = …)`
-- `Brush.sweepGradient(colors: List<Color>, center: Offset = …)`
-- `Brush.sweepGradient(vararg colorStops: Pair<Float,Color>, center: Offset = …)`
-- `Brush.verticalGradient(colors: List<Color>, startY: Float = …, endY: Float = …, tileMode: TileMode = …)`
-- `Brush.verticalGradient(vararg colorStops: Pair<Float,Color>, startY: Float = …, endY: Float = …, tileMode: TileMode = …)`
-
 ### `ClipOp`
 
 `import dev.keliver.calls.compose.ui.graphics.ClipOp`
@@ -1479,12 +1346,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 - `VerbatimTtsAnnotation(verbatim: String)`
 
-### `Font`
-
-`import dev.keliver.calls.compose.ui.text.font.Font`
-
-- `Font(resId:Int,weight:FontWeight,style:FontStyle,loadingStrategy:FontLoadingStrategy).androidx.compose.ui.text.font.Font(resId: Int, weight: FontWeight = …, style: FontStyle = …, loadingStrategy: FontLoadingStrategy = …)`
-
 ### `FontFamily`
 
 `import dev.keliver.calls.compose.ui.text.font.FontFamily`
@@ -1925,15 +1786,6 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `IntRect(topLeft:IntOffset,bottomRight:IntOffset).androidx.compose.ui.unit.IntRect(topLeft: IntOffset, bottomRight: IntOffset)`
 - `IntRect.Zero`
 - `lerp(start:IntRect,stop:IntRect,fraction:Float).androidx.compose.ui.unit.lerp(start: IntRect, stop: IntRect, fraction: Float)`
-
-### `IntSize`
-
-`import dev.keliver.calls.compose.ui.unit.IntSize`
-
-- `<IntSize>.div(other: Int)`
-- `<IntSize>.times(other: Int)`
-- `IntSize(width:Int,height:Int).androidx.compose.ui.unit.IntSize(width: Int, height: Int)`
-- `IntSize.Zero`
 
 ### `LayoutDirection`
 

@@ -8,12 +8,12 @@ Write a screen once in Kotlin with Jetpack Compose's own API (same names, same p
 
 A screen is Compose code in Kotlin, written exactly as for Android: the same names, the same parameters, the same order. It compiles to a signed bundle that runs in a guest and is drawn natively on Android and iOS. The only differences from Compose on Android are what the guest cannot do (see each page's *Not supported* section: every such name exists and fails to compile with a message that says what to use instead).
 
-Structure a screen with the **Screen / Presenter** shape (docs/SCREEN_ARCHITECTURE.md, Style B):
+Structure a screen with the **Screen / Presenter** shape (Style B), as the worked screen below does:
 
 - a **Model** (a data class) holds everything the screen shows; an **Event** (a sealed interface) is everything the user can do;
 - the **Presenter** is a `@Composable` function `(events: Flow<Event>) -> Model`: it owns the state (`remember`, `LaunchedEffect`) and nothing else;
 - the **Screen** is a `@Composable` function `(model, onEvent)` that only draws the model;
-- data (HTTP, storage, secrets) comes from the host as services, never from the guest itself.
+- data (HTTP, storage, secrets) comes from the host as services, never from the guest itself. For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/SCREEN_ARCHITECTURE.md); its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.
 
 ### A worked screen
 
@@ -94,14 +94,15 @@ fun TapRoot() {
 
 ## The catalog
 
-Each group has a page listing every widget and modifier with its parameters (type, default, slot), a one-sentence summary, the import to use and any `@OptIn` it needs. Optional groups are separate dependencies (a host built without one cannot show a screen that uses it).
+Each group has a page listing every widget and modifier with its parameters (type, default, slot), a one-sentence summary, the import to use and any `@OptIn` it needs. Groups marked *separate dependency* are optional dependencies (a host built without one cannot show a screen that uses it).
 
 - [Core: layout, text, Material 3, animation, lazy lists](agent/core.md): Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, animation, and the modifiers that go with them.
 - [Values: the Compose types a screen constructs](agent/values.md): Transitions, strokes and the other Compose value types a widget or modifier takes, constructed as in Compose.
+- [Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme](agent/value-mirrors.md): The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.
 - [Icons: Material icons (core set)](agent/icons-core.md): The Material icons of material-icons-core, used as in Compose (`Icons.Filled.Home`).
-- [Coil: AsyncImage](agent/coil.md) (optional): `AsyncImage`, which loads an image from a URL (Coil 3).
-- [Material 3 pickers: date and time](agent/material3-pickers.md) (optional): `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeInput` and their dialogs, with their states.
-- [Material 3 overlays: sheets, menus, search, tooltips, dialogs](agent/material3-overlays.md) (optional): `ModalBottomSheet`, `BottomSheetScaffold`, `DropdownMenu`, `ExposedDropdownMenuBox`, `SearchBar`, tooltips and `AlertDialog`, with their states.
+- [Coil: AsyncImage](agent/coil.md) (separate dependency): `AsyncImage`, which loads an image from a URL (Coil 3).
+- [Material 3 pickers: date and time](agent/material3-pickers.md) (separate dependency): `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeInput` and their dialogs, with their states.
+- [Material 3 overlays: sheets, menus, search, tooltips, dialogs](agent/material3-overlays.md) (separate dependency): `ModalBottomSheet`, `BottomSheetScaffold`, `DropdownMenu`, `ExposedDropdownMenuBox`, `SearchBar`, tooltips and `AlertDialog`, with their states.
 
 ## Rules an author must keep
 
@@ -109,5 +110,6 @@ Each group has a page listing every widget and modifier with its parameters (typ
 - Parameters marked `unsupported` are left out. Parameters of kind `event lambda` are callbacks; the guest receives each call.
 - Modifier order matters, as in Compose.
 - Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).
-- Optional groups (coil, material3-pickers, material3-overlays) need their artifact in the guest module and in the host.
+- Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`.
+- Groups marked separate dependency (coil, material3-pickers, material3-overlays) need their artifact in the guest module and in the host.
 - This guide and the pages under `docs/agent/` are generated from the catalog: a name here is a name that compiles. The libraries' own version is the one the catalog was generated at.

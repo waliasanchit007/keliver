@@ -6,14 +6,14 @@
 
 **Depend on:** `dev.keliver:keliver-compose-coil-compose`. Optional: a host built without it cannot show a screen that uses it.
 
-Widgets: 1 (overloads: 2). Modifiers: 0 (overloads: 0). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives.
+Widgets: 1 (overloads: 2). Modifiers: 0 (overloads: 0). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives (its argument types are Compose's own: `onValueChange` of a text field takes the new text); `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
 ### `import dev.keliver.coil3.compose.*`
 
-- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier, placeholder: Painter? = null, error: Painter? = null, fallback: unsupported = error (leave it out), onLoading: unsupported = null (leave it out), onSuccess: unsupported = null (leave it out), onError: unsupported = null (leave it out), alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
-- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier, transform: unsupported = DefaultTransform (leave it out), onState: unsupported = null (leave it out), alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
+- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Modifier, placeholder: Painter? = null, error: Painter? = null, fallback: unsupported = error (leave it out), onLoading: unsupported = null (leave it out), onSuccess: unsupported = null (leave it out), onError: unsupported = null (leave it out), alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
+- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Modifier, transform: unsupported = DefaultTransform (leave it out), onState: unsupported = null (leave it out), alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
 
 ## Not supported
 
