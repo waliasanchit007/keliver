@@ -325,14 +325,19 @@ tasks.named('test') {
   inputs.files(fileTree(rootProject.file('keliver-compose-calls/src/commonMain/kotlin')) { include '**/GeneratedCallAliases.kt' }).withPropertyName('callAliases').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-34 (LlmsTest): the editor metadata and worked screen llms.json names, and the files it generates, read from the
   // repository (llms.json itself is covered by the *.json input above).
+  // The list comes from llms.json itself, so a group added there is declared here without a second edit.
+  def llmsConfig = new groovy.json.JsonSlurper().parse(file('llms.json'))
+  def llmsFile = { String path -> new File(projectDir, path).canonicalFile }
   inputs.files(
-    ['keliver-compose-core-schema/core.editor.json', 'keliver-compose-coil-schema/coil.editor.json',
-     'keliver-compose-material3-pickers-schema/material3-pickers.editor.json', 'keliver-compose-material3-overlays-schema/material3-overlays.editor.json',
-     'llms.txt', 'docs/AGENT_GUIDE.md'].collect { rootProject.file(it) },
+    llmsConfig.groups.collectMany { g -> [g.editor, g.config, g.iconsConfig].findAll { it != null }.collect { llmsFile(it) } } +
+      [llmsFile(llmsConfig.workedScreen), rootProject.file('llms.txt'), rootProject.file('docs/AGENT_GUIDE.md')],
   ).withPropertyName('llmsInputsAndOutputs').withPathSensitivity(PathSensitivity.RELATIVE)
+  llmsConfig.groups.each { g ->
+    (g.sources ?: []).each { src ->
+      inputs.files(fileTree(llmsFile(src))).withPropertyName("llmsSources_${g.name.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+  }
   inputs.files(fileTree(rootProject.file('docs/agent'))).withPropertyName('llmsPages').withPathSensitivity(PathSensitivity.RELATIVE)
-  inputs.file(rootProject.file('keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt'))
-    .withPropertyName('agentGuideScreen').withPathSensitivity(PathSensitivity.RELATIVE)
   // OptionalGroupMoveTest: no name of dev.keliver.compose.material3 is declared by two of these guest modules.
   (['core'] + siblingGuestGroups).each { g ->
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))

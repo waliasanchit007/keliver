@@ -27,9 +27,11 @@ The design is in [`COMPOSE_GENERATOR_DESIGN.md`](COMPOSE_GENERATOR_DESIGN.md); t
 `core` (always present), `values`, `icons-core`, and the optional `coil`, `material3-pickers` and
 `material3-overlays` (a host built without an optional group cannot show a screen that uses it). The
 catalog pages list each group's widgets and modifiers: see [`llms.txt`](../llms.txt).
+The `value-mirrors` page lists the everyday values (`Color`, `dp`, `Arrangement`, `MaterialTheme`, …) with their imports,
+read from the sources of `keliver-compose-values`.
 An app can add its own components as a group (`@KeliverAppComponent`, design section 27); they are written to the same
-editor-metadata format, so the same generator can document them (see the agent guide's *App components* note in
-`docs/MS4_PLAN.md`, row MS4-34).
+editor-metadata format, so the generator's `--llms` mode can document them. The `dev.keliver.app-components` plugin does
+not call it yet: MS4-34 slice 2 wires it after MS4-54 publishes the generator (`docs/MS4_PLAN.md`, row MS4-34).
 
 ## Regenerating
 

@@ -51,7 +51,16 @@ class LlmsTest {
        "params": [
          {"name": "title", "kind": "string", "type": "kotlin.String", "nullable": true, "default": "null", "defaultCase": "literal"},
          {"name": "content", "kind": "slot", "scope": "dev.keliver.demo.PanelScope"},
-         {"name": "footer", "kind": "slot", "optional": true}]}
+         {"name": "footer", "kind": "slot", "optional": true}]},
+      {"name": "Frame", "compose": "demo.Frame", "guest": "dev.keliver.demo.Frame", "palette": "demo", "tag": 3, "schemaClass": "GenFrame1",
+       "params": [
+         {"name": "content", "kind": "slot", "slotArg": "padding"},
+         {"name": "inlineContent", "kind": "slot", "slotArg": "inline", "optional": true, "default": "mapOf()"},
+         {"name": "decorationBox", "kind": "slot", "slotArg": "placer"},
+         {"name": "progress", "kind": "function0", "type": "kotlin.Function0", "nullable": true},
+         {"name": "range", "kind": "closedFloatingPointRange", "type": "kotlin.ranges.ClosedFloatingPointRange", "default": "0f..1f"},
+         {"name": "items", "kind": "lazy-content"},
+         {"name": "leading", "kind": "slot", "optional": true, "default": "null"}]}
     ],
     "modifiers": [
       {"name": "tint", "compose": "demo.tint", "guest": "dev.keliver.demo.tint", "palette": "demo", "tag": 1, "schemaClass": "GenTint1",
@@ -67,7 +76,9 @@ class LlmsTest {
     """
     {"stubMessages": [
       {"match": ["demo.Layout", "demo.SubLayout"], "kind": "never", "message": "custom layouts run on the host.\nUse Panel."},
-      {"match": ["demo.Later"], "kind": "notYet", "message": "planned."}],
+      {"match": ["demo.Later"], "kind": "notYet", "message": "planned."},
+      {"match": ["demo.Greeting"], "kind": "never", "message": "the Painter overload does not cross."},
+      {"match": ["demo.Greeting"], "kind": "never", "message": "the Painter overload does not cross."}],
      "extraStubs": [{"name": "demo.LocalContext", "kind": "val", "message": "a guest has no Android."}],
      "typeMessages": {"demo.Measured": "measured on the host."}}
     """.trimIndent(),
@@ -104,13 +115,14 @@ class LlmsTest {
 
       **Depend on:** `dev.keliver:demo`. Always present.
 
-      Widgets: 2 (overloads: 2). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives.
+      Widgets: 3 (overloads: 3). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives (its argument types are Compose's own: `onValueChange` of a text field takes the new text); `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
       ## Widgets
 
       ### `import dev.keliver.demo.*`
 
-      - `Greeting(name: String, modifier: Modifier, loud: Boolean = false, onTap: event lambda, transform: unsupported = null (leave it out))` — Says hello to name.
+      - `Frame(content: @Composable (PaddingValues) -> Unit, inlineContent: Map<String, InlineTextContent> (optional), decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit, progress: (() -> …)?, range: ClosedFloatingPointRange<Float> = 0f..1f, items: LazyListScope.() -> Unit, leading: @Composable () -> Unit (optional))`
+      - `Greeting(name: String, modifier: Modifier = Modifier, loud: Boolean = false, onTap: event lambda, transform: unsupported = null (leave it out))` — Says hello to name.
       - `Panel(title: String? = null, content: @Composable PanelScope.() -> Unit, footer: @Composable () -> Unit (optional))` **Opt in:** `@OptIn(ExperimentalDemoApi::class)`.
 
       ## Modifiers
@@ -126,6 +138,7 @@ class LlmsTest {
 
       ### never
 
+      - other overloads of `Greeting`: the Painter overload does not cross.
       - `Layout`, `SubLayout`: custom layouts run on the host. Use Panel.
       - `LocalContext`: a guest has no Android.
 
@@ -152,25 +165,24 @@ class LlmsTest {
 
       > A demo catalog.
 
-      Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms`; do not edit. Paths are relative to the repository root.
+      Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms`; do not edit. Paths are relative to the repository root; documents that live only in the repository are linked absolutely.
 
       ## Start here
 
-      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (Screen / Presenter), a compiled worked screen, the rules
-      - [The generated packages](docs/GENERATED_PACKAGES.md): what each generated package family is and where it comes from
-      - [Screen architecture](docs/SCREEN_ARCHITECTURE.md): Style B in detail, and the host/guest split
+      - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules
 
       ## Widgets, modifiers and values
 
       - [Demo group](docs/agent/demo.md): The demo widgets.
       - [Demo icons](docs/agent/icons-demo.md): Some icons.
 
-      ## Optional
+      ## Separate dependencies
 
       - [Extra group](docs/agent/extra.md): An optional one.
 
       ## Reference
 
+      - [The generated packages](docs/GENERATED_PACKAGES.md): what each generated package family is and where it comes from
       - [Design of the generated API](docs/COMPOSE_GENERATOR_DESIGN.md): how the catalog is made from Compose
       - [Known bugs](docs/KNOWN_BUGS.md)
 
@@ -180,7 +192,8 @@ class LlmsTest {
     assertEquals(setOf("llms.txt", "docs/AGENT_GUIDE.md", "docs/agent/demo.md", "docs/agent/extra.md", "docs/agent/icons-demo.md"), files.keys)
     val guide = files.getValue("docs/AGENT_GUIDE.md")
     assertTrue("```kotlin\n$screen\n```" in guide, guide)
-    assertTrue("(agent/extra.md) (optional)" in guide, guide)
+    assertTrue("(agent/extra.md) (separate dependency)" in guide, guide)
+    assertTrue("older widget grammar" in guide, "the guide warns that SCREEN_ARCHITECTURE's UI examples are the legacy grammar")
     assertTrue("`Icons.AutoMirrored.Filled.ArrowBack`" in files.getValue("docs/agent/icons-demo.md"))
   }
 
@@ -215,13 +228,95 @@ class LlmsTest {
     val group = LlmsGroup("app", "This app's components", "The app's own.", "widgets", false, emptyList(), app, null, emptyList())
     val page = llmsFiles(LlmsInput("App", "An app.", listOf(group), screen, setOf("dev.keliver.compose.ui.Modifier"))).getValue("docs/agent/app.md")
     assertTrue("**Depend on:** (built into the app's own build). Always present." in page, page)
-    assertTrue("- `SectionCard(title: String, modifier: Modifier, content: @Composable () -> Unit)` — A card with a title, and the caller's content below it (a slot)." in page, page)
+    assertTrue("- `SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit)` — A card with a title, and the caller's content below it (a slot)." in page, page)
     assertTrue("- `ProductRow(tint: Color = MaterialTheme.colorScheme.primary)`" in page, page)
     assertTrue("### `import dev.keliver.example.app.*`" in page, page)
     assertFalse("Not supported" in page, "an app group has no config, so no stub section")
   }
 
+  /** Ruling 2026-12-14: relative in the repository, a `--base-url` for a served copy, repo-only documents absolute and pinned. */
+  @Test fun linksAreRelativeUnlessABaseUrlOrAPinnedRepoBaseIsGiven() {
+    val plain = llmsFiles(input()).getValue("llms.txt")
+    assertTrue("(docs/agent/demo.md)" in plain && "(docs/GENERATED_PACKAGES.md)" in plain, plain)
+    val served = llmsFiles(input(), baseUrl = "https://docs.example.org/keliver/").getValue("llms.txt")
+    assertTrue("(https://docs.example.org/keliver/docs/agent/demo.md)" in served, served)
+    assertTrue("(https://docs.example.org/keliver/docs/AGENT_GUIDE.md)" in served, served)
+    val pinned = llmsFiles(
+      LlmsInput("Demo", "d", input().groups, screen, setOf("dev.keliver.compose.ui.Modifier"), repoDocsBase = "https://example.org/blob/v0.5.0"),
+    )
+    val txt = pinned.getValue("llms.txt")
+    assertTrue("[Known bugs](https://example.org/blob/v0.5.0/docs/KNOWN_BUGS.md)" in txt, txt)
+    assertTrue("[Agent guide](docs/AGENT_GUIDE.md)" in txt, "the generated pages stay relative: $txt")
+    assertTrue("(https://example.org/blob/v0.5.0/docs/SCREEN_ARCHITECTURE.md)" in pinned.getValue("docs/AGENT_GUIDE.md"))
+  }
+
+  /** M2: a value type a group declares unsupported is not offered on the values page. */
+  @Test fun theValuesPageOmitsWhatTheConfigsDeclareUnsupported() {
+    val values = obj(
+      """
+      {"types": {
+        "androidx.compose.animation.ContentTransform": {"kind": "call-record", "guest": "dev.keliver.calls.compose.animation.ContentTransform", "interface": false,
+          "producers": [{"tag": 1, "key": "androidx.compose.animation.ContentTransform#<init>(a:Float)", "call": "ctor", "params": [{"name": "a", "type": "Float", "optional": false, "vararg": false}]}]},
+        "androidx.compose.foundation.Indication": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.Indication", "interface": true, "producers": []},
+        "androidx.compose.foundation.layout.FlexBoxConfig": {"kind": "call-record", "guest": "dev.keliver.calls.compose.foundation.layout.FlexBoxConfig", "interface": false, "producers": []}}}
+      """.trimIndent(),
+    )
+    val config = obj(
+      """{"stubMessages": [
+        {"match": ["androidx.compose.foundation.Indication"], "kind": "curated", "message": "no."},
+        {"match": ["androidx.compose.foundation.layout.Flex*"], "kind": "notYet", "message": "not yet."}]}""",
+    )
+    val groups = listOf(
+      LlmsGroup("core", "Core", "c", "widgets", false, emptyList(), obj("""{"widgets": [], "modifiers": []}"""), config, emptyList()),
+      LlmsGroup("values", "Values", "v", "values", false, emptyList(), values, null, emptyList()),
+    )
+    val page = llmsFiles(LlmsInput("D", "d", groups, screen, setOf("dev.keliver.compose.ui.Modifier"))).getValue("docs/agent/values.md")
+    assertTrue("ContentTransform" in page, page)
+    assertFalse("Indication" in page || "FlexBoxConfig" in page, page)
+    assertTrue("2 more exist" in page, page)
+  }
+
+  /** M3: the hand-written mirrors are read from the sources: public top-level declarations, without the wire plumbing. */
+  @Test fun theMirrorsPageListsThePublicDeclarationsOfTheSources() {
+    val root = Files.createTempDirectory("mirrors").toFile()
+    File(root, "ui/unit").mkdirs()
+    File(root, "wire").mkdirs()
+    File(root, "ui/unit/Dp.kt").writeText(
+      """
+      package dev.keliver.compose.ui.unit
+
+      @Immutable
+      @JvmInline
+      public value class Dp(public val value: Float)
+
+      @Stable public val Int.dp: Dp get() = Dp(toFloat())
+
+      @Stable public val Float.dp: Dp get() = Dp(this)
+
+      public object DpCodec : JsonCodec<Dp>("x")
+
+      internal fun hidden() {}
+
+      @RedwoodCodegenApi
+      public fun plumbing() {}
+
+      public typealias Spacing = Dp
+      """.trimIndent(),
+    )
+    File(root, "wire/Wire.kt").writeText("package dev.keliver.compose.wire\n\npublic object Wire\n")
+    val decls = scanMirrors(root)
+    assertEquals(listOf("Dp:class", "Int.dp:val", "Float.dp:val", "Spacing:typealias").sorted(), decls.map { "${it.name}:${it.kind}" }.sorted())
+    val group = LlmsGroup("value-mirrors", "Mirrors", "m", "mirrors", false, listOf("dev.keliver:values"), null, null, emptyList(), decls)
+    val page = llmsFiles(LlmsInput("D", "d", listOf(group), "import dev.keliver.compose.ui.unit.dp\nimport dev.keliver.compose.ui.unit.Dp")).getValue("docs/agent/value-mirrors.md")
+    assertTrue("### `import dev.keliver.compose.ui.unit.*`" in page, page)
+    assertTrue("- `dp` — extension property on `Float`; extension property on `Int`" in page, page)
+    assertTrue("- `Dp` — class" in page, page)
+    assertFalse("Codec" in page || "plumbing" in page || "Wire" in page, page)
+  }
+
   @Test fun summarizeKeepsTheFirstSentenceAndDropsLinks() {
+    assertEquals("Buttons help people.", summarize("[Material Design button](https://m3.material.io/x) Buttons help people. More."))
+    assertEquals("FlowRow is a layout.", summarize("[FlowRow] is a layout. More."))
     assertEquals("Shows a thing.", summarize("Shows a [thing]. Then more."))
     assertEquals("Shows a thing.", summarize("Shows a [thing](https://x.y/z).\n  Then more."))
     assertEquals("e.g. a value stays whole", summarize("e.g. a value stays whole"))
@@ -285,6 +380,29 @@ class LlmsTest {
   @Test fun theCheckedInFilesMatchTheCatalog() {
     val result = runLlms(File("llms.json"), File(".."), check = true)
     assertEquals(emptyList(), result.problems)
+  }
+
+  /** The review of #438 (H1, M1, M2, M3), pinned on the real pages. */
+  @Test fun theRealPagesCarrySlotArgsOverloadStubsAndTheValueMirrors() {
+    val files = llmsFiles(loadLlmsInput(File("llms.json")))
+    val core = files.getValue("docs/agent/core.md")
+    assertTrue(Regex("- `Scaffold\\(.*content: @Composable \\(PaddingValues\\) -> Unit").containsMatchIn(core), "Scaffold's content takes the padding")
+    assertTrue(Regex("- `Text\\(.*inlineContent: Map<String, InlineTextContent>").containsMatchIn(core), "Text's inlineContent is a map")
+    assertTrue("decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit" in core, "BasicTextField's decoration box takes the inner field")
+    assertFalse("Function0" in core, "no raw Function0 label")
+    assertTrue("other overloads of `Slider`" in core, "Slider has a page entry, so its stub is about other overloads")
+    assertFalse(Regex("^- `Slider`", RegexOption.MULTILINE).containsMatchIn(core), "Slider is not 'not supported'")
+    assertEquals(core.lines().filter { it.startsWith("- ") }.size, core.lines().filter { it.startsWith("- ") }.distinct().size, "no duplicate lines")
+    val values = files.getValue("docs/agent/values.md")
+    assertFalse("### `Indication`" in values, "Indication is declared unsupported by core")
+    val mirrors = files.getValue("docs/agent/value-mirrors.md")
+    for (expected in listOf("import dev.keliver.compose.ui.graphics.*", "`Color`", "`dp`", "`Arrangement`", "`Alignment`", "`MaterialTheme`", "`TextStyle`", "`FontWeight`", "`Modifier`")) {
+      assertTrue(expected in mirrors, "$expected is on the mirrors page")
+    }
+    assertFalse("Codec" in mirrors, "the wire codecs are plumbing")
+    val txt = files.getValue("llms.txt")
+    assertFalse("SCREEN_ARCHITECTURE" in txt, "llms.txt does not send an agent to the legacy examples")
+    assertFalse("## Optional" in txt)
   }
 
   @Test fun everyCoreWidgetAndModifierIsOnItsPage() {
