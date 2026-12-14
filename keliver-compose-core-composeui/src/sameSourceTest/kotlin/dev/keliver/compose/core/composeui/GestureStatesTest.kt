@@ -48,6 +48,7 @@ import dev.keliver.compose.core.composeui.gestures.guest.DragRecorder as GuestDr
 import dev.keliver.compose.core.composeui.gestures.guest.DragSettles as GuestDragSettles
 import dev.keliver.compose.core.composeui.gestures.guest.NestedScrollHost as GuestNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.guest.ReversedDragRecorder as GuestReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.guest.ShimmerDragCancelled as GuestShimmerDragCancelled
 import dev.keliver.compose.core.composeui.gestures.guest.TransformRecorder as GuestTransformRecorder
 import dev.keliver.compose.core.composeui.gestures.native.DragCancelled as NativeDragCancelled
 import dev.keliver.compose.core.composeui.gestures.native.DragReadout as NativeDragReadout
@@ -406,5 +407,27 @@ class GestureStatesTest {
     val native = cancelLog(guest = false)
     assertEquals(listOf("started", "cancelled"), native)
     assertEquals(native, cancelLog(guest = true))
+  }
+
+  // Shimmer builds its events in the composition (rememberModifierEvents), so a draggable chained on it has the composition's
+  // scope: before, the global one, which nothing cancels.
+  @Test fun aCallbackChainedOnAShimmerIsCancelledWhenTheShimmerLeaves() = runComposeUiTest {
+    val log = mutableListOf<String>()
+    var present by mutableStateOf(true)
+    val host = guestOnHost { GuestShimmerDragCancelled(log) { present } }.also { hosts += it }
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+    settle(host)
+    onNodeWithTag("slot").performTouchInput {
+      down(Offset(20f, 100f))
+      moveTo(Offset(100f, 100f))
+      moveTo(Offset(180f, 100f))
+    }
+    settle(host)
+    assertEquals(listOf("started"), log.toList(), "the callback is suspended while the drag goes on")
+    present = false
+    settle(host)
+    onNodeWithTag("slot").performTouchInput { up() }
+    settle(host)
+    assertEquals(listOf("started", "cancelled"), log.toList())
   }
 }

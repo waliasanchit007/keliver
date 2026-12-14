@@ -255,7 +255,11 @@ public class ModifierGuestConnectionElement(public val message: String) : Modifi
   override fun hashCode(): Int = message.hashCode()
 }
 
-/** The scope a [ModifierWordsEventElement.scopedLambda] gets outside composition (no frame clock, never cancelled). */
+/**
+ * The scope a [ModifierWordsEventElement.scopedLambda] gets when the split was not made by [rememberModifierEvents]
+ * (no frame clock, never cancelled). A split in a composition always passes its own scope when the chain has such an
+ * element, so this is used only by [splitModifierEvents], called outside composition.
+ */
 private val outsideCompositionScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
 /** A widget's chain without lambdas, and the event sink that calls them by handle. */
@@ -459,8 +463,11 @@ private fun split(
       is ModifierRemoteElement -> remote(e)
       is ModifierFeatureElement -> e.element
       is ModifierGuestConnectionElement -> {
-        // Outside composition the host's build is unknown, so this only reports (rememberModifierEvents throws in a debug host).
-        if (scope == null) AnimationMismatches.report(e.message)
+        // `scope` is null whenever the chain has no scoped callback, in a composition too, so it does not say where this runs.
+        // rememberModifierEvents has already thrown (a debug host) or reported this message; reporting it again is harmless
+        // (AnimationMismatches says each message once) and is what tells the user when the split ran outside composition
+        // (splitModifierEvents), where the host's build is unknown and nothing can throw.
+        AnimationMismatches.report(e.message)
         Modifier
       }
       else -> e
