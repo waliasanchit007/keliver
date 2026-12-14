@@ -306,6 +306,8 @@ final class <#A: kotlin/Any?> dev.keliver.compose.foundation.gestures/AnchoredDr
 
     final val isAnimationRunning // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.isAnimationRunning|{}isAnimationRunning[0]
         final fun <get-isAnimationRunning>(): kotlin/Boolean // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.isAnimationRunning.<get-isAnimationRunning>|<get-isAnimationRunning>(){}[0]
+    final val lastVelocity // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.lastVelocity|{}lastVelocity[0]
+        final fun <get-lastVelocity>(): kotlin/Float // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.lastVelocity.<get-lastVelocity>|<get-lastVelocity>(){}[0]
     final val offset // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.offset|{}offset[0]
         final fun <get-offset>(): kotlin/Float // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.offset.<get-offset>|<get-offset>(){}[0]
     final val progress // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.progress|{}progress[0]
@@ -317,8 +319,6 @@ final class <#A: kotlin/Any?> dev.keliver.compose.foundation.gestures/AnchoredDr
         final fun <get-anchors>(): dev.keliver.compose.foundation.gestures/DraggableAnchors<#A> // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.anchors.<get-anchors>|<get-anchors>(){}[0]
     final var currentValue // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.currentValue|{}currentValue[0]
         final fun <get-currentValue>(): #A // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.currentValue.<get-currentValue>|<get-currentValue>(){}[0]
-    final var lastVelocity // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.lastVelocity|{}lastVelocity[0]
-        final fun <get-lastVelocity>(): kotlin/Float // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.lastVelocity.<get-lastVelocity>|<get-lastVelocity>(){}[0]
     final var settledValue // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.settledValue|{}settledValue[0]
         final fun <get-settledValue>(): #A // dev.keliver.compose.foundation.gestures/AnchoredDraggableState.settledValue.<get-settledValue>|<get-settledValue>(){}[0]
 
