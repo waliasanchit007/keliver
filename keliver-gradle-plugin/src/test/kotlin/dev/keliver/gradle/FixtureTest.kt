@@ -212,6 +212,13 @@ class FixtureTest {
       "Lexample/counter/protocol/host/**;",
       "Lexample/counter/widget/*;",
       "Lexample/counter/modifier/*;",
+      // MS4-14: a generated group's host renderers and the value codecs.
+      "HSPLexample/counter/composeui/*;->**(**)**",
+      "HSPLdev/keliver/compose/ui/**;->**(**)**",
+      "HSPLdev/keliver/compose/wire/*;->**(**)**",
+      "Lexample/counter/composeui/*;",
+      "Ldev/keliver/compose/ui/**;",
+      "Ldev/keliver/compose/wire/*;",
     )
 
     // The app: the rules reach the merged profile AGP compiles into the APK.

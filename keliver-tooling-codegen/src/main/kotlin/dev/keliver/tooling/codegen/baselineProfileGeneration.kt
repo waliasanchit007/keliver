@@ -53,8 +53,24 @@ internal fun SchemaSet.hostBaselineProfileRules(): List<String> {
     add(schema.widgetPackage().toProfilePath() + "/*")
     add(schema.modifierPackage().toProfilePath() + "/*")
   }
+  // MS4-14 (design §42): a generated group's host renderers (`<schema package>.composeui`, written by the Compose
+  // generator, not by these generators) and the value codecs every generated host decode runs.
+  val generated = all.filter { it.isGeneratedGroup() }
+  for (schema in generated) {
+    add(schema.type.names[0].toProfilePath() + "/composeui/*")
+  }
+  if (generated.isNotEmpty()) {
+    add("dev/keliver/compose/ui/**")
+    add("dev/keliver/compose/wire/*")
+  }
   return (methods + classes).distinct()
 }
+
+/** A group the Compose generator wrote: its widgets are named `Gen<Name><n>` (`GenBox1`, `GenText2`). */
+private val generatedWidgetName = Regex("Gen[A-Z]\\w*\\d+")
+
+private fun dev.keliver.tooling.schema.Schema.isGeneratedGroup(): Boolean =
+  widgets.any { generatedWidgetName.matches(it.type.names.last()) }
 
 internal fun SchemaSet.hostBaselineProfileFileName(): String =
   "keliver-${schema.type.flatName.lowercase()}-host-baseline-prof.txt"

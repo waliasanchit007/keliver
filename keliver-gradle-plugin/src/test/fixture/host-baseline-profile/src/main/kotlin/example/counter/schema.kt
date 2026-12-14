@@ -21,12 +21,14 @@ import dev.keliver.schema.Widget
 
 @Schema(
   [
-    CounterBox::class,
+    GenCounterBox1::class,
   ],
 )
 interface Counter
 
+// Named as the Compose generator names its widgets (Gen<Name><n>), so the plugin's profile also lists the group's
+// host renderers and the value codecs (MS4-14, design §42).
 @Widget(1)
-data class CounterBox(
+data class GenCounterBox1(
   @Children(1) val children: () -> Unit,
 )

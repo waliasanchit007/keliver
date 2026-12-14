@@ -2785,6 +2785,7 @@ reference, the wire, the host feature and what an old host does.
   and it does not send the theme of a guest-provided `MaterialTheme` (providing a theme from the guest is Gate B, §7).
 - **Host baseline profile (MS4-14's second half).** The `--host-baseline-profile` rules (#290) listed the schema's protocol,
   widget and modifier packages but not a generated group's host renderers, `<schema package>.composeui`, nor the value codecs
-  every generated host decode runs (`dev.keliver.compose.ui` and `dev.keliver.compose.wire`, keliver-compose-values). The
-  renderer package is added for every schema in the set (a package that does not exist matches nothing); the value-codec
-  packages only when the set has a generated group (a widget named `Gen<Name><n>`, as the generator writes them).
+  every generated host decode runs (`dev.keliver.compose.ui` and `dev.keliver.compose.wire`, keliver-compose-values). Both
+  are added only when the set has a generated group (a widget named `Gen<Name><n>`, as the generator writes them): the group's
+  `composeui` package, `dev/keliver/compose/ui/**` and `dev/keliver/compose/wire/*`. An ordinary schema's rules do not change.
+  The plugin's fixture schema is named so and its test checks the rules reach the merged profile and the AAR.

@@ -16,6 +16,7 @@
 package dev.keliver.tooling.codegen
 
 import assertk.assertThat
+import assertk.assertions.containsAtLeast
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -69,6 +70,28 @@ class BaselineProfileGenerationTest {
       "Ldev/keliver/layout/widget/*;",
       "Ldev/keliver/layout/modifier/*;",
     )
+  }
+
+  @Schema(members = [GenCard1::class])
+  interface GeneratedGroupSchema
+
+  @Widget(1)
+  data class GenCard1(@Property(1) val title: String)
+
+  /** MS4-14: a generated group's host renderers and the value codecs join the rules; an ordinary schema's rules do not change. */
+  @Test fun aGeneratedGroupAddsItsRenderersAndTheValueCodecs() {
+    val rules = parseTestSchema(GeneratedGroupSchema::class).hostBaselineProfileRules()
+
+    assertThat(rules).containsAtLeast(
+      "HSPLdev/keliver/tooling/codegen/composeui/*;->**(**)**",
+      "HSPLdev/keliver/compose/ui/**;->**(**)**",
+      "HSPLdev/keliver/compose/wire/*;->**(**)**",
+      "Ldev/keliver/tooling/codegen/composeui/*;",
+      "Ldev/keliver/compose/ui/**;",
+      "Ldev/keliver/compose/wire/*;",
+    )
+    assertThat(parseTestSchema(HostProfileSchema::class).hostBaselineProfileRules().filter { "composeui" in it || "compose/wire" in it })
+      .isEmpty()
   }
 
   @Test fun rulesNameTheClassesTheHostGeneratorsEmit() {

@@ -872,6 +872,8 @@ internal fun guestOnHost(
   saveableStateRegistry: androidx.compose.runtime.saveable.SaveableStateRegistry? = null,
   /** A deliberate host bug (CorpusTest's canary); null for the real renderers. */
   fault: HostFault? = null,
+  /** The host's configurations (ThemeSnapshotTest changes the theme through it); the default never changes. */
+  uiConfigurations: MutableStateFlow<UiConfiguration> = MutableStateFlow(UiConfiguration()),
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
@@ -890,7 +892,7 @@ internal fun guestOnHost(
       }
     },
     saveableStateRegistry = saveableStateRegistry,
-    uiConfigurations = MutableStateFlow(UiConfiguration()),
+    uiConfigurations = uiConfigurations,
   )
   val root = ScopedChildren()
   val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
