@@ -25,11 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.material3.MaterialTheme as GuestTheme
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.luminance as guestLuminance
@@ -42,7 +43,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
-import dev.keliver.compose.material3.MaterialTheme as GuestTheme
 
 /**
  * MS4-14 (docs/COMPOSE_GENERATOR_DESIGN.md §42): a guest that reads a theme value sees the host's, a host without the

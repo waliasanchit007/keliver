@@ -57,6 +57,7 @@ public value class Color(public val value: ULong) {
     this == Unspecified -> 0f
     else -> ((argb ushr 24) and 0xFF) / 255f
   }
+
   // A reference's channels are the host's theme value (docs/COMPOSE_GENERATOR_DESIGN.md §42): a read of the theme snapshot,
   // so only the scope that reads one recomposes when the host's theme changes.
   public val red: Float get() = ((readArgb shr 16) and 0xFF) / 255f
