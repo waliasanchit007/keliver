@@ -40,8 +40,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import dev.keliver.compose.core.composeui.ScopedChildren
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
+import dev.keliver.compose.core.composeui.ScopedChildren
 import dev.keliver.compose.core.composeui.samples.native.SampleCard as NativeSampleCard
 import dev.keliver.compose.icons.extended.composeui.IconsExtended
 import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
