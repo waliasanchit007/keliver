@@ -56,7 +56,14 @@ private fun <T> AnchoredDraggableState<T>.line(): String =
 @Composable
 fun AnchoredSheet(onState: (String) -> Unit) {
   val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
-  SideEffect { state.updateAnchors(DraggableAnchors { SheetValue.Closed at 0f; SheetValue.Open at 160f }) }
+  SideEffect {
+    state.updateAnchors(
+      DraggableAnchors {
+        SheetValue.Closed at 0f
+        SheetValue.Open at 160f
+      },
+    )
+  }
   val reading = state.line()
   SideEffect { onState(reading) }
   Box(Modifier.size(200.dp).background(Color(0xFFEADDFF))) {
@@ -74,7 +81,14 @@ fun AnchoredSheet(onState: (String) -> Unit) {
 @Composable
 fun AnchoredProgrammatic(open: Boolean, onState: (String) -> Unit) {
   val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
-  SideEffect { state.updateAnchors(DraggableAnchors { SheetValue.Closed at 0f; SheetValue.Open at 160f }) }
+  SideEffect {
+    state.updateAnchors(
+      DraggableAnchors {
+        SheetValue.Closed at 0f
+        SheetValue.Open at 160f
+      },
+    )
+  }
   val reading = state.line()
   SideEffect { onState(reading) }
   LaunchedEffect(open) {
@@ -95,7 +109,15 @@ fun AnchoredProgrammatic(open: Boolean, onState: (String) -> Unit) {
 @Composable
 fun AnchoredThree(onState: (String) -> Unit) {
   val state = remember { AnchoredDraggableState(initialValue = 1) }
-  SideEffect { state.updateAnchors(DraggableAnchors { 0 at 0f; 1 at 60f; 2 at 120f }) }
+  SideEffect {
+    state.updateAnchors(
+      DraggableAnchors {
+        0 at 0f
+        1 at 60f
+        2 at 120f
+      },
+    )
+  }
   val reading = state.line() + "/" + state.progress(1, 2)
   SideEffect { onState(reading) }
   Column {

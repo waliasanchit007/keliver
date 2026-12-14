@@ -38,7 +38,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -311,7 +310,13 @@ public class AnchoredDraggableState<T>(initialValue: T) {
     val currentOffset = offsetState.coerceIn(min(fromOffset, toOffset), max(fromOffset, toOffset))
     val fraction = (currentOffset - fromOffset) / (toOffset - fromOffset)
     return if (!fraction.isNaN()) {
-      if (fraction < 1e-6f) 0f else if (fraction > 1 - 1e-6f) 1f else abs(fraction)
+      if (fraction < 1e-6f) {
+        0f
+      } else if (fraction > 1 - 1e-6f) {
+        1f
+      } else {
+        abs(fraction)
+      }
     } else {
       1f
     }
@@ -326,7 +331,13 @@ public class AnchoredDraggableState<T>(initialValue: T) {
       val distance = abs(b - a)
       return if (!distance.isNaN() && distance > 1e-6f) {
         val p = (requireOffset() - a) / (b - a)
-        if (p < 1e-6f) 0f else if (p > 1 - 1e-6f) 1f else p
+        if (p < 1e-6f) {
+          0f
+        } else if (p > 1 - 1e-6f) {
+          1f
+        } else {
+          p
+        }
       } else {
         1f
       }

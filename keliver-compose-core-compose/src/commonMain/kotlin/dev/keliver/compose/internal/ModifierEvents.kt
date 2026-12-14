@@ -364,7 +364,7 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
     }
     for (remote in focusRemotes) DropCommandsOnce(remote)
   }
-  val features =if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
+  val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
   val append = if (manager != null && focus) {
     ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
       ExtraFocusManagerImpl(manager = wire, onReport = handle)
