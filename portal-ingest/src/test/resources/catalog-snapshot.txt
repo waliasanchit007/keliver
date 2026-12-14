@@ -608,6 +608,9 @@ core dev.keliver.compose.material3.ElevatedSuggestionChip#62
   elevation: chipElevation = SuggestionChipDefaults.elevatedSuggestionChipElevation() (doc)
   border: borderStroke = null (doc)
   interactionSource: unsupported = null (doc)
+core dev.keliver.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon#124 optIn=androidx.compose.material3.ExperimentalMaterial3Api
+  expanded: boolean (doc)
+  modifier: modifier (doc)
 core dev.keliver.compose.material3.ExtendedFloatingActionButton#70
   onClick: event (doc)
   modifier: modifier (doc)
@@ -1473,6 +1476,8 @@ material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBox#12 optIn
   onExpandedChange: event (doc)
   modifier: modifier (doc)
   content: slot [scope dev.keliver.compose.material3.ExposedDropdownMenuBoxScope] (doc)
+material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize#2
+  matchAnchorWidth: boolean = true (doc)
 material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBoxScope.menuAnchor#1
   type: exposedDropdownMenuAnchorType (doc)
   enabled: boolean = true (doc)

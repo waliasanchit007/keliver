@@ -71,6 +71,8 @@ class GeneratedCorpusIngestTest {
     "ExposedDropdownPanel.kt" to listOf("ExposedDropdownPanel"),
     // MS4-17h review fix: anchors in a wrapper and a trailing icon, a visible tooltip with a non-default position (stateful, like the above).
     "ExposedDropdownNestedPanel.kt" to listOf("ExposedDropdownNestedPanel"),
+    // MS4-17h2 (§40 (5)): Compose's own sample's shape (TrailingIcon, textFieldColors, ItemContentPadding, exposedDropdownSize): stateful too.
+    "ExposedDropdownDefaultsPanel.kt" to listOf("ExposedDropdownDefaultsPanel"),
     "TooltipPositionPanel.kt" to listOf("TooltipPositionPanel"),
     // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
     // (MS4-29's "Must also read").
@@ -109,8 +111,9 @@ class GeneratedCorpusIngestTest {
       // rows, fewer "matches no generated overload" rows; "is not an action" +3 where a lazy item's content now reaches its
       // `onClick = {}`. The 7 "takes no trailing lambda" rows were the lazy lists' `{ item … }` blocks: they read now. A pager's
       // or carousel's content block is not read as a lazy list's (LazyColumn and LazyRow only).
-      functions = 435,
-      widgets = 930,
+      // MS4-17h2: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too): 436/931.
+      functions = 436,
+      widgets = 931,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
@@ -139,11 +142,12 @@ class GeneratedCorpusIngestTest {
       // MS4-17h (§40) adds ExposedDropdownMenuBox, its member menu, `menuAnchor` and the modern position provider (7 samples). The
       // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
       // (MS4-29: the editor's value table reading a call record as a factory's argument).
-      functions = 36,
-      widgets = 104,
+      // MS4-17h2: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action): 38/106.
+      functions = 38,
+      widgets = 106,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
-        "is not an action" to 22,
+        "is not an action" to 24,
         "is outside the Compose ingest subset" to 2,
         "other: `TooltipBox(…)`: `positionProvider`: `TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPo…` matches no overload of TooltipDefaults.rememberTooltipPositionProvider with arguments the ED0 value table reads" to 3,
       ),

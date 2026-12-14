@@ -135,7 +135,9 @@ class CorpusEmitTest {
       // MS4-49: the two AnnotatedString widgets are exempt (hand same-source samples RichTextPanel and InlineContentPanel): none 18.
       // MS4-17h (§40): the modern TooltipDefaults.rememberTooltipPositionProvider(positioning, …) is a generated factory now (its record
       // argument crosses), exempt here like the other three and sampled in the overlays report: 19 none.
-      listOf(281, 7, 0, 19),
+      // MS4-17h2 (§40 (5)): textFieldColors (a factory) is exempt (the same-source ExposedDropdownDefaultsPanel samples it) and
+      // TrailingIcon (an object member) too: 282 full (the factory's sample the corpus keeps) and 20 none.
+      listOf(282, 7, 0, 20),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
