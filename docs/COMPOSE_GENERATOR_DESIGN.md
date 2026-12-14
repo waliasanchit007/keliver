@@ -1,5 +1,9 @@
 # The Compose-generated guest API — design
 
+> **Reading order.** Sections are numbered in the order they were written, not the order to read them
+> in, and other documents cite the numbers, so they are not renumbered. In the file, §34 comes before
+> §31, and §37 before §36 before §35. Read by number, not by position.
+
 MS2 (Gate A) of [`PLAN_2026-11.md`](PLAN_2026-11.md), decision PD2 and workstream WS2: generate the
 guest API from Compose's own API and sources, and have hosts call the real Compose functions.
 This note fixes the generator's shape before code, as
