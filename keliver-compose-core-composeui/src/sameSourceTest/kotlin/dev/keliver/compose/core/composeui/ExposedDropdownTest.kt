@@ -251,10 +251,12 @@ class ExposedDropdownTest {
       val pixels = image.toPixelMap()
       var pinkCount = 0
       var greenCount = 0
-      for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
-        val c = pixels[x, y]
-        if (c == pink) pinkCount++
-        if (c == green) greenCount++
+      for (y in 0 until pixels.height) {
+        for (x in 0 until pixels.width) {
+          val c = pixels[x, y]
+          if (c == pink) pinkCount++
+          if (c == green) greenCount++
+        }
       }
       assertTrue(pinkCount > 1000, "$who: box A's container is the passed colour ($pinkCount pixels)")
       assertTrue(greenCount > 0, "$who: box A's trailing icon is the passed colour ($greenCount pixels)")
