@@ -196,6 +196,8 @@ class CorpusTest {
       "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
         "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
     } + mapOf(
+      "ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)#defaults" to "it sizes the menu it modifies, and the sample's box is closed (nothing drawn); " +
+        "ExposedDropdownTest's ExposedDropdownDefaultsPanel opens both menus and compares them pixel by pixel (MS4-17h2)",
       "DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit" to
         "expanded = false is the opposite of the defaults sample's true, so the menu is closed: a host that ignores `expanded` opens it and the sample " +
         "differs. Its styling arguments are seen by OverlaysTest's open menu (MS4-18)",
@@ -216,8 +218,6 @@ class CorpusTest {
           "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
         "ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)#explicit" to "the anchor draws nothing itself: it tells the menu where its field is and makes the field open it; " +
           "ExposedDropdownTest draws the open menu at the anchor and compares it pixel by pixel, and its taps reach the guest (MS4-17h)",
-        "ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)#defaults" to "it sizes the menu it modifies (a modifier on an ExposedDropdownMenu, which the sample's box " +
-          "draws closed); ExposedDropdownTest's ExposedDropdownDefaultsPanel opens both menus and compares them pixel by pixel (MS4-17h2)",
         "TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#explicit" to popup,
         "TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit" to popup,
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,
