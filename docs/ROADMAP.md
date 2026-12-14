@@ -526,6 +526,14 @@ the 2026-10-27 documentation audit. No security or data-loss defect is open
     fits NF5's design: the fold's Shell level, and the store's key (`docs/SHOW_BEFORE_COMPUTE.md`; the
     frame rules are in `docs/MS4_PLAN.md` 2.2). The owner, 2026-11-29: "add it in for further improvements; will pick only
     once after everything is done; not a priority."
+14. **The editor's catalog follows the APP's group set** (found by reviews, 2026-12). Today the editor
+    offers the widgets of Keliver's own `root.json`; an app that adds the optional groups (the pickers,
+    the overlays) or its own does not see them in the editor. The catalog should come from the groups the
+    app's root names. **MS4-53 slice 2 owns it** (the shared reader that turns `/compose-catalog` into a
+    `WidgetCatalog`); no separate work item.
+15. **App components (tag 100) on the editor canvas.** The canvas has no interpreter for an app's own
+    `@KeliverAppComponent`s, so it draws a placeholder (e.g. the `StyledText` recipe). About 1 agent-day,
+    after MS4-32 slice 3 (MS4-30's plan, decision 8: a follow-up row, accepted).
 
 ### Priorities of 2026-09-23 (superseded)
 

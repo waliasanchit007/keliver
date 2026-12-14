@@ -237,6 +237,124 @@ New:
 - NF5: generated `AsyncImage` renderers read only Coil's caches inside a replayed frame (`LocalFrameReplay`). (#368)
 - NF5: `FrameHandOff` keeps focus out of the hidden live tree (nested focus groups too) and runs deferred updates when its composable leaves. (#368)
 - Focus: `FocusRequester`, `Modifier.focusRequester/onFocusChanged/onFocusEvent/focusProperties/focusRestorer/focusTarget/focusGroup` and `LocalFocusManager` in the generated core group; host feature `keliver.focus@1`. (#369)
+- Material 3 part 1 generated from Compose: ElevatedButton, FilledTonalButton, filled/tonal/outlined icon
+  buttons and toggle buttons, ElevatedCard, OutlinedCard, selectable/toggleable Surface, assist/filter/input/
+  suggestion chips (and elevated forms), VerticalDivider, Badge, BadgedBox, Small/Large/Extended FABs,
+  indeterminate Linear/CircularProgressIndicator; determinate progress comes with MS4-51b (#377).
+- Material 3 inputs in the generated API: `Checkbox`, `TriStateCheckbox`, `Switch`, `RadioButton`,
+  `Slider(value, onValueChange)`, `TextField`/`OutlinedTextField` (on `TextFieldState` and `String`),
+  `BasicTextField(state)` and the text-field `*Defaults.colors`. Segmented buttons, `Slider(valueRange)`/
+  `Slider(state)` and `RangeSlider` stay "not yet" stubs; keyboard options and line limits are not generated
+  yet (#383).
+- `TimeInput` and the picker, sheet and tooltip states moved from core into the optional groups
+  `material3-pickers` and `material3-overlays` (`keliverComposeWidgetSystem(material3Pickers = …,
+  material3Overlays = …)`); apps that need them pass the factories. iOS Product −2.6 MB without them (#385).
+- `ProtocolMismatchHandler.onStaleEventNode(id, tag)`: a host event for a node the guest has removed (default:
+  ignored; the default adapter logs the first one) (#376).
+- Guest proxies of host state classes (`SnackbarHostState()`, `DrawerState()` and 13 more) now fail to compile
+  with a message naming their `remember*` function; a proxy's enum field reads Compose's default before the
+  host's first report (#388).
+- Animation: `keyframes`, `repeatable`, `infiniteRepeatable`, `updateTransition` (`animateFloat`/`animateDp`/
+  `animateColor`) and `rememberInfiniteTransition` (`animateFloat`/`animateColor`) in guest code, animated on the
+  host (#387). A value of `updateTransition` whose target changes while it is still moving animates as Compose's
+  `Transition` does: a non-spring spec is replaced by the interruption spring, it starts from the last frame with
+  its velocity, and a settled value keeps its last velocity. References carry two new optional keys, `"tr"` and
+  `"seg"`; a host built before them ignores both (#402).
+- App components (experimental): annotate your own commonMain composable with `@KeliverAppComponent`
+  (`dev.keliver:keliver-compose-annotations`, opt-in `ExperimentalKeliverAppComponentsApi`). The
+  `dev.keliver.app-components` Gradle plugin generates its guest stub, host renderer, editor metadata and an
+  append-only lock in your repository, and your root with your group at dependency tag 100. Requires a `jvm()`
+  target on the component module. See docs/USAGE.md, "App components" (#393).
+- Material 3 date and time pickers (`TimePicker`, `DatePicker`, `DateRangePicker`, `DatePickerDialog`,
+  `TimePickerDialog`) in the optional group `material3-pickers`; sheets, dialogs, menus and search bars
+  (`ModalBottomSheet`, `BottomSheetScaffold`, `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`,
+  `DropdownMenuItem`, `SearchBar`, `DockedSearchBar`) in `material3-overlays`. Core gains
+  `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`, `BottomAppBar`, `NavigationBar`,
+  `NavigationRail`, `NavigationRailItem`, `PrimaryTabRow`, `SecondaryTabRow`, `Tab` and `LeadingIconTab` (#395);
+  and `ModalNavigationDrawer`, `DismissibleNavigationDrawer`, `PermanentNavigationDrawer`, `ModalDrawerSheet`,
+  `DismissibleDrawerSheet`, `PermanentDrawerSheet`, `NavigationDrawerItem`, `SnackbarHost`, `Snackbar`,
+  `SwipeToDismissBox` and `PullToRefreshBox` (with `DrawerState`, `SnackbarHostState`, `SwipeToDismissBoxState`
+  and `PullToRefreshState`), and `Scaffold(floatingActionButtonPosition = FabPosition.…)`. An overload of a
+  widget in `material3-pickers` or `material3-overlays` that is not generated is a compile error with a Keliver
+  message again (it was an unresolved reference) (#403).
+- Text-field input options in the generated API: `keyboardOptions` (`KeyboardOptions`, `KeyboardType`,
+  `ImeAction`, `KeyboardCapitalization`) on `TextField`, `OutlinedTextField` and `BasicTextField` (both
+  overloads); `visualTransformation` (`PasswordVisualTransformation`) and `keyboardActions` on the `String`
+  overloads; `lineLimits` (`TextFieldLineLimits`) and `onKeyboardAction` (`KeyboardActionHandler`) on the
+  `TextFieldState` overloads. A handler's `defaultKeyboardAction` / `performDefaultAction` runs on the host after
+  the handler returns. `inputTransformation` and `outputTransformation` do not cross (they run on every
+  keystroke); their errors name the guest's own filter in `onValueChange` (#400).
+- Generated Compose API: widgets that extend their parent's scope generate with Compose's exact shape and
+  resolve it as Kotlin does (the nearest enclosing scope): `SingleChoiceSegmentedButtonRow`/
+  `MultiChoiceSegmentedButtonRow` with `SegmentedButton`, `NavigationBarItem` (core), and `TooltipBox`/
+  `PlainTooltip`/`RichTooltip` with `TooltipState` (material3-overlays) (#401).
+- Google's Compose samples (695) vendored as the realistic same-source corpus, with an expected-status manifest
+  (a ratchet: 139 compile as guest code after #403) and a probe that lists newly compiling samples; a semantics
+  oracle beside the pixel oracle (native and guest unmerged semantics trees compared over the generated corpus
+  and the compiling Google samples); coil's `AsyncImage` has a same-source set of its own (a fake image loader,
+  0 differing pixels), and the generator's config gains `corpus.coveredBy` for samples that live in another
+  module's tests (#397).
+- The generated API carries a compatibility level per group: generated `ComposeApi` constants (`KEY`, `LEVEL`)
+  for each group, the values lock and an app's components. The `dev.keliver.compose-manifest` Gradle plugin
+  writes `keliver.compose` into a guest's signed Zipline manifest from them, and fails the build when a known
+  generated-group klib is on the guest's JS classpath, or a key named in `keliverComposeManifest { requiredKeys }`
+  (or `100`, when `dev.keliver.app-components` is applied to the module), has no item. A guest that does not
+  apply the plugin is not covered yet (KNOWN_BUGS U50) (#404, #407).
+- `KeliverHostFeatures.compose(key, level)` and `isComposeLevel(name)`, the host-feature names a host declares
+  its generated groups' levels with (#404).
+- Guest `Modifier.semantics {}`, `clearAndSetSemantics {}`, `testTag`, `contentType` and `progressSemantics`
+  (`contentDescription`, `stateDescription`, `role`, `heading`, `traversalIndex`, …) (#405). Semantics actions
+  (`onClick`, `onLongClick`, `customActions`, the scroll, page, text and fill actions, `toggleableState`) are
+  answered `true` by the host and sent to the guest as events: the guest's Boolean is dropped, so leave an action
+  out when it cannot be performed; an event for an action that has gone is dropped. `FillableData` (text).
+  `ExtraSemantics` (tag 511) gains `actions` and `onAction` (#410).
+- Guest `PullToRefreshDefaults.Indicator` (with `color`/`containerColor`) in `PullToRefreshBox`'s `indicator`
+  slot; `NavigationDrawerItem(shape, colors)` and `NavigationDrawerItemDefaults.colors(...)`;
+  `SwipeToDismissBox(onDismiss)` and `rememberSwipeToDismissBoxState(initialValue)` (#408).
+- Known difference (U51): a custom slot that branches on a remote state's observed field lags a moving gesture
+  by one frame; use the host widget for a visual that must track it (#408).
+- Added `WideNavigationRail`, `WideNavigationRailItem` and `rememberWideNavigationRailState` to the generated
+  Compose API (core); `NavigationItemIconPosition` (Start/Top) as a recorded call (#411).
+- Slider's `valueRange` and `RangeSlider(value, onValueChange, valueRange, steps)` are generated (a float range
+  crosses as `FloatRangeWire`; the guest uses Kotlin's own `ClosedFloatingPointRange<Float>`) (#414).
+- Guest scopes (`RowScope`, `ColumnScope`, `BoxScope`, `FlowRowScope`, the lazy item scopes) carry Compose's DSL
+  markers: an outer receiver behind an inner scope of the same marker is a compile error in a guest, as in
+  Compose (#414).
+- `AnimatedContent` and `Crossfade` in the generated core group, on the host's real
+  `AnimatedContent`/`Crossfade`; host feature `keliver.animatedContent@1` (#415).
+- `*Defaults` constants (`ButtonDefaults.IconSize`, `SwitchDefaults.IconSize`,
+  `FloatingActionButtonDefaults.LargeIconSize`, `InputChipDefaults.AvatarSize`, the `…ContentPadding` values, …)
+  are available to guest code with Compose's values and deprecation warnings (#417).
+- Debug-only audit for animated values on open: a guest whose host declares `keliver.animationAudit@1` gets one
+  advisory when more than two animated values (`animate*AsState`, `updateTransition`,
+  `rememberInfiniteTransition`) are first composed in one pass (the threshold is provisional). `animate*AsState`
+  call sites keep their wire reference between recompositions, about 6% off a first composition of animated
+  rows in QuickJS. No wire or API change (#421).
+- Material 3 carousels: `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`,
+  `HorizontalCenteredHeroCarousel` with `rememberCarouselState` (commands `scrollToItem`, `animateScrollToItem`;
+  fields `currentItem`, `canScrollForward`, …) and the scope's `maskClip`/`maskBorder` (#419).
+- `Text(AnnotatedString)` and `BasicText(AnnotatedString)` in the guest, with `buildAnnotatedString`,
+  `withStyle`, `withLink`, `LinkAnnotation.Url`/`Clickable`, `TextLinkStyles` and `InlineTextContent`
+  (`appendInlineContent`); link listeners run in the guest; core lock level 26 (widgets 122, 123),
+  `ExtraInlineContent` (507) (#420).
+- `LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`,
+  `Modifier.offset { … }` and `Modifier.absoluteOffset { … }` in the generated Compose API. The guest probes the
+  lambda once and the host evaluates its form each frame (a straight line, clamps and up to 4 corners of one
+  animated value, `roundToInt()` of a line), so nothing crosses while the animation runs. A lambda the host
+  cannot evaluate fails at its first composition with a message naming the alternative in a debug build (its host
+  declares `keliver.animationAudit@1`); a release build draws its value at rest and reports once (MS4-51b,
+  design §37; known limits in KNOWN_BUGS U57) (#422).
+- `ExposedDropdownMenuBox`, `ExposedDropdownMenu` and `Modifier.menuAnchor` in
+  `keliver-compose-material3-overlays`; `TooltipDefaults.rememberTooltipPositionProvider(positioning)`;
+  `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` in the widget API; new module
+  `keliver-compose-material3-overlays-modifiers` (#425).
+- `Modifier.semantics { verticalScrollAxisRange = ScrollAxisRange(…); horizontalScrollAxisRange = … }` in the
+  guest, for custom scrollers (TalkBack/VoiceOver scroll forward/backward); the range is a frame behind the
+  guest's state (#426).
+- `Modifier.draggable` with `rememberDraggableState` (deltas, start and stop reach the guest as events;
+  `onDragStarted`/`onDragStopped` run in the composition's scope); `rememberScrollableState`/`Modifier.scrollable`
+  and guest `NestedScrollConnection` implementations are compile errors that name the alternatives;
+  `Modifier.nestedScroll` accepts host-resolved connections (#429).
 
 Changed:
 
@@ -273,11 +391,25 @@ Changed:
 - Zipline fork 1.28.0-keliver.2 (published 2026-11-29; Keliver's own dependency moved to it in #340):
   `libquickjs.so` ships without debug information (1.1–1.6 MB less per ABI, 1.6 MB on arm64-v8a;
   49–63% smaller) (#332).
+- A guest's `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` now read as the exact target
+  (`if (alpha == 0f)` and `== target` behave as in Compose). A read is matched to the parameter it is passed to
+  through a per-frame read log (Q3). A value read in one frame and passed in another no longer animates, and a
+  debug host that declares `keliver.animationAudit@1` reports it (#380).
+- Removed: `AnimatedReferences` (`keliver-compose-values`) and `untag` (`keliver-compose-core-compose`), both
+  generated-code API, replaced by `AnimatedReadLog` (#380).
+- Size: `scripts/keliver-size-linkmap.sh` attributes an iOS link map by package; the generated host creates
+  remote-object state per class (`hostPagerState`, …), so a renderer links only the state classes its
+  parameter can take (iOS −0.25 MB, Android −33 KB measured). No API or wire change (#379).
+- `TooltipDefaults` is declared by `keliver-compose-core-compose` (was `keliver-compose-values`; same package and
+  members) (#425).
 
 Fixed:
 
 - The host's protocol adapter releases its widget system when closed, so iOS widget factories are not kept alive
   after a screen closes (upstream Redwood #2899) (#297).
+- A lambda modifier (`Modifier.clickable { … }`, press signal, size and focus callbacks, `toggleable`) whose
+  captured value changed kept calling the old lambda; the new one now reaches the widget with no extra protocol
+  traffic. A changed `enabled`/`selected`/`state` on a click modifier now reaches the host (#389).
 
 Build:
 
@@ -291,6 +423,13 @@ Build:
 - Generator: each group's staleness check covers only its own files; the editor canvas interpreter is
   one generated file per group plus a generated dispatcher; `generateComposeApiEditorRender` and
   `checkComposeApiEditorRender` tasks (#333).
+- Same-source corpus generated per lock entry (core, icons-core) with a pixel oracle on the JVM and the iOS
+  simulator (nightly, and on PRs that touch what it checks), a host-fault canary and a per-API coverage
+  report (#373).
+- Spotless names ktlint's code style (`intellij_idea`), so a pull request's check is as strict as main's (#391);
+  Tooling test modules fork a fresh JVM every four test classes (#376).
+- ktlint's `condition-wrapping` rule is disabled by name, so `spotlessCheck` gives the same verdict in every JVM
+  (#431).
 
 Tools bundle (its own release line; in the next tools release, not in 0.5.0):
 
@@ -408,138 +547,20 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   bundle and `/reports/view` shows them (#330).
 - `keliver-new-editor.sh` no longer lists the shut-down JetBrains Space repository, which made a new
   editor's plugin resolution fail (#335).
-- Material 3 part 1 generated from Compose: ElevatedButton, FilledTonalButton, filled/tonal/outlined icon
-  buttons and toggle buttons, ElevatedCard, OutlinedCard, selectable/toggleable Surface, assist/filter/input/
-  suggestion chips (and elevated forms), VerticalDivider, Badge, BadgedBox, Small/Large/Extended FABs,
-  indeterminate Linear/CircularProgressIndicator; determinate progress comes with MS4-51b (#377).
-- Material 3 inputs in the generated API: `Checkbox`, `TriStateCheckbox`, `Switch`, `RadioButton`,
-  `Slider(value, onValueChange)`, `TextField`/`OutlinedTextField` (on `TextFieldState` and `String`),
-  `BasicTextField(state)` and the text-field `*Defaults.colors`. Segmented buttons, `Slider(valueRange)`/
-  `Slider(state)` and `RangeSlider` stay "not yet" stubs; keyboard options and line limits are not generated
-  yet (#383).
-- `TimeInput` and the picker, sheet and tooltip states moved from core into the optional groups
-  `material3-pickers` and `material3-overlays` (`keliverComposeWidgetSystem(material3Pickers = …,
-  material3Overlays = …)`); apps that need them pass the factories. iOS Product −2.6 MB without them (#385).
-- Changed: a guest's `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` now read as the exact
-  target (`if (alpha == 0f)` and `== target` behave as in Compose). A read is matched to the parameter it is
-  passed to through a per-frame read log (Q3). A value read in one frame and passed in another no longer
-  animates, and a debug host that declares `keliver.animationAudit@1` reports it (#380).
-- Removed: `AnimatedReferences` (`keliver-compose-values`) and `untag` (`keliver-compose-core-compose`), both
-  generated-code API, replaced by `AnimatedReadLog` (#380).
-- `ProtocolMismatchHandler.onStaleEventNode(id, tag)`: a host event for a node the guest has removed (default:
-  ignored; the default adapter logs the first one) (#376).
-- Guest proxies of host state classes (`SnackbarHostState()`, `DrawerState()` and 13 more) now fail to compile
-  with a message naming their `remember*` function; a proxy's enum field reads Compose's default before the
-  host's first report (#388).
-- Fixed: a lambda modifier (`Modifier.clickable { … }`, press signal, size and focus callbacks, `toggleable`)
-  whose captured value changed kept calling the old lambda; the new one now reaches the widget with no extra
-  protocol traffic. A changed `enabled`/`selected`/`state` on a click modifier now reaches the host (#389).
 - Editor: the Compose call-record value reader and speller are generated from G1 (#381); Compose ingest is on
   by default for screens on the generated API, and the relay serves the generated catalog (#382).
-- Size: `scripts/keliver-size-linkmap.sh` attributes an iOS link map by package; the generated host creates
-  remote-object state per class (`hostPagerState`, …), so a renderer links only the state classes its
-  parameter can take (iOS −0.25 MB, Android −33 KB measured). No API or wire change (#379).
-- Same-source corpus generated per lock entry (core, icons-core) with a pixel oracle on the JVM and the iOS
-  simulator (nightly, and on PRs that touch what it checks), a host-fault canary and a per-API coverage
-  report (#373).
-- Build: Spotless names ktlint's code style (`intellij_idea`), so a pull request's check is as strict as
-  main's (#391); Tooling test modules fork a fresh JVM every four test classes (#376).
-- Animation: `keyframes`, `repeatable`, `infiniteRepeatable`, `updateTransition` (`animateFloat`/`animateDp`/
-  `animateColor`) and `rememberInfiniteTransition` (`animateFloat`/`animateColor`) in guest code, animated on the
-  host (#387). A value of `updateTransition` whose target changes while it is still moving animates as Compose's
-  `Transition` does: a non-spring spec is replaced by the interruption spring, it starts from the last frame with
-  its velocity, and a settled value keeps its last velocity. References carry two new optional keys, `"tr"` and
-  `"seg"`; a host built before them ignores both (#402).
-- App components (experimental): annotate your own commonMain composable with `@KeliverAppComponent`
-  (`dev.keliver:keliver-compose-annotations`, opt-in `ExperimentalKeliverAppComponentsApi`). The
-  `dev.keliver.app-components` Gradle plugin generates its guest stub, host renderer, editor metadata and an
-  append-only lock in your repository, and your root with your group at dependency tag 100. Requires a `jvm()`
-  target on the component module. See docs/USAGE.md, "App components" (#393).
-- Material 3 date and time pickers (`TimePicker`, `DatePicker`, `DateRangePicker`, `DatePickerDialog`,
-  `TimePickerDialog`) in the optional group `material3-pickers`; sheets, dialogs, menus and search bars
-  (`ModalBottomSheet`, `BottomSheetScaffold`, `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`,
-  `DropdownMenuItem`, `SearchBar`, `DockedSearchBar`) in `material3-overlays`. Core gains
-  `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`, `BottomAppBar`, `NavigationBar`,
-  `NavigationRail`, `NavigationRailItem`, `PrimaryTabRow`, `SecondaryTabRow`, `Tab` and `LeadingIconTab` (#395);
-  and `ModalNavigationDrawer`, `DismissibleNavigationDrawer`, `PermanentNavigationDrawer`, `ModalDrawerSheet`,
-  `DismissibleDrawerSheet`, `PermanentDrawerSheet`, `NavigationDrawerItem`, `SnackbarHost`, `Snackbar`,
-  `SwipeToDismissBox` and `PullToRefreshBox` (with `DrawerState`, `SnackbarHostState`, `SwipeToDismissBoxState`
-  and `PullToRefreshState`), and `Scaffold(floatingActionButtonPosition = FabPosition.…)`. An overload of a
-  widget in `material3-pickers` or `material3-overlays` that is not generated is a compile error with a Keliver
-  message again (it was an unresolved reference) (#403).
 - Portal: the `Compiled_<screen>.kt` stamp is a digest of the screen source, so it no longer churns in git on
   edits that leave the source unchanged (#396).
-- Text-field input options in the generated API: `keyboardOptions` (`KeyboardOptions`, `KeyboardType`,
-  `ImeAction`, `KeyboardCapitalization`) on `TextField`, `OutlinedTextField` and `BasicTextField` (both
-  overloads); `visualTransformation` (`PasswordVisualTransformation`) and `keyboardActions` on the `String`
-  overloads; `lineLimits` (`TextFieldLineLimits`) and `onKeyboardAction` (`KeyboardActionHandler`) on the
-  `TextFieldState` overloads. A handler's `defaultKeyboardAction` / `performDefaultAction` runs on the host after
-  the handler returns. `inputTransformation` and `outputTransformation` do not cross (they run on every
-  keystroke); their errors name the guest's own filter in `onValueChange` (#400).
-- Generated Compose API: widgets that extend their parent's scope generate with Compose's exact shape and
-  resolve it as Kotlin does (the nearest enclosing scope): `SingleChoiceSegmentedButtonRow`/
-  `MultiChoiceSegmentedButtonRow` with `SegmentedButton`, `NavigationBarItem` (core), and `TooltipBox`/
-  `PlainTooltip`/`RichTooltip` with `TooltipState` (material3-overlays) (#401).
-- Google's Compose samples (695) vendored as the realistic same-source corpus, with an expected-status manifest
-  (a ratchet: 139 compile as guest code after #403) and a probe that lists newly compiling samples; a semantics
-  oracle beside the pixel oracle (native and guest unmerged semantics trees compared over the generated corpus
-  and the compiling Google samples); coil's `AsyncImage` has a same-source set of its own (a fake image loader,
-  0 differing pixels), and the generator's config gains `corpus.coveredBy` for samples that live in another
-  module's tests (#397).
-- The generated API carries a compatibility level per group: generated `ComposeApi` constants (`KEY`, `LEVEL`)
-  for each group, the values lock and an app's components. The `dev.keliver.compose-manifest` Gradle plugin
-  writes `keliver.compose` into a guest's signed Zipline manifest from them, and fails the build when a known
-  generated-group klib is on the guest's JS classpath, or a key named in `keliverComposeManifest { requiredKeys }`
-  (or `100`, when `dev.keliver.app-components` is applied to the module), has no item. A guest that does not
-  apply the plugin is not covered yet (KNOWN_BUGS U50) (#404, #407).
-- `KeliverHostFeatures.compose(key, level)` and `isComposeLevel(name)`, the host-feature names a host declares
-  its generated groups' levels with (#404).
 - Tools: `keliver-publish` and the relay publish `constraints.compose`. The host templates skip and refuse a
   bundle needing a generated group or level they lack, reported as `compose-missing`; a 0.4 host refuses every
   such bundle (#404).
-- Guest `Modifier.semantics {}`, `clearAndSetSemantics {}`, `testTag`, `contentType` and `progressSemantics`
-  (`contentDescription`, `stateDescription`, `role`, `heading`, `traversalIndex`, …) (#405). Semantics actions
-  (`onClick`, `onLongClick`, `customActions`, the scroll, page, text and fill actions, `toggleableState`) are
-  answered `true` by the host and sent to the guest as events: the guest's Boolean is dropped, so leave an action
-  out when it cannot be performed; an event for an action that has gone is dropped. `FillableData` (text).
-  `ExtraSemantics` (tag 511) gains `actions` and `onAction` (#410).
-- Guest `PullToRefreshDefaults.Indicator` (with `color`/`containerColor`) in `PullToRefreshBox`'s `indicator`
-  slot; `NavigationDrawerItem(shape, colors)` and `NavigationDrawerItemDefaults.colors(...)`;
-  `SwipeToDismissBox(onDismiss)` and `rememberSwipeToDismissBoxState(initialValue)` (#408).
-- Known difference (U51): a custom slot that branches on a remote state's observed field lags a moving gesture
-  by one frame; use the host widget for a visual that must track it (#408).
-- Added `WideNavigationRail`, `WideNavigationRailItem` and `rememberWideNavigationRailState` to the generated
-  Compose API (core); `NavigationItemIconPosition` (Start/Top) as a recorded call (#411).
 - Editor: reads `SegmentedButtonDefaults.itemShape`, `*Defaults` colour/position-provider factories,
   scope-receiving widgets nested under wrappers, and `Modifier.semantics {}`/`clearAndSetSemantics {}`/`testTag`
   (#412).
-- Slider's `valueRange` and `RangeSlider(value, onValueChange, valueRange, steps)` are generated (a float range
-  crosses as `FloatRangeWire`; the guest uses Kotlin's own `ClosedFloatingPointRange<Float>`) (#414).
-- Guest scopes (`RowScope`, `ColumnScope`, `BoxScope`, `FlowRowScope`, the lazy item scopes) carry Compose's DSL
-  markers: an outer receiver behind an inner scope of the same marker is a compile error in a guest, as in
-  Compose (#414).
-- `AnimatedContent` and `Crossfade` in the generated core group, on the host's real
-  `AnimatedContent`/`Crossfade`; host feature `keliver.animatedContent@1` (#415).
-- `*Defaults` constants (`ButtonDefaults.IconSize`, `SwitchDefaults.IconSize`,
-  `FloatingActionButtonDefaults.LargeIconSize`, `InputChipDefaults.AvatarSize`, the `…ContentPadding` values, …)
-  are available to guest code with Compose's values and deprecation warnings (#417).
-- Debug-only audit for animated values on open: a guest whose host declares `keliver.animationAudit@1` gets one
-  advisory when more than two animated values (`animate*AsState`, `updateTransition`,
-  `rememberInfiniteTransition`) are first composed in one pass (the threshold is provisional). `animate*AsState`
-  call sites keep their wire reference between recompositions, about 6% off a first composition of animated
-  rows in QuickJS. No wire or API change (#421).
-- Material 3 carousels: `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`, `HorizontalCenteredHeroCarousel` with `rememberCarouselState` (commands `scrollToItem`, `animateScrollToItem`; fields `currentItem`, `canScrollForward`, …) and the scope's `maskClip`/`maskBorder` (#419).
-- Added: `Text(AnnotatedString)` and `BasicText(AnnotatedString)` in the guest, with `buildAnnotatedString`, `withStyle`, `withLink`, `LinkAnnotation.Url`/`Clickable`, `TextLinkStyles` and `InlineTextContent` (`appendInlineContent`); link listeners run in the guest; core lock level 26 (widgets 122, 123), `ExtraInlineContent` (507) (#420).
-- Added: `LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and `Modifier.absoluteOffset { … }` in the generated Compose API. The guest probes the lambda once and the host evaluates its form each frame (a straight line, clamps and up to 4 corners of one animated value, `roundToInt()` of a line), so nothing crosses while the animation runs. A lambda the host cannot evaluate fails at its first composition with a message naming the alternative in a debug build (its host declares `keliver.animationAudit@1`); a release build draws its value at rest and reports once (MS4-51b, design §37; known limits in KNOWN_BUGS U57) (#422).
 - Tools: `keliver-new-publish-target` applies `dev.keliver.compose-manifest` on the 0.5 line (and `requiredKeys.add('100')` for an app with components); host templates gate bundles without `keliver.compose` (reason `compose-legacy`) once a host renders only generated groups (#423).
-- Added: `ExposedDropdownMenuBox`, `ExposedDropdownMenu` and `Modifier.menuAnchor` in `keliver-compose-material3-overlays`; `TooltipDefaults.rememberTooltipPositionProvider(positioning)`; `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` in the widget API; new module `keliver-compose-material3-overlays-modifiers` (#425).
-- Changed: `TooltipDefaults` is declared by `keliver-compose-core-compose` (was `keliver-compose-values`; same package and members) (#425).
-- Added: `Modifier.semantics { verticalScrollAxisRange = ScrollAxisRange(…); horizontalScrollAxisRange = … }` in the guest, for custom scrollers (TalkBack/VoiceOver scroll forward/backward); the range is a frame behind the guest's state (#426).
 - Tools bundle: `bin/keliver-migrate` (the MS4-31 migration tool) ships beside `keliver-publish` (#427).
 - The editor reads `a..b` float ranges, `LazyColumn`/`LazyRow` `item`/`items`/`itemsIndexed` content, `remember<X>State()` factories, `animateContentSize()` and `Color(-1)`; `keliver-migrate` converts `Overflow.Scroll`, plain lazy lists and `animateContentSize()` without `--accept-rawcode` (#428).
-- `Modifier.draggable` with `rememberDraggableState` (deltas, start and stop reach the guest as events; `onDragStarted`/`onDragStopped` run in the composition's scope); `rememberScrollableState`/`Modifier.scrollable` and guest `NestedScrollConnection` implementations are compile errors that name the alternatives; `Modifier.nestedScroll` accepts host-resolved connections (#429).
 - 0.5.0: the production hosts' 0.5 line is the generated root (core, coil, values, icons-core; `--pickers`/`--overlays` add the optional groups); an `--embed` host leaves the app's Coil singleton alone (#430).
-- Build: ktlint's `condition-wrapping` rule is disabled by name, so `spotlessCheck` gives the same verdict in every JVM (#431).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)

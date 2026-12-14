@@ -450,7 +450,6 @@ grep -q "rollback refused: sequence [0-9]* is below 9" "$F" && grep -q "$HOST_TA
   && ok "S9c: the newest bundle refused below the floor, then the fall-back's cached bundle refused too" \
   || bad "S9c: $(grep -E "$HOST_TAG|codeLoad" "$F" | tail -5 | tr '\n' ' ')"
 grep -q "$HOST_TAG: codeLoadSuccess" "$F" && bad "S9c: something loaded" || ok "S9c: no code loaded"
-adb -s "$SERIAL" shell rm -f /sdcard/s9c.xml; adb -s "$SERIAL" shell uiautomator dump /sdcard/s9c.xml > /dev/null 2>&1
-adb -s "$SERIAL" shell cat /sdcard/s9c.xml > "$EV/s9c.xml"
+anr_dump /sdcard/s9c.xml "$EV/s9c.xml"
 grep -q 'text="Bundle did not load"' "$EV/s9c.xml" && ok "S9c: the screen says 'Bundle did not load'" || bad "S9c: no 'Bundle did not load' on screen"
 kill "$SERVE_PID" 2>/dev/null; wait "$SERVE_PID" 2>/dev/null; SERVE_PID=""
