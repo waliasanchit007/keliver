@@ -30,6 +30,21 @@
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
   ],
+  "frameRules": {
+    "exceptions": [
+      {"spec": "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)", "notReplayable": true, "why": "a modal sheet opens its own window: never replayed"},
+      {"spec": "androidx.compose.material3.AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)", "notReplayable": true, "why": "a dialog opens its own window: never replayed"},
+      {"spec": "androidx.compose.material3.BasicAlertDialog(onDismissRequest,modifier,properties,content)", "notReplayable": true, "why": "a dialog opens its own window: never replayed"},
+      {"spec": "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)", "notReplayable": true, "why": "a menu opens a popup window: never replayed"},
+      {"spec": "androidx.compose.material3.SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)", "notReplayable": true, "why": "live text input, and its expanded form opens a full-screen window: never replayed"},
+      {"spec": "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)", "notReplayable": true, "why": "live text input, and its expanded form opens a popup: never replayed"},
+      {"spec": "androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)", "notReplayable": true, "why": "its tooltip opens a popup window: never replayed"},
+      {"spec": "androidx.compose.material3.PlainTooltip@TooltipScope(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)", "notReplayable": true, "why": "a tooltip is drawn in a popup window: never replayed"},
+      {"spec": "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)", "notReplayable": true, "why": "a tooltip is drawn in a popup window: never replayed"},
+      {"spec": "androidx.compose.material3.ExposedDropdownMenuBox(expanded,onExpandedChange,modifier,content)", "notReplayable": true, "why": "its anchor is a live text field and its menu opens a popup: never replayed"},
+      {"spec": "androidx.compose.material3.ExposedDropdownMenuBoxScope#ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)", "notReplayable": true, "why": "a menu opens a popup window: never replayed"}
+    ]
+  },
   "corpus": {},
   "remoteObjects": [
     "androidx.compose.material3.SheetState#rememberModalBottomSheetState",

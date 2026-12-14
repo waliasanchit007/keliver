@@ -10,6 +10,10 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.NotData
+import dev.keliver.schema.Replayable
+import dev.keliver.schema.StyleToken
+import dev.keliver.schema.Url
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `coil` (lock level in keliver-compose-generator/coil.lock.json). */
@@ -24,32 +28,34 @@ import dev.keliver.schema.Widget
 public interface KeliverComposeCoil
 
 /** `coil3.compose.AsyncImage`: A composable that executes an [ImageRequest] asynchronously and renders the result. */
+@Replayable
 @Widget(1)
 public data class GenAsyncImage1(
-  @Property(1) val model: kotlin.String?,
+  @Property(1) @Url val model: kotlin.String?,
   @Property(2) val contentDescription: kotlin.String?,
-  @Property(6) val alignment: dev.keliver.compose.ui.Alignment,
-  @Property(7) val contentScale: dev.keliver.compose.ui.layout.ContentScale,
-  @Property(8) val alpha: kotlin.Float?,
-  @Property(9) val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
-  @Property(10) val filterQuality: dev.keliver.compose.ui.graphics.FilterQuality?,
-  @Property(11) val clipToBounds: kotlin.Boolean,
+  @Property(6) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
+  @Property(7) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
+  @Property(8) @NotData val alpha: kotlin.Float?,
+  @Property(9) @NotData val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
+  @Property(10) @NotData val filterQuality: dev.keliver.compose.ui.graphics.FilterQuality?,
+  @Property(11) @NotData val clipToBounds: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `coil3.compose.AsyncImage`: A composable that executes an [ImageRequest] asynchronously and renders the result. */
+@Replayable
 @Widget(2)
 public data class GenAsyncImage2(
-  @Property(1) val model: kotlin.String?,
+  @Property(1) @Url val model: kotlin.String?,
   @Property(2) val contentDescription: kotlin.String?,
-  @Property(4) val placeholder: dev.keliver.compose.ui.graphics.painter.Painter?,
-  @Property(5) val error: dev.keliver.compose.ui.graphics.painter.Painter?,
-  @Property(10) val alignment: dev.keliver.compose.ui.Alignment,
-  @Property(11) val contentScale: dev.keliver.compose.ui.layout.ContentScale,
-  @Property(12) val alpha: kotlin.Float?,
-  @Property(13) val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
-  @Property(14) val filterQuality: dev.keliver.compose.ui.graphics.FilterQuality?,
-  @Property(15) val clipToBounds: kotlin.Boolean,
+  @Property(4) @StyleToken val placeholder: dev.keliver.compose.ui.graphics.painter.Painter?,
+  @Property(5) @StyleToken val error: dev.keliver.compose.ui.graphics.painter.Painter?,
+  @Property(10) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
+  @Property(11) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
+  @Property(12) @NotData val alpha: kotlin.Float?,
+  @Property(13) @NotData val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
+  @Property(14) @NotData val filterQuality: dev.keliver.compose.ui.graphics.FilterQuality?,
+  @Property(15) @NotData val clipToBounds: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

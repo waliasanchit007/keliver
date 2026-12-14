@@ -12,6 +12,12 @@
     "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)",
     "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)"
   ],
+  "frameRules": {
+    "exceptions": [
+      {"spec": "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)", "notReplayable": true, "why": "a dialog opens its own window, which a frame's inert container cannot cover: never replayed"},
+      {"spec": "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)", "notReplayable": true, "why": "a dialog opens its own window, which a frame's inert container cannot cover: never replayed"}
+    ]
+  },
   "corpus": {},
   "remoteObjects": [
     "androidx.compose.material3.DatePickerState|initialSelectedDateMillis=selectedDateMillis",
