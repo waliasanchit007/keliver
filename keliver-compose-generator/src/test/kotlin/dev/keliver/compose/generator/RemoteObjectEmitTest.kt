@@ -324,7 +324,9 @@ class RemoteObjectEmitTest {
     // MS4-50: WideNavigationRailState adds 3 observed fields (isAnimating, targetValue, currentValue) and 4 awaited commands
     // (expand, collapse, toggle, snapTo): 69, 25.
     // MS4-50b's CarouselState: 6 observed, 2 awaited (scrollToItem, animateScrollToItem), 3 error stubs.
-    assertEquals(listOf(75, 27, 7, 13, 41), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
+    // MS4-51b slice 2a: core's `perFrameFields` makes `SwipeToDismissBoxState.requireOffset()` a per-frame field function
+    // (it crosses), so the error stubs fall from 41 to 40.
+    assertEquals(listOf(75, 27, 7, 13, 40), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
     // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
     // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState

@@ -396,10 +396,14 @@ class PerFrameTest {
     val guest = swipeRun(guest = true)
     val all = guest.wire.joinToString("\n")
     assertTrue(Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":1}},"out":\[\{"pass":true}]""").containsMatchIn(all), "progress: a v2 pass-through of member 1: $all")
-    assertTrue(
-      Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":9}},"out":\[\{"lines":\[\[1,0]],"r":true},\{"k":0}],"ctor":"IntOffset"""").containsMatchIn(all),
-      "the marker: a v2 IntOffset form of member 9, a rounded pass-through in x and 0 in y: $all",
-    )
+    // The marker's intercept is 0 on the JVM and 2^-25 on the iOS simulator, where the guest probes in Kotlin/Native: its
+    // `Float.roundToInt()` (floor(x + 0.5f)) steps one ULP below 0.5 (0.49999997f + 0.5f rounds to 1f). The slice-1 rounded
+    // fit reads the intercept from that step; the host's evaluation, in the same arithmetic, rounds as native does.
+    val marker = Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":9}},"out":\[\{"lines":\[\[1,([^\]]+)]],"r":true},\{"k":0}],"ctor":"IntOffset"""").find(all)
+    assertTrue(marker != null, "the marker: a v2 IntOffset form of member 9, a rounded pass-through in x and 0 in y: $all")
+    val intercept = marker!!.groupValues[1].toFloat()
+    assertTrue(kotlin.math.abs(intercept) < 1e-6f, "the marker's intercept is 0 within the rounding step's ULP: $intercept")
+    println("MS4-51b slice 2a gate, swipe: the marker's form ${marker.value}")
     assertTrue("{\"v\":1,\"in\":{\"anim\":" in all, "the animated bar's form stays version 1: $all")
     val frames = native.shots.indices.map { i ->
       val label = when {
