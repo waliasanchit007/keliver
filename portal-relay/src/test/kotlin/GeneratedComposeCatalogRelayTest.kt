@@ -35,9 +35,9 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeneratedComposeCatalogRelayTest {
   private val timeInput = "dev.keliver.compose.material3.TimeInput"
 
-  private class Served(val status: Int, val body: String, val groupsHeader: String?)
+  private class Served(val status: Int, val body: String, val groupsHeader: String?, val exposed: String? = null)
 
-  private fun serve(groups: List<String>?, resource: String? = null): Served {
+  private fun serve(groups: List<String>?, resource: String? = null, origin: String? = null): Served {
     val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0))
     if (resource == null) {
       GeneratedComposeCatalogRelay.register(server, groups) { ex, block -> handle(ex, block) }
@@ -46,11 +46,19 @@ class GeneratedComposeCatalogRelayTest {
     }
     server.start()
     try {
-      val connection = URI("http://127.0.0.1:${server.address.port}/compose-catalog").toURL().openConnection() as HttpURLConnection
+      val url = URI("http://127.0.0.1:${server.address.port}/compose-catalog")
+      if (origin != null) {
+        // HttpURLConnection will not send a chosen Origin; java.net.http will.
+        val request = java.net.http.HttpRequest.newBuilder(url).header("Origin", origin).GET().build()
+        val response = java.net.http.HttpClient.newHttpClient().send(request, java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+        val headers = response.headers()
+        return Served(response.statusCode(), response.body(), headers.firstValue(GeneratedComposeCatalogRelay.GROUPS_HEADER).orElse(null), headers.firstValue("Access-Control-Expose-Headers").orElse(null))
+      }
+      val connection = url.toURL().openConnection() as HttpURLConnection
       val status = connection.responseCode
       val stream = if (status < 400) connection.inputStream else connection.errorStream
       val body = stream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-      return Served(status, body, connection.getHeaderField(GeneratedComposeCatalogRelay.GROUPS_HEADER))
+      return Served(status, body, connection.getHeaderField(GeneratedComposeCatalogRelay.GROUPS_HEADER), connection.getHeaderField("Access-Control-Expose-Headers"))
     } finally {
       server.stop(0)
     }
@@ -90,13 +98,27 @@ class GeneratedComposeCatalogRelayTest {
     assertNotNull(ComposeWidgetCatalog.parseCatalog(pickers.body).widgets.firstOrNull { it.type.startsWith("$timeInput#") })
   }
 
-  @Test fun anUnknownGroupOrASetWithoutCoreIsAnErrorResponse() {
-    val unknown = serve(listOf("core", "material3-pikers"))
-    assertEquals(500, unknown.status)
-    assertTrue("`material3-pikers`, which this relay does not know" in unknown.body, unknown.body)
-    val noCore = serve(listOf("coil"))
-    assertEquals(500, noCore.status)
-    assertTrue("must name `core`" in noCore.body, noCore.body)
+  /** L1: a bad set is refused when the relay starts (registering the route), not as a 500 on every request. */
+  @Test fun anUnknownGroupOrASetWithoutCoreIsRefusedAtBoot() {
+    fun refused(groups: List<String>): String {
+      val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0))
+      return assertFailsWith<IllegalArgumentException> { GeneratedComposeCatalogRelay.register(server, groups) { ex, block -> handle(ex, block) } }.message.orEmpty()
+    }
+    assertTrue("`material3-pikers`, which this relay does not know" in refused(listOf("core", "material3-pikers")))
+    assertTrue("must name `core`" in refused(listOf("coil")))
+    assertTrue("names a group twice" in refused(listOf("core", "core")))
+    // icons-extended carries no metadata: the relay accepts it (the scaffolders refuse to write it, no flag ships it).
+    assertEquals(listOf("core"), groupsOf(serve(listOf("core", "icons-extended")).body))
+  }
+
+  /** M1: a page on the editor's port reads the header cross-origin only when the relay exposes it. */
+  @Test fun theGroupsHeaderIsExposedToAnAllowedOrigin() {
+    val served = serve(null, origin = "http://localhost:8096")
+    assertEquals(200, served.status)
+    val exposed = served.exposed.orEmpty().split(",").map { it.trim() }
+    assertTrue(GeneratedComposeCatalogRelay.GROUPS_HEADER in exposed, "Access-Control-Expose-Headers: ${served.exposed}")
+    assertTrue("X-Undo-Depth" in exposed && "X-Redo-Depth" in exposed, "the editor's undo depths stay exposed: ${served.exposed}")
+    assertNull(serve(null).exposed, "no Origin: no CORS headers")
   }
 
   @Test fun keliverPortalJsonCarriesTheGroupSet() {

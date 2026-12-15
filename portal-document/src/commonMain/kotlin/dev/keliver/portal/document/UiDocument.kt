@@ -16,6 +16,7 @@
 package dev.keliver.portal.document
 
 import dev.keliver.portal.CONDITION_JOIN_PROP
+import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.CondJoin
 import dev.keliver.portal.CondTest
 import dev.keliver.portal.ELSE_TYPE
@@ -383,7 +384,7 @@ public data class UiDocument(
 
   /** The scope-giving widget for children of [parent] (Condition/Repeat looked through). */
   private fun childScope(parent: DocNode.Widget): String? =
-    if (parent.type in LOGIC_TYPES) scopeParentOf(root, parent.handle) else parent.type
+    if (parent.type in LOGIC_TYPES) scopeParentOf(root, parent.handle) else slotAwareType(parent, parentOf(root, parent.handle)?.type)
 }
 
 /** The wire shape of a [UiDocument]: its five serialized fields (the catalog is an input, never on the wire). */
@@ -455,8 +456,16 @@ private val LOGIC_TYPES = LOGIC_NODE_TYPES
 private fun scopeParentOf(root: DocNode, h: Handle): String? {
   var p = parentOf(root, h) ?: return null
   while (p.type in LOGIC_TYPES) p = parentOf(root, p.handle) ?: return null
-  return p.type
+  return slotAwareType(p, parentOf(root, p.handle)?.type)
 }
+
+/**
+ * [p]'s type as a scope parent: a `slot:<name>` node is keyed on the widget that owns the slot
+ * (`<owner>/slot:<name>`, [ComposeWidgetCatalog.slotScopeKey]), because two widgets' slots of one name give
+ * different scopes (or none); every other node is its own type.
+ */
+private fun slotAwareType(p: DocNode.Widget, owner: String?): String =
+  if (p.type.startsWith("slot:") && owner != null) ComposeWidgetCatalog.slotScopeKey(owner, p.type.removePrefix("slot:")) else p.type
 
 /**
  * K1: drop scoped modifiers not valid under [scope] and clamp negative Dp
@@ -482,7 +491,8 @@ private fun sanitize(
   val children = n.children.map { c ->
     when {
       n.type in LOGIC_TYPES -> sanitize(catalog, c, scope, deep, stripped)
-      deep -> sanitize(catalog, c, n.type, deep, stripped)
+      // A slot node's [scope] is its owner's type (slot nodes sit directly under the owner).
+      deep -> sanitize(catalog, c, slotAwareType(n, scope), deep, stripped)
       else -> c
     }
   }

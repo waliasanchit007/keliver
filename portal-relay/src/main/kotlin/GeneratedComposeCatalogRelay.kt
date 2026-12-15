@@ -38,6 +38,9 @@ internal object GeneratedComposeCatalogRelay {
     resource: String = CATALOG_RESOURCE,
     handle: (HttpExchange, () -> Unit) -> Unit,
   ) {
+    // Refused at boot: an unknown group name, a repeated one or a set without `core` would otherwise be a 500
+    // on every request. (A packaged catalog missing from the classpath stays a per-request error, below.)
+    GeneratedComposeCatalogRelay::class.java.getResourceAsStream(resource)?.bufferedReader(StandardCharsets.UTF_8)?.use { ComposeCatalog.appGroupDocuments(it.readText(), groups) }
     server.createContext("/compose-catalog") { exchange ->
       handle(exchange) {
         if (exchange.requestMethod != "GET") {

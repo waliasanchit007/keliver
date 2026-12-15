@@ -67,6 +67,38 @@ class ComposeWidgetCatalogSnapshotTest {
     assertTrue(row.type in reader.modifierSpec(weight.key)!!.scopes)
   }
 
+  /**
+   * M2 (review of slice 2): for every widget slot that gives a scope, the reader offers a scoped modifier
+   * under that slot exactly when the recognizer resolves the modifier's scope there (the recognizer's
+   * `<owner>/<slot>` parent, ComposeSyntax.scopeOf), so a document typed with the reader never carries a
+   * modifier the recognizer would read under another tag.
+   */
+  @Test fun scopedModifiersAreOfferedWhereTheRecognizerResolvesThem() {
+    val scoped = reader.modifierEntries.filter { it.scope != null }
+    assertTrue(scoped.size > 10, "the product groups have scoped modifiers")
+    var checked = 0
+    for (w in recognizer.widgets) {
+      val single = w.singleContentSlot
+      val slots = if (single != null) listOf(single to w.type) else w.slots.map { it to ComposeWidgetCatalog.slotScopeKey(w.type, it.name) }
+      for ((slot, parent) in slots) {
+        for (m in scoped) {
+          val offered = parent in reader.modifierSpec(m.key)!!.scopes
+          assertEquals(m.scope == slot.scope, offered, "${m.key} (${m.scope}) under ${w.type}'s ${slot.name} (${slot.scope})")
+          checked++
+        }
+      }
+    }
+    assertTrue(checked > 1000, "checked $checked pairs")
+    // A modifier name with one tag per scope (`weight`, `align`) resolves to exactly one tag under a given slot.
+    for (name in listOf("weight", "align")) {
+      for (w in recognizer.widgets) {
+        if (w.singleContentSlot == null) continue
+        val offered = scoped.filter { it.name == name && w.type in reader.modifierSpec(it.key)!!.scopes }
+        assertTrue(offered.size <= 1, "$name under ${w.type}: ${offered.map { it.key }}")
+      }
+    }
+  }
+
   @Test fun snapshot() {
     val text = buildString {
       for (w in reader.widgets) {

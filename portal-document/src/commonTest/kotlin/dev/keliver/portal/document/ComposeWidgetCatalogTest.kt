@@ -75,7 +75,15 @@ class ComposeWidgetCatalogTest {
         {"name": "contentDescription", "kind": "string", "type": "kotlin.String", "nullable": true}]},
       {"name": "LazyColumn", "guest": "dev.keliver.compose.foundation.lazy.LazyColumn", "tag": 50, "params": [
         {"name": "contentPadding", "kind": "paddingValues", "type": "$layout.PaddingValues", "default": "PaddingValues(0.dp)"},
-        {"name": "content", "kind": "lazy-content"}]}
+        {"name": "content", "kind": "lazy-content"}]},
+      {"name": "Column", "guest": "$layout.Column", "tag": 6, "params": [
+        {"name": "content", "kind": "slot", "scope": "$layout.ColumnScope"}]},
+      {"name": "Scaffold", "guest": "$m3.Scaffold", "tag": 80, "params": [
+        {"name": "topBar", "kind": "slot", "optional": true, "default": "{}"},
+        {"name": "content", "kind": "slot"}]},
+      {"name": "Sheet", "guest": "$m3.Sheet", "tag": 81, "params": [
+        {"name": "footer", "kind": "slot", "optional": true, "default": "{}"},
+        {"name": "content", "kind": "slot", "scope": "$layout.ColumnScope"}]}
     ], "modifiers": [
       {"name": "padding", "guest": "$layout.padding", "tag": 2, "params": [
         {"name": "all", "kind": "dp", "type": "$ui.unit.Dp"}]},
@@ -85,7 +93,14 @@ class ComposeWidgetCatalogTest {
       {"name": "fillParentMaxWidth", "guest": "dev.keliver.compose.foundation.lazy.fillParentMaxWidth", "tag": 60,
        "scope": "${ComposeWidgetCatalog.LAZY_ITEM_SCOPE}", "params": [
         {"name": "fraction", "kind": "float", "type": "kotlin.Float", "default": "1f"}]},
-      {"name": "nowhere", "guest": "x.nowhere", "tag": 70, "scope": "x.FooScope", "params": []}
+      {"name": "nowhere", "guest": "x.nowhere", "tag": 70, "scope": "x.FooScope", "params": []},
+      {"name": "weight", "guest": "$layout.weight", "tag": 42, "scope": "$layout.ColumnScope", "params": [
+        {"name": "weight", "kind": "float", "type": "kotlin.Float"}]},
+      {"name": "align", "guest": "$layout.align", "tag": 43, "scope": "$layout.ColumnScope", "params": [
+        {"name": "alignment", "kind": "horizontal", "type": "$ui.Alignment.Horizontal"}]},
+      {"name": "align", "guest": "$layout.align", "tag": 44, "scope": "$layout.BoxScope", "params": [
+        {"name": "alignment", "kind": "alignment", "type": "$ui.Alignment"}]},
+      {"name": "matchParentSize", "guest": "$layout.matchParentSize", "tag": 45, "scope": "$layout.BoxScope", "params": []}
     ]}
   """.trimIndent()
 
@@ -94,7 +109,7 @@ class ComposeWidgetCatalogTest {
   @Test fun widgetsAreTypedByGuestAndTag() {
     assertEquals(listOf("t"), catalog.groups)
     assertEquals(
-      listOf("$layout.Row#5", "$layout.Box#7", "$m3.Text#10", "$m3.Button#30", "$m3.ListItem#20", "$m3.TopAppBar#25", "$m3.Icon#40", "dev.keliver.compose.foundation.lazy.LazyColumn#50"),
+      listOf("$layout.Row#5", "$layout.Box#7", "$m3.Text#10", "$m3.Button#30", "$m3.ListItem#20", "$m3.TopAppBar#25", "$m3.Icon#40", "dev.keliver.compose.foundation.lazy.LazyColumn#50", "$layout.Column#6", "$m3.Scaffold#80", "$m3.Sheet#81"),
       catalog.widgets.map { it.type },
       "Text(AnnotatedString) is left out (MS4-49)",
     )
@@ -121,11 +136,15 @@ class ComposeWidgetCatalogTest {
     assertEquals(listOf("enabled" to PropKind.Bool, "shape" to PropKind.Shape), button.props.map { it.name to it.kind }, "no event, slot, modifier or unsupported parameter")
     assertEquals(listOf("onClick"), button.events)
     assertTrue(button.acceptsChildren)
-    assertEquals(PropKind.Dp, ComposeWidgetCatalog.propKindOf("dp", "$ui.unit.Dp"))
-    assertEquals(PropKind.Double, ComposeWidgetCatalog.propKindOf("float", "kotlin.Float"))
-    assertEquals(PropKind.Int, ComposeWidgetCatalog.propKindOf("long", "kotlin.Long"))
-    assertEquals(PropKind.Code, ComposeWidgetCatalog.propKindOf("borderStroke", "$ui.BorderStroke"))
-    for (k in listOf("modifier", "slot", "lazy-content", "event", "unsupported")) assertNull(ComposeWidgetCatalog.propKindOf(k, null), k)
+    // propKindOf is internal: its mapping shows through a widget's props.
+    val kinds = ComposeWidgetCatalog.parse(
+      """{"group": "k", "widgets": [{"name": "K", "guest": "x.K", "tag": 1, "params": [
+        {"name": "a", "kind": "dp", "type": "$ui.unit.Dp"}, {"name": "b", "kind": "float", "type": "kotlin.Float"},
+        {"name": "c", "kind": "long", "type": "kotlin.Long"}, {"name": "d", "kind": "borderStroke", "type": "$ui.BorderStroke"},
+        {"name": "e", "kind": "modifier"}, {"name": "f", "kind": "slot"}, {"name": "g", "kind": "lazy-content"},
+        {"name": "h", "kind": "event"}, {"name": "i", "kind": "unsupported"}]}], "modifiers": []}""",
+    )
+    assertEquals(listOf("a" to PropKind.Dp, "b" to PropKind.Double, "c" to PropKind.Int, "d" to PropKind.Code), kinds.widgetSpec("x.K#1")!!.props.map { it.name to it.kind })
   }
 
   @Test fun slotsAndEntries() {
@@ -139,12 +158,11 @@ class ComposeWidgetCatalogTest {
   }
 
   @Test fun modifiersAreKeyedByNameAndTagAndReadFromElementKeys() {
-    assertEquals(listOf("padding#2", "weight#41", "fillParentMaxWidth#60", "nowhere#70"), catalog.modifiers.map { it.name })
+    assertEquals(listOf("padding#2", "weight#41", "fillParentMaxWidth#60", "nowhere#70", "weight#42", "align#43", "align#44", "matchParentSize#45"), catalog.modifiers.map { it.name })
     val padding = assertNotNull(catalog.modifierSpec("padding#2"))
     assertEquals(padding, catalog.modifierSpec("3:padding#2"), "a modifier-map element key names the same modifier")
     assertEquals("padding", padding.extension)
     assertEquals(listOf("Dp"), padding.argTypes)
-    assertEquals("0:padding#2", ComposeWidgetCatalog.elementKey(0, "padding#2"))
     assertNull(catalog.modifierSpec("Padding"), "legacy's name is not a generated key")
     assertNull(catalog.modifierSpec("0:padding#3"))
     assertEquals("$layout.padding", catalog.modifierEntry("0:padding#2")?.guest)
@@ -153,7 +171,7 @@ class ComposeWidgetCatalogTest {
   @Test fun scopedModifiersAreValidUnderTheWidgetsThatGiveTheirScope() {
     val weight = assertNotNull(catalog.modifierSpec("weight#41"))
     // A widget whose children sit under `slot:<name>` nodes gives the scope through them.
-    assertEquals(listOf("$layout.Row#5", "$m3.Button#30", "slot:actions"), weight.scopes)
+    assertEquals(listOf("$layout.Row#5", "$m3.Button#30", "$m3.TopAppBar#25/slot:actions"), weight.scopes)
     assertTrue(weight.isValidUnder("$layout.Row#5"))
     assertFalse(weight.isValidUnder("$layout.Box#7"))
     assertFalse(weight.isValidUnder(null))
@@ -163,7 +181,41 @@ class ComposeWidgetCatalogTest {
     assertTrue(padding().isValidUnder(null))
   }
 
-  private fun padding() = assertNotNull(catalog.modifierSpec("padding#2"))
+  /** M2 (review of slice 2): a `slot:<name>` scope is the owner's slot, not any slot of that name. */
+  @Test fun aSlotsScopeBelongsToItsOwner() {
+    fun c(json: String) = PropValue.Lit("c", s = json)
+    fun text(h: Long, vararg mods: String) = DocNode.Widget(Handle(h), "$m3.Text#10", modifiers = linkedMapOf(*mods.map { it to c("{}") }.toTypedArray()))
+    val sheetContent = "$m3.Sheet#81/slot:content"
+    assertEquals(listOf(sheetContent), assertNotNull(catalog.modifierSpec("weight#42")).scopes.filter { "slot:" in it })
+    assertEquals(listOf(sheetContent), assertNotNull(catalog.modifierSpec("align#43")).scopes.filter { "slot:" in it })
+    assertTrue(assertNotNull(catalog.modifierSpec("weight#41")).scopes.none { it.endsWith("slot:content") }, "Row's weight is not offered under a `content` slot")
+    // Handles: 1 Scaffold > 2 slot:content > 3 Text; 4 Sheet > 5 slot:content > 6 Text; both under a Box root 10 (a screen root has no scope).
+    val scaffold = DocNode.Widget(Handle(1), "$m3.Scaffold#80", children = listOf(DocNode.Widget(Handle(2), "slot:content", children = listOf(text(3)))))
+    val sheet = DocNode.Widget(Handle(4), "$m3.Sheet#81", children = listOf(DocNode.Widget(Handle(5), "slot:content", children = listOf(text(6)))))
+    val doc = UiDocument("s", DocNode.Widget(Handle(10), "dev.keliver.compose.foundation.layout.Root#99", children = listOf(scaffold, sheet)), Contract(), 0, 11, catalog)
+    // Case 1: a Scaffold's `content` has no receiver: nothing scoped may sit under it.
+    for (key in listOf("0:weight#41", "0:weight#42", "0:align#43", "0:align#44", "0:matchParentSize#45")) {
+      assertNotNull(doc.tryApply(DocOp.SetModifier(Handle(3), key, c("{}"))).error, "$key under Scaffold's content")
+    }
+    // Case 2: a ColumnScope slot refuses BoxScope's (and RowScope's) `align`/`weight`, and takes ColumnScope's.
+    assertNotNull(doc.tryApply(DocOp.SetModifier(Handle(6), "0:align#44", c("{}"))).error)
+    assertNotNull(doc.tryApply(DocOp.SetModifier(Handle(6), "0:matchParentSize#45", c("{}"))).error)
+    assertNull(doc.tryApply(DocOp.SetModifier(Handle(6), "0:align#43", c("{}"))).error)
+    // Case 3: `weight` under the ColumnScope slot is ColumnScope's tag (#42); RowScope's #41 is refused, so a
+    // write-back never re-ingests under another tag.
+    assertNotNull(doc.tryApply(DocOp.SetModifier(Handle(6), "0:weight#41", c("{}"))).error)
+    assertNull(doc.tryApply(DocOp.SetModifier(Handle(6), "0:weight#42", c("{}"))).error)
+    // Moving a node between the two slots strips what the new owner's slot does not give, and the inverse restores it.
+    val withWeight = doc.apply(DocOp.SetModifier(Handle(6), "0:weight#42", c("{}"))).doc
+    val moved = withWeight.apply(DocOp.MoveNode(Handle(6), Handle(2), null))
+    assertEquals(emptyList(), (moved.doc.find(Handle(6)) as DocNode.Widget).modifiers.keys.toList())
+    assertEquals(withWeight.root, moved.doc.apply(assertNotNull(moved.inverse)).doc.root)
+    // An insert is sanitized against the slot it lands in.
+    val inserted = doc.apply(DocOp.InsertNode(Handle(5), null, text(0, "0:weight#41", "1:weight#42"))).doc
+    assertEquals(listOf("1:weight#42"), (inserted.find(Handle(5)) as DocNode.Widget).children.first().let { (it as DocNode.Widget).modifiers.keys.toList() })
+  }
+
+  private fun padding() =assertNotNull(catalog.modifierSpec("padding#2"))
 
   @Test fun dpKeysAndSourceTypes() {
     assertTrue(catalog.isDpProp("$m3.Text#10", "mod.0:padding#2.all"))

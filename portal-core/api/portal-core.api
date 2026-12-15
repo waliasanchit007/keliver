@@ -194,14 +194,12 @@ public final class dev/keliver/portal/ComposeWidgetCatalog : dev/keliver/portal/
 }
 
 public final class dev/keliver/portal/ComposeWidgetCatalog$Companion {
-	public final fun elementKey (ILjava/lang/String;)Ljava/lang/String;
 	public final fun parse ([Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog;
 	public final fun parseCatalog (Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog;
-	public final fun propKindOf (Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/portal/PropKind;
+	public final fun slotScopeKey (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class dev/keliver/portal/ComposeWidgetCatalog$Entry {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
 	public final fun getDoc ()Ljava/lang/String;
 	public final fun getGroup ()Ljava/lang/String;
 	public final fun getGuest ()Ljava/lang/String;
@@ -219,7 +217,6 @@ public final class dev/keliver/portal/ComposeWidgetCatalog$Entry {
 }
 
 public final class dev/keliver/portal/ComposeWidgetCatalog$Param {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
 	public final fun getDefault ()Ljava/lang/String;
 	public final fun getDoc ()Ljava/lang/String;
 	public final fun getKind ()Ljava/lang/String;

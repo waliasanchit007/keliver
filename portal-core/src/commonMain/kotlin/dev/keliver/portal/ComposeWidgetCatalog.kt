@@ -39,10 +39,11 @@ import kotlinx.serialization.json.jsonPrimitive
  *   [modifierSpec] takes either form, and [isDpProp]/[propSourceType] read `mod.<i>:<name>#<tag>.<param>`.
  *
  * A scoped modifier ([Entry.scope], `RowScope`'s `weight`) is valid under every widget whose single
- * required content slot gives that scope, under a `slot:<name>` node of any widget's slot that gives it
- * (by name, so this errs towards allowing: the recognizer is the authority on a call's scope), and under
- * the lazy item blocks for `LazyItemScope`. A modifier whose scope no catalogued widget gives is valid
- * anywhere (never stripped).
+ * required content slot gives that scope, under the `slot:<name>` node of exactly the owner's slot that
+ * gives it ([slotScopeKey]: `<owner type>/slot:<name>`, the recognizer's slot parent), and under the lazy
+ * item blocks for `LazyItemScope`. A widget that is itself a scoped extension ([Entry.receiverScope]) is not
+ * restricted to where its scope exists (MS4-30's scope chain). A modifier whose scope no catalogued widget
+ * gives is valid anywhere (never stripped).
  *
  * What it does not know: the guest's hand-written semantics modifiers (`testTag`, `semantics`,
  * `clearAndSetSemantics`: the generator lists only what it generates) and an event's parameter type
@@ -59,7 +60,7 @@ public class ComposeWidgetCatalog private constructor(
 ) : WidgetCatalog {
 
   /** One generated widget overload or modifier, as the metadata gives it. */
-  public class Entry(
+  public class Entry internal constructor(
     /** The simple name (`Text`, `padding`). */
     public val name: String,
     /** The guest's fully qualified name (`dev.keliver.compose.material3.Text`). */
@@ -98,7 +99,7 @@ public class ComposeWidgetCatalog private constructor(
   }
 
   /** One parameter of an [Entry]. */
-  public class Param(
+  public class Param internal constructor(
     public val name: String,
     /** The metadata's kind: `modifier`, `slot`, `lazy-content`, `event`, `unsupported`, or a value kind (`dp`, `color`, …). */
     public val kind: String,
@@ -133,7 +134,9 @@ public class ComposeWidgetCatalog private constructor(
         // The slot's statements are the node's own children.
         single.scope?.let { getOrPut(it) { linkedSetOf() } += w.type }
       } else {
-        for (slot in w.slots) slot.scope?.let { getOrPut(it) { linkedSetOf() } += "slot:${slot.name}" }
+        // Keyed on the owner, as the recognizer's slot parent is (`<owner>/slot:<name>`): a bare `slot:<name>`
+        // would let a RowScope modifier sit under another widget's `content` that gives ColumnScope (or none).
+        for (slot in w.slots) slot.scope?.let { getOrPut(it) { linkedSetOf() } += slotScopeKey(w.type, slot.name) }
       }
     }
     getOrPut(LAZY_ITEM_SCOPE) { linkedSetOf() } += LAZY_BLOCK_TYPES
@@ -206,15 +209,22 @@ public class ComposeWidgetCatalog private constructor(
     /** The parameter kinds that are not value props: they are slots, events or the node's modifier chain. */
     private val NOT_PROPS = setOf("modifier", "slot", "lazy-content", "event", "unsupported")
 
+    /**
+     * The scope parent of a `slot:<name>` node: [owner], the widget type that owns the slot, and the node's
+     * type (`dev.keliver.compose.material3.Scaffold#40/slot:content`). [ModifierSpec.scopes] holds these for
+     * the slots that give a scope, and the document engine looks a slot node's children up by the same key.
+     */
+    public fun slotScopeKey(owner: String, slot: String): String = "$owner/slot:$slot"
+
     /** Element [index]'s key in a node's modifier map for the modifier [key] (`0:padding#2`). */
-    public fun elementKey(index: Int, key: String): String = "$index:$key"
+    internal fun elementKey(index: Int, key: String): String = "$index:$key"
 
     /**
      * The editor kind of a parameter of metadata kind [kind] and guest type [type] (MS4-53, owner
      * decision 6), or null when it is no value prop (a slot, an event, the modifier, an unsupported
      * parameter). `horizontal`/`vertical` are an Alignment's or an Arrangement's by their type.
      */
-    public fun propKindOf(kind: String, type: String?): PropKind? = when (kind) {
+    internal fun propKindOf(kind: String, type: String?): PropKind? = when (kind) {
       in NOT_PROPS -> null
       "string" -> PropKind.Text
       "int", "long" -> PropKind.Int

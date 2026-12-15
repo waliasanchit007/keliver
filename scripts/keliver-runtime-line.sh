@@ -179,6 +179,11 @@ keliver_line_image_dependencies() {
   esac
 }
 
+# WARNING: the python program below sits in a quoted heredoc inside $(...). bash 3.2 (macOS /bin/bash)
+# still scans that heredoc for quote and parenthesis balance, so ONE unbalanced single quote or
+# parenthesis in it (an apostrophe in a message: do not write "host's" or "doesn't") makes this whole
+# file fail to source, with a syntax error far from the cause. Write messages without apostrophes;
+# the selftests run under /bin/bash to catch it (a hosted runner may put a newer bash first).
 keliver_compose_groups_check() {
   local file="${1:-}" pickers="${2:-false}" overlays="${3:-false}" out
   KELIVER_COMPOSE_GROUPS=""; KELIVER_COMPOSE_GROUPS_ACTION=""; KELIVER_COMPOSE_GROUPS_NOTE=""; KELIVER_COMPOSE_GROUPS_ERROR=""
@@ -200,6 +205,8 @@ if have is None:
     print('write'); sys.exit(0)
 if not isinstance(have, list) or not all(isinstance(g, str) for g in have):
     print('ERROR composeGroups in keliver.portal.json is not a list of group names: %s' % json.dumps(have)); sys.exit(1)
+if 'core' not in have:
+    print('ERROR composeGroups in keliver.portal.json must name core (the generated root requires it, and the relay refuses a set without it): %s' % json.dumps(have)); sys.exit(1)
 lacking = [g for g in have if g not in host]
 if lacking:
     flags = ' '.join(flag[g] for g in lacking if g in flag)

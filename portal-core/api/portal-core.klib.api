@@ -321,8 +321,6 @@ final class dev.keliver.portal/ComposeWidgetCatalog : dev.keliver.portal/WidgetC
     final fun widgetSpec(kotlin/String): dev.keliver.portal/WidgetSpec? // dev.keliver.portal/ComposeWidgetCatalog.widgetSpec|widgetSpec(kotlin.String){}[0]
 
     final class Entry { // dev.keliver.portal/ComposeWidgetCatalog.Entry|null[0]
-        constructor <init>(kotlin/String, kotlin/String, kotlin/Int, kotlin/String, kotlin/String?, kotlin/String?, kotlin/String?, kotlin.collections/List<kotlin/String>, kotlin.collections/List<dev.keliver.portal/ComposeWidgetCatalog.Param>) // dev.keliver.portal/ComposeWidgetCatalog.Entry.<init>|<init>(kotlin.String;kotlin.String;kotlin.Int;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<dev.keliver.portal.ComposeWidgetCatalog.Param>){}[0]
-
         final val doc // dev.keliver.portal/ComposeWidgetCatalog.Entry.doc|{}doc[0]
             final fun <get-doc>(): kotlin/String? // dev.keliver.portal/ComposeWidgetCatalog.Entry.doc.<get-doc>|<get-doc>(){}[0]
         final val group // dev.keliver.portal/ComposeWidgetCatalog.Entry.group|{}group[0]
@@ -354,8 +352,6 @@ final class dev.keliver.portal/ComposeWidgetCatalog : dev.keliver.portal/WidgetC
     }
 
     final class Param { // dev.keliver.portal/ComposeWidgetCatalog.Param|null[0]
-        constructor <init>(kotlin/String, kotlin/String, kotlin/String?, kotlin/Boolean, kotlin/String?, kotlin/String?, kotlin/Boolean, kotlin/String?) // dev.keliver.portal/ComposeWidgetCatalog.Param.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
-
         final val default // dev.keliver.portal/ComposeWidgetCatalog.Param.default|{}default[0]
             final fun <get-default>(): kotlin/String? // dev.keliver.portal/ComposeWidgetCatalog.Param.default.<get-default>|<get-default>(){}[0]
         final val doc // dev.keliver.portal/ComposeWidgetCatalog.Param.doc|{}doc[0]
@@ -382,10 +378,9 @@ final class dev.keliver.portal/ComposeWidgetCatalog : dev.keliver.portal/WidgetC
         final const val LAZY_ITEM_SCOPE // dev.keliver.portal/ComposeWidgetCatalog.Companion.LAZY_ITEM_SCOPE|{}LAZY_ITEM_SCOPE[0]
             final fun <get-LAZY_ITEM_SCOPE>(): kotlin/String // dev.keliver.portal/ComposeWidgetCatalog.Companion.LAZY_ITEM_SCOPE.<get-LAZY_ITEM_SCOPE>|<get-LAZY_ITEM_SCOPE>(){}[0]
 
-        final fun elementKey(kotlin/Int, kotlin/String): kotlin/String // dev.keliver.portal/ComposeWidgetCatalog.Companion.elementKey|elementKey(kotlin.Int;kotlin.String){}[0]
         final fun parse(kotlin/Array<out kotlin/String>...): dev.keliver.portal/ComposeWidgetCatalog // dev.keliver.portal/ComposeWidgetCatalog.Companion.parse|parse(kotlin.Array<out|kotlin.String>...){}[0]
         final fun parseCatalog(kotlin/String): dev.keliver.portal/ComposeWidgetCatalog // dev.keliver.portal/ComposeWidgetCatalog.Companion.parseCatalog|parseCatalog(kotlin.String){}[0]
-        final fun propKindOf(kotlin/String, kotlin/String?): dev.keliver.portal/PropKind? // dev.keliver.portal/ComposeWidgetCatalog.Companion.propKindOf|propKindOf(kotlin.String;kotlin.String?){}[0]
+        final fun slotScopeKey(kotlin/String, kotlin/String): kotlin/String // dev.keliver.portal/ComposeWidgetCatalog.Companion.slotScopeKey|slotScopeKey(kotlin.String;kotlin.String){}[0]
     }
 }
 

@@ -116,7 +116,10 @@ source and reason; they are not made editable by changing the samples.
 The relay serves the generated catalog at `GET /compose-catalog`, alongside the
 other gated relay routes: the editor metadata of **the app's own groups** (MS4-53), a
 JSON array of `<group>.editor.json` documents, with the whole set in the
-`X-Keliver-Compose-Groups` response header. The set is `composeGroups` in
+`X-Keliver-Compose-Groups` response header (exposed to a page on another loopback
+port through `Access-Control-Expose-Headers`; a response without it comes from a relay
+older than this route and serves every packaged group, so read "no header" as "every
+group"). The set is `composeGroups` in
 `keliver.portal.json`:
 
 ```json
@@ -129,8 +132,10 @@ do not ship the pickers group is not offered `TimeInput`. The hosts' scaffolders
 `--pickers` and `--overlays` flags when the file has none, and refuse to scaffold a host
 that lacks a group the file names: scaffold every host of an app with the same flags.
 `values`, `icons-core` and `icons-extended` carry no widget metadata, so they are accepted and
-add nothing to the array. An unknown name, a repeated one, or a set without `core` makes the
-endpoint an error naming the known groups.
+add nothing to the array (no scaffolder flag ships `icons-extended` yet, so the scaffolders
+refuse a set that names it). An unknown name, a repeated one, or a set without `core` is
+refused when the relay starts, naming the known groups; the scaffolders also refuse a set
+without `core`.
 
 `dev.keliver.portal.ComposeWidgetCatalog.parseCatalog` (published `portal-core`, common code)
 reads that body as a `WidgetCatalog`: widget types `<guest fq>#<tag>`, modifiers `<name>#<tag>`
