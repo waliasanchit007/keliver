@@ -145,7 +145,8 @@ android {
   }
   sourceSets {
     androidTest {
-      java.srcDir(syncAndroidGoldenSources)
+      // A bare path on purpose: passing the Sync task here made AGP configure the release variant too early (2026-12-15).
+      java.srcDir('build/generated/androidGolden')
       java.srcDir('src/androidGolden/kotlin')
     }
   }

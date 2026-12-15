@@ -3563,3 +3563,13 @@ gets an unresolved reference; use `menuAnchor(type)`.
 Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).
+
+### U65. `HorizontalPager` / `VerticalPager` with explicit arguments draw a grey placeholder where page 2 should be on a device at density 2 — OPEN (found 2026-12-15, MS4-33 slice 1, review fix of #450)
+
+On the Android emulator (API 35, 720 x 1600 px, density 2) the corpus's `#explicit` pager samples differ between native Compose and the guest:
+126,085 px (horizontal) and 108,892 px (vertical); the guest's tree has no `text=[Page 2]` node. They do not differ on the JVM or the iOS
+simulator (density 1). It is NOT a harness artefact: the same counts result with the guest pumped on the UI thread and a settle-until-stable
+loop (up to 20 extra frames), so the window does not settle, it is wrong. Probable cause (unconfirmed): the guest pager composes only the pages
+its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports is in pixels at density 2. Follow-up (about 0.5 day): reproduce
+in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
+with their bounds until then.

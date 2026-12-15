@@ -2822,7 +2822,28 @@ emulator and gives both platforms one result format and a control.
   the iOS list is `CorpusTest.KNOWN_DIFFERENCES`.
 - **What the Android run does not compare.** A popup, dialog or sheet is a window of its own on Android, outside the slot's
   node, so its pixels are not in the picture (the Skiko runs draw it into the scene); its semantics tree is compared.
-  Slice 2 or a window-level capture can close this.
+  Slice 2 or a window-level capture can close this. **Effect on the counts (review of #450, I2):** the overlay samples
+  (`generatedCorpusOverlays`) are written as `not compared (own window)`, are in no pixel count, no blank check and no
+  unobservable check, and the results summary has its own "pixels not compared" column. Android's "pixels equal" is
+  therefore over the compared samples only; iOS compares every sample (Skiko draws overlays into the scene).
+- **The ratchet is CorpusTest's, per platform (I1).** Android's test also asserts: a blank native picture only if listed
+  (`EXPECTED_BLANK`), an explicit sample that looks like its defaults only if listed (`EXPECTED_UNOBSERVABLE`), a listed pixel
+  difference only within its bound and only if it still differs (`checkPixels`, `<=N`, a size mismatch is a failure), a listed id
+  that names no sample, no failed render, and at least 500 samples run. The lists are for the recorded configuration below.
+- **Threading and settling (I3).** The test body runs on the instrumentation thread; the guest's batches are applied with
+  `runOnUiThread`, where the host's viewport events also run, as in a real host. After the 40 frames each side runs further
+  frames (at most 20) until two consecutive captures and trees are identical. The infinite animations never settle (they hit the
+  cap); the clock-phase difference between the two sides stays a known harness limit (M3: starting the guest's 40 frames at its
+  first applied batch, or pausing the clock as `M3Progress` does, is not done here).
+- **The CI device differs from the local one, and the first nightly is a baseline (I4).** The local run was an API 35 arm64
+  AVD (720 x 1600 px, density 2 = 320 dpi). The workflow pins CI's emulator to API 35 `google_apis`, 720 x 1600 at 320 dpi
+  (`wm size`, `wm density`), but its ABI is x86_64 and the rendering is software (swiftshader), so a pixel can still differ.
+  A new workflow cannot be dispatched from a branch, so nothing has run it on GitHub: until a run's `config.txt` and
+  `golden.tsv` for that configuration are checked in as the expected lists, the Android job is REPORT ONLY
+  (`KELIVER_GOLDEN_REPORT_ONLY: '1'` in the workflow's `env`; the switch to failing is changing it to `'0'`). Per-PR CI never
+  compiles the androidTest sources, so a corpus or generator change can break the test and only the nightly shows it (L2).
+  The iOS job repeats what the nightly full build already runs (`KELIVER_IOS_CORPUS=1`); folding the two (the full build
+  uploading `golden.tsv`) is a later cleanup (M2).
 - **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
   locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
   job whose artifact is `corpus-golden-results`).
