@@ -2198,8 +2198,8 @@ declares none.
 ### 33.2 Hand-written extras: the `extras` key (MS4-23, from the review of PR #405)
 
 - **The gap.** Core's extras are the hand-written widgets and modifiers of core's schema, tags from 500 (`Extras.kt`,
-  `ExtraSlotPlaceholder.kt`; §14). On main: widgets 500–507, modifiers 500–514; MS4-47b and MS4-47c add modifiers
-  515–517. They are outside `core.lock.json`, so adding one, or adding a field to one (511 gained its actions in
+  `ExtraSlotPlaceholder.kt`; §14). On main: widgets 500–507, modifiers 500–515 (515 is MS4-47b's `ExtraTransformable`,
+  #433); MS4-47c adds modifiers 516–517 and regenerates the lock. They are outside `core.lock.json`, so adding one, or adding a field to one (511 gained its actions in
   MS4-45 slice 2 and its scroll ranges in MS4-45d), does not move core's level. A host built before the change admits
   the bundle and then:
   - drops an unknown extra modifier (it reports the tag once, MS4-04). Semantics (511, 512) are then simply missing,
@@ -2233,7 +2233,17 @@ declares none.
     one. Both get the new level as their `since`. Nothing else moves it: a host renderer's change with the same wire,
     or a KDoc change, does not.
   - **Refused at every run, before and after the freeze**: a removed extra or member, a changed tag, kind or member
-    type. Each of these changes the wire that bundles carry: add a new member or tag instead. A run whose
+    type. Each of these changes the wire that bundles carry: add a new member or tag instead.
+  - **Consequence, stated outright (not decided here; for the owner).** Adding a property to an EXISTING extra
+    modifier moves the extras level, so it REFUSES every older host, though such a host would in fact ignore the new
+    field and still apply the modifier (`SemanticsWireJsonTest` decodes 511 with an unknown key through
+    `zipline.json`, as `RealTreehouseApp` does). That is "refuse, not limit" (Q5) applied to the new key: the host
+    would silently drop the new semantics. It changes the freeze policy written in that test ("a property may be added
+    to a modifier"): after the freeze, adding one refuses every older host. Changes inside a JSON-in-string member
+    (511's `actions`, 505's `transition`) are invisible to the lock (U67): such a change needs a new member. Defaults
+    are not recorded either (U66), and two PRs that each add an extra both write the next level (U68).
+- **Pre-freeze reset (2026-12-16).** Level 1 never shipped, so the lock was deleted and regenerated at level 1 when
+  main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2. A run whose
     `keliver-api.xml` is older than the schema (an extra in `core.json` that the XML lacks) fails and says to run
     `redwoodApiGenerate` first.
 - **The constants.** Core's run writes a second object, `ExtrasApi` (`KEY = "extras"`, `LEVEL`, and in the guest

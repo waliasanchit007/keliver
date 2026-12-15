@@ -347,6 +347,8 @@ The review's other low findings, each under the row it belongs to:
   **In MS4-23x's draft PR (2026-12-15, design §33.2):** an `extras` key in `keliver.compose` from
   `core-extras.lock.json`, which core's generation keeps from `keliver-api.xml` (append-only; a new extra or member moves
   the level). The constants are core's `ExtrasApi`, the 0.5 templates declare it, and a host one level older refuses the bundle.
+  Under this lock, adding a property to an existing extra modifier also refuses older hosts (owner to confirm; design §33.2).
+  Follow-ups from the review: KNOWN_BUGS U66 (defaults not recorded), U67 (JSON-in-string members invisible), U68 (two PRs both write the next level).
 
 ### 2.2 Two tracks: where NF5 and MS4 meet
 

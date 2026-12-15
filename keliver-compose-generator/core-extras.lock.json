@@ -517,6 +517,27 @@
           "since": 1
         }
       }
+    },
+    "515": {
+      "name": "ExtraTransformable",
+      "since": 1,
+      "members": {
+        "property:enabled": {
+          "name": "enabled",
+          "type": "kotlin.Boolean",
+          "since": 1
+        },
+        "property:lockRotationOnZoomPan": {
+          "name": "lockRotationOnZoomPan",
+          "type": "kotlin.Boolean",
+          "since": 1
+        },
+        "property:onEvent": {
+          "name": "onEvent",
+          "type": "kotlin.Int",
+          "since": 1
+        }
+      }
     }
   }
 }
