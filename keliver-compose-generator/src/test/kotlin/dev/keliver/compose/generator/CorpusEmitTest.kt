@@ -135,9 +135,11 @@ class CorpusEmitTest {
       // MS4-49: the two AnnotatedString widgets are exempt (hand same-source samples RichTextPanel and InlineContentPanel): none 18.
       // MS4-17h (§40): the modern TooltipDefaults.rememberTooltipPositionProvider(positioning, …) is a generated factory now (its record
       // argument crosses), exempt here like the other three and sampled in the overlays report: 19 none.
+      // MS4-47 slice 2 (§41.1): the four top app bars take a `scrollBehavior` (a remote object the corpus cannot build natively: its
+      // scroll behaviour is the same-source ScrollBehaviorTest's), so they are partial now: 277 full, 11 partial.
       // MS4-17h2 (§40 (5)): textFieldColors (a factory) is exempt (the same-source ExposedDropdownDefaultsPanel samples it) and
-      // TrailingIcon (an object member) too: 282 full (the factory's sample the corpus keeps) and 20 none.
-      listOf(282, 7, 0, 20),
+      // TrailingIcon (an object member) too: one more full (the factory's sample the corpus keeps) and one more none: 278 full, 20 none.
+      listOf(278, 11, 0, 20),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

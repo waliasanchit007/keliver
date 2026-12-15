@@ -233,6 +233,7 @@ import dev.keliver.schema.Widget
     ExtraProgressSemantics::class,
     ExtraDraggable::class,
     ExtraNestedScroll::class,
+    ExtraTransformable::class,
   ],
   dependencies = [
   ],
@@ -717,6 +718,8 @@ public data class GenTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(8) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1479,6 +1482,8 @@ public data class GenCenterAlignedTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(8) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1491,6 +1496,8 @@ public data class GenMediumTopAppBar1(
   @Property(5) val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(9) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(10) val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1503,6 +1510,8 @@ public data class GenLargeTopAppBar1(
   @Property(5) val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(9) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(10) val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

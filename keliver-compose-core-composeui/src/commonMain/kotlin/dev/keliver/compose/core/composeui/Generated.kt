@@ -148,6 +148,7 @@ import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraSemantics
+import dev.keliver.compose.core.modifier.ExtraTransformable
 import dev.keliver.compose.core.modifier.GenAbsoluteOffset1
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
@@ -1842,12 +1843,17 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.TopAppBar(
         title = { this@ComposeUiGenTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTopAppBar1),
@@ -1855,6 +1861,7 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
         actions = { this@ComposeUiGenTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -4269,12 +4276,17 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.CenterAlignedTopAppBar(
         title = { this@ComposeUiGenCenterAlignedTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCenterAlignedTopAppBar1),
@@ -4282,6 +4294,7 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
         actions = { this@ComposeUiGenCenterAlignedTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -4303,6 +4316,10 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -4310,6 +4327,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.MediumTopAppBar(
         title = { this@ComposeUiGenMediumTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMediumTopAppBar1),
@@ -4318,6 +4336,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -4339,6 +4358,10 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -4346,6 +4369,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.LargeTopAppBar(
         title = { this@ComposeUiGenLargeTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLargeTopAppBar1),
@@ -4354,6 +4378,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -5947,6 +5972,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraProgressSemantics(value: @Composable (Modifier) -> Unit, modifier: ExtraProgressSemantics) {}
   override fun ExtraDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraDraggable) {}
   override fun ExtraNestedScroll(value: @Composable (Modifier) -> Unit, modifier: ExtraNestedScroll) {}
+  override fun ExtraTransformable(value: @Composable (Modifier) -> Unit, modifier: ExtraTransformable) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6051,6 +6077,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraProgressSemantics -> m.applyExtraProgressSemantics(e, owner)
         is ExtraDraggable -> m.applyExtraDraggable(e, owner)
         is ExtraNestedScroll -> m.applyExtraNestedScroll(e, owner)
+        is ExtraTransformable -> m.applyExtraTransformable(e, owner)
         else -> m
       }
     }

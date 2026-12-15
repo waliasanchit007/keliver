@@ -195,6 +195,8 @@
   <widget tag="23" type="dev.keliver.compose.core.GenTopAppBar1">
     <property tag="5" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="7" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="8" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="9" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="title" />
     <children tag="3" name="navigationIcon" />
@@ -881,6 +883,8 @@
   <widget tag="82" type="dev.keliver.compose.core.GenCenterAlignedTopAppBar1">
     <property tag="5" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="7" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="8" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="9" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="title" />
     <children tag="3" name="navigationIcon" />
@@ -890,6 +894,8 @@
     <property tag="5" name="collapsedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="6" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="9" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="10" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="title" />
     <children tag="3" name="navigationIcon" />
@@ -899,6 +905,8 @@
     <property tag="5" name="collapsedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="6" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="9" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="10" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="title" />
     <children tag="3" name="navigationIcon" />
@@ -1664,5 +1672,10 @@
   </modifier>
   <modifier tag="514" type="dev.keliver.compose.core.ExtraNestedScroll">
     <property name="connection" type="kotlin.String" />
+  </modifier>
+  <modifier tag="515" type="dev.keliver.compose.core.ExtraTransformable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="lockRotationOnZoomPan" type="kotlin.Boolean" />
+    <property name="onEvent" type="kotlin.Int" />
   </modifier>
 </schema>

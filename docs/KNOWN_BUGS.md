@@ -930,8 +930,11 @@ differs from Compose, each a compile error or a documented difference, not a sil
   for every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write; fixed after the verify review
   of #422): a widget stub (`LinearProgressIndicator(progress = { … })`) reads the host's features and throws there; a
   `Modifier.offset { … }` is made outside a composable call, so its refusal is thrown (or reported) by the widget stub the
-  modifier is passed to, in the same composition. A modifier made outside any composition waits for the next widget
-  stub. The debug-build sampled check is MS4-51b's remainder.
+  modifier is passed to, in the same composition: precisely, the NEXT stub to compose after the modifier is made, which
+  is usually that one but not always (a wrapper composable may compose another stub first), and only a stub that calls
+  `rememberModifierEvents` settles it (all generated stubs and, since the lows batch of 2026-12-13, `Shimmer`; one that
+  never composes afterwards leaves the refusal unsettled). A modifier made outside any composition waits for the next
+  widget stub. The debug-build sampled check is MS4-51b's remainder.
 - **Silent wrong pixels, by design of the probe** (review of #422): a lambda that is wrong only between probe points (a
   narrow branch or spike that is continuous where probed), that depends on inputs beyond about ±2^24, or that overflows
   an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
@@ -1005,6 +1008,19 @@ MS4-47 remainder" message, until a host-owned state can carry it), and a guest *
 naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
+**Slice 2 (design §41.1):** (7) a guest `transformable` is told its zoom, pan and rotation one guest frame late, as a drag is (U64 (1));
+`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`. (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
+`heightOffset` and `contentOffset` the guest reads are the host's as of the last report (at most one a frame), so a guest visual
+that follows the collapse lags it by a frame; the bar itself collapses on the host in the same frame. A guest write to `state.heightOffset`
+is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the other two take only the state: `canScroll`, `snapAnimationSpec`
+and `flingAnimationSpec` are ERROR overloads (they are answered per scroll on the host, K13). (10) A behaviour is registered in its
+root's registry when the bar that takes it composes: a `nestedScroll(sb.nestedScrollConnection)` on content with NO bar taking `sb` is
+reported once, a frame after composition, as a connection the host does not have (it still applies if a bar registers later: the
+registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
+behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
+host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
+connection is back. Not shared per root and id (costed above 1.5 h). (11) `anchoredDraggable` and `scrollable(ScrollState)`
+are not built yet (MS4_PLAN's MS4-47 row).
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
 
@@ -3505,6 +3521,13 @@ What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
   click never reaches a guest node that no longer exists; native would deliver it.
 - A batch that changes A's children and is followed by one that switches to B before the host recomposes leaves the leaving
   copy without that change (it is snapshotted when the host recomposes; at most one frame of A's state is lost).
+- **Native's semantics tree has one more (empty) top-level node** than the guest's for `AnimatedContent` and `Crossfade`
+  (pixels equal; found when #415 made Google's `SimpleAnimatedContentSample` and `CrossfadeSample` compile, listed in
+  `keliver-compose-google-samples/expected-differences.txt`, #422's review L2). It is a node of native's own that the guest's
+  host widget does not repeat; its source is NOT identified. Not caused by #422 and predates it. An accessibility service
+  sees one more empty node under native; the follow-up is MS4-20c's: find the node's source (native's `AnimatedContent`
+  layout), then either repeat it on the host or accept it with its cause. `GoogleSamplesTest` compares the semantics text
+  exactly, so any other change to these two trees still fails.
 - Nothing enforces that a node under these widgets is never pooled for reuse (`Modifier.reuse` is not in the generated API
   today); an exit longer than the host's leak-detector threshold would be reported as a leak (unlikely at normal durations).
 

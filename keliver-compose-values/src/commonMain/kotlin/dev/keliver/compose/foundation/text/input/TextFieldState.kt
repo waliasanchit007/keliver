@@ -45,6 +45,18 @@ public object HandWrittenRemoteTypes {
 
   /** MS4-44: `androidx.compose.ui.focus.FocusManager`, a guest composition's `LocalFocusManager`. */
   public const val FocusManager: Int = 1003
+
+  /** MS4-47 slice 2: `androidx.compose.material3.TopAppBarScrollBehavior` (keliver-compose-core-compose's `TopAppBarScrollBehavior`). */
+  public const val TopAppBarScrollBehavior: Int = 1004
+}
+
+/**
+ * MS4-47 slice 2: the behaviour's report is its state's report inside field [NestedStateReport] (a `RemoteReport` as JSON); the
+ * behaviour's own wire carries the state's `RemoteObjectWire` under `init["state"]` and its kind under `init["kind"]`.
+ */
+@Suppress("ktlint:standard:property-naming")
+public object TopAppBarScrollBehaviorMembers {
+  public const val NestedStateReport: Int = 1
 }
 
 /** The members of [TextFieldState] by tag: fields 1–3, commands 4–7. Shared with the host's dispatcher. */
