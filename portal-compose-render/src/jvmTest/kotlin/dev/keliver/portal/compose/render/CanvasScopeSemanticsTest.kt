@@ -17,7 +17,6 @@ package dev.keliver.portal.compose.render
 
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.animation.AnimatedVisibility
-import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.LazyRow
@@ -253,7 +252,7 @@ class CanvasScopeSemanticsTest {
     }
     """.trimIndent(),
     binds = mapOf("rows" to listOf("p", "q", "r")),
-    edit = { root -> mapWidgets(root) { w -> if (w.type.startsWith(TEXT)) w.copy(props = w.props + ("text" to PropValue.Bind("index"))) else w } },
+    edit = { root -> mapWidgets(root) { w -> if (w.type.startsWith(textPrefix)) w.copy(props = w.props + ("text" to PropValue.Bind("index"))) else w } },
   ) {
     LazyColumn {
       itemsIndexed(listOf("p", "q", "r")) { index, _ -> Text(index.toString()) }
@@ -334,7 +333,7 @@ class CanvasScopeSemanticsTest {
     }
   }
 
-  private val TEXT = "dev.keliver.compose.material3.Text#"
+  private val textPrefix = "dev.keliver.compose.material3.Text#"
 
   /** [root] with [f] applied to every widget, children first. */
   private fun mapWidgets(root: DocNode, f: (DocNode.Widget) -> DocNode.Widget): DocNode = when (root) {
@@ -345,19 +344,19 @@ class CanvasScopeSemanticsTest {
   private fun findWidget(root: DocNode, p: (DocNode.Widget) -> Boolean): DocNode {
     if (root is DocNode.Widget) {
       if (p(root)) return root
-      for (c in root.children) findWidget(c, p).let { if (it !== NOT_FOUND) return it }
+      for (c in root.children) findWidget(c, p).let { if (it !== notFound) return it }
     }
-    return NOT_FOUND
+    return notFound
   }
 
-  private val NOT_FOUND: DocNode = DocNode.RawCode(dev.keliver.portal.document.Handle(-1), "not found")
+  private val notFound: DocNode = DocNode.RawCode(dev.keliver.portal.document.Handle(-1), "not found")
 
   /** Reads [body], draws it (the document [edit]ed first) with [binds]: the problems reported, and the wire. */
   private fun draw(body: String, binds: Map<String, Any?> = emptyMap(), edit: (DocNode) -> DocNode = { it }): Pair<List<String>, String> {
     val rec = assertNotNull(Recognizer.recognize("Case.kt", header + "\n" + body, asComponent = true), "the recognizer reads the case")
     assertEquals(emptyList(), rec.rawReasons, "ingest reads the case with no RawCode reason")
     val root = edit(rec.root)
-    assertTrue(root !== NOT_FOUND, "the edit found its node")
+    assertTrue(root !== notFound, "the edit found its node")
     val problems = mutableListOf<String>()
     val canvas = GuestWire { ComposeCanvas(root, CanvasEnv(bind = { binds[it] }, problem = { problems += it })) }
     val wire = try {
