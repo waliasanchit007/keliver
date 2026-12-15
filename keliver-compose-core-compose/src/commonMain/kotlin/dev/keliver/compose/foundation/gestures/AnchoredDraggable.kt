@@ -242,8 +242,9 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   }
 
   /**
-   * The anchors' target the last [updateAnchors] asked the host to settle at, as a value id (-1: the host chooses). Cleared once the host
-   * has reported with its anchors set, so a host state made later (the modifier left composition and came back) is not given it again.
+   * The anchors' target the last [updateAnchors] asked the host to settle at, as a value id (-1: the host chooses). Cleared once a host
+   * report echoes [anchorsGeneration] (or a later one), so a host state made later (the modifier left composition and came back) is not
+   * given it again.
    */
   private var anchorsTarget: Int by mutableStateOf(-1)
 

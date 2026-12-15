@@ -2802,7 +2802,8 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **Host to guest: event words, not a `RemoteReport`.** The modifier channel carries only integers, so the state's fields do not travel as
   tagged JSON fields. `ModifierRemoteElement` gained `onReport` and `settings`: with `onReport` the first word of an event is a kind, 0 the
   command acknowledgements (as the focus objects' words, after the kind), 1 a snapshot: current, settled and target value ids, the
-  offset and the last velocity as exact floats (two 16-bit words each), whether an animation runs. The host sends a snapshot from a
+  offset and the last velocity as exact floats (two 16-bit words each), whether an animation runs, and last (the tenth word) the number of the
+  anchors the host has applied (the `gen` the wire's `init` carries, echoed back). The host sends a snapshot from a
   `snapshotFlow` when any of them changes (once a frame), never before the anchors are set (the guest keeps its own offset until then).
   A remote element with no feature (`feature = null`) is still bound in `rememberModifierEvents` (its commands need `bind()`).
 - **Commands:** `animateTo(target, animationSpec)` and `snapTo(target)` (extension functions, as Compose's) are remote commands
@@ -2825,8 +2826,9 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
   from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
 - **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
-  again (the modifier left composition and returned) starts where the hoisted state is, and an explicit target is cleared once the host has
-  reported with anchors set; `progress(from, to)` and `lastVelocity` are remote reads like `offset` (a per-frame lambda that reads them is
+  again (the modifier left composition and returned) starts where the hoisted state is, and an explicit target is cleared only by a report
+  that echoes the anchors' generation (`gen` in the wire's `init`) or a later one, so a report sent before the host composed the new anchors
+  does not clear a target it has not seen; `progress(from, to)` and `lastVelocity` are remote reads like `offset` (a per-frame lambda that reads them is
   refused); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
   state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
   never reads it is U64 (17), a decision.

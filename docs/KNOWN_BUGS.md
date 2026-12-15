@@ -1033,7 +1033,7 @@ position; an explicit `updateAnchors(…, newTarget)` rides the wire until the h
 clear the target). `interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.
 (16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
 two host states, and the guest cannot read its `value`. (17) **The host reports the offset and the velocity on every frame of every drag,
-settle and `animateTo`, even for a screen that reads only `currentValue`** (one event of nine words plus the handle per frame): a field
+settle and `animateTo`, even for a screen that reads only `currentValue`** (one event of ten words plus the handle per frame): a field
 should be reported only once the guest has read it (`RemoteObject`'s rule). Not fixed here: the guest's first read of `offset` would
 have to set a flag in the wire from inside a composition (a state write during composition, or the object's read-signal channel, which
 this object does not use because its fields are not `RemoteObject` fields); costed ~0.5 d with its own tests. A decision for the PR.

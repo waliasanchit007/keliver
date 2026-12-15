@@ -211,7 +211,8 @@ internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: Gene
  * MS4-47 slice 3 (§41.2): the host's half of `Modifier.anchoredDraggable`. The real state is an `AnchoredDraggableState<Int>` over the
  * guest's value ids, made from the wire's `init`; its anchors follow the wire's (Compose's own `updateAnchors`), the guest's
  * `animateTo` and `snapTo` run on it as remote commands, and Compose's own `anchoredDraggable` runs the gesture and the settle. What
- * the guest mirrors (value ids, offset, velocity, whether an animation runs) is sent as one event after each frame it changes in.
+ * the guest mirrors (value ids, offset, velocity, whether an animation runs) is sent as one event after each frame it changes in, its
+ * last word the number of the guest's anchors this state has applied (the echo that lets the guest clear an explicit target).
  */
 @Composable
 internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, owner: GeneratedWidget?): Modifier {
