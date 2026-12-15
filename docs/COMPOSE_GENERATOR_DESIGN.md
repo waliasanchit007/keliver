@@ -2809,7 +2809,9 @@ reference, the wire, the host feature and what an old host does.
   binding (`ThemeOnceStateFlow`, keliver-treehouse-host) sends, per collector, the theme in the first configuration that collector
   receives (a guest that starts or restarts always gets it, whatever the other configurations did meanwhile) and in a later one
   only when it differs from the last one sent; otherwise `theme` is null, and **a guest reads null as "unchanged"** and keeps its
-  last value. A host that never sets a theme (one that does not declare `keliver.themeSnapshot@1`) sends null throughout. The host
+  last value. (No theme is lost to conflation: the host's StateFlow collect may skip configurations, but `ThemeOnceStateFlow`
+  compares what survives with what it actually sent; Zipline's guest-side StateFlow, `StateFlowSerializer.toStateFlow` in
+  `internal/bridge/flows.kt`, is a `channelFlow` whose `send` suspends the bridge call when full and drops nothing.) A host that never sets a theme (one that does not declare `keliver.themeSnapshot@1`) sends null throughout. The host
   builds the theme under its own `MaterialTheme` (`themeSnapshot()` in keliver-compose-core-composeui, remembered per theme)
   and provides it as `LocalThemeSnapshot`. Consequently `LocalUiConfiguration.current.theme` is null on an unchanged
   configuration: read a theme through `ThemeSnapshotState.current` or the `Color` reads, not through the configuration.

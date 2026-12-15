@@ -30,6 +30,11 @@ import kotlinx.coroutines.flow.StateFlow
  * gets it); a later one carries it only when it differs from the last one sent to that collector, else `theme` is null,
  * which a guest reads as "unchanged" (`ThemeSnapshotState`). A host that sends no theme (one that does not declare
  * `keliver.themeSnapshot@1`) sends null throughout: nothing changes for it.
+ *
+ * Why "null means unchanged" cannot lose a theme: the only place a value can be skipped is this collect, where the upstream
+ * StateFlow conflates while an `emit` is suspended in the bridge, and the comparison below runs on what survived, against what
+ * was actually SENT. Past it Zipline's bridge delivers in order: its guest-side StateFlow (`StateFlowSerializer.toStateFlow`)
+ * collects a `channelFlow` whose `send` suspends the bridge call when the buffer is full and never drops.
  */
 @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
 internal class ThemeOnceStateFlow(
