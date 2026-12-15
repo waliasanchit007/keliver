@@ -215,7 +215,7 @@ class ComposeWidgetCatalogTest {
     assertEquals(listOf("1:weight#42"), (inserted.find(Handle(5)) as DocNode.Widget).children.first().let { (it as DocNode.Widget).modifiers.keys.toList() })
   }
 
-  private fun padding() =assertNotNull(catalog.modifierSpec("padding#2"))
+  private fun padding() = assertNotNull(catalog.modifierSpec("padding#2"))
 
   @Test fun dpKeysAndSourceTypes() {
     assertTrue(catalog.isDpProp("$m3.Text#10", "mod.0:padding#2.all"))
