@@ -24,8 +24,8 @@ internal fun skippedGenerated(type: String): String? =
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */
 @Composable
-internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? =
-  applyGeneratedCore(m, key, a, scope) ?:
-  applyGeneratedCoil(m, key, a, scope) ?:
-  applyGeneratedMaterial3Pickers(m, key, a, scope) ?:
-  applyGeneratedMaterial3Overlays(m, key, a, scope)
+internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? =
+  applyGeneratedCore(m, key, a, scopes) ?:
+  applyGeneratedCoil(m, key, a, scopes) ?:
+  applyGeneratedMaterial3Pickers(m, key, a, scopes) ?:
+  applyGeneratedMaterial3Overlays(m, key, a, scopes)

@@ -59,7 +59,7 @@ internal fun skippedGeneratedMaterial3Pickers(type: String): String? = when (typ
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */
 @Composable
-internal fun applyGeneratedMaterial3Pickers(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? {
+internal fun applyGeneratedMaterial3Pickers(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? {
   return when (key) {
     else -> null
   }
