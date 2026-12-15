@@ -85,7 +85,7 @@ usage() { sed -n '4,12p' "$SELF" | sed 's/^# \{0,1\}//'; }
 
 # stat_of "<seconds...>" -> "median min max n" (one line)
 stat_of() {
-  printf '%s\n' $1 | sort -n | awk '{a[NR]=$1} END {
+  printf '%s\n' $1 | sed '/^$/d' | sort -n | awk '{a[NR]=$1} END {
     if (NR == 0) { print "- - - 0"; exit }
     m = (NR % 2) ? a[(NR+1)/2] : (a[NR/2] + a[NR/2+1]) / 2
     printf "%.1f %.1f %.1f %d\n", m, a[1], a[NR], NR }'
@@ -208,7 +208,7 @@ other_builds() { pgrep -fl 'GradleDaemon|KotlinCompileDaemon|xcodebuild' 2>/dev/
 machine_block() {
   echo "- machine: $(sysctl -n machdep.cpu.brand_string 2>/dev/null || uname -m), $(sysctl -n hw.ncpu 2>/dev/null) cores, $(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 )) GB; $(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null)"
   echo "- load average at start: $(load_avg); power: $(power_state); Gradle/Kotlin daemons or xcodebuild running: $(other_builds)"
-  echo "- JDK: $(java -version 2>&1 | head -1); Xcode: $(xcodebuild -version 2>/dev/null | head -1)"
+  echo "- JDK: $("${JAVA_HOME:+$JAVA_HOME/bin/}java" -version 2>&1 | grep -v 'Picked up' | head -1) (JAVA_HOME's, which Gradle uses); Xcode: $(xcodebuild -version 2>/dev/null | head -1)"
   echo "- checkout: $(git -C "$REPO" rev-parse --short=12 HEAD) ($(git -C "$REPO" rev-parse --abbrev-ref HEAD))"
 }
 
@@ -345,9 +345,9 @@ versions_block() {
     local kv kotlin agp gradle zip
     kv="$(sed -n 's/.*"keliverVersion": "\([^"]*\)".*/\1/p' "$app/keliver.portal.json" | head -1)"
     kotlin="$(sed -n "s/.*'org.jetbrains.kotlin.multiplatform' version '\\([^']*\\)'.*/\\1/p" "$app/settings.gradle" | head -1)"
-    agp="$(sed -n "s/.*com.android.application[\"']* version [\"']\\([^\"']*\\)[\"'].*/\\1/p" "$app/host-android/settings.gradle" | head -1)"
+    agp="$(sed -n "s/.*'com.android.application' version '\\([^']*\\)'.*/\\1/p" "$app/host-android/build.gradle" | head -1)"
     gradle="$(sed -n 's/.*gradle-\([0-9.]*\)-bin.zip.*/\1/p' "$app/gradle/wrapper/gradle-wrapper.properties" | head -1)"
-    zip="$(sed -n "s/.*id[ (]*['\"]\\(app.cash.zipline\\|dev.keliver.zipline\\)['\"]) *version *['\"]\\([^'\"]*\\).*/\\1 \\2/p" "$app/settings.gradle" | head -1)"
+    zip="$(sed -n "s/.*id '\\([a-z.]*zipline\\)' version '\\([^']*\\)'.*/\\1 \\2/p" "$app/settings.gradle" | head -1)"
     echo "| $s | ${kv:-?} | ${kotlin:-?} | ${agp:-?} | ${gradle:-?} | ${zip:-?} |"
   done
 }
@@ -357,7 +357,7 @@ write_report() {
   {
     echo "# C10 compile time ($(date '+%Y-%m-%d %H:%M'))"
     echo
-    echo "Runs per cell: $RUNS. Bar: main at most ${BAR}x base, per task. Tasks: guest \`$GUEST_TASK\`, android \`$ANDROID_TASK\` (host-android), ios \`$IOS_TASK\` (host-ios)."
+    echo "Runs per cell: $(awk -F'\t' '{if ($3 > m) m = $3} END {print m + 0}' "$WORK/results.tsv"). Bar: main at most ${BAR}x base, per task. Tasks: guest \`$GUEST_TASK\`, android \`$ANDROID_TASK\` (host-android), ios \`$IOS_TASK\` (host-ios)."
     echo "Cache state: Gradle home, Konan dir and user.home isolated per side under \`$WORK\`, warm (warm-up pass: $([ "$WARMUP" = 1 ] && echo yes || echo NO)); project outputs deleted before every run; no daemon, no build cache; Kotlin/Native klib caches: $KONAN_CACHE."
     echo
     machine_block
