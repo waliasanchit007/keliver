@@ -35,11 +35,11 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredProgrammatic as GuestAnchoredProgrammatic
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredRebind as GuestAnchoredRebind
-import dev.keliver.compose.core.composeui.gestures.native.AnchoredRebind as NativeAnchoredRebind
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredSheet as GuestAnchoredSheet
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredThree as GuestAnchoredThree
 import dev.keliver.compose.core.composeui.gestures.guest.ScrollableInsideScroll as GuestScrollableInsideScroll
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredProgrammatic as NativeAnchoredProgrammatic
+import dev.keliver.compose.core.composeui.gestures.native.AnchoredRebind as NativeAnchoredRebind
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredSheet as NativeAnchoredSheet
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredThree as NativeAnchoredThree
 import dev.keliver.compose.core.composeui.gestures.native.ScrollableInsideScroll as NativeScrollableInsideScroll
