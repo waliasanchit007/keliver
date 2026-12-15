@@ -128,7 +128,8 @@ class ScopeReceiverTest {
     }
     val out = generate(loadConfig(pair), Lock("pair"), classpath, sources)
     val canvas = out.editorRender.values.single()
-    assertFalse("SegmentedButton#" in canvas, "no canvas case for a scope-receiving widget")
+    assertFalse(Regex("\"[\\w.]*\\.SegmentedButton#\\d+\" -> \\{").containsMatchIn(canvas), "no canvas case for a scope-receiving widget")
+    assertTrue(Regex("\"[\\w.]*\\.SegmentedButton#\\d+\" -> \"needs its parent's scope\"").containsMatchIn(canvas), "the skip says why")
     assertTrue("\"dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#" in canvas, "the row itself is drawn on the canvas")
     // The group's own renderer receives the scope too.
     assertTrue(", ScopeReceiving {" in out.host.values.single())

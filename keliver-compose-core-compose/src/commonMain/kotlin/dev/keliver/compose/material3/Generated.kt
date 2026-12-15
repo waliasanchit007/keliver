@@ -636,22 +636,26 @@ public fun TopAppBar(
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight
   val default_colors = TopAppBarDefaults.topAppBarColors()
+  val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenTopAppBar1(
     title = { title() },
     navigationIcon = { navigationIcon() },
     actions = { RowScopeInstance.actions() },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     colors = if (colors == default_colors) null else colors,
+    scrollBehavior = scrollBehaviorWire,
+    scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun TopAppBar(
   title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -662,7 +666,7 @@ public fun TopAppBar(
   windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).")
+): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
 @androidx.compose.runtime.Composable
@@ -2703,22 +2707,26 @@ public fun CenterAlignedTopAppBar(
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight
   val default_colors = TopAppBarDefaults.topAppBarColors()
+  val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenCenterAlignedTopAppBar1(
     title = { title() },
     navigationIcon = { navigationIcon() },
     actions = { RowScopeInstance.actions() },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     colors = if (colors == default_colors) null else colors,
+    scrollBehavior = scrollBehaviorWire,
+    scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun CenterAlignedTopAppBar(
   title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -2729,7 +2737,7 @@ public fun CenterAlignedTopAppBar(
   windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).")
+): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @androidx.compose.runtime.Composable
@@ -2741,11 +2749,13 @@ public fun MediumTopAppBar(
   collapsedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.MediumAppBarCollapsedHeight,
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.MediumAppBarExpandedHeight,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_collapsedHeight = TopAppBarDefaults.MediumAppBarCollapsedHeight
   val default_expandedHeight = TopAppBarDefaults.MediumAppBarExpandedHeight
   val default_colors = TopAppBarDefaults.topAppBarColors()
+  val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenMediumTopAppBar1(
     title = { title() },
     navigationIcon = { navigationIcon() },
@@ -2753,12 +2763,14 @@ public fun MediumTopAppBar(
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     colors = if (colors == default_colors) null else colors,
+    scrollBehavior = scrollBehaviorWire,
+    scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun MediumTopAppBar(
   title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -2770,7 +2782,7 @@ public fun MediumTopAppBar(
   windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).")
+): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @androidx.compose.runtime.Composable
@@ -2782,11 +2794,13 @@ public fun LargeTopAppBar(
   collapsedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.LargeAppBarCollapsedHeight,
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.LargeAppBarExpandedHeight,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight
   val default_expandedHeight = TopAppBarDefaults.LargeAppBarExpandedHeight
   val default_colors = TopAppBarDefaults.topAppBarColors()
+  val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenLargeTopAppBar1(
     title = { title() },
     navigationIcon = { navigationIcon() },
@@ -2794,12 +2808,14 @@ public fun LargeTopAppBar(
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
     colors = if (colors == default_colors) null else colors,
+    scrollBehavior = scrollBehaviorWire,
+    scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LargeTopAppBar(
   title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -2811,7 +2827,7 @@ public fun LargeTopAppBar(
   windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).")
+): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
 @androidx.compose.runtime.Composable
@@ -3842,6 +3858,65 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
+/** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */
+public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollBehaviors {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(120f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(136f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
+
+  /** Creates a [TopAppBarColors] for small [TopAppBar]. */
+  @androidx.compose.runtime.Composable
+  public fun topAppBarColors(
+  ): dev.keliver.compose.material3.TopAppBarColors = dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(14))
+
+  /** Creates a [TopAppBarColors] for small [TopAppBar]. */
+  @androidx.compose.runtime.Composable
+  public fun topAppBarColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    scrolledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    navigationIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    titleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    actionIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    subtitleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.TopAppBarColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (scrolledContainerColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(scrolledContainerColor)
+    if (navigationIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(navigationIconContentColor)
+    if (titleContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
+    if (actionIconContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(actionIconContentColor)
+    if (subtitleContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(subtitleContentColor)
+    return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(15, args))
+  }
+
+  @Deprecated("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
 public object TooltipDefaults {
   @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
@@ -3990,9 +4065,6 @@ public class TabIndicatorScope private constructor()
 
 /** Placeholder: Compose's `TextFieldLabelPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TextFieldLabelPosition private constructor()
-
-/** Placeholder: Compose's `TopAppBarScrollBehavior` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class TopAppBarScrollBehavior private constructor()
 
 @Deprecated("Keliver: 'overflowIndicator': `@Composable (androidx.compose.material3.AppBarMenuState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

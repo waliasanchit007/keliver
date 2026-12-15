@@ -50,16 +50,19 @@ them visually in a web portal that round-trips to the .kt files in git.
 **Environment:** `JAVA_HOME=$(/usr/libexec/java_home -v 17)` for every gradle
 command. `gh` resolves to upstream cashapp/redwood — use
 `GH_REPO=waliasanchit007/keliver`. `ci.yml`'s build runs on hosted macOS
-(repo variable `CI_RUNNER=macos-latest`); `ios-host.yml` runs on the owner's
-self-hosted Mac `keliver-mac` (`IOS_RUNNER=self-hosted`; fork PRs stay hosted;
-its relay uses :8478, never the owner's :8077). `scripts/prepush.sh` runs the
+(repo variable `CI_RUNNER=macos-latest`); `ios-host.yml` runs on GitHub-hosted
+`macos-15` (repo variable `IOS_RUNNER=macos-15`, set 2026-11-21, the self-hosted
+runner `keliver-mac` being unreliable; fork PRs stay hosted; its relay uses :8478,
+never the owner's :8077). `scripts/prepush.sh` runs the
 local checks for what a branch changed. `git-lfs` is required before cloning — `*.png` is LFS-tracked, and a
 clone without it fails checkout partway.
 
 **Key modules:** `keliver-material*` (76-widget lib + schema), `portal-relay`
 (:8077 server — ingest/write-back/publish; needs `PORTAL_REPO=<app repo>` env),
 `portal-ingest` (PSI recognizer/reconciler), `portal-core`/`portal-document`
-(tree + ops engine), `portal-render` (shared RenderNode), `portal-editor` (the
+(tree + ops engine), `portal-render` (shared RenderNode), `portal-compose-render` (published editor canvas for
+Compose-shaped screens, `ComposeCanvas`; product groups only; not yet called by the shell, MS4-30),
+`portal-editor` (the
 REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; a consumer
 app ships a per-app editor by depending on it + supplying its own AppPreviewEntry),
 `web-spike` (Keliver's OWN thin editor executable = shell + AppLibPreview → :8096),

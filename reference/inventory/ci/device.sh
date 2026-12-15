@@ -71,6 +71,8 @@ skip(){ printf '  SKIP  %s\n' "$1"; echo "SKIP $1" >> "$EV/device.results"; }
 sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 # shellcheck source=start-lines.sh
 . "$HERE/start-lines.sh"  # took_release, cache_start_after_failed_lookup, lookups_in: either start policy
+# shellcheck source=anr-dump.sh
+. "$HERE/anr-dump.sh"  # anr_dump: a uiautomator dump that taps "Wait" on the system's ANR dialog (W2, W3)
 : > "$EV/device.results"
 # The route prepare.sh took (its route.txt), named in these results too.
 [ -f "$EV/route.txt" ] && echo "ROUTE $(cat "$EV/route.txt")" >> "$EV/device.results"

@@ -48,32 +48,32 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
                     "tag": "b",
                     "b": true
                 },
-                "1:shadow#25": {
+                "1:shadow#26": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",
                     "tag": "b",
                     "b": true
                 },
-                "1:shadow#25.elevation": {
+                "1:shadow#26.elevation": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",
                     "tag": "c",
                     "s": "1"
                 },
-                "1:shadow#25.shape": {
+                "1:shadow#26.shape": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",
                     "tag": "c",
                     "s": "{\"rr\":[12,12,12,12]}"
                 },
-                "1:shadow#25.clip": {
+                "1:shadow#26.clip": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",
                     "tag": "b",
                     "b": false
                 },
-                "2:clip#23": {
+                "2:clip#24": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",
                     "tag": "b",
                     "b": true
                 },
-                "2:clip#23.shape": {
+                "2:clip#24.shape": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",
                     "tag": "c",
                     "s": "{\"rr\":[12,12,12,12]}"
@@ -108,12 +108,12 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
                     "tag": "c",
                     "s": "{\"rr\":[12,12,12,12]}"
                 },
-                "5:clickable#26": {
+                "5:clickable#21": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",
                     "tag": "b",
                     "b": true
                 },
-                "5:clickable#26.onClick": {
+                "5:clickable#21.onClick": {
                     "kind": "dev.keliver.portal.document.PropValue.Action",
                     "name": "onOpen"
                 },
@@ -156,12 +156,12 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
                             "tag": "c",
                             "s": "36"
                         },
-                        "1:clip#23": {
+                        "1:clip#24": {
                             "kind": "dev.keliver.portal.document.PropValue.Lit",
                             "tag": "b",
                             "b": true
                         },
-                        "1:clip#23.shape": {
+                        "1:clip#24.shape": {
                             "kind": "dev.keliver.portal.document.PropValue.Lit",
                             "tag": "c",
                             "s": "{\"rr\":[8,8,8,8]}"
@@ -181,7 +181,7 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
                         {
                             "kind": "dev.keliver.portal.document.DocNode.Widget",
                             "handle": -1,
-                            "type": "dev.keliver.compose.material3.Icon#7",
+                            "type": "dev.keliver.compose.material3.Icon#8",
                             "props": {
                                 "imageVector": {
                                     "kind": "dev.keliver.portal.document.PropValue.Lit",
@@ -251,7 +251,7 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
                         {
                             "kind": "dev.keliver.portal.document.DocNode.Widget",
                             "handle": -4,
-                            "type": "dev.keliver.compose.material3.Text#10",
+                            "type": "dev.keliver.compose.material3.Text#7",
                             "props": {
                                 "text": {
                                     "kind": "dev.keliver.portal.document.PropValue.Bind",
@@ -287,7 +287,7 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
                         {
                             "kind": "dev.keliver.portal.document.DocNode.Widget",
                             "handle": -5,
-                            "type": "dev.keliver.compose.material3.Text#10",
+                            "type": "dev.keliver.compose.material3.Text#7",
                             "props": {
                                 "text": {
                                     "kind": "dev.keliver.portal.document.PropValue.Bind",
@@ -315,7 +315,7 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
                 {
                     "kind": "dev.keliver.portal.document.DocNode.Widget",
                     "handle": -7,
-                    "type": "dev.keliver.compose.material3.Icon#7",
+                    "type": "dev.keliver.compose.material3.Icon#8",
                     "props": {
                         "imageVector": {
                             "kind": "dev.keliver.portal.document.PropValue.Lit",
@@ -334,7 +334,7 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
         {
             "kind": "dev.keliver.portal.document.DocNode.Widget",
             "handle": -10,
-            "type": "dev.keliver.compose.foundation.layout.FlowRow#9",
+            "type": "dev.keliver.compose.foundation.layout.FlowRow#6",
             "props": {
                 "horizontalArrangement": {
                     "kind": "dev.keliver.portal.document.PropValue.Lit",

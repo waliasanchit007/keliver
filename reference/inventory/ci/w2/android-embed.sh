@@ -44,12 +44,12 @@ w2_clear(){  # the app's data cleared, finished BEFORE anything launches it (X7 
   # Nothing of the app may still be running (a restart after the clear would be killed by the next step, not by this one).
   adb -s "$SERIAL" shell am force-stop "$W2_ID"
 }
-w2_window(){  # waits (up to 30 s) for the app's OWN window to be the focused one: a dump before it reads another app's screen
+w2_window(){  # waits (30 polls, each a dumpsys call plus 1 s: about a minute) for the app's OWN window to be the focused one: a dump before it reads another app's screen
   for _ in $(seq 1 30); do
     adb -s "$SERIAL" shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$W2_ID/" && return 0
     sleep 1
   done
-  echo "w2: no window of $W2_ID took focus within 30 s" >&2
+  bad "w2: no window of $W2_ID took focus in 30 polls (a later dump reads another app's screen)"
   return 1
 }
 w2_launch(){  # $1 = logcat file: a cold start of the existing app
@@ -68,9 +68,7 @@ w2_route(){  # $1 = deep link, $2 = logcat file: a cold start of the existing ap
   adb -s "$SERIAL" logcat -d -v threadtime > "$2"
 }
 w2_dump(){  # $1 = label: the view hierarchy, kept as evidence
-  adb -s "$SERIAL" shell rm -f /sdcard/w2.xml
-  adb -s "$SERIAL" shell uiautomator dump /sdcard/w2.xml > /dev/null 2>&1
-  adb -s "$SERIAL" shell cat /sdcard/w2.xml > "$EV/w2-$1.xml"
+  anr_dump /sdcard/w2.xml "$EV/w2-$1.xml"  # ci/anr-dump.sh: taps "Wait" on the system's ANR dialog, dumps again
 }
 
 # A fresh, unconstrained bundle for this app to load (the W4 steps above left

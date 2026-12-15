@@ -40,17 +40,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import dev.keliver.compose.gatea.composeui.ScopedChildren
-import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
-import dev.keliver.compose.gatea.composeui.samples.native.SampleCard as NativeSampleCard
-import dev.keliver.compose.gatea.composeui.samples.native.SampleTagChips as NativeSampleTagChips
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
+import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
+import dev.keliver.compose.core.composeui.ScopedChildren
+import dev.keliver.compose.core.composeui.samples.native.SampleCard as NativeSampleCard
+import dev.keliver.compose.icons.extended.composeui.IconsExtended
+import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
+import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
-import dev.keliver.material.widget.KeliverMaterialWidgetSystem
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
@@ -189,7 +188,7 @@ private fun differingPixels(a: ImageBitmap, b: ImageBitmap): Int {
 private class CanvasOnHost(
   private val guest: DefaultGuestProtocolAdapter,
   private val host: HostProtocolAdapter<@Composable (androidx.compose.ui.Modifier) -> Unit>,
-  private val protocol: KeliverComposeGateAHostProtocol,
+  private val protocol: KeliverComposeHostProtocol,
   val root: ScopedChildren,
   private val clock: BroadcastFrameClock,
 ) {
@@ -204,7 +203,7 @@ private class CanvasOnHost(
 }
 
 private fun canvasOnHost(content: @Composable () -> Unit): CanvasOnHost {
-  val guest = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory)
+  val guest = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   val clock = BroadcastFrameClock()
   val composition = ProtocolRedwoodComposition(
     scope = CoroutineScope(Dispatchers.Unconfined + clock),
@@ -218,18 +217,19 @@ private fun canvasOnHost(content: @Composable () -> Unit): CanvasOnHost {
     saveableStateRegistry = null,
     uiConfigurations = MutableStateFlow(UiConfiguration()),
   )
-  val material = KeliverMaterialWidgetSystem(
-    KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(coil3.ImageLoader.Builder(coil3.PlatformContext.INSTANCE).build()),
-    RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-    RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-  )
   val root = ScopedChildren()
-  val protocol = KeliverComposeGateAHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
+  val protocol = KeliverComposeHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
   val host = HostProtocolAdapter(
     guestVersion = guestRedwoodVersion,
     container = root,
     protocol = protocol,
-    widgetSystem = keliverComposeGateAWidgetSystem(material),
+    // The product groups the canvas draws: core and icons-core always; the optional groups a document may use.
+    widgetSystem = keliverComposeWidgetSystem(
+      coil = ComposeUiKeliverComposeCoilWidgetFactory(),
+      iconsExtended = IconsExtended,
+      material3Pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory(),
+      material3Overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory(),
+    ),
     eventSink = { guest.sendEvent(it.toProtocol()) },
     leakDetector = LeakDetector.none(),
   )
