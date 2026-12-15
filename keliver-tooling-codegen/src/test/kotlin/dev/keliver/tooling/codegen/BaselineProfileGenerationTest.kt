@@ -94,6 +94,56 @@ class BaselineProfileGenerationTest {
       .isEmpty()
   }
 
+  /** The value codecs outside `ui` and `wire` that every Row, Column and animated parameter decodes (review of #447, L1). */
+  @Test fun aGeneratedGroupAlsoCoversTheOtherValueCodecPackages() {
+    val rules = parseTestSchema(GeneratedGroupSchema::class).hostBaselineProfileRules()
+    assertThat(rules).containsAtLeast(
+      "HSPLdev/keliver/compose/foundation/**;->**(**)**",
+      "HSPLdev/keliver/compose/animation/**;->**(**)**",
+      "HSPLdev/keliver/compose/material3/*;->**(**)**",
+      "HSPLdev/keliver/compose/remote/*;->**(**)**",
+    )
+  }
+
+  @Schema(members = [GenCard1::class, ExtraPress::class])
+  interface GeneratedWithExtrasSchema
+
+  @Widget(2)
+  data class ExtraPress(@Property(1) val label: String)
+
+  @Schema(members = [GenCard1::class, HandWritten::class])
+  interface MixedSchema
+
+  @Widget(3)
+  data class HandWritten(@Property(1) val label: String)
+
+  @Schema(members = [], dependencies = [Dependency(1, GeneratedGroupSchema::class)])
+  interface RootLikeSchema
+
+  /** The root group has no members of its own: its `composeui` (the widget system) is covered when a dependency is generated. */
+  @Test fun aMemberlessRootOverGeneratedGroupsCoversItsRenderers() {
+    val rules = parseTestSchema(RootLikeSchema::class).hostBaselineProfileRules()
+    assertThat(rules).containsAtLeast(
+      "Ldev/keliver/tooling/codegen/composeui/*;",
+    )
+  }
+
+  @Schema(members = [], dependencies = [Dependency(1, HostProfileSchema::class)])
+  interface RootOverOrdinarySchema
+
+  @Test fun aMemberlessRootOverOrdinarySchemasAddsNothing() {
+    val rules = parseTestSchema(RootOverOrdinarySchema::class).hostBaselineProfileRules()
+    assertThat(rules.filter { "composeui" in it || "compose/wire" in it }).isEmpty()
+  }
+
+  /** Interim rule: EVERY member is `Gen<Name><n>` or `Extra<Name>`; one hand-written widget makes it an ordinary schema. */
+  @Test fun aGroupIsGeneratedOnlyIfEveryMemberLooksGenerated() {
+    assertThat(parseTestSchema(GeneratedWithExtrasSchema::class).hostBaselineProfileRules())
+      .containsAtLeast("Ldev/keliver/tooling/codegen/composeui/*;")
+    assertThat(parseTestSchema(MixedSchema::class).hostBaselineProfileRules().filter { "composeui" in it || "compose/wire" in it })
+      .isEmpty()
+  }
+
   @Test fun rulesNameTheClassesTheHostGeneratorsEmit() {
     val schemaSet = parseTestSchema(HostProfileSchema::class)
     val rules = schemaSet.hostBaselineProfileRules()

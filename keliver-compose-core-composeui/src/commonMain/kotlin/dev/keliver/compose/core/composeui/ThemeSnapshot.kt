@@ -16,9 +16,13 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -36,7 +40,10 @@ import dev.keliver.ui.ThemeSnapshot
  * dev.keliver.treehouse.composeui.LocalThemeSnapshot, under its MaterialTheme, where the content is shown.
  */
 
-/** The current `MaterialTheme` as a [ThemeSnapshot]: equal for an equal theme, so an unchanged one sends nothing new. */
+/**
+ * The current `MaterialTheme` as a [ThemeSnapshot]: equal for an equal theme (the host's wire dedupes on it: a guest is
+ * sent the theme only when it changed, see keliver-treehouse-host), and built once per theme, not on every recomposition.
+ */
 @Composable
 public fun themeSnapshot(): ThemeSnapshot {
   val s = MaterialTheme.colorScheme
@@ -44,9 +51,19 @@ public fun themeSnapshot(): ThemeSnapshot {
   val shapes = MaterialTheme.shapes
   val contentColor = LocalContentColor.current
   val density = LocalDensity.current
-  val colors = linkedMapOf<String, Long>()
+  return remember(s, t, shapes, contentColor, density) { buildThemeSnapshot(s, t, shapes, contentColor, density) }
+}
+
+private fun buildThemeSnapshot(
+  s: ColorScheme,
+  t: Typography,
+  shapes: Shapes,
+  contentColor: Color,
+  density: Density,
+): ThemeSnapshot {
+  val colors = linkedMapOf<String, Int>()
   fun color(name: String, c: Color) {
-    colors[name] = c.toArgb().toLong() and 0xFFFFFFFFL
+    colors[name] = c.toArgb()
   }
   color("colorScheme.primary", s.primary)
   color("colorScheme.onPrimary", s.onPrimary)

@@ -55,22 +55,36 @@ internal fun SchemaSet.hostBaselineProfileRules(): List<String> {
   }
   // MS4-14 (design §42): a generated group's host renderers (`<schema package>.composeui`, written by the Compose
   // generator, not by these generators) and the value codecs every generated host decode runs.
+  // The root group has no widgets or modifiers of its own, so it counts when the set has a generated group (its
+  // `composeui` holds the widget system).
   val generated = all.filter { it.isGeneratedGroup() }
-  for (schema in generated) {
-    add(schema.type.names[0].toProfilePath() + "/composeui/*")
-  }
   if (generated.isNotEmpty()) {
-    add("dev/keliver/compose/ui/**")
-    add("dev/keliver/compose/wire/*")
+    for (schema in all.filter { it.isGeneratedGroup() || it.isEmptyGroup() }) {
+      add(schema.type.names[0].toProfilePath() + "/composeui/*")
+    }
+    for (valuePackage in listOf("ui/**", "wire/*", "foundation/**", "animation/**", "material3/*", "remote/*")) {
+      add("dev/keliver/compose/$valuePackage")
+    }
   }
   return (methods + classes).distinct()
 }
 
-/** A group the Compose generator wrote: its widgets are named `Gen<Name><n>` (`GenBox1`, `GenText2`). */
-private val generatedWidgetName = Regex("Gen[A-Z]\\w*\\d+")
+/**
+ * A group the Compose generator wrote (interim rule until the schema carries a marker, docs/ROADMAP.md): every widget and
+ * modifier is named `Gen<Name><n>` (`GenBox1`) or `Extra<Name>` (the group's hand-written extras), and at least one is a `Gen`.
+ */
+private val generatedName = Regex("Gen[A-Z]\\w*\\d+")
+private val extraName = Regex("Extra[A-Z]\\w*")
 
-private fun dev.keliver.tooling.schema.Schema.isGeneratedGroup(): Boolean =
-  widgets.any { generatedWidgetName.matches(it.type.names.last()) }
+private fun dev.keliver.tooling.schema.Schema.memberNames(): List<String> =
+  widgets.map { it.type.names.last() } + modifiers.map { it.type.names.last() }
+
+private fun dev.keliver.tooling.schema.Schema.isGeneratedGroup(): Boolean {
+  val names = memberNames()
+  return names.any { generatedName.matches(it) } && names.all { generatedName.matches(it) || extraName.matches(it) }
+}
+
+private fun dev.keliver.tooling.schema.Schema.isEmptyGroup(): Boolean = widgets.isEmpty() && modifiers.isEmpty()
 
 internal fun SchemaSet.hostBaselineProfileFileName(): String =
   "keliver-${schema.type.flatName.lowercase()}-host-baseline-prof.txt"

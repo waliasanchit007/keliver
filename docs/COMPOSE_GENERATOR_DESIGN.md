@@ -2753,16 +2753,27 @@ snapshot the host sends with the `UiConfiguration`. This section fixes what is i
 reference, the wire, the host feature and what an old host does.
 
 - **Contents (`dev.keliver.ui.ThemeSnapshot`, keliver-runtime).** Three maps, keyed by the reference names the guest already
-  uses (`ColorRefs.names` and the `typography.*` and `shapes.*` names): `colors` (`colorScheme.primary` → ARGB as a `Long`; the
+  uses (`ColorRefs.names` and the `typography.*` and `shapes.*` names): `colors` (`colorScheme.primary` → ARGB as an `Int`, since QuickJS emulates `Long`; the
   36 `colorScheme.*` names the renderer's `resolveColor` resolves, and `LocalContentColor` as it is at the host's content root),
   `textStyles` (`typography.titleMedium` → font size, line height and letter spacing in sp, font weight; an unspecified or
   `em` size is null) and `shapes` (`shapes.medium` → the four corner sizes in dp: a rounded shape's; a cut-corner or other shape has no
   entry). Nothing a host cannot state as a number crosses: font families, brushes and the dynamic-colour tonal palette are not in it.
 - **When it is sent.** It is a field of `UiConfiguration` (`theme: ThemeSnapshot? = null`), so it travels where dark mode and
-  density already do: in the first configuration the host binds (the first frame, never later than the first composition) and in
-  every later one in which the host's value changed: a dark-mode switch, a dynamic-colour change (Android 12 wallpaper colours),
-  an app that swaps its `MaterialTheme`. The host builds it under its own `MaterialTheme` (`themeSnapshot()` in
-  keliver-compose-core-composeui) and `ThemeSnapshot` is a `@Poko` value, so an unchanged theme is an equal value and sends nothing new.
+  density already do, but **only when it changed**: Zipline's bridge encodes every field of every emission (`encodeDefaults`), and
+  the configuration changes for other reasons (the keyboard's insets change every frame while it animates), so a copy of the
+  theme in each (about 3 to 4 KB of JSON against 200 B, by estimate, not measured) would be paid per frame. The host's
+  binding (`ThemeOnceStateFlow`, keliver-treehouse-host) sends, per collector, the theme in the first configuration that collector
+  receives (a guest that starts or restarts always gets it, whatever the other configurations did meanwhile) and in a later one
+  only when it differs from the last one sent; otherwise `theme` is null, and **a guest reads null as "unchanged"** and keeps its
+  last value. A host that never sets a theme (one that does not declare `keliver.themeSnapshot@1`) sends null throughout. The host
+  builds the theme under its own `MaterialTheme` (`themeSnapshot()` in keliver-compose-core-composeui, remembered per theme)
+  and provides it as `LocalThemeSnapshot`. Consequently `LocalUiConfiguration.current.theme` is null on an unchanged
+  configuration: read a theme through `ThemeSnapshotState.current` or the `Color` reads, not through the configuration.
+- **A scaffolded host has no Material 3 theme.** The Android template wraps its content in `androidx.compose.material.MaterialTheme`
+  (Material 2) and the iOS template in none, so `themeSnapshot()` returns Material 3's default light scheme there and no
+  dark-mode or dynamic-colour switch happens: the snapshot is correct (it equals what `resolveColor` renders) but constant. The path
+  that switches needs the adopter's own Material 3 `MaterialTheme` around the content. A Material 3 theme in the templates is a
+  separate row (MS4_PLAN, "Template Material 3 theme").
 - **A reference stays a reference.** `MaterialTheme.colorScheme.primary` is still `Color.reference("colorScheme.primary")`: the
   wire of a widget parameter is unchanged and the host still resolves it where the widget renders (§7). The snapshot is read only
   by a *read*: `Color.red/green/blue` and `luminance()` on a reference look the name up in the guest's current snapshot. That
@@ -2772,8 +2783,14 @@ reference, the wire, the host feature and what an old host does.
   read value is a literal, as §7 says. `TextStyle.fontSize` and the other fields of a style reference stay as the guest set
   them (they are the *override* the host merges over the reference, §6, so a read that returned the theme's value would
   become an override when copied); a guest reads a theme style through `ThemeSnapshotState.current` (`textStyles`, `shapes`).
-- **One snapshot holder per JVM/runtime.** A guest runtime has one composition; the holder is process-global, so a JVM that hosts
-  several guests (tests) shares it, and the last configuration wins. Tests that read it set it themselves and reset it.
+- **One holder per guest runtime, shared by its compositions, tracked per composition.** A runtime can hold several compositions
+  (one per bound content; the iOS template keeps hidden contents alive beside the shown one) and a read is a plain function
+  that cannot ask which composition it is in, so the holder is shared; each composition is a source that records its
+  host's latest theme, a read sees the source that wrote most recently among the LIVE ones (last writer wins), and only
+  the last source closing returns reads to the baseline. One composition closing therefore never resets another's theme. (The
+  alternative, one holder per composition, needs composable reads, which breaks the Compose-identical `luminance()`.) The holder's
+  write side is internal to keliver-compose. A test that starts several guests in one JVM shares the holder the same way, and
+  closes its guests.
 - **Wire and host feature.** `keliver.themeSnapshot@1` (`KeliverHostFeatures.THEME_SNAPSHOT_1`, no requirements): the host
   fills `UiConfiguration.theme`. The field is a new optional key of an already-serializable class: Zipline's JSON ignores unknown
   keys (a guest built before it never reads it), and a guest that has it takes `null` from a host that does not send it.
@@ -2785,7 +2802,12 @@ reference, the wire, the host feature and what an old host does.
   and it does not send the theme of a guest-provided `MaterialTheme` (providing a theme from the guest is Gate B, §7).
 - **Host baseline profile (MS4-14's second half).** The `--host-baseline-profile` rules (#290) listed the schema's protocol,
   widget and modifier packages but not a generated group's host renderers, `<schema package>.composeui`, nor the value codecs
-  every generated host decode runs (`dev.keliver.compose.ui` and `dev.keliver.compose.wire`, keliver-compose-values). Both
-  are added only when the set has a generated group (a widget named `Gen<Name><n>`, as the generator writes them): the group's
-  `composeui` package, `dev/keliver/compose/ui/**` and `dev/keliver/compose/wire/*`. An ordinary schema's rules do not change.
-  The plugin's fixture schema is named so and its test checks the rules reach the merged profile and the AAR.
+  every generated host decode runs (keliver-compose-values). Both are added only when the set has a generated group: the group's
+  `composeui` package (and the root group's, which has no members of its own), and `dev/keliver/compose/{ui/**, wire/*,
+  foundation/**, animation/**, material3/*, remote/*}`. An ordinary schema's rules do not change. **Interim detection:** a schema is a
+  generated group when every widget and modifier is named `Gen<Name><n>` or `Extra<Name>` (the group's hand-written extras;
+  core has them) and at least one is a `Gen`. It is a name heuristic; the exact form is a schema-level marker
+  (`@ComposeGroup`, written by the generator, read by the parsers; ROADMAP row). The plugin's fixture schema is named so and its test
+  checks the rules reach the merged profile and the AAR.
+- **A name the snapshot lacks.** A `*Defaults` colour reference (`DividerDefaults.color`) is evaluated by the host only; a read
+  of it answers with the baseline's value if the name is there, else transparent black (0), so its `luminance()` is 0.

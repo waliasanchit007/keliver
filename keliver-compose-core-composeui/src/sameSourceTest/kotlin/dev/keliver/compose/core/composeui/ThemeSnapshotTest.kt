@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -35,6 +36,8 @@ import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.luminance as guestLuminance
 import dev.keliver.compose.ui.platform.testTag as guestTestTag
+import dev.keliver.protocol.Change
+import dev.keliver.protocol.PropertyChange
 import dev.keliver.ui.ThemeSnapshot
 import dev.keliver.ui.UiConfiguration
 import kotlin.math.abs
@@ -43,6 +46,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 /**
  * MS4-14 (docs/COMPOSE_GENERATOR_DESIGN.md §42): a guest that reads a theme value sees the host's, a host without the
@@ -120,7 +125,7 @@ class ThemeSnapshotTest {
     assertEquals(36, colors.keys.count { it.startsWith("colorScheme.") })
     val differing = ThemeSnapshot.Baseline.colors
       .filter { (name, argb) -> name != "LocalContentColor" && colors[name] != argb }
-      .map { (name, argb) -> "$name baseline ${argb.toString(16)}, Material3 ${colors[name]?.toString(16)}" }
+      .map { (name, argb) -> "$name baseline ${argb.toUInt().toString(16)}, Material3 ${colors[name]?.toUInt()?.toString(16)}" }
     assertEquals(emptyList(), differing)
   }
 
@@ -139,12 +144,26 @@ class ThemeSnapshotTest {
 
   @Test fun theFirstFrameReadsTheSnapshotTheHostBoundWith() = runComposeUiTest {
     val counts = ThemeCounts()
-    val black = ThemeSnapshot(colors = mapOf("colorScheme.primary" to 0xFF000000))
+    val black = ThemeSnapshot(colors = mapOf("colorScheme.primary" to 0xFF000000.toInt()))
     val host = guestOnHost(uiConfigurations = MutableStateFlow(UiConfiguration(theme = black))) { Reads(counts) }.also { hosts += it }
     setContent { MaterialTheme { host.root.Render(null) } }
     settle(host)
     assertEquals(1, counts.reads, "composed once, with the host's value from the start")
     assertClose(0f, textOf("reads"), "black primary")
+  }
+
+  /** The host sends the theme only when it changed (keliver-treehouse-host's ThemeOnceStateFlow): null keeps the last one. */
+  @Test fun aConfigurationWithoutAThemeKeepsTheLastOne() = runComposeUiTest {
+    val counts = ThemeCounts()
+    val black = ThemeSnapshot(colors = mapOf("colorScheme.primary" to 0xFF000000.toInt()))
+    val flow = MutableStateFlow(UiConfiguration(theme = black))
+    val host = guestOnHost(uiConfigurations = flow) { Reads(counts) }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    flow.value = UiConfiguration(density = 2.0, theme = null)
+    settle(host)
+    assertEquals(1, counts.reads, "an unchanged theme recomposed the reader")
+    assertClose(0f, textOf("reads"), "still black")
   }
 
   @Test fun aThemeSwitchRecomposesOnlyTheScopeThatReads() = runComposeUiTest {
@@ -171,6 +190,7 @@ class ThemeSnapshotTest {
     assertClose(lightColorScheme().primary.luminance(), textOf("reads"), "light primary")
 
     // The host switches to dark: a new configuration with another snapshot.
+    val batchesBefore = host.wire.size
     val dark = darkColorScheme()
     scheme = dark
     settle(host)
@@ -178,8 +198,49 @@ class ThemeSnapshotTest {
     assertEquals(1, counts.passesReferences, "a scope that only passes references recomposed")
     assertEquals(readsBefore + 1, counts.reads, "the reading scope recomposes exactly once")
     assertClose(dark.primary.luminance(), textOf("reads"), "dark primary")
+    // On the wire the switch is one property change: the "reads" text. Nothing else (the Text of the scope that
+    // only passes references, whose colour is the reference) was sent again.
+    val sent = host.wire.drop(batchesBefore).flatMap {
+      Json.decodeFromString(ListSerializer(Change.serializer()), it)
+    }
+    assertEquals(1, sent.size, "$sent")
+    assertTrue(sent.single() is PropertyChange, "${sent.single()}")
+  }
+
+  /**
+   * Two compositions of one guest runtime (a shown content and a hidden one; the iOS template keeps both): one closing
+   * must not reset the theme the other reads (review of #447, H1).
+   */
+  @Test fun oneCompositionClosingKeepsTheOthersTheme() = runComposeUiTest {
+    val darkScheme = darkColorScheme()
+    val lightScheme = lightColorScheme()
+    val countsA = ThemeCounts()
+    val flowA = MutableStateFlow(UiConfiguration(darkMode = true, theme = ThemeSnapshotOf(darkScheme)))
+    val flowB = MutableStateFlow(UiConfiguration(theme = ThemeSnapshotOf(lightScheme)))
+    val a = guestOnHost(uiConfigurations = flowA) { Reads(countsA) }.also { hosts += it }
+    val b = guestOnHost(uiConfigurations = flowB) { Reads(ThemeCounts()) }.also { hosts += it }
+    setContent {
+      MaterialTheme(colorScheme = darkScheme) {
+        a.root.Render(null)
+      }
+    }
+    settle(a)
+    // B wrote last, so its value is the one a read sees now (last writer wins; documented).
+    assertClose(lightScheme.primary.luminance(), textOf("reads"), "last writer")
+
+    // B closes: A's own theme is the one that remains.
+    b.close()
+    settle(a)
+    assertClose(darkScheme.primary.luminance(), textOf("reads"), "A's theme after B closed")
+
+    // The last composition closing falls back to the baseline.
+    a.close()
+    assertEquals(ThemeSnapshot.Baseline, dev.keliver.compose.ThemeSnapshotState.current)
   }
 }
+
+private fun ThemeSnapshotOf(scheme: androidx.compose.material3.ColorScheme): ThemeSnapshot =
+  ThemeSnapshot(colors = mapOf("colorScheme.primary" to scheme.primary.toArgb()))
 
 /** How many times each guest scope's body ran. */
 internal class ThemeCounts {

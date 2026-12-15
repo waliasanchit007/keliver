@@ -21,22 +21,53 @@ import androidx.compose.runtime.setValue
 import dev.keliver.ui.ThemeSnapshot
 
 /**
- * The host's theme snapshot as the guest reads it (docs/COMPOSE_GENERATOR_DESIGN.md §42). [RedwoodComposition] writes it
- * from each `UiConfiguration` the host sends (before the first composition, then on a change); a read of [current]
- * is a Compose state read, so the scope that reads it, and no other, recomposes when the theme changes. One per
- * guest runtime (a guest has one composition); a JVM that runs several guests shares it.
+ * The host's theme snapshot as the guest reads it (docs/COMPOSE_GENERATOR_DESIGN.md §42). Each [RedwoodComposition] is a
+ * [Source] that records the latest snapshot its host sent; [current] is the snapshot of the source that wrote most
+ * recently among the LIVE ones (last writer wins), and only when the last source closes does a read fall back to the
+ * baseline. So one composition closing (a hidden content of the same guest, a retained screen) never resets another's
+ * theme. A read of [current] is a Compose state read: the scope that reads it, and no other, recomposes when the value
+ * changes.
+ *
+ * One holder per guest runtime, shared by all its compositions: reads are not composable (`Color.luminance()` is a plain
+ * function), so they cannot ask "which composition am I in". Compositions of one guest share one host, hence one theme;
+ * where they do not (two hosts' themes in one runtime) the last writer decides. Sources are touched on the guest's own
+ * thread only.
  */
 public object ThemeSnapshotState {
   private var snapshot: ThemeSnapshot? by mutableStateOf(null)
 
-  /** The host's snapshot, or [ThemeSnapshot.Baseline] while the host has sent none. */
+  /** The live sources, the one that wrote last at the end. */
+  private val sources = mutableListOf<Source>()
+
+  /** The host's snapshot, or [ThemeSnapshot.Baseline] while no live composition has been sent one. */
   public val current: ThemeSnapshot get() = snapshot ?: ThemeSnapshot.Baseline
 
-  /** True once a host has sent a snapshot. */
-  public val isFromHost: Boolean get() = snapshot != null
+  /** One composition's view of its host's theme. */
+  internal class Source {
+    private var theme: ThemeSnapshot? = null
 
-  /** Called by the composition; also resets it with null. */
-  public fun update(theme: ThemeSnapshot?) {
-    if (snapshot != theme) snapshot = theme
+    /** A null [value] is "unchanged" (the host sends the theme only when it changed): the last one is kept. */
+    fun update(value: ThemeSnapshot?) {
+      if (value == null) return
+      theme = value
+      // The newest writer last, so closing another source falls back to the most recent of those that remain.
+      sources.remove(this)
+      sources.add(this)
+      publish()
+    }
+
+    fun close() {
+      sources.remove(this)
+      publish()
+    }
+
+    internal val latest: ThemeSnapshot? get() = theme
+  }
+
+  internal fun open(): Source = Source().also { sources.add(it) }
+
+  private fun publish() {
+    val next = sources.lastOrNull { it.latest != null }?.latest
+    if (snapshot != next) snapshot = next
   }
 }

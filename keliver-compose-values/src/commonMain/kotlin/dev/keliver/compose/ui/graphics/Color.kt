@@ -19,6 +19,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.ui.ThemeSnapshot
 import kotlin.jvm.JvmInline
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -69,7 +70,9 @@ public value class Color(public val value: ULong) {
 
   private val readArgb: Int
     get() = if (isReference) {
-      ThemeSnapshotState.current.colors[referenceName]?.toInt() ?: 0
+      // A name the snapshot lacks (a `*Defaults` colour such as DividerDefaults.color, which only the host can evaluate, or a
+      // host older than a name) reads as the baseline's value, else as transparent black (0).
+      (ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]) ?: 0
     } else {
       argb
     }
@@ -159,7 +162,6 @@ public fun Color(red: Float, green: Float, blue: Float, alpha: Float = 1f): Colo
  * As `androidx.compose.ui.graphics.luminance`: the relative luminance of an sRGB colour, 0 (black) to 1 (white). On a theme
  * reference it is the host's value from the theme snapshot (design §42), read in the calling scope.
  */
-@Stable
 public fun Color.luminance(): Float {
   fun linear(c: Float): Double = c.toDouble().let { if (it < 0.04045) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
   val l = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)

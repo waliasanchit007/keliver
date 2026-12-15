@@ -27,8 +27,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 @Poko
 public class ThemeSnapshot(
-  /** `colorScheme.<name>` (and `LocalContentColor`) → sRGB ARGB, `0xAARRGGBB` as an unsigned [Long]. */
-  public val colors: Map<String, Long> = emptyMap(),
+  /** `colorScheme.<name>` (and `LocalContentColor`) → sRGB ARGB, `0xAARRGGBB` as an [Int] (a `Long` is emulated in QuickJS). */
+  public val colors: Map<String, Int> = emptyMap(),
   /** `typography.<name>` → the style's numbers. */
   public val textStyles: Map<String, TextStyleSnapshot> = emptyMap(),
   /** `shapes.<name>` → the corner sizes of a rounded shape; a shape of another kind has no entry. */
@@ -39,8 +39,10 @@ public class ThemeSnapshot(
      * What a read answers from when the host sent no snapshot (`theme == null`): Material 3's baseline
      * light scheme. Typography and shapes are empty.
      */
-    public val Baseline: ThemeSnapshot = ThemeSnapshot(
-      colors = mapOf(
+    public val Baseline: ThemeSnapshot = ThemeSnapshot(colors = baselineColors().mapValues { it.value.toInt() })
+
+    private fun baselineColors(): Map<String, Long> =
+      mapOf(
         "colorScheme.primary" to 0xFF6750A4,
         "colorScheme.onPrimary" to 0xFFFFFFFF,
         "colorScheme.primaryContainer" to 0xFFEADDFF,
@@ -78,8 +80,7 @@ public class ThemeSnapshot(
         "colorScheme.surfaceContainerLowest" to 0xFFFFFFFF,
         "colorScheme.surfaceDim" to 0xFFDED8E1,
         "LocalContentColor" to 0xFF1D1B20,
-      ),
-    )
+      )
   }
 }
 
