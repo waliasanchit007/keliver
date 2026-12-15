@@ -202,10 +202,10 @@ final class dev.keliver.ui/TextStyleSnapshot { // dev.keliver.ui/TextStyleSnapsh
 }
 
 final class dev.keliver.ui/ThemeSnapshot { // dev.keliver.ui/ThemeSnapshot|null[0]
-    constructor <init>(kotlin.collections/Map<kotlin/String, kotlin/Long> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.ui/TextStyleSnapshot> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.ui/ShapeSnapshot> = ...) // dev.keliver.ui/ThemeSnapshot.<init>|<init>(kotlin.collections.Map<kotlin.String,kotlin.Long>;kotlin.collections.Map<kotlin.String,dev.keliver.ui.TextStyleSnapshot>;kotlin.collections.Map<kotlin.String,dev.keliver.ui.ShapeSnapshot>){}[0]
+    constructor <init>(kotlin.collections/Map<kotlin/String, kotlin/Int> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.ui/TextStyleSnapshot> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.ui/ShapeSnapshot> = ...) // dev.keliver.ui/ThemeSnapshot.<init>|<init>(kotlin.collections.Map<kotlin.String,kotlin.Int>;kotlin.collections.Map<kotlin.String,dev.keliver.ui.TextStyleSnapshot>;kotlin.collections.Map<kotlin.String,dev.keliver.ui.ShapeSnapshot>){}[0]
 
     final val colors // dev.keliver.ui/ThemeSnapshot.colors|{}colors[0]
-        final fun <get-colors>(): kotlin.collections/Map<kotlin/String, kotlin/Long> // dev.keliver.ui/ThemeSnapshot.colors.<get-colors>|<get-colors>(){}[0]
+        final fun <get-colors>(): kotlin.collections/Map<kotlin/String, kotlin/Int> // dev.keliver.ui/ThemeSnapshot.colors.<get-colors>|<get-colors>(){}[0]
     final val shapes // dev.keliver.ui/ThemeSnapshot.shapes|{}shapes[0]
         final fun <get-shapes>(): kotlin.collections/Map<kotlin/String, dev.keliver.ui/ShapeSnapshot> // dev.keliver.ui/ThemeSnapshot.shapes.<get-shapes>|<get-shapes>(){}[0]
     final val textStyles // dev.keliver.ui/ThemeSnapshot.textStyles|{}textStyles[0]

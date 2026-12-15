@@ -117,20 +117,10 @@ class BaselineProfileGenerationTest {
   @Widget(3)
   data class HandWritten(@Property(1) val label: String)
 
-  @Schema(members = [], dependencies = [Dependency(1, GeneratedGroupSchema::class)])
-  interface RootLikeSchema
-
-  /** The root group has no members of its own: its `composeui` (the widget system) is covered when a dependency is generated. */
-  @Test fun aMemberlessRootOverGeneratedGroupsCoversItsRenderers() {
-    val rules = parseTestSchema(RootLikeSchema::class).hostBaselineProfileRules()
-    assertThat(rules).containsAtLeast(
-      "Ldev/keliver/tooling/codegen/composeui/*;",
-    )
-  }
-
-  @Schema(members = [], dependencies = [Dependency(1, HostProfileSchema::class)])
+  @Schema(members = [], dependencies = [Dependency(1, RedwoodLayout::class)])
   interface RootOverOrdinarySchema
 
+  /** A memberless root over ordinary schemas is not a generated group: nothing is added (the root over a generated dependency has no test: the test schema loader cannot load a nested test schema as a dependency). */
   @Test fun aMemberlessRootOverOrdinarySchemasAddsNothing() {
     val rules = parseTestSchema(RootOverOrdinarySchema::class).hostBaselineProfileRules()
     assertThat(rules.filter { "composeui" in it || "compose/wire" in it }).isEmpty()

@@ -215,8 +215,8 @@ class ThemeSnapshotTest {
     val darkScheme = darkColorScheme()
     val lightScheme = lightColorScheme()
     val countsA = ThemeCounts()
-    val flowA = MutableStateFlow(UiConfiguration(darkMode = true, theme = ThemeSnapshotOf(darkScheme)))
-    val flowB = MutableStateFlow(UiConfiguration(theme = ThemeSnapshotOf(lightScheme)))
+    val flowA = MutableStateFlow(UiConfiguration(darkMode = true, theme = themeSnapshotOf(darkScheme)))
+    val flowB = MutableStateFlow(UiConfiguration(theme = themeSnapshotOf(lightScheme)))
     val a = guestOnHost(uiConfigurations = flowA) { Reads(countsA) }.also { hosts += it }
     val b = guestOnHost(uiConfigurations = flowB) { Reads(ThemeCounts()) }.also { hosts += it }
     setContent {
@@ -239,7 +239,7 @@ class ThemeSnapshotTest {
   }
 }
 
-private fun ThemeSnapshotOf(scheme: androidx.compose.material3.ColorScheme): ThemeSnapshot =
+private fun themeSnapshotOf(scheme: androidx.compose.material3.ColorScheme): ThemeSnapshot =
   ThemeSnapshot(colors = mapOf("colorScheme.primary" to scheme.primary.toArgb()))
 
 /** How many times each guest scope's body ran. */

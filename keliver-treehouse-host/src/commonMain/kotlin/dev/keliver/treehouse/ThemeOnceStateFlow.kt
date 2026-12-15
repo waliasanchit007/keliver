@@ -17,6 +17,7 @@ package dev.keliver.treehouse
 
 import dev.keliver.ui.ThemeSnapshot
 import dev.keliver.ui.UiConfiguration
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.StateFlow
 
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
  * which a guest reads as "unchanged" (`ThemeSnapshotState`). A host that sends no theme (one that does not declare
  * `keliver.themeSnapshot@1`) sends null throughout: nothing changes for it.
  */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
 internal class ThemeOnceStateFlow(
   private val delegate: StateFlow<UiConfiguration>,
 ) : StateFlow<UiConfiguration> {

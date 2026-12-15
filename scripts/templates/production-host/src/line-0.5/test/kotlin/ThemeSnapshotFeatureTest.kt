@@ -1,7 +1,7 @@
 /*
  * The host feature this line declares for the theme snapshot (MS4-14): the snapshot's content and its recomposition
- * behaviour are checked against Keliver's libraries (keliver-compose-core-composeui's ThemeSnapshotSameSourceTest and
- * keliver-compose's ThemeSnapshotStateTest); the host only provides it under its MaterialTheme (KeliverLine.kt).
+ * behaviour are checked against Keliver's libraries (keliver-compose-core-composeui's ThemeSnapshotTest, keliver-treehouse-host's
+ * ThemeOnceStateFlowTest and keliver-runtime's ThemeSnapshotJsonTest); the host only provides `themeSnapshot()` (KeliverLine.kt).
  */
 package @@PACKAGE@@
 

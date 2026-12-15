@@ -3563,3 +3563,20 @@ gets an unresolved reference; use `menuAnchor(type)`.
 Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).
+
+### U65. A theme reference's own fields read as unspecified: `typography.titleMedium.fontSize` is not the host's value — OPEN, KNOWN DIFFERENCE (MS4-14, review of #447; maintainer's ruling 2026-12-15)
+
+The theme snapshot (design §42) makes `Color` reads (`colorScheme.primary.luminance()`, `.red/.green/.blue`) the host's values. A
+text-style reference is different: `MaterialTheme.typography.titleMedium` is a `TextStyle` whose reference name is
+`typography.titleMedium` plus the fields the guest set, and `fontSize`, `lineHeight`, `letterSpacing` and `fontWeight` of it read
+as UNSPECIFIED (Compose answers 16.sp, 24.sp, 0.15.sp and 500). They stay so because those fields are the *override* the host
+merges over the reference (design §6): a getter that answered the theme's value would turn into an override as soon as the style is
+copied (`style.copy(color = c)`), and the host would stop following its own theme. The same holds for a `Shape` reference's corner
+sizes (a guest cannot read `shapes.medium`'s radius).
+
+Do now: read a theme style or shape from the snapshot (`ThemeSnapshotState.current.textStyles["typography.titleMedium"]`,
+`.shapes["shapes.medium"]`; null on a host without `keliver.themeSnapshot@1`).
+
+Follow-up (MS4-14d, about 1 agent-day, the reviewer's design): store the override fields in private properties, let the public getter
+resolve a reference from `ThemeSnapshotState` (a state read, like `Color`), and make `copy`, `merge`, `equals`, `hashCode` and the
+codec use the stored fields, so a read never becomes an override; a same-source test of `titleMedium.fontSize` against native.

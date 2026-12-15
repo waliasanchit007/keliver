@@ -103,10 +103,6 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
 final object dev.keliver.compose/ThemeSnapshotState { // dev.keliver.compose/ThemeSnapshotState|null[0]
     final val current // dev.keliver.compose/ThemeSnapshotState.current|{}current[0]
         final fun <get-current>(): dev.keliver.ui/ThemeSnapshot // dev.keliver.compose/ThemeSnapshotState.current.<get-current>|<get-current>(){}[0]
-    final val isFromHost // dev.keliver.compose/ThemeSnapshotState.isFromHost|{}isFromHost[0]
-        final fun <get-isFromHost>(): kotlin/Boolean // dev.keliver.compose/ThemeSnapshotState.isFromHost.<get-isFromHost>|<get-isFromHost>(){}[0]
-
-    final fun update(dev.keliver.ui/ThemeSnapshot?) // dev.keliver.compose/ThemeSnapshotState.update|update(dev.keliver.ui.ThemeSnapshot?){}[0]
 }
 
 final val dev.keliver.compose/LocalBackHandlersEnabled // dev.keliver.compose/LocalBackHandlersEnabled|{}LocalBackHandlersEnabled[0]

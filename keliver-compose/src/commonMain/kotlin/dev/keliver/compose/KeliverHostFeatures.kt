@@ -108,8 +108,9 @@ public object KeliverHostFeatures {
   /**
    * The theme snapshot (MS4-14, docs/COMPOSE_GENERATOR_DESIGN.md §42): the host fills `UiConfiguration.theme` with its
    * colour scheme, typography and shapes, on the first configuration and on every change, so a guest's read of a theme
-   * value (`MaterialTheme.colorScheme.primary.luminance()`) is the host's. A guest of a host without it reads the Material 3
-   * baseline light scheme; rendering never depends on it.
+   * value (`MaterialTheme.colorScheme.primary.luminance()`) is the host's. The host sends `theme` when it changed (a guest
+   * reads a null `theme` as "unchanged" and keeps its last value). A guest of a host without it reads the Material 3 baseline
+   * light scheme; rendering never depends on it.
    */
   public const val THEME_SNAPSHOT_1: String = "keliver.themeSnapshot@1"
 

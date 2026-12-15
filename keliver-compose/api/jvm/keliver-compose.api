@@ -99,8 +99,6 @@ public final class dev/keliver/compose/ThemeSnapshotState {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ThemeSnapshotState;
 	public final fun getCurrent ()Ldev/keliver/ui/ThemeSnapshot;
-	public final fun isFromHost ()Z
-	public final fun update (Ldev/keliver/ui/ThemeSnapshot;)V
 }
 
 public final class dev/keliver/compose/UiConfigurationKt {
