@@ -54,6 +54,8 @@ internal class GuestOnHost(
   val clock: BroadcastFrameClock,
   private val cancel: () -> Unit = {},
   private val scope: CoroutineScope? = null,
+  /** Production's root (`guestOnHost(productionRoot = true)`): the container Treehouse renders, which is not core's `ScopedChildren`. */
+  val productionRoot: dev.keliver.widget.compose.ComposeWidgetChildren? = null,
 ) {
   private val json = Json
   val wire = mutableListOf<String>()
@@ -143,6 +145,8 @@ internal fun guestOnHost(
   saveableStateRegistry: androidx.compose.runtime.saveable.SaveableStateRegistry? = null,
   /** A deliberate host bug (CorpusTest's canary); null for the real renderers. */
   fault: HostFault? = null,
+  /** The container is a `ComposeWidgetChildren`, as in `TreehouseContent` and `CachedFrameContent`; render it with `host.productionRoot!!.Render()`. */
+  productionRoot: Boolean = false,
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
@@ -164,10 +168,11 @@ internal fun guestOnHost(
     uiConfigurations = MutableStateFlow(UiConfiguration()),
   )
   val root = ScopedChildren()
+  val production = if (productionRoot) dev.keliver.widget.compose.ComposeWidgetChildren() else null
   val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
   val hostAdapter = HostProtocolAdapter(
     guestVersion = guestRedwoodVersion,
-    container = root,
+    container = production ?: root,
     protocol = protocol,
     // The generated root alone: no legacy keliver-material system (MS4-01), core's renderers only.
     widgetSystem = coreWidgetSystem(fault),
@@ -183,7 +188,7 @@ internal fun guestOnHost(
     composition.cancel()
     throw t
   }
-  val host = GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, cancel = composition::cancel, scope = scope)
+  val host = GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, cancel = composition::cancel, scope = scope, productionRoot = production)
   try {
     host.pump()
   } catch (t: Throwable) {

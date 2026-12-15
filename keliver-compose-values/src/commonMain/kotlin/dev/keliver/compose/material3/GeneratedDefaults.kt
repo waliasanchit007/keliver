@@ -2658,65 +2658,6 @@ public object TimePickerDialogDefaults {
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TimePickerDialogDefaults.shape")
 }
 
-/** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */
-public object TopAppBarDefaults {
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val LargeAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val LargeAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val LargeFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val LargeFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(120f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val MediumAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val MediumAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val MediumFlexibleAppBarWithSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(136f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val MediumFlexibleAppBarWithoutSubtitleExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
-
-  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
-  public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
-
-  /** Creates a [TopAppBarColors] for small [TopAppBar]. */
-  @androidx.compose.runtime.Composable
-  public fun topAppBarColors(
-  ): dev.keliver.compose.material3.TopAppBarColors = dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(14))
-
-  /** Creates a [TopAppBarColors] for small [TopAppBar]. */
-  @androidx.compose.runtime.Composable
-  public fun topAppBarColors(
-    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-    scrolledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-    navigationIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-    titleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-    actionIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-    subtitleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
-  ): dev.keliver.compose.material3.TopAppBarColors {
-    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
-    if (scrolledContainerColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(scrolledContainerColor)
-    if (navigationIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(navigationIconContentColor)
-    if (titleContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
-    if (actionIconContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(actionIconContentColor)
-    if (subtitleContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(subtitleContentColor)
-    return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(15, args))
-  }
-
-  @Deprecated("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-}
-
 /** The guest's `androidx.compose.material3.WideNavigationRailDefaults`: the members the generated API names (design §5–§7). */
 public object WideNavigationRailDefaults {
   @Deprecated("Keliver: `WideNavigationRailDefaults.ModalExpandedProperties`: a androidx.compose.material3.ModalWideNavigationRailProperties has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
