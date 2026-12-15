@@ -122,7 +122,12 @@ jobs:
     # 46965544257 passed every step it reached and was cancelled at 180 in the JS/wasm step, having
     # reached the cache save's position at 2h55m. Main's run is as slow, so at 180 it could time out
     # before it saves a new entry, and every run after it would stay cold.
-    timeout-minutes: 240
+    # 330 since 2026-12-15: with the kn-caches entry present (186 MB, restored), #436's run
+    # 49324332476 was cancelled at 240 in its last step, "Test (recovered test-app fixture)":
+    # publishToMavenLocal took 1h40m and the test steps 1h30m. #441's run 49318171630 passed at
+    # 3h57m. GitHub's limit for a hosted job is 360. Moving the non-Apple work off macOS is the
+    # real fix (ROADMAP); this keeps PRs mergeable meanwhile.
+    timeout-minutes: 330
     # Debug iOS simulator links always run in this job, never FROM-CACHE, so Kotlin/Native builds
     # the library caches the kn-caches steps keep (RedwoodBuildPlugin reads this).
     env:
