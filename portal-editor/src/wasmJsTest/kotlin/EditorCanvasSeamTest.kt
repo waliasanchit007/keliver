@@ -71,6 +71,29 @@ class EditorCanvasSeamTest {
     assertEquals(CanvasKind.Legacy, canvasKindOf(DocNode.RawCode(Handle(1), "Foo()"), noComponents), "code only")
   }
 
+  /**
+   * Review M1: the recognizer's made-up root around a multi-statement body is a bare `Column` (flagged synthetic;
+   * portal-compose-render's SyntheticRootTest ingests the real thing). It is of neither kind.
+   */
+  @Test fun theRecognizersMadeUpRootIsOfNeitherKind() {
+    val made = DocNode.Widget(Handle(1), "Column", children = listOf(w(2, text), w(3, column, emptyMap(), w(4, text))), synthetic = true)
+    assertEquals(CanvasKind.Generated, canvasKindOf(made, noComponents))
+    assertEquals(CanvasKind.Mixed, canvasKindOf(made.copy(synthetic = false), noComponents), "a real legacy Column still counts")
+    val legacy = DocNode.Widget(Handle(1), "Column", children = listOf(w(2, "StyledText")), synthetic = true)
+    assertEquals(CanvasKind.Legacy, canvasKindOf(legacy, noComponents), "the legacy canvas is unchanged")
+  }
+
+  /** Review L2: an app component on a generated screen is named as one. */
+  @Test fun anAppComponentIsNamedAsOneInTheProblems() {
+    val notInCatalog = "StatTile is not a widget of the generated catalog"
+    assertEquals(
+      "StatTile is an app component; the generated canvas does not draw app components yet",
+      describeProblem(notInCatalog) { it == "StatTile" },
+    )
+    assertEquals(notInCatalog, describeProblem(notInCatalog, noComponents))
+    assertEquals("RawCode is not drawn: x", describeProblem("RawCode is not drawn: x") { true })
+  }
+
   @Test fun logicNodesAndAppComponentsAreOfNeitherKind() {
     val generated = w(
       1,

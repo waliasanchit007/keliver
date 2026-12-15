@@ -22,7 +22,8 @@ import dev.keliver.Modifier as KeliverModifier
 
 /**
  * A hook for tools that draw a guest's widgets on a host of their own, Keliver's editor first: an app's host never
- * provides one. Its shape may change in any release.
+ * provides one. Its shape may change in any release: the marker is a non-public marker of the API check
+ * (`nonPublicMarkers`), so the hook is outside the compatibility guarantee, as `KeliverFrameMarksApi` is.
  */
 @RequiresOptIn("A hook for tools that draw a guest's widgets (Keliver's editor); it may change in any release.")
 @Retention(AnnotationRetention.BINARY)

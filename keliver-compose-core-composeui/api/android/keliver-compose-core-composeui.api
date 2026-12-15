@@ -359,14 +359,6 @@ public final class dev/keliver/compose/core/composeui/ScopedChildren : dev/keliv
 	public fun remove (II)V
 }
 
-public abstract interface class dev/keliver/compose/core/composeui/WidgetDecorator {
-	public abstract fun decorate (Ldev/keliver/Modifier;)Landroidx/compose/ui/Modifier;
-}
-
-public final class dev/keliver/compose/core/composeui/WidgetDecoratorKt {
-	public static final fun getLocalWidgetDecorator ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-}
-
 public final class dev/keliver/compose/core/composeui/api/ComposeApi {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/core/composeui/api/ComposeApi;

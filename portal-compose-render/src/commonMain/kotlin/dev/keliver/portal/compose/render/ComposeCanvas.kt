@@ -66,8 +66,10 @@ public fun ComposeCanvas(root: DocNode, env: CanvasEnv) {
 private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, scope: Any?) {
   when (node) {
     is DocNode.RawCode -> env.problem("RawCode is not drawn: ${node.text.lineSequence().first()}")
-    is DocNode.Widget -> when (node.type) {
-      "Repeat" -> {
+    is DocNode.Widget -> when {
+      // The root the recognizer makes up around a body of several statements: the children, in place (as the device does).
+      node.synthetic -> for (c in node.children) CanvasNode(c, env, items, scope)
+      node.type == "Repeat" -> {
         val field = (node.props["items"] as? PropValue.Lit)?.s.orEmpty()
         val item = (node.props["item"] as? PropValue.Lit)?.s ?: "it"
         val list = valueOf(field, items, env) as? List<*> ?: emptyList<Any?>()
@@ -75,7 +77,7 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
           for (c in node.children) CanvasNode(c, env, items + (item to x), scope)
         }
       }
-      "Condition" -> {
+      node.type == "Condition" -> {
         val holds = condition(node, env, items)
         val elseNode = node.children.lastOrNull()?.takeIf { it is DocNode.Widget && it.type == "Else" } as? DocNode.Widget
         val chosen = if (holds) node.children.filter { it !== elseNode } else elseNode?.children.orEmpty()

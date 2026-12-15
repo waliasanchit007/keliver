@@ -87,7 +87,7 @@ internal fun canvasKindOf(root: DocNode?, isComponent: (String) -> Boolean = { e
   fun walk(n: DocNode) {
     if (n !is DocNode.Widget) return
     when {
-      isLogicType(n.type) || isComponent(n.type) -> Unit
+      n.synthetic || isLogicType(n.type) || isComponent(n.type) -> Unit
       '#' in n.type -> compose = true
       else -> legacy = true
     }
@@ -185,9 +185,21 @@ internal fun editorCanvasEnv(root: DocNode, mocks: Map<String, String> = Preview
   return CanvasEnv(
     bind = { field -> previewValue(field, repeats, mocks) },
     action = { name, arg -> PreviewBindings.actionSink(name, arg?.toString()) },
-    problem = CanvasProblems::report,
+    problem = { CanvasProblems.report(describeProblem(it)) },
     tagNodes = true,
   )
+}
+
+private const val NOT_IN_CATALOG = " is not a widget of the generated catalog"
+
+/**
+ * The canvas's [problem] as the panel words it: an app component the generated canvas does not draw yet (owner
+ * decision 8; a placeholder is the follow-up) is named as one, not as a widget missing from the generated catalog.
+ */
+internal fun describeProblem(problem: String, isComponent: (String) -> Boolean = { editorComponents.spec(it) != null }): String {
+  if (!problem.endsWith(NOT_IN_CATALOG)) return problem
+  val name = problem.removeSuffix(NOT_IN_CATALOG)
+  return if (isComponent(name)) "$name is an app component; the generated canvas does not draw app components yet" else problem
 }
 
 // ── Problems ────────────────────────────────────────────────────────────────

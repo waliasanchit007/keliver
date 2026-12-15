@@ -14,10 +14,6 @@ abstract fun interface dev.keliver.compose.core.composeui/IconResolver { // dev.
     abstract fun resolve(kotlin/String): androidx.compose.ui.graphics.vector/ImageVector? // dev.keliver.compose.core.composeui/IconResolver.resolve|resolve(kotlin.String){}[0]
 }
 
-abstract fun interface dev.keliver.compose.core.composeui/WidgetDecorator { // dev.keliver.compose.core.composeui/WidgetDecorator|null[0]
-    abstract fun decorate(dev.keliver/Modifier): androidx.compose.ui/Modifier? // dev.keliver.compose.core.composeui/WidgetDecorator.decorate|decorate(dev.keliver.Modifier){}[0]
-}
-
 abstract interface dev.keliver.compose.core.composeui/GeneratedWidget { // dev.keliver.compose.core.composeui/GeneratedWidget|null[0]
     abstract var modifierEventSink // dev.keliver.compose.core.composeui/GeneratedWidget.modifierEventSink|{}modifierEventSink[0]
         abstract fun <get-modifierEventSink>(): kotlin/Function1<kotlin/Int, kotlin/Unit>? // dev.keliver.compose.core.composeui/GeneratedWidget.modifierEventSink.<get-modifierEventSink>|<get-modifierEventSink>(){}[0]
@@ -296,8 +292,6 @@ final val dev.keliver.compose.core.composeui/LocalPressSignalTiming // dev.keliv
     final fun <get-LocalPressSignalTiming>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.compose.core.composeui/PressSignalTiming> // dev.keliver.compose.core.composeui/LocalPressSignalTiming.<get-LocalPressSignalTiming>|<get-LocalPressSignalTiming>(){}[0]
 final val dev.keliver.compose.core.composeui/LocalRetainedHidden // dev.keliver.compose.core.composeui/LocalRetainedHidden|{}LocalRetainedHidden[0]
     final fun <get-LocalRetainedHidden>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // dev.keliver.compose.core.composeui/LocalRetainedHidden.<get-LocalRetainedHidden>|<get-LocalRetainedHidden>(){}[0]
-final val dev.keliver.compose.core.composeui/LocalWidgetDecorator // dev.keliver.compose.core.composeui/LocalWidgetDecorator|{}LocalWidgetDecorator[0]
-    final fun <get-LocalWidgetDecorator>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.compose.core.composeui/WidgetDecorator?> // dev.keliver.compose.core.composeui/LocalWidgetDecorator.<get-LocalWidgetDecorator>|<get-LocalWidgetDecorator>(){}[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop|#static{}dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_FrameHooks$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_FrameHooks$stableprop|#static{}dev_keliver_compose_core_composeui_FrameHooks$stableprop[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_HostResources$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_HostResources$stableprop|#static{}dev_keliver_compose_core_composeui_HostResources$stableprop[0]
