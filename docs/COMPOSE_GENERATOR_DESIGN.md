@@ -2233,19 +2233,19 @@ declares none.
     one. Both get the new level as their `since`. Nothing else moves it: a host renderer's change with the same wire,
     or a KDoc change, does not.
   - **Refused at every run, before and after the freeze**: a removed extra or member, a changed tag, kind or member
-    type. Each of these changes the wire that bundles carry: add a new member or tag instead.
+    type. Each of these changes the wire that bundles carry: add a new member or tag instead. A run whose
+    `keliver-api.xml` is older than the schema (an extra in `core.json` that the XML lacks) fails and says to run
+    `redwoodApiGenerate` first.
   - **Consequence, stated outright (not decided here; for the owner).** Adding a property to an EXISTING extra
     modifier moves the extras level, so it REFUSES every older host, though such a host would in fact ignore the new
     field and still apply the modifier (`SemanticsWireJsonTest` decodes 511 with an unknown key through
     `zipline.json`, as `RealTreehouseApp` does). That is "refuse, not limit" (Q5) applied to the new key: the host
     would silently drop the new semantics. It changes the freeze policy written in that test ("a property may be added
     to a modifier"): after the freeze, adding one refuses every older host. Changes inside a JSON-in-string member
-    (511's `actions`, 505's `transition`) are invisible to the lock (U67): such a change needs a new member. Defaults
-    are not recorded either (U66), and two PRs that each add an extra both write the next level (U68).
+    (511's `actions`, 505's `transition`) are invisible to the lock (U68): such a change needs a new member. Defaults
+    are not recorded either (U67), and two PRs that each add an extra both write the next level (U69).
 - **Pre-freeze reset (2026-12-16).** Level 1 never shipped, so the lock was deleted and regenerated at level 1 when
-  main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2. A run whose
-    `keliver-api.xml` is older than the schema (an extra in `core.json` that the XML lacks) fails and says to run
-    `redwoodApiGenerate` first.
+  main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2.
 - **The constants.** Core's run writes a second object, `ExtrasApi` (`KEY = "extras"`, `LEVEL`, and in the guest
   `MANIFEST_ITEM = "keliver.compose[extras@N]"`), beside `ComposeApi` in the same two files (core's guest
   `api/Generated.kt` and host `composeui/api/Generated.kt`). So the files keep their owner and spotless exclusion,

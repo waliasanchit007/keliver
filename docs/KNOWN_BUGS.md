@@ -3564,20 +3564,20 @@ Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`),
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).
 
-### U66. A new non-optional member of an extra modifier breaks a newer host on an older bundle: the extras lock does not record defaults — OPEN, RECORDED (found 2026-12-16, MS4-23 review L1)
+### U67. A new non-optional member of an extra modifier breaks a newer host on an older bundle: the extras lock does not record defaults — OPEN, RECORDED (found 2026-12-16, MS4-23 review L1)
 
 `keliver-api.xml` carries no `default=` for a modifier member, and the extras lock (design §33.2) reads only that file. Suppose a modifier gains a member
 without a default. A newer host admits an older bundle (`extras@1 ≤ 2`), then throws `MissingFieldException` in `decodeFromJsonElement` when the
 bundle's modifier omits the field. Neither the lock nor `ApiMerger` refuses it. The hole predates the extras key. The append-only lock is the natural place to
 require a default, which means reading defaults from the schema sources instead of the XML.
 
-### U67. A change inside a JSON-in-string member of an extra is invisible to the extras lock — OPEN, RECORDED (found 2026-12-16, MS4-23 review L2)
+### U68. A change inside a JSON-in-string member of an extra is invisible to the extras lock — OPEN, RECORDED (found 2026-12-16, MS4-23 review L2)
 
 511's `actions` entries and 505's `transition` are strings that carry JSON. The lock sees the member and its type, not the shape of the string, so a new
 action kind cannot move the level, and the KDoc says nobody edits the member by hand. Until the lock reads such shapes, a change of that kind needs a new
 member (so a new level), and §33.2 says so.
 
-### U68. Two PRs that each add an extra both write extras level 2, and a merge that keeps both passes every check — OPEN, RECORDED (found 2026-12-16, MS4-23 review L3, plausible)
+### U69. Two PRs that each add an extra both write extras level 2, and a merge that keeps both passes every check — OPEN, RECORDED (found 2026-12-16, MS4-23 review L3, plausible)
 
 The check recomputes from the merged lock, so a resolution that keeps both PRs' `since: 2` passes. After the freeze, a host built between the two merges could
 declare `extras@2` without the second extra, and the gate would admit a bundle that needs it. A possible guard: CI compares the lock with the base branch's, and
