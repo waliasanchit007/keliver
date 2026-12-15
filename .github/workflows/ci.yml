@@ -89,7 +89,8 @@ jobs:
   # simulator tests stayed with the macOS job. Before the split one macOS job did all of it and
   # took 37-237 minutes (the Mac queue alone was up to 8.5 h).
   #
-  # Apple klibs are cross-compiled here (Kotlin builds them on Linux since 2.1), so
+  # Apple klibs are cross-compiled here (Kotlin can build them on Linux; the job's env sets
+  # kotlin.native.enableKlibsCrossCompilation explicitly, see below), so
   # `publishToMavenLocal` compiles every iOS target and `apiCheck` dumps and checks the klib ABI as
   # before. The step after publishing fails if they were not built, because gradle.properties sets
   # kotlin.native.ignoreDisabledTargets=true, which would otherwise let the iOS targets drop out of
@@ -103,13 +104,71 @@ jobs:
   # The old note "Linux hung at 58m on the cache restore step" (cheap pull requests, 2026-10) is
   # why setup-gradle has a 15 minute timeout and continue-on-error here: a hung restore falls back
   # to a cold build instead of eating the job.
+  #
+  # The first run (49447042136) lost its runner 1h01m into publishToMavenLocal ("The hosted runner
+  # lost communication with the server": the log was lost with it). A public-repository
+  # ubuntu-latest has 4 vCPU, 16 GB RAM and little free disk, and a cold build with two 6 GB JVMs,
+  # Kotlin/Native downloading its toolchain and cross-compiling the Apple klibs, and test JVMs can
+  # fill either. So the job (1) frees disk, (2) adds swap, so pressure slows the job instead of
+  # killing the runner, (3) bounds the JVMs (env below, Linux only: gradle.properties is shared with
+  # the macOS job and developers' machines) and (4) logs memory and disk every 2 minutes, so a slow
+  # death leaves evidence in the log.
   linux-build:
     name: 'Build (Linux: JVM, Android, JS, wasm, guards)'
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      # Gradle daemon 4g (gradle.properties' own value; the workflow-wide 6g is for the Mac), Kotlin
+      # daemon 3g (it would inherit the Gradle heap otherwise), at most 4 workers: 4 + 3 GB plus
+      # Kotlin/Native's compiler JVM (about 3 GB) and up to 4 test JVMs fits 16 GB with the swap.
+      # kotlin.native.enableKlibsCrossCompilation is set explicitly: Kotlin builds Apple klibs on
+      # Linux only with it on, and whether 2.4.21 defaults to on was not verified (ignoreDisabledTargets
+      # would drop the Apple targets silently otherwise; "Apple klibs were built here" checks).
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs=-Xmx4g
+        -Dorg.gradle.daemon=false
+        -Dorg.gradle.vfs.watch=false
+        -Dkotlin.incremental=false
+        -Dorg.gradle.workers.max=4
+        -Dorg.gradle.project.kotlin.daemon.jvmargs=-Xmx3g
+        -Dorg.gradle.project.kotlin.native.enableKlibsCrossCompilation=true
     steps:
+      - name: Free disk space
+        run: |
+          set -uo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h /
+      - name: Add swap
+        run: |
+          set -uo pipefail
+          swapon --show
+          free -m
+          # /mnt is the runner's second disk. Add 10 GB there when it has room, else on /.
+          dir=/mnt
+          if [ "$(df --output=avail -BG /mnt 2>/dev/null | tail -1 | tr -dc 0-9)" -lt 14 ] 2>/dev/null; then dir=/; fi
+          sudo fallocate -l 10G "$dir/keliver-swap" && sudo chmod 600 "$dir/keliver-swap" && sudo mkswap "$dir/keliver-swap" && sudo swapon "$dir/keliver-swap" || echo "::warning::could not add swap"
+          swapon --show
+          free -m
+      # A background process's output reaches the log only while its step runs, so the monitor
+      # (every 2 minutes: time, memory and swap, root disk, the three largest processes by RSS) is
+      # written here and started inside each long Gradle step below ("monitor.sh &").
+      - name: Write the resource monitor
+        run: |
+          cat > "$RUNNER_TEMP/monitor.sh" <<'EOS'
+          #!/usr/bin/env bash
+          while true; do
+            echo "=== monitor $(date -u +%H:%M:%S)"
+            free -m | grep -E 'Mem|Swap'
+            df -h / | tail -1
+            ps -eo rss,comm,args --sort=-rss | head -4 | cut -c1-150
+            sleep 120
+          done
+          EOS
+          chmod +x "$RUNNER_TEMP/monitor.sh"
       - uses: actions/checkout@v4
         with:
           lfs: true
@@ -127,24 +186,24 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build + publishToMavenLocal (no signing)
-        run: >
-          ./gradlew
-          publishToMavenLocal
-          -x test
-          -x allTests
-          -DRELEASE_SIGNING_ENABLED=false
+        run: |
+          "$RUNNER_TEMP/monitor.sh" &
+          mon=$!
+          trap 'kill $mon' EXIT
+          ./gradlew publishToMavenLocal -x test -x allTests -DRELEASE_SIGNING_ENABLED=false
 
       # The Apple klibs must have been built on THIS runner: publishToMavenLocal compiles them, and
       # kotlin.native.ignoreDisabledTargets=true would let a Linux build skip them without an error.
+      # A target's published folder can exist without a klib, so it looks for the .klib files.
       # PLAN B: if this fails because Kotlin cannot cross-compile the Apple targets here, delete this
       # step, add -x klibApiCheck to "Test + API check" and give the macOS job compileKotlinIosArm64
       # and klibApiCheck (see the job comment).
       - name: Apple klibs were built here (cross-compiled)
         run: |
-          set -euo pipefail
+          set -uo pipefail
           for m in keliver-runtime-iosarm64 keliver-runtime-iossimulatorarm64; do
-            if [ ! -d "$HOME/.m2/repository/dev/keliver/$m" ]; then
-              echo "::error::$m was not published: Kotlin did not cross-compile the Apple klibs on Linux. Switch to plan B (see the comment above the linux-build job)."
+            if ! ls "$HOME/.m2/repository/dev/keliver/$m"/*/*.klib; then
+              echo "::error::$m has no .klib in the local Maven repository: Kotlin did not cross-compile the Apple klibs on Linux. Switch to plan B (see the comment above the linux-build job)."
               exit 1
             fi
           done
@@ -293,17 +352,11 @@ jobs:
       # spotlessCheck (format and license header) and the Gradle plugin's validatePlugins
       # are on `check` as well, for the same reason. Fix the first with spotlessApply.
       - name: Test + API check
-        run: >
-          ./gradlew
-          test
-          apiCheck
-          ziplineApiCheck
-          redwoodApiCheck
-          redwoodFrameRulesCheck
-          spotlessCheck
-          :keliver-gradle-plugin:validatePlugins
-          :keliver-treehouse-host:checkBaselineProfilePackaged
-          -DRELEASE_SIGNING_ENABLED=false
+        run: |
+          "$RUNNER_TEMP/monitor.sh" &
+          mon=$!
+          trap 'kill $mon' EXIT
+          ./gradlew test apiCheck ziplineApiCheck redwoodApiCheck redwoodFrameRulesCheck spotlessCheck :keliver-gradle-plugin:validatePlugins :keliver-treehouse-host:checkBaselineProfilePackaged -DRELEASE_SIGNING_ENABLED=false
 
       # The `test` aggregate above only reaches projects that HAVE a `test`
       # task — i.e. the `kotlin.jvm` ones (portal-ingest, portal-relay,
@@ -326,32 +379,23 @@ jobs:
       # superset conflicts with the strict yarn.lock check in the build above.
       # The composeui jvmTests are the widgets' real Compose UI tests (desktop,
       # headless: HostGapsTest, LazyListItemStateTest). Like the portal modules,
-      # `test` skips them. keliver-bridge's guard runs on JVM, JS and the iOS
-      # simulator (docs/BRIDGE_CODEGEN_DESIGN.md, section 6). It is this job's
-      # first iOS simulator test: it needs Xcode's simulators on the runner and
-      # adds a Native test link (about a minute) to the job's time.
+      # `test` skips them. keliver-bridge's guard runs on JVM and JS here (and on the iOS simulator
+      # in the macOS job; docs/BRIDGE_CODEGEN_DESIGN.md, section 6).
       # keliver-bridge-fixture is a contract module built with keliver-bridge-codegen and
       # the Zipline plugin; it is not published, so the build above does not compile it. Its
       # jvmTest also builds keliver-bridge-fixture-guest (a Kotlin/JS Zipline guest) and runs
       # the first guest-to-host round trip through it (B5b).
-      # keliver-compose-gatea-composeui's iOS test is Gate B part c's same-source pixel test
-      # (SameSourceTest, shared with its jvmTest): native Compose against the generated guest
-      # through the real protocol, 0 differing pixels, on the simulator. keliver-compose-core-composeui
-      # runs the product's copy (MS4-01) and NF1's host tests shared with its jvmTest (LazyScrollTest,
-      # OneStatePerWidgetTest, PressHostTest; MS4-02), on a root system of its own test source set
-      # (MS4-03); the prototype's goes with the prototype (MS4-40).
       # keliver-http-fixtures (the HTTP fixture matcher) has no Android target, so no `test`
       # task: it and the debug replay provider built on it (item 5, S2) run here, by name, on
-      # every target they have. List them once; the JS and wasm step below leaves them out.
+      # their JVM, JS and wasm targets (the iOS runs are the macOS job's; the JS and wasm step
+      # below leaves them out).
       # keliver-screen-states-fixture's jvmTest opens each state of its generated @ScreenState
       # registry with the debug device's replay of the state's fixtures (MS4-28); it has no Android
       # target, so no `test` task.
-      # keliver-image's iOS test loads an image through Coil's ktor3 fetcher, which is compiled
-      # against an older Ktor than iOS resolves (Kotlin/Native reports a missing symbol only when
-      # it is reached), and sends a request through the real Darwin engine.
       #
       # CI R1: this step's iosSimulatorArm64Test tasks and keliver-bridge-fixture's iOS compile moved
-      # to the macOS job ("Test (iOS simulator)"); everything else is unchanged.
+      # to the macOS job ("Test (iOS simulator)", which carries the comments for them); everything
+      # else is unchanged.
       - name: Test (portal multiplatform modules)
         run: >
           ./gradlew
