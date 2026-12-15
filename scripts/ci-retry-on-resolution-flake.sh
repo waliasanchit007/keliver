@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 #
 # Run a command; if it fails AND its output carries the signature of a transient
-# Gradle Plugin Portal / repository resolution failure, run it once more.
-# Any other failure fails at once, and a second failure fails for good.
+# Gradle Plugin Portal / repository resolution failure, run it again after a wait:
+# up to two more times (waits of 60 s, then 180 s; RETRY_DELAYS changes the list).
+# Any other failure fails at once with its own status, and a failure that persists
+# through the last retry fails for good.
 #
 #   scripts/ci-retry-on-resolution-flake.sh <command> [args...]
 #
@@ -17,9 +19,19 @@
 #   - a timeout or connection failure on one line that names plugins.gradle.org or
 #     repo*.maven.org ("Could not GET ...", "Read timed out", "Connect to ... failed").
 #
-# Environment: RETRY_DELAY (default 60) is the seconds to wait before the retry; RETRY_LOG (default $RUNNER_TEMP or the temp dir) names the directory
-# for the attempt logs; RETRY_SIGNATURE overrides the regex (the self-test uses it).
+# Environment:
+#   RETRY_DELAYS  space-separated seconds to wait before each retry, one retry per
+#                 entry (default "60 180"). RETRY_DELAY (one number, one retry) is
+#                 used only when RETRY_DELAYS is unset: setting it LEAVES the default
+#                 two-retry schedule.
+#   RETRY_BUDGET  seconds (default: none). A retry is skipped when the time since the
+#                 start, plus its wait, plus the longest attempt so far would pass this
+#                 budget: for a long command inside a job with a timeout.
+#   RETRY_LOG     directory for the attempt logs (default $RUNNER_TEMP or the temp dir).
+#   RETRY_SIGNATURE overrides the regex (the self-test uses it).
 set -uo pipefail
+START=$SECONDS
+longest=0
 
 [ $# -gt 0 ] || { echo "usage: $0 <command> [args...]" >&2; exit 2; }
 
@@ -31,12 +43,14 @@ SIGNATURE="${RETRY_SIGNATURE:-$DEFAULT_SIGNATURE}"
 DIR="${RETRY_LOG:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}}"
 LOG="$(mktemp "${DIR%/}/ci-retry.XXXXXX")" || exit 2
 
+t0=$SECONDS
 "$@" 2>&1 | tee "$LOG"
 status=${PIPESTATUS[0]}
+longest=$((SECONDS - t0))
 [ "$status" -eq 0 ] && { rm -f "$LOG"; exit 0; }
 
 if grep -Eq "$SIGNATURE" "$LOG"; then
-  echo "::warning::resolution flake (exit $status): the output matches a Plugin Portal / repository resolution failure; running \`$*\` once more"
+  echo "::warning::resolution flake (exit $status): the output matches a Plugin Portal / repository resolution failure; retrying \`$*\` after a wait (up to ${RETRY_DELAYS:-${RETRY_DELAY:-60 180}} seconds, one retry per entry)"
   # Say what the Portal answers for the marker POM, so the next failure tells a 404 (which Gradle
   # may cache) from a server error or a rate limit. Never fails the script.
   coord="$(grep -Eo "[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[0-9][A-Za-z0-9_.+-]*" "$LOG" | grep -E '\.gradle\.plugin:' | head -n 1)"
@@ -61,9 +75,15 @@ if grep -Eq "$SIGNATURE" "$LOG"; then
   # shellcheck disable=SC2086  # a word list on purpose
   for d in $delays; do
     attempt=$((attempt + 1))
+    if [ -n "${RETRY_BUDGET:-}" ] && [ $((SECONDS - START + d + longest)) -gt "$RETRY_BUDGET" ]; then
+      echo "resolution flake: retry $attempt would pass the ${RETRY_BUDGET} s budget ($((SECONDS - START)) s used, wait $d s, longest attempt $longest s); giving up" >&2
+      exit "$status"
+    fi
     sleep "$d"
+    t0=$SECONDS
     "$@" 2>&1 | tee "$LOG"
     status=${PIPESTATUS[0]}
+    [ $((SECONDS - t0)) -gt "$longest" ] && longest=$((SECONDS - t0))
     if [ "$status" -eq 0 ]; then rm -f "$LOG"; exit 0; fi
     if ! grep -Eq "$SIGNATURE" "$LOG"; then
       echo "retry $attempt failed (exit $status), not a resolution flake; not retrying. Output kept in $LOG" >&2

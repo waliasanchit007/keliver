@@ -664,7 +664,10 @@ if [ "$BUILD" = 1 ]; then
         bad "KeliverScreen.swift does not type-check (framework '${fw}'): $(grep -m3 'error:' "$DISP/swift-typecheck.log" | tr '\n' ' ')"
       fi
     else
-      bad "xcodebuild failed (rc=$rc): $(grep -E '^e: |error:' "$DISP/xcodebuild.log" | head -3 | tr '\n' ' ')"
+      # Gradle's own error (a Plugin Portal outage says "Plugin [id: ...] was not found in any of the
+      # following sources") matches neither pattern below; print it so CI's retry wrapper can see it.
+      grep -E -A3 'What went wrong|was not found in any of the following sources' "$DISP/xcodebuild.log" | head -n 12
+      bad "xcodebuild failed (rc=$rc):$(grep -E '^e: |error:' "$DISP/xcodebuild.log" | head -3 | tr '\n' ' ')"
     fi
     # The host kit's pure-Kotlin checks (RequestPolicy), on the JVM target.
     ( cd "$APP" && ./gradlew --console=plain -p host-ios jvmTest > "$DISP/jvm-tests.log" 2>&1 ); rc=$?
