@@ -1003,8 +1003,7 @@ an event in flight after the guest drops `draggable` (a stream of deltas makes t
 now has that index (`onSizeChanged` would read the drag's words as a size). The idea: a generation number in the chain's
 handles, checked by the sink; not built.
 **Not in the guest, by K13 (errors that name the alternative):** `rememberScrollableState { delta -> consumed }`,
-`ScrollableState(…)` and `Modifier.scrollable` (every overload; `scrollable(rememberScrollState(), …)` has its own "not yet,
-MS4-47 remainder" message, until a host-owned state can carry it), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
+`ScrollableState(…)` and `Modifier.scrollable` (every overload except the ones over a `ScrollState`, real since slice 3, §41.2), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
 naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
@@ -1029,15 +1028,15 @@ overloads are errors or absent; `flingBehavior`, `overscrollEffect` and `interac
 default fling applies). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
 animation running on the host when anchors change restarts as in Compose. A host state made again (the modifier left composition and
 came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
-position; an explicit `updateAnchors(…, newTarget)` is given to the host once, until the host's first report with anchors set clears it.
-On a host without modifier tag 516 the gesture is missing (reported once by MS4-04's channel) and `animateTo`/`snapTo` wait for ever
-instead of failing: moot once 0.5.0 freezes the wire. (17) **The host reports the offset and the velocity on every frame of every drag,
+position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
+`updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
+clear the target). `interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.
+(16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
+two host states, and the guest cannot read its `value`. (17) **The host reports the offset and the velocity on every frame of every drag,
 settle and `animateTo`, even for a screen that reads only `currentValue`** (one event of nine words plus the handle per frame): a field
 should be reported only once the guest has read it (`RemoteObject`'s rule). Not fixed here: the guest's first read of `offset` would
 have to set a flag in the wire from inside a composition (a state write during composition, or the object's read-signal channel, which
 this object does not use because its fields are not `RemoteObject` fields); costed ~0.5 d with its own tests. A decision for the PR.
-(`interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.) (16) `scrollable(ScrollState)` makes one host state per widget
-(as `verticalScroll` does): the same `ScrollState` on two widgets scrolls two host states, and the guest cannot read its `value`.
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
 

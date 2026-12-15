@@ -247,12 +247,20 @@ public class AnchoredDraggableState<T>(initialValue: T) {
    */
   private var anchorsTarget: Int by mutableStateOf(-1)
 
+  /**
+   * Which [updateAnchors] call the wire carries (1, 2, …; 0 before any). The host echoes the number of the anchors it has APPLIED as the
+   * report's last word, and [anchorsTarget] is cleared only by a report that echoes this one or a later one: a report sent before the
+   * host composed the new anchors (it comes every frame during a drag or an animation) must not clear a target the host has not seen.
+   */
+  private var anchorsGeneration: Int by mutableStateOf(0)
+
   internal val remote: RemoteObject = RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.AnchoredDraggableState, "AnchoredDraggableState") {
     buildJsonObject {
       // Where a host state made NOW starts: the current value, as Compose's hoisted state keeps its position when the modifier leaves
       // composition and comes back. Read without observation: the wire is not rebuilt on each value change.
       put("initial", Snapshot.withoutReadObservation { idOf(currentValue) })
       put("target", anchorsTarget)
+      put("gen", anchorsGeneration)
       val a = anchors
       put(
         "anchors",
@@ -376,7 +384,8 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   private fun update(newAnchors: DraggableAnchors<T>, explicit: Boolean, newTarget: T?) {
     if (anchors == newAnchors) return
     anchors = newAnchors
-    anchorsTarget = if (explicit) idOf(newTarget as T) else -1
+    anchorsGeneration++
+    anchorsTarget =if (explicit) idOf(newTarget as T) else -1
     if (!animating) {
       // Compose's `trySnapTo(newTarget)`: the default target is the closest anchor to the offset, else the target value.
       val chosen = if (explicit) newTarget as T else (if (!offsetState.isNaN()) newAnchors.closestAnchor(offsetState) else null) ?: targetValue
@@ -394,7 +403,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
 
   /**
    * The host's snapshot: word 0 the kind (1), then the ids of the current, settled and target values, the offset and the last
-   * velocity as exact floats (two 16-bit words each), then whether an animation runs.
+   * velocity as exact floats (two 16-bit words each), then whether an animation runs, then the number of the anchors the host has applied.
    */
   internal fun onHostReport(words: IntArray) {
     if (words.size < 9 || words[0] != KIND_SNAPSHOT) return
@@ -405,8 +414,10 @@ public class AnchoredDraggableState<T>(initialValue: T) {
     // A host with no anchors yet has no offset: never overwrite a position the guest already knows with it.
     if (!reported.isNaN()) offsetState = reported
     velocityState = Float.fromBits((words[6] shl 16) or (words[7] and 0xFFFF))
-    // The host has its anchors (it reported an offset): an explicit target is applied, not to be given to a host state made later.
-    if (!reported.isNaN() && anchorsTarget != -1) anchorsTarget = -1
+    // The host has applied THESE anchors (its last word echoes this generation or a later one): an explicit target is applied, not to
+    // be given to a host state made later. A report with an offset alone is not enough: it may predate the new anchors.
+    val appliedGeneration = if (words.size > 9) words[9] else 0
+    if (!reported.isNaN() && anchorsTarget != -1 && appliedGeneration >= anchorsGeneration) anchorsTarget = -1
     animating = words[8] != 0
   }
 

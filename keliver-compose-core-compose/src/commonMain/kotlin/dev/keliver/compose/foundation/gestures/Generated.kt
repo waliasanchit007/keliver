@@ -47,19 +47,19 @@ public fun dev.keliver.compose.foundation.gestures.ScrollableState.animateScroll
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.foundation.gestures.TransformableState.animateZoomBy(zoomFactor: Any?, animationSpec: Any? = null, centroid: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.awaitEachGesture(block: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGestures(onDragStart: Any? = null, onDragEnd: Any? = null, onDragCancel: Any? = null, onDrag: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGestures(orientationLock: Any?, onDragStart: Any? = null, onDragEnd: Any? = null, onDragCancel: Any? = null, shouldAwaitTouchSlop: Any? = null, onDrag: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGestures(matcher: Any? = null, onDragStart: Any? = null, onDragCancel: Any? = null, onDragEnd: Any? = null, onDrag: Any?): Unit = throw UnsupportedOperationException()
 
@@ -67,23 +67,23 @@ public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGest
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGesturesAfterLongPress(onDragStart: Any? = null, onDragEnd: Any? = null, onDragCancel: Any? = null, onDrag: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectHorizontalDragGestures(onDragStart: Any? = null, onDragEnd: Any? = null, onDragCancel: Any? = null, onHorizontalDrag: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectTapGestures(onDoubleTap: Any? = null, onLongPress: Any? = null, onPress: Any? = null, onTap: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectTapGestures(matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleTap: Any? = null, onLongPress: Any? = null, onPress: Any? = null, onTap: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectTransformGestures(panZoomLock: Any? = null, onGesture: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectVerticalDragGestures(onDragStart: Any? = null, onDragEnd: Any? = null, onDragCancel: Any? = null, onVerticalDrag: Any?): Unit = throw UnsupportedOperationException()
 

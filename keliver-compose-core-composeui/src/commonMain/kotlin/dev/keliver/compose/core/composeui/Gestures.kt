@@ -32,6 +32,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -222,9 +223,14 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
   val anchorsJson = wire.init["anchors"]
   val anchors = remember(anchorsJson) { hostAnchors(anchorsJson) }
   val target = wire.init["target"]?.jsonPrimitive?.int ?: -1
+  val generation = wire.init["gen"]?.jsonPrimitive?.int ?: 0
+  // The number of the guest's anchors this state has applied; sent with every report, so the guest clears an explicit target only
+  // once the host has really seen it (a report that predates the new anchors does not count).
+  val applied = remember(wire.id) { mutableIntStateOf(0) }
   SideEffect {
     if (anchors.size > 0) {
       if (target >= 0) state.updateAnchors(anchors, target) else state.updateAnchors(anchors)
+      applied.intValue = generation
     }
   }
   key(wire.id) {
@@ -239,6 +245,7 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
         state.offset.toRawBits(),
         state.lastVelocity.toRawBits(),
         state.isAnimationRunning,
+        applied.intValue,
       )
     }.collect { s ->
       val receive = sink?.modifierEventSink
@@ -254,6 +261,7 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
           (s.velocity ushr 16) and 0xFFFF,
           s.velocity and 0xFFFF,
           if (s.animating) 1 else 0,
+          s.appliedAnchors,
         )
         for (w in words) receive(-1 - w)
         receive(handle)
@@ -275,6 +283,7 @@ private data class AnchoredSnapshot(
   val offset: Int,
   val velocity: Int,
   val animating: Boolean,
+  val appliedAnchors: Int,
 )
 
 /** The wire's `[[id, position], …]` as the host's anchors over the guest's value ids. */
