@@ -27,7 +27,8 @@ import dev.keliver.compose.ui.Modifier
  * the delta it used, in the same call, to the gesture that is running on the host; the guest is a message away and cannot
  * answer. So the guest forms are errors, with Compose's own signatures (so a call fails on the deprecation and its message
  * and not on a type mismatch), whose message names what to use instead. `Modifier.scrollable` with a state that is not the
- * guest's own (`rememberScrollState()`, a lazy list's state) is an error with its own message ("not yet") until a host-owned state can carry it.
+ * guest's own is an error: with a `ScrollState` (`rememberScrollState()`) its own message ("not yet", typed overloads) until a
+ * host-owned state can carry it; any other state (a lazy list's, which has no `scrollable` overload here) gets the K13 message.
  */
 
 private const val CONSUME =
@@ -39,7 +40,7 @@ private const val CONSUME =
     "you can read. (docs/COMPOSE_GENERATOR_DESIGN.md §41)"
 
 private const val NOT_YET =
-  "Keliver: Modifier.scrollable over a host-owned state (rememberScrollState(), a lazy list's state) is not built yet " +
+  "Keliver: Modifier.scrollable over a ScrollState (rememberScrollState()) is not built yet " +
     "(MS4-47 remainder). Until then use verticalScroll or horizontalScroll with rememberScrollState(), or " +
     "LazyColumn or LazyRow, which scroll on the host, or react to a drag with Modifier.draggable. " +
     "(docs/COMPOSE_GENERATOR_DESIGN.md §41)"
