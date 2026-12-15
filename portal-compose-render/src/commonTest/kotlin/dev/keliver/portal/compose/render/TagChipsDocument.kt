@@ -5,7 +5,7 @@ package dev.keliver.portal.compose.render
 internal const val TAG_CHIPS_DOCUMENT: String = """{
     "kind": "dev.keliver.portal.document.DocNode.Widget",
     "handle": -4,
-    "type": "dev.keliver.compose.foundation.layout.FlowRow#9",
+    "type": "dev.keliver.compose.foundation.layout.FlowRow#6",
     "props": {
         "horizontalArrangement": {
             "kind": "dev.keliver.portal.document.PropValue.Lit",
@@ -41,12 +41,12 @@ internal const val TAG_CHIPS_DOCUMENT: String = """{
                     "handle": -2,
                     "type": "dev.keliver.compose.foundation.layout.Box#1",
                     "modifiers": {
-                        "0:clip#23": {
+                        "0:clip#24": {
                             "kind": "dev.keliver.portal.document.PropValue.Lit",
                             "tag": "b",
                             "b": true
                         },
-                        "0:clip#23.shape": {
+                        "0:clip#24.shape": {
                             "kind": "dev.keliver.portal.document.PropValue.Lit",
                             "tag": "c",
                             "s": "{\"rr\":[\"50%\",\"50%\",\"50%\",\"50%\"]}"
@@ -81,7 +81,7 @@ internal const val TAG_CHIPS_DOCUMENT: String = """{
                         {
                             "kind": "dev.keliver.portal.document.DocNode.Widget",
                             "handle": -1,
-                            "type": "dev.keliver.compose.material3.Text#10",
+                            "type": "dev.keliver.compose.material3.Text#7",
                             "props": {
                                 "text": {
                                     "kind": "dev.keliver.portal.document.PropValue.Bind",
