@@ -49,18 +49,24 @@ import org.junit.Test
 
 /**
  * MS4-33 slice 1, the golden screens on a real Android device or emulator: each generated corpus sample (the same
- * 1,000-odd samples MS4-05a's CorpusTest renders on the JVM and the iOS simulator) is drawn natively and then through
+ * 537 samples MS4-05a's CorpusTest renders on the JVM and the iOS simulator) is drawn natively and then through
  * the guest (the real protocol into the generated host renderers) IN THE SAME PLACE: one activity window, one slot at
  * the same position, one run of the activity's own frame clock. The two pictures are compared pixel by pixel and the
  * two UNMERGED semantics trees by [SemanticsOracle].
  *
  * Unlike the Skiko runs this is the platform's own renderer: Android's text stack, fonts, HardwareRenderer, device
  * density, the platform's accessibility bridge. A sample whose two pictures differ here but not on the JVM is a
- * platform finding. Differences are not hidden: [EXPECTED_DIFFERENCES] lists each with its cause, the test fails on one
- * that is not listed and on a listed one that now matches (the list only shrinks), as CorpusTest's does.
+ * platform finding. Differences are not hidden: [EXPECTED_DIFFERENCES] lists each with its bound and cause, and the
+ * test makes CorpusTest's checks (review of #450, I1): a difference not listed, a listed one that now matches or that
+ * got worse than its bound, a listed id that names no sample, a blank native picture not in [EXPECTED_BLANK], an
+ * explicit sample that looks like its defaults not in [EXPECTED_UNOBSERVABLE], and a run of fewer samples than the corpus.
  *
- * Not compared (a window of its own on Android, outside the slot): the overlays a sample opens (dialogs, sheets, menus)
- * are layers of their own windows, so the slot's picture does not contain them; their trees are compared.
+ * NOT compared (a window of its own on Android, outside the slot): the overlays a sample opens (dialogs, sheets, menus)
+ * are windows of their own, so the slot's picture does not contain them. Their rows say `not compared (own window)`,
+ * they are in no pixel count and no pixel check; their semantics trees are compared. The device and its density are
+ * recorded in docs/COMPOSE_GENERATOR_DESIGN.md section 42; the expected lists are for THAT configuration.
+ *
+ * Per-PR CI never compiles this test (no new per-PR gate): a corpus or generator change can break it and only the nightly shows it.
  */
 @OptIn(ExperimentalTestApi::class)
 class CorpusGoldenAndroidTest {
@@ -70,33 +76,69 @@ class CorpusGoldenAndroidTest {
   @Test fun everySampleDrawsTheSameInPlaceAsNativeCompose() {
     assertEquals("the two generated copies list the same samples in the same order", native.map { it.id }, guest.map { it.id })
     val only = InstrumentationRegistry.getArguments().getString("corpusFilter")
+    val overlayIds = nativeCorpusOverlays.map { it.id }.toSet()
     val rows = mutableListOf<String>()
-    val pixelResults = mutableListOf<Pair<String, String>>()
+    val failed = mutableListOf<String>()
+    val compared = mutableListOf<Pair<String, Int>>()
+    val blank = mutableListOf<String>()
+    val nativeHashes = mutableMapOf<String, Int>()
     val semantics = mutableListOf<Pair<String, SemanticsResult>>()
+    var ran = 0
+    var notCompared = 0
     for (i in native.indices) {
       val id = native[i].id
       if (only != null && only !in id) continue
+      ran++
       try {
         val o = renderPairOnDevice(i, native[i], guest[i])
-        pixelResults += id to (if (o.pixels == 0) "equal" else "differ")
         semantics += id to SemanticsResult(o.nativeSemantics, o.guestSemantics)
-        rows += goldenLine(id, pixelVerdict(o.pixels), semanticsVerdict(SemanticsOracle.difference(o.nativeSemantics, o.guestSemantics)))
+        val pixelText = if (id in overlayIds) {
+          // I2 (review of #450): neither capture holds the overlay's own window, so "equal" would say nothing.
+          notCompared++
+          PIXELS_NOT_COMPARED
+        } else {
+          compared += id to o.pixels
+          if (!o.drew) blank += id
+          nativeHashes[id] = o.nativeHash
+          pixelVerdict(o.pixels)
+        }
+        rows += goldenLine(id, pixelText, semanticsVerdict(SemanticsOracle.difference(o.nativeSemantics, o.guestSemantics)))
       } catch (e: Throwable) {
         val why = "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}"
-        pixelResults += id to why
+        failed += "$id: $why"
         rows += goldenLine(id, why, "not compared: the sample failed to render")
       }
     }
     writeText("golden.tsv", rows.joinToString("\n"))
-    val failed = pixelResults.filter { it.second.startsWith("failed:") }.map { "${it.first}: ${it.second}" }
-    val unexpected = pixelResults.filter { it.second == "differ" && it.first !in EXPECTED_DIFFERENCES }.map { it.first }
-    val nowEqual = pixelResults.filter { it.second == "equal" && it.first in EXPECTED_DIFFERENCES }.map { it.first }
-    println("golden android: ${pixelResults.size} samples, ${pixelResults.count { it.second == "equal" }} equal pixels, ${semantics.count { it.second.difference.isEmpty() }} equal semantics trees")
+    // The configuration the expected lists are for (I4): they are asserted exactly, so a run says what it ran on.
+    val metrics = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics
+    writeText(
+      "config.txt",
+      "api ${android.os.Build.VERSION.SDK_INT}, abi ${android.os.Build.SUPPORTED_ABIS.first()}, ${metrics.widthPixels} x ${metrics.heightPixels} px, density ${metrics.density} (${metrics.densityDpi} dpi)",
+    )
+    println(
+      "golden android: $ran samples, ${compared.count { it.second == 0 }} equal pixels, ${compared.count { it.second != 0 }} differ, " +
+        "$notCompared not compared (own window), ${failed.size} failed, ${semantics.count { it.second.difference.isEmpty() }} equal semantics trees, " +
+        "${blank.size} blank, ${EXPECTED_DIFFERENCES.size} expected pixel differences",
+    )
     if (only != null) return // a filtered run is for a look, not a verdict
-    assertEquals("samples that failed to render", emptyList<String>(), failed)
-    assertEquals("samples whose pixels differ between native Compose and the guest, and are not in EXPECTED_DIFFERENCES", emptyList<String>(), unexpected)
-    assertEquals("expected differences that now draw equal: remove them from the list", emptyList<String>(), nowEqual)
-    assertEquals("the semantics trees differ between native Compose and the guest", emptyList<String>(), checkSemantics(semantics, EXPECTED_SEMANTICS_DIFFERENCES))
+    // H2b: an explicit sample must look different from its defaults sample, or its arguments are not observable.
+    val unobserved = compared.map { it.first }.filter { it.endsWith("#explicit") || it.endsWith("#nowrap") }.filter { sample ->
+      val defaults = sample.removeSuffix("#explicit").removeSuffix("#nowrap") + "#defaults"
+      nativeHashes[defaults] != null && nativeHashes[defaults] == nativeHashes[sample]
+    }
+    val problems = buildList {
+      if (ran != native.size) add("ran $ran samples, the corpus has ${native.size}")
+      if (native.size < MIN_SAMPLES) add("the corpus lists ${native.size} samples, fewer than the minimum $MIN_SAMPLES")
+      addAll(failed.map { "failed to render: $it" })
+      addAll(checkPixels(compared, EXPECTED_DIFFERENCES.mapValues { "<=${it.value.first}" }))
+      if (EXPECTED_BLANK.keys.sorted() != blank.sorted()) add("native pictures that draw nothing: expected ${EXPECTED_BLANK.keys.sorted()}, got ${blank.sorted()}")
+      if (EXPECTED_UNOBSERVABLE.keys.sorted() != unobserved.sorted()) {
+        add("explicit samples that look like their defaults: expected ${EXPECTED_UNOBSERVABLE.keys.sorted()}, got ${unobserved.sorted()}")
+      }
+      addAll(checkSemantics(semantics, EXPECTED_SEMANTICS_DIFFERENCES))
+    }
+    assertEquals("the golden run's verdict", emptyList<String>(), problems)
   }
 
   /**
@@ -142,16 +184,33 @@ class CorpusGoldenAndroidTest {
             }
           }
         }
-        repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
-        val nativeImage = onNodeWithTag("slot").captureToImage()
-        val nativeSemantics = SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
-        showGuest = true
-        repeat(CORPUS_SETTLE) {
+        // I3 (review of #450): the body of this block runs on the instrumentation thread. The guest's batches are applied
+        // on the UI thread, where the host's own viewport events (LaunchedEffect) also run, as in a real host.
+        fun frame(pumpGuest: Boolean) {
           mainClock.advanceTimeByFrame()
-          host.pump(mainClock.currentTime * 1_000_000)
+          if (pumpGuest) runOnUiThread { host.pump(mainClock.currentTime * 1_000_000) }
         }
-        val guestImage = onNodeWithTag("slot").captureToImage()
-        val guestSemantics = SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
+        fun capture(): Pair<ImageBitmap, String> {
+          waitForIdle()
+          val image = onNodeWithTag("slot").captureToImage()
+          return image to SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
+        }
+        // The fixed frames, then a settle loop: further frames until two consecutive captures (and trees) are identical,
+        // capped. A finite settling (a pager's window growing after a viewport report) ends; an infinite animation hits the cap.
+        fun settled(pumpGuest: Boolean): Pair<ImageBitmap, String> {
+          repeat(CORPUS_SETTLE) { frame(pumpGuest) }
+          var last = capture()
+          repeat(SETTLE_EXTRA) {
+            frame(pumpGuest)
+            val next = capture()
+            if (next.second == last.second && next.first.toPixelMap().buffer.contentEquals(last.first.toPixelMap().buffer)) return next
+            last = next
+          }
+          return last
+        }
+        val (nativeImage, nativeSemantics) = settled(pumpGuest = false)
+        showGuest = true
+        val (guestImage, guestSemantics) = settled(pumpGuest = true)
         val pixels = differing(nativeImage, guestImage)
         outcome = PairOutcome(
           pixels,
@@ -205,32 +264,62 @@ class CorpusGoldenAndroidTest {
   }
 
   private companion object {
-    /** Samples whose pixels differ on Android between native Compose and the guest, each with its probable cause. Asserted exactly. */
-    val EXPECTED_DIFFERENCES: Map<String, String> = run {
-      val animation = "an infinite animation (a spinning arc, a sliding bar): native and guest are drawn in different clock phases; the same five samples " +
-        "are CorpusTest's known differences on the JVM and the iOS simulator, pinned equal with the clock paused by M3Progress and ContainersTest"
-      val pager = "NOT on the JVM or the iOS simulator. The guest's picture has a grey placeholder block where page 2 should be and the page labels " +
-        "at the wrong edge; the native one lays all three labels out in one row. Probable cause: the guest pager composes only the pages its measured viewport asks for " +
-        "(LazyWindowSizing), and on the emulator (720 x 1600 px, density 2) the window has not settled, or is measured differently, after 40 frames. " +
-        "A follow-up (the semantics tree shows the same: no `text=[Page 2]` node)"
+    const val PIXELS_NOT_COMPARED = "not compared (own window)"
+
+    /** Extra frames after the fixed ones, at most, for a picture to stop changing. */
+    const val SETTLE_EXTRA = 20
+
+    /** The corpus has 537 samples today; fewer than this is a corpus that failed to load, not a verdict. */
+    const val MIN_SAMPLES = 500
+
+    /** The bound for the animation samples: measured 56 to 239 differing pixels across builds on the JVM; about 4x headroom. */
+    const val ANIMATION_BOUND = 1000
+
+    /**
+     * Samples whose pixels differ on Android between native Compose and the guest: sample id → (the bound on differing pixels, the cause).
+     * Recorded on the emulator configuration in design section 42; asserted: a bigger count, a size mismatch, a now-equal
+     * sample and an id that names no sample each fail.
+     */
+    val EXPECTED_DIFFERENCES: Map<String, Pair<Int, String>> = run {
+      val animation = "an infinite animation (a spinning arc, a sliding bar): native and guest are drawn in different clock phases (the guest's host widget " +
+        "appears a frame or two after the switch); the same five samples are CorpusTest's known differences on the JVM and the iOS simulator, pinned equal with the clock paused by M3Progress and ContainersTest"
       listOf(
         "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults",
         "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults",
         "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit",
         "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#defaults",
         "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#explicit",
-      ).associateWith { animation } + mapOf(
-        "HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to pager,
-        "VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to pager,
-      )
+      ).associateWith { ANIMATION_BOUND to animation }
     }
 
-    /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). Same cause as the pagers' pixels. */
-    val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf(
-      "HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to
-        "line 4: native `text=[Page 2]`, guest `(node)`",
-      "VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit" to
-        "line 4: native `text=[Page 2]`, guest `(node)`",
-    )
+    /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). */
+    val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf()
+
+    /** Compared samples whose native picture is one colour, each with why (the same as CorpusTest's on the Skiko platforms). */
+    val EXPECTED_BLANK: Map<String, String> = listOf(
+      "AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
+      "ColumnScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
+      "RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
+      "Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults",
+    ).associateWith { "visible = false hides the content (the opposite of the defaults sample), or a Tab with no text and no icon draws nothing: see CorpusTest.EXPECTED_BLANK" }
+
+    /** Compared explicit samples whose native picture equals their defaults sample's (CorpusTest's UNOBSERVABLE; overlays are not compared). */
+    val EXPECTED_UNOBSERVABLE: Map<String, String> = listOf(
+      "animateContentSize(animationSpec,alignment,finishedListener)#explicit",
+      "animateContentSize(animationSpec,finishedListener)#explicit",
+      "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit",
+      "clickable(enabled,onClickLabel,role,interactionSource,onClick)#explicit",
+      "focusable(enabled,interactionSource)#explicit",
+      "horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit",
+      "onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit",
+      "onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit",
+      "selectable(selected,enabled,role,interactionSource,onClick)#explicit",
+      "toggleable(value,enabled,role,interactionSource,onValueChange)#explicit",
+      "triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit",
+      "verticalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit",
+      "wrapContentHeight(align,unbounded)#explicit",
+      "wrapContentSize(align,unbounded)#explicit",
+      "wrapContentWidth(align,unbounded)#explicit",
+    ).associateWith { "draws nothing, or nothing to show in the slot: see CorpusTest.UNOBSERVABLE for each cause" }
   }
 }

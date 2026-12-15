@@ -41,6 +41,9 @@ adb -s "$SERIAL" shell settings put global window_animation_scale 0 >/dev/null 2
 adb -s "$SERIAL" shell settings put global transition_animation_scale 0 >/dev/null 2>&1
 adb -s "$SERIAL" shell settings put global animator_duration_scale 0 >/dev/null 2>&1
 adb -s "$SERIAL" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+# Pin the screen to the recorded configuration (CI sets these; a local run leaves the device as it is).
+[ -n "${KELIVER_GOLDEN_SIZE:-}" ] && adb -s "$SERIAL" shell wm size "$KELIVER_GOLDEN_SIZE" >/dev/null 2>&1
+[ -n "${KELIVER_GOLDEN_DENSITY:-}" ] && adb -s "$SERIAL" shell wm density "$KELIVER_GOLDEN_DENSITY" >/dev/null 2>&1
 adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
 adb -s "$SERIAL" shell wm dismiss-keyguard >/dev/null 2>&1
 {
@@ -65,7 +68,11 @@ done
 tsv="$(find "$OUT" -name golden.tsv | head -1)"
 if [ -n "$tsv" ]; then
   echo "samples: $(wc -l < "$tsv" | tr -d ' ')"
-  echo "pixels equal: $(awk -F'\t' '$2=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$2 ~ /^differ/' "$tsv" | wc -l | tr -d ' '), failed: $(awk -F'\t' '$2 ~ /^failed/' "$tsv" | wc -l | tr -d ' ')"
+  echo "pixels equal: $(awk -F'\t' '$2=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$2 ~ /^differ/' "$tsv" | wc -l | tr -d ' '), not compared (own window): $(awk -F'\t' '$2 ~ /^not compared/' "$tsv" | wc -l | tr -d ' '), failed: $(awk -F'\t' '$2 ~ /^failed/' "$tsv" | wc -l | tr -d ' ')"
   echo "semantics equal: $(awk -F'\t' '$3=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$3 ~ /^differ/' "$tsv" | wc -l | tr -d ' ')"
+fi
+if [ "$rc" != 0 ] && [ "${KELIVER_GOLDEN_REPORT_ONLY:-0}" = 1 ]; then
+  echo "corpus-golden-android: REPORT ONLY (KELIVER_GOLDEN_REPORT_ONLY=1, the baseline run for this configuration): Gradle exited $rc, not failing the job" >&2
+  exit 0
 fi
 exit "$rc"
