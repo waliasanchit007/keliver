@@ -540,7 +540,7 @@ class AnimationFamilyTest {
     assertTrue(maxChannel.getValue("bisect-static") in 1..16, "largest channel difference ${maxChannel["bisect-static"]}")
   }
 
-  /** The pixels (x, y) at which the "native" and "guest" slots differ: three anti-aliased edge pixels of the box's right and bottom-right corner. */
+  /** The pixels (x, y) at which the "native" and "guest" slots differ: three anti-aliased edge pixels of the box's top-right and bottom-right corners. */
   private val u43Pixels = setOf(63 to 25, 61 to 59, 60 to 60)
 
   private fun ComposeUiTest.differingPixelSet(): Set<Pair<Int, Int>> {
