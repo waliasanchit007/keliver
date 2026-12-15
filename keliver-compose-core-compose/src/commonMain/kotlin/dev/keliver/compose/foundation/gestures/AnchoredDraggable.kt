@@ -385,7 +385,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
     if (anchors == newAnchors) return
     anchors = newAnchors
     anchorsGeneration++
-    anchorsTarget =if (explicit) idOf(newTarget as T) else -1
+    anchorsTarget = if (explicit) idOf(newTarget as T) else -1
     if (!animating) {
       // Compose's `trySnapTo(newTarget)`: the default target is the closest anchor to the offset, else the target value.
       val chosen = if (explicit) newTarget as T else (if (!offsetState.isNaN()) newAnchors.closestAnchor(offsetState) else null) ?: targetValue

@@ -39,12 +39,23 @@ class AnchoredTargetClearTest {
 
   @Test fun aReportThatPredatesTheNewAnchorsDoesNotClearTheTarget() {
     val state = AnchoredDraggableState("A")
-    state.updateAnchors(DraggableAnchors { "A" at 0f; "B" at 100f })
+    state.updateAnchors(
+      DraggableAnchors {
+        "A" at 0f
+        "B" at 100f
+      },
+    )
     assertEquals(1, state.wireGen())
     state.onHostReport(report(appliedAnchors = 1))
 
     // Anchors again, settling at B; the wire carries the target and the new number.
-    state.updateAnchors(DraggableAnchors { "A" at 0f; "B" at 200f }, "B")
+    state.updateAnchors(
+      DraggableAnchors {
+        "A" at 0f
+        "B" at 200f
+      },
+      "B",
+    )
     assertEquals(2, state.wireGen())
     assertEquals(1, state.wireTarget(), "the explicit target (B is value id 1) is on the wire")
 
@@ -61,7 +72,13 @@ class AnchoredTargetClearTest {
 
   @Test fun aReportWithoutTheAppliedNumberNeverClearsAnExplicitTarget() {
     val state = AnchoredDraggableState("A")
-    state.updateAnchors(DraggableAnchors { "A" at 0f; "B" at 100f }, "B")
+    state.updateAnchors(
+      DraggableAnchors {
+        "A" at 0f
+        "B" at 100f
+      },
+      "B",
+    )
     state.onHostReport(report(appliedAnchors = null))
     assertEquals(1, state.wireTarget())
   }
