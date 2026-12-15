@@ -1,5 +1,9 @@
 # The Compose-generated guest API — design
 
+> **Reading order.** Sections are numbered in the order they were written, not the order to read them
+> in, and other documents cite the numbers, so they are not renumbered. In the file, §34 comes before
+> §31, and §37 before §36 before §35. Read by number, not by position.
+
 MS2 (Gate A) of [`PLAN_2026-11.md`](PLAN_2026-11.md), decision PD2 and workstream WS2: generate the
 guest API from Compose's own API and sources, and have hosts call the real Compose functions.
 This note fixes the generator's shape before code, as
@@ -2745,3 +2749,43 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   modifiers as unknown ones (a draggable that does not drag; reported by MS4-04's channel).
 - **The editor.** A screen with `Modifier.draggable` or `Modifier.nestedScroll` is RawCode in the editor, like `Modifier.semantics`
   (§34): the ingest grammar reads generated modifiers only (MS4-29 owns it).
+
+### 41.1 Slice 2: scroll behaviours on an observable registry, and `transformable`
+
+- **The connection registry is snapshot state, one per root** (review of #429, Low 4; review of #433, H1). `HostNestedScrollRegistry`
+  keeps its connections in a `mutableStateMapOf`, so `resolve` is a read. One registry per ROOT lives in the root's `RootObjects`
+  (keliver-widget-composeui: a small per-root bag, `LocalRootObjects`, `ProvideRootObjects`), which the outermost render of a root
+  provides: `ComposeWidgetChildren.Render` (what `TreehouseContent` and `CachedFrameContent` render in production) and core's
+  `ScopedChildren.Render` (a core-only root). So the Scaffold's own modifier, its `topBar` and `content` slots and top-level lazy items
+  see the SAME registry, and two roots never share one. (First version: `ScopedChildren.Render` only, which production never calls
+  for the root: every slot made its own registry and the canonical Scaffold never collapsed; `ScrollBehaviorTest`'s production-root test
+  is the gate.) A registry keeps a stack per key: two bars that share one behaviour register the same id, the newest wins, and the other
+  remains when it leaves. In the canonical `Scaffold(Modifier.nestedScroll(
+  sb.nestedScrollConnection), topBar = { TopAppBar(scrollBehavior = sb) })` the parent's modifier composes before the bar in the
+  `topBar` slot has registered: it resolves nothing, leaves the modifier out for now, and recomposes with the connection when the
+  registration lands. A key still missing after a frame is reported (`LaunchedEffect` + `withFrameNanos`), never one that was only late.
+- **`TopAppBarScrollBehavior` is a hand-written remote object** (class tag 1004, `HandWrittenRemoteTypes`), like `TextFieldState`
+  (§26): the guest's `TopAppBarScrollBehavior` (keliver-compose-core-compose) has `state` (the ordinary `TopAppBarState` proxy: G2,
+  observed fields, not synchronous answers), `isPinned` and `nestedScrollConnection` (a `HostNestedScrollConnection` named by the
+  behaviour's remote id). Its wire carries its kind and its state's own `RemoteObjectWire` (`init["kind"]`, `init["state"]`); the state's
+  reports travel inside the behaviour's report (field `TopAppBarScrollBehaviorMembers.NestedStateReport`, a `RemoteReport` as JSON).
+  The host (`handWrittenRemoteHost`) makes the real state with the generated creator, Compose's own behaviour over it
+  (`rememberTopAppBarScrollBehavior`), and registers its connection under the behaviour's id in the root's registry.
+- **The app bars take it.** The generator's remote-object binding now accepts a NULLABLE parameter (`scrollBehavior: TopAppBarScrollBehavior?
+  = null` of `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`): the wire and the report event are nullable, a null
+  binds nothing, the editor canvas draws the widget without it. Lock: `scrollBehavior` had its tag already (the old stub dropped it);
+  `scrollBehavior.report` is appended to the four bars at core level 28. `TopAppBarScrollBehavior` leaves `typeMessages`. A nullable
+  remote object is cast with `as?` on the host: a wire it cannot make a state of (undecodable, another class's) leaves the parameter null.
+- **`TopAppBarDefaults.pinnedScrollBehavior / enterAlwaysScrollBehavior / exitUntilCollapsedScrollBehavior(state = rememberTopAppBarState())`**
+  must be members (an extension would need its own import, §32). The new config key `objectSupertypes` (`<Owner>:<supertype>`) makes the
+  group that has the hand-written class write the whole `*Defaults` object in its guest (as §32's owners of object-member widgets) with a
+  hand-written supertype (`TopAppBarScrollBehaviors`, whose members have bodies); keliver-compose-values no longer declares
+  `TopAppBarDefaults`. Compose's other parameters (`canScroll`, the snap and fling specs) run per scroll on the host (K13): ERROR overloads
+  say so.
+- **`Modifier.transformable(state, lockRotationOnZoomPan, enabled)` with `rememberTransformableState { zoom, pan, rotation -> }`**: as
+  `draggable` (§41): Compose's own modifier on the host, `ExtraTransformable` (modifier tag 515: `lockRotationOnZoomPan`, `enabled`, `onEvent`),
+  events of payload words (kind 0: four exact floats; kind 1: `isTransformInProgress` changed). The guest's `TransformableState` has only
+  `isTransformInProgress`; `transform { }` is not in the guest and the `canPan` overload is a K13 error.
+- **Not built (costed in MS4_PLAN's MS4-47 row):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
+  remote object whose `T` crosses as an index into the anchors; anchors as values), `scrollable(ScrollState, …)` over the host's state
+  (the verticalScroll handle path), and the drag-following visuals after MS4-51b.

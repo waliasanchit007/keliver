@@ -19,6 +19,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -141,4 +144,18 @@ fun DragCancelled(log: MutableList<String>, present: () -> Boolean) {
     Modifier
   }
   Box(Modifier.size(200.dp).background(Color(0xFFE8DEF8)).then(modifier))
+}
+
+/** Every change of a pinch: zoom, pan and rotation (`transformable`; MS4-47 slice 2). */
+@Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check")
+@Composable
+fun TransformRecorder(log: MutableList<String>) {
+  val state = rememberTransformableState { zoom, pan, rotation -> log += "t $zoom ${pan.x},${pan.y} $rotation" }
+  val inProgress = state.isTransformInProgress
+  SideEffect { log += "progress $inProgress" }
+  Box(
+    Modifier.size(200.dp)
+      .background(Color(0xFFE8DEF8))
+      .transformable(state = state),
+  )
 }
