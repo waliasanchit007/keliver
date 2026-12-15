@@ -1,0 +1,78 @@
+{
+  "title": "Keliver",
+  "summary": "Write a screen once in Kotlin with Jetpack Compose's own API (same names, same parameters), ship it over the air as a signed bundle, and draw it natively on Android and iOS. This file and the agent guide are generated from the catalog of what compiles.",
+  "workedScreen": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt",
+  "repoDocsBase": "https://github.com/waliasanchit007/keliver/blob/v0.5.0",
+  "groups": [
+    {
+      "name": "core",
+      "title": "Core: layout, text, Material 3, animation, lazy lists",
+      "summary": "Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, animation, and the modifiers that go with them.",
+      "kind": "widgets",
+      "optional": false,
+      "artifacts": ["dev.keliver:keliver-compose-core-compose"],
+      "editor": "../keliver-compose-core-schema/core.editor.json",
+      "config": "core.json"
+    },
+    {
+      "name": "values",
+      "title": "Values: the Compose types a screen constructs",
+      "summary": "Transitions, strokes and the other Compose value types a widget or modifier takes, constructed as in Compose.",
+      "kind": "values",
+      "optional": false,
+      "artifacts": ["dev.keliver:keliver-compose-calls"],
+      "editor": "values.editor.json"
+    },
+    {
+      "name": "value-mirrors",
+      "title": "Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme",
+      "summary": "The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.",
+      "kind": "mirrors",
+      "optional": false,
+      "artifacts": ["dev.keliver:keliver-compose-values"],
+      "sources": [
+        "../keliver-compose-values/src/commonMain/kotlin",
+        "../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/InlineTextContent.kt"
+      ]
+    },
+    {
+      "name": "icons-core",
+      "title": "Icons: Material icons (core set)",
+      "summary": "The Material icons of material-icons-core, used as in Compose (`Icons.Filled.Home`).",
+      "kind": "icons",
+      "optional": false,
+      "artifacts": ["dev.keliver:keliver-compose-icons-core-compose"],
+      "iconsConfig": "icons-core.json"
+    },
+    {
+      "name": "coil",
+      "title": "Coil: AsyncImage",
+      "summary": "`AsyncImage`, which loads an image from a URL (Coil 3).",
+      "kind": "widgets",
+      "optional": true,
+      "artifacts": ["dev.keliver:keliver-compose-coil-compose"],
+      "editor": "../keliver-compose-coil-schema/coil.editor.json",
+      "config": "coil.json"
+    },
+    {
+      "name": "material3-pickers",
+      "title": "Material 3 pickers: date and time",
+      "summary": "`DatePicker`, `DateRangePicker`, `TimePicker`, `TimeInput` and their dialogs, with their states.",
+      "kind": "widgets",
+      "optional": true,
+      "artifacts": ["dev.keliver:keliver-compose-material3-pickers-compose"],
+      "editor": "../keliver-compose-material3-pickers-schema/material3-pickers.editor.json",
+      "config": "material3-pickers.json"
+    },
+    {
+      "name": "material3-overlays",
+      "title": "Material 3 overlays: sheets, menus, search, tooltips, dialogs",
+      "summary": "`ModalBottomSheet`, `BottomSheetScaffold`, `DropdownMenu`, `ExposedDropdownMenuBox`, `SearchBar`, tooltips and `AlertDialog`, with their states.",
+      "kind": "widgets",
+      "optional": true,
+      "artifacts": ["dev.keliver:keliver-compose-material3-overlays-compose"],
+      "editor": "../keliver-compose-material3-overlays-schema/material3-overlays.editor.json",
+      "config": "material3-overlays.json"
+    }
+  ]
+}
