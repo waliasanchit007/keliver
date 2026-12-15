@@ -2836,7 +2836,8 @@ emulator and gives both platforms one result format and a control.
   cap); the clock-phase difference between the two sides stays a known harness limit (M3: starting the guest's 40 frames at its
   first applied batch, or pausing the clock as `M3Progress` does, is not done here). **Re-measured with both:** the two pager
   samples differ by exactly the same 126,085 and 108,892 pixels, with the same missing `text=[Page 2]` node, so they are a guest
-  finding at density 2 (KNOWN_BUGS U65), not a harness artefact; they stay in the expected lists with bounds.
+  finding, suspected at density 2 (the cause is unconfirmed; KNOWN_BUGS U66 has the open reproduction), not a harness artefact;
+  they stay in the expected lists with bounds.
 - **The recorded Android run (local, API 35 arm64 `google_apis` AVD, 720 x 1600 px, density 2):** 537 samples; 490 pixels
   equal, 7 differ (5 animation phases, 2 pagers), 40 not compared (overlays and the two picker dialogs), 0 failed; semantics
   trees 535 equal, 2 differ (the pagers); both tests pass. The native-blank list is the 3 `AnimatedVisibility` `#explicit` samples
@@ -2850,6 +2851,16 @@ emulator and gives both platforms one result format and a control.
   compiles the androidTest sources, so a corpus or generator change can break the test and only the nightly shows it (L2).
   The iOS job repeats what the nightly full build already runs (`KELIVER_IOS_CORPUS=1`); folding the two (the full build
   uploading `golden.tsv`) is a later cleanup (M2).
+- **Report-only still fails on a broken harness (M1).** `scripts/corpus-golden-android.sh` returns Gradle's exit code in
+  report-only mode when `control.tsv` or `golden.tsv` is missing (the control failed, zero samples, a configuration or compile
+  break); only a run that produced both files and failed on the baseline's differences exits 0.
+  `scripts/corpus-golden-android-selftest.sh` runs the real script against a fake `adb` and `gradlew` for six cases.
+- **Animation bound (L2).** `ANIMATION_BOUND` (1000) is the JVM's 56–239 px with headroom, but on Android the five counts
+  are 29–626 px and vary run to run (`LinearProgressIndicator#explicit` was 184 and 626); re-derive it from the CI baseline
+  before the job turns failing.
+- **JDK mismatch (L3).** The local runs and the Android job use JDK 17 (temurin); the iOS job and the rest of the repo's
+  workflows use JDK 21 (zulu, `.github/workflows/.java-version`). The guest is compiled by the same Kotlin compiler either way and
+  no pixel has been shown to depend on the JDK, but the recorded lists are from JDK 17 runs.
 - **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
   locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
   job whose artifact is `corpus-golden-results`).

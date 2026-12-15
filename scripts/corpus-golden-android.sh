@@ -71,6 +71,12 @@ if [ -n "$tsv" ]; then
   echo "pixels equal: $(awk -F'\t' '$2=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$2 ~ /^differ/' "$tsv" | wc -l | tr -d ' '), not compared (own window): $(awk -F'\t' '$2 ~ /^not compared/' "$tsv" | wc -l | tr -d ' '), failed: $(awk -F'\t' '$2 ~ /^failed/' "$tsv" | wc -l | tr -d ' ')"
   echo "semantics equal: $(awk -F'\t' '$3=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$3 ~ /^differ/' "$tsv" | wc -l | tr -d ' ')"
 fi
+ctl="$(find "$OUT" -name control.tsv | head -1)"
+if [ "$rc" != 0 ] && [ "${KELIVER_GOLDEN_REPORT_ONLY:-0}" = 1 ] && { [ -z "$tsv" ] || [ -z "$ctl" ]; }; then
+  # control.tsv is written only after the control test passes: a missing file means the control failed, no sample ran, or the build broke.
+  echo "corpus-golden-android: report-only does not excuse a broken harness (control.tsv or golden.tsv missing): Gradle exited $rc" >&2
+  exit "$rc"
+fi
 if [ "$rc" != 0 ] && [ "${KELIVER_GOLDEN_REPORT_ONLY:-0}" = 1 ]; then
   echo "corpus-golden-android: REPORT ONLY (KELIVER_GOLDEN_REPORT_ONLY=1, the baseline run for this configuration): Gradle exited $rc, not failing the job" >&2
   exit 0

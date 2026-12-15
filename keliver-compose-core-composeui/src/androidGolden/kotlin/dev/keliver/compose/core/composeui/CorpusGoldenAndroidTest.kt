@@ -275,7 +275,11 @@ class CorpusGoldenAndroidTest {
     /** The corpus has 537 samples today; fewer than this is a corpus that failed to load, not a verdict. */
     const val MIN_SAMPLES = 500
 
-    /** The bound for the animation samples: measured 56 to 239 differing pixels across builds on the JVM; about 4x headroom. */
+    /**
+     * The bound for the animation samples. The JVM measured 56 to 239 differing pixels, but on Android the counts are 29 to 626
+     * and vary per run (LinearProgressIndicator#explicit was 184 and 626), so 1000 is only 1.6x the largest.
+     * Re-derive it from the CI baseline before the job turns failing.
+     */
     const val ANIMATION_BOUND = 1000
 
     /**
@@ -305,8 +309,8 @@ class CorpusGoldenAndroidTest {
     const val PAGER_H_BOUND = 130_000
     const val PAGER_V_BOUND = 112_000
     const val PAGER_CAUSE = "A GUEST PAGER FINDING, not a harness artefact (the same counts with the pump on the UI thread and a settle-until-stable loop): the guest's " +
-      "picture has a grey placeholder block where page 2 should be and the semantics tree has no `text=[Page 2]` node. Not on the JVM or the iOS simulator; at density 2 only. " +
-      "docs/KNOWN_BUGS.md; follow-up: the guest pager's window sizing (LazyWindowSizing) at a density other than 1"
+      "picture has a grey placeholder block where page 2 should be and the semantics tree has no `text=[Page 2]` node. Not on the JVM or the iOS simulator; suspected to need density 2 (unconfirmed). " +
+      "docs/KNOWN_BUGS.md U66; follow-up: the guest pager's window sizing (LazyWindowSizing) at a density other than 1"
 
     /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). */
     val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf(
