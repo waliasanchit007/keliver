@@ -29,3 +29,10 @@ internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scopes: Sco
   applyGeneratedCoil(m, key, a, scopes) ?:
   applyGeneratedMaterial3Pickers(m, key, a, scopes) ?:
   applyGeneratedMaterial3Overlays(m, key, a, scopes)
+
+/** The DSL marker of [scope] (`LayoutScopeMarker` of a `RowScope`), or null: where a receiver search stops (MS4-30 slice 4). */
+internal fun scopeMarkerOf(scope: Any): String? =
+  scopeMarkerCore(scope) ?:
+  scopeMarkerCoil(scope) ?:
+  scopeMarkerMaterial3Pickers(scope) ?:
+  scopeMarkerMaterial3Overlays(scope)

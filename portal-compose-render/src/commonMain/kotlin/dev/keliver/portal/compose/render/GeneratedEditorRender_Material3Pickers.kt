@@ -64,3 +64,9 @@ internal fun applyGeneratedMaterial3Pickers(m: Modifier, key: String, a: CanvasA
     else -> null
   }
 }
+
+/** The DSL marker of a scope this group's canvas gives or finds (null: none, or not this group's). */
+internal fun scopeMarkerMaterial3Pickers(scope: Any): String? = when (scope) {
+  is dev.keliver.compose.foundation.layout.ColumnScope -> "androidx.compose.foundation.layout.LayoutScopeMarker"
+  else -> null
+}

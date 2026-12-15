@@ -105,6 +105,9 @@ fun editorDispatcher(groups: List<String>, pkg: String): Pair<String, String> {
     append("\n\n/** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */\n")
     append("@Composable\ninternal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? =\n")
     append(groups.joinToString(" ?:\n") { "  ${editorRenderFunction("applyGenerated", it)}(m, key, a, scopes)" }.ifEmpty { "  null" })
+    append("\n\n/** The DSL marker of [scope] (`LayoutScopeMarker` of a `RowScope`), or null: where a receiver search stops (MS4-30 slice 4). */\n")
+    append("internal fun scopeMarkerOf(scope: Any): String? =\n")
+    append(groups.joinToString(" ?:\n") { "  ${editorRenderFunction("scopeMarker", it)}(scope)" }.ifEmpty { "  null" })
     append("\n")
   }
   return "${pkg.replace('.', '/')}/$EDITOR_DISPATCHER" to text
@@ -1834,9 +1837,9 @@ class Emitter(
       body.append("    \"${d.mirrorPkg}.${d.name}#${w.entry.tag}\" -> {\n")
       // An extension of a scope (`RowScope.NavigationBarItem`, `ColumnScope.AnimatedVisibility`) or a member of one is called on
       // the nearest enclosing receiver of that type, as Kotlin resolves an implicit receiver (MS4-30 slice 4: the scope chain).
-      val receiver = d.widgetReceiver?.takeIf { d.objectOwner == null }
+      val receiver = d.widgetReceiver
       if (receiver != null) {
-        body.append("      val receiver = slots.find<${mirrorFq(receiver.fq)}>() ?: return slots.missingScope(\"${d.mirrorPkg}.${d.name}\", \"${receiver.simpleName}\")\n")
+        body.append("      val receiver = slots.find<${mirrorFq(receiver.fq)}>(${markerLiteral(receiver.fq)}) ?: return slots.missingScope(\"${d.mirrorPkg}.${d.name}\", \"${receiver.simpleName}\")\n")
         if (!d.isScopeMember) imports += "${d.mirrorPkg}.${d.name}"
       }
       val args = mutableListOf<String>()
@@ -1907,12 +1910,25 @@ class Emitter(
         imports += "${d.mirrorPkg}.${d.name}"
         call
       } else {
-        "scopes.find<${mirrorPackage(d.pkg)}.${d.owner}>()?.run { $call }"
+        "scopes.find<${mirrorPackage(d.pkg)}.${d.owner}>(${markerLiteral("${d.pkg}.${d.owner}")})?.run { $call }"
       }
       val text = if (locals.isEmpty()) guarded else "run { ${locals.joinToString("; ")}; $guarded }"
       body.append("    \"${d.name}#${mod.entry.tag}\" -> $text\n")
     }
-    body.append("    else -> null\n  }\n}\n")
+    body.append("    else -> null\n  }\n}\n\n")
+
+    // M2 (the review of #461): Kotlin refuses an outer receiver behind an inner one of the same DSL marker (`Column { Box { weight } }`),
+    // so the chain's search stops there. The scopes this group gives or finds, each with its marker (none: not listed).
+    val scopeFqs = sortedSetOf<String>()
+    for (w in widgets) {
+      w.decl.widgetReceiver?.let { scopeFqs += it.fq }
+      for (c in w.params) if (c.kind == ParamKind.SLOT) c.param.type.receiver?.let { scopeFqs += it.fq }
+    }
+    for (m in modifiers) m.decl.owner?.let { scopeFqs += "${m.decl.pkg}.$it" }
+    body.append("/** The DSL marker of a scope this group's canvas gives or finds (null: none, or not this group's). */\n")
+    body.append("internal fun ${editorRenderFunction("scopeMarker", config.group)}(scope: Any): String? = when (scope) {\n")
+    for (fq in scopeFqs) dslMarker(fq)?.let { body.append("  is ${mirrorFq(fq)} -> \"$it\"\n") }
+    body.append("  else -> null\n}\n")
 
     val text = buildString {
       append(header(config.group))
@@ -1923,6 +1939,9 @@ class Emitter(
     }
     return "${pkg.replace('.', '/')}/${editorRenderFile(config.group)}" to text
   }
+
+  /** The argument of a canvas receiver search: the scope's DSL marker as a string literal, or `null`. */
+  private fun markerLiteral(scopeFq: String): String = dslMarker(scopeFq)?.let { "\"$it\"" } ?: "null"
 
   /**
    * A value argument as the canvas reads it from a node: the node's value when it sets one, else

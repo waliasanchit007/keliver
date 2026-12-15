@@ -133,7 +133,7 @@ class ScopeReceiverTest {
     val canvas = out.editorRender.values.single()
     assertTrue(Regex("\"[\\w.]*\\.SegmentedButton#\\d+\" -> \\{").containsMatchIn(canvas), "a canvas case for a scope-receiving widget")
     assertFalse("needs its parent's scope\"" in canvas, "no skip for it any more")
-    assertTrue("val receiver = slots.find<dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope>() ?: return slots.missingScope(" in canvas, "the nearest receiver of its type, or a report")
+    assertTrue("val receiver = slots.find<dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope>(null) ?: return slots.missingScope(" in canvas, "the nearest receiver of its type, or a report")
     assertTrue("\"dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#" in canvas, "the row itself is drawn on the canvas")
     // The group's own renderer receives the scope too.
     assertTrue(", ScopeReceiving {" in out.host.values.single())
@@ -144,6 +144,12 @@ class ScopeReceiverTest {
     val canvas = File("../portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render/GeneratedEditorRender_Core.kt").readText()
     val list = canvas.substringAfter("\"dev.keliver.compose.foundation.lazy.LazyColumn#").substringBefore("\n    }\n")
     assertTrue("= { slots.lazyList(this) }" in list, list.take(800))
+    // M2: the receiver search stops at an inner scope of the same DSL marker, which the group's scope table names.
+    val markers = canvas.substringAfter("internal fun scopeMarkerCore(scope: Any): String? = when (scope) {").substringBefore("\n}\n")
+    assertTrue("is dev.keliver.compose.foundation.layout.RowScope -> \"androidx.compose.foundation.layout.LayoutScopeMarker\"" in markers, markers)
+    assertTrue("is dev.keliver.compose.foundation.layout.BoxScope -> \"androidx.compose.foundation.layout.LayoutScopeMarker\"" in markers, markers)
+    assertFalse("AnimatedVisibilityScope" in markers, "a scope without a marker is not listed (the search never stops at it)")
+    assertTrue("scopes.find<dev.keliver.compose.foundation.layout.ColumnScope>(\"androidx.compose.foundation.layout.LayoutScopeMarker\")" in canvas)
     assertTrue("\"dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid#35\" -> \"lazy grid, pager or carousel\"" in canvas)
     assertFalse("-> \"lazy list\"" in canvas, "no lazy list is skipped any more")
   }

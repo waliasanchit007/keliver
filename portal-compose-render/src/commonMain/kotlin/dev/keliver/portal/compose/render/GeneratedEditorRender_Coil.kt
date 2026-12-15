@@ -78,3 +78,8 @@ internal fun applyGeneratedCoil(m: Modifier, key: String, a: CanvasArgs, scopes:
     else -> null
   }
 }
+
+/** The DSL marker of a scope this group's canvas gives or finds (null: none, or not this group's). */
+internal fun scopeMarkerCoil(scope: Any): String? = when (scope) {
+  else -> null
+}

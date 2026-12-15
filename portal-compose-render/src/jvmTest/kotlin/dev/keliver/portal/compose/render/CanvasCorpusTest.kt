@@ -228,6 +228,7 @@ class CanvasCorpusTest {
     Regex("""the modifier \d+:\w+#511 """).containsMatchIn(problem) -> "hand modifier 511"
     Regex("""the modifier \d+:\w+#\d+ is not drawn""").containsMatchIn(problem) -> "modifier not drawn"
     "receiver; no enclosing slot gives one" in problem -> "needs its parent's scope"
+    "is code the ED0 canvas does not evaluate" in problem && problem.startsWith("a lazy") -> "lazy key not evaluated"
     "could not be read from the document" in problem -> "unreadable value"
     "is bound; the ED0 canvas draws a bound Compose value" in problem -> "bound Compose value"
     "is not a widget of the generated catalog" in problem -> "not in the generated catalog"

@@ -61,9 +61,16 @@ internal class ScopeChain private constructor(@PublishedApi internal val scopes:
   /** This chain with [scope] innermost (a slot without a receiver pushes nothing). */
   fun with(scope: Any?): ScopeChain = if (scope == null) this else ScopeChain(listOf(scope) + scopes)
 
-  /** The innermost receiver that is a [T], or null. */
-  inline fun <reified T : Any> find(): T? {
-    for (s in scopes) if (s is T) return s
+  /**
+   * The innermost receiver that is a [T], or null. [marker] is [T]'s DSL marker (null: none): the search stops at an inner
+   * receiver carrying the same marker, as Kotlin refuses an outer layout scope behind an inner one
+   * (`Column { Box { Text(Modifier.weight(1f)) } }` does not compile), so the canvas does not draw what would not compile.
+   */
+  inline fun <reified T : Any> find(marker: String? = null): T? {
+    for (s in scopes) {
+      if (s is T) return s
+      if (marker != null && scopeMarkerOf(s) == marker) return null
+    }
     return null
   }
 
@@ -217,7 +224,7 @@ internal class CanvasSlots(
   private val slotted = node.children.any { it is DocNode.Widget && it.type.startsWith("slot:") }
 
   /** The nearest enclosing receiver that is a [T] (a scope-receiving widget's receiver), or null. */
-  inline fun <reified T : Any> find(): T? = scopes.find<T>()
+  inline fun <reified T : Any> find(marker: String? = null): T? = scopes.find<T>(marker)
 
   /** A scope-receiving widget whose receiver no wrapper gave: reported, and the node is not drawn. */
   fun missingScope(type: String, scope: String): Boolean {
@@ -245,7 +252,8 @@ internal class CanvasSlots(
    * `lazy:item` / `lazy:items` / `lazy:itemsIndexed` children become `item { }`, `items(list) { }` and
    * `itemsIndexed(list) { }` calls, so the guest's window and the wire are the compiled screen's. A list's source is a
    * binding (or an enclosing item's field) with a preview value; code is not evaluated here (reported, and an empty list).
-   * `key` and `contentType` are code references in the document and not evaluated: they identify an item, they do not draw it.
+   * A literal `item(key = …)` is passed through (the guest sends it on the wire); any other key is code, reported and left out;
+   * `contentType` is not on the wire and is not read.
    */
   fun lazyList(list: LazyListScope) {
     for (n in node.children) {
@@ -256,10 +264,17 @@ internal class CanvasSlots(
       }
       val itemName = (w.props["item"] as? PropValue.Lit)?.s ?: "it"
       when (w.type) {
-        "lazy:item" -> list.item { LazyItem(w, this, items) }
-        "lazy:items" -> list.items(lazySource(w)) { x -> LazyItem(w, this, items + (itemName to x)) }
+        "lazy:item" -> {
+          val key = literalKey(w)
+          list.item(key = key) { LazyItem(w, this, items) }
+        }
+        "lazy:items" -> {
+          reportItemsKey(w)
+          list.items(lazySource(w)) { x -> LazyItem(w, this, items + (itemName to x)) }
+        }
         "lazy:itemsIndexed" -> {
           val indexName = (w.props["index"] as? PropValue.Lit)?.s ?: "_"
+          reportItemsKey(w)
           list.itemsIndexed(lazySource(w)) { i, x -> LazyItem(w, this, items + (indexName to i) + (itemName to x)) }
         }
         else -> env.problem("${w.type} is not a lazy-list statement the canvas draws")
@@ -267,7 +282,29 @@ internal class CanvasSlots(
     }
   }
 
-  /** The list a lazy `items` node iterates: the preview value of its source, or an empty list with the reason. */
+  /**
+   * An `item`'s `key = …`: a String, Int or Long literal is passed to the guest's `item(key = …)` (the guest sends it on the wire,
+   * as the compiled screen does). Any other key is code the canvas does not evaluate: reported, and the item drawn without a key.
+   */
+  private fun literalKey(w: DocNode.Widget): Any? {
+    val text = (w.props["key"] as? PropValue.Lit)?.s?.trim() ?: return null
+    val key: Any? = when {
+      text.length >= 2 && text.startsWith("\"") && text.endsWith("\"") && '"' !in text.substring(1, text.length - 1) &&
+        '\\' !in text && '$' !in text -> text.substring(1, text.length - 1)
+      text.endsWith("L") -> text.dropLast(1).toLongOrNull()
+      else -> text.toIntOrNull()
+    }
+    if (key == null) env.problem("a lazy item's key `$text` is code the ED0 canvas does not evaluate (only a String, Int or Long literal is passed on); the item is drawn without a key")
+    return key
+  }
+
+  /** An `items(…, key = { … })` key is a lambda over the item: code the canvas does not evaluate (reported, items drawn keyed by index). */
+  private fun reportItemsKey(w: DocNode.Widget) {
+    val text = (w.props["key"] as? PropValue.Lit)?.s?.trim() ?: return
+    env.problem("a lazy list's key `$text` is code the ED0 canvas does not evaluate; its items are drawn keyed by position")
+  }
+
+  /** The list a lazy `items` node iterates:the preview value of its source, or an empty list with the reason. */
   private fun lazySource(w: DocNode.Widget): List<Any?> {
     val source = (w.props["items"] as? PropValue.Lit)?.s.orEmpty()
     val value = if (source in items) items[source] else env.bind(source)

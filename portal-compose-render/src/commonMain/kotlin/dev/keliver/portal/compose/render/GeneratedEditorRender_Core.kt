@@ -1263,7 +1263,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       )
     }
     "dev.keliver.compose.animation.AnimatedVisibility#25" -> {
-      val receiver = slots.find<dev.keliver.compose.foundation.layout.ColumnScope>() ?: return slots.missingScope("dev.keliver.compose.animation.AnimatedVisibility", "ColumnScope")
+      val receiver = slots.find<dev.keliver.compose.foundation.layout.ColumnScope>("androidx.compose.foundation.layout.LayoutScopeMarker") ?: return slots.missingScope("dev.keliver.compose.animation.AnimatedVisibility", "ColumnScope")
       val visible = a.bool("visible") ?: return a.missing("visible")
       val enter = a.value("enter", dev.keliver.compose.animation.EnterTransitionCodec) ?: (fadeIn() + expandVertically())
       val exit = a.value("exit", dev.keliver.compose.animation.ExitTransitionCodec) ?: (fadeOut() + shrinkVertically())
@@ -1280,7 +1280,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       }
     }
     "dev.keliver.compose.animation.AnimatedVisibility#26" -> {
-      val receiver = slots.find<dev.keliver.compose.foundation.layout.RowScope>() ?: return slots.missingScope("dev.keliver.compose.animation.AnimatedVisibility", "RowScope")
+      val receiver = slots.find<dev.keliver.compose.foundation.layout.RowScope>("androidx.compose.foundation.layout.LayoutScopeMarker") ?: return slots.missingScope("dev.keliver.compose.animation.AnimatedVisibility", "RowScope")
       val visible = a.bool("visible") ?: return a.missing("visible")
       val enter = a.value("enter", dev.keliver.compose.animation.EnterTransitionCodec) ?: (fadeIn() + expandHorizontally())
       val exit = a.value("exit", dev.keliver.compose.animation.ExitTransitionCodec) ?: (fadeOut() + shrinkHorizontally())
@@ -1602,7 +1602,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       )
     }
     "dev.keliver.compose.material3.SegmentedButton#97" -> {
-      val receiver = slots.find<dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope>() ?: return slots.missingScope("dev.keliver.compose.material3.SegmentedButton", "SingleChoiceSegmentedButtonRowScope")
+      val receiver = slots.find<dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope>(null) ?: return slots.missingScope("dev.keliver.compose.material3.SegmentedButton", "SingleChoiceSegmentedButtonRowScope")
       val selected = a.bool("selected") ?: return a.missing("selected")
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return a.missing("shape")
       val enabled = a.bool("enabled") ?: (true)
@@ -1622,7 +1622,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       }
     }
     "dev.keliver.compose.material3.SegmentedButton#98" -> {
-      val receiver = slots.find<dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope>() ?: return slots.missingScope("dev.keliver.compose.material3.SegmentedButton", "MultiChoiceSegmentedButtonRowScope")
+      val receiver = slots.find<dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope>(null) ?: return slots.missingScope("dev.keliver.compose.material3.SegmentedButton", "MultiChoiceSegmentedButtonRowScope")
       val checked = a.bool("checked") ?: return a.missing("checked")
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return a.missing("shape")
       val enabled = a.bool("enabled") ?: (true)
@@ -1642,7 +1642,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       }
     }
     "dev.keliver.compose.material3.NavigationBarItem#99" -> {
-      val receiver = slots.find<dev.keliver.compose.foundation.layout.RowScope>() ?: return slots.missingScope("dev.keliver.compose.material3.NavigationBarItem", "RowScope")
+      val receiver = slots.find<dev.keliver.compose.foundation.layout.RowScope>("androidx.compose.foundation.layout.LayoutScopeMarker") ?: return slots.missingScope("dev.keliver.compose.material3.NavigationBarItem", "RowScope")
       val selected = a.bool("selected") ?: return a.missing("selected")
       val enabled = a.bool("enabled") ?: (true)
       val alwaysShowLabel = a.bool("alwaysShowLabel") ?: (true)
@@ -1733,12 +1733,12 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "fillMaxWidth#9" -> run { val fraction = a.float("fraction") ?: (1f); m.fillMaxWidth(fraction = fraction) }
     "fillMaxHeight#10" -> run { val fraction = a.float("fraction") ?: (1f); m.fillMaxHeight(fraction = fraction) }
     "fillMaxSize#11" -> run { val fraction = a.float("fraction") ?: (1f); m.fillMaxSize(fraction = fraction) }
-    "weight#12" -> run { val weight = a.float("weight") ?: return null; val fill = a.bool("fill") ?: (true); scopes.find<dev.keliver.compose.foundation.layout.RowScope>()?.run { m.weight(weight = weight, fill = fill) } }
-    "align#13" -> run { val alignment = a.value("alignment", dev.keliver.compose.ui.VerticalAlignmentCodec) ?: return null; scopes.find<dev.keliver.compose.foundation.layout.RowScope>()?.run { m.align(alignment = alignment) } }
-    "weight#14" -> run { val weight = a.float("weight") ?: return null; val fill = a.bool("fill") ?: (true); scopes.find<dev.keliver.compose.foundation.layout.ColumnScope>()?.run { m.weight(weight = weight, fill = fill) } }
-    "align#15" -> run { val alignment = a.value("alignment", dev.keliver.compose.ui.HorizontalAlignmentCodec) ?: return null; scopes.find<dev.keliver.compose.foundation.layout.ColumnScope>()?.run { m.align(alignment = alignment) } }
-    "align#16" -> run { val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: return null; scopes.find<dev.keliver.compose.foundation.layout.BoxScope>()?.run { m.align(alignment = alignment) } }
-    "matchParentSize#17" -> scopes.find<dev.keliver.compose.foundation.layout.BoxScope>()?.run { m.matchParentSize() }
+    "weight#12" -> run { val weight = a.float("weight") ?: return null; val fill = a.bool("fill") ?: (true); scopes.find<dev.keliver.compose.foundation.layout.RowScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.weight(weight = weight, fill = fill) } }
+    "align#13" -> run { val alignment = a.value("alignment", dev.keliver.compose.ui.VerticalAlignmentCodec) ?: return null; scopes.find<dev.keliver.compose.foundation.layout.RowScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.align(alignment = alignment) } }
+    "weight#14" -> run { val weight = a.float("weight") ?: return null; val fill = a.bool("fill") ?: (true); scopes.find<dev.keliver.compose.foundation.layout.ColumnScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.weight(weight = weight, fill = fill) } }
+    "align#15" -> run { val alignment = a.value("alignment", dev.keliver.compose.ui.HorizontalAlignmentCodec) ?: return null; scopes.find<dev.keliver.compose.foundation.layout.ColumnScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.align(alignment = alignment) } }
+    "align#16" -> run { val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: return null; scopes.find<dev.keliver.compose.foundation.layout.BoxScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.align(alignment = alignment) } }
+    "matchParentSize#17" -> scopes.find<dev.keliver.compose.foundation.layout.BoxScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.matchParentSize() }
     "background#18" -> run { val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.background(color = color, shape = shape) }
     "border#19" -> run { val width = a.value("width", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.border(width = width, color = color, shape = shape) }
     "border#20" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.border(border = border, shape = shape) }
@@ -1748,12 +1748,12 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "clip#24" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; m.clip(shape = shape) }
     "alpha#25" -> run { val alpha = a.float("alpha") ?: return null; m.alpha(alpha = alpha) }
     "shadow#26" -> run { val elevation = a.value("elevation", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); val clip = a.bool("clip") ?: (elevation > 0.dp); val ambientColor = a.value("ambientColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); val spotColor = a.value("spotColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
-    "fillParentMaxSize#27" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>()?.run { m.fillParentMaxSize(fraction = fraction) } }
-    "fillParentMaxWidth#28" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>()?.run { m.fillParentMaxWidth(fraction = fraction) } }
-    "fillParentMaxHeight#29" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>()?.run { m.fillParentMaxHeight(fraction = fraction) } }
-    "animateItem#30" -> scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>()?.run { m.animateItem() }
-    "animateItem#60" -> scopes.find<dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope>()?.run { m.animateItem() }
-    "animateItem#61" -> scopes.find<dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope>()?.run { m.animateItem() }
+    "fillParentMaxSize#27" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxSize(fraction = fraction) } }
+    "fillParentMaxWidth#28" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxWidth(fraction = fraction) } }
+    "fillParentMaxHeight#29" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxHeight(fraction = fraction) } }
+    "animateItem#30" -> scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.animateItem() }
+    "animateItem#60" -> scopes.find<dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope>("androidx.compose.foundation.lazy.grid.LazyGridScopeMarker")?.run { m.animateItem() }
+    "animateItem#61" -> scopes.find<dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope>("androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScopeMarker")?.run { m.animateItem() }
     "offset#31" -> run { val x = a.value("x", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp); val y = a.value("y", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp); m.offset(x = x, y = y) }
     "offset#71" -> run { val offset = return null; m.offset(offset = offset) }
     "absoluteOffset#72" -> run { val offset = return null; m.absoluteOffset(offset = offset) }
@@ -1768,8 +1768,21 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "onPlaced#66" -> m.onPlaced(onPlaced = a.action1("onPlaced"))
     "onVisibilityChanged#67" -> run { val minDurationMs = a.long("minDurationMs") ?: (0).toLong(); val minFractionVisible = a.float("minFractionVisible") ?: (1f); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = a.action1("callback")) }
     "onFirstVisible#68" -> run { val minDurationMs = a.long("minDurationMs") ?: (0).toLong(); val minFractionVisible = a.float("minFractionVisible") ?: (1f); m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = a.action0("callback")) }
-    "maskClip#69" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; scopes.find<dev.keliver.compose.material3.carousel.CarouselItemScope>()?.run { m.maskClip(shape = shape) } }
-    "maskBorder#70" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; scopes.find<dev.keliver.compose.material3.carousel.CarouselItemScope>()?.run { m.maskBorder(border = border, shape = shape) } }
+    "maskClip#69" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; scopes.find<dev.keliver.compose.material3.carousel.CarouselItemScope>(null)?.run { m.maskClip(shape = shape) } }
+    "maskBorder#70" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; scopes.find<dev.keliver.compose.material3.carousel.CarouselItemScope>(null)?.run { m.maskBorder(border = border, shape = shape) } }
     else -> null
   }
+}
+
+/** The DSL marker of a scope this group's canvas gives or finds (null: none, or not this group's). */
+internal fun scopeMarkerCore(scope: Any): String? = when (scope) {
+  is dev.keliver.compose.foundation.layout.BoxScope -> "androidx.compose.foundation.layout.LayoutScopeMarker"
+  is dev.keliver.compose.foundation.layout.ColumnScope -> "androidx.compose.foundation.layout.LayoutScopeMarker"
+  is dev.keliver.compose.foundation.layout.FlowColumnScope -> "androidx.compose.foundation.layout.LayoutScopeMarker"
+  is dev.keliver.compose.foundation.layout.FlowRowScope -> "androidx.compose.foundation.layout.LayoutScopeMarker"
+  is dev.keliver.compose.foundation.layout.RowScope -> "androidx.compose.foundation.layout.LayoutScopeMarker"
+  is dev.keliver.compose.foundation.lazy.LazyItemScope -> "androidx.compose.foundation.lazy.LazyScopeMarker"
+  is dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope -> "androidx.compose.foundation.lazy.grid.LazyGridScopeMarker"
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScopeMarker"
+  else -> null
 }
