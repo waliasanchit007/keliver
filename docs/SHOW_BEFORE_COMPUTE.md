@@ -1960,14 +1960,16 @@ the checked-in `frame-gate.expected.txt` lists every sample that is not equal to
 now equal passes and the test prints how to shrink the list: copy `build/frame-gate/expected.new.txt` over it).
 Each sample of the generated corpus (537: core, pickers, overlays, icons) runs as a guest
 under a root with the real `Modifier.cachedFrame`; its protocol batches go through the real recorder, and the stored
-frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **425 equal, 4 differ,
-108 not recorded, 0 failed**. The 108 are the recorder refusing the screen (fail closed), by reason:
+frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **415 equal, 4 differ,
+118 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
+top bars off `@Replayable`, which refuses their 10 samples). The 118 are the recorder refusing the screen (fail
+closed), by reason:
 
 | Reason | Samples | Widgets |
 |---|---|---|
 | a scroller not at its origin (`ScrollOrigin` hooks are slice 2) | 22 | the four grids, both pagers, the three carousels, `animateItem` and `maskClip`/`maskBorder` inside them |
 | a window, popup or live input taken off `@Replayable` by config | about 50 | the dialogs, sheets, menus, search bars, tooltips, the text fields |
-| a host-state handle, no hook yet | about 25 | the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`, the four pickers |
+| a host-state handle, no hook yet | about 35 | the four top bars (`scrollBehavior`), the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`, the four pickers |
 | input during the recording | 7 | `onFirstVisible`, `onVisibilityChanged`, `onGloballyPositioned`, `onPlaced`, `onSizeChanged` (the host's reports are sent to the guest as events) |
 
 The 4 that differ are `CircularProgressIndicator` and `LinearProgressIndicator`, defaults and explicit (131 to
