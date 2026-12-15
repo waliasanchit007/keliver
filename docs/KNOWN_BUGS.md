@@ -1271,9 +1271,9 @@ which for a settled value is its old last frame, so a settled value does not bor
 `animateTransitionValue` (`Animation.kt`) stands. The property has no setter, but a frame time CAN be supplied: the public
 `AnimationState` constructor takes `lastFrameTimeNanos` (confirmed against animation-core 1.12.2: the generator's
 `values.report.md` lists `<init>(typeConverter, initialValue, initialVelocityVector, lastFrameTimeNanos, finishedTimeNanos,
-isRunning)`), and, from memory of the public API, so does the extension `AnimationState.copy(value, velocityVector,
-lastFrameTimeNanos, finishedTimeNanos, isRunning)` (NOT confirmed: the session that re-costed this could not read the jar
-either, since `javap` and `unzip` need approval in its shell; confirm with `javap` before starting). Two routes:
+isRunning)`), and so does the public extension `AnimationState.copy(value, velocityVector, lastFrameTimeNanos, finishedTimeNanos,
+isRunning)` (confirmed 2026-12-16 with `javap` on animation-core-desktop 1.12.0: `AnimationStateKt.copy(AnimationState,
+T, V, long, long, boolean)`, plus a `Float`/`AnimationVector1D` overload). Two routes:
 - (a) Keep Compose's frame code. Hold the state in a `mutableStateOf` (the returned `State<T>` reads through it); on a
   retarget of a settled value while a sibling runs, swap in `state.copy(lastFrameTimeNanos = <the transition's last frame>)`
   and keep `animateTo(..., sequentialAnimation = true)`; an interrupted value keeps its own state and frame time.
