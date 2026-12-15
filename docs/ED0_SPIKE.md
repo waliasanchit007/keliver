@@ -146,6 +146,12 @@ middle text only.
 
 ## 4. What does not work yet (the spike's limits)
 
+**Moved in MS4-30 slice 1:** the canvas's interpreter is generated for the product groups (core, coil,
+material3-pickers, material3-overlays), not gatea; `portal-compose-render` depends on no prototype and no
+legacy module and is published (public API: `ComposeCanvas`, `CanvasEnv`). Its tests run on the root
+protocol and core's samples, and `CanvasCorpusTest` checks protocol equality for every corpus sample the
+canvas can draw (totals pinned per cause in the test). The limits below still stand unless marked.
+
 - **Not wired into `portal-editor`'s shell.** The canvas is a wasmJs library whose output is
   proven equal to the device's. `runPortalEditor` still draws today's `RenderNode` tree. Wiring
   it in needs: a guest composition in the browser feeding a host `ScopedChildren`, the relay
@@ -175,7 +181,9 @@ middle text only.
 - **Overload choice** approximates Kotlin's without types: arguments must read as their
   parameter's kind, and of several candidates the one that uses no default value wins; any other
   tie is ambiguous (RawCode). Two overloads that differ only by a value parameter's type, with the
-  same name, can be ambiguous where Kotlin is not; none of Gate A's group's overloads are. A binding
+  same name, can be ambiguous where Kotlin is not; the product groups have such a pair: inside a Column or Row,
+  `AnimatedVisibility` resolves to the plain overload where Kotlin picks the scope extension (corpus samples S003 and
+  S005, named exemptions in `CanvasCorpusTest`; slice 4's scope chain closes it). A binding
   fits any parameter type, so `Modifier.padding(b.inset)` is ambiguous between #1 and #4 and the
   whole widget is RawCode: safe, but coarse.
 
