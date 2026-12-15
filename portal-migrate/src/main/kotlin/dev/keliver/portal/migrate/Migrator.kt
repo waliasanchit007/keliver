@@ -113,10 +113,10 @@ private val LEGACY_PACKAGES = mapOf(
   "dev.keliver.lazylayout.compose." to "RedwoodLazyLayout",
 )
 
-/** Legacy `Modifier.x(..)` elements that are members of the layout scopes (no import), by name. */
 /** The legacy OutlinedTextField's `keyboardType` ints and the generated `KeyboardType` names (0 = text: nothing written). */
 private val KEYBOARD_TYPES = mapOf(1 to "Number", 2 to "Decimal", 3 to "Email", 4 to "Phone")
 
+/** Legacy `Modifier.x(..)` elements that are members of the layout scopes (no import), by name. */
 private val LAYOUT_MODIFIERS = setOf("margin", "width", "height", "size", "flex", "grow", "shrink", "horizontalAlignment", "verticalAlignment")
 
 /** Legacy imports whose generated counterpart is the same name in another package. */
@@ -528,10 +528,8 @@ private class Run(
           parts += "contentScale = ContentScale.$it"
           needed += "dev.keliver.compose.ui.layout.ContentScale"
         }
-        if (tint != 0) {
-          parts += "colorFilter = ColorFilter.tint(${ValueRules.colorHex(tint)})"
-          needed += setOf("dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.graphics.ColorFilter")
-        }
+        // `colorFilter = ColorFilter.tint(..)` compiles, but ColorFilter is a hand-written value the portal does not read (RawCode).
+        if (tint != 0) throw Unconvertible("`tintArgb`: ColorFilter.tint(..) compiles, but the portal reads a ColorFilter value as RawCode (it is not in the editor's value table); write `colorFilter` by hand")
         val tail = mutableListOf<String>()
         val width = args["widthDp"]?.let { intLiteral(it, "widthDp") } ?: 0
         val height = args["heightDp"]?.let { intLiteral(it, "heightDp") } ?: 0
@@ -546,7 +544,8 @@ private class Run(
           tail += "height($height.dp)"
           needed += "dev.keliver.compose.foundation.layout.height"
         }
-        if (width > 0 || height > 0) needed += "dev.keliver.compose.ui.unit.dp"
+        // `dp` only where a `.dp` was written (fillWidth drops the width).
+        if ((width > 0 && !fill) || height > 0) needed += "dev.keliver.compose.ui.unit.dp"
         val click = args["onClick"]
         if (!isNull(click)) {
           if (click is KtLambdaExpression) {
@@ -581,8 +580,10 @@ private class Run(
         args["modifier"]?.let { parts += "modifier = ${render(it)}" }
         needed += "dev.keliver.compose.foundation.lazy.grid.GridCells"
         val body = (trailing(call) as? KtLambdaExpression)?.bodyExpression?.statements.orEmpty()
-        val bad = body.firstOrNull { it !is KtCallExpression && it !is KtDotQualifiedExpression }
-        if (bad != null) throw Unconvertible("the grid's block holds `${bad.text.take(30)}`, which is not a widget call: the generated grid needs `items(list) { .. }` for that, and the tool does not guess the list; write it by hand")
+        // Each legacy child was its own cell. Only a call that is ONE legacy widget (or recipe) is one cell here: a loop (`forEach`,
+        // `repeat`, `for`), a condition or an app component (which may emit several widgets) would land in a single `item { }`.
+        val bad = body.firstOrNull { (it as? KtCallExpression)?.let(::legacyWidget) == null }
+        if (bad != null) throw Unconvertible("the grid's block holds `${bad.text.take(30)}`, which is not a call of one legacy widget: each legacy child was its own cell, and a loop, a condition or a component call may emit several, so the tool would merge them into one `item { }`; write `items(list) { .. }` or one `item { }` per widget by hand")
         val indent = indentOfLineOf(call)
         val items = body.joinToString("\n") { "$indent  item { ${render(it)} }" }
         return emit(call, fn, parts, if (body.isEmpty()) "{ }" else "{\n$items\n$indent}")

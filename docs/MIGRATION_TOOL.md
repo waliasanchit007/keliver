@@ -201,8 +201,8 @@ names the line, the member and the reason.
   its `LazyListScope` content cannot cross one; `--accept-rawcode` still converts it). **MS4-29d made the editor read
   `GridCells`, a grid's `item`/`items` content, `rememberPagerState { n }`, `rememberModalBottomSheetState(..)`,
   `KeyboardOptions(..)`, `AsyncImage`/`IconButton`'s overload pick and `padding()`, so the tool now converts**
-  `AsyncImage` (url, scale, width/height, a literal tint as `ColorFilter.tint`, click; **reported:** a non-zero `blurDp`,
-  a tint or `fillWidth` that is a variable), `IconButton`, `LazyVerticalGrid`/`LazyHorizontalGrid` (a literal count as
+  `AsyncImage` (url, scale, width/height, click; **reported:** a non-zero `blurDp`, a non-zero `tintArgb` (`ColorFilter` is a
+  hand-written value the portal reads as RawCode), a `fillWidth` that is a variable), `IconButton`, `LazyVerticalGrid`/`LazyHorizontalGrid` (a literal count as
   `GridCells.Fixed(n)`, each child call an `item { }`; **reported:** a block statement that is not a widget call, a count that
   is not a literal) and `OutlinedTextField`'s `keyboardType` 1–4 (number, decimal, email, phone). **What still waits**
   (the reason is in the table's `reported` field and in the report): `HorizontalPager`/`VerticalPager` (the legacy children

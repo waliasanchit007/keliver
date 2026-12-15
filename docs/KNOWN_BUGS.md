@@ -1016,7 +1016,12 @@ unused defaults, only when every parameter name the candidates share has one typ
 `OverloadResolutionProbeTest` records it). `padding()` binds to `padding(horizontal, vertical)` (#2); `AsyncImage(model,
 contentDescription)` binds to the overload without `placeholder`/`error`. A pair that types a shared name differently stays
 ambiguous (`EditorFormsIngestTest.theOverloadPrefixRuleNeedsTheSameTypesOnTheSharedParameters`). Write-back follows: removing
-both of `padding(horizontal, vertical)`'s arguments is now surgical (`ComposeWriteBackTest`). The original record:
+both of `padding(horizontal, vertical)`'s arguments is now surgical (`ComposeWriteBackTest`). **Alias names (review of #449):** the
+value table also reads the widget API's alias names of call-record types, and only those the generator emits from its
+`widgetAliases` (`KeyboardOptions`, `FabPosition`, `TooltipAnchorPosition`, `NavigationItemIconPosition`,
+`ExposedDropdownMenuAnchorType`, `ContentType`, `ImeAction`, `KeyboardCapitalization`, `KeyboardType`,
+`PasswordVisualTransformation`, `VisualTransformation`); the hand-written `BorderStroke`, `IntrinsicSize` and `ColorFilter` are not
+aliases and read as before. The original record:
 
 
 `OverloadResolutionProbeTest` runs the compiler on an overload pair of `padding`'s shape, `g(h = 0, v = 0)` against

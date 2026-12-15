@@ -244,8 +244,8 @@ internal object ComposeSyntax {
     }
     if (ok.size == 1) return Bound.Ok(ok.single())
     // Kotlin's last tie-break is yes/no, not a count: a candidate that uses no default value beats
-    // ones that use some. Any other tie (two without defaults, or every candidate using defaults —
-    // `Modifier.padding()`) is an ambiguity the compiler refuses.
+    // ones that use some. Any other tie (two without defaults) is an ambiguity the compiler refuses; where every candidate uses
+    // defaults (`Modifier.padding()`), Kotlin 2's fewest-unused-defaults rule below decides.
     val withoutDefaults = ok.filter { !it.usesDefaults }
     if (withoutDefaults.size == 1) return Bound.Ok(withoutDefaults.single())
     val tied = withoutDefaults.ifEmpty { ok }

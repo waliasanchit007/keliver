@@ -100,7 +100,7 @@ fun WidgetsScreen(b: WidgetsBindings) {
     OutlinedTextField(text = b.query, onValueChange = { b.setQuery(it) }, keyboardType = 4)
     // MS4-29d: the image widgets and the grids.
     AsyncImage(url = "https://example.com/a.png")
-    AsyncImage(url = b.query, contentScale = 1, widthDp = 120, heightDp = 80, tintArgb = -65536, onClick = { b.go() })
+    AsyncImage(url = b.query, contentScale = 1, widthDp = 120, heightDp = 80, onClick = { b.go() })
     AsyncImage(url = "https://example.com/banner.png", fillWidth = true, heightDp = 100)
     IconButton(imageUrl = "https://example.com/i.png", onClick = { b.go() })
     LazyVerticalGrid(columns = 3) {

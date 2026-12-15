@@ -755,9 +755,15 @@ class MigratorTest {
       Triple("OutlinedTextField(text = x, keyboardType = n)", "OutlinedTextField", "run time"),
       Triple("AsyncImage(url = x, blurDp = 3)", "AsyncImage", "Modifier.blur"),
       Triple("AsyncImage(url = x, tintArgb = n)", "AsyncImage", "variable"),
+      // ColorFilter is a hand-written value the portal reads as RawCode: any non-zero tint is reported.
+      Triple("AsyncImage(url = x, tintArgb = -65536)", "AsyncImage", "ColorFilter"),
       Triple("AsyncImage(url = x, fillWidth = n > 1)", "AsyncImage", "run time"),
       Triple("LazyVerticalGrid(columns = n) { Text(text = \"a\") }", "LazyVerticalGrid", "run time"),
       Triple("LazyHorizontalGrid(rows = 2) { for (i in 0..2) { Text(text = \"a\") } }", "LazyHorizontalGrid", "items(list)"),
+      // Each legacy child was its own cell: a loop call or a component call (several widgets) would merge into one `item { }`.
+      Triple("LazyVerticalGrid(columns = 2) { listOf(x).forEach { Text(text = it) } }", "LazyVerticalGrid", "own cell"),
+      Triple("LazyVerticalGrid(columns = 2) { repeat(3) { Text(text = \"a\") } }", "LazyVerticalGrid", "own cell"),
+      Triple("LazyVerticalGrid(columns = 2) { PairOfTexts(x) }", "LazyVerticalGrid", "own cell"),
       Triple("OutlinedTextField(text = x, cornerRadiusDp = n)", "OutlinedTextField", "run time"),
       // M4: a non-zero (or variable) align is reported with the owner row.
       Triple("TextField(text = x, align = 1)", "TextField", "MS4-29"),
@@ -785,7 +791,7 @@ class MigratorTest {
       @Composable
       fun Screen(x: String) {
         AsyncImage(url = x)
-        AsyncImage(url = x, contentScale = 2, widthDp = 40, heightDp = 30, tintArgb = -1, onClick = { })
+        AsyncImage(url = x, contentScale = 2, widthDp = 40, heightDp = 30, onClick = { })
         AsyncImage(url = x, fillWidth = true, widthDp = 40, contentScale = 1)
         IconButton(imageUrl = x, onClick = { })
         LazyVerticalGrid(columns = 3) { Text(text = "a") }
@@ -798,7 +804,7 @@ class MigratorTest {
     val s = src.source
     assertTrue("AsyncImage(model = x, contentDescription = null)" in s, s)
     assertTrue(
-      "AsyncImage(model = x, contentDescription = null, contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(Color(0xFFFFFFFF)), modifier = Modifier.width(40.dp).height(30.dp).clickable { })" in s,
+      "AsyncImage(model = x, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.width(40.dp).height(30.dp).clickable { })" in s,
       s,
     )
     // fillWidth overrides widthDp and contentScale, as the legacy host did.
@@ -812,11 +818,18 @@ class MigratorTest {
       "dev.keliver.compose.foundation.lazy.grid.GridCells",
       "dev.keliver.compose.foundation.text.KeyboardOptions",
       "dev.keliver.compose.ui.text.input.KeyboardType",
-      "dev.keliver.compose.ui.graphics.ColorFilter",
       "dev.keliver.compose.ui.layout.ContentScale",
     )) {
       assertTrue("import $import\n" in s, "$import: $s")
     }
+  }
+
+  @Test fun aFillWidthImageImportsNoUnusedDp() {
+    val out = run(
+      "import androidx.compose.runtime.Composable\nimport dev.keliver.material.compose.AsyncImage\n\n@Composable\nfun Screen(x: String) {\n  AsyncImage(url = x, fillWidth = true, widthDp = 40)\n}",
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue("import dev.keliver.compose.ui.unit.dp" !in out.source && "import dev.keliver.compose.foundation.layout.width\n" !in out.source, out.source)
   }
 
   @Test fun aChildMarginOrSizeInsideALegacyBoxIsReportedNotConverted() {

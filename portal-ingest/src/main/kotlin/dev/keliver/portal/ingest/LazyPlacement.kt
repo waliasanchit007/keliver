@@ -49,16 +49,47 @@ internal object LazyPlacement {
       n.children.forEach(::collect)
     }
     collect(root)
-    return walk(root, parentIsLazyList = false, inItem = false, vars = emptySet(), declared = declared)
+    return walk(root, parent = null, inItem = false, scope = null, vars = emptySet(), declared = declared)
   }
 
-  private fun walk(n: DocNode, parentIsLazyList: Boolean, inItem: Boolean, vars: Set<String>, declared: Set<String>): String? {
+  /** What a lazy parent is, which decides the blocks it holds and the modifier scope those blocks' content has. */
+  private enum class Parent(val describes: String, val scope: String?) {
+    List("a LazyColumn/LazyRow", LAZY_ITEM_SCOPE),
+    Grid("a lazy grid", LAZY_GRID_ITEM_SCOPE),
+    Pager("a pager", null),
+  }
+
+  private fun parentKind(type: String?): Parent? = when {
+    isPagerType(type) -> Parent.Pager
+    isLazyGridType(type) -> Parent.Grid
+    isLazyListType(type) -> Parent.List
+    else -> null
+  }
+
+  private fun walk(n: DocNode, parent: Parent?, inItem: Boolean, scope: String?, vars: Set<String>, declared: Set<String>): String? {
     if (n !is DocNode.Widget) return null
     val lazy = n.type.startsWith("lazy:")
-    if (lazy && !parentIsLazyList) return "a `${n.type.removePrefix("lazy:")}` block is outside a LazyColumn/LazyRow's content: it cannot be written there"
-    if (parentIsLazyList && !lazy) return "a LazyColumn/LazyRow holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only (${n.type} is not one)"
-    if (!inItem && n.modifiers.keys.any(::isItemScoped)) {
-      return "${n.type} uses a LazyItemScope modifier (fillParentMaxWidth, animateItem) outside an item block"
+    if (lazy) {
+      val shown = n.type.removePrefix("lazy:")
+      if (parent == null) return "a `$shown` block is outside a LazyColumn/LazyRow's content, a lazy grid's or a pager's: it cannot be written there"
+      if (n.type == "lazy:page" && parent != Parent.Pager) return "a `page` block belongs in a pager's content, not in ${parent.describes}"
+      if (n.type != "lazy:page" && parent == Parent.Pager) return "a pager holds one `page` block only (`$shown` is a list or grid block)"
+    }
+    if (parent != null && !lazy) {
+      return if (parent == Parent.Pager) {
+        "a pager holds its one page block only (${n.type} is not one)"
+      } else {
+        "${parent.describes} holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only (${n.type} is not one)"
+      }
+    }
+    // A block's content has its parent's scope; anything else keeps the enclosing one.
+    val here = if (lazy) parent!!.scope else scope
+    val scoped = n.modifiers.keys.mapNotNull(::itemScopeOf)
+    if (scoped.isNotEmpty()) {
+      if (!inItem && !lazy) return "${n.type} uses a LazyItemScope modifier (fillParentMaxWidth, animateItem) outside an item block"
+      scoped.firstOrNull { it != here }?.let {
+        return "${n.type} uses a modifier of ${it.substringAfterLast('.')}, which is not the scope of the block it is in (${here?.substringAfterLast('.') ?: "a pager's page has none"})"
+      }
     }
     fun outside(field: String): String? = field.substringBefore('.', "").takeIf { it in declared && it !in vars }
     fun reads(x: PropValue): String? = when (x) {
@@ -74,16 +105,16 @@ internal object LazyPlacement {
     } else {
       vars
     }
-    val childrenAreBlocks = isLazyListType(n.type)
+    val childParent = parentKind(n.type)
     return n.children.firstNotNullOfOrNull { c ->
       // A RawCode child of a lazy list is the author's code, kept as written.
-      walk(c, childrenAreBlocks, inItem || lazy, inner, declared)
+      walk(c, childParent, inItem || lazy, here, inner, declared)
     }
   }
 
-  /** Whether a modifier-map key (`3:fillParentMaxWidth#41`, `3:…#41.arg`) is a generated modifier of `LazyItemScope`. */
-  private fun isItemScoped(key: String): Boolean {
-    if (!ComposeSyntax.isElementKey(key)) return false
-    return ComposeIngest.catalog().modifier(key.substringAfter(':').substringBefore('.'))?.scope.let { it == LAZY_ITEM_SCOPE || it == LAZY_GRID_ITEM_SCOPE }
+  /** The item scope (`LazyItemScope`, `LazyGridItemScope`) a modifier-map key (`3:fillParentMaxWidth#41`, `3:…#41.arg`) belongs to, or null. */
+  private fun itemScopeOf(key: String): String? {
+    if (!ComposeSyntax.isElementKey(key)) return null
+    return ComposeIngest.catalog().modifier(key.substringAfter(':').substringBefore('.'))?.scope?.takeIf { it == LAZY_ITEM_SCOPE || it == LAZY_GRID_ITEM_SCOPE }
   }
 }

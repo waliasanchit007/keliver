@@ -124,6 +124,24 @@ class RemainingReadsIngestTest {
     assertEquals(gridScreen.replace("GridCells.Fixed(2)", "GridCells.Fixed(3)"), cells)
   }
 
+  @Test fun onlyTheGeneratorsWidgetAliasesReadAsCallRecordsAndHandCodecsAreNotMisread() {
+    // Aliases: the generator's `widgetAliases` (a typealias in GeneratedCallAliases.kt).
+    for (alias in listOf(
+      "dev.keliver.compose.foundation.text.KeyboardOptions",
+      "dev.keliver.compose.material3.FabPosition",
+      "dev.keliver.compose.material3.TooltipAnchorPosition",
+      "dev.keliver.compose.ui.text.input.KeyboardType",
+    )) {
+      assertTrue(GeneratedComposeValueTable.supports(alias), alias)
+    }
+    // Hand-written classes with their own wire: not aliases, so not read as a recorded call.
+    for (hand in listOf("dev.keliver.compose.foundation.BorderStroke", "dev.keliver.compose.foundation.layout.IntrinsicSize", "dev.keliver.compose.ui.graphics.ColorFilter")) {
+      assertTrue(!GeneratedComposeValueTable.supports(hand), hand)
+    }
+    val stroke = ComposeValues.read(expr("BorderStroke(1.dp, Color.Red)"), "dev.keliver.compose.foundation.BorderStroke")
+    assertTrue(stroke !is ComposeValues.Read.Ok || "\"call\"" !in stroke.json, stroke.toString())
+  }
+
   // ── Pager and sheet state factories ─────────────────────────────────────────────────────────
 
   private val pagerScreen = header(
@@ -190,6 +208,81 @@ class RemainingReadsIngestTest {
       assertTrue(ComposeValues.read(expr(source), pager) is ComposeValues.Read.No, source)
     }
     assertTrue(ComposeValues.read(expr("rememberModalBottomSheetState(skipPartiallyExpanded = flag)"), sheet) is ComposeValues.Read.No)
+  }
+
+  // ── Placement by the parent's kind (review of #449, finding 3) ──────────────────────────────
+
+  private val mixedScreen = header(
+    "import dev.keliver.compose.foundation.layout.Column",
+    "import dev.keliver.compose.foundation.lazy.LazyColumn",
+    "import dev.keliver.compose.foundation.lazy.grid.GridCells",
+    "import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid",
+    "import dev.keliver.compose.foundation.pager.HorizontalPager",
+    "import dev.keliver.compose.foundation.pager.rememberPagerState",
+    "import dev.keliver.compose.material3.Text",
+    "import dev.keliver.compose.ui.Modifier",
+  ) + """
+
+    @Composable
+    fun S(b: SBindings) {
+      Column {
+        LazyColumn {
+          item { Text("L", Modifier.fillParentMaxWidth()) }
+        }
+        LazyVerticalGrid(columns = GridCells.Fixed(2)) {
+          item { Text("G") }
+        }
+        HorizontalPager(state = rememberPagerState { 2 }) { Text("P") }
+      }
+    }
+
+    interface SBindings {
+      fun moved()
+    }
+  """.trimIndent().let { "\n$it\n" }
+
+  private fun mixedNode(rec: Recognized, match: (DocNode.Widget) -> Boolean) = widgets(rec.root).first(match)
+
+  private fun text(rec: Recognized, s: String) = mixedNode(rec) { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == s }
+
+  @Test fun aListsItemModifierCannotMoveIntoAGridOrAPagerAndAPageCannotMoveIntoAList() {
+    val rec = ingest(mixedScreen)
+    val doc = document(rec)
+    val listText = text(rec, "L")
+    val gridItem = mixedNode(rec) { it.type == "lazy:item" && it.children.filterIsInstance<DocNode.Widget>().any { c -> (c.props["text"] as? PropValue.Lit)?.s == "G" } }
+    val page = mixedNode(rec) { it.type == "lazy:page" }
+    val listItem = mixedNode(rec) { it.type == "lazy:item" && it.children.filterIsInstance<DocNode.Widget>().any { c -> (c.props["text"] as? PropValue.Lit)?.s == "L" } }
+    val list = mixedNode(rec) { it.type.contains(".LazyColumn#") }
+    val pager = mixedNode(rec) { it.type.contains(".HorizontalPager#") }
+    // (1) fillParentMaxWidth into a grid item: refused (a grid item's scope has none); and a Text without it moves fine.
+    assertTrue("grid item's has not" in doc.tryApply(DocOp.MoveNode(listText.handle, gridItem.handle, null)).error.orEmpty(), "grid")
+    assertEquals(null, doc.tryApply(DocOp.MoveNode(text(rec, "G").handle, mixedNode(rec) { it.type == "lazy:item" && it !== gridItem }.handle, null)).error)
+    // (2) the same modifier into a pager's page: refused.
+    assertTrue("pager's page content has not" in doc.tryApply(DocOp.MoveNode(listText.handle, page.handle, null)).error.orEmpty(), "page")
+    // (3) a page block into a list, and a list's item block into a pager: refused.
+    assertTrue("belongs directly in a HorizontalPager" in doc.tryApply(DocOp.MoveNode(page.handle, list.handle, null)).error.orEmpty(), "page->list")
+    assertTrue("belongs directly in a LazyColumn" in doc.tryApply(DocOp.MoveNode(listItem.handle, pager.handle, null)).error.orEmpty(), "item->pager")
+    // Write-back refuses the same documents (a client could send them).
+    val intoGrid = rewrite(rec.root, gridItem.handle) { it.copy(children = it.children + listText.copy(handle = dev.keliver.portal.document.Handle(910))) }
+    assertTrue("modifier of LazyItemScope" in refused(mixedScreen, rec, intoGrid), "write-back grid")
+    val intoPage = rewrite(rec.root, page.handle) { it.copy(children = it.children + listText.copy(handle = dev.keliver.portal.document.Handle(911))) }
+    assertTrue("modifier of LazyItemScope" in refused(mixedScreen, rec, intoPage), "write-back page")
+    val pageInList = rewrite(rec.root, list.handle) { it.copy(children = it.children + page.copy(handle = dev.keliver.portal.document.Handle(912))) }
+    assertTrue("belongs in a pager" in refused(mixedScreen, rec, pageInList), "write-back page in list")
+    // The document itself, untouched, is placed correctly.
+    assertEquals(null, LazyPlacement.misfit(rec.root))
+  }
+
+  private fun rewrite(root: DocNode, handle: dev.keliver.portal.document.Handle, f: (DocNode.Widget) -> DocNode.Widget): DocNode = when {
+    root !is DocNode.Widget -> root
+    root.handle == handle -> f(root)
+    else -> root.copy(children = root.children.map { rewrite(it, handle, f) })
+  }
+
+  private fun refused(source: String, rec: Recognized, root: DocNode): String {
+    val target = UiDocument("s", root, rec.contract, version = 0, nextHandle = 1000)
+    val out = WriteBack.attempt(source, target, fileName = "S.kt", base = document(rec))
+    return (out as? WriteBack.Outcome.NotSurgical)?.reason ?: error("expected a refusal, got $out")
   }
 
   // ── KeyboardOptions ─────────────────────────────────────────────────────────────────────────
@@ -260,6 +353,10 @@ class RemainingReadsIngestTest {
     assertEquals(2, images.size)
     // Both the call with and the call without a modifier bind to the overload with no placeholder/error (the fewer unused defaults).
     assertEquals(1, images.map { it.type }.distinct().size, images.map { it.type }.toString())
+    // WHICH overload: the one without `placeholder`/`error` (the compiler's pick, OverloadResolutionProbeTest).
+    val tag = images.first().type.substringAfter('#')
+    val picked = ComposeIngest.catalog().widgets.first { it.type.endsWith("#$tag") && it.guest.endsWith(".AsyncImage") }
+    assertEquals(null, picked.param("placeholder"))
     assertTrue(all.first { it.type.contains(".Column#") }.modifiers.keys.any { it.contains("padding#") })
     val merged = edit(overloadScreen, rec, { it.type.contains(".Text#") }, "text", PropValue.Lit("s", s = "Me"))
     assertEquals(overloadScreen.replace("Text(\"Avatar\")", "Text(\"Me\")"), merged)

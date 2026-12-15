@@ -109,19 +109,21 @@ class GeneratedCorpusIngestTest {
       // rows, fewer "matches no generated overload" rows; "is not an action" +3 where a lazy item's content now reaches its
       // `onClick = {}`. The 7 "takes no trailing lambda" rows were the lazy lists' `{ item … }` blocks: they read now. A pager's
       // or carousel's content block is not read as a lazy list's (LazyColumn and LazyRow only).
-      // MS4-29d: + GridCells, grid content, pager/sheet state factories (a literal page count), call-record types named through
-      // their alias (KeyboardOptions …) and the overload picks (padding(), AsyncImage): 61 more widgets read, "not in the ED0 value
-      // table" 28 -> 4, "matches no generated overload" 72 -> 65; the carousels' and staggered grids' content blocks, hidden behind
-      // those causes, now show their own (MS4-29d's remainder).
+      // MS4-29d: + GridCells, grid content, pager/sheet state factories (a literal page count), the widget API's alias names of
+      // call-record types (exactly the generator's `widgetAliases`: KeyboardOptions, FabPosition, TooltipAnchorPosition,
+      // NavigationItemIconPosition, ExposedDropdownMenuAnchorType, ContentType, ImeAction, KeyboardCapitalization, KeyboardType,
+      // PasswordVisualTransformation, VisualTransformation; BorderStroke and IntrinsicSize are hand codecs and read as before) and the
+      // overload picks (padding(), AsyncImage): 42 more widgets read, "not in the ED0 value table" 28 -> 7, "matches no generated
+      // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
       functions = 435,
-      widgets = 991,
+      widgets = 972,
       raws = mapOf(
         "is not a String literal, template or binding" to 5,
         "is not a derived local" to 3,
         "is not an action" to 148,
-        "is not in the ED0 value table" to 4,
+        "is not in the ED0 value table" to 7,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 65,
+        "matches no generated overload" to 70,
         "other: `HorizontalCenteredHeroCarousel(…)`: `content` is HorizontalCenteredHeroCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
         "other: `HorizontalMultiBrowseCarousel(…)`: `content` is HorizontalMultiBrowseCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
         "other: `HorizontalUncontainedCarousel(…)`: `content` is HorizontalUncontainedCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 4,

@@ -62,6 +62,18 @@ class OverloadResolutionProbeTest {
    * MS4-29d: the recognizer follows it (ComposeIngestTest pins `padding()` as the one with fewer unused defaults, #2) where the
    * candidates' shared parameter names have equal types. Recorded so a change shows here.
    */
+  /** MS4-29d: the `AsyncImage` shape: two required parameters, then the overloads differ by an inserted `placeholder`/`error` pair. */
+  @Test fun anAsyncImageShapedPairTakesTheOverloadWithFewerUnusedDefaults() {
+    val declarations = """
+      class P
+      fun M.a(model: Any?, cd: String?, modifier: Int = 0, alignment: Int = 0, scale: Int = 0, alpha: Float = 1f): R1 = R1()
+      fun M.a(model: Any?, cd: String?, modifier: Int = 0, placeholder: P? = null, error: P? = null, alignment: Int = 0, scale: Int = 0, alpha: Float = 1f): R2 = R2()
+    """.trimIndent()
+    assertEquals(null, probe(declarations, "val x: R1 = M().a(\"m\", null)"))
+    assertTrue(probe(declarations, "val x: R2 = M().a(\"m\", null)") != null)
+    assertEquals(null, probe(declarations, "val x: R1 = M().a(\"m\", null, modifier = 1, scale = 2)"))
+  }
+
   @Test fun aPaddingShapedPairAlsoCompilesWithTheCallInTheCompiler() {
     assertEquals(
       null,

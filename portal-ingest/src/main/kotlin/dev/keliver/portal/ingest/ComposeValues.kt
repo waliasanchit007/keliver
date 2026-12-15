@@ -547,20 +547,7 @@ internal object ComposeValues {
     }
   }
 
-  /**
-   * MS4-29d: a call-record type the widget API names through its alias (`dev.keliver.compose.foundation.text.KeyboardOptions`, a
-   * typealias of `dev.keliver.calls.compose.foundation.text.KeyboardOptions` that `GeneratedCallAliases.kt` declares): the table keys
-   * the mirror's own name and the source's, not the alias, so the alias reads as the mirror.
-   */
-  private fun callsAlias(type: String): String? {
-    val bare = type.removeSuffix("?")
-    if (!bare.startsWith("dev.keliver.compose.") || bare in HAND_VALUE_TYPES || GeneratedComposeValueTable.supports(bare)) return null
-    // A type a `*Defaults` factory makes (`ButtonColors`) is read through the factory, not as a recorded call.
-    if (ComposeIngest.catalog().factoriesMaking(bare).isNotEmpty()) return null
-    return ("dev.keliver.calls.compose." + bare.removePrefix("dev.keliver.compose.")).takeIf { GeneratedComposeValueTable.supports(it) }
-  }
-
-  private fun handValueAlias(type: String): String? = callsAlias(type) ?: when (type) {
+  private fun handValueAlias(type: String): String? = when (type) {
     "androidx.compose.ui.Alignment.Horizontal" -> ALIGNMENT_H
     "androidx.compose.ui.Alignment.Vertical" -> ALIGNMENT_V
     "androidx.compose.foundation.layout.Arrangement.Horizontal" -> ARRANGEMENT_H

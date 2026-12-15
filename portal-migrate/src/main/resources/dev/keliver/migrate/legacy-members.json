@@ -90,7 +90,7 @@
       "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.foundation.layout.fillMaxWidth", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.layout.ContentScale", "dev.keliver.compose.ui.unit.dp"],
       "generated": ["AsyncImage(model = \"https://example.com/a.png\", contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(120.dp))"],
       "convert": {"fn": "AsyncImage", "special": "asyncImage", "imports": ["dev.keliver.coil3.compose.AsyncImage"]},
-      "rule": "url -> model; contentScale 0 Fit, 1 Crop, 2 FillBounds (fillWidth true -> FillWidth with Modifier.fillMaxWidth, overriding widthDp/contentScale, as the legacy host did); widthDp/heightDp (literal; 0 = unset) -> Modifier.width/height; a literal tintArgb -> colorFilter = ColorFilter.tint(Color(..)); onClick -> Modifier.clickable. REPORTED: a non-zero blurDp (Modifier.blur has no generated counterpart yet) and a value only known at run time where the tool must decide what to write."
+      "rule": "url -> model; contentScale 0 Fit, 1 Crop, 2 FillBounds (fillWidth true -> FillWidth with Modifier.fillMaxWidth, overriding widthDp/contentScale, as the legacy host did); widthDp/heightDp (literal; 0 = unset) -> Modifier.width/height; onClick -> Modifier.clickable. REPORTED: a non-zero blurDp (Modifier.blur has no generated counterpart yet), a non-zero tintArgb (colorFilter = ColorFilter.tint(..) compiles, but the portal reads a ColorFilter as RawCode) and a value only known at run time where the tool must decide what to write."
     },
     {
       "schema": "KeliverMaterial", "member": "ScrollableColumn", "kind": "widget", "route": "generated",
