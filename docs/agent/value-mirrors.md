@@ -149,7 +149,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TextFieldLineLimits` — interface
 - `TextFieldState` — class
 - `TextFieldStateMembers` — object
+- `TopAppBarScrollBehaviorMembers` — object
+- `clearText` — extension function on `TextFieldState`
 - `rememberTextFieldState` — function
+- `setTextAndPlaceCursorAtEnd` — extension function on `TextFieldState`
+- `setTextAndSelectAll` — extension function on `TextFieldState`
 
 ### `import dev.keliver.compose.material.icons.*`
 
@@ -230,7 +234,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TimePickerDialogDefaults` — object
 - `TimePickerLayoutType` — class
 - `TopAppBarColors` — class
-- `TopAppBarDefaults` — object
 - `Typography` — object
 - `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
