@@ -177,7 +177,13 @@ class CanvasScopeSemanticsTest {
   ) {
     Column {
       Text("a", Modifier.testTag("t"))
-      Text("b", Modifier.semantics { contentDescription = "described"; heading() })
+      Text(
+        "b",
+        Modifier.semantics {
+          contentDescription = "described"
+          heading()
+        },
+      )
       Text("c", Modifier.clearAndSetSemantics { contentDescription = "cleared" })
     }
   }

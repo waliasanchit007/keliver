@@ -11,20 +11,20 @@ public final class dev/keliver/portal/compose/render/CanvasEnv {
 public final class dev/keliver/portal/compose/render/ComposableSingletons$GeneratedEditorRender_CoreKt {
 	public static final field INSTANCE Ldev/keliver/portal/compose/render/ComposableSingletons$GeneratedEditorRender_CoreKt;
 	public fun <init> ()V
-	public final fun getLambda$-1020178603$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-265550517$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-396040746$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-497874221$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-771385906$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-811367563$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-870345146$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1391944869$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$19286071$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1969363965$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$276442140$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$30192834$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$434612888$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$492603700$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1188717943$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1319208172$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1421041647$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1694553332$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1734534989$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1793512572$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1943346029$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-430563726$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-488554538$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-646725286$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-892974592$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-903881355$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1046196539$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$468777443$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/keliver/portal/compose/render/ComposeCanvasKt {
