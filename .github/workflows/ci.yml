@@ -122,7 +122,12 @@ jobs:
     # 46965544257 passed every step it reached and was cancelled at 180 in the JS/wasm step, having
     # reached the cache save's position at 2h55m. Main's run is as slow, so at 180 it could time out
     # before it saves a new entry, and every run after it would stay cold.
-    timeout-minutes: 240
+    # 330 since 2026-12-15: with the kn-caches entry present (186 MB, restored), #436's run
+    # 49324332476 was cancelled at 240 in its last step, "Test (recovered test-app fixture)":
+    # publishToMavenLocal took 1h40m and the test steps 1h30m. #441's run 49318171630 passed at
+    # 3h57m. GitHub's limit for a hosted job is 360. Moving the non-Apple work off macOS is the
+    # real fix (ROADMAP); this keeps PRs mergeable meanwhile.
+    timeout-minutes: 330
     # Debug iOS simulator links always run in this job, never FROM-CACHE, so Kotlin/Native builds
     # the library caches the kn-caches steps keep (RedwoodBuildPlugin reads this).
     env:
@@ -669,6 +674,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # A Gradle cache, as Build has (default: read-only except on main), so the develocity marker and
+      # the rest are not all fetched cold from the Plugin Portal on every run (PR #442).
+      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -679,7 +687,7 @@ jobs:
           "$chrome" --version
           echo "CHROME=$chrome" >> "$GITHUB_ENV"
       - name: Build the generic editor and the relay
-        # One retry, only for a Plugin Portal resolution failure: this job hit it in five runs (47992989204, 47992878003, 47563923927, 46135346879, 45086463669).
+        # One retry (after a 60 s back-off), only for a Plugin Portal resolution failure: this job hit it in five runs (47992989204, 47992878003, 47563923927, 46135346879, 45086463669).
         run: bash scripts/ci-retry-on-resolution-flake.sh ./gradlew --console=plain -Pkeliver.genericEditor=true :web-spike:wasmJsBrowserDistribution :portal-relay:installDist -DRELEASE_SIGNING_ENABLED=false
       - name: Run the editor E2E suite
         run: editor-e2e/run.sh --no-build
