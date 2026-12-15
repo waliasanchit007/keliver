@@ -511,7 +511,9 @@ internal object PerFrameBudget {
     w.count++
     if (w.count > PER_SECOND && !w.reported) {
       w.reported = true
-      AnimationMismatches.report(
+      // Straight to the sink: report() drops a message it already sent, and this one always reads "31 times", so a
+      // later excess (a second window, a second `offset {}` literal on the JVM) would be hidden. `reported` is the budget's own filter.
+      AnimationMismatches.sink(
         "Keliver: `$site` was probed again ${w.count} times within one second. A per-frame lambda is probed again (a few hundred " +
           "calls) whenever guest state it reads changes, so guest state that changes every frame makes it probe every frame. " +
           "Read a value that changes every frame from the host inside the lambda (an animated value, a host state's " +

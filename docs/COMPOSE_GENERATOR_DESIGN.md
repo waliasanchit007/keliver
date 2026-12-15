@@ -2420,7 +2420,8 @@ on QuickJS) all call sites pool into one budget (the JVM and Kotlin/Native give 
 is still re-probes only, so the false report of a list composing its items is gone on every platform, but two sites
 that each re-probe 16 times a second report together. A per-site key on JS needs the stub to pass one (the generator's
 call-site position: a follow-up, 0.25 day). A new lambda instance (a list composing its items, a fast scroll) is a first probe and does not count; a window that
-stayed within the budget lets a later excess report again (review of #451, M2).
+stayed within the budget lets a later excess report again (review of #451, M2); the report goes to the sink directly,
+because `AnimationMismatches.report` drops a message it already sent and this one always reads "31 times" (a test sends a second).
 Falling back to sending values (the note's option) is not built: it would change pixels, and the report says what to do.
 **Not built here: probes after the first frame** (a release build drawing the value at rest first): the remainder, with
 the A12 timing that decides it.
@@ -2443,6 +2444,7 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
   report's rate, U51's lag): 0.25 day.
 - `AnchoredDraggableState.offset` and `requireOffset()` with MS4-47's `anchoredDraggable`: one `perFrameFields` line
   each, a lock level, and its same-source drag gate: 0.25 day there.
+- A per-lambda-site key from the generator (its call-site position), so Kotlin/JS reports per site instead of pooled: 0.25 day.
 - The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)

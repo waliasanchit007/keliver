@@ -446,6 +446,23 @@ class PerFrameProbeTest {
       }
       assertEquals(1, reports.size, reports.toString())
       assertTrue(reports[0].startsWith("Keliver: `Modifier.offset { … }` was probed again 31 times within one second"), reports[0])
+      // The excess window keeps its report; a quiet window (one probe) re-arms it; a second excess reports AGAIN with the
+      // same text ("31 times"), which the duplicate filter of AnimationMismatches.report would have dropped.
+      // (Only a re-probe counts, so each quiet probe follows a write.)
+      now += 1000
+      write { drag.value = 150f }
+      perFrameFloat("Modifier.offset { … }", lambda)
+      now += 1000
+      write { drag.value = 151f }
+      perFrameFloat("Modifier.offset { … }", lambda)
+      assertEquals(1, reports.size, reports.toString())
+      repeat(60) {
+        write { drag.value = 200f + it }
+        perFrameFloat("Modifier.offset { … }", lambda)
+        now += 16
+      }
+      assertEquals(2, reports.size, reports.toString())
+      assertEquals(reports[0], reports[1])
     } finally {
       PerFrameBudget.clock = oldClock
       PerFrameBudget.reset()
