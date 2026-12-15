@@ -98,6 +98,8 @@ def groups = [
       // MS4-05a: the same-source corpus (guest and native copies) and its coverage report.
       '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
       '--out-corpus-report', file('corpus.core.report.md').absolutePath,
+      // MS4-30: the editor canvas's interpreter (portal-compose-render) is the product groups'.
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
   [
@@ -110,6 +112,7 @@ def groups = [
       '--out-host', rootProject.file('keliver-compose-coil-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-coil-schema/coil.editor.json').absolutePath,
       '--out-corpus-report', file('corpus.coil.report.md').absolutePath,
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
   // SIZE_OPTIONS step 3: Material 3's pickers and its overlays' state, optional groups on core's runtime (as coil).
@@ -127,6 +130,7 @@ def groups = [
       // MS4-05a: the group's samples go into core-composeui's same-source folders, in a file of their own (GeneratedCorpusPickers.kt).
       '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
       '--out-corpus-report', file('corpus.material3-pickers.report.md').absolutePath,
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
   [
@@ -143,6 +147,7 @@ def groups = [
       '--out-editor', rootProject.file('keliver-compose-material3-overlays-schema/material3-overlays.editor.json').absolutePath,
       '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
       '--out-corpus-report', file('corpus.material3-overlays.report.md').absolutePath,
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
   [
@@ -153,8 +158,6 @@ def groups = [
       '--out-guest', rootProject.file('keliver-compose-gatea-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-gatea-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath,
-      // ED0 spike (docs/ED0_SPIKE.md): the editor canvas's interpreter from a document node to the stubs.
-      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
 ]
