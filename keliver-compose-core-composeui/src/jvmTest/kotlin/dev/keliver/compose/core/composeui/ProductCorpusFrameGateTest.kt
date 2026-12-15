@@ -72,6 +72,7 @@ import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.LocalFrameListening
+import java.io.File
 import java.nio.file.Files
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -92,10 +93,11 @@ import okio.Path.Companion.toOkioPath
  * stored frame is read back and drawn by `CachedFrameContent` in the same window. Its pixels are
  * compared with the live host's.
  *
- * This is a measurement, not yet a ratchet: every sample is listed in `frame-gate/results.txt` by outcome
- * (`equal`, `N differing pixels`, `not recorded: <reason>` when the recorder refuses the screen, `failed: <why>`),
- * and the test asserts only that the pass ran and that the outcomes add up. The follow-up (slice 2) turns the
- * list into an expected-differences list that may only shrink, as `CorpusTest` does.
+ * It is a ratchet (review M1 of #448): every sample is listed in `frame-gate/results.txt` by outcome (`equal`,
+ * `N differing pixels`, `not recorded: <reason>` when the recorder refuses the screen, `failed: <why>`), and the
+ * checked-in `frame-gate.expected.txt` lists what is not equal today. A failed sample, a differing one that is not
+ * listed as differing, and one refused for a reason it was not listed with all fail the test; a listed sample that is
+ * now equal passes and the test prints how to shrink the list.
  */
 @OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class ProductCorpusFrameGateTest {
@@ -276,16 +278,41 @@ class ProductCorpusFrameGateTest {
       }
       results += sample.id to outcome
     }
-    val report = results.joinToString("\n") { "${it.first}: ${it.second}" }
+    // A pixel count is normalised ("differs"): it varies with the platform's text rendering, the ratchet is on the sample.
+    val kinds = results.map { (id, outcome) -> id to if (outcome.endsWith("differing pixels")) "differs" else outcome }
+    val report = results.joinToString("\n") { "${it.first}\t${it.second}" }
     writeArtifact("frame-gate/results.txt", report.encodeToByteArray())
+    // What is not equal today, in the expected file's own format: the file to copy over it to shrink the list.
+    val current = kinds.filter { it.second != "equal" }.sortedBy { it.first }.joinToString("\n", postfix = "\n") { "${it.first}\t${it.second}" }
+    writeArtifact("frame-gate/expected.new.txt", current.encodeToByteArray())
     val equal = results.count { it.second == "equal" }
-    val differing = results.count { it.second.endsWith("differing pixels") }
+    val differing = kinds.count { it.second == "differs" }
     val notRecorded = results.count { it.second.startsWith("not recorded") }
     val failed = results.count { it.second.startsWith("failed") }
     println("frame gate: ${results.size} samples, $equal equal, $differing differ, $notRecorded not recorded, $failed failed")
-    println(report)
     assertTrue(results.isNotEmpty())
     assertEquals(results.size, equal + differing + notRecorded + failed)
+
+    // The ratchet (MS4-36, review M1). The expected list may only shrink: a sample that fails, differs, or is
+    // refused for a new reason fails here; a sample that is now equal, or no longer refused, is fine.
+    assertEquals(emptyList(), results.filter { it.second.startsWith("failed") }, "samples that failed to run")
+    val expected = File("frame-gate.expected.txt").readLines().filter { it.isNotBlank() }.associate { line ->
+      line.substringBefore('\t') to line.substringAfter('\t')
+    }
+    val worse = kinds.filter { (id, kind) -> kind != "equal" && expected[id] != kind }.map { "${it.first}: ${it.second} (expected ${expected[it.first] ?: "equal"})" }
+    val shrunk = kinds.filter { (id, kind) -> kind == "equal" && id in expected }.map { it.first }
+    if (shrunk.isNotEmpty()) {
+      println(
+        "frame gate: ${shrunk.size} expected entries are now equal. To shrink the list, copy " +
+          "build/frame-gate/expected.new.txt over keliver-compose-core-composeui/frame-gate.expected.txt:\n  " + shrunk.joinToString("\n  "),
+      )
+    }
+    assertEquals(
+      emptyList(),
+      worse,
+      "samples whose frame replay is worse than the checked-in expected list (keliver-compose-core-composeui/frame-gate.expected.txt): " +
+        "classify the member in the group's config (or fix the host) rather than adding it. The differing ones may only be the progress indicators.",
+    )
   }
 }
 

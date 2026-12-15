@@ -245,14 +245,21 @@ class FrameRuleEmitterTest {
         "GenLazyVerticalGrid1", "GenLazyHorizontalGrid1", "GenLazyVerticalStaggeredGrid1", "GenLazyHorizontalStaggeredGrid1",
         "GenHorizontalPager1", "GenVerticalPager1", "GenHorizontalMultiBrowseCarousel1", "GenHorizontalUncontainedCarousel1",
         "GenHorizontalCenteredHeroCarousel1",
+        // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
+        "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
+        "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
+        "ExtraFocusManager", "ExtraSemantics", "ExtraProgressSemantics", "ExtraDraggable", "ExtraNestedScroll",
       ),
       "coil" to emptySet(),
       "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),
       "material3-overlays" to emptySet(),
     )
     for ((group, path) in schemas) {
-      val schema = File(path).readText()
-      val off = Regex("""^(@Replayable\n(@Scrolls\n)?)?@(Widget|Modifier)\(\d+\)\npublic data class (\w+)""", RegexOption.MULTILINE)
+      // The generated schema and, for core, its hand-written extras (review L1 of #448); a scoped modifier
+      // (`@Modifier(n, Scope::class)`) is a member too.
+      val extras = File(path).resolveSibling("Extras.kt").takeIf { it.exists() }?.readText().orEmpty()
+      val schema = File(path).readText() + "\n" + extras
+      val off = Regex("""^(@Replayable\n(@Scrolls\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
         .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[4] }.toSet()
       val takenOff = loadConfig(File("$group.json")).frameRules!!.exceptions.count { it.notReplayable }
       assertEquals(takenOff + unclassified.getValue(group).size, off.size, "$group: $off")
