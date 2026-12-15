@@ -252,6 +252,8 @@ class FrameRuleEmitterTest {
         "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
         "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
         "ExtraFocusManager", "ExtraSemantics", "ExtraProgressSemantics", "ExtraDraggable", "ExtraNestedScroll",
+        // Added to main after slice 1 was drafted (MS4-47 and the animated-content work): unannotated, so fail closed.
+        "ExtraTransformable", "ExtraAnimatedContent", "ExtraCrossfade",
       ),
       "coil" to emptySet(),
       "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),
