@@ -35,6 +35,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
 import dev.keliver.compose.core.composeui.KeliverWidgetDecoratorApi
 import dev.keliver.compose.core.composeui.LocalWidgetDecorator
@@ -56,7 +57,6 @@ import dev.keliver.portal.render.AppPreviewEntry
 import dev.keliver.portal.render.PreviewBindings
 import dev.keliver.protocol.host.ProtocolMismatchHandler
 import kotlinx.serialization.json.Json
-import dev.keliver.Modifier as KeliverModifier
 
 /*
  * MS4-30 slice 2: the seam between the editor shell and its two canvases. A document read from
