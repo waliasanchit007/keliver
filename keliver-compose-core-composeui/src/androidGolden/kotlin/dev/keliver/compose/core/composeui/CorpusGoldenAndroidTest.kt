@@ -197,6 +197,7 @@ class CorpusGoldenAndroidTest {
           val image = onNodeWithTag("slot").captureToImage()
           return image to SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
         }
+
         // The fixed frames, then a settle loop: further frames until two consecutive captures (and trees) are identical,
         // capped. A finite settling (a pager's window growing after a viewport report) ends; an infinite animation hits the cap.
         fun settled(pumpGuest: Boolean): Pair<ImageBitmap, String> {
