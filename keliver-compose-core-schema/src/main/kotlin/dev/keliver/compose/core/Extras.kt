@@ -337,6 +337,18 @@ public data class ExtraNestedScroll(
   val connection: String,
 )
 
+/**
+ * `Modifier.transformable(state, lockRotationOnZoomPan, enabled)` (MS4-47 slice 2, §41): the gesture is Compose's own on
+ * the host; each zoom, pan and rotation change, and whether a transformation is in progress, reach the guest as events on
+ * [onEvent] (payload words, then the handle). Hand-written, outside the lock.
+ */
+@Modifier(515)
+public data class ExtraTransformable(
+  val lockRotationOnZoomPan: Boolean,
+  val enabled: Boolean,
+  val onEvent: Int,
+)
+
 /*
  * MS4-20c, AnimatedContent and Crossfade (docs/COMPOSE_GENERATOR_DESIGN.md §36). The guest composes only the TARGET's
  * content: [key] names the target it is the content of (the guest's `contentKey`, typed as a lazy item's key) and the
