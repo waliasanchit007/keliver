@@ -43,6 +43,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public synthetic fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
+	public fun ExtraTransformable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
 	public synthetic fun GenAbsoluteOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public fun GenAbsoluteOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public synthetic fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V

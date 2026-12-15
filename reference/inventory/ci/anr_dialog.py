@@ -35,3 +35,17 @@ def wait_button_center(root):
                 if x2 > x1 and y2 > y1:
                     return (x1 + x2) // 2, (y1 + y2) // 2
     return None
+
+
+if __name__ == "__main__":
+    # python3 -I anr_dialog.py <dump.xml>: prints "x y" of the dialog's "Wait" button, or nothing (exit 0 either way;
+    # an unreadable dump prints nothing). For the shell scripts (anr-dump.sh).
+    import sys
+    import xml.etree.ElementTree as ET
+
+    try:
+        found = wait_button_center(ET.parse(sys.argv[1]).getroot())
+    except (ET.ParseError, OSError, IndexError):
+        found = None
+    if found:
+        print(*found)

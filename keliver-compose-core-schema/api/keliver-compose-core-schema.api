@@ -357,6 +357,21 @@ public final class dev/keliver/compose/core/ExtraSlotPlaceholder {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraTransformable {
+	public fun <init> (ZZI)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()I
+	public final fun copy (ZZI)Ldev/keliver/compose/core/ExtraTransformable;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraTransformable;ZZIILjava/lang/Object;)Ldev/keliver/compose/core/ExtraTransformable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getLockRotationOnZoomPan ()Z
+	public final fun getOnEvent ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenAbsoluteOffset1 {
 	public fun <init> (Ldev/keliver/compose/wire/PerFrameForm;)V
 	public final fun component1 ()Ldev/keliver/compose/wire/PerFrameForm;
@@ -907,22 +922,26 @@ public final class dev/keliver/compose/core/GenCarouselItemScopeMaskClip1 {
 }
 
 public final class dev/keliver/compose/core/GenCenterAlignedTopAppBar1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun component5 ()Ldev/keliver/compose/material3/TopAppBarColors;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-U0JQu-E (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenCenterAlignedTopAppBar1;
-	public static synthetic fun copy-U0JQu-E$default (Ldev/keliver/compose/core/GenCenterAlignedTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenCenterAlignedTopAppBar1;
+	public final fun component6 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component7 ()Lkotlin/jvm/functions/Function1;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-dqzoe44 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenCenterAlignedTopAppBar1;
+	public static synthetic fun copy-dqzoe44$default (Ldev/keliver/compose/core/GenCenterAlignedTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenCenterAlignedTopAppBar1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActions ()Lkotlin/jvm/functions/Function1;
 	public final fun getColors ()Ldev/keliver/compose/material3/TopAppBarColors;
 	public final fun getExpandedHeight-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getNavigationIcon ()Lkotlin/jvm/functions/Function0;
+	public final fun getScrollBehavior ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getScrollBehaviorReport ()Lkotlin/jvm/functions/Function1;
 	public final fun getTitle ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2079,17 +2098,19 @@ public final class dev/keliver/compose/core/GenLargeFloatingActionButton1 {
 }
 
 public final class dev/keliver/compose/core/GenLargeTopAppBar1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun component5-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun component6 ()Ldev/keliver/compose/material3/TopAppBarColors;
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-L32JZlk (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenLargeTopAppBar1;
-	public static synthetic fun copy-L32JZlk$default (Ldev/keliver/compose/core/GenLargeTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenLargeTopAppBar1;
+	public final fun component7 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-dFHCN20 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenLargeTopAppBar1;
+	public static synthetic fun copy-dFHCN20$default (Ldev/keliver/compose/core/GenLargeTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenLargeTopAppBar1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActions ()Lkotlin/jvm/functions/Function1;
 	public final fun getCollapsedHeight-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
@@ -2097,6 +2118,8 @@ public final class dev/keliver/compose/core/GenLargeTopAppBar1 {
 	public final fun getExpandedHeight-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getNavigationIcon ()Lkotlin/jvm/functions/Function0;
+	public final fun getScrollBehavior ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getScrollBehaviorReport ()Lkotlin/jvm/functions/Function1;
 	public final fun getTitle ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2468,17 +2491,19 @@ public final class dev/keliver/compose/core/GenListItem1 {
 }
 
 public final class dev/keliver/compose/core/GenMediumTopAppBar1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun component5-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun component6 ()Ldev/keliver/compose/material3/TopAppBarColors;
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-L32JZlk (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenMediumTopAppBar1;
-	public static synthetic fun copy-L32JZlk$default (Ldev/keliver/compose/core/GenMediumTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenMediumTopAppBar1;
+	public final fun component7 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-dFHCN20 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenMediumTopAppBar1;
+	public static synthetic fun copy-dFHCN20$default (Ldev/keliver/compose/core/GenMediumTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenMediumTopAppBar1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActions ()Lkotlin/jvm/functions/Function1;
 	public final fun getCollapsedHeight-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
@@ -2486,6 +2511,8 @@ public final class dev/keliver/compose/core/GenMediumTopAppBar1 {
 	public final fun getExpandedHeight-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getNavigationIcon ()Lkotlin/jvm/functions/Function0;
+	public final fun getScrollBehavior ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getScrollBehaviorReport ()Lkotlin/jvm/functions/Function1;
 	public final fun getTitle ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -4324,22 +4351,26 @@ public final class dev/keliver/compose/core/GenToggleable1 {
 }
 
 public final class dev/keliver/compose/core/GenTopAppBar1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun component5 ()Ldev/keliver/compose/material3/TopAppBarColors;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-U0JQu-E (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenTopAppBar1;
-	public static synthetic fun copy-U0JQu-E$default (Ldev/keliver/compose/core/GenTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenTopAppBar1;
+	public final fun component6 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component7 ()Lkotlin/jvm/functions/Function1;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-dqzoe44 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenTopAppBar1;
+	public static synthetic fun copy-dqzoe44$default (Ldev/keliver/compose/core/GenTopAppBar1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenTopAppBar1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActions ()Lkotlin/jvm/functions/Function1;
 	public final fun getColors ()Ldev/keliver/compose/material3/TopAppBarColors;
 	public final fun getExpandedHeight-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getNavigationIcon ()Lkotlin/jvm/functions/Function0;
+	public final fun getScrollBehavior ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getScrollBehaviorReport ()Lkotlin/jvm/functions/Function1;
 	public final fun getTitle ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
