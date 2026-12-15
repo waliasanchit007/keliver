@@ -1082,6 +1082,7 @@ public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTy
 	public static final field FocusRequester I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes;
 	public static final field TextFieldState I
+	public static final field TopAppBarScrollBehavior I
 }
 
 public abstract interface class dev/keliver/compose/foundation/text/input/TextFieldLineLimits {
@@ -1152,6 +1153,12 @@ public final class dev/keliver/compose/foundation/text/input/TextFieldStateMembe
 	public static final field SetTextAndPlaceCursorAtEnd I
 	public static final field SetTextAndSelectAll I
 	public static final field Text I
+}
+
+public final class dev/keliver/compose/foundation/text/input/TopAppBarScrollBehaviorMembers {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/TopAppBarScrollBehaviorMembers;
+	public static final field NestedStateReport I
 }
 
 public final class dev/keliver/compose/material/icons/Icons {
@@ -2189,23 +2196,6 @@ public final class dev/keliver/compose/material3/TopAppBarColors$Codec : dev/kel
 public final class dev/keliver/compose/material3/TopAppBarColors$Companion {
 	public final fun getExplicitNull ()Ldev/keliver/compose/material3/TopAppBarColors;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class dev/keliver/compose/material3/TopAppBarDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/TopAppBarDefaults;
-	public final fun getLargeAppBarCollapsedHeight-2cwfqtY ()F
-	public final fun getLargeAppBarExpandedHeight-2cwfqtY ()F
-	public final fun getLargeFlexibleAppBarWithSubtitleExpandedHeight-2cwfqtY ()F
-	public final fun getLargeFlexibleAppBarWithoutSubtitleExpandedHeight-2cwfqtY ()F
-	public final fun getMediumAppBarCollapsedHeight-2cwfqtY ()F
-	public final fun getMediumAppBarExpandedHeight-2cwfqtY ()F
-	public final fun getMediumFlexibleAppBarWithSubtitleExpandedHeight-2cwfqtY ()F
-	public final fun getMediumFlexibleAppBarWithoutSubtitleExpandedHeight-2cwfqtY ()F
-	public final fun getTopAppBarExpandedHeight-2cwfqtY ()F
-	public final fun getWindowInsets ()Ljava/lang/Void;
-	public final fun topAppBarColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TopAppBarColors;
-	public final fun topAppBarColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarColors;
 }
 
 public final class dev/keliver/compose/material3/Typography {
