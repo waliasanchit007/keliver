@@ -83,5 +83,25 @@ PATH="$W/bin:$PATH" run 1 "Plugin [id: 'com.gradle.develocity', version: '4.1'] 
 { [ $RC = 0 ] && grep -q 'HTTP status 404 for .*com.gradle.develocity.gradle.plugin-4.1.pom' <<<"$OUT"; } \
   && ok "the coordinate is derived from the Plugin [id, version] line when no artifact is named" || bad "derived coordinate: rc=$RC out=$OUT"
 
+echo "=== two waits (RETRY_DELAYS)"
+RETRY_DELAYS="0 0" run 2 "$SIG"
+{ [ $RC = 0 ] && [ "$RUNS" = 3 ]; } && ok "two failures then a pass: the second retry passes" || bad "two waits, pass: rc=$RC runs=$RUNS"
+
+RETRY_DELAYS="0 0" run 9 "$SIG"
+{ [ $RC = 1 ] && [ "$RUNS" = 3 ]; } && ok "the signature three times: two retries, then fails" || bad "two waits, fail: rc=$RC runs=$RUNS"
+
+# The first retry fails on the signature, the second on something else: no further retry, its own status.
+rm -f "$W/count"
+cat > "$W/mixed.sh" <<'EOF'
+#!/usr/bin/env bash
+n=$(( $(cat "$W/count" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "$W/count"
+if [ "$n" -le 2 ]; then echo "Plugin [id: 'x', version: '1'] was not found in any of the following sources:"; exit 1; fi
+echo "e: Unresolved reference"; exit 9
+EOF
+chmod +x "$W/mixed.sh"
+OUT="$(RETRY_DELAYS="0 0 0" bash "$RETRY" "$W/mixed.sh" 2>&1)"; RC=$?; RUNS="$(cat "$W/count")"
+{ [ $RC = 9 ] && [ "$RUNS" = 3 ]; } && ok "a different failure on a retry stops the retrying with its own status" || bad "mixed: rc=$RC runs=$RUNS"
+
 echo "=== $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

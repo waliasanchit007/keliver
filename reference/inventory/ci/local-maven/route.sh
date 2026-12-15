@@ -149,7 +149,7 @@ lm_publish_target() {
 lm_relay_kit() {
   local d="${1:?dir}" log="${2:?log}"
   LM_ERROR=""
-  ( cd "$LM_REPO" && ./gradlew --console=plain --no-daemon -q :portal-relay:installDist ) > "$log" 2>&1 \
+  ( cd "$LM_REPO" && bash "$LM_REPO/scripts/ci-retry-on-resolution-flake.sh" ./gradlew --console=plain --no-daemon -q :portal-relay:installDist ) > "$log" 2>&1 \
     || { LM_ERROR="this checkout's portal-relay did not build (:portal-relay:installDist, $log)"; return 1; }
   rm -rf "$d" && mkdir -p "$d/bin" "$d/editor" \
     && cp -R "$LM_REPO/portal-relay/build/install/portal-relay" "$d/relay" \

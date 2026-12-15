@@ -52,10 +52,27 @@ if grep -Eq "$SIGNATURE" "$LOG"; then
   fi
   rm -f "$LOG"
   # Back off first: an immediate retry hit the same failing Portal answer (2026-12-14, the editor
-  # E2E job's retry failed 7 s after the first attempt, 6 s builds both).
-  sleep "${RETRY_DELAY:-60}"
-  "$@"
-  exit $?
+  # E2E job's retry failed 7 s after the first attempt, 6 s builds both). A Portal outage that outlasts
+  # one minute (2026-12-15, PRs #440 and #447, each failed after the single 60 s retry) gets a second,
+  # longer wait: RETRY_DELAYS is the list of waits, one retry per entry (default "60 180").
+  # RETRY_DELAY (one number) is kept for callers and the self-test.
+  delays="${RETRY_DELAYS:-${RETRY_DELAY:-60 180}}"
+  attempt=0
+  # shellcheck disable=SC2086  # a word list on purpose
+  for d in $delays; do
+    attempt=$((attempt + 1))
+    sleep "$d"
+    "$@" 2>&1 | tee "$LOG"
+    status=${PIPESTATUS[0]}
+    if [ "$status" -eq 0 ]; then rm -f "$LOG"; exit 0; fi
+    if ! grep -Eq "$SIGNATURE" "$LOG"; then
+      echo "retry $attempt failed (exit $status), not a resolution flake; not retrying. Output kept in $LOG" >&2
+      exit "$status"
+    fi
+    echo "::warning::resolution flake again on retry $attempt (exit $status)"
+  done
+  echo "resolution flake persisted through $attempt retries; giving up. Output kept in $LOG" >&2
+  exit "$status"
 fi
 
 echo "not a resolution flake (exit $status); not retrying. Output kept in $LOG" >&2

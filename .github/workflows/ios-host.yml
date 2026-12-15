@@ -243,7 +243,8 @@ jobs:
           LOCK=(); if [ "$SELF_HOSTED" = true ] && [ -x "$(cat "$HOME/.keliver-ci/lock-cmd" 2>/dev/null)" ]; then LOCK=("$(cat "$HOME/.keliver-ci/lock-cmd")" "ci:ios-host-selftest"); fi
           if [ "${#LOCK[@]}" -gt 0 ]; then echo "lock: waiting for and holding ${LOCK[0]}"
           elif [ "$SELF_HOSTED" = true ]; then echo "lock: NOT used (~/.keliver-ci/lock-cmd is missing or does not name an executable)"; fi
-          "${LOCK[@]}" bash scripts/keliver-new-ios-host-selftest.sh "$RUNNER_TEMP/selftest" --build \
+          # The retry wrapper re-runs the self-test once or twice only when its output is a Plugin Portal outage.
+          "${LOCK[@]}" bash scripts/ci-retry-on-resolution-flake.sh bash scripts/keliver-new-ios-host-selftest.sh "$RUNNER_TEMP/selftest" --build \
             | tee "$GITHUB_WORKSPACE/ios-evidence/selftest.txt"
       # Saved from main only: one copy, not one per pull request (the
       # repository's cache space is shared with ci.yml's).

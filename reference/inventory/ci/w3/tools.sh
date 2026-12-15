@@ -9,7 +9,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd "$HERE/../../../.." && pwd -P)"
 D="${1:?usage: $0 <dir>}"
-( cd "$REPO" && ./gradlew --console=plain -q :portal-relay:installDist )
+( cd "$REPO" && bash "$REPO/scripts/ci-retry-on-resolution-flake.sh" ./gradlew --console=plain -q :portal-relay:installDist )
 rm -rf "$D"; mkdir -p "$D/bin"
 cp -R "$REPO/portal-relay/build/install/portal-relay" "$D/relay"
 cp "$REPO/scripts/keliver-publish" "$REPO/scripts/keliver-store-path.sh" "$D/bin/"
