@@ -16,6 +16,10 @@
 package dev.keliver.portal.compose.render
 
 import androidx.compose.runtime.Composable
+import dev.keliver.compose.foundation.lazy.LazyItemScope
+import dev.keliver.compose.foundation.lazy.LazyListScope
+import dev.keliver.compose.foundation.lazy.items
+import dev.keliver.compose.foundation.lazy.itemsIndexed
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.PropValue
@@ -45,11 +49,31 @@ public class CanvasEnv(
  */
 @Composable
 public fun ComposeCanvas(root: DocNode, env: CanvasEnv) {
-  CanvasNode(root, env, emptyMap(), null)
+  CanvasNode(root, env, emptyMap(), ScopeChain.Empty)
+}
+
+/**
+ * The receivers the slot lambdas around a node gave, innermost first (MS4-30 slice 4): what Kotlin's implicit receivers are
+ * to compiled code. A scope-receiving widget (`RowScope.NavigationBarItem`) and a scoped modifier (`RowScope.weight`) find
+ * the nearest receiver of their type, through any wrapper that gave a scope of its own (`NavigationBar { AnimatedVisibility { … } }`).
+ */
+internal class ScopeChain private constructor(@PublishedApi internal val scopes: List<Any>) {
+  /** This chain with [scope] innermost (a slot without a receiver pushes nothing). */
+  fun with(scope: Any?): ScopeChain = if (scope == null) this else ScopeChain(listOf(scope) + scopes)
+
+  /** The innermost receiver that is a [T], or null. */
+  inline fun <reified T : Any> find(): T? {
+    for (s in scopes) if (s is T) return s
+    return null
+  }
+
+  companion object {
+    val Empty = ScopeChain(emptyList())
+  }
 }
 
 @Composable
-private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, scope: Any?) {
+private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, scopes: ScopeChain) {
   when (node) {
     is DocNode.RawCode -> env.problem("RawCode is not drawn: ${node.text.lineSequence().first()}")
     is DocNode.Widget -> when (node.type) {
@@ -58,19 +82,19 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
         val item = (node.props["item"] as? PropValue.Lit)?.s ?: "it"
         val list = (if (field in items) items[field] else env.bind(field)) as? List<*> ?: emptyList<Any?>()
         for (x in list) {
-          for (c in node.children) CanvasNode(c, env, items + (item to x), scope)
+          for (c in node.children) CanvasNode(c, env, items + (item to x), scopes)
         }
       }
       "Condition" -> {
         val holds = condition(node, env, items)
         val elseNode = node.children.lastOrNull()?.takeIf { it is DocNode.Widget && it.type == "Else" } as? DocNode.Widget
         val chosen = if (holds) node.children.filter { it !== elseNode } else elseNode?.children.orEmpty()
-        for (c in chosen) CanvasNode(c, env, items, scope)
+        for (c in chosen) CanvasNode(c, env, items, scopes)
       }
       else -> {
-        val modifier = modifierOf(node.modifiers, env, items, scope)
+        val modifier = modifierOf(node.modifiers, env, items, scopes)
         val args = CanvasArgs(node.props, env, items, node.type)
-        if (!renderGenerated(node.type, args, modifier, CanvasSlots(node, env, items))) {
+        if (!renderGenerated(node.type, args, modifier, CanvasSlots(node, env, items, scopes))) {
           env.problem(skippedGenerated(node.type)?.let { "${node.type} is not drawn yet: $it" } ?: "${node.type} is not a widget of the generated catalog")
         }
       }
@@ -93,12 +117,15 @@ private fun condition(node: DocNode.Widget, env: CanvasEnv, items: Map<String, A
 
 /** A Compose node's modifier map, element by element in chain order, applied through the stubs. */
 @Composable
-private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<String, Any?>, scope: Any?): Modifier {
+private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<String, Any?>, scopes: ScopeChain): Modifier {
   var m: Modifier = Modifier
   val heads = mods.keys.filter { '.' !in it && ELEMENT.matches(it) }.sortedBy { it.substringBefore(':').toInt() }
   for (h in heads) {
     val args = mods.filterKeys { it.startsWith("$h.") }.mapKeys { it.key.substringAfter("$h.") }
-    m = applyGenerated(m, h.substringAfter(':'), CanvasArgs(args, env, items, h), scope)
+    val canvasArgs = CanvasArgs(args, env, items, h)
+    val key = h.substringAfter(':')
+    // The core group's hand-written modifiers (testTag, semantics, clearAndSetSemantics) are not generated: CanvasHandModifiers.
+    m = applyGenerated(m, key, canvasArgs, scopes) ?: applyHand(m, key, canvasArgs)
       ?: m.also { env.problem("the modifier $h is not drawn (not generated, an argument missing, or outside its scope)") }
   }
   if (mods.keys.any { !ELEMENT.matches(it.substringBefore('.')) }) env.problem("a legacy modifier on a Compose node is not drawn")
@@ -143,6 +170,12 @@ internal class CanvasArgs(
     }
   }
 
+  /** A recorded block's JSON (a `c`-tagged literal the document keeps as the guest recorded it), or null when absent. */
+  fun json(name: String): String? = (values[name] as? PropValue.Lit)?.takeIf { it.tag == "c" }?.s
+
+  /** Something this node or modifier could not draw (reported with its owner's name). */
+  fun problem(message: String) = env.problem("$owner: $message")
+
   public fun action0(name: String): () -> Unit = { fire(name, null) }
 
   public fun action1(name: String): (Any?) -> Unit = { fire(name, it) }
@@ -178,8 +211,19 @@ internal class CanvasSlots(
   private val node: DocNode.Widget,
   private val env: CanvasEnv,
   private val items: Map<String, Any?>,
+  /** The receivers around this node: what its scope-receiving call and its slots' lambdas find their scope in. */
+  @PublishedApi internal val scopes: ScopeChain,
 ) {
   private val slotted = node.children.any { it is DocNode.Widget && it.type.startsWith("slot:") }
+
+  /** The nearest enclosing receiver that is a [T] (a scope-receiving widget's receiver), or null. */
+  inline fun <reified T : Any> find(): T? = scopes.find<T>()
+
+  /** A scope-receiving widget whose receiver no wrapper gave: reported, and the node is not drawn. */
+  fun missingScope(type: String, scope: String): Boolean {
+    env.problem("$type needs a $scope receiver; no enclosing slot gives one")
+    return true
+  }
 
   /** Whether the node passes the slot [name] (an optional slot it leaves out is absent, not empty). */
   public fun has(name: String): Boolean = if (slotted) node.children.any { it is DocNode.Widget && it.type == "slot:$name" } else node.children.isNotEmpty()
@@ -192,6 +236,50 @@ internal class CanvasSlots(
     } else {
       node.children
     }
-    for (c in children) CanvasNode(c, env, items, scope)
+    val inner = scopes.with(scope)
+    for (c in children) CanvasNode(c, env, items, inner)
+  }
+
+  /**
+   * A list's content block (`LazyColumn { … }`), run against the guest's own [LazyListScope]: the document's
+   * `lazy:item` / `lazy:items` / `lazy:itemsIndexed` children become `item { }`, `items(list) { }` and
+   * `itemsIndexed(list) { }` calls, so the guest's window and the wire are the compiled screen's. A list's source is a
+   * binding (or an enclosing item's field) with a preview value; code is not evaluated here (reported, and an empty list).
+   * `key` and `contentType` are code references in the document and not evaluated: they identify an item, they do not draw it.
+   */
+  fun lazyList(list: LazyListScope) {
+    for (n in node.children) {
+      val w = n as? DocNode.Widget
+      if (w == null) {
+        env.problem("a lazy list's content holds ${(n as? DocNode.RawCode)?.text?.lineSequence()?.first() ?: "a node"}: not drawn")
+        continue
+      }
+      val itemName = (w.props["item"] as? PropValue.Lit)?.s ?: "it"
+      when (w.type) {
+        "lazy:item" -> list.item { LazyItem(w, this, items) }
+        "lazy:items" -> list.items(lazySource(w)) { x -> LazyItem(w, this, items + (itemName to x)) }
+        "lazy:itemsIndexed" -> {
+          val indexName = (w.props["index"] as? PropValue.Lit)?.s ?: "_"
+          list.itemsIndexed(lazySource(w)) { i, x -> LazyItem(w, this, items + (indexName to i) + (itemName to x)) }
+        }
+        else -> env.problem("${w.type} is not a lazy-list statement the canvas draws")
+      }
+    }
+  }
+
+  /** The list a lazy `items` node iterates: the preview value of its source, or an empty list with the reason. */
+  private fun lazySource(w: DocNode.Widget): List<Any?> {
+    val source = (w.props["items"] as? PropValue.Lit)?.s.orEmpty()
+    val value = if (source in items) items[source] else env.bind(source)
+    return (value as? List<*>) ?: emptyList<Any?>().also {
+      env.problem("a lazy list's source `$source` has no list value in the preview (a binding with a preview value is drawn; code is not evaluated)")
+    }
+  }
+
+  /** One lazy item's statements, with the item's `LazyItemScope` innermost (so `fillParentMaxWidth` and `animateItem` resolve). */
+  @Composable
+  private fun LazyItem(w: DocNode.Widget, itemScope: LazyItemScope, values: Map<String, Any?>) {
+    val inner = scopes.with(itemScope)
+    for (c in w.children) CanvasNode(c, env, values, inner)
   }
 }

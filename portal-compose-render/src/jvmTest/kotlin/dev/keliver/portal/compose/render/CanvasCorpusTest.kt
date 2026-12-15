@@ -244,8 +244,12 @@ class CanvasCorpusTest {
   private val reported = mutableMapOf<String, List<String>>()
 
   private fun run(s: Sample): Outcome {
-    val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true) ?: return Outcome(s, "RawCode", null)
-    if (rec.rawReasons.isNotEmpty() || count(rec.root) { it is DocNode.RawCode } > 0) return Outcome(s, "RawCode", null)
+    val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true)
+      ?: return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = listOf("not read by the recognizer") }
+    if (rec.rawReasons.isNotEmpty() || count(rec.root) { it is DocNode.RawCode } > 0) {
+      // ingest's reasons, for the totals file (the causes behind the RawCode count).
+      return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = rec.rawReasons.ifEmpty { listOf("RawCode node") } }
+    }
     val problems = mutableListOf<String>()
     val env = CanvasEnv(bind = { s.binds[it] }, problem = { problems += it })
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
@@ -284,7 +288,7 @@ class CanvasCorpusTest {
     // The totals, one line, re-recorded from one run when a slice moves them.
     val byCause = outcomes.groupingBy { if (it.cause == "drawn") (if (it.equal == true) "drawn and equal" else "drawn, exempt or unequal") else it.cause }.eachCount().toSortedMap()
     val summary = "${outcomes.size} samples: $byCause"
-    // Every sample the canvas reported on, with its problems: the causes behind the counts (RawCode ones are ingest's, not listed).
+    // Every sample the canvas reported on, with its problems: the causes behind the counts (a RawCode one lists ingest's reasons).
     val notDrawn = outcomes.filter { "${it.sample.file}:${it.sample.function}" in reported }
       .joinToString("\n") { "NOT DRAWN [${it.cause}] ${it.sample.file} ${it.sample.function}: ${reported.getValue("${it.sample.file}:${it.sample.function}").joinToString(" | ")}" }
     File("build/canvas-corpus-totals.txt").apply { parentFile.mkdirs() }

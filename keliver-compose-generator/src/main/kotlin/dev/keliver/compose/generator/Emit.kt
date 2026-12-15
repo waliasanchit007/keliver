@@ -103,8 +103,8 @@ fun editorDispatcher(groups: List<String>, pkg: String): Pair<String, String> {
     append("internal fun skippedGenerated(type: String): String? =\n")
     append(groups.joinToString(" ?:\n") { "  ${editorRenderFunction("skippedGenerated", it)}(type)" }.ifEmpty { "  null" })
     append("\n\n/** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */\n")
-    append("@Composable\ninternal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? =\n")
-    append(groups.joinToString(" ?:\n") { "  ${editorRenderFunction("applyGenerated", it)}(m, key, a, scope)" }.ifEmpty { "  null" })
+    append("@Composable\ninternal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? =\n")
+    append(groups.joinToString(" ?:\n") { "  ${editorRenderFunction("applyGenerated", it)}(m, key, a, scopes)" }.ifEmpty { "  null" })
     append("\n")
   }
   return "${pkg.replace('.', '/')}/$EDITOR_DISPATCHER" to text
@@ -1794,15 +1794,13 @@ class Emitter(
     val skipped = mutableListOf<Pair<String, String>>()
     for (w in widgets) {
       val skip = when {
-        // A lazy list's content is a LazyListScope block, not a slot: the canvas does not draw it yet
-        // (renderGenerated says false, and the canvas reports the node instead of guessing).
-        w.params.any { it.kind == ParamKind.LAZY } -> "lazy list"
+        // A list's content is a LazyListScope block, drawn by CanvasSlots.lazyList (MS4-30 slice 4). A grid's, a pager's
+        // and a carousel's have other scopes (and ingest has no span or page nodes for them yet): not drawn, and reported.
+        w.params.any { it.kind == ParamKind.LAZY && lazyScopeOf(it.param.type)?.scope != TypeMap.LAZY_LIST_SCOPE } -> "lazy grid, pager or carousel"
         // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
         w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
         // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
         w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState } -> "remote state"
-        // Nor an extension widget that needs its parent's scope (MS4-17b, §31): the canvas's renderGenerated takes no scope.
-        w.decl.scopeReceiver != null -> "needs its parent's scope"
         // Nor a text widget's `inlineContent` map (MS4-49): the canvas has no InlineTextContent to build from slot children.
         w.params.any { it.kind == ParamKind.SLOT && it.slotArg == SlotArg.INLINE } -> "inline content"
         else -> null
@@ -1814,6 +1812,13 @@ class Emitter(
       val d = w.decl
       currentDecl = d
       body.append("    \"${d.mirrorPkg}.${d.name}#${w.entry.tag}\" -> {\n")
+      // An extension of a scope (`RowScope.NavigationBarItem`, `ColumnScope.AnimatedVisibility`) or a member of one is called on
+      // the nearest enclosing receiver of that type, as Kotlin resolves an implicit receiver (MS4-30 slice 4: the scope chain).
+      val receiver = d.widgetReceiver?.takeIf { d.objectOwner == null }
+      if (receiver != null) {
+        body.append("      val receiver = slots.find<${mirrorFq(receiver.fq)}>() ?: return slots.missingScope(\"${d.mirrorPkg}.${d.name}\", \"${receiver.simpleName}\")\n")
+        if (!d.isScopeMember) imports += "${d.mirrorPkg}.${d.name}"
+      }
       val args = mutableListOf<String>()
       for (c in w.params) {
         val n = c.param.name
@@ -1834,6 +1839,8 @@ class Emitter(
             }}"
           }
           ParamKind.EVENT -> args += "$n = a.action${t.functionParams.size}(\"$n\")"
+          // A list's content: the document's `item { }` / `items(…) { }` blocks, run against the guest's own LazyListScope.
+          ParamKind.LAZY -> args += "$n = { slots.lazyList(this) }"
           ParamKind.VALUE -> {
             body.append("      val $n = ${canvasValue(c, d, imports, missing = "return a.missing(\"$n\")")}\n")
             args += "$n = $n"
@@ -1841,9 +1848,15 @@ class Emitter(
           else -> {}
         }
       }
-      body.append("      ${d.mirrorPkg}.${d.name}(\n")
-      args.forEach { body.append("        $it,\n") }
-      body.append("      )\n    }\n")
+      if (receiver != null) {
+        body.append("      with(receiver) {\n        ${d.name}(\n")
+        args.forEach { body.append("          $it,\n") }
+        body.append("        )\n      }\n    }\n")
+      } else {
+        body.append("      ${d.mirrorPkg}.${d.name}(\n")
+        args.forEach { body.append("        $it,\n") }
+        body.append("      )\n    }\n")
+      }
     }
     body.append("    else -> return false\n  }\n  return true\n}\n\n")
     body.append("/** Why this group does not draw the widget node of [type] (a widget it skips), or null. */\n")
@@ -1852,7 +1865,7 @@ class Emitter(
     body.append("  else -> null\n}\n\n")
 
     body.append("/** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */\n")
-    body.append("@Composable\ninternal fun ${editorRenderFunction("applyGenerated", config.group)}(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? {\n  return when (key) {\n")
+    body.append("@Composable\ninternal fun ${editorRenderFunction("applyGenerated", config.group)}(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? {\n  return when (key) {\n")
     for (mod in modifiers) {
       val d = mod.decl
       currentDecl = d
@@ -1874,7 +1887,7 @@ class Emitter(
         imports += "${d.mirrorPkg}.${d.name}"
         call
       } else {
-        "(scope as? ${mirrorPackage(d.pkg)}.${d.owner})?.run { $call }"
+        "scopes.find<${mirrorPackage(d.pkg)}.${d.owner}>()?.run { $call }"
       }
       val text = if (locals.isEmpty()) guarded else "run { ${locals.joinToString("; ")}; $guarded }"
       body.append("    \"${d.name}#${mod.entry.tag}\" -> $text\n")
