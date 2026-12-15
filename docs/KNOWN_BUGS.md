@@ -947,7 +947,9 @@ differs from Compose, each a compile error or a documented difference, not a sil
   refused lambda (never remembered, so its report is not lost). The cache keeps the 256 most recently used lambdas. A
   call site (the lambda's class) whose remembered probe runs again more than 30 times within one second (the guest's
   monotonic clock) reports once, naming its parameter text (`PerFrameBudget`); a new instance is a first probe and does not
-  count. **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
+  count. (On Kotlin/JS, the production guest, every function has the same class, so call sites pool into one budget:
+  two sites that each re-probe 16 times a second report together; a per-site key from the generator is a follow-up.)
+  **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
   after it, drawing the value at rest first, is the remainder's, about 0.5 day, after the A12 timing: the maintainer,
   2026-12-15). Its time on QuickJS and on a device is not measured. **A write a `derivedStateOf` cannot see** (Compose's
   own included): a state written straight into the global snapshot that created it, before that snapshot advances,

@@ -2415,7 +2415,11 @@ target also re-probes (the form carries them). The cache is bounded (the most re
 `Modifier.offset { … }` shares) whose remembered probe runs AGAIN more than 30 times within one second (the guest's
 monotonic clock) reports once through `AnimationMismatches`, naming the parameter text and the count, and keeps probing:
 a lambda whose guest state changes every guest frame (a drag offset kept in guest state, the note's row 11) is the case.
-A new lambda instance (a list composing its items, a fast scroll) is a first probe and does not count; a window that
+**Measured limit (this fix round): Kotlin/JS gives every function the same class**, so in the production guest (Kotlin/JS
+on QuickJS) all call sites pool into one budget (the JVM and Kotlin/Native give each literal its own class); the pool
+is still re-probes only, so the false report of a list composing its items is gone on every platform, but two sites
+that each re-probe 16 times a second report together. A per-site key on JS needs the stub to pass one (the generator's
+call-site position: a follow-up, 0.25 day). A new lambda instance (a list composing its items, a fast scroll) is a first probe and does not count; a window that
 stayed within the budget lets a later excess report again (review of #451, M2).
 Falling back to sending values (the note's option) is not built: it would change pixels, and the report says what to do.
 **Not built here: probes after the first frame** (a release build drawing the value at rest first): the remainder, with

@@ -398,9 +398,12 @@ class PerFrameProbeTest {
         now += 5
       }
       assertEquals(0, reports.size, reports.toString())
-      // Two call sites each re-probe 20 times in a second (40 in all): neither is over the budget.
+      // Two call sites each re-probe 20 times in a second (40 in all): neither is over the budget. Where the platform gives
+      // two lambda literals two classes (the JVM, Kotlin/Native); Kotlin/JS gives every function the same class, so there the
+      // call sites pool (the new-instance rule above holds on every platform).
       val first = siteLambdaA(a, drag)
       val second = siteLambdaB(a, drag)
+      if (first::class == second::class) return
       perFrameFloat("Modifier.offset { … }", first)
       perFrameFloat("Modifier.offset { … }", second)
       repeat(20) {
