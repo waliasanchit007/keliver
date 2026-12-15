@@ -67,7 +67,7 @@ done
 [ "$found" = 1 ] || echo "corpus-golden-android: the run left no additional test output (see the Gradle report)" >&2
 tsv="$(find "$OUT" -name golden.tsv | head -1)"
 if [ -n "$tsv" ]; then
-  echo "samples: $(wc -l < "$tsv" | tr -d ' ')"
+  echo "samples: $(grep -c '' "$tsv" | tr -d ' ')"
   echo "pixels equal: $(awk -F'\t' '$2=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$2 ~ /^differ/' "$tsv" | wc -l | tr -d ' '), not compared (own window): $(awk -F'\t' '$2 ~ /^not compared/' "$tsv" | wc -l | tr -d ' '), failed: $(awk -F'\t' '$2 ~ /^failed/' "$tsv" | wc -l | tr -d ' ')"
   echo "semantics equal: $(awk -F'\t' '$3=="equal"' "$tsv" | wc -l | tr -d ' '), differ: $(awk -F'\t' '$3 ~ /^differ/' "$tsv" | wc -l | tr -d ' ')"
 fi

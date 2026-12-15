@@ -2834,7 +2834,13 @@ emulator and gives both platforms one result format and a control.
   `runOnUiThread`, where the host's viewport events also run, as in a real host. After the 40 frames each side runs further
   frames (at most 20) until two consecutive captures and trees are identical. The infinite animations never settle (they hit the
   cap); the clock-phase difference between the two sides stays a known harness limit (M3: starting the guest's 40 frames at its
-  first applied batch, or pausing the clock as `M3Progress` does, is not done here).
+  first applied batch, or pausing the clock as `M3Progress` does, is not done here). **Re-measured with both:** the two pager
+  samples differ by exactly the same 126,085 and 108,892 pixels, with the same missing `text=[Page 2]` node, so they are a guest
+  finding at density 2 (KNOWN_BUGS U65), not a harness artefact; they stay in the expected lists with bounds.
+- **The recorded Android run (local, API 35 arm64 `google_apis` AVD, 720 x 1600 px, density 2):** 537 samples; 490 pixels
+  equal, 7 differ (5 animation phases, 2 pagers), 40 not compared (overlays and the two picker dialogs), 0 failed; semantics
+  trees 535 equal, 2 differ (the pagers); both tests pass. The native-blank list is the 3 `AnimatedVisibility` `#explicit` samples
+  and `Tab#defaults`; 15 explicit samples look like their defaults (CorpusTest's list, which is the same on Android).
 - **The CI device differs from the local one, and the first nightly is a baseline (I4).** The local run was an API 35 arm64
   AVD (720 x 1600 px, density 2 = 320 dpi). The workflow pins CI's emulator to API 35 `google_apis`, 720 x 1600 at 320 dpi
   (`wm size`, `wm density`), but its ABI is x86_64 and the rendering is software (swiftshader), so a pixel can still differ.
