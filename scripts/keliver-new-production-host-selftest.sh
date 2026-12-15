@@ -831,7 +831,7 @@ groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.arg
   || bad "MS4-53: composeGroups after the default hosts: $(groups_of "$DISP/fork-0-5-0/keliver.portal.json") / $(groups_of "$APP/keliver.portal.json")"
 # APPG's file came from fork-0-5-0, so it already names the default set: kept, with a note that the editor does not offer the extra groups.
 [ "$(groups_of "$APPG/keliver.portal.json")" = "core,coil,values,icons-core" ] \
-  && printf '%s' "$out" | grep -q "this host ships material3-pickers, material3-overlays, which keliver.portal.json's composeGroups does not name" \
+  && printf '%s' "$out" | grep -q "this host ships material3-pickers, material3-overlays, which composeGroups in keliver.portal.json does not name" \
   && ok "MS4-53: a host with more groups than composeGroups names keeps the file's set and says so" \
   || bad "MS4-53: --pickers --overlays over an existing composeGroups: $(groups_of "$APPG/keliver.portal.json") $(printf '%s' "$out" | grep -i compose | tr '\n' ' ')"
 APPP="$DISP/fork-0-5-0-groups-fresh"; mkdir -p "$APPP/src/jsMain/kotlin/screens"
@@ -850,7 +850,7 @@ cp "$APPR/keliver.portal.json" "$DISP/groups-refused.json.before"
 cp "$APP/settings.gradle" "$APPR/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPR/src/jsMain/kotlin/screens/"
 keliver_require_isolated_store "$DISP" "$APPR" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APPR" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "composeGroups names material3-pickers, which this host would not ship" \
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "composeGroups in keliver.portal.json names material3-pickers, which this host would not ship" \
   && printf '%s' "$out" | grep -q "Pass --pickers, or remove them from composeGroups" \
   && [ ! -e "$APPR/host-android" ] && cmp -s "$DISP/groups-refused.json.before" "$APPR/keliver.portal.json" \
   && ok "MS4-53: a host without a group composeGroups names is refused, and nothing is written" \

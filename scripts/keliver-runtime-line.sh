@@ -199,17 +199,17 @@ print(json.dumps(host))
 if have is None:
     print('write'); sys.exit(0)
 if not isinstance(have, list) or not all(isinstance(g, str) for g in have):
-    print('ERROR keliver.portal.json\'s composeGroups is not a list of group names: %s' % json.dumps(have)); sys.exit(1)
+    print('ERROR composeGroups in keliver.portal.json is not a list of group names: %s' % json.dumps(have)); sys.exit(1)
 lacking = [g for g in have if g not in host]
 if lacking:
     flags = ' '.join(flag[g] for g in lacking if g in flag)
     fix = ('Pass %s, or remove them from composeGroups.' % flags) if flags else 'Remove them from composeGroups.'
-    print('ERROR keliver.portal.json\'s composeGroups names %s, which this host would not ship, so the editor would offer '
+    print('ERROR composeGroups in keliver.portal.json names %s, which this host would not ship, so the editor would offer '
           'widgets it cannot draw. %s' % (', '.join(lacking), fix)); sys.exit(1)
 print('keep')
 extra = [g for g in host if g not in have]
 if extra:
-    print('note: this host ships %s, which keliver.portal.json\'s composeGroups does not name: the editor does not offer them. '
+    print('note: this host ships %s, which composeGroups in keliver.portal.json does not name: the editor does not offer them. '
           'Add them there once every host of this app ships them.' % ', '.join(extra))
 PY
 )" || { KELIVER_COMPOSE_GROUPS_ERROR="$(printf '%s\n' "$out" | sed -n 's/^ERROR //p' | head -1)"; [ -n "$KELIVER_COMPOSE_GROUPS_ERROR" ] || KELIVER_COMPOSE_GROUPS_ERROR="the app's group set could not be read (python3 is required)"; return 1; }
