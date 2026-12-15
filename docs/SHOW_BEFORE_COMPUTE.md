@@ -1949,12 +1949,16 @@ Declarations taken off `@Replayable` by `notReplayable` exceptions: **window or 
 (`ModalBottomSheet`, `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`, `ExposedDropdownMenu`, both
 search bars, `TooltipBox`, both tooltips, the two picker dialogs) and **live text input** (the six
 `TextField`, `OutlinedTextField` and `BasicTextField` overloads; NF5's decision 14 replays them empty, in slice 2).
-A unit test pins, per group, exactly which members are off `@Replayable` and why, so a new one is a
-reviewed choice. Strict mode is on for the root protocol host (the product's root schema has no members of
+A unit test pins, per group, exactly which members are off `@Replayable` and why (the generated members, scoped
+modifiers and core's hand-written extras), so a new one is a reviewed choice. Strict mode is on for the root protocol host (the product's root schema has no members of
 its own, and the list has one section per dependency); `redwoodFrameRulesCheck` covers it.
 
-**First corpus pass of A4b's pixel test** (`ProductCorpusFrameGateTest`, core-composeui's JVM tests; a measurement,
-not yet a ratchet). Each sample of the generated corpus (537: core, pickers, overlays, icons) runs as a guest
+**First corpus pass of A4b's pixel test** (`ProductCorpusFrameGateTest`, core-composeui's JVM tests; **a ratchet**:
+the checked-in `frame-gate.expected.txt` lists every sample that is not equal today with its outcome (`differs`, or
+`not recorded: <reason>`), and the test fails on a failed sample, on a differing one that is not listed as differing
+(only the progress indicators are), and on one refused for a reason it was not listed with; a listed sample that is
+now equal passes and the test prints how to shrink the list: copy `build/frame-gate/expected.new.txt` over it).
+Each sample of the generated corpus (537: core, pickers, overlays, icons) runs as a guest
 under a root with the real `Modifier.cachedFrame`; its protocol batches go through the real recorder, and the stored
 frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **425 equal, 4 differ,
 108 not recorded, 0 failed**. The 108 are the recorder refusing the screen (fail closed), by reason:
@@ -1972,6 +1976,35 @@ restarts at the swap, so the likely cause is the loop's phase; the slice-2 follo
 snap them or accept the movement (I4 allows it). The pass found one gap by itself: core's hand-written extras were
 unannotated, so every lazy list's `ExtraLazyItem` blocked the write; they are annotated by hand now, as the
 prototype's.
+
+**What slice 1 does not do, and what slice 2 decides** (the review of #448; the plan row lists slice 2 in order):
+
+- **Nothing runs yet.** Slice 1 changes nothing at runtime: no product code consumes `KeliverComposeFrameRules`. The
+  product host builds its `RecordingRules` from it when MS4-32 makes the templates' widget system the generated
+  root; C14 re-runs on generated screens.
+- **Host-state handles, hook first rule.** #433's nullable `scrollBehavior` handle took the four top bars
+  (`TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`) off `@Replayable`; accepted for now.
+  Slice 2's host-state hook starts with "block the frame only when the handle is present": a bar without a
+  `scrollBehavior` is the common case and should replay.
+- **A per-frame form is data (M2).** `PerFrameForm` is `@StyleToken`, so `Shell` keeps it and it has no review-list
+  line. It carries a progress fraction and, for an animated form, an `AnimatedRef` with a guest-chosen debug `label`.
+  Its wire freezes at 0.5.0 as version 1, so the `label` inside it must be split out as `@NeverCached` before the
+  freeze, as `ExtraAnimated.ref`'s is. **Decision needed (owner):** is a determinate progress fraction an accepted
+  kept value, or does it need its own review-list line?
+- **Timer-driven widgets (M3).** An indeterminate progress indicator, and any `ExtraAnimated` or `PerFrameForm` that
+  follows an infinite animation, restart their loop at the replay and again at the hand-off (the 4 differing
+  samples). Slice 2 decides: exclude them, snap them, or accept the jump as an expected difference.
+- **Report modifiers (M4).** `onSizeChanged`, `onGloballyPositioned`, `onPlaced`, `onFirstVisible` and
+  `onVisibilityChanged` are `@Replayable`, but the host's report to the guest counts as input, so a screen using one
+  never gets a frame (fail-safe, and `onSizeChanged` is common). They become host reports (`reportEvents`, as the
+  generated `…Report` properties are). Decision 2's extras, in order: `Semantics` and the draw scopes, then these
+  five; focus requesters, `draggable`, nested scroll and 47c's `transformable`, `anchoredDraggable` and
+  `scrollable` stay fail-closed until their hooks exist.
+- **Known gaps, recorded.** Keyboard focus can still reach a widget behind another focus target inside a replayed
+  frame (`CachedFrameContent`'s `canFocus = false` does not reach a Button in a clickable Card; focus is lost at the
+  hand-off). The name-wide `NotData` exceptions (`alpha`, `scale`, `fraction`, `fill`, `weight`) and "every call
+  record is `@StyleToken`" classify future parameters of that name or type without a review line. The pixel pass
+  covers the `Whole` level only, not `Shell`, which the strict list exists for.
 
 ## 8. Alternatives considered and rejected
 

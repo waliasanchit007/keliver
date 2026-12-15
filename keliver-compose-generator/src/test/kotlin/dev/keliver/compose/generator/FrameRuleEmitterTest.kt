@@ -245,6 +245,9 @@ class FrameRuleEmitterTest {
         "GenLazyVerticalGrid1", "GenLazyHorizontalGrid1", "GenLazyVerticalStaggeredGrid1", "GenLazyHorizontalStaggeredGrid1",
         "GenHorizontalPager1", "GenVerticalPager1", "GenHorizontalMultiBrowseCarousel1", "GenHorizontalUncontainedCarousel1",
         "GenHorizontalCenteredHeroCarousel1",
+        // #433's nullable `scrollBehavior` handle: the four top bars, accepted off for now (nothing in the product consumes
+        // the rules yet); slice 2's hook blocks the frame only when the handle is present, so a bar without one replays.
+        "GenTopAppBar1", "GenCenterAlignedTopAppBar1", "GenMediumTopAppBar1", "GenLargeTopAppBar1",
         // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
         "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
         "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
