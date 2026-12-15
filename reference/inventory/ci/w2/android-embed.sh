@@ -31,10 +31,32 @@ W2_ID="${W2_ID:-com.example.existing}"
 # Whether the existing app's own process crashed: on a phone, other processes' crashes are in
 # the same log ("FATAL EXCEPTION: main" is followed by "Process: <id>, PID: <n>").
 w2_crashed(){ grep -A2 "FATAL EXCEPTION" "$1" | grep -q "Process: $W2_ID, PID:"; }
+w2_clear(){  # the app's data cleared, finished BEFORE anything launches it (X7 on #430 at 46ead8dc6: the app had started when a
+  # late clear killed it, and the dump read another app's screen). `pm clear` answers "Success" only when it is done.
+  adb -s "$SERIAL" shell am force-stop "$W2_ID"
+  local out=""
+  for _ in 1 2 3 4 5; do
+    out="$(adb -s "$SERIAL" shell pm clear "$W2_ID" 2>&1 | tr -d '\r')"
+    [ "$out" = "Success" ] && break
+    sleep 2
+  done
+  [ "$out" = "Success" ] || bad "pm clear $W2_ID did not report Success: $out"
+  # Nothing of the app may still be running (a restart after the clear would be killed by the next step, not by this one).
+  adb -s "$SERIAL" shell am force-stop "$W2_ID"
+}
+w2_window(){  # waits (30 polls, each a dumpsys call plus 1 s: about a minute) for the app's OWN window to be the focused one: a dump before it reads another app's screen
+  for _ in $(seq 1 30); do
+    adb -s "$SERIAL" shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$W2_ID/" && return 0
+    sleep 1
+  done
+  bad "w2: no window of $W2_ID took focus in 30 polls (a later dump reads another app's screen)"
+  return 1
+}
 w2_launch(){  # $1 = logcat file: a cold start of the existing app
   adb -s "$SERIAL" logcat -c || true
   adb -s "$SERIAL" shell am force-stop "$W2_ID"
   adb -s "$SERIAL" shell am start -n "$W2_ID/.MainActivity" > /dev/null
+  w2_window || true
   sleep 15
   adb -s "$SERIAL" logcat -d -v threadtime > "$1"
 }
@@ -46,9 +68,7 @@ w2_route(){  # $1 = deep link, $2 = logcat file: a cold start of the existing ap
   adb -s "$SERIAL" logcat -d -v threadtime > "$2"
 }
 w2_dump(){  # $1 = label: the view hierarchy, kept as evidence
-  adb -s "$SERIAL" shell rm -f /sdcard/w2.xml
-  adb -s "$SERIAL" shell uiautomator dump /sdcard/w2.xml > /dev/null 2>&1
-  adb -s "$SERIAL" shell cat /sdcard/w2.xml > "$EV/w2-$1.xml"
+  anr_dump /sdcard/w2.xml "$EV/w2-$1.xml"  # ci/anr-dump.sh: taps "Wait" on the system's ANR dialog, dumps again
 }
 
 # A fresh, unconstrained bundle for this app to load (the W4 steps above left
@@ -61,7 +81,7 @@ for _ in $(seq 1 30); do curl -sf --cacert "$W3_TLS/ca.pem" -m 2 -o /dev/null ht
 
 adb -s "$SERIAL" install -r "$W2_APK" > "$EV/install-embed-app.log" 2>&1 \
   && ok "W2: installed the existing app ($(sha256 "$W2_APK" | cut -c1-12)…)" || bad "W2: the existing app did not install"
-adb -s "$SERIAL" shell pm clear "$W2_ID" > /dev/null
+w2_clear
 w2_launch "$EV/logcat-embed.txt"
 
 # X1: the native views and the guest's list on one screen; every guest node
@@ -207,7 +227,7 @@ grep -q 'text="Native header"' "$EV/w2-X11.xml" && ! grep -q 'text="Native fallb
 # native views stay, the process lives.
 adb -s "$SERIAL" install -r "$W2_FOREIGN_APK" > "$EV/install-embed-foreign.log" 2>&1 \
   && ok "X6: installed the existing app built trusting another key" || bad "X6: the foreign-key build did not install"
-adb -s "$SERIAL" shell pm clear "$W2_ID" > /dev/null
+w2_clear
 w2_launch "$EV/logcat-embed-foreign.txt"
 w2_dump X6
 grep -q "$HOST_TAG: codeLoadSuccess" "$EV/logcat-embed-foreign.txt" && bad "X6: code loaded under a key that did not sign it" \
@@ -226,7 +246,7 @@ grep -q "ExistingApp: keliver unavailable: " "$EV/logcat-embed-foreign.txt" && g
 # consumer rules are enough.
 adb -s "$SERIAL" install -r "$W2_RELEASE_APK" > "$EV/install-embed-release.log" 2>&1 \
   && ok "X7: installed the existing app's minified release" || bad "X7: the release did not install: $(tail -2 "$EV/install-embed-release.log" | tr '\n' ' ')"
-adb -s "$SERIAL" shell pm clear "$W2_ID" > /dev/null
+w2_clear
 w2_launch "$EV/logcat-embed-release.txt"
 w2_dump X7
 # The host's own lines only: on a phone other processes log the word too (a

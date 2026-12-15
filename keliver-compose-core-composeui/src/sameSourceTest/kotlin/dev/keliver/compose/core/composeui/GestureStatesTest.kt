@@ -34,6 +34,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
@@ -47,12 +48,15 @@ import dev.keliver.compose.core.composeui.gestures.guest.DragRecorder as GuestDr
 import dev.keliver.compose.core.composeui.gestures.guest.DragSettles as GuestDragSettles
 import dev.keliver.compose.core.composeui.gestures.guest.NestedScrollHost as GuestNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.guest.ReversedDragRecorder as GuestReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.guest.ShimmerDragCancelled as GuestShimmerDragCancelled
+import dev.keliver.compose.core.composeui.gestures.guest.TransformRecorder as GuestTransformRecorder
 import dev.keliver.compose.core.composeui.gestures.native.DragCancelled as NativeDragCancelled
 import dev.keliver.compose.core.composeui.gestures.native.DragReadout as NativeDragReadout
 import dev.keliver.compose.core.composeui.gestures.native.DragRecorder as NativeDragRecorder
 import dev.keliver.compose.core.composeui.gestures.native.DragSettles as NativeDragSettles
 import dev.keliver.compose.core.composeui.gestures.native.NestedScrollHost as NativeNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.native.ReversedDragRecorder as NativeReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.native.TransformRecorder as NativeTransformRecorder
 import dev.keliver.compose.ui.input.nestedscroll.HostNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.KeliverGuestNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.NestedScrollConnection as GuestNestedScrollConnection
@@ -177,6 +181,43 @@ class GestureStatesTest {
     assertEquals(0, differingPixels(nativeImage, guestImage, "ms4-47/drag-readout-diff.png"), "pixels that differ between native Compose and the guest after the same drag")
   }
 
+  // ---- transformable (§41, slice 2) ----------------------------------------------------------------------------------
+
+  private fun ComposeUiTest.pinch() {
+    onNodeWithTag("slot").performTouchInput {
+      pinch(Offset(70f, 100f), Offset(40f, 100f), Offset(130f, 100f), Offset(170f, 110f))
+    }
+  }
+
+  @Test fun aPinchGivesTheGuestTheChangesNativeComposeGives() = runComposeUiTest {
+    val nativeLog = mutableListOf<String>()
+    val guestLog = mutableListOf<String>()
+    var showGuest by mutableStateOf(false)
+    val host = guestOnHost { GuestTransformRecorder(guestLog) }.also { hosts += it }
+    setContent {
+      MaterialTheme {
+        Box(Modifier.size(200.dp).testTag("slot")) { if (showGuest) host.root.Render(null) else NativeTransformRecorder(nativeLog) }
+      }
+    }
+    waitForIdle()
+    pinch()
+    waitForIdle()
+    showGuest = true
+    settle(host)
+    pinch()
+    settle(host)
+    fun changes(log: List<String>) = log.filter { it.startsWith("t ") }
+    fun progress(log: List<String>) = log.filter { it.startsWith("progress") }.distinct()
+    assertTrue(changes(nativeLog).size >= 2, "the pinch produced changes: $nativeLog")
+    assertEquals(changes(nativeLog), changes(guestLog), "the same zoom, pan and rotation changes, bit for bit and in order")
+    // isTransformInProgress (a guest frame late, so only its sequence is compared): false, then true during the gesture, then false.
+    assertEquals(listOf("progress false", "progress true"), progress(nativeLog), "native: $nativeLog")
+    // The guest sees the gesture's start and end in one frame (the events of a short pinch are delivered together), so a recomposition
+    // may never observe `true` (KNOWN_BUGS U64 (7)): what must hold is that it starts false and is false again once the pinch is over.
+    assertEquals("progress false", progress(guestLog).first(), "the guest starts with no transformation: $guestLog")
+    assertEquals("progress false", guestLog.last { it.startsWith("progress") }, "and it is over when the pinch is: $guestLog")
+  }
+
   // ---- nestedScroll (§41): only host-resolved connections are sent ---------------------------------------------------
 
   private class Recording(val log: MutableList<String>) : NestedScrollConnection {
@@ -225,6 +266,43 @@ class GestureStatesTest {
     scrollUp()
     settle(host)
     assertEquals(nativeLog, guestLog, "the real connection, named by the guest, got the scrolls native Compose gave its own")
+  }
+
+  @OptIn(KeliverGeneratedApi::class)
+  @Test
+  fun aConnectionRegisteredAfterTheModifierResolvesWithoutAReport() = runComposeUiTest {
+    // The canonical order (review of #429, Low 4): the parent's Modifier.nestedScroll(sb.nestedScrollConnection) composes
+    // before the bar in a later slot registers the behaviour. The registry is snapshot state, so the modifier recomposes.
+    val nativeLog = nativeScrolls()
+    val reports = mutableListOf<String>()
+    val oldSink = GeneratedMismatches.sink
+    GeneratedMismatches.reset()
+    GeneratedMismatches.sink = { reports += it }
+    try {
+      val guestLog = mutableListOf<String>()
+      val registry = HostNestedScrollRegistry()
+      val host = guestOnHost { GuestNestedScrollHost(HostNestedScrollConnection("late")) }.also { hosts += it }
+      setContent {
+        MaterialTheme {
+          CompositionLocalProvider(LocalHostNestedScrolls provides registry) {
+            Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) }
+            // Composed after the guest's modifier in the same pass (a bar in a later slot): it registers in its effect.
+            androidx.compose.runtime.DisposableEffect(Unit) {
+              registry.register("late", Recording(guestLog))
+              onDispose { }
+            }
+          }
+        }
+      }
+      settle(host)
+      scrollUp()
+      settle(host)
+      assertEquals(nativeLog, guestLog, "the late registration reached the scroll native Compose gave its own")
+      assertEquals(emptyList(), reports, "nothing was reported: the key was only late")
+    } finally {
+      GeneratedMismatches.sink = oldSink
+      GeneratedMismatches.reset()
+    }
   }
 
   @OptIn(KeliverGeneratedApi::class)
@@ -329,5 +407,27 @@ class GestureStatesTest {
     val native = cancelLog(guest = false)
     assertEquals(listOf("started", "cancelled"), native)
     assertEquals(native, cancelLog(guest = true))
+  }
+
+  // Shimmer builds its events in the composition (rememberModifierEvents), so a draggable chained on it has the composition's
+  // scope: before, the global one, which nothing cancels.
+  @Test fun aCallbackChainedOnAShimmerIsCancelledWhenTheShimmerLeaves() = runComposeUiTest {
+    val log = mutableListOf<String>()
+    var present by mutableStateOf(true)
+    val host = guestOnHost { GuestShimmerDragCancelled(log) { present } }.also { hosts += it }
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+    settle(host)
+    onNodeWithTag("slot").performTouchInput {
+      down(Offset(20f, 100f))
+      moveTo(Offset(100f, 100f))
+      moveTo(Offset(180f, 100f))
+    }
+    settle(host)
+    assertEquals(listOf("started"), log.toList(), "the callback is suspended while the drag goes on")
+    present = false
+    settle(host)
+    onNodeWithTag("slot").performTouchInput { up() }
+    settle(host)
+    assertEquals(listOf("started", "cancelled"), log.toList())
   }
 }

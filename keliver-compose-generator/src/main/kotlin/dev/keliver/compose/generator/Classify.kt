@@ -471,7 +471,9 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // MS4-51b (§37): a per-frame value lambda the binding serves crosses as its probed form (a widget's or a modifier's).
     decl.kind != DeclKind.SCOPED_MODIFIER && TypeMap.perFrameOf(t) != null -> ParamKind.VALUE
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
-    decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
+    // MS4-47 slice 2 (§41): nullable too (`TopAppBar`'s `scrollBehavior: TopAppBarScrollBehavior? = null`): the wire and the
+    // report event are nullable, and a null binds nothing.
+    decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.isFunction -> ParamKind.VALUE
     // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
     // one is not generated yet.
     // MS4-17h (§40): a scoped modifier's non-null one crosses too (`menuAnchor(type: ExposedDropdownMenuAnchorType)`).

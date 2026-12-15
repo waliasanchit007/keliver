@@ -155,6 +155,15 @@ abstract interface dev.keliver.compose.core.modifier/ExtraSemantics : dev.kelive
         abstract fun <get-verticalValue>(): kotlin/Float // dev.keliver.compose.core.modifier/ExtraSemantics.verticalValue.<get-verticalValue>|<get-verticalValue>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraTransformable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraTransformable|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/ExtraTransformable.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraTransformable.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val lockRotationOnZoomPan // dev.keliver.compose.core.modifier/ExtraTransformable.lockRotationOnZoomPan|{}lockRotationOnZoomPan[0]
+        abstract fun <get-lockRotationOnZoomPan>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraTransformable.lockRotationOnZoomPan.<get-lockRotationOnZoomPan>|<get-lockRotationOnZoomPan>(){}[0]
+    abstract val onEvent // dev.keliver.compose.core.modifier/ExtraTransformable.onEvent|{}onEvent[0]
+        abstract fun <get-onEvent>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraTransformable.onEvent.<get-onEvent>|<get-onEvent>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenAbsoluteOffset1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenAbsoluteOffset1|null[0]
     abstract val offset // dev.keliver.compose.core.modifier/GenAbsoluteOffset1.offset|{}offset[0]
         abstract fun <get-offset>(): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.core.modifier/GenAbsoluteOffset1.offset.<get-offset>|<get-offset>(){}[0]
