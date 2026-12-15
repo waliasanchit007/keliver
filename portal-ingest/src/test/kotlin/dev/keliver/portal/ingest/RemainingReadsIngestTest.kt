@@ -273,6 +273,59 @@ class RemainingReadsIngestTest {
     assertEquals(null, LazyPlacement.misfit(rec.root))
   }
 
+  private val animatedScreen = header(
+    "import dev.keliver.compose.foundation.layout.Column",
+    "import dev.keliver.compose.foundation.lazy.LazyColumn",
+    "import dev.keliver.compose.foundation.lazy.grid.GridCells",
+    "import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid",
+    "import dev.keliver.compose.material3.Text",
+    "import dev.keliver.compose.ui.Modifier",
+  ) + """
+
+    @Composable
+    fun S(b: SBindings) {
+      Column {
+        LazyColumn {
+          item { Text("L", Modifier.animateItem()) }
+          item { Text("L2") }
+        }
+        LazyVerticalGrid(columns = GridCells.Fixed(2)) {
+          item { Text("G", Modifier.animateItem()) }
+          item { Text("G2") }
+        }
+      }
+    }
+
+    interface SBindings {
+      fun moved()
+    }
+  """.trimIndent().let { "\n$it\n" }
+
+  // The maintainer's ruling on review 2 (Low 1): the list, grid and staggered `animateItem` are three catalog modifiers; a move that
+  // would carry one into another scope is refused in the editor, as write-back refuses it on save. Not retagged.
+  @Test fun animateItemMovesWithinItsScopeAndIsRefusedAcrossScopes() {
+    val rec = ingest(animatedScreen)
+    val doc = document(rec)
+    fun item(text: String) = mixedNode(rec) { it.type == "lazy:item" && it.children.filterIsInstance<DocNode.Widget>().any { c -> (c.props["text"] as? PropValue.Lit)?.s == text } }
+    // List → grid and grid → list: refused.
+    assertTrue("another item scope" in doc.tryApply(DocOp.MoveNode(text(rec, "L").handle, item("G2").handle, null)).error.orEmpty(), "list->grid")
+    assertTrue("another item scope" in doc.tryApply(DocOp.MoveNode(text(rec, "G").handle, item("L2").handle, null)).error.orEmpty(), "grid->list")
+    // Within its own kind: allowed (list → list's other item, grid → grid's other item).
+    assertEquals(null, doc.tryApply(DocOp.MoveNode(text(rec, "L").handle, item("L2").handle, null)).error, "list->list")
+    assertEquals(null, doc.tryApply(DocOp.MoveNode(text(rec, "G").handle, item("G2").handle, null)).error, "grid->grid")
+    // Write-back refuses the cross-scope document too.
+    val gridItem = item("G2")
+    val intoGrid = rewrite(rec.root, gridItem.handle) { it.copy(children = it.children + text(rec, "L").copy(handle = dev.keliver.portal.document.Handle(920))) }
+    assertTrue("modifier of LazyItemScope" in refused(animatedScreen, rec, intoGrid), "write-back")
+  }
+
+  // UiDocument cannot see the catalog, so it names the item-scope modifiers' tags itself; this pins them to the catalog's scopes.
+  @Test fun theEditorsItemScopeModifierTagsMatchTheCatalog() {
+    val byScope = ComposeIngest.catalog().modifiers.filter { it.scope == LAZY_ITEM_SCOPE || it.scope == LAZY_GRID_ITEM_SCOPE }.groupBy({ it.scope }, { it.tag })
+    assertEquals(setOf(27, 28, 29, 30), byScope.getValue(LAZY_ITEM_SCOPE).toSet())
+    assertEquals(setOf(60), byScope.getValue(LAZY_GRID_ITEM_SCOPE).toSet())
+  }
+
   private fun rewrite(root: DocNode, handle: dev.keliver.portal.document.Handle, f: (DocNode.Widget) -> DocNode.Widget): DocNode = when {
     root !is DocNode.Widget -> root
     root.handle == handle -> f(root)

@@ -231,7 +231,9 @@ names the line, the member and the reason.
 | `AlertDialog(..)` / `Dialog(..)` | `AlertDialog(onDismissRequest, confirmButton, dismissButton, title, text)` / `BasicAlertDialog(onDismissRequest) { .. }` | the legacy host called `onDismiss` for both the request and the dismiss button; its `modifier` was ignored (dropped with a note, for `Dialog` too, M3). `BasicAlertDialog` gives its content a 280dp minimum and 560dp maximum width, which the legacy bare window did not: noted on each converted `Dialog`. A property a converter does not handle is reported, not dropped (L2: the guard is `legacy-params.json`) |
 | `Text(text)` (M6) | `Text(text = ..)` | **Material 2 to 3:** the legacy `Text` drew Material 2's `body1` (the font's own line height, about 19sp at 16sp) in `onBackground`; Material 3 draws `bodyLarge` (24sp line height) in the surrounding content colour. The tool writes the plain Material 3 `Text`, which follows the theme (a pinned colour would stop following dark mode, and a pinned line height would differ per platform), and says so once per file |
 
-**Known, not fixed (review of PR #418).** A comment inside a value argument (`text = /* c */ "a"`) is lost (L3); the
+**Known, not fixed (review of PR #418).** A comment inside a value argument (`text = /* c */ "a"`) is lost (L3); a converted `LazyVerticalGrid`'s
+lambda is rebuilt from its statements, so comments and blank lines inside that lambda are dropped (MS4-29d; the code is kept, wrapped in
+`item { }`); the
 AutoMirrored icons (L6, above). The recipes' hand-written guest file `RefreshableLazyColumn.kt` sits in the group's
 `guestDir` beside `Generated.kt`: the generator treats as its own, and so as stale or deletable, only a file NAMED
 `Generated.kt` whose header says it wrote it (`AppComponents.kt`, `isOwnGenerated`), so the hand file is never touched,

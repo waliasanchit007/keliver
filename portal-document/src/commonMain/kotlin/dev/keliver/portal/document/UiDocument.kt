@@ -643,8 +643,14 @@ private fun lazyKindOf(type: String?): LazyKind? = type?.substringBefore('#')?.l
 /** The item-scope modifiers (`Modifier.fillParentMaxWidth()`, `animateItem()`) only an `item { }` block's content may use. */
 private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem")
 
-/** Of those, the ones a LIST item's scope has and a grid item's scope has not. */
-private val LIST_ONLY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize")
+/**
+ * The catalog tags (the `#N` of a modifier key) of the item-scope modifiers of each lazy kind: the list scope has `fillParentMax*` and
+ * its own `animateItem`, the grid scope its own `animateItem` and no `fillParentMax*`. A modifier of one scope does not resolve in
+ * another's, so a move that would carry one across is refused, as write-back's LazyPlacement would. (The catalog test in
+ * portal-ingest pins these tags to the catalog's scopes.)
+ */
+private val LIST_ITEM_MODIFIER_TAGS = setOf(27, 28, 29, 30)
+private val GRID_ITEM_MODIFIER_TAGS = setOf(60)
 
 /**
  * MS4-29c/d: what a move into [newParent] would write that does not compile. By the parent's kind: `item`/`items` blocks only in a
@@ -668,7 +674,9 @@ private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Wid
     }
   }
   // (An item variable read out of its block is refused by the editor's DeclarationScope, with the forEach's: it needs the whole move.)
-  fun scoped(n: DocNode.Widget) = n.modifiers.keys.map { it.substringAfter(':').substringBefore('#') }.filter { it in LAZY_ITEM_MODIFIERS }
+  fun scoped(n: DocNode.Widget) = n.modifiers.keys.map { it.substringAfter(':').substringBefore('.') }
+    .filter { it.substringBefore('#') in LAZY_ITEM_MODIFIERS }
+  fun tagOf(scopedKey: String): Int? = scopedKey.substringAfter('#', "").toIntOrNull()
   fun check(n: DocNode): String? {
     if (n !is DocNode.Widget) return null
     val used = scoped(n)
@@ -679,8 +687,12 @@ private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Wid
       when {
         block == null || kind == null -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which only an item block's content may"
         kind == LazyKind.Pager -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which a pager's page content has not"
-        kind == LazyKind.Grid && used.any { it in LIST_ONLY_ITEM_MODIFIERS } ->
-          return "${n.type} uses `${used.first { it in LIST_ONLY_ITEM_MODIFIERS }}`, which a lazy list's item scope has and a grid item's has not"
+        else -> {
+          val (here, name) = if (kind == LazyKind.Grid) GRID_ITEM_MODIFIER_TAGS to "a grid item's" else LIST_ITEM_MODIFIER_TAGS to "a list item's"
+          used.firstOrNull { tagOf(it).let { t -> t != null && t !in here } }?.let {
+            return "${n.type} uses `${it.substringBefore('#')}` of another item scope, which $name has not"
+          }
+        }
       }
     }
     return n.children.firstNotNullOfOrNull(::check)
