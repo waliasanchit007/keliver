@@ -495,6 +495,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     "dev.keliver.compose.material3.TopAppBar#23" -> {
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.TopAppBarExpandedHeight)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
+      val scrollBehavior = (null)
       dev.keliver.compose.material3.TopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
@@ -502,6 +503,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
     "dev.keliver.compose.material3.Scaffold#30" -> {
@@ -1297,6 +1299,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     "dev.keliver.compose.material3.CenterAlignedTopAppBar#82" -> {
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.TopAppBarExpandedHeight)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
+      val scrollBehavior = (null)
       dev.keliver.compose.material3.CenterAlignedTopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
@@ -1304,12 +1307,14 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
     "dev.keliver.compose.material3.MediumTopAppBar#83" -> {
       val collapsedHeight = a.value("collapsedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.MediumAppBarCollapsedHeight)
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.MediumAppBarExpandedHeight)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
+      val scrollBehavior = (null)
       dev.keliver.compose.material3.MediumTopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
@@ -1318,12 +1323,14 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
     "dev.keliver.compose.material3.LargeTopAppBar#84" -> {
       val collapsedHeight = a.value("collapsedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.LargeAppBarCollapsedHeight)
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.LargeAppBarExpandedHeight)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
+      val scrollBehavior = (null)
       dev.keliver.compose.material3.LargeTopAppBar(
         title = { slots.Render("title", null) },
         modifier = modifier,
@@ -1332,6 +1339,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
     "dev.keliver.compose.material3.BottomAppBar#85" -> {
