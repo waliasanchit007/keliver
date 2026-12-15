@@ -117,6 +117,13 @@ class Config(
    */
   val handWrittenRemoteObjects: List<String> = emptyList(),
   /**
+   * MS4-47 slice 2 (design §41): `<pkg>.<Owner>:<supertype fq>` entries. The guest's `object <Owner>` (a `*Defaults` object) is written by
+   * this group's guest, as an owner of object-member widgets is (§32: one object cannot be declared in two modules), and implements the
+   * hand-written interface `<supertype>`, whose members have bodies (`TopAppBarDefaults.pinnedScrollBehavior`, which needs the guest's
+   * `TopAppBarState` proxy and so cannot be in keliver-compose-values). The Owner must have a generated member, or no object is written.
+   */
+  val objectSupertypes: List<String> = emptyList(),
+  /**
    * MS4-17: `<declaration spec>#<parameter>` entries left out of the guest's function: the renderer does not
    * pass them, so Compose's own default applies on the host (`TextField(state)`'s `contentPadding`, whose default
    * reads the label's position, and `labelPosition`, whose type is not mirrored). The parameter must have a default.

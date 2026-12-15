@@ -2381,31 +2381,42 @@ key in `remote`, a non-integer `cls` or `m`, or both `anim` and `remote`, is a `
 **What an old host does.** A bundle compiled against level 28 names `10@28` in `keliver.compose`, so a host below it
 refuses the bundle (MS4-23's gate; the whole-group level of Q5), whatever forms it sends. Where no gate runs (a test
 host, the editor's canvas on an older build), a v1-only decoder meets `"v":2`: `PerFrameFormException`, the host draws
-`fb` (the value at rest) and reports once (`reportMismatchOnce`), as for any form it cannot decode. Slice 2b's output
-kinds (`graphicsLayer {}`) take the same version 2 if they land before the 0.5.0 freeze (no released host knows v1 alone;
-a decision for the maintainer), else version 3.
+`fb` (the value at rest) and reports once (`reportMismatchOnce`), as for any form it cannot decode.
 
-**The host: a registry by guest id, read in the phase that reads the value.** `RemoteHost` (every bound remote object)
-registers `(id → class tag, real state, dispatcher)` in a `HostRemoteObjects` registry while it is composed, and removes
-its own entry when it leaves. The registry is observable state (a snapshot map), so a form whose lambda looks the id up
-before the state registers is re-run when it does. It is **per root**: the outermost generated `ScopedChildren` provides a
-fresh one, and a lookup that misses there tries the process-wide default, where a top-level widget under a non-generated
-root registers (ids are a guest's own, `r1` in every guest, so two guests can meet only in that default; the
-per-root provider for a legacy root is MS4-32's). The renderer passes Compose `{ form(read()) }`, where `read()` is the
-dispatcher's typed reader (`readFloat(state, member)`, generated per class for the listed members: `state.progress`, no
-JSON, no allocation). Compose reads it in its own phase (draw for a progress indicator, placement for `offset {}`), so a
-swipe re-places or re-draws without recomposing, as natively, and **nothing crosses while the gesture runs**. An id not
+**The version rule** (the maintainer, 2026-12-15): a form is written at the lowest version that carries it, so every
+form slice 1 knew stays version 1 byte for byte. Slice 2b's output kinds (`graphicsLayer {}`) share version 2 if both
+slices land before the 0.5.0 freeze (no released host knows version 1 alone: the lock level gates the bundle), and take
+version 3 if 2b lands after it.
+
+**The host: a registry by guest id, read in the phase that reads the value.** `RemoteHost` registers `(id → class tag,
+real state, dispatcher)` in a `HostRemoteObjects` registry while it is composed, and removes its own entry when it leaves;
+only a class whose dispatcher has per-frame members (`hasPerFrameMembers`, generated with `readFloat`) registers (a focus
+requester's id can be shared by several widgets, and nothing would read it). The registry is observable state (a snapshot
+map), so a form whose lambda looks the id up before the state registers is re-run when it does. It is **per root**, kept in
+the root's `RootObjects` (§41: provided by `ComposeWidgetChildren.Render`, the production root, and by `ScopedChildren.Render`
+for a core-only root), so a state bound in one slot (a `Scaffold`'s content) reaches a form in a sibling slot (its `topBar`),
+and two roots never meet (ids are a guest's own, `r1` in every guest). A lookup that misses is not answered from elsewhere.
+Outside any root (a host that renders widgets without `ComposeWidgetChildren`) a process-wide default serves both the
+registering widget and the reading form. The renderer passes Compose `{ form(read()) }`, where `read()` is the
+dispatcher's typed reader (`readFloat(state, member)`, generated per class for the listed members: `state.progress`; no
+JSON, though the `Float` is boxed on the JVM by the function types it passes through, as slice 1's `State<Float>` path
+already did). Compose reads it in its own phase (draw for a progress indicator, placement for `offset {}`), so a swipe
+re-places or re-draws without recomposing, as natively, and **nothing crosses while the gesture runs**. An id not
 registered, a class tag that does not match, or a reader that has no value (`requireOffset()` before the anchors: Compose
-throws there) draws `fb`.
+throws there) draws `fb`, with no report (a host widget that left while the guest's object lives, a hoisted state read by
+a bar elsewhere, draws `fb`, where Compose would keep the last `progress`: U57).
 
 **Remembered probes.** Slice 1 probed on every recomposition of the caller. Now each probe is a `derivedStateOf` over the
 lambda, cached by the lambda instance (Compose's strong skipping keeps a lambda instance while its captures are the same):
 it is recomputed only when a snapshot state it read changed (guest state, an animated target, a discrete host field), so a
 recomposition that changes none of them costs one cache lookup. An animated input whose spec or label changed without its
 target also re-probes (the form carries them). The cache is bounded (the most recent 256 lambdas). **The per-site budget**
-(the note's §9.3): a site (`LinearProgressIndicator(progress = { … })`) that probes more than 30 times within one second (the
-guest's monotonic clock) reports once through `AnimationMismatches`, naming the site and the count, and keeps probing: a
-lambda whose guest state changes every guest frame (a drag offset kept in guest state, the note's row 11) is the case.
+(the note's §9.3): a call site (the lambda's class: one per lambda literal, not the parameter text every
+`Modifier.offset { … }` shares) whose remembered probe runs AGAIN more than 30 times within one second (the guest's
+monotonic clock) reports once through `AnimationMismatches`, naming the parameter text and the count, and keeps probing:
+a lambda whose guest state changes every guest frame (a drag offset kept in guest state, the note's row 11) is the case.
+A new lambda instance (a list composing its items, a fast scroll) is a first probe and does not count; a window that
+stayed within the budget lets a later excess report again (review of #451, M2).
 Falling back to sending values (the note's option) is not built: it would change pixels, and the report says what to do.
 **Not built here: probes after the first frame** (a release build drawing the value at rest first): the remainder, with
 the A12 timing that decides it.
@@ -2422,13 +2433,12 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
 `requireOffset()` is the same reader.
 
 **What remains after slice 2a (costed):**
-- Probes after the first frame, in a release build (draw at rest, probe after; the budget's fallback): 0.5 day, after
-  the A12 timing.
+- Probes after the first frame, in a release build (draw at rest, probe after; the budget's fallback): 0.5 day. The
+  maintainer's decision (2026-12-15): it waits for the A12 timing of the probe.
 - A debug-build report of a listed field read OUTSIDE a per-frame lambda (a captured `state.progress` steps at the
   report's rate, U51's lag): 0.25 day.
 - `AnchoredDraggableState.offset` and `requireOffset()` with MS4-47's `anchoredDraggable`: one `perFrameFields` line
   each, a lock level, and its same-source drag gate: 0.25 day there.
-- The per-root registry under a legacy (non-generated) root: MS4-32's, as for MS4-47's connection registry.
 - The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
@@ -2842,3 +2852,43 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   modifiers as unknown ones (a draggable that does not drag; reported by MS4-04's channel).
 - **The editor.** A screen with `Modifier.draggable` or `Modifier.nestedScroll` is RawCode in the editor, like `Modifier.semantics`
   (§34): the ingest grammar reads generated modifiers only (MS4-29 owns it).
+
+### 41.1 Slice 2: scroll behaviours on an observable registry, and `transformable`
+
+- **The connection registry is snapshot state, one per root** (review of #429, Low 4; review of #433, H1). `HostNestedScrollRegistry`
+  keeps its connections in a `mutableStateMapOf`, so `resolve` is a read. One registry per ROOT lives in the root's `RootObjects`
+  (keliver-widget-composeui: a small per-root bag, `LocalRootObjects`, `ProvideRootObjects`), which the outermost render of a root
+  provides: `ComposeWidgetChildren.Render` (what `TreehouseContent` and `CachedFrameContent` render in production) and core's
+  `ScopedChildren.Render` (a core-only root). So the Scaffold's own modifier, its `topBar` and `content` slots and top-level lazy items
+  see the SAME registry, and two roots never share one. (First version: `ScopedChildren.Render` only, which production never calls
+  for the root: every slot made its own registry and the canonical Scaffold never collapsed; `ScrollBehaviorTest`'s production-root test
+  is the gate.) A registry keeps a stack per key: two bars that share one behaviour register the same id, the newest wins, and the other
+  remains when it leaves. In the canonical `Scaffold(Modifier.nestedScroll(
+  sb.nestedScrollConnection), topBar = { TopAppBar(scrollBehavior = sb) })` the parent's modifier composes before the bar in the
+  `topBar` slot has registered: it resolves nothing, leaves the modifier out for now, and recomposes with the connection when the
+  registration lands. A key still missing after a frame is reported (`LaunchedEffect` + `withFrameNanos`), never one that was only late.
+- **`TopAppBarScrollBehavior` is a hand-written remote object** (class tag 1004, `HandWrittenRemoteTypes`), like `TextFieldState`
+  (§26): the guest's `TopAppBarScrollBehavior` (keliver-compose-core-compose) has `state` (the ordinary `TopAppBarState` proxy: G2,
+  observed fields, not synchronous answers), `isPinned` and `nestedScrollConnection` (a `HostNestedScrollConnection` named by the
+  behaviour's remote id). Its wire carries its kind and its state's own `RemoteObjectWire` (`init["kind"]`, `init["state"]`); the state's
+  reports travel inside the behaviour's report (field `TopAppBarScrollBehaviorMembers.NestedStateReport`, a `RemoteReport` as JSON).
+  The host (`handWrittenRemoteHost`) makes the real state with the generated creator, Compose's own behaviour over it
+  (`rememberTopAppBarScrollBehavior`), and registers its connection under the behaviour's id in the root's registry.
+- **The app bars take it.** The generator's remote-object binding now accepts a NULLABLE parameter (`scrollBehavior: TopAppBarScrollBehavior?
+  = null` of `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`): the wire and the report event are nullable, a null
+  binds nothing, the editor canvas draws the widget without it. Lock: `scrollBehavior` had its tag already (the old stub dropped it);
+  `scrollBehavior.report` is appended to the four bars at core level 28. `TopAppBarScrollBehavior` leaves `typeMessages`. A nullable
+  remote object is cast with `as?` on the host: a wire it cannot make a state of (undecodable, another class's) leaves the parameter null.
+- **`TopAppBarDefaults.pinnedScrollBehavior / enterAlwaysScrollBehavior / exitUntilCollapsedScrollBehavior(state = rememberTopAppBarState())`**
+  must be members (an extension would need its own import, §32). The new config key `objectSupertypes` (`<Owner>:<supertype>`) makes the
+  group that has the hand-written class write the whole `*Defaults` object in its guest (as §32's owners of object-member widgets) with a
+  hand-written supertype (`TopAppBarScrollBehaviors`, whose members have bodies); keliver-compose-values no longer declares
+  `TopAppBarDefaults`. Compose's other parameters (`canScroll`, the snap and fling specs) run per scroll on the host (K13): ERROR overloads
+  say so.
+- **`Modifier.transformable(state, lockRotationOnZoomPan, enabled)` with `rememberTransformableState { zoom, pan, rotation -> }`**: as
+  `draggable` (§41): Compose's own modifier on the host, `ExtraTransformable` (modifier tag 515: `lockRotationOnZoomPan`, `enabled`, `onEvent`),
+  events of payload words (kind 0: four exact floats; kind 1: `isTransformInProgress` changed). The guest's `TransformableState` has only
+  `isTransformInProgress`; `transform { }` is not in the guest and the `canPan` overload is a K13 error.
+- **Not built (costed in MS4_PLAN's MS4-47 row):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
+  remote object whose `T` crosses as an index into the anchors; anchors as values), `scrollable(ScrollState, …)` over the host's state
+  (the verticalScroll handle path), and the drag-following visuals after MS4-51b.

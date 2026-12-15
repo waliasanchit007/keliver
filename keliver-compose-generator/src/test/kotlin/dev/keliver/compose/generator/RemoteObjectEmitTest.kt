@@ -261,11 +261,16 @@ class RemoteObjectEmitTest {
     assertEquals("0.0..1.0;0.0..1.0", entry.types["@perFrame.progress"])
     assertEquals("kotlin.Float", entry.types["requireOffset()"])
     assertTrue("override fun readFloat(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int): Float = when (member) {\n    $progress -> state.progress" in host, host)
+    // Only a class with per-frame members registers in the root's registry (review of #451, L1).
+    assertTrue("override val hasPerFrameMembers: Boolean get() = true" in host, host)
     // Without the config the function stays a compile-time error and nothing is registered.
     val (plain, plainLock) = emitPerFrame()
     val plainGuest = plain.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
     assertTrue("`SwipeToDismissBoxState.requireOffset` returns a value synchronously" in plainGuest)
-    assertTrue("r.perFrame(" !in plainGuest && "readFloat" !in plain.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt"))
+    assertTrue(
+      "r.perFrame(" !in plainGuest && "readFloat" !in plain.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt") &&
+        "hasPerFrameMembers" !in plain.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt"),
+    )
     assertTrue(plainLock.remotes.getValue(swipeFq).types.keys.none { it.startsWith("@perFrame.") })
   }
 

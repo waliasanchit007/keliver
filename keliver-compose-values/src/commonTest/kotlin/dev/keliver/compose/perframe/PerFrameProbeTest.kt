@@ -374,7 +374,49 @@ class PerFrameProbeTest {
     assertEquals(runs + 1, PerFrameProbeStats.runs, "the oldest entry was dropped")
   }
 
-  /** The per-site budget (note §9.3): more than 30 probes of one site within a second reports once, naming the site. */
+  private fun siteLambdaA(a: LoggedState<Float>, drag: androidx.compose.runtime.State<Float>): () -> Float = { drag.value + a.value }
+
+  private fun siteLambdaB(a: LoggedState<Float>, drag: androidx.compose.runtime.State<Float>): () -> Float = { drag.value - a.value }
+
+  /**
+   * The budget's key is the call site (the lambda's class), and only a re-probe of a remembered entry counts (review of
+   * #451, M2): many NEW instances of one literal (a list composing its items) are first probes, and two call sites do not
+   * pool their re-probes.
+   */
+  @Test fun theBudgetCountsReprobesPerCallSiteNotNewInstancesOrOtherSites() {
+    val reports = collectReports()
+    var now = 0L
+    val oldClock = PerFrameBudget.clock
+    PerFrameBudget.reset()
+    PerFrameBudget.clock = { now }
+    try {
+      val a = anim(0f)
+      val drag = mutableStateOf(0f)
+      // 100 items composing within one second, each a new instance of the same literal: first probes, no report.
+      repeat(100) {
+        perFrameFloat("Modifier.offset { … }", siteLambdaA(a, drag))
+        now += 5
+      }
+      assertEquals(0, reports.size, reports.toString())
+      // Two call sites each re-probe 20 times in a second (40 in all): neither is over the budget.
+      val first = siteLambdaA(a, drag)
+      val second = siteLambdaB(a, drag)
+      perFrameFloat("Modifier.offset { … }", first)
+      perFrameFloat("Modifier.offset { … }", second)
+      repeat(20) {
+        write { drag.value = it.toFloat() }
+        perFrameFloat("Modifier.offset { … }", first)
+        perFrameFloat("Modifier.offset { … }", second)
+        now += 16
+      }
+      assertEquals(0, reports.size, reports.toString())
+    } finally {
+      PerFrameBudget.clock = oldClock
+      PerFrameBudget.reset()
+    }
+  }
+
+  /** The per-site budget (note §9.3): more than 30 re-probes of one call site within a second reports once, naming the site. */
   @Test fun aSiteThatProbesEveryFrameReportsOnce() {
     val reports = collectReports()
     var now = 0L
@@ -400,7 +442,7 @@ class PerFrameProbeTest {
         now += 16
       }
       assertEquals(1, reports.size, reports.toString())
-      assertTrue(reports[0].startsWith("Keliver: `Modifier.offset { … }` was probed 31 times within one second"), reports[0])
+      assertTrue(reports[0].startsWith("Keliver: `Modifier.offset { … }` was probed again 31 times within one second"), reports[0])
     } finally {
       PerFrameBudget.clock = oldClock
       PerFrameBudget.reset()

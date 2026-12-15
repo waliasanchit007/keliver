@@ -59,8 +59,9 @@ import kotlinx.serialization.json.floatOrNull
  *   and a probe that does not read the input is the same error (the two-input hole of the note's review H2).
  * - **Guest state.** All the probes of one call run inside one `Snapshot.observe` block that merges the caller's read
  *   observer: a read of guest snapshot state inside the lambda (`drag.value`) is recorded by the composition the stub runs
- *   in, so a change to it recomposes the caller, which probes again in full and sends the new form (rule (2); there is no
- *   weaker path for a re-probe, step 8). A snapshot write inside the lambda is an error. No nested snapshot is taken: one
+ *   in and by the remembered probe ([PerFrameCache], a `derivedStateOf` per lambda instance), so a change to it recomposes
+ *   the caller, which probes again in full and sends the new form (rule (2)), and a recomposition that changes nothing
+ *   the lambda read costs no probe. A snapshot write inside the lambda is an error. No nested snapshot is taken: one
  *   would advance the composing snapshot's id and end the read log's pass for the stubs after this one.
  * - **Errors**, with the note's messages (§7): in a debug build (its host declares `keliver.animationAudit@1`) they throw
  *   [PerFrameLambdaException] at the composition; in a release build the stub sends the value at rest as a constant form
@@ -68,7 +69,8 @@ import kotlinx.serialization.json.floatOrNull
  *   every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write: the verify review of #422): a
  *   widget stub passes it ([perFrameDebugHost]); a modifier's refusal waits for the next widget stub
  *   ([settlePerFrameRefusals]). The debug build's sampled check
- *   is not in this slice (§37, what remains). A read of a remote object's field is refused (its own message).
+ *   is not in this slice (§37, what remains). A remote object's field the group lists as per-frame (`perFrameFields`) is
+ *   the input ([ProbeRun.readRemote]); any other field is an ordinary observed read (design §37.1).
  */
 
 /** A per-frame lambda the host cannot evaluate each frame; thrown at the composition that sends it. */
@@ -287,7 +289,6 @@ private fun <R> probe(
   var calls = 0
   var input: Any? = null
   var atRest: FloatArray? = null
-  PerFrameBudget.count(site.text)
   try {
     PerFrameProbes.current = run
     return Snapshot.observe(writeObserver = { wrote = true }) {
@@ -459,7 +460,13 @@ internal object PerFrameCache {
         return p.form
       }
     }
+    // The budget's key is the lambda's class: one per lambda literal, so one per call site (not per instance, not per
+    // parameter text). Only a RE-probe of a remembered entry counts: a new instance (a list item composing) is a miss.
+    val site0 = lambda::class
+    var computed = false
     val state = derivedStateOf(structuralEqualityPolicy()) {
+      if (computed) PerFrameBudget.count(site0, site)
+      computed = true
       val run = ProbeRun()
       Probed(probe(run), run.inputRef, run.unsettled)
     }
@@ -473,8 +480,10 @@ internal object PerFrameCache {
 }
 
 /**
- * The per-site budget (design §37.1, the note's §9.3): a site that probes more than [PER_SECOND] times within one second
- * reports once, naming the site and the count. It keeps probing (sending values instead would change pixels).
+ * The per-site budget (design §37.1, the note's §9.3): a call site (the lambda's class: one per lambda literal) whose
+ * remembered probe runs again more than [PER_SECOND] times within one second reports once while it does, naming its
+ * parameter text and the count. A new lambda instance (a list item composing) is a first probe, not a re-probe, and does
+ * not count. It keeps probing (sending values instead would change pixels).
  */
 internal object PerFrameBudget {
   const val PER_SECOND: Int = 30
@@ -486,14 +495,16 @@ internal object PerFrameBudget {
 
   private class Window(var start: Long, var count: Int, var reported: Boolean)
 
-  private val sites = HashMap<String, Window>()
+  private val sites = HashMap<Any, Window>()
 
   fun reset() = sites.clear()
 
-  fun count(site: String) {
+  fun count(key: Any, site: String) {
     val now = clock()
-    val w = sites.getOrPut(site) { Window(now, 0, false) }
+    val w = sites.getOrPut(key) { Window(now, 0, false) }
     if (now - w.start >= 1000) {
+      // A window that stayed within the budget lets a later excess report again; one that did not keeps its report.
+      if (w.count <= PER_SECOND) w.reported = false
       w.start = now
       w.count = 0
     }
@@ -501,7 +512,7 @@ internal object PerFrameBudget {
     if (w.count > PER_SECOND && !w.reported) {
       w.reported = true
       AnimationMismatches.report(
-        "Keliver: `$site` was probed ${w.count} times within one second. A per-frame lambda is probed again (a few hundred " +
+        "Keliver: `$site` was probed again ${w.count} times within one second. A per-frame lambda is probed again (a few hundred " +
           "calls) whenever guest state it reads changes, so guest state that changes every frame makes it probe every frame. " +
           "Read a value that changes every frame from the host inside the lambda (an animated value, a host state's " +
           "per-frame field such as `SwipeToDismissBoxState.progress`), and keep guest state for what changes at events.",

@@ -68,6 +68,7 @@ fun loadConfig(file: File): Config {
     }.orEmpty(),
     remoteObjects = strings("remoteObjects"),
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
+    objectSupertypes = strings("objectSupertypes"),
     dropParams = strings("dropParams"),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
@@ -259,7 +260,11 @@ const val REMOTE_FILE = "GeneratedRemote.kt"
  * outside this set would make the renderer cast a null to the class and crash the host at render (MS4-17, L3):
  * add the branch and the name together.
  */
-val KNOWN_HAND_WRITTEN_REMOTE: Set<String> = setOf("androidx.compose.foundation.text.input.TextFieldState")
+val KNOWN_HAND_WRITTEN_REMOTE: Set<String> = setOf(
+  "androidx.compose.foundation.text.input.TextFieldState",
+  // MS4-47 slice 2 (§41): a scroll behaviour carries its state's wire, so the app bar draws with the behaviour over the guest's state.
+  "androidx.compose.material3.TopAppBarScrollBehavior",
+)
 
 /** The package of the editor canvas's generated interpreter (ED0, docs/ED0_SPIKE.md). */
 const val EDITOR_RENDER_PACKAGE = "dev.keliver.portal.compose.render"
@@ -468,6 +473,8 @@ fun main(argv: Array<String>) {
   }
   // MS4-11: an app's own components, from the dev.keliver.app-components plugin (AppComponents.kt).
   if ("--app-components" in args) exitProcess(appComponentsMain(args))
+  // MS4-34: llms.txt and the agent guide, from the groups' editor metadata (Llms.kt).
+  if ("--llms" in args) exitProcess(llmsMain(argv))
   if ("--editor-dispatcher" in args) return editorDispatcherMain(arg("--editor-dispatcher").split(',').filter { it.isNotEmpty() }, File(arg("--out-editor-render")), check)
   val problems = when {
     "--values" in args -> runValues(args).problems

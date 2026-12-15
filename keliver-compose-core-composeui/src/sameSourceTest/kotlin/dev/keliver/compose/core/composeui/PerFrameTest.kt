@@ -66,6 +66,9 @@ import kotlin.test.assertTrue
  * are bitwise, or rounded lines whose exact values never come within the tolerance of a half on these frames), nothing
  * may cross the bridge while the input moves, and a change of guest state the lambda reads crosses once.
  */
+/** The marker's fitted intercept in [PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns], by platform. */
+internal expect val markerInterceptPin: Float
+
 @OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 class PerFrameTest {
   private val guests = mutableListOf<GuestOnHost>()
@@ -396,13 +399,12 @@ class PerFrameTest {
     val guest = swipeRun(guest = true)
     val all = guest.wire.joinToString("\n")
     assertTrue(Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":1}},"out":\[\{"pass":true}]""").containsMatchIn(all), "progress: a v2 pass-through of member 1: $all")
-    // The marker's intercept is 0 on the JVM and 2^-25 on the iOS simulator, where the guest probes in Kotlin/Native: its
-    // `Float.roundToInt()` (floor(x + 0.5f)) steps one ULP below 0.5 (0.49999997f + 0.5f rounds to 1f). The slice-1 rounded
-    // fit reads the intercept from that step; the host's evaluation, in the same arithmetic, rounds as native does.
+    // The marker's intercept is pinned exactly, per platform ([markerInterceptPin]): 0 on the JVM and 2.9802337E-8 on the iOS
+    // simulator, where the guest probes in Kotlin/Native and its `Float.roundToInt()` steps one ULP below 0.5. The slice-1
+    // rounded fit reads the intercept from that step; the host's evaluation, in the same arithmetic, rounds as native does.
     val marker = Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":9}},"out":\[\{"lines":\[\[1,([^\]]+)]],"r":true},\{"k":0}],"ctor":"IntOffset"""").find(all)
     assertTrue(marker != null, "the marker: a v2 IntOffset form of member 9, a rounded pass-through in x and 0 in y: $all")
-    val intercept = marker!!.groupValues[1].toFloat()
-    assertTrue(kotlin.math.abs(intercept) < 1e-6f, "the marker's intercept is 0 within the rounding step's ULP: $intercept")
+    assertEquals(markerInterceptPin, marker!!.groupValues[1].toFloat(), "the marker's fitted intercept, exactly (per platform)")
     println("MS4-51b slice 2a gate, swipe: the marker's form ${marker.value}")
     assertTrue("{\"v\":1,\"in\":{\"anim\":" in all, "the animated bar's form stays version 1: $all")
     val frames = native.shots.indices.map { i ->

@@ -43,6 +43,7 @@ import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.ProvideRootObjects
 import dev.keliver.widget.compose.keliverVisualModifierApplier
 import kotlin.reflect.KClass
 
@@ -400,14 +401,9 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
 
   @Composable
   public fun Render(scope: Any?) {
-    // MS4-51b slice 2a (design §37.1): the outermost generated container (a guest's root) gives its widgets their own
-    // registry of remote objects, so two guests' ids (`r1` in each) never meet.
-    if (LocalHostRemoteObjects.current == null) {
-      val registry = remember { HostRemoteObjects() }
-      CompositionLocalProvider(LocalHostRemoteObjects provides registry) { RenderScoped(scope) }
-    } else {
-      RenderScoped(scope)
-    }
+    // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections, and (MS4-51b
+    // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
+    ProvideRootObjects { RenderScoped(scope) }
   }
 
   @Composable

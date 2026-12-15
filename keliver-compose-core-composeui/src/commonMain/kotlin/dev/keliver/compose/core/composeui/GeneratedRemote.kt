@@ -136,6 +136,8 @@ internal object SwipeToDismissBoxStateRemote : RemoteDispatcher<androidx.compose
     else -> null
   }
 
+  override val hasPerFrameMembers: Boolean get() = true
+
   override fun readFloat(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int): Float = when (member) {
     1 -> state.progress
     9 -> try {

@@ -679,10 +679,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       append("    ${tag(m)} -> try {\n      kotlinx.serialization.json.JsonPrimitive(state.${m.name}())\n    } catch (e: IllegalStateException) {\n      null\n    }\n")
     }
     append("    else -> null\n  }\n\n")
-    // MS4-51b slice 2a (design §37.1): the per-frame members, typed, for a form the host evaluates each frame (no JSON, no
-    // allocation). NaN where Compose has no value yet; the form then draws its fallback.
+    // MS4-51b slice 2a (design §37.1): the per-frame members, typed, for a form the host evaluates each frame (no JSON; the
+    // Float is boxed on the JVM by the function types it passes through). NaN where Compose has no value yet; the form then
+    // draws its fallback. Only a class with such members registers in the root's registry (`hasPerFrameMembers`).
     val perFrameMembers = perFrame[fq].orEmpty().keys.map { k -> members.first { it.key == k } }
     if (perFrameMembers.isNotEmpty()) {
+      append("  override val hasPerFrameMembers: Boolean get() = true\n\n")
       append("  override fun readFloat(state: $fq, member: Int): Float = when (member) {\n")
       for (m in perFrameMembers) {
         if (m.kind == Member.Kind.FIELD_FUNCTION) {

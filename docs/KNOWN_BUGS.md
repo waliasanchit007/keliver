@@ -945,12 +945,22 @@ differs from Compose, each a compile error or a documented difference, not a sil
   What still costs a probe: a NEW lambda instance (one that captures a value that changed: the Compose compiler
   remembers a lambda only while its captures are stable and equal), a changed spec or label of its animated input, and a
   refused lambda (never remembered, so its report is not lost). The cache keeps the 256 most recently used lambdas. A
-  site that probes more than 30 times within one second (the guest's monotonic clock) reports once, naming the site
-  (`PerFrameBudget`). **Still first-frame:** the probe runs in the composition, before the first frame (a release build
-  that probed after it, drawing the value at rest first, is the remainder's, about 0.5 day). Its time on QuickJS and on a
-  device is not measured. A state written straight into the global snapshot that created it, before that snapshot
-  advances, overwrites its record in place, and no `derivedStateOf` (Compose's included) sees the write until another
-  change: the guest's writes come from events and compositions, which apply a snapshot, so the tests write that way.
+  call site (the lambda's class) whose remembered probe runs again more than 30 times within one second (the guest's
+  monotonic clock) reports once, naming its parameter text (`PerFrameBudget`); a new instance is a first probe and does not
+  count. **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
+  after it, drawing the value at rest first, is the remainder's, about 0.5 day, after the A12 timing: the maintainer,
+  2026-12-15). Its time on QuickJS and on a device is not measured. **A write a `derivedStateOf` cannot see** (Compose's
+  own included): a state written straight into the global snapshot that created it, before that snapshot advances,
+  overwrites its record in place. The normal guest paths advance it first (a composition takes a mutable snapshot; the
+  recomposer applies the global snapshot before it checks derived states; events, effects and `snapshotFlow` collectors
+  write before one of those). Two narrow ways remain: a BACKWARDS write in composition (the body writes a state created in
+  the same composition after a stub read it; Compose's lint warns about it), and a `Modifier.offset { … }` built outside
+  composition (an event handler or an effect) with two writes in one epoch and a read between them. The unit tests write
+  through a mutable snapshot, as a guest does.
+- **A host widget removed while the guest's object lives draws `fb`.** A `SwipeToDismissBox` that leaves while its
+  hoisted `state` is still read by a bar elsewhere: natively the bar keeps the last `progress`; here its form draws the
+  probe-time value at rest (often 0), because a per-frame field never re-probes. Rare; no report. A form whose id no widget
+  in THIS root has registered (another root's object is never consulted) draws `fb` the same way.
 - **A widget that appears mid-animation starts at the target.** Each host widget runs its own copy of the input's
   animation (as MS4-20's animated parameters do: a first composition's `animate*AsState` starts at its target), so an
   indicator or offset that enters while the guest's animation is running, or a lambda that starts reading the value
@@ -1024,6 +1034,19 @@ MS4-47 remainder" message, until a host-owned state can carry it), and a guest *
 naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
+**Slice 2 (design §41.1):** (7) a guest `transformable` is told its zoom, pan and rotation one guest frame late, as a drag is (U64 (1));
+`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`. (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
+`heightOffset` and `contentOffset` the guest reads are the host's as of the last report (at most one a frame), so a guest visual
+that follows the collapse lags it by a frame; the bar itself collapses on the host in the same frame. A guest write to `state.heightOffset`
+is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the other two take only the state: `canScroll`, `snapAnimationSpec`
+and `flingAnimationSpec` are ERROR overloads (they are answered per scroll on the host, K13). (10) A behaviour is registered in its
+root's registry when the bar that takes it composes: a `nestedScroll(sb.nestedScrollConnection)` on content with NO bar taking `sb` is
+reported once, a frame after composition, as a connection the host does not have (it still applies if a bar registers later: the
+registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
+behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
+host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
+connection is back. Not shared per root and id (costed above 1.5 h). (11) `anchoredDraggable` and `scrollable(ScrollState)`
+are not built yet (MS4_PLAN's MS4-47 row).
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
 
