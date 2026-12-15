@@ -366,16 +366,14 @@ class LlmsTest {
     assertFalse("Codec" in page || "plumbing" in page || "Wire" in page, page)
   }
 
-  /** Rule 1: wire tag tables (`*Members`) and host wire checks (`*WireCheck`) are not something a screen writes. */
-  @Test fun wireTagTablesAndHostChecksAreNotListed() {
+  /** Rule 1: wire tag tables (`*Members`) are not something a screen writes. */
+  @Test fun wireTagTablesAreNotListed() {
     val root = Files.createTempDirectory("mirrors-plumbing").toFile()
     File(root, "Tags.kt").writeText(
       """
       package dev.keliver.compose.material3
 
       public object TopAppBarScrollBehaviorMembers
-
-      public object StyleWireCheck
 
       public object FocusRemoteMembers
 
@@ -400,6 +398,10 @@ class LlmsTest {
 
       public object SomeHelper
 
+      @Deprecated(level = DeprecationLevel.ERROR, message = "stub")
+      @dev.keliver.compose.KeliverErrorStub
+      public object ModalBottomSheetDefaults
+
       public class TopAppBarColors
 
       public fun TopAppBar() {}
@@ -414,7 +416,7 @@ class LlmsTest {
     assertTrue("`TopAppBarDefaults` — object" in mirrors, "TopAppBarDefaults (generated, core-compose) is listed")
     assertTrue("`ButtonDefaults` — object" in mirrors, "the hand-written Defaults stay")
     assertFalse(Regex("`\\w+Members` ").containsMatchIn(mirrors), "no wire tag table")
-    assertFalse("WireCheck" in mirrors, "no host wire check")
+    assertFalse("`ModalBottomSheetDefaults`" in mirrors, "no generated error stub")
   }
 
   @Test fun summarizeKeepsTheFirstSentenceAndDropsLinks() {

@@ -18,7 +18,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ContentTransform` — class
 - `EnterTransition` — class
 - `ExitTransition` — class
-- `SharedTransitionDefaults` — object
 - `SizeTransform` — function; interface
 - `Transition` — function
 - `VectorConverter` — extension property on `Color.Companion`
@@ -92,9 +91,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.*`
 
-- `BasicTooltipDefaults` — object
 - `BorderStroke` — class
-- `MarqueeDefaults` — object
 - `ScrollState` — class
 - `ScrollStateCommand` — class
 - `ScrollStateWire` — class
@@ -102,7 +99,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.gestures.*`
 
-- `AnchoredDraggableDefaults` — object
 - `ScrollableDefaults` — object
 
 ### `import dev.keliver.compose.foundation.layout.*`
@@ -145,7 +141,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `BasicTextFieldDefaults` — object
 - `INLINE_CONTENT_TAG` — property
 - `InlineTextContent` — class
-- `TextAutoSizeDefaults` — object
 - `appendInlineContent` — extension function on `AnnotatedString.Builder`
 
 ### `import dev.keliver.compose.foundation.text.input.*`
@@ -184,7 +179,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DividerDefaults` — object
 - `DrawerDefaults` — object
 - `ExperimentalMaterial3Api` — class
-- `ExposedDropdownMenuDefaults` — object
 - `FilterChipDefaults` — object
 - `FloatingActionButtonDefaults` — object
 - `FloatingActionButtonElevation` — class
@@ -199,7 +193,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `MaterialTheme` — object
 - `MenuDefaults` — object
 - `MenuItemColors` — class
-- `ModalBottomSheetDefaults` — object
 - `NavigationBarDefaults` — object
 - `NavigationBarItemColors` — class
 - `NavigationBarItemDefaults` — object
@@ -214,7 +207,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `RadioButtonColors` — class
 - `RadioButtonDefaults` — object
 - `RichTooltipColors` — class
-- `RippleDefaults` — object
 - `ScaffoldDefaults` — object
 - `SearchBarColors` — class
 - `SearchBarDefaults` — object
@@ -222,15 +214,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SegmentedButtonDefaults` — object
 - `SelectableChipColors` — class
 - `SelectableChipElevation` — class
-- `ShapeDefaults` — object
 - `Shapes` — object
-- `ShortNavigationBarDefaults` — object
-- `ShortNavigationBarItemDefaults` — object
 - `SliderColors` — class
 - `SliderDefaults` — object
 - `SnackbarDefaults` — object
 - `SuggestionChipDefaults` — object
-- `SwipeToDismissBoxDefaults` — object
 - `SwitchColors` — class
 - `SwitchDefaults` — object
 - `TabRowDefaults` — object
@@ -244,7 +232,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TopAppBarColors` — class
 - `TopAppBarDefaults` — object
 - `Typography` — object
-- `VerticalDragHandleDefaults` — object
 - `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
 - `WideNavigationRailItemDefaults` — object

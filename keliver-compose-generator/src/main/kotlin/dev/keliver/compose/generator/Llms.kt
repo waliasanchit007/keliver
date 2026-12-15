@@ -143,7 +143,7 @@ private val declaration = Regex(
  * The annotation that marks a declaration as the generated API's own (not for a screen). Only the marker itself counts:
  * `@OptIn(KeliverGeneratedApi::class)` on a public mirror (`IntOffset`, `PaddingValues`) uses the marker and stays listed.
  */
-private val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi)\\b")
+private val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi|KeliverErrorStub|dev\\.keliver\\.compose\\.KeliverErrorStub)\\b")
 
 /** Packages of the value mirrors that are wire plumbing, not something a screen writes. */
 private val plumbingPackages = setOf("wire", "remote", "perframe")
@@ -153,9 +153,9 @@ private val plumbingPackages = setOf("wire", "remote", "perframe")
  * by package: what a screen imports besides the widgets. Read from the sources, so the page cannot drift from them. Wire
  * plumbing (the `wire`, `remote` and `perframe` packages, codecs, the generated-API entry points) is left out.
  *
- * Wire tag tables and host checks are plumbing too, by a rule on the name: an object ending in `Members` (a table of wire
- * tags: `TopAppBarScrollBehaviorMembers`, `TextFieldStateMembers`) or in `WireCheck` (a host's wire check). A screen writes
- * neither.
+ * Wire tag tables are plumbing too, by a rule on the name: an object ending in `Members` (a table of wire tags:
+ * `TopAppBarScrollBehaviorMembers`, `TextFieldStateMembers`). A screen writes none. Generated error stubs
+ * (`@KeliverErrorStub`: a call fails with a message) are hidden like the other generated-API markers.
  *
  * [defaultsOnly] reads a root of GENERATED sources (the core guest library, where `TopAppBarDefaults` lives since #433): there
  * only an `object` named `*Defaults` is listed, not the widget functions and types around it.
@@ -180,7 +180,7 @@ internal fun scanMirrors(root: File, defaultsOnly: Boolean = false): List<Mirror
             val (kind, name) = m.destructured
             val leaf = pkg.substringAfterLast('.')
             val plumbing = leaf in plumbingPackages || pkg == "dev.keliver.compose" || name.endsWith("Codec") || name.endsWith("Refs") ||
-              name.endsWith("Reference") || name.endsWith("Members") || name.endsWith("WireCheck") || name.startsWith("Generated")
+              name.endsWith("Reference") || name.endsWith("Members") || name.startsWith("Generated")
             val wanted = !defaultsOnly || (kind == "object" && name.endsWith("Defaults"))
             if (!plumbing && wanted) out["$pkg|$kind|$name"] = MirrorDecl(pkg, kind, name)
           }
