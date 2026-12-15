@@ -18,15 +18,24 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
+import dev.keliver.compose.core.modifier.ExtraTransformable
+import dev.keliver.widget.compose.LocalRootObjects
+import dev.keliver.widget.compose.RootObjects
 
 /**
  * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41): the host's half of `Modifier.draggable`. Compose's own `draggable` runs the
@@ -81,28 +90,96 @@ private const val KIND_STOPPED = 2
  * one registers it here while it is composed; `Modifier.nestedScroll` resolves the key and applies the real connection.
  */
 internal class HostNestedScrollRegistry {
-  private val connections = HashMap<String, NestedScrollConnection>()
+  // Snapshot state (review of #429, Low 4): `resolve` is a read, so a composable that resolved a key before the renderer that
+  // makes the connection had registered it (a parent's `Modifier.nestedScroll(sb.nestedScrollConnection)` composes before the
+  // `topBar` slot's bar) is recomposed when the registration lands.
+  private val connections = mutableStateMapOf<String, NestedScrollConnection>()
+
+  // Every live registration of a key, in order (review of #433, M2: two bars that share one behaviour register the same id; the last
+  // wins, and when it leaves the other is still there). The map above holds the newest.
+  private val stacks = HashMap<String, MutableList<NestedScrollConnection>>()
 
   fun register(key: String, connection: NestedScrollConnection) {
+    stacks.getOrPut(key) { mutableListOf() }.add(connection)
     connections[key] = connection
   }
 
   fun unregister(key: String, connection: NestedScrollConnection) {
-    if (connections[key] === connection) connections.remove(key)
+    val stack = stacks[key] ?: return
+    stack.removeAll { it === connection }
+    if (stack.isEmpty()) {
+      stacks.remove(key)
+      connections.remove(key)
+    } else {
+      connections[key] = stack.last()
+    }
   }
 
   fun resolve(key: String): NestedScrollConnection? = connections[key]
 }
 
-internal val LocalHostNestedScrolls = staticCompositionLocalOf { HostNestedScrollRegistry() }
+/** A registry a caller provides itself (tests); otherwise the root's ([currentNestedScrollRegistry]). */
+internal val LocalHostNestedScrolls = compositionLocalOf<HostNestedScrollRegistry?> { null }
+
+private object NestedScrollRegistryKey
+
+/**
+ * The registry of the root being rendered: one per root, kept in the root's [RootObjects] (provided by whoever renders the root:
+ * `ComposeWidgetChildren.Render` in production, `ScopedChildren.Render` for a core-only root), so the modifier of a widget, its
+ * slots and its lazy items all see the same one, and two roots never share connections. Null outside a root.
+ */
+@Composable
+internal fun currentNestedScrollRegistry(): HostNestedScrollRegistry? =
+  LocalHostNestedScrolls.current ?: LocalRootObjects.current?.getOrPut(NestedScrollRegistryKey) { HostNestedScrollRegistry() }
 
 /** `Modifier.nestedScroll(connection)` with the host's own connection; a key nothing registered is reported once and left out. */
 @Composable
 internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: GeneratedWidget?): Modifier {
-  val connection = LocalHostNestedScrolls.current.resolve(p.connection)
+  val registry = currentNestedScrollRegistry()
+  val connection = registry?.resolve(p.connection)
   if (connection == null) {
-    reportMismatchOnce("nestedScroll: the host has no connection named '${p.connection}'; the modifier is left out")
+    // The renderer that makes the connection may not have composed yet (a bar in a later slot): it registers, the registry's
+    // state changes and this recomposes with the connection. Only a key still missing after a frame is reported.
+    LaunchedEffect(p.connection, registry) {
+      withFrameNanos { }
+      if (registry?.resolve(p.connection) == null) {
+        reportMismatchOnce("nestedScroll: the host has no connection named '${p.connection}'; the modifier is left out")
+      }
+    }
     return this
   }
   return nestedScroll(connection)
+}
+
+/**
+ * MS4-47 slice 2 (§41): the host's half of `Modifier.transformable`. Compose's own `transformable` runs the gesture; each
+ * zoom, pan and rotation change reaches the guest as payload words (kind 0, then four floats of two 16-bit words each: exact) and
+ * the handle; whether a transformation is in progress (kind 1, one word) is sent when it changes.
+ */
+@Composable
+internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: GeneratedWidget?): Modifier {
+  val handle by rememberUpdatedState(p.onEvent)
+  val sink by rememberUpdatedState(owner)
+  val send: (Int, IntArray) -> Unit = { kind, words ->
+    val receive = sink?.modifierEventSink
+    if (receive != null && handle >= 0) {
+      receive(-1 - kind)
+      for (w in words) receive(-1 - w)
+      receive(handle)
+    }
+  }
+  val state = rememberTransformableState { zoom, pan, rotation ->
+    val words = IntArray(8)
+    var i = 0
+    for (v in floatArrayOf(zoom, pan.x, pan.y, rotation)) {
+      val bits = v.toRawBits()
+      words[i++] = (bits ushr 16) and 0xFFFF
+      words[i++] = bits and 0xFFFF
+    }
+    send(0, words)
+  }
+  LaunchedEffect(state) {
+    snapshotFlow { state.isTransformInProgress }.collect { send(1, intArrayOf(if (it) 1 else 0)) }
+  }
+  return transformable(state = state, lockRotationOnZoomPan = p.lockRotationOnZoomPan, enabled = p.enabled)
 }

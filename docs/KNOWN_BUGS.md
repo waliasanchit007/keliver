@@ -1008,6 +1008,19 @@ MS4-47 remainder" message, until a host-owned state can carry it), and a guest *
 naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
+**Slice 2 (design §41.1):** (7) a guest `transformable` is told its zoom, pan and rotation one guest frame late, as a drag is (U64 (1));
+`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`. (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
+`heightOffset` and `contentOffset` the guest reads are the host's as of the last report (at most one a frame), so a guest visual
+that follows the collapse lags it by a frame; the bar itself collapses on the host in the same frame. A guest write to `state.heightOffset`
+is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the other two take only the state: `canScroll`, `snapAnimationSpec`
+and `flingAnimationSpec` are ERROR overloads (they are answered per scroll on the host, K13). (10) A behaviour is registered in its
+root's registry when the bar that takes it composes: a `nestedScroll(sb.nestedScrollConnection)` on content with NO bar taking `sb` is
+reported once, a frame after composition, as a connection the host does not have (it still applies if a bar registers later: the
+registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
+behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
+host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
+connection is back. Not shared per root and id (costed above 1.5 h). (11) `anchoredDraggable` and `scrollable(ScrollState)`
+are not built yet (MS4_PLAN's MS4-47 row).
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
 
