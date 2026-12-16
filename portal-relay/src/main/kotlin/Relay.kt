@@ -485,7 +485,9 @@ private fun publish(): Pair<Boolean, String> {
   }
   // U34: a Kotlin compiler crash that a second run has always passed. Once more, never twice.
   // One Gradle build at a time in the app's project: waits for a preview rebuild in flight (GradleBuildLock).
-  val (code, retried) = GradleBuildLock.withLock {
+  val (code, retried) = GradleBuildLock.withLock(
+    onWait = { log.appendLine("publish: waiting for the preview build in flight to finish") },
+  ) {
     PublishRetry.run(
       onRetry = { log.appendLine("publish: the Kotlin compiler crashed (Internal compiler error, KNOWN_BUGS U34); building once more") },
       build = ::build,

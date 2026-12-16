@@ -61,11 +61,13 @@ lm_publish_modules() {
     echo "dev.keliver:keliver-image:"
     # The 0.5 line's optional product groups, guest side (an app that uses AsyncImage, a sheet or tooltip, a
     # picker or an extended icon names these; the reference app's own build files do not, and the hosts' templates
-    # name only the composeui side): publish them, or such an app fails to resolve against this route.
+    # name only the composeui side, except for the extended icons, whose composeui module no template names
+    # either: the host app adds it): publish them, or such an app fails to resolve against this route.
     echo "dev.keliver:keliver-compose-coil-compose:"
     echo "dev.keliver:keliver-compose-material3-overlays-compose:"
     echo "dev.keliver:keliver-compose-material3-pickers-compose:"
     echo "dev.keliver:keliver-compose-icons-extended-compose:"
+    echo "dev.keliver:keliver-compose-icons-extended-composeui:"
     # The guest's build applies dev.keliver.compose-manifest (the 0.5 line's scaffolder): the plugin and its marker.
     echo "dev.keliver:keliver-gradle-plugin:"
   } | cut -d: -f2 | sort -u | while read -r m; do

@@ -3640,7 +3640,7 @@ Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`),
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).
 
-### U65. Three editor findings from the 2026-12-16 D14 round-trip, waiting on PR #449 — OPEN, RECORDED (found 2026-12-16)
+### U70. Three editor findings from the 2026-12-16 D14 round-trip, waiting on PR #449 — OPEN, RECORDED (found 2026-12-16)
 
 Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. Each waits on that PR; none is fixed here.
 
@@ -3652,7 +3652,7 @@ Found in the D14 run (compile, ingest, device screenshot, write-back round-trip)
 - **`AsyncImage` drew blank on the emulator in the D14 run; the cause is UNKNOWN.** Not yet reproduced apart from that run (network,
   Coil on the host, the URL and the guest's call record are all unchecked).
 
-### U66. Four editor findings from the 2026-12-16 D14 round-trip, waiting on PR #460 — OPEN, RECORDED (found 2026-12-16)
+### U71. Four editor findings from the 2026-12-16 D14 round-trip, waiting on PR #460 — OPEN, RECORDED (found 2026-12-16)
 
 Found in the same run; each waits on PR #460 and none is fixed here.
 

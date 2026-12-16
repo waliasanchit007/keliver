@@ -26,8 +26,11 @@ object GradleBuildLock {
   private val lock = ReentrantLock()
 
   /** Runs [block] holding the lock; blocks until it is free. */
-  fun <T> withLock(block: () -> T): T {
-    lock.lock()
+  fun <T> withLock(onWait: () -> Unit = {}, block: () -> T): T {
+    if (!lock.tryLock()) {
+      onWait()
+      lock.lock()
+    }
     try {
       return block()
     } finally {
