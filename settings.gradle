@@ -269,6 +269,7 @@ include ':keliver-material-protocol-guest-web' // keliver-material protocol adap
 include ':keliver-material-protocol-host-web' // keliver-material protocol adapter, web/wasm target
 include ':web-spike-guest-compiler' // spike/keliver-web gate3
 include ':portal-core' // spike/keliver-web portal: WidgetNode model + Kotlin codegen
+include ':portal-legacy-catalog' // MS4-53: legacy widgets' generated catalog + exporter (LegacyCatalog : WidgetCatalog)
 include ':portal-relay' // spike/keliver-web portal M2: tree relay (POST/GET /tree)
 include ':portal-device-guest' // spike/keliver-web portal M2 Option X: keliver-material Treehouse guest
 include ':portal-device-android' // spike/keliver-web portal M2 Option X: Android Treehouse host

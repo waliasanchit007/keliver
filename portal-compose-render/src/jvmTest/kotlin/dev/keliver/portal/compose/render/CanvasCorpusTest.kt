@@ -21,6 +21,7 @@ import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel
 import dev.keliver.compose.core.composeui.samples.guest.CarouselPanel
 import dev.keliver.compose.core.composeui.samples.guest.ConstraintsPanel
 import dev.keliver.compose.core.composeui.samples.guest.DecoratedField
+import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownDefaultsPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownNestedPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownPanel
 import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel
@@ -182,6 +183,7 @@ class CanvasCorpusTest {
     hand("TooltipsPanel.kt", "TooltipsPanel") { TooltipsPanel() },
     hand("NestedScopesPanel.kt", "NestedScopesPanel") { NestedScopesPanel() },
     hand("ExposedDropdownPanel.kt", "ExposedDropdownPanel") { ExposedDropdownPanel() },
+    hand("ExposedDropdownDefaultsPanel.kt", "ExposedDropdownDefaultsPanel") { ExposedDropdownDefaultsPanel() },
     hand("ExposedDropdownNestedPanel.kt", "ExposedDropdownNestedPanel") { ExposedDropdownNestedPanel() },
     hand("TooltipPositionPanel.kt", "TooltipPositionPanel") { TooltipPositionPanel() },
     hand("PerFramePanel.kt", "PerFrameProgressPanel", mapOf("done" to false)) { PerFrameProgressPanel(false) },
@@ -305,8 +307,9 @@ class CanvasCorpusTest {
     // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
     // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
     // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
+    // Merge of #444 (MS4-17h2) onto main's #449: the branch's four samples add RawCode 323 -> 326 (+3) and remote state 43 -> 44 (+1).
     // MS4-29e: 14 samples read now and wait for slice 4's lazy lists: 2 with a template over a lazy block's index, 12 carousels and
-    // staggered grids (their content blocks; S141 stays RawCode for its BorderStroke): RawCode 323 -> 309, lazy list 16 -> 30.
-    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=309, drawn and equal=208, drawn, exempt or unequal=3, lazy list=30, needs its parent's scope=1, remote state=43, unreadable value=4}"
+    // staggered grids (their content blocks; S141 stays RawCode for its BorderStroke): RawCode 326 -> 312, lazy list 16 -> 30.
+    const val EXPECTED_TOTALS = "603 samples: {K11 event=1, RawCode=312, drawn and equal=208, drawn, exempt or unequal=3, lazy list=30, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

@@ -15,6 +15,7 @@
  */
 package dev.keliver.portal.ingest
 
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.MapComponentRegistry
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.collectContract
@@ -293,7 +294,7 @@ class ComponentRecognizerTest {
     val registry = MapComponentRegistry(listOf(Recognizer.recognizeComponent("MenuRow.kt", menuRow)!!.spec))
     val rc = Recognizer.recognize("MenuScreen.kt", screenUsingMenuRow, registry)!!
     val tree = UiDocument("m", rc.root, rc.contract, 0, 0).toWidgetTree()
-    val contract = collectContract(tree, registry)
+    val contract = collectContract(LegacyCatalog, tree, registry)
     assertEquals(PropKind.Text, contract.fields["name"]) // title: String -> Text
     assertTrue("open" in contract.actions)
   }

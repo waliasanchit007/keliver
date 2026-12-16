@@ -73,6 +73,8 @@ class GeneratedCorpusIngestTest {
     "ExposedDropdownPanel.kt" to listOf("ExposedDropdownPanel"),
     // MS4-17h review fix: anchors in a wrapper and a trailing icon, a visible tooltip with a non-default position (stateful, like the above).
     "ExposedDropdownNestedPanel.kt" to listOf("ExposedDropdownNestedPanel"),
+    // MS4-17h2 (§40 (5)): Compose's own sample's shape (TrailingIcon, textFieldColors, ItemContentPadding, exposedDropdownSize): stateful too.
+    "ExposedDropdownDefaultsPanel.kt" to listOf("ExposedDropdownDefaultsPanel"),
     "TooltipPositionPanel.kt" to listOf("TooltipPositionPanel"),
     // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
     // (MS4-29's "Must also read").
@@ -117,12 +119,14 @@ class GeneratedCorpusIngestTest {
       // PasswordVisualTransformation, VisualTransformation; BorderStroke and IntrinsicSize are hand codecs and read as before) and the
       // overload picks (padding(), AsyncImage): 42 more widgets read, "not in the ED0 value table" 28 -> 7, "matches no generated
       // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
-      functions = 435,
+      // MS4-17h2 on top: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too).
+      functions = 436,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
-      // 43 more widgets read (974 -> 1017), and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
+      // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
       // (a BorderStroke from a defaults call is not in the value table), "matches no generated overload" 70 -> 71.
-      widgets = 1017,
+      // MS4-29e in all, measured on main after #444: widgets 973 -> 1018.
+      widgets = 1018,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
@@ -152,11 +156,12 @@ class GeneratedCorpusIngestTest {
       // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
       // (MS4-29: the editor's value table reading a call record as a factory's argument).
       // MS4-29d: the position provider's `positioning` (a call record named through its alias) reads: the three TooltipBox rows are gone.
-      functions = 36,
-      widgets = 116,
+      // MS4-17h2 on top: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action).
+      functions = 38,
+      widgets = 118,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
-        "is not an action" to 23,
+        "is not an action" to 25,
         "is outside the Compose ingest subset" to 2,
       ),
     ),

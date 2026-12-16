@@ -46,6 +46,21 @@ for c in "$SCRIPT_DIR/../wrapper" "$SCRIPT_DIR/.."; do
   [ -f "$c/gradlew" ] && { WRAPPER="$c"; break; }
 done
 
+# MS4-34 (D15): the agent files, so an agent working inside the app finds the catalog of what compiles without
+# the Keliver repository: llms.txt, docs/AGENT_GUIDE.md and docs/agent/*, in the layout they link in (their links to
+# each other are relative and resolve there; the ones to repository-only documents are absolute and pinned to the
+# release tag). They describe the 0.5 line's generated Compose API, so an app on the 0.4 line does not get them.
+# They sit in the tools bundle's agent/ directory, or at a Keliver checkout's root. Looked for before anything is
+# written: a 0.5 scaffold without them refuses, rather than leave half an app.
+AGENT_FILES=""
+if keliver_version_at_least "$KELIVER_LINE" 0.5; then
+  for c in "$SCRIPT_DIR/../agent" "$SCRIPT_DIR/.."; do
+    [ -f "$c/llms.txt" ] && [ -f "$c/docs/AGENT_GUIDE.md" ] && [ -d "$c/docs/agent" ] && { AGENT_FILES="$c"; break; }
+  done
+  [ -n "$AGENT_FILES" ] || { echo "the agent files (llms.txt, docs/AGENT_GUIDE.md, docs/agent/) are missing beside this script ($SCRIPT_DIR/../agent)"; exit 1; }
+fi
+AGENT_COPIED=""
+
 echo "==> scaffolding $NAME into $DIR (keliver $KELIVER_VERSION)"
 mkdir -p "$DIR/src/jsMain/kotlin/screens" "$DIR/src/jsMain/kotlin/logic"
 
@@ -244,8 +259,16 @@ if [ -n "$WRAPPER" ]; then
   chmod +x "$DIR/gradlew" 2>/dev/null || true
 fi
 
+if [ -n "$AGENT_FILES" ]; then
+  mkdir -p "$DIR/docs/agent"
+  cp "$AGENT_FILES/llms.txt" "$DIR/llms.txt"
+  cp "$AGENT_FILES/docs/AGENT_GUIDE.md" "$DIR/docs/AGENT_GUIDE.md"
+  cp "$AGENT_FILES/docs/agent/"*.md "$DIR/docs/agent/"
+  AGENT_COPIED=" · llms.txt · docs/AGENT_GUIDE.md · docs/agent/"
+fi
+
 echo "==> created $DIR/"
-echo "    screens/home.kt · logic/HomePresenter.kt · build.gradle (keliver $KELIVER_VERSION) · keliver.portal.json · .gitignore"
+echo "    screens/home.kt · logic/HomePresenter.kt · build.gradle (keliver $KELIVER_VERSION) · keliver.portal.json · .gitignore${AGENT_COPIED}"
 echo ""
 echo "next:"
 echo "  cd $DIR && ./gradlew compileKotlinJs     # type-check your screens"

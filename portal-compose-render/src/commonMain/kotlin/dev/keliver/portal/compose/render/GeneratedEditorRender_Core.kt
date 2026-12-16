@@ -1538,6 +1538,13 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         content = { slots.Render("content", null) },
       )
     }
+    "dev.keliver.compose.material3.TrailingIcon#124" -> {
+      val expanded = a.bool("expanded") ?: return a.missing("expanded")
+      dev.keliver.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(
+        expanded = expanded,
+        modifier = modifier,
+      )
+    }
     "dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95" -> {
       val space = a.value("space", dev.keliver.compose.ui.unit.DpCodec) ?: (SegmentedButtonDefaults.BorderWidth)
       dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow(

@@ -9,7 +9,8 @@ application {
 }
 
 dependencies {
-  implementation projects.portalCore      // generated catalog for get_catalog
+  implementation projects.portalCore      // WidgetCatalog
+  implementation projects.portalLegacyCatalog // MS4-53: legacy generated catalog for get_catalog
   implementation projects.portalDocument  // op/document types
   implementation libs.kotlinx.serialization.json
 

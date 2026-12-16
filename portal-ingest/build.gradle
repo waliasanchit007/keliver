@@ -85,7 +85,8 @@ tasks.named('processResources').configure {
 dependencies {
   api projects.portalDocument
   api projects.portalFlow                     // #13 F1: FlowSpec returned by FlowRecognizer
-  implementation projects.portalCore          // generated catalog grounds the grammar
+  implementation projects.portalCore          // WidgetCatalog (the grammar's input)
+  implementation projects.portalLegacyCatalog // MS4-53: legacy's generated catalog grounds the grammar (LegacyCatalog)
   implementation libs.kotlin.compilerEmbeddable
   // ED0 (MS4-29): generated Compose values are read by default and need the guest value codecs
   // on shipped classpaths (portal-relay and the tools bundle).

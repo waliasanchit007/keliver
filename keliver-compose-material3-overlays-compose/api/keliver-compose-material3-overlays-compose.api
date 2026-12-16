@@ -1,6 +1,8 @@
 public abstract interface class dev/keliver/compose/material3/ExposedDropdownMenuBoxScope {
 	public synthetic fun ExposedDropdownMenu-Iur6vO0 (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZLdev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public fun ExposedDropdownMenu-fYmZ97w (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZLdev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public fun exposedDropdownSize (Ldev/keliver/Modifier;Z)Ldev/keliver/Modifier;
+	public static synthetic fun exposedDropdownSize$default (Ldev/keliver/compose/material3/ExposedDropdownMenuBoxScope;Ldev/keliver/Modifier;ZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public fun menuAnchor (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/material3/ExposedDropdownMenuAnchorType;Z)Ldev/keliver/Modifier;
 	public static synthetic fun menuAnchor$default (Ldev/keliver/compose/material3/ExposedDropdownMenuBoxScope;Ldev/keliver/Modifier;Ldev/keliver/calls/compose/material3/ExposedDropdownMenuAnchorType;ZILjava/lang/Object;)Ldev/keliver/Modifier;
 }
@@ -128,6 +130,8 @@ public final class dev/keliver/compose/material3overlays/compose/GenExposedDropd
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/compose/GenExposedDropdownMenuBoxScope {
+	public fun genExposedDropdownMenuBoxScopeExposedDropdownSize1 (Ldev/keliver/Modifier;Z)Ldev/keliver/Modifier;
+	public static synthetic fun genExposedDropdownMenuBoxScopeExposedDropdownSize1$default (Ldev/keliver/compose/material3overlays/compose/GenExposedDropdownMenuBoxScope;Ldev/keliver/Modifier;ZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public fun genExposedDropdownMenuBoxScopeMenuAnchor1 (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/CallRecordWire;Z)Ldev/keliver/Modifier;
 	public static synthetic fun genExposedDropdownMenuBoxScopeMenuAnchor1$default (Ldev/keliver/compose/material3overlays/compose/GenExposedDropdownMenuBoxScope;Ldev/keliver/Modifier;Ldev/keliver/compose/wire/CallRecordWire;ZILjava/lang/Object;)Ldev/keliver/Modifier;
 }

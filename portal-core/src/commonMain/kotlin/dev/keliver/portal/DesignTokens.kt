@@ -63,23 +63,9 @@ private val TOKEN_SOURCE_TYPES = setOf("String", "Int", "Double", "Boolean")
  * Margin side is "Dp"), or a project component's scalar parameter (from its
  * signature). Null when unknown.
  */
-public fun propSourceType(nodeType: String, key: String, components: ComponentRegistry = EmptyComponentRegistry): String? {
-  if (key.startsWith("mod.")) {
-    val name = key.removePrefix("mod.").substringBefore('.')
-    val prop = key.removePrefix("mod.$name.").takeIf { it != key } ?: return null
-    val spec = modifierSpecs.firstOrNull { it.name == name } ?: return null
-    if ('.' in prop) return if (spec.argTypes.contains("Margin")) "Dp" else null // a Margin side
-    val idx = spec.props.indexOfFirst { it.name == prop }.takeIf { it >= 0 } ?: return null
-    // argTypes has one entry per ARGUMENT; a Margin argument spans four props.
-    var cursor = 0
-    for (type in spec.argTypes) {
-      val width = if (type == "Margin") 4 else 1
-      if (idx < cursor + width) return if (type == "Margin") "Dp" else type
-      cursor += width
-    }
-    return null
-  }
-  widgetPropSourceTypes["$nodeType.$key"]?.let { return it }
+public fun WidgetCatalog.propSourceType(nodeType: String, key: String, components: ComponentRegistry): String? {
+  if (key.startsWith("mod.")) return propSourceType(nodeType, key)
+  widgetPropSourceType(nodeType, key)?.let { return it }
   val comp = components.spec(nodeType) ?: return null
   val prop = comp.props.firstOrNull { it.name == key } ?: return null
   // A registry built without signatures (the editor's) still knows the scalar kind.
@@ -89,8 +75,9 @@ public fun propSourceType(nodeType: String, key: String, components: ComponentRe
 /**
  * Records the import a [Token] needs when it is written as a reference for a
  * literal of [sourceType] (the exporter writes the resolved value otherwise).
+ * Public for a catalog module's generated exporter.
  */
-internal fun MutableSet<String>.addTokenImport(v: Any?, sourceType: String?) {
+public fun MutableSet<String>.addTokenImport(v: Any?, sourceType: String?) {
   // K3: a conditional value writes each branch.
   if (v is Conditional) {
     addTokenImport(v.whenTrue, sourceType)
