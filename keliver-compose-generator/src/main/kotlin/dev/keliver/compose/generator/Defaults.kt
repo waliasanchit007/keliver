@@ -102,7 +102,10 @@ class DefaultsMirror(
           return@mapNotNull Member.Unsupported(
             ownerFq,
             resolved.name,
-            "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies",
+            "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies" +
+              // MS4-17h2: the parameters that block, by name only (the same test `callable` makes); nothing when none does (a nullable result).
+              resolved.overloads.flatMap { blockers(it, positional, named) }.distinct().takeIf { it.isNotEmpty() }
+                ?.let { "; no default the mirror can write: ${it.joinToString()}" }.orEmpty(),
             call = true,
           )
         }
@@ -261,14 +264,24 @@ class DefaultsMirror(
   /** Whether a call with [positional] leading arguments and the [named] ones binds to [o] with every other parameter defaulted. */
   private fun callable(o: DeclInfo, positional: Int, named: Set<String>): Boolean {
     if (o.returns.nullable || positional + named.size > o.params.size) return false
-    return o.params.withIndex().all { (index, p) ->
+    return blockers(o, positional, named).isEmpty()
+  }
+
+  /**
+   * The names of the parameters that stop a call with [positional] leading arguments and the [named] ones from binding to [o] with every
+   * other parameter defaulted ([callable] is "none"; a nullable result is not one of them).
+   */
+  private fun blockers(o: DeclInfo, positional: Int, named: Set<String>): List<String> =
+    o.params.withIndex().filterNot { (index, p) ->
       index < positional ||
         p.name in named ||
+        // MS4-17h2: a parameter the config leaves out of the guest's factory (`dropParams`, `selectionColors`) is not the guest's to
+        // write: the host's call keeps Compose's own default for it.
+        (p.hasDefault && "${o.pkg}.${o.owner}.${o.name}#${p.name}" in TypeMap.droppedParams) ||
         // An omitted parameter keeps its default in the mirror only when the default can be written there
         // (a value like `AssistChipTokens.FlatOutlineColor.value` cannot, and the overload is then an error stub).
         (p.hasDefault && p.defaultText?.let { isLiteralDefault(it) || snapshotTokens(it, o.imports, o.pkg, mirror = true) != null } == true)
-    }
-  }
+    }.map { it.value.name }
 
   private fun member(ownerFq: String, name: String, isCall: Boolean): Member {
     val key = "$ownerFq.$name"

@@ -3687,13 +3687,16 @@ Do: put a state that must keep running in the leaving content on the host (an an
 survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
 records it; a fix would keep the leaving content alive in the guest for the exit's duration (the host would report its end).
 
-### U62. `ExposedDropdownMenuDefaults` and `Modifier.exposedDropdownSize` are not in the generated API — OPEN (MS4-17h, found 2026-12-12)
+### U62. `menuAnchor` is applied at the front of the modifier chain; two exposed-dropdown samples still do not compile — OPEN (MS4-17h, found 2026-12-12; the defaults part CLOSED by MS4-17h2, design §40 (5))
 
-`ExposedDropdownMenuBox`, its member `ExposedDropdownMenu` and `Modifier.menuAnchor(type, enabled)` generate (design §40), but the scope
-class's other members and `ExposedDropdownMenuDefaults` do not: `ExposedDropdownMenuDefaults.TrailingIcon(expanded)` (an object-member
-widget, §32), `.textFieldColors()` (a factory), `.ItemContentPadding` (a constant) and `Modifier.exposedDropdownSize()` are unresolved
-references or error stubs in a guest. A screen written like Compose's samples needs the first three (and `setTextAndPlaceCursorAtEnd`),
-so Google's three exposed-dropdown samples still do not compile; a screen that spells the field and its icon itself does.
+CLOSED by MS4-17h2: `ExposedDropdownMenuDefaults.TrailingIcon(expanded, modifier)`, `.textFieldColors()` (every colour a theme reference; `selectionColors`
+left to the host), `.ItemContentPadding` and `Modifier.exposedDropdownSize(matchAnchorWidth)` generate, and `TextFieldState.setTextAndPlaceCursorAtEnd`,
+`setTextAndSelectAll` and `clearText` are extension functions as in Compose. Google's `ExposedDropdownMenuSample` compiles as guest code.
+Still not compiling: `EditableExposedDropdownMenuSample` (it imports `androidx.compose.ui.text.substring`, `CharSequence.substring(TextRange)`) and
+`MultiAutocompleteExposedDropdownMenuSample` (`TextRange`, `TextFieldState.edit`/`selection`, the same import): both need a guest `TextRange`.
+`textFieldColors` has Compose's 38 colour parameters, each defaulting to its theme colour; `selectionColors` is the one left out (a
+`TextSelectionColors` is not on the wire yet: a later wire append at a new level). The guest `TextRange` is its own small slice (~0.5 day,
+no wire or lock; `MultiAutocomplete…` also needs `TextFieldState.edit { }`, costed separately).
 
 A scoped modifier of a based group (`menuAnchor`) is applied at the FRONT of its widget's modifier chain, not at its place in the chain
 (core's carousel masks are in place). Compose applies `Modifier.padding(16.dp).menuAnchor(t)` with the anchor inside the padding. The
@@ -3705,6 +3708,9 @@ description on the outer, padded bounds). Workaround: write `menuAnchor` first i
 
 Compose's deprecated no-argument `Modifier.menuAnchor()` (still in material3 1.9) is not generated either: older code that calls it
 gets an unresolved reference; use `menuAnchor(type)`.
+
+Do: write `menuAnchor` first in the chain (or put the padding on a wrapper). Owner: the slice that moves scoped modifiers of a based group
+to their place in the chain (item 3 of MS4-17h2's brief; not attempted in MS4-17h2, see design §41).
 
 Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the

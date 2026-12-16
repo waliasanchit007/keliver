@@ -1134,7 +1134,6 @@ public final class dev/keliver/compose/foundation/text/input/TextFieldState {
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public fun <init> (Ljava/lang/String;II)V
 	public synthetic fun <init> (Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun clearText ()V
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
 	public final fun getSelection ()Ljava/lang/Void;
 	public final fun getSelectionEnd ()I
@@ -1143,12 +1142,13 @@ public final class dev/keliver/compose/foundation/text/input/TextFieldState {
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun selectCharsIn (II)V
-	public final fun setTextAndPlaceCursorAtEnd (Ljava/lang/String;)V
-	public final fun setTextAndSelectAll (Ljava/lang/String;)V
 }
 
 public final class dev/keliver/compose/foundation/text/input/TextFieldStateKt {
+	public static final fun clearText (Ldev/keliver/compose/foundation/text/input/TextFieldState;)V
 	public static final fun rememberTextFieldState (Ljava/lang/String;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/text/input/TextFieldState;
+	public static final fun setTextAndPlaceCursorAtEnd (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ljava/lang/String;)V
+	public static final fun setTextAndSelectAll (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ljava/lang/String;)V
 }
 
 public final class dev/keliver/compose/foundation/text/input/TextFieldStateMembers {
