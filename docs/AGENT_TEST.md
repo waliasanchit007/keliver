@@ -16,6 +16,13 @@ instead is everything that would make it fail for a reason of ours:
 1. A fresh scaffold: `KELIVER_VERSION=<candidate> keliver-init AgentTest <dir>` from the candidate's tools
    bundle. Open an agent session **in that directory only** (no Keliver checkout, no web access beyond Maven
    Central), with `llms.txt` as its only briefing: "read `llms.txt`, then write the screen described below".
+   **Until MS4-32 changes `keliver-init`'s 0.5 template, this step needs hand edits first:** the scaffold
+   still writes the legacy template (dependencies `keliver-material-compose`, `keliver-layout-compose`,
+   `portal-sql`; a `home.kt` written with `StyledText`). Replace the first two with the generated groups'
+   guest artifacts, `keliver-compose-core-compose`, `keliver-compose-values`,
+   `keliver-compose-icons-core-compose` and `keliver-compose-coil-compose` (owner decision D4,
+   2026-12-12), and replace `home.kt` with a minimal Compose screen, before the session starts; otherwise
+   the run fails for our template's reason, not the model's. See `ADOPTER_NOTES_0.5.0.md`.
 2. Give it three briefs of rising difficulty, each in one sentence and without naming a widget: a settings
    list with switches and a save button; a product grid with images and a filter row; a form with a date
    picker, a text field with an error state and a bottom sheet.

@@ -25,14 +25,25 @@ drift from what compiles.
 1. Scaffold it: `keliver-init <Name>` from the tools bundle, with `KELIVER_VERSION` on the 0.5 line.
    The scaffolder copies `llms.txt`, `docs/AGENT_GUIDE.md` and `docs/agent/*` into the app, so an
    agent working inside the app finds the catalog without the Keliver repository.
+   **Known gap:** the 0.5 scaffold still writes the legacy template. Its guest module depends on
+   `dev.keliver:keliver-material-compose`, `dev.keliver:keliver-layout-compose` and
+   `dev.keliver:portal-sql`, and its `home.kt` is written with `StyledText`, the old grammar these
+   notes say not to mix in. Until the template changes, replace the first two with the generated groups'
+   guest artifacts (owner decision D4, 2026-12-12: `core`, `values`, `icons-core` and `coil`, that is
+   `dev.keliver:keliver-compose-core-compose`, `keliver-compose-values`, `keliver-compose-icons-core-compose`
+   and `keliver-compose-coil-compose`, as in step 2) and rewrite `home.kt` from the guide's worked screen.
+   The generated 0.5 template (owner decision D1: the 0.5 line is generated-only) is MS4-32's to write;
+   see [`MS4_PLAN.md`](MS4_PLAN.md).
 2. Take the groups you use: `core`, `values` and `icons-core` are always present; `coil`,
    `material3-pickers` and `material3-overlays` are separate dependencies that the guest module **and**
    the host both need.
 3. Write screens from the guide and the pages; check with `./gradlew compileKotlinJs` (and
    `keliver-check` from the tools bundle).
 4. Your own components become a catalog group too: the `dev.keliver.app-components` Gradle plugin writes
-   the editor metadata for the app's own `@Composable`s, and (0.5.0) an agent page for them,
-   `docs/agent/<group>.md` of the app, checked for freshness by `checkKeliverAppComponents`.
+   the editor metadata for the app's own `@Composable`s, and, when `agentPage` is set in the plugin's
+   block, an agent page for them, `docs/agent/<group>.md` of the app, written by
+   `generateKeliverAppComponents` and checked for freshness by `checkKeliverAppComponents`. With
+   `agentPage` unset, no page is written or checked.
 5. Apps stay on Compose Multiplatform 1.12.x with the 0.5 line (decision Q9, 2026-12-04).
 
 ## Google's samples as examples

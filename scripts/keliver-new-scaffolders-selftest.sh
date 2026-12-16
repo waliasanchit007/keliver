@@ -119,7 +119,7 @@ if [ "${2:-}" != "--package" ]; then
   mv "$RUN/bundle/agent" "$RUN/bundle/agent.away"
   ( cd "$RUN" && KELIVER_VERSION=0.5.0 bash "$BIN/keliver-init" Bare "$RUN/bare" ) > "$RUN/init-bare.log" 2>&1; rc=$?
   mv "$RUN/bundle/agent.away" "$RUN/bundle/agent"
-  [ "$rc" -ne 0 ] && grep -q "agent files" "$RUN/init-bare.log" \
+  [ "$rc" -ne 0 ] && grep -q "agent files" "$RUN/init-bare.log" && [ ! -e "$RUN/bare" ] \
     && ok "a bundle without the agent files makes a 0.5 scaffold refuse, naming them" || bad "missing agent files were not refused (rc=$rc)"
 fi
 
