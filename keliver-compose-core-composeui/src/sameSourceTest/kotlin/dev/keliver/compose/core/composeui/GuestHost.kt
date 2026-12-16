@@ -147,6 +147,8 @@ internal fun guestOnHost(
   fault: HostFault? = null,
   /** The container is a `ComposeWidgetChildren`, as in `TreehouseContent` and `CachedFrameContent`; render it with `host.productionRoot!!.Render()`. */
   productionRoot: Boolean = false,
+  /** The host's density as `UiConfiguration.density` carries it (MS4-51b slice 2b: a per-frame lambda converts `dp` at it). */
+  density: Double = 1.0,
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
@@ -165,7 +167,7 @@ internal fun guestOnHost(
       }
     },
     saveableStateRegistry = saveableStateRegistry,
-    uiConfigurations = MutableStateFlow(UiConfiguration()),
+    uiConfigurations = MutableStateFlow(UiConfiguration(density = density)),
   )
   val root = ScopedChildren()
   val production = if (productionRoot) dev.keliver.widget.compose.ComposeWidgetChildren() else null
