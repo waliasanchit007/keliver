@@ -73,6 +73,12 @@ tkeys() {
       if (hdr == "") hdr = t
       cur = t; next
     }
+    /^\/\/ Alias: / {
+      al = $0; sub(/^\/\/ Alias: /, "", al)
+      an = al; sub(/ *=>.*$/, "", an)
+      av = al; sub(/^.*=> *\[/, "", av); sub(/\].*$/, "", av); gsub(/, */, ",", av)
+      alias[an] = av; next
+    }
     /^$/ { cur = hdr; next }
     /^[[:space:]]*\/\// { next }
     {
@@ -86,7 +92,16 @@ tkeys() {
       stack[d] = txt
       path = ""
       for (i = 0; i < d; i++) if (i in stack) path = path stack[i] " > "
-      printf "%s\t%s\n", path txt, top
+      nout++; okey[nout] = path txt; otop[nout] = top
+    }
+    # Each alias (`// Alias: ios => [iosArm64, ...]`) is replaced by the list its OWN dump gives, so a
+    # base and a head with different alias definitions compare by real targets.
+    END {
+      for (j = 1; j <= nout; j++) {
+        n = split(otop[j], ts, ","); res = ""
+        for (i = 1; i <= n; i++) res = res (res == "" ? "" : ",") ((ts[i] in alias) ? alias[ts[i]] : ts[i])
+        printf "%s\t%s\n", okey[j], res
+      }
     }' | LC_ALL=C sort -u
 }
 

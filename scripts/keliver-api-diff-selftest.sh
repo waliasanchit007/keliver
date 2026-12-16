@@ -62,6 +62,22 @@ final fun dev.keliver/both(): kotlin/Int // dev.keliver/both|both(){}[0]
 // Targets: [js]
 final fun dev.keliver/jsOnly(): kotlin/Int // dev.keliver/jsOnly|jsOnly(){}[0]
 EOF
+mkdir -p "$R/keliver-al/api"
+printf '%s' "$PUB" > "$R/keliver-al/build.gradle"
+# Aliases: `[ios]` loses iosX64 when its own dump's alias shrinks; `[tv]` -> explicit list does not lose tv.
+cat > "$R/keliver-al/api/keliver-al.klib.api" <<'EOF'
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, tvArm64, tvSim]
+// Alias: ios => [iosArm64, iosSimulatorArm64, iosX64]
+// Alias: tv => [tvArm64, tvSim]
+// Library unique name: <dev.keliver:al>
+
+// Targets: [ios]
+final fun dev.keliver/lossy(): kotlin/Int // dev.keliver/lossy|lossy(){}[0]
+
+// Targets: [tv]
+final fun dev.keliver/regroup(): kotlin/Int // dev.keliver/regroup|regroup(){}[0]
+EOF
 git -C "$R" add -A && git -C "$R" commit -qm base && git -C "$R" tag v0.4.1
 
 # Head: A loses gone() and gains added() and a gatea name; the klib renumbers a signature and drops old();
@@ -95,6 +111,18 @@ final fun dev.keliver/both(): kotlin/Int // dev.keliver/both|both(){}[1]
 // Targets: [js]
 final fun dev.keliver/jsOnly(): kotlin/Int // dev.keliver/jsOnly|jsOnly(){}[1]
 EOF
+cat > "$R/keliver-al/api/keliver-al.klib.api" <<'EOF'
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, tvArm64, tvSim]
+// Alias: ios => [iosArm64, iosSimulatorArm64]
+// Library unique name: <dev.keliver:al>
+
+// Targets: [ios]
+final fun dev.keliver/lossy(): kotlin/Int // dev.keliver/lossy|lossy(){}[0]
+
+// Targets: [tvArm64, tvSim]
+final fun dev.keliver/regroup(): kotlin/Int // dev.keliver/regroup|regroup(){}[0]
+EOF
 git -C "$R" rm -q keliver-d/api/keliver-d.api
 printf 'plugins {}\n' > "$R/keliver-gone/build.gradle"
 mkdir -p "$R/keliver-new/api" "$R/keliver-proto"
@@ -121,9 +149,13 @@ has "$rep" 'public final class dev/keliver/B { > public final fun m ()V`' "a mem
 has "$rep" '| `keliver-d` | changed | +0 / -2 | - | 0 |' "a dump that disappears while its module still publishes lists every declaration as removed"
 has "$rep" '`keliver-d` — `keliver-d.api` (2 removed)' "the vanished dump is itemised"
 has "$rep" 'keliver-k` — `keliver-k.klib.api`: library header lost **iosX64**' "a target dropped from a klib header is reported"
-has "$rep" '**2** top-level declaration(s) lost **iosX64**' "declarations that lost a target (header-listed K and the explicit both) are counted"
+has "$rep" '`keliver-k` — `keliver-k.klib.api`: **2** top-level declaration(s) lost **iosX64**' "declarations that lost a target (header-listed K and the explicit both) are counted"
+has "$rep" '`keliver-al` — `keliver-al.klib.api`: **1** top-level declaration(s) lost **iosX64**' "an alias that shrank loses the target it no longer lists"
+has "$rep" 'dev.keliver/lossy' "a declaration whose alias lost a target is named"
+lacks "$rep" 'regroup' "an alias replaced by its explicit list is not a loss"
+lacks "$rep" 'lost **tv' "the alias name itself is never reported as lost"
 lacks "$rep" 'lost **js**' "a target kept by the header is not reported"
-has "$rep" 'Platform targets removed (klib dumps; each a break for a consumer on that platform): **1** dump header(s), **2**' "the summary counts target removals"
+has "$rep" 'Platform targets removed (klib dumps; each a break for a consumer on that platform): **1** dump header(s), **3**' "the summary counts target removals"
 has "$rep" '| `keliver-k` | changed | - | +0 / -1 (+1 synthetic) |' "counts the klib change"
 has "$rep" '| `keliver-new` | **new** |' "a new module is reported as new"
 has "$rep" 'keliver-new (+2 declarations)' "lists the new module"
