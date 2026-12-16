@@ -64,7 +64,9 @@ clone without it fails checkout partway.
 `UiDocument` carries and `collectContract` takes; neither holds a catalog of its own),
 `portal-legacy-catalog` (legacy's generated `GeneratedCatalog.kt`/`GeneratedExporter.kt`
 and `LegacyCatalog : WidgetCatalog`, package `dev.keliver.portal`; MS4-53 slice 1),
-`portal-render` (shared RenderNode), `portal-editor` (the
+`portal-render` (shared RenderNode), `portal-compose-render` (published editor canvas for
+Compose-shaped screens, `ComposeCanvas`; product groups only; not yet called by the shell, MS4-30),
+`portal-editor` (the
 REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; a consumer
 app ships a per-app editor by depending on it + supplying its own AppPreviewEntry),
 `web-spike` (Keliver's OWN thin editor executable = shell + AppLibPreview → :8096),

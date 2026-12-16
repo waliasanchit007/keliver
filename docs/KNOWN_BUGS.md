@@ -1278,6 +1278,31 @@ difference 17 of 255; every other frame agrees. A value that is itself still mov
 Fix: the host's values of one transition share a running state (a per-guest registry keyed by `"tr":<id>`, which also
 fixes U47), host-only. Design §28.
 
+**Costed 2026-12-15, re-costed 2026-12-16 (not fixed in the parity-u43-u46 PR).** The fix needs a start time the host
+must supply: `AnimationState.animateTo(..., sequentialAnimation = true)` starts at the STATE's own `lastFrameTimeNanos`,
+which for a settled value is its old last frame, so a settled value does not borrow its sibling's frame time as
+`animateTransitionValue` (`Animation.kt`) stands. The property has no setter, but a frame time CAN be supplied: the public
+`AnimationState` constructor takes `lastFrameTimeNanos` (confirmed against animation-core 1.12.2: the generator's
+`values.report.md` lists `<init>(typeConverter, initialValue, initialVelocityVector, lastFrameTimeNanos, finishedTimeNanos,
+isRunning)`), and so does the public extension `AnimationState.copy(value, velocityVector, lastFrameTimeNanos, finishedTimeNanos,
+isRunning)` (confirmed 2026-12-16 with `javap` on animation-core-desktop 1.12.0: `AnimationStateKt.copy(AnimationState,
+T, V, long, long, boolean)`, plus a `Float`/`AnimationVector1D` overload). Two routes:
+- (a) Keep Compose's frame code. Hold the state in a `mutableStateOf` (the returned `State<T>` reads through it); on a
+  retarget of a settled value while a sibling runs, swap in `state.copy(lastFrameTimeNanos = <the transition's last frame>)`
+  and keep `animateTo(..., sequentialAnimation = true)`; an interrupted value keeps its own state and frame time.
+  Needs step (1) below only.
+- (b) Own loop: replace `AnimationState.animateTo` with the same loop on `TargetBasedAnimation` and a `startTimeNanos` chosen
+  from the clock, carrying value, velocity vector and `isRunning` as `AnimationState` does (read animation-core 1.12.2
+  `SuspendAnimation.kt` and `Transition.kt` `TransitionAnimationState.updateAnimation` first). The fallback if (a)'s copy
+  does not exist or swapping the state breaks the first frame.
+Steps: (1) a per-guest `TransitionClocks` registry (owner: the guest's host session, reachable like `LastReference`'s owner),
+keyed by the reference's `"tr"`, holding the transition's last frame time and a running count, updated by each running
+value's frame; (2) route (a) or (b); (3) with `"seg"`, re-create every value on a target-state change (U47).
+Cost: the earlier 1.5 agent-days (with U47) assumed (b). With (a), step (2) shrinks to a few lines, so about 1 agent-day
+remains (steps (1) and (3) and the tests, about two thirds of the estimate); with (b), 1.5. Tests: flip
+`aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` and
+`aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` to equality, on the JVM and `iosSimulatorArm64Test`.
+
 ### U45. A guest's default keyboard action (`defaultKeyboardAction`, `performDefaultAction`) runs a message late and can order against `LocalFocusManager` calls — OPEN, ACCEPTED FOR 0.5.0 (found 2026-12-05, MS4-17d review)
 
 A handler's request for Compose's default (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) crosses
@@ -1296,7 +1321,21 @@ A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextFiel
 with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
 says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
 
-### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — OPEN, CAUSE NOT INVESTIGATED (found 2026-12-05, MS4-20b)
+### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — NOT OURS: the same difference exists between two identical NATIVE panels (investigated 2026-12-15; found 2026-12-05, MS4-20b)
+
+**Investigated 2026-12-15.** The three pixels are (63,25), (61,59) and (60,60) of the 200x240 slot: anti-aliased edge pixels
+of the box's top-right and bottom-right corners, with coverage differing by up to 8 of 255 (alpha 0.722 against 0.753 at the first).
+Control `u43ControlNativeTwice` (`AnimationFamilyTest`): the SAME native panel in BOTH slots of the harness's Row, no guest, no
+host, differs in exactly the same three pixels with the same largest channel difference 8. So neither the generated
+`background` renderer, the shape converter, nor the guest's tree is the cause (the guest builds `RoundedCornerShape` and
+`background(color, shape)` with the same values as native); two identical native draws at the two Row positions anti-alias
+those corner pixels differently (Compose/Skia raster, not Keliver). Nothing to fix; the harness's `alpha(0.9f)` on the
+Dp panels stays (a layer draws both slots the same). Pinned by the control and by `aStaticRoundedBoxWithoutALayerDiffersByThreePixels`
+(which now also asserts the three pixels), so a Compose/Skia change that removes it shows. Both exact assertions pass on the
+JVM and on `iosSimulatorArm64Test` (2 tests, 0 failures, 2026-12-16): iOS rasterises the same three pixels, so one pin serves both. Not found: WHY the second slot
+differs (a sub-pixel offset of the second box in Row was not measured); that is the platform's, not worth more.
+
+(Original entry:)
 
 `Box(Modifier.size(48.dp).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))`, with no `alpha`, `graphicsLayer` or
 other layer, renders 3 pixels differently (largest channel difference 8 of 255) in the guest on the host's generated
