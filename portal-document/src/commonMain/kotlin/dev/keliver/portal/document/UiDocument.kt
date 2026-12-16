@@ -657,19 +657,37 @@ private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
 private const val LAZY_PAGE = "lazy:page"
 
 /** Which kind of lazy parent a widget type is: a list, a grid or a pager (their content blocks are different things). */
-private enum class LazyKind { List, Grid, Pager }
+private enum class LazyKind {
+  List,
+  Grid,
+  StaggeredGrid,
+  Pager,
+  Carousel,
+  ;
+
+  /** MS4-29e: a pager and a carousel hold one `page` block (a lambda over the index); the others hold item blocks. */
+  val pages: Boolean get() = this == Pager || this == Carousel
+}
 
 private fun lazyKindOf(type: String?): LazyKind? = type?.substringBefore('#')?.let {
   when {
     it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") -> LazyKind.List
     it.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || it.endsWith(".foundation.lazy.grid.LazyHorizontalGrid") -> LazyKind.Grid
+    it.endsWith(".foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid") || it.endsWith(".foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid") ->
+      LazyKind.StaggeredGrid
     it.endsWith(".foundation.pager.HorizontalPager") || it.endsWith(".foundation.pager.VerticalPager") -> LazyKind.Pager
+    it.endsWith(".material3.carousel.HorizontalMultiBrowseCarousel") ||
+      it.endsWith(".material3.carousel.HorizontalUncontainedCarousel") ||
+      it.endsWith(".material3.carousel.HorizontalCenteredHeroCarousel") -> LazyKind.Carousel
     else -> null
   }
 }
 
-/** The item-scope modifiers (`Modifier.fillParentMaxWidth()`, `animateItem()`) only an `item { }` block's content may use. */
-private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem")
+/**
+ * The item-scope modifiers (`Modifier.fillParentMaxWidth()`, `animateItem()`; MS4-29e: a carousel item's `maskClip()`/`maskBorder()`)
+ * only an item block's content may use.
+ */
+private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem", "maskClip", "maskBorder")
 
 /**
  * The catalog tags (the `#N` of a modifier key) of the item-scope modifiers of each lazy kind: the list scope has `fillParentMax*` and
@@ -679,6 +697,8 @@ private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeig
  */
 private val LIST_ITEM_MODIFIER_TAGS = setOf(27, 28, 29, 30)
 private val GRID_ITEM_MODIFIER_TAGS = setOf(60)
+private val STAGGERED_GRID_ITEM_MODIFIER_TAGS = setOf(61)
+private val CAROUSEL_ITEM_MODIFIER_TAGS = setOf(69, 70)
 
 /**
  * MS4-29c/d: what a move into [newParent] would write that does not compile. By the parent's kind: `item`/`items` blocks only in a
@@ -689,14 +709,14 @@ private val GRID_ITEM_MODIFIER_TAGS = setOf(60)
 private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Widget): String? {
   val parentKind = lazyKindOf(newParent.type)
   if (node is DocNode.Widget && node.type == LAZY_PAGE) {
-    if (parentKind != LazyKind.Pager) return "a `page` block belongs directly in a HorizontalPager or VerticalPager, not in ${newParent.type}"
+    if (parentKind?.pages != true) return "a `page` block belongs directly in a HorizontalPager, VerticalPager or carousel, not in ${newParent.type}"
   } else if (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) {
-    if (parentKind != LazyKind.List && parentKind != LazyKind.Grid) {
+    if (parentKind == null || parentKind.pages) {
       return "a `${node.type.removePrefix(LAZY_PREFIX)}` block belongs directly in a LazyColumn, LazyRow or lazy grid, not in ${newParent.type}"
     }
   } else if (node is DocNode.Widget && parentKind != null) {
-    return if (parentKind == LazyKind.Pager) {
-      "a pager holds its one page block only: put ${node.type} inside it"
+    return if (parentKind.pages) {
+      "a pager or carousel holds its one page block only: put ${node.type} inside it"
     } else {
       "a lazy list or grid holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only: put ${node.type} inside one of them"
     }
@@ -716,7 +736,12 @@ private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Wid
         block == null || kind == null -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which only an item block's content may"
         kind == LazyKind.Pager -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which a pager's page content has not"
         else -> {
-          val (here, name) = if (kind == LazyKind.Grid) GRID_ITEM_MODIFIER_TAGS to "a grid item's" else LIST_ITEM_MODIFIER_TAGS to "a list item's"
+          val (here, name) = when (kind) {
+            LazyKind.Grid -> GRID_ITEM_MODIFIER_TAGS to "a grid item's"
+            LazyKind.StaggeredGrid -> STAGGERED_GRID_ITEM_MODIFIER_TAGS to "a staggered grid item's"
+            LazyKind.Carousel -> CAROUSEL_ITEM_MODIFIER_TAGS to "a carousel item's"
+            else -> LIST_ITEM_MODIFIER_TAGS to "a list item's"
+          }
           used.firstOrNull { tagOf(it).let { t -> t != null && t !in here } }?.let {
             return "${n.type} uses `${it.substringBefore('#')}` of another item scope, which $name has not"
           }

@@ -547,8 +547,8 @@ object WriteBack {
       }
     }
     if (parsed.children.isEmpty() && target.children.isEmpty()) return true
-    if (isPagerType(entry.type)) {
-      // MS4-29d: a pager's one content lambda is its one `lazy:page` child.
+    if (isPageLambdaType(entry.type)) {
+      // MS4-29d: a pager's one content lambda is its one `lazy:page` child (MS4-29e: a carousel's too).
       val p = parsed.children.singleOrNull() as? DocNode.Widget
       val t = target.children.singleOrNull() as? DocNode.Widget
       if (p?.type != "lazy:page" || t?.type != "lazy:page") return bail("a ${entry.name} holds exactly one page block; adding or removing it is not written here (change it in the source)")

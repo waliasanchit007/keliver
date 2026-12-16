@@ -321,9 +321,18 @@ class RemainingReadsIngestTest {
 
   // UiDocument cannot see the catalog, so it names the item-scope modifiers' tags itself; this pins them to the catalog's scopes.
   @Test fun theEditorsItemScopeModifierTagsMatchTheCatalog() {
-    val byScope = ComposeIngest.catalog().modifiers.filter { it.scope == LAZY_ITEM_SCOPE || it.scope == LAZY_GRID_ITEM_SCOPE }.groupBy({ it.scope }, { it.tag })
+    val scopes = setOf(LAZY_ITEM_SCOPE, LAZY_GRID_ITEM_SCOPE, LAZY_STAGGERED_GRID_ITEM_SCOPE, CAROUSEL_ITEM_SCOPE)
+    val byScope = ComposeIngest.catalog().modifiers.filter { it.scope in scopes }.groupBy({ it.scope }, { it.tag })
     assertEquals(setOf(27, 28, 29, 30), byScope.getValue(LAZY_ITEM_SCOPE).toSet())
     assertEquals(setOf(60), byScope.getValue(LAZY_GRID_ITEM_SCOPE).toSet())
+    // MS4-29e: the staggered grids' and carousels' item scopes.
+    assertEquals(setOf(61), byScope.getValue(LAZY_STAGGERED_GRID_ITEM_SCOPE).toSet())
+    assertEquals(setOf(69, 70), byScope.getValue(CAROUSEL_ITEM_SCOPE).toSet())
+    // UiDocument's item-scope modifier names cover every one of them.
+    assertEquals(
+      setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem", "maskClip", "maskBorder"),
+      ComposeIngest.catalog().modifiers.filter { it.scope in scopes }.map { it.name }.toSet(),
+    )
   }
 
   private fun rewrite(root: DocNode, handle: dev.keliver.portal.document.Handle, f: (DocNode.Widget) -> DocNode.Widget): DocNode = when {

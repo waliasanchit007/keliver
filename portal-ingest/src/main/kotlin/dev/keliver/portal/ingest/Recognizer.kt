@@ -842,8 +842,15 @@ object Recognizer {
       // MS4-29c: a `LazyListScope` block's `item { }` / `items(list) { }` calls are this node's children.
       e.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(e.type) }?.let { p ->
         val lambda = ComposeSyntax.lambdaOf(b.args.getValue(p.name))!!
-        if (isPagerType(e.type)) return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, listOf(pageBlock(lambda, itemScope)))
-        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope, isLazyGridType(e.type)) }
+        if (isPageLambdaType(e.type)) {
+          return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, listOf(pageBlock(lambda, itemScope, carousel = isCarouselType(e.type))))
+        }
+        val blockScope = when {
+          isLazyGridType(e.type) -> "lazy:grid:"
+          isStaggeredGridType(e.type) -> "lazy:sgrid:"
+          else -> "lazy:"
+        }
+        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope, blockScope) }
         return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)
       }
       val single = e.singleContentSlot
@@ -883,16 +890,17 @@ object Recognizer {
      * parameter's name is its `item` (`it` when the lambda declares none). One lambda serves every page, so the node is the
      * lambda, not a call, and its content is a `PagerScope` body (no lazy-item modifiers).
      */
-    private fun pageBlock(lambda: KtLambdaExpression, itemScope: Set<String>): DocNode {
+    private fun pageBlock(lambda: KtLambdaExpression, itemScope: Set<String>, carousel: Boolean = false): DocNode {
       val params = lambda.valueParameters
-      if (params.size > 1) return raw(lambda, "a pager's page content takes one parameter (the page index)")
+      if (params.size > 1) return raw(lambda, if (carousel) "a carousel's item content takes one parameter (the item index)" else "a pager's page content takes one parameter (the page index)")
       if (params.any { it.name == null }) return raw(lambda, "a destructured page parameter is outside the Compose ingest subset")
       val name = params.singleOrNull()?.name ?: "it"
       val scope = if (name == "_") itemScope else itemScope + name
       val outerIndex = indexNames
       indexNames = if (name == "_") outerIndex else outerIndex + name
       val children = try {
-        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "lazy:page") }
+        // MS4-29e: a carousel item's content is in CarouselItemScope (`maskClip`), a pager's page in none.
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (carousel) "lazy:carousel" else "lazy:page") }
       } finally {
         indexNames = outerIndex
       }
@@ -905,7 +913,7 @@ object Recognizer {
      * `key` and `contentType` stay code references (a String literal of the source text, as a `Repeat`'s list does), and the item's
      * names are `item` / `index`. Anything else in the block is RawCode with the reason.
      */
-    private fun lazyBlock(st: KtExpression, itemScope: Set<String>, grid: Boolean = false): DocNode {
+    private fun lazyBlock(st: KtExpression, itemScope: Set<String>, blockScope: String = "lazy:"): DocNode {
       val call = st as? KtCallExpression
         ?: return raw(st, "a lazy list's content holds `item { }`, `items(…) { }` and `itemsIndexed(…) { }` calls only")
       val name = call.calleeExpression?.text.orEmpty()
@@ -975,7 +983,7 @@ object Recognizer {
       // A name this block declares shadows an index of an enclosing block.
       indexNames = (outerIndex - declared.toSet()) + listOfNotNull(indexName)
       val children = try {
-        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (grid) "lazy:grid:$name" else "lazy:$name") }
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "$blockScope$name") }
       } finally {
         indexNames = outerIndex
         if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
