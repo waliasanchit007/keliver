@@ -1,0 +1,647 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.generator
+
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/*
+ * MS4-34 (docs/MS4_PLAN.md): `llms.txt` and the agent guide, written from the catalog.
+ *
+ * The input is the checked-in editor metadata of each group (MS4-10: every widget and modifier an author
+ * may write, with its parameters' kinds, defaults as text, slots, KDoc and opt-ins; an app group writes
+ * the same format, MS4-11) and, for what is NOT supported, each group's config (its curated stub messages).
+ * Nothing here reads Compose, so the generation is a pure function of checked-in files: deterministic
+ * (sorted, no timestamps) and cheap enough for `check`.
+ *
+ * Outputs, relative to the output root: `llms.txt` (the llmstxt.org shape: title, summary, linked
+ * sections), `docs/AGENT_GUIDE.md` (how to write a screen, the groups, the worked screen) and one
+ * reference page per group under `docs/agent/`.
+ */
+
+/** One group of the catalog the guide documents. */
+class LlmsGroup(
+  /** The group's name, also its page's file name (`docs/agent/<name>.md`). */
+  val name: String,
+  val title: String,
+  val summary: String,
+  /** `widgets` (an editor metadata file), `icons` (an allowlist) or `values` (the call records). */
+  val kind: String,
+  /** An optional group is a separate dependency; the opt-in text names it. Core and values are not optional. */
+  val optional: Boolean,
+  /** The Maven artifacts to depend on (guest side), `dev.keliver:<name>`. */
+  val artifacts: List<String>,
+  /** The editor metadata (widgets and modifiers, or values). Null for icons. */
+  val editor: JsonObject?,
+  /** The group's generator config, for the stub messages. Null when the group has none. */
+  val config: JsonObject?,
+  /** The icons' names (an icons group). */
+  val icons: List<String>,
+  /** The public declarations of the hand-written value mirrors (a `mirrors` group). */
+  val mirrors: List<MirrorDecl> = emptyList(),
+)
+
+/** One public top-level declaration of the value mirrors: `Color` in `dev.keliver.compose.ui.graphics`. */
+class MirrorDecl(val pkg: String, val kind: String, val name: String)
+
+/** Everything one generation reads, already loaded. */
+class LlmsInput(
+  val title: String,
+  val summary: String,
+  val groups: List<LlmsGroup>,
+  /** The worked screen's Kotlin source (a compiled file, so it cannot rot unnoticed). */
+  val workedScreen: String,
+  /** Extra imports of the worked screen that are values and not found in the mirrors (the mirrors' own are checked too). */
+  val workedScreenValueImports: Set<String> = emptySet(),
+  /**
+   * Where a link to a document that lives only in the repository points: absolute, pinned to a release tag, so it does
+   * not 404 in an adopter's app that carries a copy of these files. Empty: the links stay relative.
+   */
+  val repoDocsBase: String = "",
+)
+
+private val json = Json { ignoreUnknownKeys = true }
+
+private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
+
+private fun JsonObject.arr(key: String): JsonArray = (this[key] as? JsonArray) ?: JsonArray(emptyList())
+
+private fun JsonObject.objs(key: String): List<JsonObject> = arr(key).map { it.jsonObject }
+
+/**
+ * Loads `llms.json`: the title, the summary, the groups (each naming its editor metadata and config,
+ * relative to this file) and the worked screen. The worked screen is read from between the markers
+ * `// region keliver-agent-guide-screen` and `// endregion` of the file `workedScreen` names.
+ */
+fun loadLlmsInput(configFile: File): LlmsInput {
+  val dir = configFile.absoluteFile.parentFile
+  val o = json.parseToJsonElement(configFile.readText()).jsonObject
+  fun file(path: String) = File(dir, path).normalize()
+  val groups = o.objs("groups").map { g ->
+    val kind = g.str("kind") ?: "widgets"
+    val editorFile = g.str("editor")?.let(::file)
+    val configPath = g.str("config")?.let(::file)
+    val iconsFile = g.str("iconsConfig")?.let(::file)
+    val sourceRoots = g.arr("sources").map { file(it.jsonPrimitive.content) }
+    require(editorFile == null || editorFile.isFile) { "${configFile.name}: ${g.str("name")}: editor metadata $editorFile does not exist" }
+    require(sourceRoots.all { it.exists() }) { "${configFile.name}: ${g.str("name")}: a source root does not exist: $sourceRoots" }
+    LlmsGroup(
+      name = g.getValue("name").jsonPrimitive.content,
+      title = g.getValue("title").jsonPrimitive.content,
+      summary = g.getValue("summary").jsonPrimitive.content,
+      kind = kind,
+      optional = g.bool("optional"),
+      artifacts = g.arr("artifacts").map { it.jsonPrimitive.content },
+      editor = editorFile?.let { json.parseToJsonElement(it.readText()).jsonObject },
+      config = configPath?.takeIf { it.isFile }?.let { json.parseToJsonElement(it.readText()).jsonObject },
+      icons = iconsFile?.let { f -> json.parseToJsonElement(f.readText()).jsonObject.arr("icons").map { it.jsonPrimitive.content } } ?: emptyList(),
+      mirrors = sourceRoots.flatMap { scanMirrors(it) },
+    )
+  }
+  val screenSource = file(o.getValue("workedScreen").jsonPrimitive.content).readText()
+  return LlmsInput(
+    title = o.getValue("title").jsonPrimitive.content,
+    summary = o.getValue("summary").jsonPrimitive.content,
+    groups = groups,
+    workedScreen = workedScreenRegion(screenSource),
+    workedScreenValueImports = o.arr("workedScreenValueImports").map { it.jsonPrimitive.content }.toSet(),
+    repoDocsBase = o.str("repoDocsBase").orEmpty().trimEnd('/'),
+  )
+}
+
+private val declaration = Regex(
+  "^(?:@\\w+(?:\\([^)]*\\))?\\s+)*public\\s+(?:(?:value|data|sealed|enum|annotation|abstract|open|inline|operator|infix|const|suspend|fun)\\s+)*?" +
+    "(class|interface|object|typealias|fun|val|var)\\s+(?:<[^>]*>\\s*)?([A-Za-z_][\\w.]*)",
+)
+
+/**
+ * The annotation that marks a declaration as the generated API's own (not for a screen). Only the marker itself counts:
+ * `@OptIn(KeliverGeneratedApi::class)` on a public mirror (`IntOffset`, `PaddingValues`) uses the marker and stays listed.
+ */
+private val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi)\\b")
+
+/** Packages of the value mirrors that are wire plumbing, not something a screen writes. */
+private val plumbingPackages = setOf("wire", "remote", "perframe")
+
+/**
+ * The public top-level declarations of the hand-written mirrors (`Color`, `Int.dp`, `Arrangement`, `MaterialTheme`, ...),
+ * by package: what a screen imports besides the widgets. Read from the sources, so the page cannot drift from them. Wire
+ * plumbing (the `wire`, `remote` and `perframe` packages, codecs, the generated-API entry points) is left out.
+ */
+internal fun scanMirrors(root: File): List<MirrorDecl> {
+  val out = sortedMapOf<String, MirrorDecl>()
+  // A source root is a directory, or one file (a mirror that lives beside generated code, like `InlineTextContent`).
+  val files = if (root.isFile) listOf(root) else root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }.toList()
+  for (f in files) {
+    var pkg = ""
+    var hidden = false
+    for (line in f.readLines()) {
+      when {
+        line.startsWith("package ") -> pkg = line.removePrefix("package ").trim()
+        line.startsWith("@") && !line.contains("public ") -> {
+          // An annotation on its own line applies to the next declaration.
+          if (internalMarker.containsMatchIn(line)) hidden = true
+        }
+        line.isNotEmpty() && !line[0].isWhitespace() -> {
+          val m = declaration.find(line)
+          if (m != null && pkg.isNotEmpty() && !hidden && !internalMarker.containsMatchIn(line)) {
+            val (kind, name) = m.destructured
+            val leaf = pkg.substringAfterLast('.')
+            val plumbing = leaf in plumbingPackages || pkg == "dev.keliver.compose" || name.endsWith("Codec") || name.endsWith("Refs") ||
+              name.endsWith("Reference") || name.endsWith("RemoteMembers") || name.startsWith("Generated")
+            if (!plumbing) out["$pkg|$kind|$name"] = MirrorDecl(pkg, kind, name)
+          }
+          if (!line.startsWith("@")) hidden = false
+        }
+      }
+    }
+  }
+  return out.values.toList()
+}
+
+private const val REGION_START = "// region keliver-agent-guide-screen"
+private const val REGION_END = "// endregion"
+
+/** The text between the region markers, trimmed. */
+fun workedScreenRegion(source: String): String {
+  val start = source.indexOf(REGION_START)
+  require(start >= 0) { "the worked screen's file has no `$REGION_START` marker" }
+  val from = source.indexOf('\n', start) + 1
+  val end = source.indexOf(REGION_END, from)
+  require(end >= 0) { "the worked screen's file has no `$REGION_END` marker after the start marker" }
+  // The test's own imports sit in the same import block (ktlint keeps one sorted block) but are not the screen's.
+  return source.substring(from, end).lines().filter { !it.startsWith("import kotlin.test.") }.joinToString("\n").trim('\n')
+}
+
+/** What one `--llms` run found. */
+class LlmsRun(val problems: List<String>, val summary: String)
+
+/** The file name → text of every file the guide writes (paths relative to the output root, `/`-separated). */
+fun llmsFiles(input: LlmsInput, baseUrl: String? = null): Map<String, String> {
+  val files = sortedMapOf<String, String>()
+  for (g in input.groups) files["docs/agent/${g.name}.md"] = groupPage(g, input)
+  files["docs/AGENT_GUIDE.md"] = agentGuide(input)
+  files["llms.txt"] = llmsTxt(input, baseUrl?.trimEnd('/'))
+  validateWorkedScreen(input)
+  // One trailing newline in every file, whatever the last section appended.
+  return files.mapValuesTo(sortedMapOf()) { (_, text) -> text.trimEnd() + "\n" }
+}
+
+/**
+ * `--llms <llms.json> --out-root <repository root> [--check]`: writes (or checks) `llms.txt`, the guide
+ * and its group pages. A check fails on a missing or different file, and on a page under `docs/agent/`
+ * that no group writes any more.
+ */
+fun runLlms(configFile: File, outRoot: File, check: Boolean, baseUrl: String? = null): LlmsRun {
+  val files = llmsFiles(loadLlmsInput(configFile), baseUrl)
+  val expected = files.mapKeys { (path, _) -> File(outRoot, path) }
+  val agentDir = File(outRoot, "docs/agent")
+  val stale = agentDir.listFiles { f -> f.isFile && f.name.endsWith(".md") }.orEmpty().filter { it !in expected }.sortedBy { it.name }
+  val problems = mutableListOf<String>()
+  if (check) {
+    for ((file, text) in expected) {
+      when {
+        !file.isFile -> problems += "${file.relativeTo(outRoot)} is missing"
+        file.readText() != text -> problems += "${file.relativeTo(outRoot)} differs from a fresh generation"
+      }
+    }
+    for (f in stale) problems += "${f.relativeTo(outRoot)} is not written by any group (stale)"
+  } else {
+    for ((file, text) in expected) {
+      file.parentFile.mkdirs()
+      if (!file.isFile || file.readText() != text) file.writeText(text)
+    }
+    stale.forEach { it.delete() }
+  }
+  return LlmsRun(problems, "checkComposeApi: up to date (llms.txt and ${files.size - 1} guide files)")
+}
+
+/** `--llms` entry point: the exit code. */
+fun llmsMain(args: Array<String>): Int {
+  fun arg(name: String) = args.getOrNull(args.indexOf(name) + 1) ?: error("missing $name")
+  val check = "--check" in args
+  // `--base-url <url>`: the links of llms.txt that point into the repository (`docs/...`) are written under this URL, for a
+  // served copy. The checked-in file has none: it stays relative, so it renders on GitHub and travels with the code.
+  val baseUrl = if ("--base-url" in args) arg("--base-url") else null
+  val run = runLlms(File(arg("--llms")), File(arg("--out-root")), check, baseUrl)
+  if (run.problems.isNotEmpty()) {
+    System.err.println(
+      "checkComposeApi failed (llms.txt and the agent guide are generated: run :keliver-compose-generator:generateComposeApiLlms):\n  " +
+        run.problems.joinToString("\n  "),
+    )
+    return 1
+  }
+  if (check) println(run.summary)
+  return 0
+}
+
+// -------------------------------------------------------------------------------------------------
+// Rendering
+
+private fun simple(fq: String) = fq.substringAfterLast('.')
+
+/** KDoc to one plain sentence: links and code spans unwrapped, whitespace collapsed, the first sentence. */
+internal fun summarize(doc: String?, max: Int = 170): String? {
+  if (doc.isNullOrBlank()) return null
+  // A KDoc that opens with a linked title (`[Material Design button](url) Buttons help…`) reads without it.
+  var t = doc.trimStart().replace(Regex("^\\[[^\\]]+\\]\\([^)]*\\)\\s+(?=[A-Z])"), "")
+  t = t.replace(Regex("\\[([^\\]]+)\\]\\([^)]*\\)"), "$1").replace(Regex("\\[([^\\]]+)\\]"), "$1")
+  t = t.replace(Regex("\\s+"), " ").trim()
+  val cut = Regex("(?<=[.!?])\\s+(?=[A-Z])").find(t)
+  if (cut != null) t = t.substring(0, cut.range.first)
+  if (t.length > max) t = t.substring(0, max - 1).trimEnd() + "…"
+  return t.takeIf { it.isNotEmpty() }
+}
+
+/** The scope a lazy layout's content block receives, from the layout's package (the metadata carries the kind only). */
+private fun lazyScope(entry: JsonObject): String {
+  val guest = entry.getValue("guest").jsonPrimitive.content
+  return when {
+    ".lazy.staggeredgrid." in guest -> "LazyStaggeredGridScope"
+    ".lazy.grid." in guest -> "LazyGridScope"
+    else -> "LazyListScope"
+  }
+}
+
+/**
+ * A slot's type as the guest stub declares it. `slotArg` (padding, inline, placer) is a slot whose lambda takes an argument
+ * (or, for inline content, is a map): without it a `Scaffold` page would say `() -> Unit` where the stub wants
+ * `(PaddingValues) -> Unit`.
+ */
+private fun slotType(p: JsonObject): String = when (p.str("slotArg")) {
+  "padding" -> "@Composable (PaddingValues) -> Unit"
+  "inline" -> "Map<String, InlineTextContent>"
+  "placer" -> "@Composable (innerTextField: @Composable () -> Unit) -> Unit"
+  else -> "@Composable " + (p.str("scope")?.let { "${simple(it)}." } ?: "") + "() -> Unit"
+}
+
+/** Types whose generic arguments the metadata drops, spelled in full. */
+private val genericTypes = mapOf(
+  "ClosedFloatingPointRange" to "ClosedFloatingPointRange<Float>",
+  "Function0" to "() -> …",
+)
+
+private fun typeLabel(p: JsonObject, entry: JsonObject): String = when (val kind = p.str("kind")) {
+  "modifier" -> "Modifier"
+  "slot" -> slotType(p)
+  "lazy-content" -> "${lazyScope(entry)}.() -> Unit"
+  "event" -> "event lambda"
+  "unsupported" -> "unsupported"
+  else -> {
+    val simpleType = p.str("type")?.let(::simple) ?: kind ?: "?"
+    val base = genericTypes[simpleType] ?: simpleType
+    if (p.bool("nullable")) (if ("->" in base) "($base)?" else "$base?") else base
+  }
+}
+
+private fun defaultLabel(p: JsonObject, entry: JsonObject): String {
+  val d = p.str("default")?.replace(Regex("\\s+"), " ")
+  return when {
+    // Stubs declare `modifier: Modifier = Modifier`, except the overloads whose only parameter is the modifier
+    // (`Box(modifier)`, `Spacer(modifier)`): Compose makes it required there, and so do the stubs.
+    p.str("kind") == "modifier" -> if (entry.objs("params").size == 1) "" else " = Modifier"
+    // An optional slot is `(@Composable …)? = null` in Compose: say so once, not a `null` default on a non-null type.
+    p.str("kind") == "slot" && (p.bool("optional") || d == "null") -> " (optional)"
+    d != null -> " = " + if (d.length > 60) d.take(59) + "…" else d
+    else -> ""
+  }
+}
+
+private fun signature(entry: JsonObject, modifier: Boolean): String {
+  val name = entry.getValue("name").jsonPrimitive.content
+  val params = entry.objs("params").joinToString(", ") { p ->
+    val unsupported = if (p.str("kind") == "unsupported") " (leave it out)" else ""
+    "${p.getValue("name").jsonPrimitive.content}: ${typeLabel(p, entry)}${defaultLabel(p, entry)}$unsupported"
+  }
+  val receiver = entry.str("receiverScope")?.let { "${simple(it)}." } ?: ""
+  return if (modifier) "Modifier.$name($params)" else "$receiver$name($params)"
+}
+
+/** The package a guest declaration is imported from: its fully qualified name without the owner and the name. */
+private fun guestPackage(entry: JsonObject): String {
+  val parts = entry.getValue("guest").jsonPrimitive.content.split('.')
+  // An owner (a scope's member, an object's member) starts with an upper-case letter and ends the package;
+  // a top-level function (`...layout.padding`) has none, and its last segment is its own name.
+  val owner = parts.indexOfFirst { it.isNotEmpty() && it[0].isUpperCase() }
+  val isFunction = owner < 0
+  return (if (isFunction) parts.dropLast(1) else parts.take(owner)).joinToString(".")
+}
+
+private fun entryLine(entry: JsonObject, modifier: Boolean): String {
+  val optIn = entry.arr("optIn").map { simple(it.jsonPrimitive.content) }
+  val doc = summarize(entry.str("doc"))
+  return buildString {
+    append("- `").append(signature(entry, modifier)).append('`')
+    // A scoped modifier is a member of its scope (RowScope.weight): it resolves only inside that scope.
+    if (modifier) entry.str("scope")?.let { append(" (in `").append(simple(it)).append("`)") }
+    if (doc != null) append(" — ").append(doc)
+    if (optIn.isNotEmpty()) append(" **Opt in:** `@OptIn(").append(optIn.joinToString(", ") { "$it::class" }).append(")`.")
+  }
+}
+
+private fun sortedEntries(entries: List<JsonObject>, modifier: Boolean): List<JsonObject> =
+  entries.sortedWith(
+    compareBy<JsonObject> { guestPackage(it) }.thenBy { it.getValue("name").jsonPrimitive.content }.thenBy { signature(it, modifier) },
+  )
+
+private fun StringBuilder.entriesSection(heading: String, entries: List<JsonObject>, modifier: Boolean) {
+  if (entries.isEmpty()) return
+  append("## ").append(heading).append("\n\n")
+  for ((pkg, inPackage) in sortedEntries(entries, modifier).groupBy { guestPackage(it) }) {
+    append("### `import ").append(pkg).append(".*`\n\n")
+    inPackage.forEach { append(entryLine(it, modifier)).append('\n') }
+    append('\n')
+  }
+}
+
+private fun count(entries: List<JsonObject>) = entries.map { it.getValue("name").jsonPrimitive.content }.toSet().size
+
+private fun groupPage(g: LlmsGroup, input: LlmsInput): String = buildString {
+  append("# ").append(g.title).append("\n\n")
+  append("<!-- Generated by :keliver-compose-generator:generateComposeApiLlms from the catalog. Do not edit. -->\n\n")
+  append(g.summary).append("\n\n")
+  append(optInSection(g))
+  when (g.kind) {
+    "icons" -> iconsBody(g)
+    "values" -> valuesBody(g, input)
+    "mirrors" -> mirrorsBody(g)
+    else -> widgetsBody(g, input)
+  }
+}
+
+private fun optInSection(g: LlmsGroup): String = buildString {
+  append("**Depend on:** ")
+  append(if (g.artifacts.isEmpty()) "(built into the app's own build)" else g.artifacts.joinToString(", ") { "`$it`" })
+  append(if (g.optional) ". Optional: a host built without it cannot show a screen that uses it.\n\n" else ". Always present.\n\n")
+}
+
+private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput) {
+  val editor = g.editor ?: error("${g.name}: a widgets group needs its editor metadata")
+  val widgets = editor.objs("widgets")
+  val modifiers = editor.objs("modifiers")
+  append("Widgets: ${count(widgets)} (overloads: ${widgets.size}). Modifiers: ${count(modifiers)} (overloads: ${modifiers.size}). ")
+  append("Write them exactly as in Compose; the parameter order and names are Compose's. ")
+  append("A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives (its argument types are Compose's own: `onValueChange` of a text field takes the new text); ")
+  append("`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. ")
+  append("The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.\n\n")
+  entriesSection("Widgets", widgets, modifier = false)
+  entriesSection("Modifiers", modifiers, modifier = true)
+  factoriesSection(editor)
+  unsupportedSection(g, catalogNames(input))
+}
+
+/** The simple name of every widget and modifier any group generates: a stub with one of these names is about other overloads. */
+private fun catalogNames(input: LlmsInput): Set<String> =
+  input.groups.flatMap { g -> g.editor?.let { it.objs("widgets") + it.objs("modifiers") }.orEmpty() }.map { it.getValue("name").jsonPrimitive.content }.toSet()
+
+private fun StringBuilder.factoriesSection(editor: JsonObject) {
+  val factories = editor.objs("factories")
+  if (factories.isEmpty()) return
+  append("## Default factories\n\n")
+  append("Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.\n\n")
+  for (f in factories.sortedBy { it.getValue("owner").jsonPrimitive.content + "." + it.getValue("name").jsonPrimitive.content }) {
+    val params = f.objs("params").joinToString(", ") { p ->
+      "${p.getValue("name").jsonPrimitive.content}: ${simple(p.getValue("type").jsonPrimitive.content)}" + if (p.bool("nullable")) "?" else ""
+    }
+    append("- `${simple(f.getValue("owner").jsonPrimitive.content)}.${f.getValue("name").jsonPrimitive.content}($params)`\n")
+  }
+  append('\n')
+}
+
+private fun shortName(fq: String): String {
+  val parts = fq.split('.')
+  val firstOwner = parts.indexOfFirst { it.isNotEmpty() && it[0].isUpperCase() }
+  // No owner or class in the name (a lower-case function, or a whole package `x.node.*`): keep the package path.
+  return if (firstOwner >= 0) {
+    parts.drop(firstOwner).joinToString(".")
+  } else if (parts.last() == "*") {
+    fq.removePrefix("androidx.compose.")
+  } else {
+    parts.last()
+  }
+}
+
+private fun StringBuilder.unsupportedSection(g: LlmsGroup, catalog: Set<String>) {
+  val config = g.config ?: return
+  class Item(val names: List<String>, val message: String, val kind: String)
+  val items = mutableListOf<Item>()
+  for (s in config.objs("stubMessages")) {
+    items += Item(s.arr("match").map { shortName(it.jsonPrimitive.content) }, s.getValue("message").jsonPrimitive.content, s.str("kind") ?: "curated")
+  }
+  for (s in config.objs("extraStubs")) items += Item(listOf(shortName(s.getValue("name").jsonPrimitive.content)), s.getValue("message").jsonPrimitive.content, "never")
+  for (s in config.objs("errors")) {
+    items += Item(listOf(shortName(s.getValue("spec").jsonPrimitive.content.substringBefore('('))), s.getValue("message").jsonPrimitive.content, "never")
+  }
+  val typeMessages = (config["typeMessages"] as? JsonObject)?.entries.orEmpty().sortedBy { it.key }
+  if (items.isEmpty() && typeMessages.isEmpty()) return
+  append("## Not supported\n\n")
+  append("These names exist in the guest so that using one fails to compile with a message; they are not silently missing. ")
+  append("`never` cannot run in a guest by design, `notYet` is planned, `curated` has a short replacement.\n\n")
+  for (kind in listOf("never", "notYet", "curated")) {
+    val ofKind = items.filter { it.kind == kind }
+    if (ofKind.isEmpty()) continue
+    append("### ").append(kind).append("\n\n")
+    // A stub for one overload of a name the group also generates (Slider's SliderState overload) is not "Slider is not
+    // supported": it says so. Identical lines (two configs naming the same stub) are written once.
+    val lines = ofKind.sortedWith(compareBy({ it.names.firstOrNull() ?: "" }, { it.message })).map { i ->
+      val names = i.names.distinct().sorted().joinToString(", ") { if (it in catalog) "other overloads of `$it`" else "`$it`" }
+      "- $names: ${i.message.replace(Regex("\\s+"), " ")}\n"
+    }
+    lines.distinct().forEach { append(it) }
+    append('\n')
+  }
+  if (typeMessages.isNotEmpty()) {
+    append("### Parameter types that do not cross\n\n")
+    append("A parameter of one of these types is left out (or refused) with this message:\n\n")
+    for ((type, message) in typeMessages) append("- `${simple(type)}`: ${message.jsonPrimitive.content.replace(Regex("\\s+"), " ")}\n")
+    append('\n')
+  }
+}
+
+private fun StringBuilder.iconsBody(g: LlmsGroup) {
+  append("${g.icons.size} icons, each a property of `Icons` as in Compose: `Icon(Icons.Filled.Home, contentDescription = null)`. ")
+  append("Import the one you use: `import dev.keliver.compose.material.icons.Icons` and ")
+  append("`import dev.keliver.compose.material.icons.filled.Home` (`...icons.automirrored.filled.ArrowBack` for an `AutoMirrored` one). ")
+  append("An icon not in this list is not in the app's host: ask for it to be added to the allowlist.\n\n")
+  append("## Icons\n\n")
+  for (n in g.icons.sorted()) append("- `Icons.$n`\n")
+  append('\n')
+}
+
+/**
+ * Every name a group's config declares unsupported (stub messages, extra stubs, type messages), as matchers over fully
+ * qualified Compose names (`*` is any run of characters; a name also covers what is nested in it).
+ */
+private fun unsupportedMatchers(input: LlmsInput): List<Regex> =
+  input.groups.mapNotNull { it.config }.flatMap { c ->
+    c.objs("stubMessages").flatMap { s -> s.arr("match").map { it.jsonPrimitive.content } } +
+      c.objs("extraStubs").map { it.getValue("name").jsonPrimitive.content } +
+      (c["typeMessages"] as? JsonObject)?.keys.orEmpty()
+  }.distinct().map { glob -> Regex(glob.split('*').joinToString(".*") { Regex.escape(it) } + "(\\..*)?") }
+
+private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
+  val all = (g.editor?.get("types") as? JsonObject)?.entries.orEmpty().sortedBy { it.key }
+  // A type that Compose has but a group's config declares unsupported (`Indication`, `Flex*`) is not offered here, or this page
+  // would say a screen may construct what the core page says does not compile.
+  val unsupported = unsupportedMatchers(input)
+  val types = all.filter { (fq, _) -> unsupported.none { it.matches(fq) } }
+  append("${types.size} Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. ")
+  if (all.size != types.size) append("${all.size - types.size} more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. ")
+  append("The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.\n\n")
+  append("## Values\n\n")
+  for ((fq, v) in types) {
+    val o = v.jsonObject
+    val owner = simple(fq)
+    append("### `").append(owner).append("`\n\n")
+    append("`import ").append(o.getValue("guest").jsonPrimitive.content).append("`\n\n")
+    val producers = o.objs("producers").map { p ->
+      val key = p.getValue("key").jsonPrimitive.content
+      val member = key.substringAfter('#').substringBefore('(')
+      val params = p.objs("params").joinToString(", ") { a ->
+        (if (a.bool("vararg")) "vararg " else "") + "${a.getValue("name").jsonPrimitive.content}: ${a.getValue("type").jsonPrimitive.content.replace("Function0", "() -> …")}" + if (a.bool("optional")) " = …" else ""
+      }
+      when (p.getValue("call").jsonPrimitive.content) {
+        "ctor" -> "$owner($params)"
+        "member" -> "<$owner>.$member($params)"
+        // A top-level function has no owner in its key (`androidx.compose.animation.slideInHorizontally(a:A,b:B)`).
+        else -> if ('#' !in key) {
+          "${key.substringBefore('(').substringAfterLast('.')}($params)"
+        } else {
+          "${simple(key.substringBefore('#').removeSuffix(".Companion"))}.$member" + if ("(" in key) "($params)" else ""
+        }
+      }
+    }
+    for (line in producers.sorted()) append("- `").append(line).append("`\n")
+    append('\n')
+  }
+}
+
+private fun kindLabel(kind: String) = when (kind) {
+  "fun" -> "function"
+  "val", "var" -> "property"
+  else -> kind
+}
+
+private fun StringBuilder.mirrorsBody(g: LlmsGroup) {
+  append("The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. ")
+  append("They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); ")
+  append("only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). ")
+  append("This page is read from the sources of `keliver-compose-values`, so it lists exactly what can be imported.\n\n")
+  append("## Imports\n\n")
+  for ((pkg, inPackage) in g.mirrors.groupBy { it.pkg }.toSortedMap()) {
+    append("### `import ").append(pkg).append(".*`\n\n")
+    for ((leaf, decls) in inPackage.groupBy { it.name.substringAfterLast('.') }.toSortedMap()) {
+      val kinds = decls.map { d ->
+        if ('.' in d.name) "extension ${kindLabel(d.kind)} on `${d.name.substringBeforeLast('.')}`" else kindLabel(d.kind)
+      }.distinct().sorted()
+      append("- `").append(leaf).append("` — ").append(kinds.joinToString("; ")).append('\n')
+    }
+    append('\n')
+  }
+}
+
+private fun optionalGroups(input: LlmsInput) = input.groups.filter { it.optional }
+
+/** A link to a document that exists only in the repository: absolute and pinned when the config names a base, else relative. */
+private fun repoDoc(input: LlmsInput, path: String, relative: String = path): String =
+  if (input.repoDocsBase.isNotEmpty()) "${input.repoDocsBase}/$path" else relative
+
+private fun agentGuide(input: LlmsInput): String = buildString {
+  append("# ").append(input.title).append(": agent guide\n\n")
+  append("<!-- Generated by :keliver-compose-generator:generateComposeApiLlms from the catalog. Do not edit. -->\n\n")
+  append(input.summary).append("\n\n")
+  append("## How a screen is written\n\n")
+  append("A screen is Compose code in Kotlin, written exactly as for Android: the same names, the same parameters, the same order. ")
+  append("It compiles to a signed bundle that runs in a guest and is drawn natively on Android and iOS. ")
+  append("The only differences from Compose on Android are what the guest cannot do (see each page's *Not supported* section: ")
+  append("every such name exists and fails to compile with a message that says what to use instead).\n\n")
+  append("Structure a screen with the **Screen / Presenter** shape (Style B), as the worked screen below does:\n\n")
+  append("- a **Model** (a data class) holds everything the screen shows; an **Event** (a sealed interface) is everything the user can do;\n")
+  append("- the **Presenter** is a `@Composable` function `(events: Flow<Event>) -> Model`: it owns the state (`remember`, `LaunchedEffect`) and nothing else;\n")
+  append("- the **Screen** is a `@Composable` function `(model, onEvent)` that only draws the model;\n")
+  append("- data (HTTP, storage, secrets) comes from the host as services, never from the guest itself. ")
+  append("For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](${repoDoc(input, "docs/SCREEN_ARCHITECTURE.md", "SCREEN_ARCHITECTURE.md")}); ")
+  append("its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.\n\n")
+  append("### A worked screen\n\n")
+  append("This file is compiled by the build (`AgentGuideScreenTest` in `keliver-compose-core-composeui`), so the imports and calls are real.\n\n")
+  append("```kotlin\n").append(input.workedScreen).append("\n```\n\n")
+  append("## The catalog\n\n")
+  append("Each group has a page listing every widget and modifier with its parameters (type, default, slot), a one-sentence summary, ")
+  append("the import to use and any `@OptIn` it needs. Groups marked *separate dependency* are optional dependencies (a host built without one cannot show a screen that uses it).\n\n")
+  for (g in input.groups) {
+    append("- [").append(g.title).append("](agent/").append(g.name).append(".md)")
+    append(if (g.optional) " (separate dependency)" else "").append(": ").append(g.summary).append('\n')
+  }
+  append("\n## Rules an author must keep\n\n")
+  append("- Use only names from these pages. A name that exists in Compose but is not listed fails to compile with a message; follow it.\n")
+  append("- Parameters marked `unsupported` are left out. Parameters of kind `event lambda` are callbacks; the guest receives each call.\n")
+  append("- Modifier order matters, as in Compose.\n")
+  append("- Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).\n")
+  append("- Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`.\n")
+  append("- Groups marked separate dependency (${optionalGroups(input).joinToString { it.name }}) need their artifact in the guest module and in the host.\n")
+  append("- This guide and the pages under `docs/agent/` are generated from the catalog: a name here is a name that compiles. The libraries' own version is the one the catalog was generated at.\n")
+}
+
+private fun llmsTxt(input: LlmsInput, baseUrl: String?): String = buildString {
+  // Links into docs/ that these files carry (the guide and the pages) are relative; a served copy prefixes them.
+  fun own(path: String) = if (baseUrl != null) "$baseUrl/$path" else path
+  append("# ").append(input.title).append("\n\n")
+  append("> ").append(input.summary).append("\n\n")
+  append("Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms`; do not edit. ")
+  append("Paths are relative to the repository root; documents that live only in the repository are linked absolutely.\n\n")
+  append("## Start here\n\n")
+  append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules\n\n")
+  append("## Widgets, modifiers and values\n\n")
+  for (g in input.groups.filter { !it.optional }) {
+    append("- [").append(g.title).append("](").append(own("docs/agent/${g.name}.md")).append("): ").append(g.summary).append('\n')
+  }
+  // Not llmstxt.org's "Optional" section (which means "skip when short of context"): these are separate dependencies.
+  val optional = optionalGroups(input)
+  if (optional.isNotEmpty()) {
+    append("\n## Separate dependencies\n\n")
+    for (g in optional) {
+      append("- [").append(g.title).append("](").append(own("docs/agent/${g.name}.md")).append("): ").append(g.summary).append('\n')
+    }
+  }
+  append("\n## Reference\n\n")
+  append("- [The generated packages](${repoDoc(input, "docs/GENERATED_PACKAGES.md")}): what each generated package family is and where it comes from\n")
+  append("- [Design of the generated API](${repoDoc(input, "docs/COMPOSE_GENERATOR_DESIGN.md")}): how the catalog is made from Compose\n")
+  append("- [Known bugs](${repoDoc(input, "docs/KNOWN_BUGS.md")})\n")
+}
+
+/**
+ * The worked screen must use only names the catalog has: an import under `dev.keliver.compose` is either
+ * a widget or modifier of some group (by its guest name) or one of the declared value imports. A rename
+ * or removal in the catalog then fails the generation (and so the check) instead of leaving a stale example.
+ */
+private fun validateWorkedScreen(input: LlmsInput) {
+  val known = input.groups.flatMap { g -> g.editor?.let { it.objs("widgets") + it.objs("modifiers") }.orEmpty() }
+    .map { it.getValue("guest").jsonPrimitive.content }.toSet() + input.groups.flatMap { it.icons }.map { "dev.keliver.compose.material.icons.filled.${it.substringAfterLast('.')}" }
+  // The mirrors' own declarations (`Arrangement`, `Modifier`, the extension `dp`) are imported by their leaf name.
+  val mirrors = input.groups.flatMap { it.mirrors }.map { "${it.pkg}.${it.name.substringAfterLast('.')}" }.toSet()
+  val unknown = Regex("^import (dev\\.keliver\\.compose\\.\\S+)$", RegexOption.MULTILINE).findAll(input.workedScreen).map { it.groupValues[1] }
+    .filter { it !in known && it !in mirrors && it !in input.workedScreenValueImports }.toList()
+  require(unknown.isEmpty()) { "the worked screen imports names neither the catalog nor the value mirrors have: $unknown" }
+}

@@ -17,7 +17,7 @@
 #   - a timeout or connection failure on one line that names plugins.gradle.org or
 #     repo*.maven.org ("Could not GET ...", "Read timed out", "Connect to ... failed").
 #
-# Environment: RETRY_LOG (default $RUNNER_TEMP or the temp dir) names the directory
+# Environment: RETRY_DELAY (default 60) is the seconds to wait before the retry; RETRY_LOG (default $RUNNER_TEMP or the temp dir) names the directory
 # for the attempt logs; RETRY_SIGNATURE overrides the regex (the self-test uses it).
 set -uo pipefail
 
@@ -37,7 +37,23 @@ status=${PIPESTATUS[0]}
 
 if grep -Eq "$SIGNATURE" "$LOG"; then
   echo "::warning::resolution flake (exit $status): the output matches a Plugin Portal / repository resolution failure; running \`$*\` once more"
+  # Say what the Portal answers for the marker POM, so the next failure tells a 404 (which Gradle
+  # may cache) from a server error or a rate limit. Never fails the script.
+  coord="$(grep -Eo "[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[0-9][A-Za-z0-9_.+-]*" "$LOG" | grep -E '\.gradle\.plugin:' | head -n 1)"
+  if [ -z "$coord" ]; then
+    id="$(sed -n "s/.*Plugin \[id: '\([^']*\)', version: '\([^']*\)'\].*/\1:\2/p" "$LOG" | head -n 1)"
+    [ -n "$id" ] && coord="${id%%:*}:${id%%:*}.gradle.plugin:${id#*:}"
+  fi
+  if [ -n "$coord" ]; then
+    g="${coord%%:*}"; rest="${coord#*:}"; a="${rest%%:*}"; v="${rest#*:}"
+    url="https://plugins.gradle.org/m2/${g//.//}/$a/$v/$a-$v.pom"
+    code="$(curl -sS -o /dev/null -w '%{http_code}' -L --max-time 20 "$url" 2>/dev/null)" || code="${code:-curl failed}"
+    echo "resolution flake: HTTP status ${code:-none} for $url"
+  fi
   rm -f "$LOG"
+  # Back off first: an immediate retry hit the same failing Portal answer (2026-12-14, the editor
+  # E2E job's retry failed 7 s after the first attempt, 6 s builds both).
+  sleep "${RETRY_DELAY:-60}"
   "$@"
   exit $?
 fi

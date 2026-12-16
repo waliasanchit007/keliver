@@ -515,9 +515,11 @@ why, a component that is:
 with a slot and one with an event, a nullable parameter and an expression default, and a same-source
 pixel test. Design:
 [`COMPOSE_GENERATOR_DESIGN.md` §27](COMPOSE_GENERATOR_DESIGN.md).
-**Not on Maven Central yet:** the plugin runs `keliver-compose-generator`, which is not published
-yet. Its publication is [MS4-54](MS4_PLAN.md) (a "tool" publishing mode, gated by the 0.5.0
-candidate's C2 check); until it lands, the plugin works only inside this repository's build.
+**Not on Maven Central yet:** the plugin runs `keliver-compose-generator` as
+`dev.keliver:keliver-compose-generator:<plugin version>`. The build publishes it
+([MS4-54](MS4_PLAN.md): a "tool" publishing mode, no API dump), but no release carries it yet: it goes out
+with the 0.5.0 candidate (C2), so until then the plugin works only inside this repository's build or
+against a local repository.
 
 ---
 
