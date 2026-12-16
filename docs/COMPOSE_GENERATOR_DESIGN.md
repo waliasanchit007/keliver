@@ -2452,6 +2452,36 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
 - A per-lambda-site key from the generator (its call-site position), so Kotlin/JS reports per site instead of pooled: 0.25 day.
 - The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
 
+### 37.2 MS4-51b slice 2b: `graphicsLayer {}` setters, `Density`, the sampled check, the QuickJS check
+
+- **`graphicsLayer {}` by perturbation.** The hand-written `Modifier.graphicsLayer(block)` runs the block under `perFrameLayer`
+  (values module): a scope that records as G3 does and also keeps each layer-phase setter's number. The first run is the
+  recording at rest (reads return the target and nothing enters the read log, so the audit does not flag them); the probe runs
+  the block at the input's probe values, one block run per input, memoised across the setters. The setters that follow the
+  input are one form, `ctor` `"Layer:alpha,translationX"` (names in `PerFrameLayerForm.SETTERS`), **written as version 2**
+  (the version rule of §37.1: the output kind is new). The form travels inside the block's command array as one command with
+  tag −51 (no scope command is negative), so no schema property or lock level changes and an older host skips it with G3's
+  unknown-command report. The host splits it off, replays the recorded commands, then sets the named setters from the form
+  inside the same `graphicsLayer {}` block, so Compose reads the input in the layer phase. Decoder: a layer ctor in a
+  version-1 form, an unknown or repeated setter, or a count that does not match the list is a `PerFrameFormException`.
+  **Gate** (`PerFrameLayerGateTest`, native and guest each in its own session): three boxes, 61 frames, 0 differing pixels, 0
+  batches while animating, on the JVM and the iOS simulator. Side by side in one window 40 of the 61 frames differed at the
+  rotated box's antialiased edges (the arcs' window-position effect of §37).
+- **`Density`.** The guest's `Density` has `density`, `Dp.toPx()`, `Dp.roundToPx()`, `Int.toDp()`, `Float.toDp()`. The probe
+  receiver's density is `hostDensity` (keliver-compose; snapshot state the composition sets from `UiConfiguration.density`,
+  which the host sets from `LocalDensity`), so a conversion is a constant of the form and a density change re-probes. No wire
+  change. Gate: `densityMembersInAnOffsetFollowTheHostsDensityFrameByFrame` at density 1.5625 (8 dp = 12.5 px, a tie): 31
+  frames, 0 differing, JVM and iOS simulator.
+- **The sampled check** (`PerFrameCache.sample`): see KNOWN_BUGS U57. Debug hosts only; `PerFrameProbes.sampleEvery` (16).
+- **The QuickJS check** (`profileQuickJs`, `-Pkeliver.guestProfile=true`, `-PprofileArgs=perframe=1`): the probe and the forms run
+  in Zipline's QuickJS (2026-06-04); each case's form is verified against the lambda's arithmetic inside the engine (all within
+  1 ULP; the rounded offset exact) and its probe timed. Numbers in U57.
+- **`absoluteOffset()`**: `ErrorStubs.functionStub` no longer requires the first parameter of a MODIFIER stub when its only
+  same-named declaration is a generated one that needs an argument.
+- **Remainder, costed:** a host-reported sampled check (the host sends the form's value at a sampled input through a new event,
+  the guest compares): 0.5 day; the sampled check for `graphicsLayer {}`: 0.1 day; an early exit in the fit's snap (QuickJS
+  time above): 0.25 day; a phone's probe time: with the A12 run.
+
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
 What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the
