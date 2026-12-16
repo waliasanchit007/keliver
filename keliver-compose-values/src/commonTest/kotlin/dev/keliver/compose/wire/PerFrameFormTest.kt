@@ -90,8 +90,38 @@ class PerFrameFormTest {
     assertTrue(expected in e.message!!, "${e.message} (expected '$expected')")
   }
 
+  /** Version 2 (design §37.1): a remote object's per-frame field as the input. */
+  private val goldenRemote =
+    """{"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1}},"out":[{"lines":[[1],[-1,1],[0]],"cuts":[0,1]}],"fb":[0.5]}"""
+
+  @Test fun aRemoteInputIsVersion2AndEveryOtherFormStaysVersion1() {
+    val remote = perFrameFormJson(
+      PerFrameRemoteInput("r4", 9, 1),
+      listOf(PerFrameComponent.Lines(floatArrayOf(0f, 1f), floatArrayOf(0f, -1f, 0f), floatArrayOf(1f, 1f, 0f), booleanArrayOf(true, false, true), rounded = false)),
+      null,
+      floatArrayOf(0.5f),
+    )
+    assertEquals(goldenRemote, Json.encodeToString(PerFrameForm.Codec, remote))
+    val c = Json.decodeFromString(PerFrameForm.Codec, goldenRemote).compile()
+    assertEquals(PerFrameRemoteInput("r4", 9, 1), c.remote)
+    assertEquals(null, c.input)
+    assertEquals(0.75f, c.eval(0, 0.25f))
+    // The goldens of version 1 are unchanged (theGuestWritesTheGoldenShapes), and decode with no remote input.
+    assertEquals(null, Json.decodeFromString(PerFrameForm.Codec, goldenClamp).compile().remote)
+    val offset = """{"v":2,"in":{"remote":{"obj":"r1","cls":9,"m":9}},"out":[{"k":0},{"lines":[[1,0]],"r":true}],"ctor":"IntOffset","fb":[0,0]}"""
+    assertEquals(13, PerFrameForm(parse(offset)).compile().evalInt(1, 12.5f))
+  }
+
   @Test fun theJsonIsClosed() {
-    refused("""{"v":2,"out":[{"k":0}],"fb":[0]}""", "version 2")
+    refused("""{"v":3,"out":[{"k":0}],"fb":[0]}""", "version 3")
+    refused("""{"v":0,"out":[{"k":0}],"fb":[0]}""", "version 0")
+    refused("""{"v":1,"in":{"remote":{"obj":"r4","cls":9,"m":1}},"out":[{"pass":true}],"fb":[0]}""", "needs version 2")
+    refused("""{"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1,"args":[1]}},"out":[{"pass":true}],"fb":[0]}""", "unknown key 'args'")
+    refused("""{"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1},"anim":{"id":1}},"out":[{"pass":true}],"fb":[0]}""", "unknown key 'anim'")
+    refused("""{"v":2,"in":{"remote":{"obj":"r4","cls":"9","m":1}},"out":[{"pass":true}],"fb":[0]}""", "no integer 'cls'")
+    refused("""{"v":2,"in":{"remote":{"obj":4,"cls":9,"m":1}},"out":[{"pass":true}],"fb":[0]}""", "no object id")
+    refused("""{"v":2,"in":{"remote":"r4"},"out":[{"pass":true}],"fb":[0]}""", "'remote' is not an object")
+    refused("""{"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1}},"out":[{"pass":true}],"ctor":"IntOffset","fb":[0,0]}""", "1 components")
     refused("""{"out":[{"k":0}],"fb":[0]}""", "no version")
     refused("""{"v":1,"out":[{"k":0}],"fb":[0],"extra":1}""", "unknown key 'extra'")
     refused("""{"v":1,"out":[{"ease":"in"}],"fb":[0]}""", "unknown kind")
@@ -118,9 +148,9 @@ class PerFrameFormTest {
   }
 
   @Test fun theFallbackIsReadEvenFromAFormTheHostCannotEvaluate() {
-    val newer = PerFrameForm(parse("""{"v":2,"out":[{"spline":[1,2]}],"fb":[0.25]}"""))
+    val newer = PerFrameForm(parse("""{"v":3,"out":[{"spline":[1,2]}],"fb":[0.25]}"""))
     assertEquals(0.25f, newer.fallback()!!.single())
-    assertEquals(null, PerFrameForm(parse("""{"v":2}""")).fallback())
+    assertEquals(null, PerFrameForm(parse("""{"v":3}""")).fallback())
   }
 
   @Test fun equalFormsAreEqual() {

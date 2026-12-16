@@ -12,6 +12,9 @@ public abstract class dev/keliver/gradle/FrameRulesExtension {
 
 public abstract class dev/keliver/gradle/KeliverAppComponentsExtension {
 	public fun <init> ()V
+	public abstract fun getAgentPage ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getAgentSummary ()Lorg/gradle/api/provider/Property;
+	public abstract fun getAgentTitle ()Lorg/gradle/api/provider/Property;
 	public abstract fun getEditorFile ()Lorg/gradle/api/file/RegularFileProperty;
 	public abstract fun getGroup ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGuestDir ()Lorg/gradle/api/file/DirectoryProperty;

@@ -377,8 +377,9 @@ class EditorFormsIngestTest {
     assertTrue("is not a literal" in no.why && "out of scope after a move" in no.why, no.why)
     assertTrue(ComposeValues.read(expr("rememberScrollState(initial = start)"), scroll) is ComposeValues.Read.No)
     assertTrue(ComposeValues.read(expr("rememberScrollState(\"\$x\".length)"), scroll) is ComposeValues.Read.No)
-    // A trailing lambda is no literal either: `rememberPagerState { 3 }` is not read.
-    assertTrue(ComposeValues.read(expr("rememberPagerState { 3 }"), "dev.keliver.compose.foundation.pager.PagerState") is ComposeValues.Read.No)
+    // A trailing lambda is no literal unless its body is one (MS4-29d: `rememberPagerState { 3 }` reads; `{ b.count }` does not).
+    assertTrue(ComposeValues.read(expr("rememberPagerState { 3 }"), "dev.keliver.compose.foundation.pager.PagerState") is ComposeValues.Read.Ok)
+    assertTrue(ComposeValues.read(expr("rememberPagerState { b.count }"), "dev.keliver.compose.foundation.pager.PagerState") is ComposeValues.Read.No)
     // The `{"code":…}` spelling is for `<X>State` types only.
     val json = (ComposeValues.read(expr("rememberScrollState()"), scroll) as ComposeValues.Read.Ok).json
     assertTrue(runCatching { ComposeValues.spell("dev.keliver.compose.ui.unit.Dp", json) }.isFailure)
@@ -407,11 +408,9 @@ class EditorFormsIngestTest {
       }
     """.trimIndent().let { "\n$it\n" }
     val rec = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")
-    assertTrue(raws(rec.root).isNotEmpty())
-    // The state reads (a literal argument), so the call reaches the content block, whose own reason says why it is not read.
-    assertTrue(rec.rawReasons.any { "`pageContent` is HorizontalPager's content block" in it && "LazyColumn and LazyRow only" in it }, rec.rawReasons.toString())
-    assertTrue(rec.rawReasons.none { "takes no trailing lambda" in it || "lazy list's content" in it }, rec.rawReasons.toString())
-    assertTrue(widgets(rec.root).none { it.type.startsWith("lazy:") })
+    // MS4-29d: the page lambda is read as ONE `lazy:page` block (the lambda), never as `item { }` calls.
+    assertEquals(emptyList(), rec.rawReasons)
+    assertEquals(listOf("lazy:page"), widgets(rec.root).filter { it.type.startsWith("lazy:") }.map { it.type })
   }
 
   @Test fun aForEachItemOfTheSameNameDoesNotBlockWriteBackBesideAnItemsBlock() {

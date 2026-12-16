@@ -48,6 +48,8 @@ class GeneratedCorpusIngestTest {
     // MS4-49: rich text with links, and inline content in a line of text (an AnnotatedString is RawCode in the editor: MS4-29).
     "RichText.kt" to listOf("RichTextPanel", "PressedLinkPanel"),
     "InlineContent.kt" to listOf("InlineContentPanel"),
+    // MS4-49b: one panel with a variant for each span and paragraph field past the first slice.
+    "RichTextFields.kt" to listOf("RichTextFieldsPanel"),
     // MS4-18: the overlays group's open menu and a sheet driven through its SheetState.
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
@@ -74,7 +76,7 @@ class GeneratedCorpusIngestTest {
     "TooltipPositionPanel.kt" to listOf("TooltipPositionPanel"),
     // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
     // (MS4-29's "Must also read").
-    "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameCurvePanel"),
+    "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameSwipePanel", "PerFrameCurvePanel"),
   )
 
   /**
@@ -109,15 +111,26 @@ class GeneratedCorpusIngestTest {
       // rows, fewer "matches no generated overload" rows; "is not an action" +3 where a lazy item's content now reaches its
       // `onClick = {}`. The 7 "takes no trailing lambda" rows were the lazy lists' `{ item … }` blocks: they read now. A pager's
       // or carousel's content block is not read as a lazy list's (LazyColumn and LazyRow only).
+      // MS4-29d: + GridCells, grid content, pager/sheet state factories (a literal page count), the widget API's alias names of
+      // call-record types (exactly the generator's `widgetAliases`: KeyboardOptions, FabPosition, TooltipAnchorPosition,
+      // NavigationItemIconPosition, ExposedDropdownMenuAnchorType, ContentType, ImeAction, KeyboardCapitalization, KeyboardType,
+      // PasswordVisualTransformation, VisualTransformation; BorderStroke and IntrinsicSize are hand codecs and read as before) and the
+      // overload picks (padding(), AsyncImage): 42 more widgets read, "not in the ED0 value table" 28 -> 7, "matches no generated
+      // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
       functions = 435,
-      widgets = 930,
+      widgets = 972,
       raws = mapOf(
-        "is not a String literal, template or binding" to 3,
+        "is not a String literal, template or binding" to 5,
         "is not a derived local" to 3,
         "is not an action" to 148,
-        "is not in the ED0 value table" to 28,
-        "is outside the Compose ingest subset" to 1,
-        "matches no generated overload" to 72,
+        "is not in the ED0 value table" to 7,
+        "is outside the Compose ingest subset" to 2,
+        "matches no generated overload" to 70,
+        "other: `HorizontalCenteredHeroCarousel(…)`: `content` is HorizontalCenteredHeroCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
+        "other: `HorizontalMultiBrowseCarousel(…)`: `content` is HorizontalMultiBrowseCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
+        "other: `HorizontalUncontainedCarousel(…)`: `content` is HorizontalUncontainedCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 4,
+        "other: `LazyHorizontalStaggeredGrid(…)`: `content` is LazyHorizontalStaggeredGrid's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
+        "other: `LazyVerticalStaggeredGrid(…)`: `content` is LazyVerticalStaggeredGrid's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 3,
       ),
     ),
     // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
@@ -139,13 +152,13 @@ class GeneratedCorpusIngestTest {
       // MS4-17h (§40) adds ExposedDropdownMenuBox, its member menu, `menuAnchor` and the modern position provider (7 samples). The
       // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
       // (MS4-29: the editor's value table reading a call record as a factory's argument).
+      // MS4-29d: the position provider's `positioning` (a call record named through its alias) reads: the three TooltipBox rows are gone.
       functions = 36,
-      widgets = 104,
+      widgets = 116,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
-        "is not an action" to 22,
+        "is not an action" to 23,
         "is outside the Compose ingest subset" to 2,
-        "other: `TooltipBox(…)`: `positionProvider`: `TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPo…` matches no overload of TooltipDefaults.rememberTooltipPositionProvider with arguments the ED0 value table reads" to 3,
       ),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),

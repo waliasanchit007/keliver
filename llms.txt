@@ -1,0 +1,29 @@
+# Keliver
+
+> Write a screen once in Kotlin with Jetpack Compose's own API (same names, same parameters), ship it over the air as a signed bundle, and draw it natively on Android and iOS. This file and the agent guide are generated from the catalog of what compiles.
+
+Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms`; do not edit. Paths are relative to the repository root; documents that live only in the repository are linked absolutely.
+
+## Start here
+
+- [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules
+- [Notes for a new adopter (0.5.0)](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/ADOPTER_NOTES_0.5.0.md): what this release is, what a first app needs, Google's samples as examples
+
+## Widgets, modifiers and values
+
+- [Core: layout, text, Material 3, animation, lazy lists](docs/agent/core.md): Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, animation, and the modifiers that go with them.
+- [Values: the Compose types a screen constructs](docs/agent/values.md): Transitions, strokes and the other Compose value types a widget or modifier takes, constructed as in Compose.
+- [Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme](docs/agent/value-mirrors.md): The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.
+- [Icons: Material icons (core set)](docs/agent/icons-core.md): The Material icons of material-icons-core, used as in Compose (`Icons.Filled.Home`).
+
+## Separate dependencies
+
+- [Coil: AsyncImage](docs/agent/coil.md): `AsyncImage`, which loads an image from a URL (Coil 3).
+- [Material 3 pickers: date and time](docs/agent/material3-pickers.md): `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeInput` and their dialogs, with their states.
+- [Material 3 overlays: sheets, menus, search, tooltips, dialogs](docs/agent/material3-overlays.md): `ModalBottomSheet`, `BottomSheetScaffold`, `DropdownMenu`, `ExposedDropdownMenuBox`, `SearchBar`, tooltips and `AlertDialog`, with their states.
+
+## Reference
+
+- [The generated packages](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/GENERATED_PACKAGES.md): what each generated package family is and where it comes from
+- [Design of the generated API](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/COMPOSE_GENERATOR_DESIGN.md): how the catalog is made from Compose
+- [Known bugs](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/KNOWN_BUGS.md)

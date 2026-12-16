@@ -333,6 +333,7 @@ private fun localRefresh(refreshPanels: Boolean) {
   docVersion = localDoc.version
   docContract = localDoc.contract
   portalTree.value = localDoc.toWidgetTree(handleIds = true)
+  portalDoc.value = localDoc.root // MS4-30: the generated canvas reads the document itself
   Snapshot.sendApplyNotifications()
   if (refreshPanels) refresh() else renderOutline()
 }
@@ -628,6 +629,7 @@ private fun refetchDoc(refreshPanels: Boolean = true, cb: (() -> Unit)? = null) 
       shownTarget = target
       canvasShowsComponent.value = target.component != null
       portalTree.value = doc.toWidgetTree(handleIds = true)
+      portalDoc.value = doc.root // MS4-30: the generated canvas reads the document itself
       // H12: no hover box is left where a deleted node was (its row went away under the pointer).
       hoverHandle?.let { if (portalTree.value.findNode(it) == null) hideOverlay(hoverOverlay) }
       // E15: select what was just inserted (its handle is the relay's to assign).
@@ -2103,6 +2105,7 @@ private fun renderMockFidelity() {
   fidelityEl.appendChild(Ui.el("div", "muted", "Mock mode — press ▶ Live to run real logic"))
   appendRuntimeCompatibility()
   appendImageFailures()
+  appendCanvasProblems(fidelityEl)
 }
 
 /** E29: each image host the canvas could not load from, why, and what to do about it. */
@@ -2132,6 +2135,10 @@ private fun watchImageFailures() {
     if (LiveEngine.isRunning) renderFidelity(liveRequiredCapabilities, livePresenterLabel()) else renderMockFidelity()
     showCanvasHint("Some images can't load in the editor — Preview fidelity (right) says why and how to fix it")
   }
+  // MS4-30: what the generated canvas did not draw is listed in the same panel (once per frame at most).
+  CanvasProblems.onChange = {
+    if (LiveEngine.isRunning) renderFidelity(liveRequiredCapabilities, livePresenterLabel()) else renderMockFidelity()
+  }
 }
 
 private fun renderFidelity(required: List<String>, livePresenter: String? = null) {
@@ -2142,6 +2149,7 @@ private fun renderFidelity(required: List<String>, livePresenter: String? = null
   fidelityEl.appendChild(pres)
   appendRuntimeCompatibility()
   appendImageFailures()
+  appendCanvasProblems(fidelityEl)
   val persona = dev.keliver.portal.render.appPreviewEntry?.resolvePersona(LiveEngine.personaId.value)
   if (persona != null) {
     val row = Ui.el("div", "", "👤 ${persona.label}")
