@@ -1335,6 +1335,9 @@
     <property tag="4" name="align" type="kotlin.Int" />
     <children tag="1" name="content" />
   </widget>
+  <widget tag="508" type="dev.keliver.compose.core.ExtraSharedTransitionLayout">
+    <children tag="1" name="content" />
+  </widget>
   <modifier tag="1" type="dev.keliver.compose.core.GenPadding1">
     <property name="all" type="dev.keliver.compose.ui.unit.Dp" />
   </modifier>
@@ -1690,5 +1693,16 @@
     <property name="orientation" type="kotlin.Int" />
     <property name="reverseDirection" type="kotlin.Boolean" />
     <property name="state" type="dev.keliver.compose.foundation.ScrollStateWire" />
+  </modifier>
+  <modifier tag="518" type="dev.keliver.compose.core.ExtraSharedElement">
+    <property name="boundsTransform" type="kotlin.String" />
+    <property name="key" type="kotlin.String" />
+    <property name="kind" type="kotlin.Int" />
+    <property name="layout" type="kotlin.Int" />
+    <property name="placeholderSize" type="kotlin.Int" />
+    <property name="renderInOverlayDuringTransition" type="kotlin.Boolean" />
+    <property name="visibility" type="kotlin.Int" />
+    <property name="visible" type="kotlin.Boolean" />
+    <property name="zIndexInOverlay" type="kotlin.Float" />
   </modifier>
 </schema>

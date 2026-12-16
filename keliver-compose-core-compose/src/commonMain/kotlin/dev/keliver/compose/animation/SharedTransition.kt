@@ -77,15 +77,19 @@ public object SharedTransitionDefaults {
 public interface SharedTransitionScope {
   /** The size of the space a shared element keeps in its parent during a transition: the two host presets only. */
   @SubclassOptInRequired(KeliverGuestSharedTransitionImplementation::class)
-  public fun interface PlaceholderSize {
+  public interface PlaceholderSize {
     public fun calculateSize(contentSize: IntSize, animatedSize: IntSize): IntSize
 
     public companion object {
       /** The parent sees the animated size, and re-lays out its children as it changes. */
-      public val AnimatedSize: PlaceholderSize = PlaceholderSize { _, animatedSize -> animatedSize }
+      public val AnimatedSize: PlaceholderSize = object : PlaceholderSize {
+        override fun calculateSize(contentSize: IntSize, animatedSize: IntSize): IntSize = animatedSize
+      }
 
       /** The parent keeps the content's size: the initial size before the animation, the target after it. */
-      public val ContentSize: PlaceholderSize = PlaceholderSize { contentSize, _ -> contentSize }
+      public val ContentSize: PlaceholderSize = object : PlaceholderSize {
+        override fun calculateSize(contentSize: IntSize, animatedSize: IntSize): IntSize = contentSize
+      }
     }
   }
 
