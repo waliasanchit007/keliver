@@ -758,8 +758,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
       apiValidation.apply {
         klib.enabled = true
 
-        // We run API checks on a Mac where all possible Kotlin targets are available.
-        // Setting this to true will allow us to catch when targets are removed.
+        // CI runs API checks on Linux (ci.yml's linux-build), where Kotlin cross-compiles the Apple
+        // klibs, so all possible Kotlin targets are available there too (its "Apple klibs were built
+        // here" step checks it). Setting this to true will allow us to catch when targets are removed.
         klib.strictValidation = isCiEnvironment
 
         nonPublicMarkers += listOf(
