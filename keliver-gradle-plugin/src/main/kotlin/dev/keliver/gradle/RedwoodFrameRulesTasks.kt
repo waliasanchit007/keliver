@@ -97,7 +97,7 @@ internal fun Project.registerFrameRulesTasks(
     // Checks what a regeneration in the same build wrote.
     it.mustRunAfter(generate)
   }
-  plugins.withType(LifecycleBasePlugin::class.java) {
+  plugins.withType(LifecycleBasePlugin::class.java).configureEach {
     tasks.named(CHECK_TASK_NAME).configure { it.dependsOn(check) }
   }
 }

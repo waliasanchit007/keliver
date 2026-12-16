@@ -43,6 +43,7 @@ import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.ProvideRootObjects
 import dev.keliver.widget.compose.keliverVisualModifierApplier
 import kotlin.reflect.KClass
 
@@ -400,6 +401,13 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
 
   @Composable
   public fun Render(scope: Any?) {
+    // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections, and (MS4-51b
+    // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
+    ProvideRootObjects { RenderScoped(scope) }
+  }
+
+  @Composable
+  private fun RenderScoped(scope: Any?) {
     // §31: a scope some scope-receiving renderer needs is also given to the widgets nested below this slot's own children.
     if (scope != null && ScopeChain.isNeeded(scope)) {
       val parent = LocalScopeChain.current
@@ -417,13 +425,17 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   @Composable
   internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderChildren(scope, widgets)
 
+  @OptIn(KeliverWidgetDecoratorApi::class)
   @Composable
   private fun RenderChildren(scope: Any?, widgets: List<Widget<@Composable (Modifier) -> Unit>> = _widgets) {
     modifierTick
+    // MS4-30: a tool's decoration (the editor's selection bounds) goes in front of the widget's own modifiers.
+    val decorator = LocalWidgetDecorator.current
     for (index in widgets.indices) {
       val widget = widgets[index]
       key(widget) {
-        val scoped = Modifier.applyScoped(widget.modifier, scope)
+        val decoration = decorator?.decorate(widget.modifier) ?: Modifier
+        val scoped = decoration.applyScoped(widget.modifier, scope)
         if (widget is ScopeReceiving) {
           // §31: an extension widget is called on the parent's real scope.
           widget.RenderIn(scope, scoped)

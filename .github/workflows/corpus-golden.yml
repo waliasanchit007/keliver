@@ -1,0 +1,142 @@
+name: Corpus golden screens
+
+# MS4-33 slice 1 (bar 9, C5): every sample of the generated corpus (keliver-compose-generator's CorpusEmit) is drawn
+# natively and then through the guest, in the same place, and the pixels and the semantics trees are compared:
+#   - android: on an emulator (google_apis), the platform's own renderer, as an instrumented test
+#     (CorpusGoldenAndroidTest in keliver-compose-core-composeui/src/androidGolden; scripts/corpus-golden-android.sh);
+#   - ios: on the iOS simulator, CorpusTest and the semantics oracle with the corpus switched on (KELIVER_IOS_CORPUS=1).
+# The control sample must differ on each (a native sample against another mode's guest sample, and a host that drops an
+# accessibility label), or the run fails: a comparison that cannot see a difference proves nothing.
+# The results artifact lists every sample with its pixel and its semantics verdict per platform (results.tsv, and the
+# job summary's counts). Manual dispatch and nightly; ci.yml does not run it (an emulator for 537 samples is
+# minutes, and the iOS corpus already runs in the nightly full build; this is the one that names each verdict).
+
+on:
+  schedule:
+    - cron: '47 21 * * *'  # after the nightly full build (21:17 UTC)
+  workflow_dispatch:
+    inputs:
+      emulator_gpu:
+        description: "emulator -gpu mode (swiftshader_indirect is CI's)"
+        required: false
+        type: choice
+        options:
+          - swiftshader_indirect
+          - swangle_indirect
+        default: swiftshader_indirect
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-golden
+  cancel-in-progress: false
+
+env:
+  # THE SWITCH (review of #450, I4). The Android expected lists (CorpusGoldenAndroidTest) were recorded on a LOCAL
+  # emulator (API 35 arm64, 720 x 1600, density 320); CI's is x86_64, pinned below to the same API, size and density, but
+  # nothing has recorded the list for it. A NEW workflow cannot be dispatched from a branch, so the first nightly after
+  # merge is a BASELINE: the Android job reports and never fails. When a run's evidence (android-device.txt, config.txt,
+  # golden.tsv) has been checked in as the recorded list for this configuration, change '1' to '0' on the next line:
+  # the one-line switch to failing on a new difference.
+  KELIVER_GOLDEN_REPORT_ONLY: '1'
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dkotlin.incremental=false"
+
+jobs:
+  android:
+    name: Android emulator
+    # Only on the main repository: a fork's copy of this schedule does nothing.
+    if: github.repository == 'waliasanchit007/keliver'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Emulator — the corpus, native and guest in the same place
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          # The recorded configuration (design section 43): API 35 google_apis, a 720 x 1600 screen at 320 dpi (density 2).
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ inputs.emulator_gpu || 'swiftshader_indirect' }}
+          disable-animations: true
+          script: bash scripts/corpus-golden-android.sh "$GITHUB_WORKSPACE/evidence"
+        env:
+          KELIVER_GOLDEN_SIZE: 720x1600
+          KELIVER_GOLDEN_DENSITY: '320'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: corpus-golden-android
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 30
+
+  ios:
+    name: iOS simulator
+    if: github.repository == 'waliasanchit007/keliver'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      # MS4-05a (Q6): the generated corpus runs on the simulator only when this is set.
+      KELIVER_IOS_CORPUS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version-file: .github/workflows/.java-version
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      # CorpusTest and the semantics oracle (the control included) fail the run on a difference not in their lists; the
+      # files are written, and copied to evidence/ios, whether it passed or not.
+      - name: Simulator — the corpus, native and guest in the same place
+        run: bash scripts/corpus-golden-ios.sh "$GITHUB_WORKSPACE/evidence"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: corpus-golden-ios
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 30
+
+  results:
+    name: Results (every sample, both verdicts)
+    needs: [android, ios]
+    if: ${{ !cancelled() && github.repository == 'waliasanchit007/keliver' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: corpus-golden-*
+      - name: results.tsv and the summary
+        run: |
+          bash scripts/corpus-golden-results.sh parts results >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-golden-results
+          path: results
+          retention-days: 30

@@ -117,6 +117,13 @@ class Config(
    */
   val handWrittenRemoteObjects: List<String> = emptyList(),
   /**
+   * MS4-47 slice 2 (design §41): `<pkg>.<Owner>:<supertype fq>` entries. The guest's `object <Owner>` (a `*Defaults` object) is written by
+   * this group's guest, as an owner of object-member widgets is (§32: one object cannot be declared in two modules), and implements the
+   * hand-written interface `<supertype>`, whose members have bodies (`TopAppBarDefaults.pinnedScrollBehavior`, which needs the guest's
+   * `TopAppBarState` proxy and so cannot be in keliver-compose-values). The Owner must have a generated member, or no object is written.
+   */
+  val objectSupertypes: List<String> = emptyList(),
+  /**
    * MS4-17: `<declaration spec>#<parameter>` entries left out of the guest's function: the renderer does not
    * pass them, so Compose's own default applies on the host (`TextField(state)`'s `contentPadding`, whose default
    * reads the label's position, and `labelPosition`, whose type is not mirrored). The parameter must have a default.
@@ -182,6 +189,13 @@ class Config(
    * may not set it.
    */
   val perFrameBindings: Boolean = false,
+  /**
+   * MS4-51b slice 2a (design §37.1): the remote objects' members that are per-frame inputs, each
+   * `<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>` (a `Float` field by its name, or a no-argument `Float` function
+   * that is a field in disguise by `name()`, as `requireOffset()`): the field's domain and usual range, which the probe
+   * ladders over. Each is a `types` line of the class's lock entry (`@perFrame.<member>`), so a change is refused.
+   */
+  val perFrameFields: List<String> = emptyList(),
   /**
    * SIZE_OPTIONS step 3: declarations this group gave to another group before the freeze, each
    * `widget <spec>` or `remote <fq>` and the group that owns it now. The lock drops the entry and records

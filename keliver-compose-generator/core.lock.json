@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 27,
+  "level": 28,
   "nextWidgetTag": 124,
   "nextModifierTag": 73,
   "widgets": {
@@ -997,7 +997,8 @@
         "expandedHeight": 5,
         "windowInsets": 6,
         "colors": 7,
-        "scrollBehavior": 8
+        "scrollBehavior": 8,
+        "scrollBehavior.report": 9
       },
       "since": 17,
       "wire": {
@@ -1005,7 +1006,9 @@
         "navigationIcon": 17,
         "actions": 17,
         "expandedHeight": 17,
-        "colors": 17
+        "colors": 17,
+        "scrollBehavior": 28,
+        "scrollBehavior.report": 28
       }
     },
     "androidx.compose.material3/Checkbox(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.CheckboxColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -1683,7 +1686,8 @@
         "expandedHeight": 6,
         "windowInsets": 7,
         "colors": 8,
-        "scrollBehavior": 9
+        "scrollBehavior": 9,
+        "scrollBehavior.report": 10
       },
       "since": 17,
       "wire": {
@@ -1692,7 +1696,9 @@
         "actions": 17,
         "collapsedHeight": 17,
         "expandedHeight": 17,
-        "colors": 17
+        "colors": 17,
+        "scrollBehavior": 28,
+        "scrollBehavior.report": 28
       }
     },
     "androidx.compose.material3/LeadingIconTab(selected:kotlin.Boolean,onClick:()->kotlin.Unit,text:@Composable ()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,selectedContentColor:androidx.compose.ui.graphics.Color,unselectedContentColor:androidx.compose.ui.graphics.Color,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -1803,7 +1809,8 @@
         "expandedHeight": 6,
         "windowInsets": 7,
         "colors": 8,
-        "scrollBehavior": 9
+        "scrollBehavior": 9,
+        "scrollBehavior.report": 10
       },
       "since": 17,
       "wire": {
@@ -1812,7 +1819,9 @@
         "actions": 17,
         "collapsedHeight": 17,
         "expandedHeight": 17,
-        "colors": 17
+        "colors": 17,
+        "scrollBehavior": 28,
+        "scrollBehavior.report": 28
       }
     },
     "androidx.compose.material3/ModalDrawerSheet(drawerState:androidx.compose.material3.DrawerState,modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -3105,7 +3114,8 @@
         "expandedHeight": 5,
         "windowInsets": 6,
         "colors": 7,
-        "scrollBehavior": 8
+        "scrollBehavior": 8,
+        "scrollBehavior.report": 9
       },
       "since": 1,
       "wire": {
@@ -3113,7 +3123,9 @@
         "navigationIcon": 1,
         "actions": 1,
         "expandedHeight": 1,
-        "colors": 1
+        "colors": 1,
+        "scrollBehavior": 28,
+        "scrollBehavior.report": 28
       }
     },
     "androidx.compose.material3/TriStateCheckbox(state:androidx.compose.ui.state.ToggleableState,onClick:(()->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.CheckboxColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -6058,7 +6070,8 @@
         "settledValue": 5,
         "dismissDirection": 6,
         "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 7,
-        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8,
+        "requireOffset()": 9
       },
       "since": 2,
       "wire": {
@@ -6067,6 +6080,7 @@
         "settledValue": 8,
         "progress": 2,
         "dismissDirection": 8,
+        "requireOffset()": 28,
         "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 8,
         "reset()": 2,
         "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8
@@ -6077,10 +6091,13 @@
         "settledValue": "androidx.compose.material3.SwipeToDismissBoxValue",
         "progress": "kotlin.Float",
         "dismissDirection": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "requireOffset()": "kotlin.Float",
         "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
         "reset()": "kotlin.Unit",
         "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
-        "@init.initialValue": "androidx.compose.material3.SwipeToDismissBoxValue"
+        "@init.initialValue": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "@perFrame.progress": "0.0..1.0;0.0..1.0",
+        "@perFrame.requireOffset()": "-1.6777216E7..1.6777216E7;-1000.0..1000.0"
       }
     },
     "androidx.compose.material3.TopAppBarState": {

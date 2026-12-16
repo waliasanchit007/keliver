@@ -35,3 +35,14 @@ public final class dev/keliver/widget/compose/FrameReplayKt {
 	public static final fun getLocalFrameReplay ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
+public final class dev/keliver/widget/compose/RootObjects {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getOrPut (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/widget/compose/RootObjectsKt {
+	public static final fun ProvideRootObjects (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalRootObjects ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+

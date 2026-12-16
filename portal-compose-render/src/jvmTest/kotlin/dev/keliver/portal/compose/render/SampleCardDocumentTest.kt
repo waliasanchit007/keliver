@@ -17,8 +17,6 @@ package dev.keliver.portal.compose.render
 
 import dev.keliver.portal.document.DocJson
 import dev.keliver.portal.document.DocNode
-import dev.keliver.portal.ingest.ComposeCatalog
-import dev.keliver.portal.ingest.ComposeIngest
 import dev.keliver.portal.ingest.Recognizer
 import java.io.File
 import kotlin.test.Test
@@ -57,10 +55,8 @@ class SampleCardDocumentTest {
 }
 
 private fun readSample(property: String, fileName: String): dev.keliver.portal.ingest.Recognized {
-  val catalog = ComposeCatalog.load(listOf(File(System.getProperty("dev.keliver.portal.ed0.editorJson"))))
   val source = File(System.getProperty(property)).readText()
-  return ComposeIngest.with(catalog) { Recognizer.recognize(fileName, source, asComponent = true) }
-    ?: error("$fileName did not read as a component")
+  return Recognizer.recognize(fileName, source, asComponent = true) ?: error("$fileName did not read as a component")
 }
 
 /**

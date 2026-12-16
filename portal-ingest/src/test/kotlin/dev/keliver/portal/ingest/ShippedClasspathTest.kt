@@ -79,6 +79,9 @@ class ShippedClasspathTest {
       "core-common-2.2.0.jar",
       "annotation-jvm-1.9.1.jar",
       "jspecify-1.0.0.jar",
+      // MS4-49b: keliver-compose-values depends on ui-geometry (`Shadow.offset`, a gradient's points are Compose's `Offset`).
+      "ui-geometry-desktop-1.12.2.jar",
+      "ui-util-desktop-1.12.2.jar",
     )
   }
 
