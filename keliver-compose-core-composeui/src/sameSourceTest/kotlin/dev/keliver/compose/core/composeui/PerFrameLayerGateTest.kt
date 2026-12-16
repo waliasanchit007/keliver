@@ -36,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -43,6 +44,7 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameDensityPanel as 
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameLayerPanel as GuestPerFrameLayerPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameDensityPanel as NativePerFrameDensityPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameLayerPanel as NativePerFrameLayerPanel
+import dev.keliver.compose.hostDensity
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -55,13 +57,15 @@ import kotlin.test.assertTrue
  * translation, scale, rotation; a constant setter beside a followed one), and `Density`'s members inside `offset { }` at a
  * density other than 1. Every captured frame must be identical, and nothing may cross the bridge while the input moves.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class, RedwoodCodegenApi::class)
 class PerFrameLayerGateTest {
   private val guests = mutableListOf<GuestOnHost>()
 
   @AfterTest fun closeGuests() {
     guests.forEach { it.close() }
     guests.clear()
+    // The guest composition sets the process-wide host density; leave it as the other tests expect (1).
+    Snapshot.withMutableSnapshot { hostDensity = 1f }
   }
 
   private fun ComposeUiTest.pumpAt(host: GuestOnHost) = host.pump(mainClock.currentTime * 1_000_000)
@@ -198,5 +202,8 @@ class PerFrameLayerGateTest {
     println("MS4-51b gate, Density: ${frames.size} frames compared, ${frames.count { it.second != 0 }} differ")
     assertAllEqual(frames)
     assertEquals(0, host.wire.size - wireAtStart, "change batches that crossed the bridge while the host animated")
+    // Close inside the test (the shimmer test of RetainedHostBackTest counts recomposers that still have work).
+    host.close()
+    waitForIdle()
   }
 }

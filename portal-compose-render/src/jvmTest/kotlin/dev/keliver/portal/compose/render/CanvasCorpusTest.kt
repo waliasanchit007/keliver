@@ -55,6 +55,8 @@ import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissInitial
 import dev.keliver.compose.core.composeui.samples.guest.NavigationPanel
 import dev.keliver.compose.core.composeui.samples.guest.NestedScopesPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameDensityPanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameLayerPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
@@ -189,6 +191,8 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
     hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
+    hand("PerFrameLayerPanel.kt", "PerFrameLayerPanel", mapOf("moved" to false)) { PerFrameLayerPanel(false) },
+    hand("PerFrameLayerPanel.kt", "PerFrameDensityPanel", mapOf("moved" to false)) { PerFrameDensityPanel(false) },
   )
 
   /** A new composable in a hand sample file must be listed above (as `generated()` counts the generated files' entries). */
@@ -304,7 +308,7 @@ class CanvasCorpusTest {
     // MS4-29d moved four counts (RawCode 332 -> 323): ingest now reads what it left as RawCode. 5 grid samples (S083-S087:
     // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
     // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
-    // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
-    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=323, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=43, unreadable value=4}"
+    // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465). MS4-51b slice 2b: +2 (PerFrameLayerPanel, PerFrameDensityPanel: graphicsLayer {} and offset { … } are RawCode in the editor), 601.
+    const val EXPECTED_TOTALS = "601 samples: {K11 event=1, RawCode=325, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=43, unreadable value=4}"
   }
 }
