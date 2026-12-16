@@ -81,6 +81,16 @@ fun main(args: Array<String>) {
   // `keep=<dir>`: keep a copy of this run's bundle there, to pass as `bundleB=` (or as the first argument) of a later
   // run after the guest changed (MS4-20d's before/after).
   a["keep"]?.let { bundle.copyRecursively(File(it), overwrite = true) }
+  if (a["perframe"] != null) {
+    // MS4-51b slice 2b: the per-frame probe in this engine (docs/COMPOSE_GENERATOR_DESIGN.md §37.2), `perframe=1`.
+    try {
+      perFrameRuns(bundle, manifest, dispatcher, warmup, iterations, File(out, "$label.jsonl"))
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   val readlog = a["readlog"]
   if (readlog != null) {
     // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).
@@ -152,6 +162,59 @@ fun main(args: Array<String>) {
  * value (`plain`), in QuickJS: the first composition and a pass in which every row's target changes. One
  * line per variant; the difference is the read log's cost on a list-heavy pass.
  */
+/**
+ * MS4-51b slice 2b: the per-frame probe and the forms it recognises, run in Zipline's QuickJS (the guest profile's production
+ * bundle; the cases are PerFrameProbeProfile.kt's). Each case is verified once (the form against the lambda's own arithmetic,
+ * measured IN the engine: any failure fails the run), then its probe is timed [iterations] times after [warmup] on the JVM's
+ * clock: the whole `evaluate` call, the probe plus the string it returns. `calls` is how many times the lambda ran.
+ */
+private fun perFrameRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  warmup: Int,
+  iterations: Int,
+  outFile: File,
+) {
+  val lines = ArrayList<String>()
+  val zipline = Zipline.create(dispatcher)
+  try {
+    val quickJs = zipline.quickJs
+    for ((id, module) in manifest.modules) {
+      val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+      zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+    }
+    if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+      quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+    }
+    fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+    println("QJS engine: QuickJS ${QuickJs.version}")
+    val failures = ArrayList<String>()
+    for (case in cmd("perframe:names").split(',')) {
+      val verified = cmd("perframe:$case,verify")
+      if (!verified.contains("\"ok\":true")) failures += verified
+      repeat(warmup) { cmd("perframe:$case,probe") }
+      val times = ArrayList<Double>()
+      repeat(iterations) {
+        val t = System.nanoTime()
+        cmd("perframe:$case,probe")
+        times += (System.nanoTime() - t) / 1e6
+      }
+      val calls = Regex(""""calls":(\d+)""").find(verified)?.groupValues?.get(1)
+      val ulps = Regex(""""maxUlps":([0-9.eE+-]+)""").find(verified)?.groupValues?.get(1)
+      val differing = Regex(""""differing":(\d+)""").find(verified)?.groupValues?.get(1)
+      val line = """{"case":"$case","engine":"${QuickJs.version}","calls":$calls,"probeMedianMs":${median(times)},"probeMinMs":${times.min()},"probeMaxMs":${times.max()},""" +
+        """"iterations":$iterations,"maxUlpsOrOff":$ulps,"differingInputs":$differing,"verified":$verified}"""
+      println("PERFRAME $line")
+      lines += line
+    }
+    outFile.writeText(lines.joinToString("\n", postfix = "\n"))
+    check(failures.isEmpty()) { "the per-frame forms are not within the tolerance in this engine: ${failures.joinToString()}" }
+  } finally {
+    zipline.close()
+  }
+}
+
 private fun readLogRuns(
   bundle: File,
   dispatcher: kotlinx.coroutines.CoroutineDispatcher,
