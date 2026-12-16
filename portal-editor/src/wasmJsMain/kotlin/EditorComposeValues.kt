@@ -77,8 +77,23 @@ import kotlinx.serialization.json.longOrNull
 
 /** The control a generated parameter gets in the inspector. */
 internal enum class ComposeControl {
-  Text, Int, Bool, Float, Color, Dp, TextUnit, Shape, Alignment, HorizontalAlignment, VerticalAlignment,
-  HorizontalArrangement, VerticalArrangement, Icon, Padding, FloatRange, Enum,
+  Text,
+  Int,
+  Bool,
+  Float,
+  Color,
+  Dp,
+  TextUnit,
+  Shape,
+  Alignment,
+  HorizontalAlignment,
+  VerticalAlignment,
+  HorizontalArrangement,
+  VerticalArrangement,
+  Icon,
+  Padding,
+  FloatRange,
+  Enum,
 
   /** A value the inspector shows and does not edit (a `*Defaults` factory call, a state, a text style…): edited in code. */
   Code,
@@ -127,12 +142,19 @@ private fun parse(json: String?): JsonElement? = json?.let { runCatching { Json.
 /** The named values of an enum [kind] (Compose's own names, as ingest reads and write-back spells them), or empty. */
 internal fun enumChoices(kind: String): List<WireChoice> = when (kind) {
   "textAlign" -> listOf(
-    "Left" to TextAlign.Left, "Right" to TextAlign.Right, "Center" to TextAlign.Center, "Justify" to TextAlign.Justify,
-    "Start" to TextAlign.Start, "End" to TextAlign.End,
+    "Left" to TextAlign.Left,
+    "Right" to TextAlign.Right,
+    "Center" to TextAlign.Center,
+    "Justify" to TextAlign.Justify,
+    "Start" to TextAlign.Start,
+    "End" to TextAlign.End,
   ).map { (n, v) -> WireChoice(n, json(TextAlignCodec.toJson(v))) }
   "textOverflow" -> listOf(
-    "Clip" to TextOverflow.Clip, "Ellipsis" to TextOverflow.Ellipsis, "Visible" to TextOverflow.Visible,
-    "StartEllipsis" to TextOverflow.StartEllipsis, "MiddleEllipsis" to TextOverflow.MiddleEllipsis,
+    "Clip" to TextOverflow.Clip,
+    "Ellipsis" to TextOverflow.Ellipsis,
+    "Visible" to TextOverflow.Visible,
+    "StartEllipsis" to TextOverflow.StartEllipsis,
+    "MiddleEllipsis" to TextOverflow.MiddleEllipsis,
   ).map { (n, v) -> WireChoice(n, json(TextOverflowCodec.toJson(v))) }
   "textDecoration" -> listOf("None" to TextDecoration.None, "Underline" to TextDecoration.Underline, "LineThrough" to TextDecoration.LineThrough)
     .map { (n, v) -> WireChoice(n, json(TextDecorationCodec.toJson(v))) }
@@ -144,12 +166,20 @@ internal fun enumChoices(kind: String): List<WireChoice> = when (kind) {
   ).map { (n, v) -> WireChoice(n, json(FontWeightCodec.toJson(v))) }
   "fontStyle" -> listOf("Normal" to FontStyle.Normal, "Italic" to FontStyle.Italic).map { (n, v) -> WireChoice(n, json(FontStyleCodec.toJson(v))) }
   "fontFamily" -> listOf(
-    "Default" to FontFamily.Default, "SansSerif" to FontFamily.SansSerif, "Serif" to FontFamily.Serif,
-    "Monospace" to FontFamily.Monospace, "Cursive" to FontFamily.Cursive,
+    "Default" to FontFamily.Default,
+    "SansSerif" to FontFamily.SansSerif,
+    "Serif" to FontFamily.Serif,
+    "Monospace" to FontFamily.Monospace,
+    "Cursive" to FontFamily.Cursive,
   ).map { (n, v) -> WireChoice(n, json(FontFamilyCodec.toJson(v))) }
   "contentScale" -> listOf(
-    "Crop" to ContentScale.Crop, "Fit" to ContentScale.Fit, "FillHeight" to ContentScale.FillHeight, "FillWidth" to ContentScale.FillWidth,
-    "Inside" to ContentScale.Inside, "None" to ContentScale.None, "FillBounds" to ContentScale.FillBounds,
+    "Crop" to ContentScale.Crop,
+    "Fit" to ContentScale.Fit,
+    "FillHeight" to ContentScale.FillHeight,
+    "FillWidth" to ContentScale.FillWidth,
+    "Inside" to ContentScale.Inside,
+    "None" to ContentScale.None,
+    "FillBounds" to ContentScale.FillBounds,
   ).map { (n, v) -> WireChoice(n, json(ContentScaleCodec.toJson(v))) }
   "filterQuality" -> listOf("None" to FilterQuality.None, "Low" to FilterQuality.Low, "Medium" to FilterQuality.Medium, "High" to FilterQuality.High)
     .map { (n, v) -> WireChoice(n, json(FilterQualityCodec.toJson(v))) }

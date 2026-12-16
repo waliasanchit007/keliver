@@ -454,7 +454,13 @@ private fun shapeEditor(wire: String?, commitWire: (String) -> Unit): HTMLElemen
   val box = Ui.el("div", "row")
   val corners = cornerShapeOf(wire)
   val kinds = SHAPE_CHOICES + WireChoice("Rounded corners", ROUNDED) + WireChoice("Cut corners", CUT)
-  val shown = if (corners == null) wire else if (corners.second) CUT else ROUNDED
+  val shown = if (corners == null) {
+    wire
+  } else if (corners.second) {
+    CUT
+  } else {
+    ROUNDED
+  }
   var size = corners?.first ?: 8.0
   val sel = wireSelect(kinds, shown) { picked ->
     when (picked) {
