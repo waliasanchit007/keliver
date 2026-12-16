@@ -10,7 +10,10 @@ import dev.keliver.compose.material3.AlertDialogDefaults
 import dev.keliver.compose.material3.BottomSheetDefaults
 import dev.keliver.compose.material3.MaterialTheme
 import dev.keliver.compose.material3.MenuDefaults
+import dev.keliver.compose.material3.PlainTooltip
+import dev.keliver.compose.material3.RichTooltip
 import dev.keliver.compose.material3.SearchBarDefaults
+import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.contentColorFor
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.unit.dp
@@ -145,6 +148,48 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         content = { slots.Render("content", this) },
       )
     }
+    "dev.keliver.compose.material3.PlainTooltip#10" -> {
+      val receiver = slots.find<dev.keliver.compose.material3.TooltipScope>(null) ?: return slots.missingScope("dev.keliver.compose.material3.PlainTooltip", "TooltipScope")
+      val caretShape = if (a.has("caretShape")) a.value("caretShape", dev.keliver.compose.ui.graphics.ShapeCodec) else (null)
+      val maxWidth = a.value("maxWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TooltipDefaults.plainTooltipMaxWidth)
+      val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (TooltipDefaults.plainTooltipContainerShape)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TooltipDefaults.plainTooltipContentColor)
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TooltipDefaults.plainTooltipContainerColor)
+      val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp)
+      val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp)
+      with(receiver) {
+        PlainTooltip(
+          modifier = modifier,
+          caretShape = caretShape,
+          maxWidth = maxWidth,
+          shape = shape,
+          contentColor = contentColor,
+          containerColor = containerColor,
+          tonalElevation = tonalElevation,
+          shadowElevation = shadowElevation,
+          content = { slots.Render("content", null) },
+        )
+      }
+    }
+    "dev.keliver.compose.material3.RichTooltip#11" -> {
+      val receiver = slots.find<dev.keliver.compose.material3.TooltipScope>(null) ?: return slots.missingScope("dev.keliver.compose.material3.RichTooltip", "TooltipScope")
+      val caretShape = if (a.has("caretShape")) a.value("caretShape", dev.keliver.compose.ui.graphics.ShapeCodec) else (null)
+      val maxWidth = a.value("maxWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TooltipDefaults.richTooltipMaxWidth)
+      val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (TooltipDefaults.richTooltipContainerShape)
+      val colors = a.value("colors", dev.keliver.compose.material3.RichTooltipColors.Codec) ?: (TooltipDefaults.richTooltipColors())
+      with(receiver) {
+        RichTooltip(
+          modifier = modifier,
+          title = if (slots.has("title")) ({ slots.Render("title", null) }) else null,
+          action = if (slots.has("action")) ({ slots.Render("action", null) }) else null,
+          caretShape = caretShape,
+          maxWidth = maxWidth,
+          shape = shape,
+          colors = colors,
+          text = { slots.Render("text", null) },
+        )
+      }
+    }
     "dev.keliver.compose.material3.ExposedDropdownMenuBox#12" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
       dev.keliver.compose.material3.ExposedDropdownMenuBox(
@@ -153,6 +198,32 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         modifier = modifier,
         content = { slots.Render("content", this) },
       )
+    }
+    "dev.keliver.compose.material3.ExposedDropdownMenu#13" -> {
+      val receiver = slots.find<dev.keliver.compose.material3.ExposedDropdownMenuBoxScope>(null) ?: return slots.missingScope("dev.keliver.compose.material3.ExposedDropdownMenu", "ExposedDropdownMenuBoxScope")
+      val expanded = a.bool("expanded") ?: return a.missing("expanded")
+      val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
+      val matchAnchorWidth = a.bool("matchAnchorWidth") ?: (true)
+      val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (MenuDefaults.shape)
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (MenuDefaults.containerColor)
+      val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (MenuDefaults.TonalElevation)
+      val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (MenuDefaults.ShadowElevation)
+      val border = if (a.has("border")) a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) else (null)
+      with(receiver) {
+        ExposedDropdownMenu(
+          expanded = expanded,
+          onDismissRequest = a.action0("onDismissRequest"),
+          modifier = modifier,
+          scrollState = scrollState,
+          matchAnchorWidth = matchAnchorWidth,
+          shape = shape,
+          containerColor = containerColor,
+          tonalElevation = tonalElevation,
+          shadowElevation = shadowElevation,
+          border = border,
+          content = { slots.Render("content", this) },
+        )
+      }
     }
     else -> return false
   }
@@ -163,18 +234,21 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
 internal fun skippedGeneratedMaterial3Overlays(type: String): String? = when (type) {
   "dev.keliver.compose.material3.ModalBottomSheet#1" -> "remote state"
   "dev.keliver.compose.material3.TooltipBox#9" -> "remote state"
-  "dev.keliver.compose.material3.PlainTooltip#10" -> "needs its parent's scope"
-  "dev.keliver.compose.material3.RichTooltip#11" -> "needs its parent's scope"
-  "dev.keliver.compose.material3.ExposedDropdownMenu#13" -> "needs its parent's scope"
   else -> null
 }
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */
 @Composable
-internal fun applyGeneratedMaterial3Overlays(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? {
+internal fun applyGeneratedMaterial3Overlays(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? {
   return when (key) {
-    "menuAnchor#1" -> run { val type = return null; val enabled = a.bool("enabled") ?: (true); (scope as? dev.keliver.compose.material3.ExposedDropdownMenuBoxScope)?.run { m.menuAnchor(type = type, enabled = enabled) } }
-    "exposedDropdownSize#2" -> run { val matchAnchorWidth = a.bool("matchAnchorWidth") ?: (true); (scope as? dev.keliver.compose.material3.ExposedDropdownMenuBoxScope)?.run { m.exposedDropdownSize(matchAnchorWidth = matchAnchorWidth) } }
+    "menuAnchor#1" -> run { val type = return null; val enabled = a.bool("enabled") ?: (true); scopes.find<dev.keliver.compose.material3.ExposedDropdownMenuBoxScope>(null)?.run { m.menuAnchor(type = type, enabled = enabled) } }
+    "exposedDropdownSize#2" -> run { val matchAnchorWidth = a.bool("matchAnchorWidth") ?: (true); scopes.find<dev.keliver.compose.material3.ExposedDropdownMenuBoxScope>(null)?.run { m.exposedDropdownSize(matchAnchorWidth = matchAnchorWidth) } }
     else -> null
   }
+}
+
+/** The DSL marker of a scope this group's canvas gives or finds (null: none, or not this group's). */
+internal fun scopeMarkerMaterial3Overlays(scope: Any): String? = when (scope) {
+  is dev.keliver.compose.foundation.layout.ColumnScope -> "androidx.compose.foundation.layout.LayoutScopeMarker"
+  else -> null
 }
