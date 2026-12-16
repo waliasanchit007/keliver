@@ -104,7 +104,8 @@ class UnreadableContractTest {
     assertEquals(readable, DocJson.decodeFromString<Contract>(old))
     // The whole document too.
     val d = doc(open, text(2))
-    assertEquals(d, DocJson.decodeFromString<UiDocument>(DocJson.encodeToString(d)))
+    // (the catalog is an input, never on the wire: the reader names it again)
+    assertEquals(d, DocJson.decodeFromString<UiDocument>(DocJson.encodeToString(d)).copy(catalog = d.catalog))
     // The three-argument constructor older callers use is kept.
     assertEquals(Contract(mapOf("a" to "Int"), listOf("go"), mapOf("go" to "String")), Contract(fields = mapOf("a" to "Int"), actions = listOf("go"), actionParams = mapOf("go" to "String"), unlistedFieldsUnknown = null))
   }

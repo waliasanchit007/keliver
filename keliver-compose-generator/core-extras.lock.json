@@ -538,6 +538,63 @@
           "since": 1
         }
       }
+    },
+    "516": {
+      "name": "ExtraAnchoredDraggable",
+      "since": 1,
+      "members": {
+        "property:enabled": {
+          "name": "enabled",
+          "type": "kotlin.Boolean",
+          "since": 1
+        },
+        "property:onEvent": {
+          "name": "onEvent",
+          "type": "kotlin.Int",
+          "since": 1
+        },
+        "property:orientation": {
+          "name": "orientation",
+          "type": "kotlin.Int",
+          "since": 1
+        },
+        "property:reverseDirection": {
+          "name": "reverseDirection",
+          "type": "kotlin.Int",
+          "since": 1
+        },
+        "property:state": {
+          "name": "state",
+          "type": "dev.keliver.compose.remote.RemoteObjectWire",
+          "since": 1
+        }
+      }
+    },
+    "517": {
+      "name": "ExtraScrollable",
+      "since": 1,
+      "members": {
+        "property:enabled": {
+          "name": "enabled",
+          "type": "kotlin.Boolean",
+          "since": 1
+        },
+        "property:orientation": {
+          "name": "orientation",
+          "type": "kotlin.Int",
+          "since": 1
+        },
+        "property:reverseDirection": {
+          "name": "reverseDirection",
+          "type": "kotlin.Boolean",
+          "since": 1
+        },
+        "property:state": {
+          "name": "state",
+          "type": "dev.keliver.compose.foundation.ScrollStateWire",
+          "since": 1
+        }
+      }
     }
   }
 }

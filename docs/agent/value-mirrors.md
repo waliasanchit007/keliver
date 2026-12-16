@@ -99,6 +99,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.gestures.*`
 
+- `AnchoredDraggableDefaults` — object
 - `ScrollableDefaults` — object
 
 ### `import dev.keliver.compose.foundation.layout.*`

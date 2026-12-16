@@ -1,3 +1,11 @@
+public abstract interface class dev/keliver/compose/core/modifier/ExtraAnchoredDraggable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOnEvent ()I
+	public abstract fun getOrientation ()I
+	public abstract fun getReverseDirection ()I
+	public abstract fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraAnimated : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getParam ()Ljava/lang/String;
 	public abstract fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
@@ -77,6 +85,13 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraProgressS
 	public abstract fun getRangeStart ()F
 	public abstract fun getSteps ()I
 	public abstract fun getValue ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraScrollable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOrientation ()I
+	public abstract fun getReverseDirection ()Z
+	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics : dev/keliver/Modifier$UnscopedElement {

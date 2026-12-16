@@ -2241,7 +2241,8 @@ declares none.
     type. Each of these changes the wire that bundles carry: add a new member or tag instead. A run whose
     `keliver-api.xml` is older than the schema (an extra in `core.json` that the XML lacks) fails and says to run
     `redwoodApiGenerate` first.
-  - **Consequence, stated outright (not decided here; for the owner).** Adding a property to an EXISTING extra
+  - **Consequence, stated outright (accepted by the owner 2026-12-16, with "refuse, not limit" for the new key and
+    the `extras` key added before the freeze).** Adding a property to an EXISTING extra
     modifier moves the extras level, so it REFUSES every older host, though such a host would in fact ignore the new
     field and still apply the modifier (`SemanticsWireJsonTest` decodes 511 with an unknown key through
     `zipline.json`, as `RealTreehouseApp` does). That is "refuse, not limit" (Q5) applied to the new key: the host
@@ -2250,7 +2251,8 @@ declares none.
     (511's `actions`, 505's `transition`) are invisible to the lock (U68): such a change needs a new member. Defaults
     are not recorded either (U67), and two PRs that each add an extra both write the next level (U69).
 - **Pre-freeze reset (2026-12-16).** Level 1 never shipped, so the lock was deleted and regenerated at level 1 when
-  main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2.
+  main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2, and again when main's 516
+  (`ExtraAnchoredDraggable`, MS4-47c, PR #455) arrived.
 - **The constants.** Core's run writes a second object, `ExtrasApi` (`KEY = "extras"`, `LEVEL`, and in the guest
   `MANIFEST_ITEM = "keliver.compose[extras@N]"`), beside `ComposeApi` in the same two files (core's guest
   `api/Generated.kt` and host `composeui/api/Generated.kt`). So the files keep their owner and spotless exclusion,
@@ -3051,9 +3053,55 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   `draggable` (§41): Compose's own modifier on the host, `ExtraTransformable` (modifier tag 515: `lockRotationOnZoomPan`, `enabled`, `onEvent`),
   events of payload words (kind 0: four exact floats; kind 1: `isTransformInProgress` changed). The guest's `TransformableState` has only
   `isTransformInProgress`; `transform { }` is not in the guest and the `canPan` overload is a K13 error.
-- **Not built (costed in MS4_PLAN's MS4-47 row):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
+- **Not built (costed in MS4_PLAN's MS4-47 row; built in §41.2):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
   remote object whose `T` crosses as an index into the anchors; anchors as values), `scrollable(ScrollState, …)` over the host's state
   (the verticalScroll handle path), and the drag-following visuals after MS4-51b.
+
+### 41.2 Slice 3: `anchoredDraggable` and `scrollable(ScrollState)`
+
+- **`AnchoredDraggableState<T>` is a remote object carried on the modifier**, as the focus requester is (MS4-44): `Modifier.anchoredDraggable(state,
+  orientation, enabled, …)` sends `ExtraAnchoredDraggable` (modifier tag 516: the state's `RemoteObjectWire`, `orientation`, `enabled`,
+  `reverseDirection` -1/0/1, `onEvent`), outside the lock. The guest's state is a MIRROR of a real `AnchoredDraggableState<Int>` the host makes
+  from the wire. **`T` never crosses:** the guest gives each distinct value a small integer the first time it sees it (an index in its own
+  list, kept for the life of the state), the anchors travel in the wire's `init` as `[[id, position], …]`, and the host's state is over those
+  ids, so reports are never ambiguous when the anchors change. `DraggableAnchors { A at 0f }` is built in the guest (Compose's own
+  `closestAnchor` rules).
+- **Host to guest: event words, not a `RemoteReport`.** The modifier channel carries only integers, so the state's fields do not travel as
+  tagged JSON fields. `ModifierRemoteElement` gained `onReport` and `settings`: with `onReport` the first word of an event is a kind, 0 the
+  command acknowledgements (as the focus objects' words, after the kind), 1 a snapshot: current, settled and target value ids, the
+  offset and the last velocity as exact floats (two 16-bit words each), whether an animation runs, and last (the tenth word) the number of the
+  anchors the host has applied (the `gen` the wire's `init` carries, echoed back). The host sends a snapshot from a
+  `snapshotFlow` when any of them changes (once a frame), never before the anchors are set (the guest keeps its own offset until then).
+  A remote element with no feature (`feature = null`) is still bound in `rememberModifierEvents` (its commands need `bind()`).
+- **Commands:** `animateTo(target, animationSpec)` and `snapTo(target)` (extension functions, as Compose's) are remote commands
+  (`AnchoredDraggableMembers`, hand-written type 1005) awaited until the host's call returns; Compose cancels `animateTo` when a drag begins
+  and the guest's caller is cancelled as well. After a command returns the guest's mirror is at the target.
+- **`updateAnchors`** snaps the guest's copy at once (Compose's `trySnapTo`) and is sent in the wire; the host applies it in a side effect
+  (Compose's own `updateAnchors`). Two overloads replace Compose's default argument so the host, not a one-frame-old guest offset, chooses the
+  default target. `AnchoredDraggableState.Saver()` saves the current value.
+- **What is not in the guest (errors with a message):** `AnchoredDraggableDefaults.flingBehavior` (a `positionalThreshold` lambda the host asks
+  at the end of each drag: K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the deprecated `startDragImmediately` overloads.
+  `flingBehavior`, `overscrollEffect` and `interactionSource` can only be null or are not sent; the host's default fling applies.
+- **Drag-following visuals are the costed remainder.** `offset`/`requireOffset()` read the guest's copy (guest snapshot state, not a
+  `RemoteObject.read` member), so after MS4-51b slice 2a (#451) a per-frame lambda that reads them
+  (`Modifier.offset { IntOffset(state.requireOffset()…) }`) is an ordinary guest-state read: no refusal, but it re-probes when the guest's copy
+  changes, one guest frame late. Following the drag every frame needs the state's offset listed as a `perFrameFields` member (#451's
+  mechanism) and a per-root registry of hosted states (the host's `AnchoredDraggableState` registered under the wire's id in `RootObjects`,
+  as the connection registry is); about one agent-day. The follow-up: declare `AnchoredDraggableState`'s offset/progress as per-frame fields
+  (the group config's `perFrameFields`, MS4-51b) so a drag-following lambda is host-evaluated each frame instead of one guest frame late.
+  Not in this slice.
+- **`Modifier.scrollable(ScrollState, orientation, …)`** (`ExtraScrollable`, tag 517) is Compose's own `scrollable` on the host over the real
+  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. One host state per widget: the same guest `ScrollState` on two widgets
+  scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
+- **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
+  from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
+- **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
+  again (the modifier left composition and returned) starts where the hoisted state is, and an explicit target is cleared only by a report
+  that echoes the anchors' generation (`gen` in the wire's `init`) or a later one, so a report sent before the host composed the new anchors
+  does not clear a target it has not seen; `progress(from, to)` and `lastVelocity` read the guest's copy like `offset` (since #451 a per-frame lambda that reads them is an
+  ordinary guest-state read, one frame late: see "Drag-following visuals" above); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
+  state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
+  never reads it is U64 (17), a decision.
 
 ## 42. MS4-48: shared elements (design note and estimate)
 
