@@ -152,11 +152,42 @@ legacy module and is published (public API: `ComposeCanvas`, `CanvasEnv`). Its t
 protocol and core's samples, and `CanvasCorpusTest` checks protocol equality for every corpus sample the
 canvas can draw (totals pinned per cause in the test). The limits below still stand unless marked.
 
-- **Not wired into `portal-editor`'s shell.** The canvas is a wasmJs library whose output is
-  proven equal to the device's. `runPortalEditor` still draws today's `RenderNode` tree. Wiring
-  it in needs: a guest composition in the browser feeding a host `ScopedChildren`, the relay
-  serving the generated catalog, and the inspector reading the metadata's kinds. That is
-  ED1-sized work, not a gate question.
+- **Wired into `portal-editor`'s shell (MS4-30 slice 2); the inspector is not (slice 3).** The seam is
+  `portal-editor`'s `EditorCanvasSeam.kt`, all internal (the editor's published API is unchanged):
+  - *One kind per screen* (owner decision 7). The shell reads the kind from the document the relay
+    serves: a widget node typed `<guest fq>#<tag>` is generated, any other widget is legacy; logic nodes
+    (Repeat, Condition, Else, `slot:`, `lazy:`) and app-component instances are neither. All generated:
+    the generated canvas. None: the legacy canvas (`RenderNode`), as before. Both: nothing is drawn and
+    the canvas says why. The relay's screen payload needs no new field: its ingest route (decided by the
+    file's imports) is already what the node types say. The shell keys its canvas on the kind, so a change
+    of kind recreates the guest composition and its host (the two speak different protocols).
+  - *The generated canvas*: `ComposeCanvas` in a browser guest composition on the product root's
+    protocol (`KeliverComposeProtocolWidgetSystemFactory`, `KeliverComposeHostProtocol`), hosted under a
+    `ScopedChildren` root by `keliverComposeWidgetSystem` with every product group (decision 6;
+    icons-extended draws its placeholder). It keeps `portalDoc` (the document root, set where the legacy
+    projection `portalTree` is set).
+  - *Bindings and actions*: preview values are the editor's (`PreviewBindings.mocks`, which Live fills
+    from the real presenter): a Repeat's source is its rows (the mock is the row count, 3 by default), each
+    row a map whose field `x` is the row's part of `<list>.<item>.x` (or `<item>.x`) split on `|`, as the
+    legacy canvas's rows; an unset field shows `{field}`. The canvas reads a bound text as the number or
+    Boolean a parameter asks for, and passes an item's field (`open(note.id)`) to an action as the row's
+    value. Actions go to the editor's sink: the console in mock mode, the real presenter in Live.
+  - *Problems*: what the canvas reports is listed under "Not drawn on the canvas" in the Preview fidelity
+    panel, per document.
+  - *Selection* (decision 4): in the editor only, the canvas adds the guest's own `Modifier.testTag`
+    (`keliver-editor:<handle>`, sent as `ExtraSemantics`) to each drawn widget (`CanvasEnv.tagNodes`;
+    off, the canvas sends exactly the compiled screen's changes, which the corpus harness checks). The
+    host hook is public, behind an opt-in: `keliver-compose-core-composeui`'s `LocalWidgetDecorator`
+    (`@KeliverWidgetDecoratorApi`), which `ScopedChildren` asks for each widget it draws; its answer goes
+    in front of the widget's own modifiers. The editor's decorator reads the tag and reports the widget's
+    outer bounds to the same `SelectionRegistry` the legacy canvas fills, so click-to-select, hover and the
+    outline's reveal work on both canvases. A Repeat's rows carry their template's handle, as on the
+    legacy canvas.
+  - *Not yet*: the inspector and outline on the metadata's kinds (slice 3, after MS4-53 slice 2), the
+    typed-value preview before a commit (E9; the generated canvas redraws on the relay's document), the
+    app's guest screen wrapper (K5; it is the legacy guest's), app components drawn as placeholders
+    (decision 8: reported and not drawn until their row), and widgets inside a retained navigation entry
+    (`ExtraRetained` draws its own children, undecorated).
 - **Pixels on wasm are not captured**: this repository's wasm test runner cannot capture Compose
   pixels (skiko, U41). The wasm evidence is the protocol equality. The host renderers are common
   code and compile for wasmJs, but their pixels are checked on the JVM.
