@@ -94,6 +94,12 @@ internal object PerFrameProbes {
   var strictOverride: Boolean? = null
 
   /**
+   * The debug-build sampled check's rate (design §37.2): a remembered probe is probed again on its 1st reuse and every this-many
+   * reuses after, in a host that declares `keliver.animationAudit@1`. 0 turns it off. Tests set it.
+   */
+  var sampleEvery: Int = 16
+
+  /**
    * Refusals whose build is not known where the probe ran (a `Modifier.offset { … }` is made outside a composable call, so
    * it cannot read the host's features): the next widget stub settles them with its composition's features
    * ([settlePerFrameRefusals], from `rememberModifierEvents`). That stub is the one the modifier is passed to, in the same
@@ -445,7 +451,42 @@ private class Probed(val form: PerFrameForm, val inputRef: Pair<ReadHandle<*>, A
 internal object PerFrameCache {
   const val SIZE: Int = 256
 
-  private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>)
+  private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>, val probe: (ProbeRun) -> PerFrameForm) {
+    var hits = 0
+  }
+
+  /**
+   * MS4-51b slice 2b (design §37.2), the debug-build sampled check: on every [PerFrameProbes.sampleEvery]-th reuse of a
+   * remembered probe (the first reuse included) in a host that declares `keliver.animationAudit@1`, the lambda is probed AGAIN
+   * and its form compared with the one the host holds. Nothing the lambda read through snapshot state can differ (the
+   * remembered probe is recomputed when that changes), so a difference is a read the guest cannot observe that changed after
+   * the first probe (the note's rule (3): a plain `var`, a clock, a random value), or a branch between probe values: the
+   * host would keep drawing the old form. Reported through [AnimationMismatches], never thrown (it runs in a recomposition
+   * that changed nothing), with the guest's value and the host's at rest. Reads are not observed (it must not subscribe the
+   * caller to what the lambda reads).
+   */
+  private fun sample(e: Entry, remembered: Probed) {
+    if (e.debug != true || PerFrameProbes.sampleEvery <= 0) return
+    e.hits++
+    if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
+    val fresh = try {
+      Snapshot.withoutReadObservation { e.probe(ProbeRun()) }
+    } catch (x: PerFrameLambdaException) {
+      AnimationMismatches.report(x.message + SAMPLED_NOTE)
+      return
+    }
+    if (fresh == remembered.form) return
+    val host = remembered.form.fallback()?.joinToString(prefix = "[", postfix = "]")
+    val guest = fresh.fallback()?.joinToString(prefix = "[", postfix = "]")
+    AnimationMismatches.report(
+      "Keliver: `${e.site}` gave a different form when probed again (its value at rest is $guest in the guest, $host in the form the " +
+        "host draws), though no guest state it read changed. It reads something the guest cannot observe that changed after it was " +
+        "first probed (a plain `var`, a clock, a random number), or branches between the values it was probed at: the host keeps " +
+        "drawing the old form. Keep the value in `mutableStateOf`, or pass the value itself." + SAMPLED_NOTE,
+    )
+  }
+
+  private const val SAMPLED_NOTE = " (Found by the debug build's sampled check, which probes a remembered lambda again every few reuses.)"
 
   // Insertion order is recency: a hit is removed and put back at the end; the first key is the least recently used.
   private val entries = LinkedHashMap<Any, Entry>()
@@ -463,6 +504,7 @@ internal object PerFrameCache {
       val current = p.inputRef?.let { (h, ref) -> h.ref == ref } ?: true
       if (current) {
         entries[lambda] = e
+        sample(e, p)
         return p.form
       }
     }
@@ -478,7 +520,7 @@ internal object PerFrameCache {
     }
     val p = state.value
     if (!p.unsettled) {
-      entries[lambda] = Entry(site, debug, state)
+      entries[lambda] = Entry(site, debug, state, probe)
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }
     return p.form
