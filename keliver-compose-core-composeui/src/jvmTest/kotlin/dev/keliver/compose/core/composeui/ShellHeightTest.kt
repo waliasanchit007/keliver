@@ -160,7 +160,14 @@ class ShellHeightTest {
     // What the widget will not promise a placeholder for is only the text of a script whose font has
     // taller line metrics than the placeholder's (the corpus's Devanagari): the write is blocked, the
     // height never moves. Every other kind of text is recorded.
-    assertEquals(setOf("mixedScripts"), blocked)
+    // Which script that is depends on the machine's fonts: a Mac has the taller Devanagari font, a
+    // Linux CI runner (CI R1, linux-build) has none, so nothing is blocked there. Exact on a Mac,
+    // "nothing but that" elsewhere.
+    if (System.getProperty("os.name").startsWith("Mac")) {
+      assertEquals(setOf("mixedScripts"), blocked)
+    } else {
+      assertTrue(setOf("mixedScripts").containsAll(blocked), "blocked: $blocked")
+    }
   }
 
   /** The test can fail: a placeholder with a line too many is taller for a text of more than one line. */
