@@ -68,6 +68,18 @@ class CorpusTest {
     }
     writeArtifact("corpus/results.txt", results.joinToString("\n") { "${it.first}: ${it.second}" }.encodeToByteArray())
     writeArtifact("corpus/blank.txt", blank.joinToString("\n").encodeToByteArray())
+    // MS4-33: the golden results, one line per sample with both verdicts, in the format of the Android run's (goldenLine).
+    // The control's two rows are control.tsv (theOracleSeesADifference).
+    val semanticsById = semantics.toMap()
+    val golden = results.map { (id, text) ->
+      val pixel = when {
+        text == "equal" -> "equal"
+        text.startsWith("failed:") -> text
+        else -> "differ: ${text.removeSuffix(" differing pixels")} pixels"
+      }
+      goldenLine(id, pixel, semanticsById[id]?.let { semanticsVerdict(it.difference) } ?: "not compared: the sample failed to render")
+    }
+    writeArtifact("corpus/golden.tsv", golden.joinToString("\n").encodeToByteArray())
     writeArtifact("corpus/semantics.txt", semantics.joinToString("\n") { (id, r) -> "$id: ${r.difference.ifEmpty { "equal" }}" }.encodeToByteArray())
     // A known difference excuses differing pixels only: a sample on the list that fails to render still fails.
     val unexpected = results.filter { it.second != "equal" && (it.first !in KNOWN_DIFFERENCES || it.second.startsWith("failed:")) }
@@ -103,7 +115,22 @@ class CorpusTest {
     val a = native.indexOfFirst { it.id.startsWith("Box(") && it.id.endsWith("#defaults") && "contentAlignment" in it.id }
     val b = guest.indexOfFirst { it.id.startsWith("Box(") && it.id.endsWith("#explicit") && "contentAlignment" in it.id }
     assertTrue(a >= 0 && b >= 0, "the Box samples exist")
-    assertTrue(differences(a, native[a], guest[b]).pixels > 0, "a different guest sample must differ from the native one")
+    val pixelControl = differences(a, native[a], guest[b])
+    assertTrue(pixelControl.pixels > 0, "a different guest sample must differ from the native one")
+    // MS4-33's control, the semantics side: a host that drops an Icon's content description draws the same pixels, and the trees differ.
+    val icon = native.indexOfFirst { it.id.startsWith("Icon(imageVector,") && it.id.endsWith("#explicit") }
+    assertTrue(icon >= 0, "the Icon sample exists")
+    val semanticsControl = renderPair(icon, native[icon], guest[icon], HostFault.IconDropsContentDescription, artifacts = "corpus-control")
+    assertTrue(semanticsControl.pixels == 0, "the fault changes no pixel of the Icon sample")
+    val semanticsDiff = SemanticsOracle.difference(semanticsControl.nativeSemantics, semanticsControl.guestSemantics)
+    assertTrue(semanticsDiff.isNotEmpty(), "the semantics trees of the faulty host and native Compose must differ")
+    writeArtifact(
+      "corpus/control.tsv",
+      listOf(
+        goldenLine("control: ${native[a].id} (native) against ${guest[b].id} (guest)", pixelVerdict(pixelControl.pixels), semanticsVerdict(SemanticsOracle.difference(pixelControl.nativeSemantics, pixelControl.guestSemantics))),
+        goldenLine("control: ${native[icon].id} against a host that drops contentDescription", pixelVerdict(semanticsControl.pixels), semanticsVerdict(semanticsDiff)),
+      ).joinToString("\n").encodeToByteArray(),
+    )
   }
 
   /**

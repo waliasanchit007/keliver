@@ -1855,8 +1855,7 @@ public final class dev/keliver/compose/material3/SwipeToDismissBoxState {
 	public final fun getTargetValue ()Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun requireOffset ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun requireOffset$default (Ldev/keliver/compose/material3/SwipeToDismissBoxState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public final fun requireOffset ()F
 	public final fun reset (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun snapTo (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

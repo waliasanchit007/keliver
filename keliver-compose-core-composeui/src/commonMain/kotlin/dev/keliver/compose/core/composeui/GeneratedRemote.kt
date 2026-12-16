@@ -128,7 +128,24 @@ internal object SwipeToDismissBoxStateRemote : RemoteDispatcher<androidx.compose
     5 -> kotlinx.serialization.json.JsonPrimitive(state.settledValue.name)
     1 -> kotlinx.serialization.json.JsonPrimitive(state.progress)
     6 -> kotlinx.serialization.json.JsonPrimitive(state.dismissDirection.name)
+    9 -> try {
+      kotlinx.serialization.json.JsonPrimitive(state.requireOffset())
+    } catch (e: IllegalStateException) {
+      null
+    }
     else -> null
+  }
+
+  override val hasPerFrameMembers: Boolean get() = true
+
+  override fun readFloat(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int): Float = when (member) {
+    1 -> state.progress
+    9 -> try {
+      state.requireOffset()
+    } catch (e: IllegalStateException) {
+      Float.NaN
+    }
+    else -> Float.NaN
   }
 
   override suspend fun invoke(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {

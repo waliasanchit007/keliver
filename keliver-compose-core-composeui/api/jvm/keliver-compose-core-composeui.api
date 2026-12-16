@@ -319,6 +319,9 @@ public abstract interface class dev/keliver/compose/core/composeui/IconResolver 
 	public abstract fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 
+public abstract interface annotation class dev/keliver/compose/core/composeui/KeliverWidgetDecoratorApi : java/lang/annotation/Annotation {
+}
+
 public final class dev/keliver/compose/core/composeui/PressKt {
 	public static final field PRESS_HOST_FEATURE Ljava/lang/String;
 	public static final fun getLocalPressSignalTiming ()Landroidx/compose/runtime/ProvidableCompositionLocal;

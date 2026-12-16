@@ -105,8 +105,11 @@ fun loadLlmsInput(configFile: File): LlmsInput {
     val configPath = g.str("config")?.let(::file)
     val iconsFile = g.str("iconsConfig")?.let(::file)
     val sourceRoots = g.arr("sources").map { file(it.jsonPrimitive.content) }
+    val defaultsRoots = g.arr("defaultsSources").map { file(it.jsonPrimitive.content) }
     require(editorFile == null || editorFile.isFile) { "${configFile.name}: ${g.str("name")}: editor metadata $editorFile does not exist" }
-    require(sourceRoots.all { it.exists() }) { "${configFile.name}: ${g.str("name")}: a source root does not exist: $sourceRoots" }
+    require((sourceRoots + defaultsRoots).all { it.exists() }) {
+      "${configFile.name}: ${g.str("name")}: a source root does not exist: ${sourceRoots + defaultsRoots}"
+    }
     LlmsGroup(
       name = g.getValue("name").jsonPrimitive.content,
       title = g.getValue("title").jsonPrimitive.content,
@@ -117,7 +120,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
       editor = editorFile?.let { json.parseToJsonElement(it.readText()).jsonObject },
       config = configPath?.takeIf { it.isFile }?.let { json.parseToJsonElement(it.readText()).jsonObject },
       icons = iconsFile?.let { f -> json.parseToJsonElement(f.readText()).jsonObject.arr("icons").map { it.jsonPrimitive.content } } ?: emptyList(),
-      mirrors = sourceRoots.flatMap { scanMirrors(it) },
+      mirrors = sourceRoots.flatMap { scanMirrors(it) } + defaultsRoots.flatMap { scanMirrors(it, defaultsOnly = true) },
     )
   }
   val screenSource = file(o.getValue("workedScreen").jsonPrimitive.content).readText()
@@ -140,7 +143,7 @@ private val declaration = Regex(
  * The annotation that marks a declaration as the generated API's own (not for a screen). Only the marker itself counts:
  * `@OptIn(KeliverGeneratedApi::class)` on a public mirror (`IntOffset`, `PaddingValues`) uses the marker and stays listed.
  */
-private val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi)\\b")
+private val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi|KeliverErrorStub|dev\\.keliver\\.compose\\.KeliverErrorStub)\\b")
 
 /** Packages of the value mirrors that are wire plumbing, not something a screen writes. */
 private val plumbingPackages = setOf("wire", "remote", "perframe")
@@ -149,8 +152,15 @@ private val plumbingPackages = setOf("wire", "remote", "perframe")
  * The public top-level declarations of the hand-written mirrors (`Color`, `Int.dp`, `Arrangement`, `MaterialTheme`, ...),
  * by package: what a screen imports besides the widgets. Read from the sources, so the page cannot drift from them. Wire
  * plumbing (the `wire`, `remote` and `perframe` packages, codecs, the generated-API entry points) is left out.
+ *
+ * Wire tag tables are plumbing too, by a rule on the name: an object ending in `Members` (a table of wire tags:
+ * `TopAppBarScrollBehaviorMembers`, `TextFieldStateMembers`). A screen writes none. Generated error stubs
+ * (`@KeliverErrorStub`: a call fails with a message) are hidden like the other generated-API markers.
+ *
+ * [defaultsOnly] reads a root of GENERATED sources (the core guest library, where `TopAppBarDefaults` lives since #433): there
+ * only an `object` named `*Defaults` is listed, not the widget functions and types around it.
  */
-internal fun scanMirrors(root: File): List<MirrorDecl> {
+internal fun scanMirrors(root: File, defaultsOnly: Boolean = false): List<MirrorDecl> {
   val out = sortedMapOf<String, MirrorDecl>()
   // A source root is a directory, or one file (a mirror that lives beside generated code, like `InlineTextContent`).
   val files = if (root.isFile) listOf(root) else root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }.toList()
@@ -170,8 +180,9 @@ internal fun scanMirrors(root: File): List<MirrorDecl> {
             val (kind, name) = m.destructured
             val leaf = pkg.substringAfterLast('.')
             val plumbing = leaf in plumbingPackages || pkg == "dev.keliver.compose" || name.endsWith("Codec") || name.endsWith("Refs") ||
-              name.endsWith("Reference") || name.endsWith("RemoteMembers") || name.startsWith("Generated")
-            if (!plumbing) out["$pkg|$kind|$name"] = MirrorDecl(pkg, kind, name)
+              name.endsWith("Reference") || name.endsWith("Members") || name.startsWith("Generated")
+            val wanted = !defaultsOnly || (kind == "object" && name.endsWith("Defaults"))
+            if (!plumbing && wanted) out["$pkg|$kind|$name"] = MirrorDecl(pkg, kind, name)
           }
           if (!line.startsWith("@")) hidden = false
         }

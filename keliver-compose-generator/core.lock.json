@@ -6168,7 +6168,8 @@
         "settledValue": 5,
         "dismissDirection": 6,
         "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 7,
-        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8,
+        "requireOffset()": 9
       },
       "since": 2,
       "wire": {
@@ -6177,6 +6178,7 @@
         "settledValue": 8,
         "progress": 2,
         "dismissDirection": 8,
+        "requireOffset()": 28,
         "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 8,
         "reset()": 2,
         "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8
@@ -6187,10 +6189,13 @@
         "settledValue": "androidx.compose.material3.SwipeToDismissBoxValue",
         "progress": "kotlin.Float",
         "dismissDirection": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "requireOffset()": "kotlin.Float",
         "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
         "reset()": "kotlin.Unit",
         "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
-        "@init.initialValue": "androidx.compose.material3.SwipeToDismissBoxValue"
+        "@init.initialValue": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "@perFrame.progress": "0.0..1.0;0.0..1.0",
+        "@perFrame.requireOffset()": "-1.6777216E7..1.6777216E7;-1000.0..1000.0"
       }
     },
     "androidx.compose.material3.TopAppBarState": {

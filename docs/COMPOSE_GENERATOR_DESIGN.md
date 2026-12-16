@@ -2320,12 +2320,13 @@ slice).
 **What remains (costed, MS4-51b's remainder, about 4.25 of the note's 8.5 days):**
 - **The debug-build sampled check** over `keliver.animationAudit@1` with versioned samples (the release fallback landed
   in the fix round). 0.5 day.
-- **Probes after the first frame, remembered** (§6 and the probe gate): probes run at composition and on every
+- **Probes after the first frame, remembered** (§6 and the probe gate; remembered probes and the budget DONE in §37.1,
+  probing after the first frame still open): probes run at composition and on every
   recomposition of the caller (the stub does not remember the form); remember it keyed on the lambda and the states its
   probe read, draw the value at rest first and probe after, with the per-site budget (a stub that re-probes more than N
   times a second falls back to sending values). 0.5 day.
 - **Remote-object fields as inputs** (`SwipeToDismissBoxState.progress`, G2's per-field metadata, the registry): 1.5
-  days (the note's 0.5 + 1).
+  days (the note's 0.5 + 1). DONE in §37.1.
 - **`graphicsLayer {}`'s layer-phase setters**, by perturbation (G3's recorded scope): 0.75 day.
 - **`Density`'s members** inside `offset { }` (`8.dp.roundToPx()`): the guest's `Density` has none, so a lambda that
   converts units does not compile; the probe density and the host's need the same scale, and the form gains the density
@@ -2342,6 +2343,114 @@ slice).
 output kinds (and a new modifier tag), so both are a `v` 2 and a new core lock level, as this section's rule says;
 `Density`'s members need no wire change, but the guest's `Density` must carry the host's density and a density change
 must re-probe.
+
+### 37.1 MS4-51b slice 2a: remote-object fields as per-frame inputs; remembered probes
+
+Slice 1 refused a remote object's field inside a per-frame lambda (the maintainer's ruling of 2026-12-09: refusing first
+is compatible, allowing later is additive). This slice allows the fields the generator flags, and stops probing on
+recompositions that change nothing. Ownership: the probe runtime and the input side of the wire are this slice's;
+`graphicsLayer {}`'s setters, `Density` and the `absoluteOffset` stub rule are slice 2b's (output side).
+
+**Which fields are inputs: metadata, not a type** (the note's §3.1 step 1, review M1). The group config lists them,
+`"perFrameFields": ["<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>", …]`: the field's domain (the ladder never
+leaves it, so a lambda that validates its input is not refused at ±2^24) and its usual range (the ladder's dense part).
+Core lists `SwipeToDismissBoxState#progress` (domain and usual range 0..1) and `SwipeToDismissBoxState#requireOffset()`
+(±2^24, usual ±1000 px). A member is either a `Float` field or **a no-argument `Float` function that is a field in
+disguise** (`requireOffset()`, which slice 1's proxy stubbed as "returns a value synchronously"): the proxy gets a real
+`requireOffset()` that reads the host's last report (observed from its first read, as a field) and throws Compose's
+`IllegalStateException` when there is none, as Compose throws before the anchors exist. The metadata is lock-tracked:
+each listed member is a `types` line of the class's lock entry, `"@perFrame.<member>": "<lo>..<hi>;<ulo>..<uhi>"`, and
+a function member is a crossing member with its own tag. Both append, so core's lock gains a level (28 on this base); a
+changed range is a changed `types` line, which `checkAppendOnly` refuses (a lock reset is the only way to change it).
+An unlisted field (`currentValue`, `dismissDirection`, `targetValue`) is **an ordinary read** inside a per-frame lambda:
+observed, a constant of the form, re-probed when the host reports a change (one round trip late, the note's
+`CanScrollSample` case). No field is refused any more; slice 1's "remote field" message is gone with its rule.
+
+**The guest.** `RemoteObject.perFrame(member, PerFrameField(…))` (the generated factory calls it) records the metadata. In
+probe mode `RemoteObject.read` of a listed member goes to the probe, not to the field map: at discovery it returns the
+newest value known **without observing it** (`peek`; when there is none, 0 clamped into the domain, so a
+`requireOffset()` before the first report probes instead of throwing) and records `(object, member)` as an input; at a
+probe it returns the probe value for the chosen input and aborts for any other (slice 1's rules, unchanged: one input,
+any second hooked read is the two-input error, animated or remote alike). Nothing a probe does marks a listed field
+observed, so **the guest is never told the field per frame**: the traffic the binding removes. A listed field read
+outside a probe is an ordinary observed read (a captured value; its report is the remainder).
+
+**The wire: `PerFrameForm` version 2, only where needed.** A form whose input is a remote field is written
+```
+{"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1}},"out":[…],"ctor":…?,"fb":[…]}
+```
+`obj` is the guest's object id, `cls` its class tag (`RemoteObjectWire.type`), `m` the member's lock tag. Every other
+form (animated input, constant) is still written as version 1, byte for byte as slice 1 wrote it, so nothing a v1 host
+evaluates changes. The decoder reads versions 1 and 2 and stays closed: a `remote` input in a version-1 form, an unknown
+key in `remote`, a non-integer `cls` or `m`, or both `anim` and `remote`, is a `PerFrameFormException`.
+**What an old host does.** A bundle compiled against level 28 names `10@28` in `keliver.compose`, so a host below it
+refuses the bundle (MS4-23's gate; the whole-group level of Q5), whatever forms it sends. Where no gate runs (a test
+host, the editor's canvas on an older build), a v1-only decoder meets `"v":2`: `PerFrameFormException`, the host draws
+`fb` (the value at rest) and reports once (`reportMismatchOnce`), as for any form it cannot decode.
+
+**The version rule** (the maintainer, 2026-12-15): a form is written at the lowest version that carries it, so every
+form slice 1 knew stays version 1 byte for byte. Slice 2b's output kinds (`graphicsLayer {}`) share version 2 if both
+slices land before the 0.5.0 freeze (no released host knows version 1 alone: the lock level gates the bundle), and take
+version 3 if 2b lands after it.
+
+**The host: a registry by guest id, read in the phase that reads the value.** `RemoteHost` registers `(id → class tag,
+real state, dispatcher)` in a `HostRemoteObjects` registry while it is composed, and removes its own entry when it leaves;
+only a class whose dispatcher has per-frame members (`hasPerFrameMembers`, generated with `readFloat`) registers (a focus
+requester's id can be shared by several widgets, and nothing would read it). The registry is observable state (a snapshot
+map), so a form whose lambda looks the id up before the state registers is re-run when it does. It is **per root**, kept in
+the root's `RootObjects` (§41: provided by `ComposeWidgetChildren.Render`, the production root, and by `ScopedChildren.Render`
+for a core-only root), so a state bound in one slot (a `Scaffold`'s content) reaches a form in a sibling slot (its `topBar`),
+and two roots never meet (ids are a guest's own, `r1` in every guest). A lookup that misses is not answered from elsewhere.
+Outside any root (a host that renders widgets without `ComposeWidgetChildren`) a process-wide default serves both the
+registering widget and the reading form. The renderer passes Compose `{ form(read()) }`, where `read()` is the
+dispatcher's typed reader (`readFloat(state, member)`, generated per class for the listed members: `state.progress`; no
+JSON, though the `Float` is boxed on the JVM by the function types it passes through, as slice 1's `State<Float>` path
+already did). Compose reads it in its own phase (draw for a progress indicator, placement for `offset {}`), so a swipe
+re-places or re-draws without recomposing, as natively, and **nothing crosses while the gesture runs**. An id not
+registered, a class tag that does not match, or a reader that has no value (`requireOffset()` before the anchors: Compose
+throws there) draws `fb`, with no report (a host widget that left while the guest's object lives, a hoisted state read by
+a bar elsewhere, draws `fb`, where Compose would keep the last `progress`: U57).
+
+**Remembered probes.** Slice 1 probed on every recomposition of the caller. Now each probe is a `derivedStateOf` over the
+lambda, cached by the lambda instance (Compose's strong skipping keeps a lambda instance while its captures are the same):
+it is recomputed only when a snapshot state it read changed (guest state, an animated target, a discrete host field), so a
+recomposition that changes none of them costs one cache lookup. An animated input whose spec or label changed without its
+target also re-probes (the form carries them). The cache is bounded (the most recent 256 lambdas). **The per-site budget**
+(the note's §9.3): a call site (the lambda's class: one per lambda literal, not the parameter text every
+`Modifier.offset { … }` shares) whose remembered probe runs AGAIN more than 30 times within one second (the guest's
+monotonic clock) reports once through `AnimationMismatches`, naming the parameter text and the count, and keeps probing:
+a lambda whose guest state changes every guest frame (a drag offset kept in guest state, the note's row 11) is the case.
+**Measured limit (this fix round): Kotlin/JS gives every function the same class**, so in the production guest (Kotlin/JS
+on QuickJS) all call sites pool into one budget (the JVM and Kotlin/Native give each literal its own class); the pool
+is still re-probes only, so the false report of a list composing its items is gone on every platform, but two sites
+that each re-probe 16 times a second report together. A per-site key on JS needs the stub to pass one (the generator's
+call-site position: a follow-up, 0.25 day). A new lambda instance (a list composing its items, a fast scroll) is a first probe and does not count; a window that
+stayed within the budget lets a later excess report again (review of #451, M2); the report goes to the sink directly,
+because `AnimationMismatches.report` drops a message it already sent and this one always reads "31 times" (a test sends a second).
+Falling back to sending values (the note's option) is not built: it would change pixels, and the report says what to do.
+**Not built here: probes after the first frame** (a release build drawing the value at rest first): the remainder, with
+the A12 timing that decides it.
+
+**The gate** (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`, same source, native and
+guest each in its own session): `PerFrameSwipePanel` holds a `SwipeToDismissBox`, a bar on `{ state.progress }`, a
+marker on `offset { IntOffset(state.requireOffset().roundToInt(), 0) }` and a bar on an animated value. The animated
+bar's target changes, a finger drags the box 12 px a frame for 10 frames, lets go, and the box settles over 30 frames:
+41 frames compared, 0 differing pixels, 0 batches from the drag's start, on the JVM and the iOS simulator. The forms
+crossed are pinned: progress a v2 pass-through of member 1, the marker a v2 `IntOffset` of member 9 (a rounded
+pass-through in x, 0 in y), the animated bar a v1 form. On the iOS simulator the marker's intercept is 2^-25, not 0: the
+guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f)`) steps one ULP below 0.5, and slice
+1's rounded fit reads the intercept from the step (a slice-1 trait of the fit; pixels equal). `AnchoredDraggableState` is not on main (MS4-47), so the `SwipeToDismissBoxState` stands in for it; its
+`requireOffset()` is the same reader.
+
+**What remains after slice 2a (costed):**
+- Probes after the first frame, in a release build (draw at rest, probe after; the budget's fallback): 0.5 day. The
+  maintainer's decision (2026-12-15): it waits for the A12 timing of the probe.
+- A debug-build report of a listed field read OUTSIDE a per-frame lambda (a captured `state.progress` steps at the
+  report's rate, U51's lag): 0.25 day.
+- `AnchoredDraggableState.offset` and `requireOffset()` with MS4-47's `anchoredDraggable`: one `perFrameFields` line
+  each, a lock level, and its same-source drag gate: 0.25 day there.
+- A per-lambda-site key from the generator (its call-site position), so Kotlin/JS reports per site instead of pooled: 0.25 day.
+- The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
@@ -3163,3 +3272,78 @@ now about 12.5.
    `remember { Any() }` keys (as in `SharedBoundsSample`) work; the alternative is to refuse them (a §42.3 limitation).
 6. **NF5's "in that frame" wording** (Track A): *Recommendation:* accept "the transition toward X starts in that frame" as an addendum
    that applies only when a spec is set; B-8's layout-shift measure and I4b's 1 dp bound explicitly leave out transition frames.
+
+## 43. MS4-33 slice 1: golden screens for the corpus, native in place on the emulator and the simulator
+
+MS4-05a's `CorpusTest` already compares every generated sample's native picture with the guest's, but on Skiko (the
+JVM, and the iOS simulator in the nightly). Bar 9 (C5) asks for the platforms' own renderers, so slice 1 adds the Android
+emulator and gives both platforms one result format and a control.
+
+- **The golden is the native rendering.** No checked-in picture: each sample is drawn natively, then through the guest
+  (the real protocol into the generated host renderers), in the same slot of the same window, the host's clock advanced 40
+  frames each. Pixels must be equal and the unmerged semantics trees ([`SemanticsOracle`]) equal. Checked-in goldens stay
+  for the reference app's named states (slice 2) and the web canvas's protocol equality (after MS4-30).
+- **Android: an instrumented test in core-composeui** (`src/androidGolden/.../CorpusGoldenAndroidTest.kt`,
+  `connectedDebugAndroidTest`), not a separate app module: the harness needs core's `internal` runtime, and a module of its
+  own would have to republish it. It runs the activity's window (`runAndroidComposeUiTest<ComponentActivity>`), the slot
+  captured with `captureToImage` (PixelCopy of the window), at the device's density. The shared pieces are the same-source
+  files, copied by a `Sync` task (`syncAndroidGoldenSources`) into `build/generated/androidGolden`: `Corpus.kt`,
+  `CorpusShared.kt` (`PairOutcome`, the slot, `CorpusTheme`, the verdict lines), `GuestHost.kt` (`guestOnHost`, moved out of
+  `SameSourceTest.kt` with no change), `TestRoot.kt`, `SemanticsOracle.kt`, `GoldenChecks.kt` and the generated samples. The
+  Skiko harness (`runSkikoComposeUiTest`) and the other same-source tests do not compile on Android, so nothing else is
+  copied; `corpusEnabled()` moved to its own file (an `expect` cannot sit in the copy).
+- **iOS: the existing path.** `CorpusTest` and `SemanticsCorpusTest` with `KELIVER_IOS_CORPUS=1`; they now also write
+  `corpus/golden.tsv` and `corpus/control.tsv`.
+- **One format.** A line is `id TAB pixel verdict TAB semantics verdict`; a verdict is `equal`, `differ: ...` or
+  `failed: ...`. `scripts/corpus-golden-results.sh` merges the two platforms' files into `results.tsv` (every sample, both
+  platforms, both verdicts) and a summary.
+- **The control must differ**, on both platforms: a native `Box` sample against the guest's `Box` of another mode (pixels),
+  and the `Icon` sample against a host that drops `contentDescription` (same pixels, different tree: the semantics control).
+  A control that matches fails the test.
+- **The ratchet.** A pixel difference not in the platform's expected list fails, and so does a listed sample that now draws
+  equal (the list only shrinks), as for `CorpusTest`. Android's list is `EXPECTED_DIFFERENCES` in the test (with the cause);
+  the iOS list is `CorpusTest.KNOWN_DIFFERENCES`.
+- **What the Android run does not compare.** A popup, dialog or sheet is a window of its own on Android, outside the slot's
+  node, so its pixels are not in the picture (the Skiko runs draw it into the scene); its semantics tree is compared.
+  Slice 2 or a window-level capture can close this. **Effect on the counts (review of #450, I2):** the overlay samples
+  (`generatedCorpusOverlays`) are written as `not compared (own window)`, are in no pixel count, no blank check and no
+  unobservable check, and the results summary has its own "pixels not compared" column. Android's "pixels equal" is
+  therefore over the compared samples only; iOS compares every sample (Skiko draws overlays into the scene).
+- **The ratchet is CorpusTest's, per platform (I1).** Android's test also asserts: a blank native picture only if listed
+  (`EXPECTED_BLANK`), an explicit sample that looks like its defaults only if listed (`EXPECTED_UNOBSERVABLE`), a listed pixel
+  difference only within its bound and only if it still differs (`checkPixels`, `<=N`, a size mismatch is a failure), a listed id
+  that names no sample, no failed render, and at least 500 samples run. The lists are for the recorded configuration below.
+- **Threading and settling (I3).** The test body runs on the instrumentation thread; the guest's batches are applied with
+  `runOnUiThread`, where the host's viewport events also run, as in a real host. After the 40 frames each side runs further
+  frames (at most 20) until two consecutive captures and trees are identical. The infinite animations never settle (they hit the
+  cap); the clock-phase difference between the two sides stays a known harness limit (M3: starting the guest's 40 frames at its
+  first applied batch, or pausing the clock as `M3Progress` does, is not done here). **Re-measured with both:** the two pager
+  samples differ by exactly the same 126,085 and 108,892 pixels, with the same missing `text=[Page 2]` node, so they are a guest
+  finding, suspected at density 2 (the cause is unconfirmed; KNOWN_BUGS U66 has the open reproduction), not a harness artefact;
+  they stay in the expected lists with bounds.
+- **The recorded Android run (local, API 35 arm64 `google_apis` AVD, 720 x 1600 px, density 2):** 537 samples; 490 pixels
+  equal, 7 differ (5 animation phases, 2 pagers), 40 not compared (overlays and the two picker dialogs), 0 failed; semantics
+  trees 535 equal, 2 differ (the pagers); both tests pass. The native-blank list is the 3 `AnimatedVisibility` `#explicit` samples
+  and `Tab#defaults`; 15 explicit samples look like their defaults (CorpusTest's list, which is the same on Android).
+- **The CI device differs from the local one, and the first nightly is a baseline (I4).** The local run was an API 35 arm64
+  AVD (720 x 1600 px, density 2 = 320 dpi). The workflow pins CI's emulator to API 35 `google_apis`, 720 x 1600 at 320 dpi
+  (`wm size`, `wm density`), but its ABI is x86_64 and the rendering is software (swiftshader), so a pixel can still differ.
+  A new workflow cannot be dispatched from a branch, so nothing has run it on GitHub: until a run's `config.txt` and
+  `golden.tsv` for that configuration are checked in as the expected lists, the Android job is REPORT ONLY
+  (`KELIVER_GOLDEN_REPORT_ONLY: '1'` in the workflow's `env`; the switch to failing is changing it to `'0'`). Per-PR CI never
+  compiles the androidTest sources, so a corpus or generator change can break the test and only the nightly shows it (L2).
+  The iOS job repeats what the nightly full build already runs (`KELIVER_IOS_CORPUS=1`); folding the two (the full build
+  uploading `golden.tsv`) is a later cleanup (M2).
+- **Report-only still fails on a broken harness (M1).** `scripts/corpus-golden-android.sh` returns Gradle's exit code in
+  report-only mode when `control.tsv` or `golden.tsv` is missing (the control failed, zero samples, a configuration or compile
+  break); only a run that produced both files and failed on the baseline's differences exits 0.
+  `scripts/corpus-golden-android-selftest.sh` runs the real script against a fake `adb` and `gradlew` for six cases.
+- **Animation bound (L2).** `ANIMATION_BOUND` (1000) is the JVM's 56–239 px with headroom, but on Android the five counts
+  are 29–626 px and vary run to run (`LinearProgressIndicator#explicit` was 184 and 626); re-derive it from the CI baseline
+  before the job turns failing.
+- **JDK mismatch (L3).** The local runs and the Android job use JDK 17 (temurin); the iOS job and the rest of the repo's
+  workflows use JDK 21 (zulu, `.github/workflows/.java-version`). The guest is compiled by the same Kotlin compiler either way and
+  no pixel has been shown to depend on the JDK, but the recorded lists are from JDK 17 runs.
+- **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
+  locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
+  job whose artifact is `corpus-golden-results`).

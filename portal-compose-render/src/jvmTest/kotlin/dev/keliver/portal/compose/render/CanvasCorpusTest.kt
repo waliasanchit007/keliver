@@ -58,6 +58,7 @@ import dev.keliver.compose.core.composeui.samples.guest.NestedScopesPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
@@ -188,6 +189,7 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameProgressPanel", mapOf("done" to false)) { PerFrameProgressPanel(false) },
     hand("PerFramePanel.kt", "PerFrameOffsetPanel", mapOf("moved" to false)) { PerFrameOffsetPanel(false) },
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
+    hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
   )
 
@@ -301,7 +303,8 @@ class CanvasCorpusTest {
     // Recorded from one run (MS4-30 slice 1). The three "exempt" are the named exemptions above. The four "unreadable value" are
     // S137-S140: horizontalScroll/verticalScroll(state = rememberScrollState()), whose document value the ScrollState codec cannot
     // read (a code reference, not a wire value): the canvas reports it and does not draw the modifier (slice 4).
-    // With #465 (main), #432's RichTextFieldsPanel is one more RawCode.
-    const val EXPECTED_TOTALS = "602 samples: {K11 event=1, RawCode=334, drawn and equal=206, drawn, exempt or unequal=3, lazy list=11, needs its parent's scope=1, remote state=42, unreadable value=4}"
+    // Merge of #444 (MS4-17h2) onto main's 599 samples (#451's PerFrameSwipePanel, #465): the branch adds four samples,
+    // RawCode 332 -> 335 (+3) and remote state 41 -> 42 (+1).
+    const val EXPECTED_TOTALS = "603 samples: {K11 event=1, RawCode=335, drawn and equal=206, drawn, exempt or unequal=3, lazy list=11, needs its parent's scope=1, remote state=42, unreadable value=4}"
   }
 }

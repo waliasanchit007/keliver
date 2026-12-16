@@ -80,6 +80,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - run: bash scripts/docs-check-selftest.sh
       - run: bash scripts/docs-check.sh --base "${{ github.event.pull_request.base.sha }}"
 
   # Everything that does not need a Mac (CI R1, 2026-12-15): publishing, the freshness guards, the

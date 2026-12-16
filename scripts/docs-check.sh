@@ -14,6 +14,9 @@
 #      file named by KELIVER_HYGIENE_PATTERNS (default
 #      ~/.config/keliver/hygiene-patterns), which stays on the developer's
 #      machine; CI runs the generic checks only.
+#   4. no merge-conflict markers on added lines of any file (`<<<<<<< `,
+#      `>>>>>>> `, and a line of exactly `=======` in a file that has one of
+#      those; a lone `=======` is a legal Markdown heading underline).
 #
 # Usage: scripts/docs-check.sh [--base <git ref>] [file.md ...]
 #   --base REF  the change is REF...HEAD plus the working tree (default: the
@@ -52,13 +55,16 @@ import os, re, sys
 patterns_file, diff_file, files = sys.argv[1], sys.argv[2], sys.argv[3:]
 # (path, text) of every added line, from a -U0 diff; test sources are skipped.
 added = []
+added_all = []  # also test sources: a conflict marker is wrong anywhere
 test_src = re.compile(r'(^|/)src/[A-Za-z]*[Tt]est/|(^|/)test/|Test\.kt$|_test\.')
 path = None
 for raw in open(diff_file, encoding='utf-8', errors='replace').read().splitlines():
     if raw.startswith('+++ '):
         path = raw[6:] if raw.startswith('+++ b/') else None
-    elif raw.startswith('+') and path and not test_src.search(path):
-        added.append((path, raw[1:]))
+    elif raw.startswith('+') and path:
+        added_all.append((path, raw[1:]))
+        if not test_src.search(path):
+            added.append((path, raw[1:]))
 fail = 0
 
 def report(msg):
@@ -132,6 +138,14 @@ for path, line in added:
     for rx, what in extra:
         if re.search(rx, line, re.I):
             report(f"hygiene: {path}: an added line carries {what} (pattern hidden)")
+
+# 4. merge-conflict markers on added lines (PR #447 committed them in two docs and this check passed). A line of
+# exactly seven '=' is a legal Markdown setext underline, so it is flagged only in a file whose added lines also carry
+# a `<<<<<<< ` or `>>>>>>> ` marker.
+marker_files = {p for p, l in added_all if l.startswith('<<<<<<< ') or l.startswith('>>>>>>> ')}
+for path, line in added_all:
+    if line.startswith('<<<<<<< ') or line.startswith('>>>>>>> ') or (line == '=======' and path in marker_files):
+        report(f"conflict marker: {path}: an added line is a merge-conflict marker: {line[:40]}")
 
 print(f"docs-check: {len(files)} Markdown file(s), {len(added)} added line(s), "
       f"{'local hygiene list used' if extra else 'generic hygiene only'}: "
