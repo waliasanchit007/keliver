@@ -1292,6 +1292,10 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="9" name="inlineContent" />
   </widget>
+  <widget tag="124" type="dev.keliver.compose.core.GenExposedDropdownMenuDefaultsTrailingIcon1">
+    <property tag="1" name="expanded" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />

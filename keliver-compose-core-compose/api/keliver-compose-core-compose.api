@@ -208,6 +208,10 @@ public final class dev/keliver/compose/core/compose/GenElevatedSuggestionChip1Kt
 	public static final fun GenElevatedSuggestionChip1 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
+public final class dev/keliver/compose/core/compose/GenExposedDropdownMenuDefaultsTrailingIcon1Kt {
+	public static final fun GenExposedDropdownMenuDefaultsTrailingIcon1 (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/core/compose/GenExtendedFloatingActionButton1Kt {
 	public static final fun GenExtendedFloatingActionButton1-8Wnlfv8 (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -1642,6 +1646,14 @@ public final class dev/keliver/compose/material3/DrawerValue : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/DrawerValue;
 	public static fun values ()[Ldev/keliver/compose/material3/DrawerValue;
+}
+
+public final class dev/keliver/compose/material3/ExposedDropdownMenuDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ExposedDropdownMenuDefaults;
+	public final fun TrailingIcon (ZLdev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public final fun getItemContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun textFieldColors-AhcDdmE (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIIII)Ldev/keliver/compose/material3/TextFieldColors;
 }
 
 public final class dev/keliver/compose/material3/GeneratedKt {

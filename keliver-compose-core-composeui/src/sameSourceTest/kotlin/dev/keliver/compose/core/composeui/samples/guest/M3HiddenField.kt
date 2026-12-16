@@ -21,7 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.text.input.clearText
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState
+import dev.keliver.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField

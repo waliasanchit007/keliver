@@ -102,6 +102,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenElevatedCard2 ()Ldev/keliver/compose/core/widget/GenElevatedCard2;
 	public fun GenElevatedFilterChip1 ()Ldev/keliver/compose/core/widget/GenElevatedFilterChip1;
 	public fun GenElevatedSuggestionChip1 ()Ldev/keliver/compose/core/widget/GenElevatedSuggestionChip1;
+	public fun GenExposedDropdownMenuDefaultsTrailingIcon1 ()Ldev/keliver/compose/core/widget/GenExposedDropdownMenuDefaultsTrailingIcon1;
 	public fun GenExtendedFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton1;
 	public fun GenExtendedFloatingActionButton2 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton2;
 	public synthetic fun GenFillMaxHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxHeight1;)V

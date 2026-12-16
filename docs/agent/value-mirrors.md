@@ -149,7 +149,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `HandWrittenRemoteTypes` — object
 - `TextFieldLineLimits` — interface
 - `TextFieldState` — class
+- `clearText` — extension function on `TextFieldState`
 - `rememberTextFieldState` — function
+- `setTextAndPlaceCursorAtEnd` — extension function on `TextFieldState`
+- `setTextAndSelectAll` — extension function on `TextFieldState`
 
 ### `import dev.keliver.compose.material.icons.*`
 
@@ -180,6 +183,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DividerDefaults` — object
 - `DrawerDefaults` — object
 - `ExperimentalMaterial3Api` — class
+- `ExposedDropdownMenuDefaults` — object
 - `FilterChipDefaults` — object
 - `FloatingActionButtonDefaults` — object
 - `FloatingActionButtonElevation` — class

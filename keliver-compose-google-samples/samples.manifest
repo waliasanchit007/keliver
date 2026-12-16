@@ -229,7 +229,7 @@ foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationChainingSam
 foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationMaxLengthCustom	never	per-keystroke guest code (#312: outside the mechanism) [TextFieldBuffer, maxLength]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldOutputTransformationSample	android-only	unresolved reference 'android'.
 foundation/BasicTextFieldSamples.kt/BasicTextFieldSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; MS4-15 [TextFieldValue]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldStateCompleteSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; MS4-15 [setTextAndPlaceCursorAtEnd]
+foundation/BasicTextFieldSamples.kt/BasicTextFieldStateCompleteSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldStateEditSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; MS4-15 [append, delete, insert, replace]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldTextDerivedStateSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldTextValuesSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
@@ -270,7 +270,7 @@ foundation/DragGestureDetectorSamples.kt/DetectDragGesturesSample	never	guest po
 foundation/DragGestureDetectorSamples.kt/DetectDragWithLongPressGesturesSample	never	guest pointer code (pointerInput) ['onDrag', raw]
 foundation/DragGestureDetectorSamples.kt/DetectHorizontalDragGesturesSample	never	guest pointer code (pointerInput) [gesture, raw]
 foundation/DragGestureDetectorSamples.kt/DetectVerticalDragGesturesSample	never	guest pointer code (pointerInput) [gesture, raw]
-foundation/DragGestureDetectorSamples.kt/DragSample	never	guest pointer code (pointerInput) [awaitFirstDown, awaitTouchSlopOrCancellation, consume, drag, gesture, positionChange, raw]
+foundation/DragGestureDetectorSamples.kt/DragSample	never	guest pointer code (pointerInput) [awaitFirstDown, awaitTouchSlopOrCancellation, consume, gesture, positionChange, raw]
 foundation/DragGestureDetectorSamples.kt/HorizontalDragSample	never	guest pointer code (pointerInput) [awaitFirstDown, consume, gesture, horizontalDrag, positionChange, raw]
 foundation/DragGestureDetectorSamples.kt/VerticalDragSample	never	guest pointer code (pointerInput) [awaitFirstDown, consume, gesture, positionChange, raw, verticalDrag]
 foundation/Draggable2DSamples.kt/Draggable2DSample	never	custom layout (measure in guest) [this]
@@ -344,7 +344,7 @@ foundation/Scrollable2DSample.kt/Scrollable2DSample	nopr	gesture state with gues
 foundation/ScrollableAreaSamples.kt/ScrollableAreaSample	never	custom layout (measure in guest) [custom, layout, measure]
 foundation/ScrollableSamples.kt/CanScrollSample	ms4	overloads/parameters: unresolved reference 'canScrollForward' on receiver of type 'LazyListState'.
 foundation/ScrollableSamples.kt/FocusScrollingInLazyRowSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; stub: `BringIntoViewSpec` (class in `androidx.compose.foundation.gestures`)  [BringIntoViewSpec]; stub: `LocalBringIntoViewSpec` (property in `androidx.compose.foundation.ges [LocalBringIntoViewSpec]
-foundation/ScrollableSamples.kt/ScrollableSample	ms4	stub: a scrollable state's consumeScrollDelta must answer how much of the de [a]
+foundation/ScrollableSamples.kt/ScrollableSample	nopr	gesture state with guest callbacks (MS4-47) [Modifier.scrollable]
 foundation/ScrollerSamples.kt/ControlledScrollableRowSample	ms4	stub: this ScrollState member is not available to the guest: the host's stat [this]; stub: `scrollBy` (function in `androidx.compose.foundation.gestures`) is not [scrollBy]; stub: `animateScrollBy` (function in `androidx.compose.foundation.gestures`) [animateScrollBy]
 foundation/ScrollerSamples.kt/HorizontalScrollSample	ms4	G1 [horizontalGradient]; stub: `TileMode` (class in `androidx.compose.ui.graphics`) is not in the gen [TileMode]; stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
 foundation/ScrollerSamples.kt/VerticalScrollExample	ms4	G1 [verticalGradient]; stub: `TileMode` (class in `androidx.compose.ui.graphics`) is not in the gen [TileMode]; stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
@@ -379,14 +379,14 @@ foundation/TransformableSample.kt/TransformableSampleInsideScroll	never	guest po
 material3/AlertDialogSamples.kt/AlertDialogSample	compiles
 material3/AlertDialogSamples.kt/AlertDialogWithIconSample	compiles
 material3/AlertDialogSamples.kt/BasicAlertDialogSample	compiles
-material3/AppBarSamples.kt/BottomAppBarWithFAB	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/AppBarSamples.kt/ExitAlwaysBottomAppBar	ms4	stub: `BottomAppBar` (composable function in `androidx.compose.material3`) i [BottomAppBar]; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/AppBarSamples.kt/ExitUntilCollapsedLargeTopAppBar	ms4	stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/AppBarSamples.kt/ExitUntilCollapsedMediumTopAppBar	ms4	stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/AppBarSamples.kt/PinnedTopAppBar	ms4	MS4-19 [Star]; stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/AppBarSamples.kt/SimpleBottomAppBar	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/AppBarSamples.kt/SimpleCenterAlignedTopAppBar	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/AppBarSamples.kt/SimpleTopAppBar	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
+material3/AppBarSamples.kt/BottomAppBarWithFAB	ms4	overloads/parameters: unresolved reference 'bottomAppBarFabColor'.
+material3/AppBarSamples.kt/ExitAlwaysBottomAppBar	ms4	stub: `BottomAppBar` (composable function in `androidx.compose.material3`) i [BottomAppBar]
+material3/AppBarSamples.kt/ExitUntilCollapsedLargeTopAppBar	ms4	stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']
+material3/AppBarSamples.kt/ExitUntilCollapsedMediumTopAppBar	ms4	stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']
+material3/AppBarSamples.kt/PinnedTopAppBar	ms4	MS4-19 [Star]; stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']
+material3/AppBarSamples.kt/SimpleBottomAppBar	compiles
+material3/AppBarSamples.kt/SimpleCenterAlignedTopAppBar	compiles
+material3/AppBarSamples.kt/SimpleTopAppBar	compiles
 material3/AppBarSamples.kt/SimpleTopAppBarWithAdaptiveActions	android-only	unresolved reference 'adaptive'.
 material3/BadgeSamples.kt/NavigationBarItemWithBadge	compiles
 material3/BottomSheetSamples.kt/ModalBottomSheetSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
@@ -432,14 +432,14 @@ material3/DatePickerSamples.kt/DatePickerDialogSample	android-only	this material
 material3/DatePickerSamples.kt/DatePickerSample	compiles
 material3/DatePickerSamples.kt/DatePickerWithDateSelectableDatesSample	android-only	unresolved reference 'android'.
 material3/DatePickerSamples.kt/DateRangePickerApi26Sample	android-only	unresolved reference 'android'.
-material3/DatePickerSamples.kt/DateRangePickerSample	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]; stub: `zIndex` (modifier in `androidx.compose.ui`) is not in the generated A [zIndex]; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
+material3/DatePickerSamples.kt/DateRangePickerSample	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]; stub: `zIndex` (modifier in `androidx.compose.ui`) is not in the generated A [zIndex]
 material3/DragHandleSamples.kt/VerticalDragHandleSample	android-only	unresolved reference 'systemGestureExclusion'.
 material3/DrawerSamples.kt/DismissibleNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
 material3/DrawerSamples.kt/ModalNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
 material3/DrawerSamples.kt/PermanentNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
-material3/ExposedDropdownMenuSamples.kt/EditableExposedDropdownMenuSample	ms4	MS4-15 [setTextAndPlaceCursorAtEnd]; G1 [substring]; stub: `ExposedDropdownMenuBox` (composable function in `androidx.compose.mat [ExposedDropdownMenuBox]; stub: `ExposedDropdownMenuAnchorType` (class in `androidx.compose.material3` [ExposedDropdownMenuAnchorType]; stub: `ExposedDropdownMenuDefaults` (class in `androidx.compose.material3`)  [ExposedDropdownMenuDefaults]
-material3/ExposedDropdownMenuSamples.kt/ExposedDropdownMenuSample	ms4	MS4-15 [setTextAndPlaceCursorAtEnd]; stub: `ExposedDropdownMenuBox` (composable function in `androidx.compose.mat [ExposedDropdownMenuBox]; stub: `ExposedDropdownMenuAnchorType` (class in `androidx.compose.material3` [ExposedDropdownMenuAnchorType]; stub: `ExposedDropdownMenuDefaults` (class in `androidx.compose.material3`)  [ExposedDropdownMenuDefaults]
-material3/ExposedDropdownMenuSamples.kt/MultiAutocompleteExposedDropdownMenuSample	ms4	MS4-15 [insert, replace]; G1 [substring]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]; stub: TextFieldState.selection is a TextRange, which the wire does not carry [TextFieldState.selection]; stub: `ExposedDropdownMenuBox` (composable function in `androidx.compose.mat [ExposedDropdownMenuBox]; stub: `ExposedDropdownMenuAnchorType` (class in `androidx.compose.material3` [ExposedDropdownMenuAnchorType]; stub: `ExposedDropdownMenuDefaults` (class in `androidx.compose.material3`)  [ExposedDropdownMenuDefaults]
+material3/ExposedDropdownMenuSamples.kt/EditableExposedDropdownMenuSample	ms4	G1 [substring]
+material3/ExposedDropdownMenuSamples.kt/ExposedDropdownMenuSample	compiles
+material3/ExposedDropdownMenuSamples.kt/MultiAutocompleteExposedDropdownMenuSample	ms4	MS4-15 [insert, replace]; G1 [substring]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]; stub: TextFieldState.selection is a TextRange, which the wire does not carry [TextFieldState.selection]
 material3/FloatingActionButtonSamples.kt/AnimatedExtendedFloatingActionButtonSample	compiles
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonSample	compiles
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonTextSample	compiles
@@ -489,9 +489,9 @@ material3/ScaffoldSamples.kt/ScaffoldWithIndefiniteSnackbar	ms4	stub: `SnackbarH
 material3/ScaffoldSamples.kt/ScaffoldWithMultilineSnackbar	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]; stub: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->ko ['snackbar']
 material3/ScaffoldSamples.kt/ScaffoldWithSimpleSnackbar	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]
 material3/ScaffoldSamples.kt/SimpleScaffoldWithTopBar	ms4	stub: `consumeWindowInsets` (modifier in `androidx.compose.foundation.layout [consumeWindowInsets]
-material3/SearchBarSamples.kt/DockedSearchBarScaffoldSample	ms4	MS4-15 [setTextAndPlaceCursorAtEnd]; stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedDockedSearchBar` (composable function in `androidx.compose.ma [ExpandedDockedSearchBar]
-material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	MS4-15 [setTextAndPlaceCursorAtEnd]; stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
-material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	MS4-15 [setTextAndPlaceCursorAtEnd]; stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
+material3/SearchBarSamples.kt/DockedSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedDockedSearchBar` (composable function in `androidx.compose.ma [ExpandedDockedSearchBar]
+material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
+material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
 material3/SegmentedButtonSamples.kt/SegmentedButtonMultiSelectSample	ms4	MS4-19 [BookmarkBorder, StarBorder]; stub: 'border': the generated API leaves it to the host's own default; it ca ['border']; stub: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a v [SegmentedButtonDefaults.Icon]
 material3/SegmentedButtonSamples.kt/SegmentedButtonSingleSelectSample	compiles
 material3/SliderSamples.kt/RangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
@@ -528,7 +528,7 @@ material3/TextFieldSamples.kt/SimpleOutlinedTextFieldSample	compiles
 material3/TextFieldSamples.kt/SimpleTextFieldSample	compiles
 material3/TextFieldSamples.kt/TextFieldWithErrorState	compiles
 material3/TextFieldSamples.kt/TextFieldWithHideKeyboardOnImeAction	ms4	stub: `LocalSoftwareKeyboardController` (property in `androidx.compose.ui.pl [LocalSoftwareKeyboardController]
-material3/TextFieldSamples.kt/TextFieldWithIcons	ms4	MS4-15 [clearText]
+material3/TextFieldSamples.kt/TextFieldWithIcons	compiles
 material3/TextFieldSamples.kt/TextFieldWithInitialValueAndSelection	ms4	stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
 material3/TextFieldSamples.kt/TextFieldWithPlaceholder	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
 material3/TextFieldSamples.kt/TextFieldWithPrefixAndSuffix	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
@@ -542,19 +542,19 @@ material3/ThemeSamples.kt/ThemeTextStyleSample	compiles
 material3/TimePickerSamples.kt/TimeInputSample	jvm-only	uses java.* (guest code is JS)
 material3/TimePickerSamples.kt/TimePickerSample	jvm-only	uses java.* (guest code is JS)
 material3/TimePickerSamples.kt/TimePickerSwitchableSample	android-only	unresolved reference 'LocalConfiguration'.
-material3/TooltipSamples.kt/PlainTooltipSample	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/PlainTooltipWithCaret	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/PlainTooltipWithCaretBelowAnchor	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/PlainTooltipWithCaretEndOfAnchor	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/PlainTooltipWithCaretLeftOfAnchor	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/PlainTooltipWithCaretRightOfAnchor	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/PlainTooltipWithCaretStartOfAnchor	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/PlainTooltipWithCustomCaret	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]; stub: `DpSize` (function in `androidx.compose.ui.unit`) is not in the genera [DpSize]
-material3/TooltipSamples.kt/PlainTooltipWithManualInvocationSample	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/RichTooltipSample	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/RichTooltipWithCaretSample	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
-material3/TooltipSamples.kt/RichTooltipWithCustomCaretSample	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]; stub: `DpSize` (function in `androidx.compose.ui.unit`) is not in the genera [DpSize]
-material3/TooltipSamples.kt/RichTooltipWithManualInvocationSample	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
+material3/TooltipSamples.kt/PlainTooltipSample	compiles
+material3/TooltipSamples.kt/PlainTooltipWithCaret	ms4	overloads/parameters: unresolved reference 'caretShape'.
+material3/TooltipSamples.kt/PlainTooltipWithCaretBelowAnchor	ms4	overloads/parameters: unresolved reference 'caretShape'.
+material3/TooltipSamples.kt/PlainTooltipWithCaretEndOfAnchor	ms4	overloads/parameters: unresolved reference 'caretShape'.
+material3/TooltipSamples.kt/PlainTooltipWithCaretLeftOfAnchor	ms4	overloads/parameters: unresolved reference 'caretShape'.
+material3/TooltipSamples.kt/PlainTooltipWithCaretRightOfAnchor	ms4	overloads/parameters: unresolved reference 'caretShape'.
+material3/TooltipSamples.kt/PlainTooltipWithCaretStartOfAnchor	ms4	overloads/parameters: unresolved reference 'caretShape'.
+material3/TooltipSamples.kt/PlainTooltipWithCustomCaret	ms4	stub: `DpSize` (function in `androidx.compose.ui.unit`) is not in the genera [DpSize]
+material3/TooltipSamples.kt/PlainTooltipWithManualInvocationSample	compiles
+material3/TooltipSamples.kt/RichTooltipSample	compiles
+material3/TooltipSamples.kt/RichTooltipWithCaretSample	ms4	overloads/parameters: unresolved reference 'caretShape'.
+material3/TooltipSamples.kt/RichTooltipWithCustomCaretSample	ms4	stub: `DpSize` (function in `androidx.compose.ui.unit`) is not in the genera [DpSize]
+material3/TooltipSamples.kt/RichTooltipWithManualInvocationSample	compiles
 ui/AlignmentLineSample.kt/AlignmentLineSample	never	custom layout (measure in guest) [custom, layout, place]
 ui/AlphaSample.kt/AlphaSample	compiles
 ui/AndroidViewSample.kt/AndroidDrawableInDrawScopeSample	android-only	unresolved reference 'LocalContext'.

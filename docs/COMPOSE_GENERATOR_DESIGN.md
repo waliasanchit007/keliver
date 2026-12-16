@@ -2865,6 +2865,42 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   that use the modern position provider stop at `positioning`, a call record the ED0 value table does not read as a factory's argument.
   Both are recorded in `GeneratedCorpusIngestTest`'s expectations; write-back leaves unread code verbatim.
 
+**(5) MS4-17h2: `ExposedDropdownMenuDefaults` and `exposedDropdownSize` (U62).** Config lines, plus two small generator changes.
+- **Where.** The object-member widget `TrailingIcon(expanded, modifier)`, the factory `textFieldColors` and the constant `ItemContentPadding`
+  are **core's** (`core.json`: a `declarations` line, `extraFactories`, `themeTokenDefaults`, `dropParams`), not material3-overlays':
+  the factory's tag belongs to the values owner's lock (a group with a base may not number one), `textFieldColors` makes the
+  `TextFieldColors` core's `TextField` takes, and one object `ExposedDropdownMenuDefaults` stays in one module. Core lock **level 29**
+  (widget tag 124, factory tag 102; #425 held 27 and MS4-47 slice 2 (#433) 28: this PR's entries moved from 28 to 29 on the merge, tags unchanged). The overlays lock gets **level 5**: modifier 2,
+  `exposedDropdownSize(matchAnchorWidth)`, a scoped modifier of `ExposedDropdownMenuBoxScope` like `menuAnchor`.
+- **`textFieldColors` has the 38 colour parameters in the guest.** Compose's defaults are non-public token colours
+  (`FilledAutocompleteTokens.…value`, several with `.copy(alpha = …)`); the config rewrites each to the theme colour it stands for
+  (`themeTokenDefaults`: `MaterialTheme.colorScheme.onSurface`, `.copy(alpha = 0.38f)` for the disabled ones), so the guest's factory
+  takes every colour with its theme default, a colour the guest passes crosses the wire (arguments 1–39 of factory tag 102, all but
+  `selectionColors`) and the host's replay uses it, and `textFieldColors()` is callable with no arguments. `selectionColors` is the one
+  parameter left out (`dropParams`: a `TextSelectionColors` is not on the wire); it can arrive later as a wire append at a new level.
+  `ExposedDropdownTest` passes a non-default container and trailing-icon colour (box A) and finds them drawn, natively and as a guest.
+- **Generator changes.** (a) `Defaults.callable` treats a parameter the config drops as omittable (a factory with a dropped parameter
+  could not be named as an `extraFactory`), and the "needs the theme's tokens" refusal names the parameters that block it (names only,
+  from the test `callable` makes; nothing when none does); (b) the
+  error stub for `ExposedDropdownMenuDefaults` is skipped because this run writes the object (`Main.kt`: the names of the objects the
+  plans write for member widgets are declared). No wire change.
+- **`setTextAndPlaceCursorAtEnd`, `setTextAndSelectAll`, `clearText`** are extension functions in the guest, as in Compose (a member of that
+  name made Google's `import …setTextAndPlaceCursorAtEnd` unresolved); the members became internal helpers they call (keliver-compose-values'
+  API dump). Callers import them, as Compose's do.
+- **Corpus.** The generated corpus cannot sample an object member (a bare `TrailingIcon(…)`), so both new core entries are `corpus.exempt` with
+  `ExposedDropdownDefaultsPanel` (same-source, `ExposedDropdownTest`) as their sample.
+- **Google's samples.** `ExposedDropdownMenuSample` compiles as guest code (material3: one more). `EditableExposedDropdownMenuSample` and
+  `MultiAutocompleteExposedDropdownMenuSample` still do not: both import `androidx.compose.ui.text.substring` (`CharSequence.substring(TextRange)`),
+  which needs a guest `TextRange`; the second also uses `TextFieldState.edit` and `selection`. **Follow-up slice (maintainer's ruling,
+  2026-12-14), ~0.5 day, no wire or lock entry:** a `TextRange` value class in the guest, `TextFieldState.selection` built from
+  `selectionStart`/`selectionEnd`, and `CharSequence.substring(TextRange)`; `Editable…` should then compile. `MultiAutocomplete…` also
+  needs `TextFieldState.edit { }` (MS4-15's territory), costed separately.
+- **The editor: not measured.** Whether ingest reads the new calls is unknown: `ExposedDropdownDefaultsPanel` is stateful, so the
+  recognizer stops at its first `var … by remember` / `expanded = …` (`generated-compose-raw-expectations.json`), before any new call, and the
+  overlays corpus's two `exposedDropdownSize` samples stop at `onExpandedChange = { }`. A stateless fixture would measure it (MS4-29's).
+- **Not done: `menuAnchor` in its place in the chain.** Item 3 of the brief (U62's second paragraph) was not attempted: the time went to the
+  items above (the build machine's queue). U62 keeps that paragraph.
+
 ## 41. MS4-47: gesture states with callbacks (`draggable`, `scrollable`, `nestedScroll`)
 
 (Slice 1. §40 is another open PR's; this section is placed last in the file.)
