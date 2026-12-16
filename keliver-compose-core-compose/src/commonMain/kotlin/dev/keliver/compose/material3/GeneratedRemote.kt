@@ -47,14 +47,20 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
   /** The host's `settledValue`, as last reported (observed from the first read; at most once a frame). */
   public val settledValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
-  /** The host's `progress`, as last reported (observed from the first read; at most once a frame). */
+  /**
+   * The host's `progress`, as last reported (observed from the first read; at most once a frame). Inside a per-frame lambda
+   * (`progress = { … }`, `Modifier.offset { … }`) the host evaluates it each frame from its own state, and it is not observed.
+   */
   public val progress: kotlin.Float get() = remote.read(1)?.jsonPrimitive?.floatOrNull ?: 0f
 
   /** The host's `dismissDirection`, as last reported (observed from the first read; at most once a frame). */
   public val dismissDirection: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(6)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.requireOffset` returns a value synchronously: the host's answer cannot be waited for in composition.", level = DeprecationLevel.ERROR)
-  public fun requireOffset(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
+  /**
+   * The host's `requireOffset()`, as last reported (observed from the first read; at most once a frame). Inside a per-frame lambda
+   * (`Modifier.offset { … }`) the host evaluates it each frame from its own state. Throws, as Compose does, before the host has a value.
+   */
+  public fun requireOffset(): kotlin.Float = remote.read(9)?.jsonPrimitive?.floatOrNull ?: throw IllegalStateException("Keliver: `SwipeToDismissBoxState.requireOffset()` was read before the host reported a value (Compose throws before it has one, too).")
 
   /** `snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)` on the host's state; returns when the host's call returns. */
   public suspend fun snapTo(targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue) {
@@ -94,6 +100,8 @@ public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.mate
       r.seed(4, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       r.seed(5, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       r.seed(6, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.perFrame(1, dev.keliver.compose.remote.PerFrameField("SwipeToDismissBoxState.progress", 0.0f, 1.0f, 0.0f, 1.0f))
+      r.perFrame(9, dev.keliver.compose.remote.PerFrameField("SwipeToDismissBoxState.requireOffset()", -1.6777216E7f, 1.6777216E7f, -1000.0f, 1000.0f))
     }
   }
   return remember(remote) { SwipeToDismissBoxState(remote) }

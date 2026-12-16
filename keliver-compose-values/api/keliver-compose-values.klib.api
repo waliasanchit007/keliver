@@ -1458,6 +1458,21 @@ final class dev.keliver.compose.perframe/PerFrameLambdaException : kotlin/Illega
     constructor <init>(kotlin/String) // dev.keliver.compose.perframe/PerFrameLambdaException.<init>|<init>(kotlin.String){}[0]
 }
 
+final class dev.keliver.compose.remote/PerFrameField { // dev.keliver.compose.remote/PerFrameField|null[0]
+    constructor <init>(kotlin/String, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // dev.keliver.compose.remote/PerFrameField.<init>|<init>(kotlin.String;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val domainEnd // dev.keliver.compose.remote/PerFrameField.domainEnd|{}domainEnd[0]
+        final fun <get-domainEnd>(): kotlin/Float // dev.keliver.compose.remote/PerFrameField.domainEnd.<get-domainEnd>|<get-domainEnd>(){}[0]
+    final val domainStart // dev.keliver.compose.remote/PerFrameField.domainStart|{}domainStart[0]
+        final fun <get-domainStart>(): kotlin/Float // dev.keliver.compose.remote/PerFrameField.domainStart.<get-domainStart>|<get-domainStart>(){}[0]
+    final val name // dev.keliver.compose.remote/PerFrameField.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.keliver.compose.remote/PerFrameField.name.<get-name>|<get-name>(){}[0]
+    final val usualEnd // dev.keliver.compose.remote/PerFrameField.usualEnd|{}usualEnd[0]
+        final fun <get-usualEnd>(): kotlin/Float // dev.keliver.compose.remote/PerFrameField.usualEnd.<get-usualEnd>|<get-usualEnd>(){}[0]
+    final val usualStart // dev.keliver.compose.remote/PerFrameField.usualStart|{}usualStart[0]
+        final fun <get-usualStart>(): kotlin/Float // dev.keliver.compose.remote/PerFrameField.usualStart.<get-usualStart>|<get-usualStart>(){}[0]
+}
+
 final class dev.keliver.compose.remote/RemoteCommand { // dev.keliver.compose.remote/RemoteCommand|null[0]
     constructor <init>(kotlin/Int, kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteCommand.<init>|<init>(kotlin.Int;kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
 
@@ -1514,6 +1529,7 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final fun cancelPending() // dev.keliver.compose.remote/RemoteObject.cancelPending|cancelPending(){}[0]
     final fun onHostReport(dev.keliver.compose.remote/RemoteReport) // dev.keliver.compose.remote/RemoteObject.onHostReport|onHostReport(dev.keliver.compose.remote.RemoteReport){}[0]
     final fun peek(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.peek|peek(kotlin.Int){}[0]
+    final fun perFrame(kotlin/Int, dev.keliver.compose.remote/PerFrameField) // dev.keliver.compose.remote/RemoteObject.perFrame|perFrame(kotlin.Int;dev.keliver.compose.remote.PerFrameField){}[0]
     final fun preset(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.preset|preset(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
     final fun read(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.read|read(kotlin.Int){}[0]
     final fun seed(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.seed|seed(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
@@ -2488,6 +2504,7 @@ final class dev.keliver.compose.wire/CallRecordWire { // dev.keliver.compose.wir
 
 final class dev.keliver.compose.wire/CompiledPerFrameForm { // dev.keliver.compose.wire/CompiledPerFrameForm|null[0]
     constructor <init>(dev.keliver.compose.wire/PerFrameInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray) // dev.keliver.compose.wire/CompiledPerFrameForm.<init>|<init>(dev.keliver.compose.wire.PerFrameInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
+    constructor <init>(dev.keliver.compose.wire/PerFrameInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray, dev.keliver.compose.wire/PerFrameRemoteInput?) // dev.keliver.compose.wire/CompiledPerFrameForm.<init>|<init>(dev.keliver.compose.wire.PerFrameInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray;dev.keliver.compose.wire.PerFrameRemoteInput?){}[0]
 
     final val components // dev.keliver.compose.wire/CompiledPerFrameForm.components|{}components[0]
         final fun <get-components>(): kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent> // dev.keliver.compose.wire/CompiledPerFrameForm.components.<get-components>|<get-components>(){}[0]
@@ -2497,6 +2514,8 @@ final class dev.keliver.compose.wire/CompiledPerFrameForm { // dev.keliver.compo
         final fun <get-fallback>(): kotlin/FloatArray // dev.keliver.compose.wire/CompiledPerFrameForm.fallback.<get-fallback>|<get-fallback>(){}[0]
     final val input // dev.keliver.compose.wire/CompiledPerFrameForm.input|{}input[0]
         final fun <get-input>(): dev.keliver.compose.wire/PerFrameInput? // dev.keliver.compose.wire/CompiledPerFrameForm.input.<get-input>|<get-input>(){}[0]
+    final val remote // dev.keliver.compose.wire/CompiledPerFrameForm.remote|{}remote[0]
+        final fun <get-remote>(): dev.keliver.compose.wire/PerFrameRemoteInput? // dev.keliver.compose.wire/CompiledPerFrameForm.remote.<get-remote>|<get-remote>(){}[0]
 
     final fun eval(kotlin/Int, kotlin/Float): kotlin/Float // dev.keliver.compose.wire/CompiledPerFrameForm.eval|eval(kotlin.Int;kotlin.Float){}[0]
     final fun evalInt(kotlin/Int, kotlin/Float): kotlin/Int // dev.keliver.compose.wire/CompiledPerFrameForm.evalInt|evalInt(kotlin.Int;kotlin.Float){}[0]
@@ -2599,6 +2618,8 @@ final class dev.keliver.compose.wire/PerFrameForm { // dev.keliver.compose.wire/
             final fun <get-INPUT_FLOAT>(): kotlin/String // dev.keliver.compose.wire/PerFrameForm.Companion.INPUT_FLOAT.<get-INPUT_FLOAT>|<get-INPUT_FLOAT>(){}[0]
         final const val VERSION // dev.keliver.compose.wire/PerFrameForm.Companion.VERSION|{}VERSION[0]
             final fun <get-VERSION>(): kotlin/Int // dev.keliver.compose.wire/PerFrameForm.Companion.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
+        final const val VERSION_REMOTE_INPUT // dev.keliver.compose.wire/PerFrameForm.Companion.VERSION_REMOTE_INPUT|{}VERSION_REMOTE_INPUT[0]
+            final fun <get-VERSION_REMOTE_INPUT>(): kotlin/Int // dev.keliver.compose.wire/PerFrameForm.Companion.VERSION_REMOTE_INPUT.<get-VERSION_REMOTE_INPUT>|<get-VERSION_REMOTE_INPUT>(){}[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/PerFrameForm> // dev.keliver.compose.wire/PerFrameForm.Companion.serializer|serializer(){}[0]
     }
@@ -2617,6 +2638,21 @@ final class dev.keliver.compose.wire/PerFrameInput { // dev.keliver.compose.wire
         final fun <get-target>(): kotlin/Float // dev.keliver.compose.wire/PerFrameInput.target.<get-target>|<get-target>(){}[0]
     final val type // dev.keliver.compose.wire/PerFrameInput.type|{}type[0]
         final fun <get-type>(): kotlin/String // dev.keliver.compose.wire/PerFrameInput.type.<get-type>|<get-type>(){}[0]
+}
+
+final class dev.keliver.compose.wire/PerFrameRemoteInput { // dev.keliver.compose.wire/PerFrameRemoteInput|null[0]
+    constructor <init>(kotlin/String, kotlin/Int, kotlin/Int) // dev.keliver.compose.wire/PerFrameRemoteInput.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int){}[0]
+
+    final val cls // dev.keliver.compose.wire/PerFrameRemoteInput.cls|{}cls[0]
+        final fun <get-cls>(): kotlin/Int // dev.keliver.compose.wire/PerFrameRemoteInput.cls.<get-cls>|<get-cls>(){}[0]
+    final val member // dev.keliver.compose.wire/PerFrameRemoteInput.member|{}member[0]
+        final fun <get-member>(): kotlin/Int // dev.keliver.compose.wire/PerFrameRemoteInput.member.<get-member>|<get-member>(){}[0]
+    final val obj // dev.keliver.compose.wire/PerFrameRemoteInput.obj|{}obj[0]
+        final fun <get-obj>(): kotlin/String // dev.keliver.compose.wire/PerFrameRemoteInput.obj.<get-obj>|<get-obj>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/PerFrameRemoteInput.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/PerFrameRemoteInput.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameRemoteInput.toString|toString(){}[0]
 }
 
 final value class dev.keliver.compose.ui.graphics/BlendMode { // dev.keliver.compose.ui.graphics/BlendMode|null[0]
@@ -4648,6 +4684,7 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNaviga
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop|#static{}dev_keliver_compose_perframe_PerFrameLambdaException$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop|#static{}dev_keliver_compose_perframe_PerFrameProbeStats$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop|#static{}dev_keliver_compose_remote_CommandLedger$stableprop[0]
+final val dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop|#static{}dev_keliver_compose_remote_PerFrameField$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop|#static{}dev_keliver_compose_remote_RemoteCommand$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop|#static{}dev_keliver_compose_remote_RemoteCommandException$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop|#static{}dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop[0]
@@ -4801,6 +4838,7 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stablep
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop|#static{}dev_keliver_compose_wire_PerFrameFormException$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop|#static{}dev_keliver_compose_wire_PerFrameForm_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop|#static{}dev_keliver_compose_wire_PerFrameInput$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop|#static{}dev_keliver_compose_wire_PerFrameRemoteInput$stableprop[0]
 
 final fun (dev.keliver.compose.animation.core/AnimationSpecWire).dev.keliver.compose.animation.core/decode(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/decode|decode@dev.keliver.compose.animation.core.AnimationSpecWire(){}[0]
 final fun (dev.keliver.compose.animation.core/InfiniteTransition).dev.keliver.compose.animation.core/animateFloat(kotlin/Float, kotlin/Float, dev.keliver.compose.animation.core/InfiniteRepeatableSpec<kotlin/Float>, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<kotlin/Float> // dev.keliver.compose.animation.core/animateFloat|animateFloat@dev.keliver.compose.animation.core.InfiniteTransition(kotlin.Float;kotlin.Float;dev.keliver.compose.animation.core.InfiniteRepeatableSpec<kotlin.Float>;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -5073,6 +5111,7 @@ final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/F
 final fun dev.keliver.compose.perframe/perFrameRefusalsPending(): kotlin/Boolean // dev.keliver.compose.perframe/perFrameRefusalsPending|perFrameRefusalsPending(){}[0]
 final fun dev.keliver.compose.perframe/settlePerFrameRefusals(kotlin/Boolean) // dev.keliver.compose.perframe/settlePerFrameRefusals|settlePerFrameRefusals(kotlin.Boolean){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter|dev_keliver_compose_remote_CommandLedger$stableprop_getter(){}[0]
+final fun dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop_getter|dev_keliver_compose_remote_PerFrameField$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter|dev_keliver_compose_remote_RemoteCommand$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop_getter|dev_keliver_compose_remote_RemoteCommandException$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop_getter|dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop_getter(){}[0]
@@ -5198,7 +5237,9 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stablep
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop_getter|dev_keliver_compose_wire_PerFrameFormException$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$stableprop_getter|dev_keliver_compose_wire_PerFrameForm_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter|dev_keliver_compose_wire_PerFrameInput$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter|dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/floatRangeWire(kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>): dev.keliver.compose.wire/FloatRangeWire // dev.keliver.compose.wire/floatRangeWire|floatRangeWire(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
+final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameRemoteInput, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameRemoteInput;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
 final inline fun <#A: reified kotlin/Any?> (dev.keliver.compose.wire/DefaultsCall).dev.keliver.compose.wire/arg(kotlin/Int): #A? // dev.keliver.compose.wire/arg|arg@dev.keliver.compose.wire.DefaultsCall(kotlin.Int){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> dev.keliver.compose.wire/defaultsArg(#A): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/defaultsArg|defaultsArg(0:0){0§<kotlin.Any?>}[0]
