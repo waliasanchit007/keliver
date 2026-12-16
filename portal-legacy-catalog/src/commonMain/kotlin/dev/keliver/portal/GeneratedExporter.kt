@@ -311,7 +311,7 @@ private fun marginImports(node: WidgetNode, prefix: String): List<String> =
   if (fmtMargin(node, prefix) == "Margin.Zero") listOf("dev.keliver.ui.Margin") else listOf("dev.keliver.ui.Margin", "dev.keliver.ui.dp")
 
 public fun exportKotlin(tree: WidgetNode, functionName: String = "ExportedScreen", components: ComponentRegistry = EmptyComponentRegistry): String {
-  val contract = collectContract(tree, components)
+  val contract = collectContract(LegacyCatalog, tree, components)
   val logicFields = LinkedHashMap<String, String>()
   val itemIfaces = LinkedHashMap<String, LinkedHashMap<String, String>>()
   collectLogicFields(tree, logicFields, itemIfaces)
@@ -1083,7 +1083,7 @@ private fun emitComponentInstance(sb: StringBuilder, node: WidgetNode, indent: S
     modifier?.let { sb.append("$indent  modifier = $it,\n") }
     for ((k, v) in args) {
       // K2: a token is written as its reference where it fits the parameter's type.
-      val token = (v as? Token)?.takeIf { spec == null || tokenFits(propSourceType(node.type, k, components), it.value) }
+      val token = (v as? Token)?.takeIf { spec == null || tokenFits(LegacyCatalog.propSourceType(node.type, k, components), it.value) }
       token?.let { imports.addTokenImport(it, tokenKindOf(it.value)) }
       // K4: a template argument writes each token part as its reference.
       if (v is Template) imports.addTokenImport(v, "String")
@@ -1107,7 +1107,7 @@ private fun emitComponentInstance(sb: StringBuilder, node: WidgetNode, indent: S
       }
       // A branch token is written as its reference where it fits, like a plain one.
       fun branchValue(x: Any?): Any? =
-        if (x is Token && (spec == null || tokenFits(propSourceType(node.type, k, components), x.value))) {
+        if (x is Token && (spec == null || tokenFits(LegacyCatalog.propSourceType(node.type, k, components), x.value))) {
           imports.addTokenImport(x, tokenKindOf(x.value)); x
         } else if (x is Template || x is Arith) {
           imports.addTokenImport(x, if (x is Arith) "Int" else "String"); x

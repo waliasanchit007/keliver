@@ -11,7 +11,8 @@ application {
 }
 
 dependencies {
-  implementation project(':portal-core')               // WidgetNode + exportKotlin + sampleTree
+  implementation project(':portal-core')               // WidgetNode + sampleTree
+  implementation project(':portal-legacy-catalog')     // MS4-53: exportKotlin (legacy generated exporter)
   implementation project(':keliver-material-compose')  // composables the generated code calls
   implementation project(':keliver-layout-compose')
   implementation project(':keliver-runtime')           // Dp

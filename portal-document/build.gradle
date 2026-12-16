@@ -22,6 +22,7 @@ kotlin {
     commonTest {
       dependencies {
         implementation libs.kotlin.test
+        implementation projects.portalLegacyCatalog // MS4-53: tests build documents under LegacyCatalog (never a main dependency)
       }
     }
   }

@@ -1,0 +1,41 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:portal-legacy-catalog>
+final object dev.keliver.portal/LegacyCatalog : dev.keliver.portal/WidgetCatalog { // dev.keliver.portal/LegacyCatalog|null[0]
+    final val modifiers // dev.keliver.portal/LegacyCatalog.modifiers|{}modifiers[0]
+        final fun <get-modifiers>(): kotlin.collections/List<dev.keliver.portal/ModifierSpec> // dev.keliver.portal/LegacyCatalog.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
+    final val widgets // dev.keliver.portal/LegacyCatalog.widgets|{}widgets[0]
+        final fun <get-widgets>(): kotlin.collections/List<dev.keliver.portal/WidgetSpec> // dev.keliver.portal/LegacyCatalog.widgets.<get-widgets>|<get-widgets>(){}[0]
+
+    final fun eventParamType(kotlin/String, kotlin/String): kotlin/String? // dev.keliver.portal/LegacyCatalog.eventParamType|eventParamType(kotlin.String;kotlin.String){}[0]
+    final fun isDpProp(kotlin/String, kotlin/String): kotlin/Boolean // dev.keliver.portal/LegacyCatalog.isDpProp|isDpProp(kotlin.String;kotlin.String){}[0]
+    final fun modifierSpec(kotlin/String): dev.keliver.portal/ModifierSpec? // dev.keliver.portal/LegacyCatalog.modifierSpec|modifierSpec(kotlin.String){}[0]
+    final fun widgetPropSourceType(kotlin/String, kotlin/String): kotlin/String? // dev.keliver.portal/LegacyCatalog.widgetPropSourceType|widgetPropSourceType(kotlin.String;kotlin.String){}[0]
+    final fun widgetSpec(kotlin/String): dev.keliver.portal/WidgetSpec? // dev.keliver.portal/LegacyCatalog.widgetSpec|widgetSpec(kotlin.String){}[0]
+}
+
+final val dev.keliver.portal/composableImport // dev.keliver.portal/composableImport|{}composableImport[0]
+    final fun <get-composableImport>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.portal/composableImport.<get-composableImport>|<get-composableImport>(){}[0]
+final val dev.keliver.portal/dpPropKeys // dev.keliver.portal/dpPropKeys|{}dpPropKeys[0]
+    final fun <get-dpPropKeys>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal/dpPropKeys.<get-dpPropKeys>|<get-dpPropKeys>(){}[0]
+final val dev.keliver.portal/eventParamType // dev.keliver.portal/eventParamType|{}eventParamType[0]
+    final fun <get-eventParamType>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.portal/eventParamType.<get-eventParamType>|<get-eventParamType>(){}[0]
+final val dev.keliver.portal/modifierImport // dev.keliver.portal/modifierImport|{}modifierImport[0]
+    final fun <get-modifierImport>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.portal/modifierImport.<get-modifierImport>|<get-modifierImport>(){}[0]
+final val dev.keliver.portal/modifierSpecs // dev.keliver.portal/modifierSpecs|{}modifierSpecs[0]
+    final fun <get-modifierSpecs>(): kotlin.collections/List<dev.keliver.portal/ModifierSpec> // dev.keliver.portal/modifierSpecs.<get-modifierSpecs>|<get-modifierSpecs>(){}[0]
+final val dev.keliver.portal/modifierSupportImports // dev.keliver.portal/modifierSupportImports|{}modifierSupportImports[0]
+    final fun <get-modifierSupportImports>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> // dev.keliver.portal/modifierSupportImports.<get-modifierSupportImports>|<get-modifierSupportImports>(){}[0]
+final val dev.keliver.portal/supportImports // dev.keliver.portal/supportImports|{}supportImports[0]
+    final fun <get-supportImports>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> // dev.keliver.portal/supportImports.<get-supportImports>|<get-supportImports>(){}[0]
+final val dev.keliver.portal/widgetSpecs // dev.keliver.portal/widgetSpecs|{}widgetSpecs[0]
+    final fun <get-widgetSpecs>(): kotlin.collections/List<dev.keliver.portal/WidgetSpec> // dev.keliver.portal/widgetSpecs.<get-widgetSpecs>|<get-widgetSpecs>(){}[0]
+
+final fun dev.keliver.portal/editableProps(kotlin/String): kotlin.collections/List<dev.keliver.portal/PropSpec> // dev.keliver.portal/editableProps|editableProps(kotlin.String){}[0]
+final fun dev.keliver.portal/exportKotlin(dev.keliver.portal/WidgetNode, kotlin/String = ..., dev.keliver.portal/ComponentRegistry = ...): kotlin/String // dev.keliver.portal/exportKotlin|exportKotlin(dev.keliver.portal.WidgetNode;kotlin.String;dev.keliver.portal.ComponentRegistry){}[0]
+final fun dev.keliver.portal/widgetSpec(kotlin/String): dev.keliver.portal/WidgetSpec? // dev.keliver.portal/widgetSpec|widgetSpec(kotlin.String){}[0]
