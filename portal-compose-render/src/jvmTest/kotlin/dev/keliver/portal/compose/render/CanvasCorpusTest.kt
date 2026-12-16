@@ -57,9 +57,11 @@ import dev.keliver.compose.core.composeui.samples.guest.NestedScopesPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
+import dev.keliver.compose.core.composeui.samples.guest.RichTextFieldsPanel
 import dev.keliver.compose.core.composeui.samples.guest.RichTextPanel
 import dev.keliver.compose.core.composeui.samples.guest.SampleCard
 import dev.keliver.compose.core.composeui.samples.guest.SampleOrders
@@ -155,6 +157,7 @@ class CanvasCorpusTest {
     hand("M3LoginForm.kt", "M3LoginForm") { M3LoginForm {} },
     hand("RichText.kt", "RichTextPanel") { RichTextPanel {} },
     hand("RichText.kt", "PressedLinkPanel") { PressedLinkPanel {} },
+    hand("RichTextFields.kt", "RichTextFieldsPanel", mapOf("variant" to 0)) { RichTextFieldsPanel(0) },
     hand("InlineContent.kt", "InlineContentPanel") { InlineContentPanel {} },
     hand("OverlaysPanel.kt", "M3OpenMenu") { M3OpenMenu() },
     hand("OverlaysPanel.kt", "M3SheetCommands") { M3SheetCommands() },
@@ -184,6 +187,7 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameProgressPanel", mapOf("done" to false)) { PerFrameProgressPanel(false) },
     hand("PerFramePanel.kt", "PerFrameOffsetPanel", mapOf("moved" to false)) { PerFrameOffsetPanel(false) },
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
+    hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
   )
 
@@ -297,6 +301,10 @@ class CanvasCorpusTest {
     // Recorded from one run (MS4-30 slice 1). The three "exempt" are the named exemptions above. The four "unreadable value" are
     // S137-S140: horizontalScroll/verticalScroll(state = rememberScrollState()), whose document value the ScrollState codec cannot
     // read (a code reference, not a wire value): the canvas reports it and does not draw the modifier (slice 4).
-    const val EXPECTED_TOTALS = "597 samples: {K11 event=1, RawCode=330, drawn and equal=206, drawn, exempt or unequal=3, lazy list=11, needs its parent's scope=1, remote state=41, unreadable value=4}"
+    // MS4-29d moved four counts (RawCode 332 -> 323): ingest now reads what it left as RawCode. 5 grid samples (S083-S087:
+    // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
+    // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
+    // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
+    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=323, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=43, unreadable value=4}"
   }
 }

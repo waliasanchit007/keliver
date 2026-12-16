@@ -4,10 +4,15 @@
 // dev.keliver.compose.*, the host renderers, the lock file and editor metadata; and the product's
 // root schema, which lists the groups (root.json). It also generates an app's own components in the
 // app's build (MS4-11, --app-components, run by keliver-gradle-plugin's dev.keliver.app-components).
-// Not published yet: Q15 keeps the name dev.keliver:keliver-compose-generator; MS4-54 publishes it in a
-// build-support "tool" mode (no explicit API, no API dump: it is reached only through javaexec), design §27.
+// Published as dev.keliver:keliver-compose-generator (Q15) in build-support's "tool" mode (MS4-54): POM,
+// sources, signing and the BOM entry, but no explicit API and no API dump, because it is reached only
+// through javaexec (keliver-gradle-plugin's dev.keliver.app-components), never linked as API. Design §27.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
+
+redwoodBuild {
+  toolPublishing()
+}
 
 dependencies {
   implementation libs.kotlin.compilerEmbeddable // PSI for default expressions, and its shaded ASM
@@ -158,6 +163,8 @@ def groups = [
     name: 'gatea',
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
+      // MS4-49b: gatea links the values module; a type it declares (Brush) gets no placeholder in the gatea guest.
+      '--values-guest', rootProject.file('keliver-compose-values/src/commonMain/kotlin').absolutePath,
       '--out-schema', rootProject.file('keliver-compose-gatea-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-gatea-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-gatea-composeui/src/commonMain/kotlin').absolutePath,
