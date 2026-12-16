@@ -34,9 +34,9 @@
 #           runs (embedAndSignAppleFrameworkForXcode calls it): Kotlin/Native compile and link of the
 #           host framework for the simulator. No xcodebuild and no Swift.
 #
-# CACHE STATE (the same on both sides, written into the report):
+# CACHE STATE (requested the same on both sides; the iOS state is MEASURED, never assumed):
 #  WARM, kept between runs, per side, isolated under --work/gradle-home/<side> and --work/konan/<side>
-#   (GRADLE_USER_HOME, KONAN_DATA_DIR, and the JVM's user.home = --work/home, so ~/.gradle, ~/.konan,
+#   (GRADLE_USER_HOME, KONAN_DATA_DIR, and the JVM's user.home = --work/home/<side>, so ~/.gradle, ~/.konan,
 #   ~/.m2 and ~/.android of this machine are neither read nor written): downloaded dependencies and
 #   plugins, the Gradle wrapper distributions, Kotlin/Native's compiler AND its dependency caches
 #   (<konan>/kotlin-native-prebuilt-*/klib/cache: the libraries' static caches), Node and Yarn and the
@@ -46,8 +46,17 @@
 #   daemon (none: --no-daemon). With --konan-cache cold, the K/N klib/cache directory is deleted before
 #   each iOS run too (what a fresh CI runner pays: MS4-52 measured about 13 minutes of cold caches on
 #   hosted macOS; the warm default measures the compiler's own work).
-#  The runs INTERLEAVE (run 1: base guest, main guest, base android, ...), so thermal state and other
-#   load fall on both sides alike. The machine's power state and load average are recorded per run.
+#  iOS K/N CACHE, MEASURED: after each side's warm-up and before/after every timed iOS run the script
+#   records the size and file count of <konan>/kotlin-native-prebuilt-*/klib/cache/ios_simulator_arm64-gSTATIC*
+#   (cache.tsv) and the report prints them. A side whose cache is EMPTY after the warm-up (caches off or
+#   unused) or that GROWS during a timed run is FLAGGED and never called warm. This matters on the 0.4 line:
+#   docs/USAGE.md (CMP-8845) makes `kotlin.native.cacheKind=none` mandatory on Kotlin 2.2, so the 0.4.1 side's
+#   iOS link is normally UNCACHED, and that is the honest 0.4.1 cost. C10's iOS comparison is therefore
+#   base (uncached) against main cold AND main warm, both labelled: run once with the default and once with
+#   `--konan-cache cold --tasks ios` (the cold run also empties base's cache dir, a no-op if it has none).
+#  The runs INTERLEAVE (run 1: base guest, main guest, base android, ...; the side that goes first ALTERNATES
+#   each run), so thermal state and other load fall on both sides alike. Power state and load average are
+#   recorded per run.
 #
 # Repeat --runs N (default 3). The report gives, per side and task, the median, minimum and maximum
 # (spread = (max - min) / median), then main / base against the 1.5x bar. N=1 has no spread: a DRY RUN.
@@ -62,6 +71,7 @@ SELF="${BASH_SOURCE[0]}"
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 REPO="$(cd "$HERE/.." && pwd -P)"
 BAR=1.5
+ORIG_JTO="${JAVA_TOOL_OPTIONS:-}"
 
 WORK="$REPO/build/compile-time"
 RUNS=3
@@ -130,6 +140,54 @@ format_report() {
   done
 }
 
+# cache_verdict <cache.tsv> <side> <warm|cold> -> one line. cache.tsv: side phase run kb files
+# (phase: warmup | before | after). The word "warm" is printed only for a cache that is non-empty after
+# the warm-up and does not grow during any timed run; every other state is a FLAG.
+cache_verdict() {
+  awk -F'\t' -v s="$2" -v mode="$3" '
+    $1 != s { next }
+    $2 == "warmup" { wf = $5; haveW = 1 }
+    $2 == "before" { bkb[$3] = $4; bf[$3] = $5; if (!haveB) { firstbf = $5; haveB = 1 } }
+    $2 == "after"  { akb[$3] = $4; af[$3] = $5; runs[$3] = 1 }
+    END {
+      if (!haveW && !haveB) { print "no iOS cache data"; exit }
+      grow = 0; emptyafter = 0
+      for (r in runs) { if (af[r] + 0 == 0) emptyafter = 1; if (akb[r] + 0 > bkb[r] + 0 || af[r] + 0 > bf[r] + 0) grow = 1 }
+      ref = haveW ? wf : firstbf
+      if (mode == "cold") {
+        if (emptyafter) print "FLAG: cold was requested, but a run leaves NO cache behind (caches off or unused)"
+        else print "cold (requested: the cache directory is emptied before every timed run)"
+      } else if (ref + 0 == 0) print "FLAG: no usable cache: EMPTY after the untimed pass (caches off or unused, e.g. kotlin.native.cacheKind=none)"
+      else if (grow) print "FLAG: no steady cache: it GROWS during a timed run"
+      else print "warm (non-empty after the untimed pass, unchanged by every timed run)"
+    }' "$1"
+}
+
+# cache_report <cache.tsv> <mode>: the measured iOS cache table (markdown) and the flags
+cache_report() {
+  local tsv="$1" mode="$2" s v w
+  [ -s "$tsv" ] || { echo "iOS Kotlin/Native cache: not measured (no iOS task ran)."; return 0; }
+  echo "iOS Kotlin/Native klib cache (\`klib/cache/ios_simulator_arm64-gSTATIC*\`, measured: KB / files):"
+  echo
+  echo "| side | after untimed pass | per timed run: before -> after | state |"
+  echo "|---|---|---|---|"
+  for s in base main; do
+    grep -q "^$s	" "$tsv" || continue
+    v="$(cache_verdict "$tsv" "$s" "$mode")"
+    w="$(awk -F'\t' -v s="$s" '$1==s && $2=="warmup" {printf "%s / %s", $4, $5}' "$tsv")"
+    echo "| $s | ${w:--} | $(awk -F'\t' -v s="$s" '$1==s && $2=="before" {b[$3]=$4 " / " $5} $1==s && $2=="after" {a[$3]=$4 " / " $5} END {for (r = 1; r in b; r++) printf "run %d: %s -> %s; ", r, b[r], a[r]}' "$tsv") | $v |"
+  done
+  echo
+  echo "Reading it: on the 0.4 line \`kotlin.native.cacheKind=none\` is mandatory (docs/USAGE.md, CMP-8845), so an empty base cache is the likely, honest 0.4.1 cost. C10's iOS comparison is base (as measured) against main COLD (\`--konan-cache cold --tasks ios\`) and main with the cache as measured above; quote both, each with its state."
+}
+
+side_order() {  # <run> -> the sides in the order this run uses: alternates each run
+  if [ $(( $1 % 2 )) -eq 1 ]; then echo "$SIDES" | tr ',' ' '; else echo "$SIDES" | tr ',' '\n' | sort -r | tr '\n' ' '; fi
+}
+
+# jto_ok <value>: JAVA_TOOL_OPTIONS must not already carry -Duser.home (it would break the per-side isolation)
+jto_ok() { case "$1" in *"-Duser.home="*) return 1 ;; esac; return 0; }
+
 # ---- arguments (pure: selftested) -----------------------------------------------------------------
 
 parse_args() {
@@ -189,6 +247,23 @@ selftest() {
   case "$got" in *"| ios | 50.0 | 80.0 | 1.60 | BREACH |"*) echo "  ok   breach row" ;;
     *) echo "  FAIL breach row:"; echo "$got"; fails=$((fails + 1)) ;; esac
   rm -f "$tsv"
+  local ctsv; ctsv="$(mktemp)"
+  # base: empty after the pass (caches off); main: non-empty and steady; grow: grows in a timed run
+  printf 'base\twarmup\t0\t0\t0\nbase\tbefore\t1\t0\t0\nbase\tafter\t1\t0\t0\nmain\twarmup\t0\t900\t40\nmain\tbefore\t1\t900\t40\nmain\tafter\t1\t900\t40\ngrow\twarmup\t0\t100\t5\ngrow\tbefore\t1\t100\t5\ngrow\tafter\t1\t300\t9\ncld\tbefore\t1\t0\t0\ncld\tafter\t1\t900\t40\ncld0\tbefore\t1\t0\t0\ncld0\tafter\t1\t0\t0\n' > "$ctsv"
+  check "cache: empty side is flagged" "$(cache_verdict "$ctsv" base warm | cut -d: -f1-2)" "FLAG: no usable cache"
+  check "cache: steady side is warm" "$(cache_verdict "$ctsv" main warm | cut -c1-4)" "warm"
+  check "cache: growing side is flagged" "$(cache_verdict "$ctsv" grow warm | cut -c1-30)" "FLAG: no steady cache: it GROW"
+  check "cache: cold requested" "$(cache_verdict "$ctsv" cld cold | cut -c1-4)" "cold"
+  check "cache: cold, nothing written" "$(cache_verdict "$ctsv" cld0 cold | cut -c1-5)" "FLAG:"
+  check "cache: no data" "$(cache_verdict "$ctsv" none warm)" "no iOS cache data"
+  case "$(cache_verdict "$ctsv" base warm)$(cache_verdict "$ctsv" grow warm)" in *warm*) echo "  FAIL a flagged state prints 'warm'"; fails=$((fails + 1)) ;; *) echo "  ok   flagged states never print 'warm'" ;; esac
+  case "$(cache_report "$ctsv" warm)" in *"| base | 0 / 0 |"*"FLAG"*) echo "  ok   cache report row" ;; *) echo "  FAIL cache report row"; fails=$((fails + 1)) ;; esac
+  rm -f "$ctsv"
+  SIDES=base,main
+  check "side order, run 1" "$(side_order 1)" "base main"
+  check "side order, run 2" "$(side_order 2)" "main base "
+  if jto_ok "-Xmx1g -Duser.home=/x"; then echo "  FAIL accepted a JAVA_TOOL_OPTIONS user.home"; fails=$((fails + 1)); else echo "  ok   refused a JAVA_TOOL_OPTIONS user.home"; fi
+  jto_ok "-Xmx1g" && echo "  ok   accepted other JAVA_TOOL_OPTIONS" || { echo "  FAIL refused other JAVA_TOOL_OPTIONS"; fails=$((fails + 1)); }
   for bad in "--runs 0" "--runs x" "--sides side" "--tasks guest,web" "--konan-cache tepid" "--base-version 4" "--nope" "--work"; do
     # shellcheck disable=SC2086 # the word splitting is the point
     if ( parse_args $bad ) > /dev/null 2>&1; then echo "  FAIL accepted: $bad"; fails=$((fails + 1)); else echo "  ok   refused: $bad"; fi
@@ -205,9 +280,9 @@ power_state() { pmset -g batt 2>/dev/null | sed -n '1s/^Now drawing from //p;2s/
 load_avg() { uptime | sed 's/.*load averages*: //'; }
 other_builds() { pgrep -fl 'GradleDaemon|KotlinCompileDaemon|xcodebuild' 2>/dev/null | wc -l | tr -d ' '; }
 
-machine_block() {
+machine_block() {  # <when>: "at start" (written by a run) or "at report time" (a --report-only re-print)
   echo "- machine: $(sysctl -n machdep.cpu.brand_string 2>/dev/null || uname -m), $(sysctl -n hw.ncpu 2>/dev/null) cores, $(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 )) GB; $(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null)"
-  echo "- load average at start: $(load_avg); power: $(power_state); Gradle/Kotlin daemons or xcodebuild running: $(other_builds)"
+  echo "- load average ${1:-at start}: $(load_avg); power: $(power_state); Gradle/Kotlin daemons or xcodebuild running: $(other_builds)"
   echo "- JDK: $("${JAVA_HOME:+$JAVA_HOME/bin/}java" -version 2>&1 | grep -v 'Picked up' | head -1) (JAVA_HOME's, which Gradle uses); Xcode: $(xcodebuild -version 2>/dev/null | head -1)"
   echo "- checkout: $(git -C "$REPO" rev-parse --short=12 HEAD) ($(git -C "$REPO" rev-parse --abbrev-ref HEAD))"
 }
@@ -216,14 +291,12 @@ machine_block() {
 
 side_env() {  # <side>: GRADLE_USER_HOME, KONAN_DATA_DIR and user.home under WORK, per side
   local s="$1"
-  mkdir -p "$WORK/gradle-home/$s" "$WORK/konan/$s" "$WORK/home"
+  mkdir -p "$WORK/gradle-home/$s" "$WORK/konan/$s" "$WORK/home/$s"
   export GRADLE_USER_HOME="$WORK/gradle-home/$s" KONAN_DATA_DIR="$WORK/konan/$s"
   export KELIVER_USE_MAVEN_LOCAL=0
   unset PORTAL_STORE
-  case "${JAVA_TOOL_OPTIONS:-}" in
-    *"-Duser.home="*) ;;
-    *) export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Duser.home=$WORK/home" ;;
-  esac
+  # always rebuilt from the caller's original value (run_all refuses one that sets user.home)
+  export JAVA_TOOL_OPTIONS="$ORIG_JTO -Duser.home=$WORK/home/$s"
   [ -n "${ANDROID_HOME:-}" ] || export ANDROID_HOME="$HOME/Library/Android/sdk"
 }
 
@@ -318,6 +391,17 @@ clean_outputs() {  # <side> <task>: the project's own outputs, never the shared 
   fi
 }
 
+# cache_record <side> <phase> <run>: append the side's iOS klib cache size (KB) and file count to cache.tsv
+cache_record() {
+  local d kb=0 files=0 k f
+  for d in "$WORK/konan/$1"/kotlin-native-prebuilt-*/klib/cache/ios_simulator_arm64-gSTATIC*; do
+    [ -d "$d" ] || continue
+    k="$(du -sk "$d" | awk '{print $1}')"; f="$(find "$d" -type f | wc -l | tr -d ' ')"
+    kb=$((kb + k)); files=$((files + f))
+  done
+  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$kb" "$files" >> "$WORK/cache.tsv"
+}
+
 # run_gradle <side> <task> <label> -> exit code; seconds in RUN_SECS
 run_gradle() {
   local side="$1" task="$2" label="$3" app t0 t1 rc
@@ -358,13 +442,15 @@ write_report() {
     echo "# C10 compile time ($(date '+%Y-%m-%d %H:%M'))"
     echo
     echo "Runs per cell: $(awk -F'\t' '{if ($3 > m) m = $3} END {print m + 0}' "$WORK/results.tsv"). Bar: main at most ${BAR}x base, per task. Tasks: guest \`$GUEST_TASK\`, android \`$ANDROID_TASK\` (host-android), ios \`$IOS_TASK\` (host-ios)."
-    echo "Cache state: Gradle home, Konan dir and user.home isolated per side under \`$WORK\`, warm (warm-up pass: $([ "$WARMUP" = 1 ] && echo yes || echo NO)); project outputs deleted before every run; no daemon, no build cache; Kotlin/Native klib caches: $KONAN_CACHE."
+    echo "Cache state: Gradle home, Konan dir and user.home isolated per side under \`$WORK\` (dependency caches kept between runs; untimed warm-up pass: $([ "$WARMUP" = 1 ] && echo yes || echo NO)); project outputs deleted before every run; no daemon, no build cache. The iOS Kotlin/Native cache is requested \`$KONAN_CACHE\` and MEASURED below, not assumed."
     echo
-    machine_block
+    if [ -f "$WORK/machine.md" ]; then cat "$WORK/machine.md"; else machine_block "at report time (a re-print, not the run's)"; fi
     echo
     versions_block
     echo
     format_report "$WORK/results.tsv"
+    echo
+    cache_report "$WORK/cache.tsv" "$KONAN_CACHE"
   } > "$out"
   cat "$out"
   note "report: $out"
@@ -373,27 +459,33 @@ write_report() {
 run_all() {
   local s t r label rc
   [ -z "${JAVA_HOME:-}" ] && { JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null)" && export JAVA_HOME; }
+  jto_ok "$ORIG_JTO" || die "JAVA_TOOL_OPTIONS already sets -Duser.home ('$ORIG_JTO'): it would defeat the per-side isolation; unset it"
   mkdir -p "$WORK"
   case "$SIDES" in *base*) prepare_base ;; esac
   case "$SIDES" in *main*) prepare_main ;; esac
   : > "$WORK/results.tsv"
+  : > "$WORK/cache.tsv"
+  machine_block "at start" > "$WORK/machine.md"
   if [ "$WARMUP" = 1 ]; then
     for s in $(echo "$SIDES" | tr ',' ' '); do
       for t in $(echo "$TASKS" | tr ',' ' '); do
         note "warm-up (untimed): $s $t"
         clean_outputs "$s" "$t"
         run_gradle "$s" "$t" "warmup-$s-$t" || { tail -30 "$WORK/logs/warmup-$s-$t.log"; die "warm-up failed: $s $t (log: $WORK/logs/warmup-$s-$t.log)"; }
+        [ "$t" = ios ] && cache_record "$s" warmup 0
       done
     done
   fi
   r=1
   while [ "$r" -le "$RUNS" ]; do
     for t in $(echo "$TASKS" | tr ',' ' '); do
-      for s in $(echo "$SIDES" | tr ',' ' '); do
+      for s in $(side_order "$r"); do
         label="$s-$t-$r"
         echo "    load $(load_avg); power $(power_state)" >> "$WORK/logs/loads.txt"
         clean_outputs "$s" "$t"
+        [ "$t" = ios ] && cache_record "$s" before "$r"
         run_gradle "$s" "$t" "$label"; rc=$?
+        [ "$t" = ios ] && cache_record "$s" after "$r"
         if [ "$rc" -eq 0 ]; then
           printf '%s\t%s\t%s\t%s\tok\n' "$s" "$t" "$r" "$RUN_SECS" >> "$WORK/results.tsv"
         else
