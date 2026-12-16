@@ -113,6 +113,8 @@ internal object ComposeValues {
     val x = unparen(e)
     if (x.text == "null") return Read.No("`null` is not a ${type.substringAfterLast('.')}")
     if (type == FLOAT_RANGE) return floatRange(x)
+    if (type == GRID_CELLS) return gridCells(x, "GridCells")
+    if (type == STAGGERED_GRID_CELLS) return gridCells(x, "StaggeredGridCells")
     rememberedState(x, type)?.let { return it }
     val handValue: Any? = try {
       when (type) {
@@ -224,6 +226,8 @@ internal object ComposeValues {
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
     if (j is JsonObject && CODE_KEY in j && isStateType(type)) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
+    if (type == GRID_CELLS) return spellGridCells("GridCells", j)
+    if (type == STAGGERED_GRID_CELLS) return spellGridCells("StaggeredGridCells", j)
     if (type == FLOAT_RANGE) return FloatRangeWire.Codec.fromJson(j).let { Spelled("${floatText(it.start)}..${floatText(it.endInclusive)}", emptySet()) }
     if (j is JsonObject && "f" in j) spellFactory(type, j)?.let { return it }
     if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
@@ -787,6 +791,42 @@ internal object ComposeValues {
    * wire [FloatRangeWire] (`[start, endInclusive]`). `rangeTo(…)`, a variable bound and an Int range (`0..10`, a different type) are
    * not read.
    */
+  /**
+   * MS4-29d: `GridCells.Fixed(2)`, `GridCells.Adaptive(96.dp)`, `GridCells.FixedSize(120.dp)` (and the staggered grid's
+   * `StaggeredGridCells`), the guest mirrors' wire `["f",n]`, `["a",dp]`, `["s",dp]`. A count or size that is not a literal is not read.
+   */
+  private fun gridCells(x: KtExpression, owner: String): Read {
+    val shown = "`${x.text.oneLine()}`"
+    val c = call(x)
+    if (c == null || c.receiver?.let { path(it) } != listOf(owner)) return Read.No("$shown is not a $owner written `$owner.Fixed(n)`, `$owner.Adaptive(n.dp)` or `$owner.FixedSize(n.dp)`")
+    val arg = c.args.singleOrNull()?.takeIf { it.getArgumentName() == null || it.getArgumentName()!!.asName.asString() in setOf("count", "minSize", "size") }?.getArgumentExpression()
+      ?: return Read.No("$shown takes one argument")
+    val wire: JsonElement = when (c.name) {
+      "Fixed" -> {
+        val n = intLit(arg)?.takeIf { it > 0 } ?: return Read.No("$shown: the count is not a positive Int literal")
+        JsonArray(listOf(JsonPrimitive("f"), JsonPrimitive(n)))
+      }
+      "Adaptive", "FixedSize" -> {
+        val d = dp(arg)?.value?.takeIf { it > 0f } ?: return Read.No("$shown: the size is not a positive `n.dp` literal")
+        JsonArray(listOf(JsonPrimitive(if (c.name == "Adaptive") "a" else "s"), JsonPrimitive(d)))
+      }
+      else -> return Read.No("$shown is not a $owner this table reads (`Fixed`, `Adaptive`, `FixedSize`)")
+    }
+    return Read.Ok(Json.encodeToString(JsonElement.serializer(), wire))
+  }
+
+  private fun spellGridCells(owner: String, j: JsonElement): Spelled {
+    val a = j.jsonArray
+    val pkg = if (owner == "GridCells") "dev.keliver.compose.foundation.lazy.grid" else "dev.keliver.compose.foundation.lazy.staggeredgrid"
+    val v = a[1].jsonPrimitive
+    return when (a[0].jsonPrimitive.content) {
+      "f" -> Spelled("$owner.Fixed(${v.int})", setOf("$pkg.$owner"))
+      "a" -> Spelled("$owner.Adaptive(${num(v.float)}.dp)", setOf("$pkg.$owner", "$UNIT.dp"))
+      "s" -> Spelled("$owner.FixedSize(${num(v.float)}.dp)", setOf("$pkg.$owner", "$UNIT.dp"))
+      else -> error("no spelling for a $owner of kind ${a[0]}")
+    }
+  }
+
   private fun floatRange(x: KtExpression): Read {
     val shown = "`${x.text.oneLine()}`"
     if (x !is KtBinaryExpression || x.operationToken != KtTokens.RANGE) return Read.No("$shown is not a Float range written `a..b`")
@@ -808,12 +848,20 @@ internal object ComposeValues {
   private fun rememberedState(x: KtExpression, type: String): Read? {
     if (!isStateType(type)) return null
     val simple = type.removeSuffix("?").substringAfterLast('.')
-    val c = call(x) ?: return null
-    if (c.receiver != null || c.name != "remember$simple") return null
+    val c = parsedCall(x) ?: (x as? KtCallExpression)?.let { k -> (k.calleeExpression as? KtNameReferenceExpression)?.let { ParsedCall(null, it.getReferencedName(), k.valueArguments) } } ?: return null
+    // MS4-29d: `rememberModalBottomSheetState(..)` makes a `SheetState`, whose factory is not named after its type.
+    val factory = if (simple == "SheetState") "rememberModalBottomSheetState" else "remember$simple"
+    if (c.receiver != null || c.name != factory) return null
     val shown = "`${x.text.oneLine()}`"
     for (arg in c.args) {
       val e = arg.getArgumentExpression()
-      if (arg is org.jetbrains.kotlin.psi.KtLambdaArgument || e == null || !isLiteral(e)) {
+      // MS4-29d: a trailing lambda whose body is one literal (`rememberPagerState { 3 }`: the page count) is as literal as an argument.
+      val lambda = (arg as? org.jetbrains.kotlin.psi.KtLambdaArgument)?.getLambdaExpression() ?: e as? org.jetbrains.kotlin.psi.KtLambdaExpression
+      if (lambda != null) {
+        val body = lambda.bodyExpression?.statements?.singleOrNull()
+        if (lambda.valueParameters.isEmpty() && body != null && isLiteral(body)) continue
+      }
+      if (lambda != null || e == null || !isLiteral(e)) {
         return Read.No("$shown: `${arg.text.oneLine()}` is not a literal; a state factory is kept as written only when its arguments are literals (a binding, local or item variable may be out of scope after a move)")
       }
     }
@@ -1243,6 +1291,10 @@ internal object ComposeValues {
 
   /** MS4-29c: Kotlin's own `ClosedFloatingPointRange<Float>` (no guest mirror: design section 30.1); its wire is [FloatRangeWire]. */
   const val FLOAT_RANGE = "kotlin.ranges.ClosedFloatingPointRange"
+
+  /** MS4-29d: the lazy grids' cell rules (hand codecs in keliver-compose-values). */
+  const val GRID_CELLS = "dev.keliver.compose.foundation.lazy.grid.GridCells"
+  const val STAGGERED_GRID_CELLS = "dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells"
 
   private val HAND_VALUE_TYPES = setOf(
     DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,

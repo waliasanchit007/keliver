@@ -113,16 +113,27 @@ class GeneratedCorpusIngestTest {
       // rows, fewer "matches no generated overload" rows; "is not an action" +3 where a lazy item's content now reaches its
       // `onClick = {}`. The 7 "takes no trailing lambda" rows were the lazy lists' `{ item … }` blocks: they read now. A pager's
       // or carousel's content block is not read as a lazy list's (LazyColumn and LazyRow only).
-      // MS4-17h2: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too): 436/931.
+      // MS4-29d: + GridCells, grid content, pager/sheet state factories (a literal page count), the widget API's alias names of
+      // call-record types (exactly the generator's `widgetAliases`: KeyboardOptions, FabPosition, TooltipAnchorPosition,
+      // NavigationItemIconPosition, ExposedDropdownMenuAnchorType, ContentType, ImeAction, KeyboardCapitalization, KeyboardType,
+      // PasswordVisualTransformation, VisualTransformation; BorderStroke and IntrinsicSize are hand codecs and read as before) and the
+      // overload picks (padding(), AsyncImage): 42 more widgets read, "not in the ED0 value table" 28 -> 7, "matches no generated
+      // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
+      // MS4-17h2 on top: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too).
       functions = 436,
-      widgets = 931,
+      widgets = 973,
       raws = mapOf(
-        "is not a String literal, template or binding" to 3,
+        "is not a String literal, template or binding" to 5,
         "is not a derived local" to 3,
         "is not an action" to 148,
-        "is not in the ED0 value table" to 28,
-        "is outside the Compose ingest subset" to 1,
-        "matches no generated overload" to 72,
+        "is not in the ED0 value table" to 7,
+        "is outside the Compose ingest subset" to 2,
+        "matches no generated overload" to 70,
+        "other: `HorizontalCenteredHeroCarousel(…)`: `content` is HorizontalCenteredHeroCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
+        "other: `HorizontalMultiBrowseCarousel(…)`: `content` is HorizontalMultiBrowseCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
+        "other: `HorizontalUncontainedCarousel(…)`: `content` is HorizontalUncontainedCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 4,
+        "other: `LazyHorizontalStaggeredGrid(…)`: `content` is LazyHorizontalStaggeredGrid's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
+        "other: `LazyVerticalStaggeredGrid(…)`: `content` is LazyVerticalStaggeredGrid's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 3,
       ),
     ),
     // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
@@ -144,14 +155,14 @@ class GeneratedCorpusIngestTest {
       // MS4-17h (§40) adds ExposedDropdownMenuBox, its member menu, `menuAnchor` and the modern position provider (7 samples). The
       // provider's `positioning` is a call record, a value outside the ED0 table, so the three TooltipBox samples that use it stop at it
       // (MS4-29: the editor's value table reading a call record as a factory's argument).
-      // MS4-17h2: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action): 38/106.
+      // MS4-29d: the position provider's `positioning` (a call record named through its alias) reads: the three TooltipBox rows are gone.
+      // MS4-17h2 on top: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action).
       functions = 38,
-      widgets = 106,
+      widgets = 118,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
-        "is not an action" to 24,
+        "is not an action" to 25,
         "is outside the Compose ingest subset" to 2,
-        "other: `TooltipBox(…)`: `positionProvider`: `TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPo…` matches no overload of TooltipDefaults.rememberTooltipPositionProvider with arguments the ED0 value table reads" to 3,
       ),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),

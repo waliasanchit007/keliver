@@ -425,14 +425,14 @@ class ComposeWriteBackTest {
     assertEquals(expected, mid)
   }
 
-  @Test fun aRemovalThatLeavesAnAmbiguousCallIsRefused() {
-    // `.padding(horizontal = 16.dp, vertical = 12.dp)` without its arguments is `.padding()`, which
-    // fits overloads #2 and #3 on defaults only: the compiler refuses it, so write-back does.
+  @Test fun aRemovalThatLeavesACallBindingToAnotherOverloadIsRefused() {
+    // MS4-29d: `.padding()` binds to overload #2 (horizontal, vertical: fewer unused defaults, the compiler's pick), so removing
+    // both of #2's arguments is surgical, and the call reads back as #2.
     val d0 = doc(INBOX_SCREEN)
     val row = node(d0, ".Row#3")
     val target = d0.applyBatch(listOf("2:padding#2.horizontal", "2:padding#2.vertical").map { DocOp.RemoveModifier(row.handle, it) }).result!!.doc
     val o = ed0 { WriteBack.attempt(INBOX_SCREEN, target, fileName = file, base = d0) }
-    assertTrue(o is WriteBack.Outcome.NotSurgical && "would leave `padding()`: `padding(…)` is ambiguous between overloads #2, #3" in o.reason, o.toString())
+    assertTrue(o is WriteBack.Outcome.Merged, o.toString())
   }
 
   @Test fun aChangeThatIsNotSurgicalSaysWhy() {

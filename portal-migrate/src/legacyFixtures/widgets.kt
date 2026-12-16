@@ -22,6 +22,10 @@ import dev.keliver.layout.compose.Column
 import dev.keliver.layout.compose.Row
 import dev.keliver.material.compose.AnimatedBorder
 import dev.keliver.material.compose.AlertDialog
+import dev.keliver.material.compose.AsyncImage
+import dev.keliver.material.compose.IconButton
+import dev.keliver.material.compose.LazyHorizontalGrid
+import dev.keliver.material.compose.LazyVerticalGrid
 import dev.keliver.material.compose.Button
 import dev.keliver.material.compose.Card
 import dev.keliver.material.compose.Checkbox
@@ -93,6 +97,19 @@ fun WidgetsScreen(b: WidgetsBindings) {
       cornerRadiusDp = 8,
       borderArgb = -65536,
     )
+    OutlinedTextField(text = b.query, onValueChange = { b.setQuery(it) }, keyboardType = 4)
+    // MS4-29d: the image widgets and the grids.
+    AsyncImage(url = "https://example.com/a.png")
+    AsyncImage(url = b.query, contentScale = 1, widthDp = 120, heightDp = 80, onClick = { b.go() })
+    AsyncImage(url = "https://example.com/banner.png", fillWidth = true, heightDp = 100)
+    IconButton(imageUrl = "https://example.com/i.png", onClick = { b.go() })
+    LazyVerticalGrid(columns = 3) {
+      Text(text = "one")
+      Text(text = "two")
+    }
+    LazyHorizontalGrid(rows = 2) {
+      Text(text = "side")
+    }
     ListItem(headline = "Item", supporting = "a line", overline = "over", leadingIcon = "Home", trailingIcon = "ArrowForward", onClick = { b.go() })
     Icon(name = "Add", sizeDp = 20, tintArgb = -65536, contentDescription = "add")
     Chip(label = "chip", onClick = { b.go() })
