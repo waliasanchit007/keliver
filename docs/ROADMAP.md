@@ -453,6 +453,13 @@ tools release) follows the owner's go on the candidate; MS6 to MS8 are unchanged
 since the 2026-10-27 ranking are tools 0.3.14 to 0.3.18 and the Zipline fork `1.28.0-keliver.1` (2026-11-24) and `1.28.0-keliver.2`
 (2026-11-29; `CLAUDE.md` has the current ones). The ranked list below is the 2026-10-27 one, kept as written.
 
+- **TextStyle's remaining fields in the ingest (MS4-49b follow-up; ~0.5 agent-day; not 0.5.0-blocking).** The guest's
+  `TextStyle` now has every Compose field (§38), but the portal's ingest reads only the first nine `TextStyle(…)` arguments
+  (`ComposeValues.textStyle`; the rest stays RawCode), `ComposeValues.spellTextStyle` ends in `else -> error(k)` (a write-back
+  value carrying a newer key would throw instead of being refused: make it refuse, then spell the new keys) and the gatea
+  prototype host (`keliver-compose-gatea-composeui` `Converters.kt`) reads nine. Do: recognize and spell the new arguments (reuse
+  the span and paragraph spellers), refuse the unknown key, leave the prototype host unless it is kept.
+
 **From 2026-11-09, ranked by [`PLAN_2026-11.md`](PLAN_2026-11.md):** MS0 housekeeping (that
 plan's pull request, an Android emulator image); MS1 Kotlin 2.4.20 with Zipline 1.28.0 (merged
 2026-11-10, #222); MS2 and
