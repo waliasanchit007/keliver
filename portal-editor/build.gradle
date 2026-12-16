@@ -32,6 +32,7 @@ kotlin {
         api project(':keliver-layout-compose')
         // Portal engine + the generated RenderNode interpreter + document/ops.
         api project(':portal-core')
+        api project(':portal-legacy-catalog') // MS4-53: for now (slice 3 gates it): the legacy canvas/palette read LegacyCatalog
         api project(':portal-render')
         api project(':portal-document')
         // MS4-30 slice 2: the generated canvas (a Compose-shaped document), its product-root guest and host

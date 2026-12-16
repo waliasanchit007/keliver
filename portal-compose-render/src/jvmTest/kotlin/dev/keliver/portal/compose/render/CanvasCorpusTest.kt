@@ -21,6 +21,7 @@ import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel
 import dev.keliver.compose.core.composeui.samples.guest.CarouselPanel
 import dev.keliver.compose.core.composeui.samples.guest.ConstraintsPanel
 import dev.keliver.compose.core.composeui.samples.guest.DecoratedField
+import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownDefaultsPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownNestedPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownPanel
 import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel
@@ -184,6 +185,7 @@ class CanvasCorpusTest {
     hand("TooltipsPanel.kt", "TooltipsPanel") { TooltipsPanel() },
     hand("NestedScopesPanel.kt", "NestedScopesPanel") { NestedScopesPanel() },
     hand("ExposedDropdownPanel.kt", "ExposedDropdownPanel") { ExposedDropdownPanel() },
+    hand("ExposedDropdownDefaultsPanel.kt", "ExposedDropdownDefaultsPanel") { ExposedDropdownDefaultsPanel() },
     hand("ExposedDropdownNestedPanel.kt", "ExposedDropdownNestedPanel") { ExposedDropdownNestedPanel() },
     hand("TooltipPositionPanel.kt", "TooltipPositionPanel") { TooltipPositionPanel() },
     hand("PerFramePanel.kt", "PerFrameProgressPanel", mapOf("done" to false)) { PerFrameProgressPanel(false) },
@@ -308,7 +310,9 @@ class CanvasCorpusTest {
     // MS4-29d moved four counts (RawCode 332 -> 323): ingest now reads what it left as RawCode. 5 grid samples (S083-S087:
     // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
     // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
-    // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465). MS4-51b slice 2b: +2 (PerFrameLayerPanel, PerFrameDensityPanel: graphicsLayer {} and offset { … } are RawCode in the editor), 601.
-    const val EXPECTED_TOTALS = "601 samples: {K11 event=1, RawCode=325, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=43, unreadable value=4}"
+    // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
+    // Merge of #444 (MS4-17h2) onto main's #449: the branch's four samples add RawCode 323 -> 326 (+3) and remote state 43 -> 44 (+1).
+    // MS4-51b slice 2b: +2 (PerFrameLayerPanel, PerFrameDensityPanel: graphicsLayer {} and offset { … } are RawCode in the editor): 605, RawCode 328.
+    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=328, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

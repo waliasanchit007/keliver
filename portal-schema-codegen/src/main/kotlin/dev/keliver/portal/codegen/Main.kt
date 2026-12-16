@@ -27,7 +27,9 @@ internal class Args(argv: Array<String>) {
   val materialSources = File(map.getValue("--material-sources"))
   val layoutSources = File(map.getValue("--layout-sources"))
   val classpath: List<File> = map.getValue("--classpath").split(File.pathSeparator).map(::File)
-  val outCore = File(map.getValue("--out-core"))
+
+  // MS4-53: portal-legacy-catalog's commonMain (portal-core holds no generated file).
+  val outLegacyCatalog = File(map.getValue("--out-legacy-catalog"))
   val outRender = File(map.getValue("--out-render"))
 }
 
@@ -87,8 +89,8 @@ fun main(argv: Array<String>) {
   val userMods = mods.filterNot { it.name in internalMods }
 
   val outputs = mapOf(
-    File(args.outCore, "dev/keliver/portal/GeneratedCatalog.kt") to emitCatalog(includes, userMods),
-    File(args.outCore, "dev/keliver/portal/GeneratedExporter.kt") to emitExporter(includes, userMods),
+    File(args.outLegacyCatalog, "dev/keliver/portal/GeneratedCatalog.kt") to emitCatalog(includes, userMods),
+    File(args.outLegacyCatalog, "dev/keliver/portal/GeneratedExporter.kt") to emitExporter(includes, userMods),
     File(args.outRender, "dev/keliver/portal/render/GeneratedRenderNode.kt") to emitRenderNode(includes, mods),
   )
 

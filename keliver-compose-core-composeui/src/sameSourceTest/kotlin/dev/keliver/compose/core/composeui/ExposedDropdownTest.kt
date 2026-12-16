@@ -38,8 +38,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownDefaultsPanel as GuestExposedDropdownDefaultsPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownNestedPanel as GuestExposedDropdownNestedPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownPanel as GuestExposedDropdownPanel
+import dev.keliver.compose.core.composeui.samples.native.ExposedDropdownDefaultsPanel as NativeExposedDropdownDefaultsPanel
 import dev.keliver.compose.core.composeui.samples.native.ExposedDropdownNestedPanel as NativeExposedDropdownNestedPanel
 import dev.keliver.compose.core.composeui.samples.native.ExposedDropdownPanel as NativeExposedDropdownPanel
 import kotlin.test.AfterTest
@@ -189,6 +191,78 @@ class ExposedDropdownTest {
     }
     assertEquals(n.menus, g.menus, "the open menus' item bounds")
     assertEquals(n.anchors, g.anchors, "the bounds of the field's text and of the icon's description node (not the anchor's tap area)")
+  }
+
+  private fun SkikoComposeUiTest.defaults(host: GuestOnHost?): NestedRun {
+    mainClock.autoAdvance = false
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp)) {
+          if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else NativeExposedDropdownDefaultsPanel()
+        }
+      }
+    }
+    advance(host)
+    onAllNodesWithText("A Apple false, B Red false").assertCountEquals(1)
+    val shots = mutableListOf(captureToImage())
+    val anchorA = onNodeWithText("Apple", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    onNodeWithText("Apple", useUnmergedTree = true).performClick()
+    advance(host)
+    onAllNodesWithText("A Apple true, B Red false").assertCountEquals(1)
+    shots += captureToImage()
+    val menuA = onNodeWithText("Banana").fetchSemanticsNode().boundsInRoot
+    onNodeWithText("Banana").performClick()
+    advance(host)
+    onAllNodesWithText("A Banana false, B Red false").assertCountEquals(1)
+    val anchorB = onNodeWithText("Red", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    onNodeWithText("Red", useUnmergedTree = true).performClick()
+    advance(host)
+    onAllNodesWithText("A Banana false, B Red true").assertCountEquals(1)
+    shots += captureToImage()
+    val menuB = onNodeWithText("Green").fetchSemanticsNode().boundsInRoot
+    onNodeWithText("Green").performClick()
+    advance(host)
+    onAllNodesWithText("A Banana false, B Green false").assertCountEquals(1)
+    shots += captureToImage()
+    return NestedRun(shots, listOf(menuA, menuB), listOf(anchorA, anchorB))
+  }
+
+  // MS4-17h2 (design §40 (5)): the box written as Compose's sample writes it (TrailingIcon, textFieldColors, ItemContentPadding,
+  // menuAnchor, exposedDropdownSize): 0 differing pixels in the four states, equal item bounds, and the menu sizes follow
+  // `matchAnchorWidth` (box A: the anchor's width; box B: its items' own).
+  @Test fun aBoxWrittenWithTheDefaultsAsComposeSamplesWriteItMatchesNativePixelForPixel() {
+    var native: NestedRun? = null
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) { native = defaults(null) }
+    var guest: NestedRun? = null
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) { guest = defaults(guestOnHost { GuestExposedDropdownDefaultsPanel() }.also { hosts += it }) }
+    val n = native!!
+    val g = guest!!
+    for ((i, name) in listOf("closed", "openA", "openB", "pickedB").withIndex()) {
+      saveImage("ms4-17h2/exposed-defaults-$name-native.png", n.shots[i])
+      saveImage("ms4-17h2/exposed-defaults-$name-guest.png", g.shots[i])
+      assertEquals(0, differingPixels(n.shots[i], g.shots[i], "ms4-17h2/exposed-defaults-$name-diff.png"), "the $name state: pixels that differ between native Compose and the guest")
+    }
+    assertEquals(n.menus, g.menus, "the open menus' item bounds")
+    assertEquals(n.anchors, g.anchors, "the anchors' text bounds")
+    // MS4-17h2 review M1: box A's non-default colours cross (the container colour and the trailing icon's colour), and are drawn.
+    val pink = Color(0xFFFFE0E0)
+    val green = Color(0xFF00AA00)
+    for ((who, image) in listOf("native" to n.shots[0], "guest" to g.shots[0])) {
+      val pixels = image.toPixelMap()
+      var pinkCount = 0
+      var greenCount = 0
+      for (y in 0 until pixels.height) {
+        for (x in 0 until pixels.width) {
+          val c = pixels[x, y]
+          if (c == pink) pinkCount++
+          if (c == green) greenCount++
+        }
+      }
+      assertTrue(pinkCount > 1000, "$who: box A's container is the passed colour ($pinkCount pixels)")
+      assertTrue(greenCount > 0, "$who: box A's trailing icon is the passed colour ($greenCount pixels)")
+    }
+    assertEquals(g.anchors[0].width, g.menus[0].width, "box A (the default exposedDropdownSize): the menu is as wide as its anchor")
+    assertTrue(g.menus[1].width < g.anchors[1].width, "box B (matchAnchorWidth = false): the menu is narrower than its anchor: ${g.menus[1]} vs ${g.anchors[1]}")
   }
 
   @Composable

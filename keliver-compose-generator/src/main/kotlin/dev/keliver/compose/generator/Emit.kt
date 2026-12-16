@@ -1861,7 +1861,8 @@ class Emitter(
           else -> {}
         }
       }
-      body.append("      ${d.mirrorPkg}.${d.name}(\n")
+      // A member of a Defaults object (MS4-17h) is called through its object, as the guest declares it.
+      body.append("      ${d.mirrorPkg}.${d.objectOwner?.let { "$it." } ?: ""}${d.name}(\n")
       args.forEach { body.append("        $it,\n") }
       body.append("      )\n    }\n")
     }

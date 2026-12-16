@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 28,
-  "nextWidgetTag": 124,
+  "level": 29,
+  "nextWidgetTag": 125,
   "nextModifierTag": 73,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -1299,6 +1299,18 @@
         "elevation": 10,
         "border": 10,
         "icon.present": 10
+      }
+    },
+    "androidx.compose.material3/ExposedDropdownMenuDefaults.TrailingIcon(expanded:kotlin.Boolean,modifier:androidx.compose.ui.Modifier)": {
+      "tag": 124,
+      "name": "GenExposedDropdownMenuDefaultsTrailingIcon1",
+      "params": {
+        "expanded": 1,
+        "modifier": 2
+      },
+      "since": 29,
+      "wire": {
+        "expanded": 29
       }
     },
     "androidx.compose.material3/ExtendedFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
@@ -4119,7 +4131,7 @@
       }
     }
   },
-  "nextFactoryTag": 102,
+  "nextFactoryTag": 103,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -4668,6 +4680,92 @@
         "yearSelectionSkeleton": 15,
         "selectedDateSkeleton": 15,
         "selectedDateDescriptionSkeleton": 15
+      }
+    },
+    "androidx.compose.material3/ExposedDropdownMenuDefaults#textFieldColors(focusedTextColor:androidx.compose.ui.graphics.Color,unfocusedTextColor:androidx.compose.ui.graphics.Color,disabledTextColor:androidx.compose.ui.graphics.Color,errorTextColor:androidx.compose.ui.graphics.Color,focusedContainerColor:androidx.compose.ui.graphics.Color,unfocusedContainerColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,errorContainerColor:androidx.compose.ui.graphics.Color,cursorColor:androidx.compose.ui.graphics.Color,errorCursorColor:androidx.compose.ui.graphics.Color,selectionColors:androidx.compose.foundation.text.selection.TextSelectionColors,focusedIndicatorColor:androidx.compose.ui.graphics.Color,unfocusedIndicatorColor:androidx.compose.ui.graphics.Color,disabledIndicatorColor:androidx.compose.ui.graphics.Color,errorIndicatorColor:androidx.compose.ui.graphics.Color,focusedLeadingIconColor:androidx.compose.ui.graphics.Color,unfocusedLeadingIconColor:androidx.compose.ui.graphics.Color,disabledLeadingIconColor:androidx.compose.ui.graphics.Color,errorLeadingIconColor:androidx.compose.ui.graphics.Color,focusedTrailingIconColor:androidx.compose.ui.graphics.Color,unfocusedTrailingIconColor:androidx.compose.ui.graphics.Color,disabledTrailingIconColor:androidx.compose.ui.graphics.Color,errorTrailingIconColor:androidx.compose.ui.graphics.Color,focusedLabelColor:androidx.compose.ui.graphics.Color,unfocusedLabelColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,errorLabelColor:androidx.compose.ui.graphics.Color,focusedPlaceholderColor:androidx.compose.ui.graphics.Color,unfocusedPlaceholderColor:androidx.compose.ui.graphics.Color,disabledPlaceholderColor:androidx.compose.ui.graphics.Color,errorPlaceholderColor:androidx.compose.ui.graphics.Color,focusedPrefixColor:androidx.compose.ui.graphics.Color,unfocusedPrefixColor:androidx.compose.ui.graphics.Color,disabledPrefixColor:androidx.compose.ui.graphics.Color,errorPrefixColor:androidx.compose.ui.graphics.Color,focusedSuffixColor:androidx.compose.ui.graphics.Color,unfocusedSuffixColor:androidx.compose.ui.graphics.Color,disabledSuffixColor:androidx.compose.ui.graphics.Color,errorSuffixColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 102,
+      "name": "ExposedDropdownMenuDefaults.textFieldColors1",
+      "params": {
+        "focusedTextColor": 1,
+        "unfocusedTextColor": 2,
+        "disabledTextColor": 3,
+        "errorTextColor": 4,
+        "focusedContainerColor": 5,
+        "unfocusedContainerColor": 6,
+        "disabledContainerColor": 7,
+        "errorContainerColor": 8,
+        "cursorColor": 9,
+        "errorCursorColor": 10,
+        "selectionColors": 11,
+        "focusedIndicatorColor": 12,
+        "unfocusedIndicatorColor": 13,
+        "disabledIndicatorColor": 14,
+        "errorIndicatorColor": 15,
+        "focusedLeadingIconColor": 16,
+        "unfocusedLeadingIconColor": 17,
+        "disabledLeadingIconColor": 18,
+        "errorLeadingIconColor": 19,
+        "focusedTrailingIconColor": 20,
+        "unfocusedTrailingIconColor": 21,
+        "disabledTrailingIconColor": 22,
+        "errorTrailingIconColor": 23,
+        "focusedLabelColor": 24,
+        "unfocusedLabelColor": 25,
+        "disabledLabelColor": 26,
+        "errorLabelColor": 27,
+        "focusedPlaceholderColor": 28,
+        "unfocusedPlaceholderColor": 29,
+        "disabledPlaceholderColor": 30,
+        "errorPlaceholderColor": 31,
+        "focusedPrefixColor": 32,
+        "unfocusedPrefixColor": 33,
+        "disabledPrefixColor": 34,
+        "errorPrefixColor": 35,
+        "focusedSuffixColor": 36,
+        "unfocusedSuffixColor": 37,
+        "disabledSuffixColor": 38,
+        "errorSuffixColor": 39
+      },
+      "since": 29,
+      "wire": {
+        "focusedTextColor": 29,
+        "unfocusedTextColor": 29,
+        "disabledTextColor": 29,
+        "errorTextColor": 29,
+        "focusedContainerColor": 29,
+        "unfocusedContainerColor": 29,
+        "disabledContainerColor": 29,
+        "errorContainerColor": 29,
+        "cursorColor": 29,
+        "errorCursorColor": 29,
+        "focusedIndicatorColor": 29,
+        "unfocusedIndicatorColor": 29,
+        "disabledIndicatorColor": 29,
+        "errorIndicatorColor": 29,
+        "focusedLeadingIconColor": 29,
+        "unfocusedLeadingIconColor": 29,
+        "disabledLeadingIconColor": 29,
+        "errorLeadingIconColor": 29,
+        "focusedTrailingIconColor": 29,
+        "unfocusedTrailingIconColor": 29,
+        "disabledTrailingIconColor": 29,
+        "errorTrailingIconColor": 29,
+        "focusedLabelColor": 29,
+        "unfocusedLabelColor": 29,
+        "disabledLabelColor": 29,
+        "errorLabelColor": 29,
+        "focusedPlaceholderColor": 29,
+        "unfocusedPlaceholderColor": 29,
+        "disabledPlaceholderColor": 29,
+        "errorPlaceholderColor": 29,
+        "focusedPrefixColor": 29,
+        "unfocusedPrefixColor": 29,
+        "disabledPrefixColor": 29,
+        "errorPrefixColor": 29,
+        "focusedSuffixColor": 29,
+        "unfocusedSuffixColor": 29,
+        "disabledSuffixColor": 29,
+        "errorSuffixColor": 29
       }
     },
     "androidx.compose.material3/FilterChipDefaults#elevatedFilterChipColors()": {
