@@ -180,6 +180,8 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
   fun scopeOf(parentType: String?): String? {
     parentType ?: return null
     // MS4-29c: an `item { }` / `items { }` block's content is a `LazyItemScope` (`fillParentMaxWidth`, `animateItem`).
+    if (parentType == "lazy:page") return null
+    if (parentType.startsWith("lazy:grid:")) return LAZY_GRID_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     if (parentType.startsWith("lazy:")) return LAZY_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     val slot = parentType.substringAfter('/', "")
     val entry = catalog.widget(parentType.substringBefore('/')) ?: return null
@@ -191,6 +193,9 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
 internal const val LAZY_CONTENT = "lazy-content"
 
 internal const val LAZY_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.LazyItemScope"
+
+/** MS4-29d: the grids' item scope (`LazyGridItemScope.animateItem`): a distinct scope with its own modifier tags. */
+internal const val LAZY_GRID_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope"
 
 /** The `LazyListScope` calls a lazy list's content may hold; each is a `lazy:<name>` node. */
 internal val LAZY_BLOCKS = setOf("item", "items", "itemsIndexed")
@@ -239,8 +244,8 @@ internal object ComposeSyntax {
     }
     if (ok.size == 1) return Bound.Ok(ok.single())
     // Kotlin's last tie-break is yes/no, not a count: a candidate that uses no default value beats
-    // ones that use some. Any other tie (two without defaults, or every candidate using defaults —
-    // `Modifier.padding()`) is an ambiguity the compiler refuses.
+    // ones that use some. Any other tie (two without defaults) is an ambiguity the compiler refuses; where every candidate uses
+    // defaults (`Modifier.padding()`), Kotlin 2's fewest-unused-defaults rule below decides.
     val withoutDefaults = ok.filter { !it.usesDefaults }
     if (withoutDefaults.size == 1) return Bound.Ok(withoutDefaults.single())
     val tied = withoutDefaults.ifEmpty { ok }
@@ -254,6 +259,17 @@ internal object ComposeSyntax {
     fun Binding.names() = entry.params.filter { it.kind != "unsupported" }.map { it.name to it.type }
     val prefixOfAll = tied.filter { c -> tied.all { o -> o === c || o.names().take(c.names().size) == c.names() } }
     if (prefixOfAll.size == 1) return Bound.Ok(prefixOfAll.single())
+    // MS4-29d (U63): the same rule for the other shape, `padding(horizontal, vertical)` against `padding(start, top, end, bottom)`:
+    // the candidate that leaves FEWEST defaults unused wins, when the candidates' parameter types are all equal (the compiler's
+    // `Modifier.padding()` pick, recorded by OverloadResolutionProbeTest), and for `AsyncImage(model, contentDescription)` against the
+    // overload that adds `placeholder`/`error`. Equal types means: a parameter name that two candidates share has one type in both
+    // (the passed arguments' parameters included); a candidate that types a shared name differently stays a tie.
+    val sameTypes = tied.flatMap { c -> c.names() }.groupBy({ it.first }, { it.second }).values.all { it.distinct().size == 1 }
+    if (sameTypes) {
+      fun Binding.unused() = entry.params.count { it.name !in args && !it.required && it.kind != "unsupported" }
+      val fewest = tied.minOf { it.unused() }
+      tied.filter { it.unused() == fewest }.singleOrNull()?.let { return Bound.Ok(it) }
+    }
     return Bound.No("`$shown(…)` is ambiguous between overloads ${tied.joinToString { "#${it.entry.tag}" }}")
   }
 
