@@ -145,6 +145,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.text.input.*`
 
+- `AnchoredDraggableMembers` — object
 - `HandWrittenRemoteTypes` — object
 - `TextFieldLineLimits` — interface
 - `TextFieldState` — class
