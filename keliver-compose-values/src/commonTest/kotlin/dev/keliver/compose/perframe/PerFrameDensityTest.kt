@@ -81,9 +81,12 @@ class PerFrameDensityTest {
     }.compile()
     // 30 px = 15 dp, 7.5 px = 3.75 dp -> 4.
     assertEquals(19, form.evalInt(1, 0.5f))
-    assertEquals(Int.MAX_VALUE, with(object : dev.keliver.compose.ui.unit.Density {
-      override val density: Float = 2f
-    }) { Dp.Infinity.roundToPx() })
+    assertEquals(
+      Int.MAX_VALUE,
+      with(object : dev.keliver.compose.ui.unit.Density {
+        override val density: Float = 2f
+      }) { Dp.Infinity.roundToPx() },
+    )
   }
 
   @Test fun aChangeOfDensityProbesTheLambdaAgain() {
