@@ -2801,8 +2801,11 @@ reveal". **Neither animates.** `ComposeUiExtraRetained` composes every retained 
 widgets leave with the guest's pop batch, and the host keeps no copy. NF5's (B) design specifies every switch "in that frame"
 (SHOW_BEFORE_COMPUTE.md, B4: the reveal shows the shell in the frame of the tap, a cancel draws the entry shown at the tap, I4b
 bounds a shell-to-data move to 1 dp), and NF5's B1 spike (#386, draft) keeps placing only the shown entry. A shared element needs
-both ends laid out and drawn for the length of a transition, so **across `keliver-nav` destinations MS4-48 must first build a
-navigation transition**, which no row has. Inside one screen (`AnimatedContent`, two `AnimatedVisibility`s) the host already has
+both ends laid out and drawn for the length of a transition, so **across `keliver-nav` destinations MS4-48 needs a host screen
+transition first**. That transition is not new scope: the plan of record gives it to NF1 ("The pressed state and screen
+transitions run on the host", `PLAN_2026-11.md:299-300`) and `THREE_WAY_BENCHMARK.md:1057` records it as "not built yet". It
+is **NF1's unbuilt remainder**, which MS4-48 needs but should not own, so it is its own Track A row (MS4-48n, S3a and S3b below)
+and MS4-48 depends on it. Inside one screen (`AnimatedContent`, two `AnimatedVisibility`s) the host already has
 both ends (§36's kept content; a guest `AnimatedVisibility` always composes its content and the host's decides), and the work is
 scope identity and the modifiers.
 
@@ -2857,7 +2860,7 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
   generator's stub, `keliver-compose-core-compose/…/animation/Generated.kt:169-171`, goes to `handWrittenFunctions` as in §36) and calls
   its `content` on a per-call scope object (below).
 - **`ExtraSharedElement`** (a new extra modifier): `kind` (element, bounds, caller-managed), `key` (`wireKey(key)`, typed as §36's content
-  keys and a lazy item's, two distinct keys that print alike refused in the guest), `layout` and `visibility` (relative scope references,
+  keys and a lazy item's; **object keys** below), `layout` and `visibility` (relative scope references,
   below), `visible` (caller-managed only), and the configuration: `boundsTransform` (absent = Compose's default; else a `Rect` spec as
   §36's JSON spec parts; `Rect` is Compose's own type in the guest since MS4-13, #367), `placeholderSize` (`ContentSize` or `AnimatedSize`),
   `renderInOverlayDuringTransition`, `zIndexInOverlay`, `clip` (absent = `ParentClip`, else a `Shape` for `OverlayClip(shape)`), and for
@@ -2866,6 +2869,16 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
 - **`skipToLookaheadSize`, `skipToLookaheadPosition` and `renderInSharedTransitionScopeOverlay`** as extra modifiers too, carrying the
   same `layout` reference; `scaleInSharedContentToBounds`/`scaleOutSharedContentToBounds` as two new parts in §36's enter/exit format
   ("a part added needs no new feature, only a host that reports an unknown part").
+- **Object keys (review M5).** Google's `SharedBoundsSample` uses `remember { Any() }` as its key, and object keys are common in
+  Compose code. On Kotlin/JS every `Any()` prints as `"[object Object]"`, so printing a key would make two distinct keys equal (a
+  wrong match) or, under a "refuse keys that print alike" rule, refuse every such screen. **Decision: a key that is not a
+  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, by identity, to
+  a small integer, kept in a `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two
+  distinct objects never match and the same object always does, as in Compose. Primitives, strings and enums cross as their value
+  (as §36's content keys). A `data class` key crosses as its `toString()` unless it holds an object, in which case it is refused
+  with a message naming the alternative (a stable id). Owner question 5 poses it with this recommendation; if the owner prefers the
+  smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote `SharedBoundsSample`
+  only after its key is rewritten.
 - **Applied at their place in the chain.** A shared-element modifier is order-sensitive (what is left of it is its parent, what is right
   of it its content: sample `:373-375`). Today `applyScoped` applies scoped modifiers at the FRONT of the chain (U62), except in-place
   scopes (`TypeMap.inPlaceScopes`, `CarouselItemScope`, §35). `SharedTransitionScope` and `AnimatedVisibilityScope` join the in-place
@@ -2876,9 +2889,14 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
 guest has one singleton per scope type (`AnimatedVisibilityScopeInstance`, `Generated.kt:139`; `AnimatedContentScopeInstance`), the
 guest's `AnimatedContentScope` is an empty interface that does NOT extend `AnimatedVisibilityScope` (Compose's does;
 `keliver-compose-values/…/ContentTransform.kt:191`), and the host's `AnimatedContent` drops its scope (`RenderSnapshot(widgets, null)`,
-`AnimatedContent.kt:147-155`). The design:
+`keliver-compose-core-composeui/…/AnimatedContent.kt:83`). The design:
 - **Guest:** each `AnimatedVisibility`, `AnimatedContent` and `SharedTransitionLayout` call makes a per-call scope object (`remember`), which records its place in a composition-local stack of enclosing scopes of its kind. The
-  modifier sends the scope's **distance up that stack** (0 = the nearest enclosing visibility scope). A scope that is not an ancestor of
+  modifier sends the scope's **distance up that stack** (0 = the nearest enclosing visibility scope). **The distance is computed
+  where the widget carrying the modifier is emitted** (the modifier applies to a node, and the node's position in the composition-local
+  stack fixes the distance), not where the `Modifier` value is built: a modifier built higher up and passed down through another
+  `AnimatedVisibility` still names a real ancestor, but at a different distance from where it is applied, and a distance counted at
+  construction would silently pick the wrong scope. So the modifier carries the scope OBJECT, and the distance is resolved at emit time
+  (the object's depth in the stack at the emitting node). A scope that is not an ancestor of
   the modifier's node (one captured elsewhere and passed down a parameter to a sibling) is refused at composition: a debug host throws, a
   release host reports once and leaves the modifier out (MS4-51b's debug/release rule, §37). `AnimatedContentScope` extends
   `AnimatedVisibilityScope`, as in Compose: a binary change to a values interface, so **before the freeze**.
@@ -2891,7 +2909,7 @@ guest's `AnimatedContentScope` is an empty interface that does NOT extend `Anima
   already threads (§31; PR #461 gives the editor's canvas the same nearest-of-type `ScopeChain`, so the canvas can resolve references the
   same way when MS4-30 draws these screens).
 
-**Across `keliver-nav` destinations** (needs a navigation transition first):
+**Across `keliver-nav` destinations** (needs NF1's host screen transition first: MS4-48n, slices S3a and S3b):
 - **The container animates.** Under a new host feature `keliver.nav.transition@1` (which requires NF5's `keliver.nav.retainedContainer@2`,
   B0), the retained container draws the change of the SHOWN entry as Compose's `AnimatedContent(targetState = shownEntry)` would: both
   entries measured, placed and drawn for the transition, each with its own real `AnimatedVisibilityScope`, pushed on the scope chain of
@@ -2909,19 +2927,28 @@ guest's `AnimatedContentScope` is an empty interface that does NOT extend `Anima
   modifiers are inert (`LocalRetainedHidden`), so a destination composed ahead of a tap can never match an element on screen. A reveal
   (B4) **starts** the transition in the frame of the tap toward the shell (`Revealed`), which is inert while it moves (I13); the data
   arriving mid-transition retargets the bounds animation (Compose's own retarget); a cancel reverses the transition toward the entry
-  shown at the tap. This changes the wording of NF5's "in that frame" rules from "X is shown in that frame" to "the transition toward X
+  shown at the tap. **Parked pops** (NF5's declared kinds: `SHOW_BEFORE_COMPUTE.md:1147-1153`, `:2072`): a popped entry of a
+  declared kind stays live but hidden, so it can be exiting and parked at once. The host keeps its snapshot for the exit as above
+  while the parked entry's composition stays live underneath; when the exit ends the snapshot is dropped and only the hidden live
+  entry remains (inert, as any hidden entry). A push back to that entry during its exit retargets the transition toward it (the
+  live entry is the target, the snapshot the leaving side). That is S3b's work and is untested. **B4's budget is open:** #386's
+  A12 run (2026-12-05) found that no real shell fits the slice budget and says "the budget decision is now needed", so S3b's
+  reveal shape may change; S3a does not depend on it. This changes the wording of NF5's "in that frame" rules from "X is shown in that frame" to "the transition toward X
   starts in that frame", and I4b's and B-8's 1 dp bounds hold at rest, not mid-transition. **That is an amendment to NF5's design for
   Track A to review**, not something this note decides; with the default "none" the rules hold as written.
 - **D2.** Without `keliver.sharedTransition@1` the guest lays `SharedTransitionLayout`'s content out in a `Box` (what it is in Compose) and
   sends no shared-element modifiers: at rest the screen is identical, the transitions are absent, and the guest says so once (as §36's
-  no-feature path). Without `keliver.nav.transition@1` the guest sends no nav spec and the container swaps as today.
+  no-feature path). 0.5.0 has no older hosts (MS4_PLAN's Q5, decided 2026-12-04), so this fallback is a cheap safeguard,
+  following §36's precedent, not a tested path. Without `keliver.nav.transition@1` the guest sends no nav spec and the container swaps as today.
 
 ### 42.3 Refused or limited
 
 Each is a compile error with a message naming the alternative (bar 5), a composition-time error under §37's debug/release rule where
 the compiler cannot see it, or a KNOWN_BUGS line:
 - **K13 implementations:** a guest `SharedContentConfig` (its `isEnabled` getter and `alternativeTargetBounds…` are called by the host
-  during layout), `OverlayClip` (`getClipPath` per draw) or `PlaceholderSize`: `@SubclassOptInRequired` with an ERROR-level marker, as
+  during layout), `OverlayClip` (`getClipPath` per draw), `PlaceholderSize`, and the `clipInOverlayDuringTransition: (LayoutDirection,
+  Density) -> Path?` lambda of `sharedElement`/`renderInSharedTransitionScopeOverlay` (called during layout or draw; the `clip`
+  parameter carries `OverlayClip(shape)` instead): `@SubclassOptInRequired` with an ERROR-level marker, as
   `NestedScrollConnection` (§41). The message: enable or disable an element by adding the modifier or not from guest state; clip with
   `OverlayClip(shape)`; size with the two presets.
 - **`BoundsTransform` and `renderInOverlay` lambdas:** run in the guest against probe values, as `SizeTransform`'s spec (§36, U53): a
@@ -2938,6 +2965,10 @@ the compiler cannot see it, or a KNOWN_BUGS line:
 - **`Transition<S>.AnimatedContent`** stays an error for 0.5.0 (§36), and with it `DynamicallyEnableSharedElementsSample`.
 - **`movableContentOf` with shared elements:** moving guest content between parents is a remove and an insert on the wire, so host state
   in it (a running animation) restarts. A KNOWN_BUGS line, not an error (bar 1: Compose code that compiles and differs must be listed).
+- **No predictive back and no iOS edge-swipe** (`Retained.kt:77`, `KeliverNavHostBack.kt:87`): once screens animate, their absence
+  shows; a limitation (KNOWN_BUGS line), fixed in S3a's scope only as far as host back's own transition.
+- **Possible `enabled: () -> Boolean` on `skipToLookaheadSize`/`skipToLookaheadPosition`** in recent Compose (unverified): S1's check
+  against the 1.12.2 jar confirms it, and a lambda there gets the same probe treatment as `renderInOverlay`.
 - **`LookaheadAnimationVisualDebugging`** (`@ExperimentalLookaheadAnimationVisualDebugApi`) is in MS4-07's experimental class: an error
   with that message, unless the owner asks for it (a host-side wrapper widget, about 0.25 day).
 - **The editor:** the new modifiers and `SharedTransitionLayout` are RawCode (MS4-29's list owns the grammar; D6: loud, never wrong); the
@@ -2957,7 +2988,7 @@ the compiler cannot see it, or a KNOWN_BUGS line:
   fixture).
 - **Navigation** (`SharedNavTransitionTest`): the native reference is `SharedTransitionLayout { AnimatedContent(backStack.last(), transitionSpec)
   { … } }`, which is what the container is specified to equal. Push list-to-detail with a shared image; pop; host back (NF1) with 0 guest
-  batches until it ends; a second push mid-transition; a `Prepared` entry that never matches; a reveal (B4) with a shared element in the
+  batches until it ends; a second push mid-transition; a `Prepared` entry that never matches; a parked pop exiting and then pushed back mid-exit; a reveal (B4) with a shared element in the
   shell and the data arriving mid-transition; a cancelled reveal reversing; default "none" equal to today's swap (`RetainedHostBackTest`
   unchanged).
 - **iOS simulator:** the `sameSource` source set already runs on `iosSimulatorArm64Test`, so every same-source case above runs there.
@@ -2967,32 +2998,57 @@ the compiler cannot see it, or a KNOWN_BUGS line:
   `SharedElementWithFABInOverlaySample`, with a `ColorPainter`) into the same-source set; **5 fail with their curated messages**, asserted
   by the manifest (`DynamicallyEnabledSharedElementInPagerSample` and `SharedContentConfigSample`: K13 configs;
   `DynamicallyEnableSharedElementsSample`: `Transition.AnimatedContent`; the two visual-debugging samples: experimental); **2 stay
-  `android-only`** (`SharedElementWithFlingSample`: `draggable2D` and `prepareTransitionWithInitialVelocity`; `SharedElementWithMovableContentSample`:
-  movable content). The semantics oracle runs over every one (the overlay must not change the semantics tree). MS4-33's emulator and
+  `android-only`** (`SharedElementWithFlingSample`: `draggable2D` and `prepareTransitionWithInitialVelocity`;
+  `SharedElementWithMovableContentSample`, which §42.3 makes a KNOWN_BUGS line rather than an error, and whose only Android use is
+  the drawable (`:233`), like the 4 adapted samples: **adapt it too in S2 and record the known difference**, which makes it 5
+  adapted and 1 `android-only`; the row's count follows when S2 lands). The Pager sample is also blocked on MS4-47 (manifest line
+  78); its gate expects the K13 message for `SharedContentConfig` first, not MS4-47's. The semantics oracle runs over every one (the overlay must not change the semantics tree). MS4-33's emulator and
   simulator golden run takes the samples at rest when they land; frames stay on the JVM and the simulator.
 - **No phone run** is needed for the gate. With the nav default "none", NF5's B5 numbers stand; turning a spec on is measured in the next
   scheduled A12 session (open with a transition must still meet "destination complete within about 100 ms", counted at the first frame of
-  the complete destination, not at the transition's end: owner question 2).
+  the complete destination, not at the transition's end: owner question 2, an extension of NF5's decision 7(b), the split definition
+  of "open", `SHOW_BEFORE_COMPUTE.md:2080-2092`, owner 2026-11-24; compared against a native arm that uses the same transition).
 
 ### 42.5 Slices, costs and dependencies
 
 | Slice | Scope | Agent-days | Needs | Before NF5's B5? |
 |---|---|---|---|---|
-| S1 | Scope identity (per-call guest scope objects, relative references, `AnimatedContentScope : AnimatedVisibilityScope`, the host's `AnimatedContent` passing its scope, both scope types in `ScopeChain.need` and in-place), `ExtraSharedTransitionLayout`, `sharedElement` with its default and value parameters, `rememberSharedContentState`, `keliver.sharedTransition@1` and the no-feature path, the refused list's stubs and markers, the API checked against the 1.12.2 sources; same-source tests on JVM and the iOS simulator | 3 (2.5–3.5) | MS4-20c (#415, merged), §31's scope chain (merged) | **Yes, now** (touches no `keliver-nav`; L1 or L2) |
-| S2 | `sharedBounds` (enter/exit, both resize modes), `sharedElementWithCallerManagedVisibility`, `skipToLookahead*`, `renderInSharedTransitionScopeOverlay`, `scale*SharedContentToBounds`, `OverlayClip(shape)`, the placeholder presets, the `BoundsTransform` and `renderInOverlay` probes; the 2 Google samples promoted, the 4 adapted, the 5 refusals asserted | 2.5 (2–3) | S1; MS4-13 (`Rect`, merged) | **Yes** |
-| S3 | The navigation transition: the container animating the shown entry (`keliver.nav.transition@1` on `@2`), the kept popped entry, host back's transition, per-entry visibility scopes and `LocalNavAnimatedVisibilityScope`, the specs on `KeliverNavHost` (default none), NF5's states (`Prepared`/`Pending` inert, reveal starts the transition, cancel reverses); `RetainedHostBackTest` unchanged plus the nav cases | 4 (3.5–5) | NF5's B0 (`@2`) and B4 (`reveal@1`) merged, and Track A's review of the NF5 wording change (42.2); S1 | After B4, not B5, **if** the default stays "none" (else after B5); Track A (owns `keliver-nav`) |
-| S4 | Shared elements across destinations: S1–S3 together, the nav same-source frames on JVM and the iOS simulator, a reference-app screen on MS4-35's emulator route | 1.5 (1–2) | S2, S3 | With S3 |
-| **Core total** | | **11 (9–13.5)** | | |
+| S1 | Scope identity (per-call guest scope objects, relative references, `AnimatedContentScope : AnimatedVisibilityScope`, the host's `AnimatedContent` passing its scope, both scope types in `ScopeChain.need` and in-place), `ExtraSharedTransitionLayout`, `sharedElement` with its default and value parameters, `rememberSharedContentState`, `keliver.sharedTransition@1` and the no-feature path, the refused list's stubs and markers, the API checked against the 1.12.2 sources; same-source tests on JVM and the iOS simulator | 3.5 (3–4) | MS4-20c (#415, merged), §31's scope chain (merged) | Needs nothing from NF5 (touches no `keliver-nav`); **placed after B5 on Track A** with the row, and may start early on L1 or L2 if the owner says so (question 4) |
+| S2 | `sharedBounds` (enter/exit, both resize modes), `sharedElementWithCallerManagedVisibility`, `skipToLookahead*`, `renderInSharedTransitionScopeOverlay`, `scale*SharedContentToBounds`, `OverlayClip(shape)`, the placeholder presets, the `BoundsTransform` and `renderInOverlay` probes; the 2 Google samples promoted, the 4 adapted (and the movable-content one, a 5th), the 5 refusals asserted | 2.5 (2–3) | S1; MS4-13 (`Rect`, merged) | As S1 |
+| S3a (row MS4-48n) | **NF1's unbuilt host screen transition:** the container animating the shown entry (`keliver.nav.transition@1` on `@2`), both entries drawn, the kept popped entry, host back's transition, per-entry visibility scopes and `LocalNavAnimatedVisibilityScope`, the specs on `KeliverNavHost` (default none), the public `keliver-nav` API change (apiCheck); `RetainedHostBackTest` unchanged plus the nav cases; JVM and iOS simulator | 2.5 (2–3.5) | NF5's B0 (`@2`) | After B5 (the container's renderer: B-1…B-10's baseline), Track A (owns `keliver-nav`) |
+| S3b (row MS4-48n) | NF5 integration: `Prepared`/`Pending`/hidden entries inert, the reveal starting the transition, a cancel reversing it, **parked pops** exiting while parked (42.2); Track A's review of the NF5 wording change | 2.5 (2–3) | S3a; NF5's B4 (`reveal@1`) and its open slice-budget decision (#386) | After B5, Track A |
+| S4 | Shared elements across destinations: S1, S2 and MS4-48n together, the nav same-source frames on JVM and the iOS simulator, a reference-app screen on MS4-35's emulator route | 1.5 (1–2) | S2, S3a, S3b | After MS4-48n, Track A |
+| **MS4-48 (S1, S2, S4)** | | **7.5 (6–9)** | | |
+| **MS4-48n (S3a, S3b)** | NF1's remainder | **5 (4–6.5)** | | |
+| **Core total** | | **12.5 (10–15.5)** | | |
 | S5 (option) | `LookaheadScope {}` and `Modifier.animateBounds` (the same lookahead scope and relative references): 5 Google samples (`AnimateBounds_*`, manifest `:41-45`; no row owns them today) | 1.25 | S1 | Yes |
 | S6 (option) | `isTransitionActive` and `isMatchFound` as G2 observed fields, `prepareTransitionWithInitialVelocity` as a command (a hand-written remote object, as `TopAppBarScrollBehavior`, §41.1) | 1.25 | S1, MS4-43 | Yes |
 | Debug wrapper (option) | `LookaheadAnimationVisualDebugging` as a host widget (2 samples) | 0.25 | S1 | Yes |
 
-**The estimate: 11 agent-days (9–13.5) for the row's scope, against the provisional 6 (4–8).** The +5 is the navigation transition the row
-assumed existed (S3, about 4) and scope identity (in S1, about 1). With all options, 13.75. **5.5 days (S1, S2) need nothing from NF5**
-and can run now on L1 or L2; only S3 and S4 (5.5 days) wait, and for NF5's B0 and B4, not B5, as long as the navigation default stays
-"none". The calendar's MS4-48 slot (Track A, days 57.5–63.5) carries S3 and S4.
+**The estimate: 12.5 agent-days (10–15.5) in all, against the provisional 6 (4–8): MS4-48 itself 7.5 (6–9; S1, S2, S4) and MS4-48n,
+NF1's host screen transition, 5 (4–6.5; S3a, S3b).** The +6.5 is the transition the row assumed existed (5, now its own row, so
+the plan's NF1 gap is visible and MS4-48 is not blamed for it) and scope identity (S1, about 1.5). With all options, 15.25. **One
+dependency rule, applied everywhere in MS4_PLAN.md: everything is placed after NF5's B5 on Track A** (B0 and B4 are only the
+technical minimum for S3a and S3b: S3a edits the container's renderer, and landing it during B5's A12 measurements would put their
+baseline at risk even with the default off). S1 (3.5 days) and S2 need nothing from NF5 and could run on L1 or L2, which moves their
+days to lanes that end within a day of each other and so moves the date (question 4). The calendar is not re-run: the +6.5 days is
+about 2.2 on the date over three lanes (MS4_PLAN's load note), and the calendar's 6-day MS4-48 slot (Track A, days 57.5–63.5) is
+now about 12.5.
 
-**Owner questions** (in the PR body): (1) is a navigation transition (S3) in 0.5.0 at all, or do shared elements ship within a screen only
-(S1 + S2, 5.5 days) with S3/S4 after 0.5.0; (2) with a nav transition on, is "open within about 100 ms" counted at the complete
-destination's first frame or at the transition's end; (3) the options S5, S6 and the debug wrapper; (4) S1–S2 on L1/L2 now, instead of
-waiting for Track A's tail.
+**Owner questions** (in the PR body; each with the review's recommendation):
+1. **Do we drop NF1's host screen transition from 0.5.0?** (The plan of record already promises it; the default "none" leaves that
+   item unmet. Without it, shared elements ship within a screen only: S1 + S2, 6 days, with S3a/S3b/S4 after 0.5.0.)
+   *Recommendation:* no, keep it: MS4-48n is its own Track A row after B5 with S4 after it. If time runs short, S1 + S2 ship in 0.5.0
+   and the rest follows, but only after the owner explicitly amends NF1.
+2. **Where is "open within about 100 ms" counted with a transition on?** *Recommendation:* at the first frame the destination is
+   drawn, by decision 7(b)'s point (the data where native has it at the tap, the shell otherwise), against a native arm with the same
+   transition; not at the transition's end.
+3. **The options S5 (`animateBounds`), S6 (G2 fields) and the debug wrapper.** *Recommendation:* S5 yes (1.25 days, reuses S1's
+   lookahead path, covers 5 corpus samples no row owns); S6 no for 0.5.0 (error stubs are enough); the debug wrapper no.
+4. **Start S1 (and S2) now on L1/L2 instead of in Track A's slot.** *Recommendation:* yes for S1 if a lane has room, because it
+   changes a values interface (`AnimatedContentScope : AnimatedVisibilityScope`) that must land before the freeze; S2 follows it.
+   The lanes end within a day of each other, so it moves the date unless a lane has slack.
+5. **How do plain-object keys cross the wire?** *Recommendation:* the guest assigns each key object an id (identity lookup table), so
+   `remember { Any() }` keys (as in `SharedBoundsSample`) work; the alternative is to refuse them (a §42.3 limitation).
+6. **NF5's "in that frame" wording** (Track A): *Recommendation:* accept "the transition toward X starts in that frame" as an addendum
+   that applies only when a spec is set; B-8's layout-shift measure and I4b's 1 dp bound explicitly leave out transition frames.
