@@ -21,6 +21,7 @@ import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel
 import dev.keliver.compose.core.composeui.samples.guest.CarouselPanel
 import dev.keliver.compose.core.composeui.samples.guest.ConstraintsPanel
 import dev.keliver.compose.core.composeui.samples.guest.DecoratedField
+import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownDefaultsPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownNestedPanel
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownPanel
 import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel
@@ -178,6 +179,7 @@ class CanvasCorpusTest {
     hand("TooltipsPanel.kt", "TooltipsPanel") { TooltipsPanel() },
     hand("NestedScopesPanel.kt", "NestedScopesPanel") { NestedScopesPanel() },
     hand("ExposedDropdownPanel.kt", "ExposedDropdownPanel") { ExposedDropdownPanel() },
+    hand("ExposedDropdownDefaultsPanel.kt", "ExposedDropdownDefaultsPanel") { ExposedDropdownDefaultsPanel() },
     hand("ExposedDropdownNestedPanel.kt", "ExposedDropdownNestedPanel") { ExposedDropdownNestedPanel() },
     hand("TooltipPositionPanel.kt", "TooltipPositionPanel") { TooltipPositionPanel() },
     hand("PerFramePanel.kt", "PerFrameProgressPanel", mapOf("done" to false)) { PerFrameProgressPanel(false) },
@@ -310,8 +312,9 @@ class CanvasCorpusTest {
     // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
     // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
     // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
-    // Merge of #461 (MS4-30 slice 4, lazy scopes) onto main's #449: the 16 "lazy list" samples #449's reads parked now reach the
-    // canvas: drawn and equal 208 -> 221, drawn, exempt or unequal 3 -> 1, and the 5 grid samples wait as "lazy grid, pager or carousel".
-    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=323, drawn and equal=221, drawn, exempt or unequal=1, lazy grid, pager or carousel=5, needs its parent's scope=1, remote state=43, unreadable value=4}"
+    // Merge of #444 (MS4-17h2) onto main's #449: the branch's four samples add RawCode 323 -> 326 (+3) and remote state 43 -> 44 (+1).
+    // Merge of #461 (MS4-30 slice 4) onto main's #444: #444's four samples (RawCode 326, remote state 44) with slice 4's
+    // drawing of the 16 parked lazy-list samples (drawn and equal 221, exempt or unequal 1, lazy grid, pager or carousel 5).
+    const val EXPECTED_TOTALS = "603 samples: {K11 event=1, RawCode=326, drawn and equal=221, drawn, exempt or unequal=1, lazy grid, pager or carousel=5, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

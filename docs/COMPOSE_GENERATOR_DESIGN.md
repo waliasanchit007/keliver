@@ -2865,6 +2865,42 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   that use the modern position provider stop at `positioning`, a call record the ED0 value table does not read as a factory's argument.
   Both are recorded in `GeneratedCorpusIngestTest`'s expectations; write-back leaves unread code verbatim.
 
+**(5) MS4-17h2: `ExposedDropdownMenuDefaults` and `exposedDropdownSize` (U62).** Config lines, plus two small generator changes.
+- **Where.** The object-member widget `TrailingIcon(expanded, modifier)`, the factory `textFieldColors` and the constant `ItemContentPadding`
+  are **core's** (`core.json`: a `declarations` line, `extraFactories`, `themeTokenDefaults`, `dropParams`), not material3-overlays':
+  the factory's tag belongs to the values owner's lock (a group with a base may not number one), `textFieldColors` makes the
+  `TextFieldColors` core's `TextField` takes, and one object `ExposedDropdownMenuDefaults` stays in one module. Core lock **level 29**
+  (widget tag 124, factory tag 102; #425 held 27 and MS4-47 slice 2 (#433) 28: this PR's entries moved from 28 to 29 on the merge, tags unchanged). The overlays lock gets **level 5**: modifier 2,
+  `exposedDropdownSize(matchAnchorWidth)`, a scoped modifier of `ExposedDropdownMenuBoxScope` like `menuAnchor`.
+- **`textFieldColors` has the 38 colour parameters in the guest.** Compose's defaults are non-public token colours
+  (`FilledAutocompleteTokens.…value`, several with `.copy(alpha = …)`); the config rewrites each to the theme colour it stands for
+  (`themeTokenDefaults`: `MaterialTheme.colorScheme.onSurface`, `.copy(alpha = 0.38f)` for the disabled ones), so the guest's factory
+  takes every colour with its theme default, a colour the guest passes crosses the wire (arguments 1–39 of factory tag 102, all but
+  `selectionColors`) and the host's replay uses it, and `textFieldColors()` is callable with no arguments. `selectionColors` is the one
+  parameter left out (`dropParams`: a `TextSelectionColors` is not on the wire); it can arrive later as a wire append at a new level.
+  `ExposedDropdownTest` passes a non-default container and trailing-icon colour (box A) and finds them drawn, natively and as a guest.
+- **Generator changes.** (a) `Defaults.callable` treats a parameter the config drops as omittable (a factory with a dropped parameter
+  could not be named as an `extraFactory`), and the "needs the theme's tokens" refusal names the parameters that block it (names only,
+  from the test `callable` makes; nothing when none does); (b) the
+  error stub for `ExposedDropdownMenuDefaults` is skipped because this run writes the object (`Main.kt`: the names of the objects the
+  plans write for member widgets are declared). No wire change.
+- **`setTextAndPlaceCursorAtEnd`, `setTextAndSelectAll`, `clearText`** are extension functions in the guest, as in Compose (a member of that
+  name made Google's `import …setTextAndPlaceCursorAtEnd` unresolved); the members became internal helpers they call (keliver-compose-values'
+  API dump). Callers import them, as Compose's do.
+- **Corpus.** The generated corpus cannot sample an object member (a bare `TrailingIcon(…)`), so both new core entries are `corpus.exempt` with
+  `ExposedDropdownDefaultsPanel` (same-source, `ExposedDropdownTest`) as their sample.
+- **Google's samples.** `ExposedDropdownMenuSample` compiles as guest code (material3: one more). `EditableExposedDropdownMenuSample` and
+  `MultiAutocompleteExposedDropdownMenuSample` still do not: both import `androidx.compose.ui.text.substring` (`CharSequence.substring(TextRange)`),
+  which needs a guest `TextRange`; the second also uses `TextFieldState.edit` and `selection`. **Follow-up slice (maintainer's ruling,
+  2026-12-14), ~0.5 day, no wire or lock entry:** a `TextRange` value class in the guest, `TextFieldState.selection` built from
+  `selectionStart`/`selectionEnd`, and `CharSequence.substring(TextRange)`; `Editable…` should then compile. `MultiAutocomplete…` also
+  needs `TextFieldState.edit { }` (MS4-15's territory), costed separately.
+- **The editor: not measured.** Whether ingest reads the new calls is unknown: `ExposedDropdownDefaultsPanel` is stateful, so the
+  recognizer stops at its first `var … by remember` / `expanded = …` (`generated-compose-raw-expectations.json`), before any new call, and the
+  overlays corpus's two `exposedDropdownSize` samples stop at `onExpandedChange = { }`. A stateless fixture would measure it (MS4-29's).
+- **Not done: `menuAnchor` in its place in the chain.** Item 3 of the brief (U62's second paragraph) was not attempted: the time went to the
+  items above (the build machine's queue). U62 keeps that paragraph.
+
 ## 41. MS4-47: gesture states with callbacks (`draggable`, `scrollable`, `nestedScroll`)
 
 (Slice 1. §40 is another open PR's; this section is placed last in the file.)
@@ -2970,9 +3006,55 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   `draggable` (§41): Compose's own modifier on the host, `ExtraTransformable` (modifier tag 515: `lockRotationOnZoomPan`, `enabled`, `onEvent`),
   events of payload words (kind 0: four exact floats; kind 1: `isTransformInProgress` changed). The guest's `TransformableState` has only
   `isTransformInProgress`; `transform { }` is not in the guest and the `canPan` overload is a K13 error.
-- **Not built (costed in MS4_PLAN's MS4-47 row):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
+- **Not built (costed in MS4_PLAN's MS4-47 row; built in §41.2):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
   remote object whose `T` crosses as an index into the anchors; anchors as values), `scrollable(ScrollState, …)` over the host's state
   (the verticalScroll handle path), and the drag-following visuals after MS4-51b.
+
+### 41.2 Slice 3: `anchoredDraggable` and `scrollable(ScrollState)`
+
+- **`AnchoredDraggableState<T>` is a remote object carried on the modifier**, as the focus requester is (MS4-44): `Modifier.anchoredDraggable(state,
+  orientation, enabled, …)` sends `ExtraAnchoredDraggable` (modifier tag 516: the state's `RemoteObjectWire`, `orientation`, `enabled`,
+  `reverseDirection` -1/0/1, `onEvent`), outside the lock. The guest's state is a MIRROR of a real `AnchoredDraggableState<Int>` the host makes
+  from the wire. **`T` never crosses:** the guest gives each distinct value a small integer the first time it sees it (an index in its own
+  list, kept for the life of the state), the anchors travel in the wire's `init` as `[[id, position], …]`, and the host's state is over those
+  ids, so reports are never ambiguous when the anchors change. `DraggableAnchors { A at 0f }` is built in the guest (Compose's own
+  `closestAnchor` rules).
+- **Host to guest: event words, not a `RemoteReport`.** The modifier channel carries only integers, so the state's fields do not travel as
+  tagged JSON fields. `ModifierRemoteElement` gained `onReport` and `settings`: with `onReport` the first word of an event is a kind, 0 the
+  command acknowledgements (as the focus objects' words, after the kind), 1 a snapshot: current, settled and target value ids, the
+  offset and the last velocity as exact floats (two 16-bit words each), whether an animation runs, and last (the tenth word) the number of the
+  anchors the host has applied (the `gen` the wire's `init` carries, echoed back). The host sends a snapshot from a
+  `snapshotFlow` when any of them changes (once a frame), never before the anchors are set (the guest keeps its own offset until then).
+  A remote element with no feature (`feature = null`) is still bound in `rememberModifierEvents` (its commands need `bind()`).
+- **Commands:** `animateTo(target, animationSpec)` and `snapTo(target)` (extension functions, as Compose's) are remote commands
+  (`AnchoredDraggableMembers`, hand-written type 1005) awaited until the host's call returns; Compose cancels `animateTo` when a drag begins
+  and the guest's caller is cancelled as well. After a command returns the guest's mirror is at the target.
+- **`updateAnchors`** snaps the guest's copy at once (Compose's `trySnapTo`) and is sent in the wire; the host applies it in a side effect
+  (Compose's own `updateAnchors`). Two overloads replace Compose's default argument so the host, not a one-frame-old guest offset, chooses the
+  default target. `AnchoredDraggableState.Saver()` saves the current value.
+- **What is not in the guest (errors with a message):** `AnchoredDraggableDefaults.flingBehavior` (a `positionalThreshold` lambda the host asks
+  at the end of each drag: K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the deprecated `startDragImmediately` overloads.
+  `flingBehavior`, `overscrollEffect` and `interactionSource` can only be null or are not sent; the host's default fling applies.
+- **Drag-following visuals are the costed remainder.** `offset`/`requireOffset()` read the guest's copy (guest snapshot state, not a
+  `RemoteObject.read` member), so after MS4-51b slice 2a (#451) a per-frame lambda that reads them
+  (`Modifier.offset { IntOffset(state.requireOffset()…) }`) is an ordinary guest-state read: no refusal, but it re-probes when the guest's copy
+  changes, one guest frame late. Following the drag every frame needs the state's offset listed as a `perFrameFields` member (#451's
+  mechanism) and a per-root registry of hosted states (the host's `AnchoredDraggableState` registered under the wire's id in `RootObjects`,
+  as the connection registry is); about one agent-day. The follow-up: declare `AnchoredDraggableState`'s offset/progress as per-frame fields
+  (the group config's `perFrameFields`, MS4-51b) so a drag-following lambda is host-evaluated each frame instead of one guest frame late.
+  Not in this slice.
+- **`Modifier.scrollable(ScrollState, orientation, …)`** (`ExtraScrollable`, tag 517) is Compose's own `scrollable` on the host over the real
+  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. One host state per widget: the same guest `ScrollState` on two widgets
+  scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
+- **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
+  from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
+- **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
+  again (the modifier left composition and returned) starts where the hoisted state is, and an explicit target is cleared only by a report
+  that echoes the anchors' generation (`gen` in the wire's `init`) or a later one, so a report sent before the host composed the new anchors
+  does not clear a target it has not seen; `progress(from, to)` and `lastVelocity` read the guest's copy like `offset` (since #451 a per-frame lambda that reads them is an
+  ordinary guest-state read, one frame late: see "Drag-following visuals" above); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
+  state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
+  never reads it is U64 (17), a decision.
 
 ## 42. MS4-48: shared elements (design note and estimate)
 

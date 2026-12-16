@@ -1292,6 +1292,10 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="9" name="inlineContent" />
   </widget>
+  <widget tag="124" type="dev.keliver.compose.core.GenExposedDropdownMenuDefaultsTrailingIcon1">
+    <property tag="1" name="expanded" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -1673,5 +1677,18 @@
     <property name="enabled" type="kotlin.Boolean" />
     <property name="lockRotationOnZoomPan" type="kotlin.Boolean" />
     <property name="onEvent" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="516" type="dev.keliver.compose.core.ExtraAnchoredDraggable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="onEvent" type="kotlin.Int" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Int" />
+    <property name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+  </modifier>
+  <modifier tag="517" type="dev.keliver.compose.core.ExtraScrollable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Boolean" />
+    <property name="state" type="dev.keliver.compose.foundation.ScrollStateWire" />
   </modifier>
 </schema>

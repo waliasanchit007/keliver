@@ -242,6 +242,7 @@ internal fun skippedGeneratedMaterial3Overlays(type: String): String? = when (ty
 internal fun applyGeneratedMaterial3Overlays(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? {
   return when (key) {
     "menuAnchor#1" -> run { val type = return null; val enabled = a.bool("enabled") ?: (true); scopes.find<dev.keliver.compose.material3.ExposedDropdownMenuBoxScope>(null)?.run { m.menuAnchor(type = type, enabled = enabled) } }
+    "exposedDropdownSize#2" -> run { val matchAnchorWidth = a.bool("matchAnchorWidth") ?: (true); scopes.find<dev.keliver.compose.material3.ExposedDropdownMenuBoxScope>(null)?.run { m.exposedDropdownSize(matchAnchorWidth = matchAnchorWidth) } }
     else -> null
   }
 }

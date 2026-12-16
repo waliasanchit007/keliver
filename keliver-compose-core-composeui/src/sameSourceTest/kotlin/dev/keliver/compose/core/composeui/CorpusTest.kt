@@ -223,6 +223,8 @@ class CorpusTest {
       "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
         "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
     } + mapOf(
+      "ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)#defaults" to "it sizes the menu it modifies, and the sample's box is closed (nothing drawn); " +
+        "ExposedDropdownTest's ExposedDropdownDefaultsPanel opens both menus and compares them pixel by pixel (MS4-17h2)",
       "DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit" to
         "expanded = false is the opposite of the defaults sample's true, so the menu is closed: a host that ignores `expanded` opens it and the sample " +
         "differs. Its styling arguments are seen by OverlaysTest's open menu (MS4-18)",

@@ -6,6 +6,11 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-material3-overlays-modifiers>
+abstract interface dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeExposedDropdownSize1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeExposedDropdownSize1|null[0]
+    abstract val matchAnchorWidth // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeExposedDropdownSize1.matchAnchorWidth|{}matchAnchorWidth[0]
+        abstract fun <get-matchAnchorWidth>(): kotlin/Boolean // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeExposedDropdownSize1.matchAnchorWidth.<get-matchAnchorWidth>|<get-matchAnchorWidth>(){}[0]
+}
+
 abstract interface dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1|null[0]
     abstract val enabled // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.material3overlays.modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1.enabled.<get-enabled>|<get-enabled>(){}[0]

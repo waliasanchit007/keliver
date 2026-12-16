@@ -201,6 +201,7 @@
     "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)",
     "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
     "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults#TrailingIcon(expanded,modifier)",
     "androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.MultiChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)",
@@ -219,7 +220,7 @@
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)"
   ],
-  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable"],
+  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable"],
   "errors": [
     {"spec": "androidx.compose.ui.layout.Layout(content,modifier,measurePolicy)",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
@@ -268,11 +269,11 @@
     {"match": ["androidx.compose.ui.layout.layout", "androidx.compose.ui.layout.layoutId"], "kind": "never",
      "message": "Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component."},
     {"match": ["androidx.compose.ui.input.pointer.pointerInput"], "kind": "never",
-     "message": "raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47."},
+     "message": "raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."},
     {"match": ["androidx.compose.foundation.gestures.detect*Gestures", "androidx.compose.foundation.gestures.detect*Gesture", "androidx.compose.foundation.gestures.awaitEachGesture", "androidx.compose.foundation.gestures.awaitFirstDown"], "kind": "never",
-     "message": "gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47."},
+     "message": "gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."},
     {"match": ["androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.scrollableArea"], "kind": "notYet",
-     "message": "Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow."},
+     "message": "Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host, and MS4-15 delivers it. Modifier.scrollable over a ScrollState is generated (MS4-47). Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow."},
     {"match": ["androidx.compose.foundation.layout.FlexBox*", "androidx.compose.foundation.layout.Flex*", "androidx.compose.foundation.layout.Grid*"], "kind": "notYet",
      "message": "not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow."},
     {"match": ["androidx.compose.foundation.style.*"], "kind": "notYet",
@@ -333,7 +334,7 @@
     "androidx.compose.foundation.text.input.InputTransformation": "an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers).",
     "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
   },
-  "handWrittenFunctions": ["androidx.compose.animation.AnimatedContent", "androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior"],
+  "handWrittenFunctions": ["androidx.compose.animation.AnimatedContent", "androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors"],
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent"],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
@@ -357,7 +358,8 @@
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.SegmentedButton@MultiChoiceSegmentedButtonRowScope(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
-    "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors"
+    "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#selectionColors"
   ],
   "enumDefaultFactories": [
     "androidx.compose.material3.rememberSwipeToDismissBoxState",
@@ -372,7 +374,45 @@
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedIconColor",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedIconColor",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedTextColor",
-    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor"
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorTextColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorContainerColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#cursorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorCursorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorIndicatorColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorLeadingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorTrailingIconColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorLabelColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorPlaceholderColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorPrefixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedSuffixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedSuffixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledSuffixColor",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorSuffixColor"
   ],
   "defaultOverrides": [
     "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#iconPosition=if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top;import:androidx.compose.material3.NavigationItemIconPosition"
@@ -407,7 +447,8 @@
   "extraFactories": [
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
-    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
+    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors"
   ],
   "moved": [
     {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
@@ -480,6 +521,14 @@
       {
         "spec": "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
         "reason": "core's extraFactories (design §31): the maker of TooltipBox's required positionProvider; TooltipBox is the optional group material3-overlays' (core's factoriesOf), and is sampled there with these factories (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.ExposedDropdownMenuDefaults#TrailingIcon(expanded,modifier)",
+        "reason": "a member of an object whose arrow is drawn for the box a field sits in (the generated sample would call a bare `TrailingIcon`, which is not Compose's call); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample, with the factory textFieldColors and the constant ItemContentPadding (design §40 (5))"
+      },
+      {
+        "spec": "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors",
+        "reason": "its consumer is a TextField inside an ExposedDropdownMenuBox (the optional group material3-overlays); ExposedDropdownTest's ExposedDropdownDefaultsPanel is the same-source sample (design §40 (5)); the factory is core's (the values owner's lock and the shared call-record replay)"
       },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",
