@@ -1674,4 +1674,17 @@
     <property name="lockRotationOnZoomPan" type="kotlin.Boolean" />
     <property name="onEvent" type="kotlin.Int" />
   </modifier>
+  <modifier tag="516" type="dev.keliver.compose.core.ExtraAnchoredDraggable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="onEvent" type="kotlin.Int" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Int" />
+    <property name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+  </modifier>
+  <modifier tag="517" type="dev.keliver.compose.core.ExtraScrollable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Boolean" />
+    <property name="state" type="dev.keliver.compose.foundation.ScrollStateWire" />
+  </modifier>
 </schema>

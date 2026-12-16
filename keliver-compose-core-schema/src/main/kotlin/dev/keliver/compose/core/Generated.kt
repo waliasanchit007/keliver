@@ -233,6 +233,8 @@ import dev.keliver.schema.Widget
     ExtraDraggable::class,
     ExtraNestedScroll::class,
     ExtraTransformable::class,
+    ExtraAnchoredDraggable::class,
+    ExtraScrollable::class,
   ],
   dependencies = [
   ],

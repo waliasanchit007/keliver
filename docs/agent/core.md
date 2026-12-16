@@ -397,13 +397,14 @@ These names exist in the guest so that using one fails to compile with a message
 - other overloads of `RangeSlider`, other overloads of `Slider`: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.
 - `Density`, `ViewConfiguration`, `WindowInfo`: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.
 - `colorResource`: colorResource reads Android resources, and a guest has none. Use a Color in the guest, or a MaterialTheme colour.
-- `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
 - `dimensionResource`: dimensionResource reads Android resources, and a guest has none. Use a Dp in the guest.
 - `findRootCoordinates`, `positionOnScreen`: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.
 - `layout`, `layoutId`: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.
 - `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
 - `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
+- `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
 - `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
 - `stringResource`: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `stringResource`: stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
@@ -415,7 +416,7 @@ These names exist in the guest so that using one fails to compile with a message
 - `Flex*`, `FlexBox*`, `Grid*`: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow.
 - `LayoutBoundsHolder`, `layoutBounds`: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.
 - `foundation.style.*`: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.
-- `scrollable`, `scrollableArea`: Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.
+- `scrollable`, `scrollableArea`: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host, and MS4-15 delivers it. Modifier.scrollable over a ScrollState is generated (MS4-47). Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.
 
 ### curated
 

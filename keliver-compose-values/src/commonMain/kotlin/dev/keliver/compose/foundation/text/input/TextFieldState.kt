@@ -48,6 +48,16 @@ public object HandWrittenRemoteTypes {
 
   /** MS4-47 slice 2: `androidx.compose.material3.TopAppBarScrollBehavior` (keliver-compose-core-compose's `TopAppBarScrollBehavior`). */
   public const val TopAppBarScrollBehavior: Int = 1004
+
+  /** MS4-47 slice 3: `androidx.compose.foundation.gestures.AnchoredDraggableState` (its wire rides `Modifier.anchoredDraggable`). */
+  public const val AnchoredDraggableState: Int = 1005
+}
+
+/** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */
+@Suppress("ktlint:standard:property-naming")
+public object AnchoredDraggableMembers {
+  public const val AnimateTo: Int = 1
+  public const val SnapTo: Int = 2
 }
 
 /**

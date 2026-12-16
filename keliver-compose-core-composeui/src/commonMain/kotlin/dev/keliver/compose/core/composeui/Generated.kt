@@ -133,6 +133,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
@@ -147,6 +148,7 @@ import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
+import dev.keliver.compose.core.modifier.ExtraScrollable
 import dev.keliver.compose.core.modifier.ExtraSemantics
 import dev.keliver.compose.core.modifier.ExtraTransformable
 import dev.keliver.compose.core.modifier.GenAbsoluteOffset1
@@ -5949,6 +5951,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraDraggable) {}
   override fun ExtraNestedScroll(value: @Composable (Modifier) -> Unit, modifier: ExtraNestedScroll) {}
   override fun ExtraTransformable(value: @Composable (Modifier) -> Unit, modifier: ExtraTransformable) {}
+  override fun ExtraAnchoredDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraAnchoredDraggable) {}
+  override fun ExtraScrollable(value: @Composable (Modifier) -> Unit, modifier: ExtraScrollable) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6054,6 +6058,8 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraDraggable -> m.applyExtraDraggable(e, owner)
         is ExtraNestedScroll -> m.applyExtraNestedScroll(e, owner)
         is ExtraTransformable -> m.applyExtraTransformable(e, owner)
+        is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner)
+        is ExtraScrollable -> m.applyExtraScrollable(e, owner)
         else -> m
       }
     }

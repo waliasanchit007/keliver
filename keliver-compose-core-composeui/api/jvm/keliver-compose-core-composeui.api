@@ -5,6 +5,8 @@ public final class dev/keliver/compose/core/composeui/AnimationKt {
 public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCoreWidgetFactory : dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
 	public static final field $stable I
 	public fun <init> ()V
+	public synthetic fun ExtraAnchoredDraggable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnchoredDraggable;)V
+	public fun ExtraAnchoredDraggable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraAnchoredDraggable;)V
 	public synthetic fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public fun ExtraAnimated (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public fun ExtraAnimatedContent ()Ldev/keliver/compose/core/widget/ExtraAnimatedContent;
@@ -39,6 +41,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraProgressSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public synthetic fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
+	public fun ExtraScrollable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public synthetic fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;

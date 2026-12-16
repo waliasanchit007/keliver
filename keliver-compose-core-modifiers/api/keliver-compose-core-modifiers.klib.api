@@ -6,6 +6,19 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-core-modifiers>
+abstract interface dev.keliver.compose.core.modifier/ExtraAnchoredDraggable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val onEvent // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.onEvent|{}onEvent[0]
+        abstract fun <get-onEvent>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.onEvent.<get-onEvent>|<get-onEvent>(){}[0]
+    abstract val orientation // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.orientation|{}orientation[0]
+        abstract fun <get-orientation>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.orientation.<get-orientation>|<get-orientation>(){}[0]
+    abstract val reverseDirection // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.reverseDirection|{}reverseDirection[0]
+        abstract fun <get-reverseDirection>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.reverseDirection.<get-reverseDirection>|<get-reverseDirection>(){}[0]
+    abstract val state // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.state|{}state[0]
+        abstract fun <get-state>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.state.<get-state>|<get-state>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraAnimated : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraAnimated|null[0]
     abstract val param // dev.keliver.compose.core.modifier/ExtraAnimated.param|{}param[0]
         abstract fun <get-param>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraAnimated.param.<get-param>|<get-param>(){}[0]
@@ -124,6 +137,17 @@ abstract interface dev.keliver.compose.core.modifier/ExtraProgressSemantics : de
         abstract fun <get-steps>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraProgressSemantics.steps.<get-steps>|<get-steps>(){}[0]
     abstract val value // dev.keliver.compose.core.modifier/ExtraProgressSemantics.value|{}value[0]
         abstract fun <get-value>(): kotlin/Float // dev.keliver.compose.core.modifier/ExtraProgressSemantics.value.<get-value>|<get-value>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraScrollable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraScrollable|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/ExtraScrollable.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraScrollable.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val orientation // dev.keliver.compose.core.modifier/ExtraScrollable.orientation|{}orientation[0]
+        abstract fun <get-orientation>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraScrollable.orientation.<get-orientation>|<get-orientation>(){}[0]
+    abstract val reverseDirection // dev.keliver.compose.core.modifier/ExtraScrollable.reverseDirection|{}reverseDirection[0]
+        abstract fun <get-reverseDirection>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraScrollable.reverseDirection.<get-reverseDirection>|<get-reverseDirection>(){}[0]
+    abstract val state // dev.keliver.compose.core.modifier/ExtraScrollable.state|{}state[0]
+        abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.core.modifier/ExtraScrollable.state.<get-state>|<get-state>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/ExtraSemantics : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraSemantics|null[0]
