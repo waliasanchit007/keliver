@@ -28,7 +28,7 @@ import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 
-/** MS4-14 (design §42): the theme goes to a guest once, and again only when it changed. */
+/** MS4-14 (design §44): the theme goes to a guest once, and again only when it changed. */
 class ThemeOnceStateFlowTest {
   private val light = ThemeSnapshot(colors = mapOf("colorScheme.primary" to 0xFF6750A4.toInt()))
   private val dark = ThemeSnapshot(colors = mapOf("colorScheme.primary" to 0xFFD0BCFF.toInt()))

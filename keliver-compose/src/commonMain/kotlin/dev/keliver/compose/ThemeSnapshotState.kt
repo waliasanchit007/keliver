@@ -21,7 +21,7 @@ import androidx.compose.runtime.setValue
 import dev.keliver.ui.ThemeSnapshot
 
 /**
- * The host's theme snapshot as the guest reads it (docs/COMPOSE_GENERATOR_DESIGN.md §42). Each [RedwoodComposition] is a
+ * The host's theme snapshot as the guest reads it (docs/COMPOSE_GENERATOR_DESIGN.md §44). Each [RedwoodComposition] is a
  * [Source] that records the latest snapshot its host sent; [current] is the snapshot of the source that wrote most
  * recently among the LIVE ones (last writer wins), and only when the last source closes does a read fall back to the
  * baseline. So one composition closing (a hidden content of the same guest, a retained screen) never resets another's

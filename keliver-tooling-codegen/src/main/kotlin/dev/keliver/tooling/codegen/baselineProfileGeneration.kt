@@ -53,7 +53,7 @@ internal fun SchemaSet.hostBaselineProfileRules(): List<String> {
     add(schema.widgetPackage().toProfilePath() + "/*")
     add(schema.modifierPackage().toProfilePath() + "/*")
   }
-  // MS4-14 (design §42): a generated group's host renderers (`<schema package>.composeui`, written by the Compose
+  // MS4-14 (design §44): a generated group's host renderers (`<schema package>.composeui`, written by the Compose
   // generator, not by these generators) and the value codecs every generated host decode runs.
   // The root group has no widgets or modifiers of its own, so it counts when the set has a generated group (its
   // `composeui` holds the widget system).

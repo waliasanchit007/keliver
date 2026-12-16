@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * MS4-14 (design §42): `UiConfiguration.theme` through the JSON settings Zipline's bridge uses (`encodeDefaults` and
+ * MS4-14 (design §44): `UiConfiguration.theme` through the JSON settings Zipline's bridge uses (`encodeDefaults` and
  * `ignoreUnknownKeys`), and between an older and a newer shape of the class.
  */
 class ThemeSnapshotJsonTest {

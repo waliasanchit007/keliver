@@ -66,7 +66,7 @@ public class UiConfiguration(
    */
   public val layoutDirection: LayoutDirection = LayoutDirection.Ltr,
   /**
-   * The host's theme as numbers, for a guest that reads a theme value (docs/COMPOSE_GENERATOR_DESIGN.md §42).
+   * The host's theme as numbers, for a guest that reads a theme value (docs/COMPOSE_GENERATOR_DESIGN.md §44).
    * Null from a host without `keliver.themeSnapshot@1`.
    */
   public val theme: ThemeSnapshot? = null,

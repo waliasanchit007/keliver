@@ -35,7 +35,7 @@ import dev.keliver.ui.TextStyleSnapshot
 import dev.keliver.ui.ThemeSnapshot
 
 /*
- * The host half of the theme snapshot (docs/COMPOSE_GENERATOR_DESIGN.md §42): the app's MaterialTheme as numbers, for a
+ * The host half of the theme snapshot (docs/COMPOSE_GENERATOR_DESIGN.md §44): the app's MaterialTheme as numbers, for a
  * guest that reads a theme value. A host that declares keliver.themeSnapshot@1 provides it as
  * dev.keliver.treehouse.composeui.LocalThemeSnapshot, under its MaterialTheme, where the content is shown.
  */

@@ -59,7 +59,7 @@ public value class Color(public val value: ULong) {
     else -> ((argb ushr 24) and 0xFF) / 255f
   }
 
-  // A reference's channels are the host's theme value (docs/COMPOSE_GENERATOR_DESIGN.md §42): a read of the theme snapshot,
+  // A reference's channels are the host's theme value (docs/COMPOSE_GENERATOR_DESIGN.md §44): a read of the theme snapshot,
   // so only the scope that reads one recomposes when the host's theme changes.
   public val red: Float get() = ((readArgb shr 16) and 0xFF) / 255f
   public val green: Float get() = ((readArgb shr 8) and 0xFF) / 255f
@@ -160,7 +160,7 @@ public fun Color(red: Float, green: Float, blue: Float, alpha: Float = 1f): Colo
 
 /**
  * As `androidx.compose.ui.graphics.luminance`: the relative luminance of an sRGB colour, 0 (black) to 1 (white). On a theme
- * reference it is the host's value from the theme snapshot (design §42), read in the calling scope.
+ * reference it is the host's value from the theme snapshot (design §44), read in the calling scope.
  */
 public fun Color.luminance(): Float {
   fun linear(c: Float): Double = c.toDouble().let { if (it < 0.04045) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }

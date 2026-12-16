@@ -50,7 +50,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * MS4-14 (docs/COMPOSE_GENERATOR_DESIGN.md §42): a guest that reads a theme value sees the host's, a host without the
+ * MS4-14 (docs/COMPOSE_GENERATOR_DESIGN.md §44): a guest that reads a theme value sees the host's, a host without the
  * snapshot reads the Material 3 baseline, and a theme switch recomposes only the scope that reads.
  */
 @OptIn(ExperimentalTestApi::class)

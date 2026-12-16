@@ -60,7 +60,9 @@ clone without it fails checkout partway.
 **Key modules:** `keliver-material*` (76-widget lib + schema), `portal-relay`
 (:8077 server — ingest/write-back/publish; needs `PORTAL_REPO=<app repo>` env),
 `portal-ingest` (PSI recognizer/reconciler), `portal-core`/`portal-document`
-(tree + ops engine), `portal-render` (shared RenderNode), `portal-editor` (the
+(tree + ops engine), `portal-render` (shared RenderNode), `portal-compose-render` (published editor canvas for
+Compose-shaped screens, `ComposeCanvas`; product groups only; not yet called by the shell, MS4-30),
+`portal-editor` (the
 REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; a consumer
 app ships a per-app editor by depending on it + supplying its own AppPreviewEntry),
 `web-spike` (Keliver's OWN thin editor executable = shell + AppLibPreview → :8096),

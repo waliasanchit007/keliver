@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The configurations a guest collects, with the theme snapshot (docs/COMPOSE_GENERATOR_DESIGN.md §42) sent only when it
+ * The configurations a guest collects, with the theme snapshot (docs/COMPOSE_GENERATOR_DESIGN.md §44) sent only when it
  * changed. Zipline's bridge encodes every field of every emission, so a configuration that changes for another reason (the
  * keyboard's insets change every frame while it animates) would otherwise carry the whole theme each time.
  *

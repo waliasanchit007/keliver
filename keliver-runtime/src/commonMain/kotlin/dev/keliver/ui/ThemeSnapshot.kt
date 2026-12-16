@@ -19,7 +19,7 @@ import dev.drewhamilton.poko.Poko
 import kotlinx.serialization.Serializable
 
 /**
- * The host's theme as numbers a guest can read (docs/COMPOSE_GENERATOR_DESIGN.md §42), sent in
+ * The host's theme as numbers a guest can read (docs/COMPOSE_GENERATOR_DESIGN.md §44), sent in
  * [UiConfiguration.theme] when the host declares `keliver.themeSnapshot@1`. Keys are the reference
  * names the guest's theme values use (`colorScheme.primary`, `typography.titleMedium`, `shapes.medium`).
  * Rendering never goes through it: the host resolves a reference itself, where the widget renders.

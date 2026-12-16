@@ -20,7 +20,7 @@ import androidx.compose.runtime.compositionLocalOf
 import dev.keliver.ui.ThemeSnapshot
 
 /**
- * The host's theme as numbers (docs/COMPOSE_GENERATOR_DESIGN.md §42): [TreehouseContent] sends it to the guest in
+ * The host's theme as numbers (docs/COMPOSE_GENERATOR_DESIGN.md §44): [TreehouseContent] sends it to the guest in
  * `UiConfiguration.theme`, on the first configuration and on every change. A host that declares
  * `keliver.themeSnapshot@1` provides it under its `MaterialTheme` (`themeSnapshot()` of keliver-compose-core-composeui);
  * the default null sends none, and a guest read answers from the Material 3 baseline.

@@ -27,7 +27,7 @@ import dev.keliver.schema.Widget
 interface Counter
 
 // Named as the Compose generator names its widgets (Gen<Name><n>), so the plugin's profile also lists the group's
-// host renderers and the value codecs (MS4-14, design §42).
+// host renderers and the value codecs (MS4-14, design §44).
 @Widget(1)
 data class GenCounterBox1(
   @Children(1) val children: () -> Unit,

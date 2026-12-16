@@ -156,7 +156,7 @@ private class WidgetRedwoodComposition<W : Any>(
   // These launch undispatched so that they reach their first suspension points before returning
   // control to the caller.
 
-  // The host's theme snapshot (design §42): the current value is written before the first composition, then each change.
+  // The host's theme snapshot (design §44): the current value is written before the first composition, then each change.
   // This composition's own source: closing it never resets another composition's theme. A null theme is "unchanged".
   private val themeSource = ThemeSnapshotState.open()
   private val themeJob = scope.launch(start = UNDISPATCHED) {
