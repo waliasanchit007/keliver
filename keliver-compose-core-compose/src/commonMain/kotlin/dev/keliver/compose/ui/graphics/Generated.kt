@@ -5,14 +5,8 @@
 package dev.keliver.compose.ui.graphics
 
 
-/** Placeholder: Compose's `Brush` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class Brush private constructor()
-
 /** Placeholder: Compose's `ColorProducer` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class ColorProducer private constructor()
-
-/** Placeholder: Compose's `StrokeCap` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class StrokeCap private constructor()
 
 @Deprecated("Keliver: `BlurEffect` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -153,6 +147,10 @@ public fun dev.keliver.compose.ui.Modifier.graphicsLayer(block: Any?): dev.keliv
 @Deprecated("Keliver: `isSupported` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.BlendMode.isSupported(): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `isSupported` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.graphics.TileMode.isSupported(): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `lerp` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -357,33 +355,17 @@ public class Shader private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class ShaderBrush private constructor()
 
-@Deprecated("Keliver: `Shadow` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class Shadow private constructor()
-
 @Deprecated("Keliver: `SkiaGraphicsContext` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SkiaGraphicsContext private constructor()
-
-@Deprecated("Keliver: `SolidColor` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SolidColor private constructor()
 
 @Deprecated("Keliver: `StampedPathEffectStyle` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class StampedPathEffectStyle private constructor()
 
-@Deprecated("Keliver: `StrokeJoin` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class StrokeJoin private constructor()
-
 @Deprecated("Keliver: `SweepGradient` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SweepGradient private constructor()
-
-@Deprecated("Keliver: `TileMode` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class TileMode private constructor()
 
 @Deprecated("Keliver: `TransformOrigin` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

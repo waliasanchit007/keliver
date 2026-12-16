@@ -617,8 +617,18 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
     targets(ModifiedTargetGroup(group, emptyMap()))
   }
 
-  override fun publishing() {
+  override fun publishing() = publishing(tool = false)
+
+  override fun toolPublishing() = publishing(tool = true)
+
+  private fun publishing(tool: Boolean) {
     val isBom = project.path == ":keliver-bom"
+    if (tool) {
+      // A tool has no API dump: a multiplatform module would publish klibs nobody tracks.
+      project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        error("Project ${project.path}: toolPublishing() is for JVM-only tools; a multiplatform module uses publishing().")
+      }
+    }
 
     project.plugins.apply("com.vanniktech.maven.publish")
 
@@ -725,6 +735,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
         }
       }
 
+      // A tool (MS4-54) is reached only through javaexec: no explicit API, no API dump.
+      if (tool) return
+
       // Published modules should be explicit about their API visibility.
       var explicit = false
       project.withKotlinPlugins {
@@ -745,8 +758,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
       apiValidation.apply {
         klib.enabled = true
 
-        // We run API checks on a Mac where all possible Kotlin targets are available.
-        // Setting this to true will allow us to catch when targets are removed.
+        // CI runs API checks on Linux (ci.yml's linux-build), where Kotlin cross-compiles the Apple
+        // klibs, so all possible Kotlin targets are available there too (its "Apple klibs were built
+        // here" step checks it). Setting this to true will allow us to catch when targets are removed.
         klib.strictValidation = isCiEnvironment
 
         nonPublicMarkers += listOf(
