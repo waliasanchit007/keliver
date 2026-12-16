@@ -146,6 +146,7 @@ import dev.keliver.schema.Widget
     ExtraAnimatedContent::class,
     ExtraCrossfade::class,
     ExtraInlineContent::class,
+    ExtraSharedTransitionLayout::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -236,6 +237,7 @@ import dev.keliver.schema.Widget
     ExtraTransformable::class,
     ExtraAnchoredDraggable::class,
     ExtraScrollable::class,
+    ExtraSharedElement::class,
   ],
   dependencies = [
   ],
