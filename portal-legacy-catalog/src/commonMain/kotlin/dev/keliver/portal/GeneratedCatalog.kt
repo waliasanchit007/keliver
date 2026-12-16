@@ -559,3 +559,18 @@ private val specsByType = widgetSpecs.associateBy { it.type }
 public fun widgetSpec(type: String): WidgetSpec? = specsByType[type]
 
 public fun editableProps(type: String): List<PropSpec> = specsByType[type]?.props ?: emptyList()
+
+private val modifiersByName = modifierSpecs.associateBy { it.name }
+
+/** Keliver's legacy widgets (the 76-widget material + layout schemas) as a [WidgetCatalog]: the catalog legacy callers pass. */
+public object LegacyCatalog : WidgetCatalog {
+  override val widgets: List<WidgetSpec> get() = widgetSpecs
+  override val modifiers: List<ModifierSpec> get() = modifierSpecs
+  override fun widgetSpec(type: String): WidgetSpec? = specsByType[type]
+  override fun modifierSpec(name: String): ModifierSpec? = modifiersByName[name]
+  override fun isDpProp(nodeType: String, key: String): Boolean =
+    if (key.startsWith("mod.")) key in dpPropKeys else "$nodeType.$key" in dpPropKeys
+  override fun widgetPropSourceType(nodeType: String, key: String): String? = widgetPropSourceTypes["$nodeType.$key"]
+  override fun eventParamType(nodeType: String, key: String): String? =
+    dev.keliver.portal.eventParamType["$nodeType.$key"]
+}

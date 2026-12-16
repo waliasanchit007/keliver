@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import dev.keliver.portal.ComponentRegistry
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.lit
@@ -142,7 +143,7 @@ internal fun tokensFor(
   tokens: List<EditorToken> = editorTokens,
   query: String = "",
 ): List<EditorToken> {
-  val type = propSourceType(nodeType, key, components)
+  val type = LegacyCatalog.propSourceType(nodeType, key, components)
   val q = query.trim().lowercase()
   val kind = propKindOf(nodeType, key, components)
   return tokens

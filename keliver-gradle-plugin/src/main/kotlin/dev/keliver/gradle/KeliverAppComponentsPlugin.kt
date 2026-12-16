@@ -77,6 +77,8 @@ public class KeliverAppComponentsPlugin : Plugin<Project> {
     extension.lock.convention(project.layout.projectDirectory.file("keliver-app.lock.json"))
     extension.root.lock.convention(project.layout.projectDirectory.file("keliver-app-root.lock.json"))
     extension.root.keliverGroups.convention(listOf("core"))
+    extension.agentTitle.convention("This app's components")
+    extension.agentSummary.convention("The app's own components, marked `@KeliverAppComponent`: write them as Compose functions, exactly as the parameters below say.")
     // The schema module's own directory (schemaDir is its src/main/kotlin).
     extension.editorFile.convention(
       project.layout.file(extension.schemaDir.map { File(it.asFile, "../../../${extension.group.get()}.editor.json").normalize() }),
@@ -111,6 +113,9 @@ public class KeliverAppComponentsPlugin : Plugin<Project> {
         task.rootLockFile.set(extension.root.lock)
         task.rootSchemaDir.set(extension.root.schemaDir)
         task.keliverGroups.set(extension.root.keliverGroups)
+        task.agentPage.set(extension.agentPage)
+        task.agentTitle.set(extension.agentTitle)
+        task.agentSummary.set(extension.agentSummary)
         // Every main source set, so one declared outside commonMain is found (and refused with its reason).
         task.sourceSets.set(
           project.provider {
@@ -182,6 +187,19 @@ public abstract class KeliverAppComponentsExtension {
 
   /** The editor metadata (MS4-10). Default: `<group>.editor.json` in the schema module. */
   public abstract val editorFile: RegularFileProperty
+
+  /**
+   * The group's agent page (MS4-34): where `generateKeliverAppComponents` writes the page that lists the app's own
+   * components in the format of Keliver's `docs/agent/<group>.md` pages (so an agent writing the app's screens sees
+   * them), and `checkKeliverAppComponents` checks it is fresh. Unset: no page is written or checked.
+   */
+  public abstract val agentPage: RegularFileProperty
+
+  /** The agent page's title. Default: "This app's components". */
+  public abstract val agentTitle: Property<String>
+
+  /** The agent page's one-sentence summary. Default: the app's own components, generated from `@KeliverAppComponent`. */
+  public abstract val agentSummary: Property<String>
 
   @get:org.gradle.api.tasks.Nested
   public abstract val root: KeliverAppRootExtension
@@ -256,6 +274,12 @@ internal abstract class KeliverAppComponentsTask @Inject constructor(
 
   @get:Input abstract val keliverGroups: ListProperty<String>
 
+  @get:Internal abstract val agentPage: RegularFileProperty
+
+  @get:Input abstract val agentTitle: Property<String>
+
+  @get:Input abstract val agentSummary: Property<String>
+
   /** The check's files: what it compares (the generation's outputs and the locks), so it is up to date until one changes. */
   @get:InputFiles
   @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -268,6 +292,7 @@ internal abstract class KeliverAppComponentsTask @Inject constructor(
       editorFile.orNull?.asFile,
       rootLockFile.orNull?.asFile,
       rootSchemaDir.orNull?.asFile,
+      agentPage.orNull?.asFile,
     ).filter { it.exists() }
 
   @get:OutputFile @get:Optional
@@ -318,11 +343,46 @@ internal abstract class KeliverAppComponentsTask @Inject constructor(
         },
       )
     }
+    // The agent page is rendered from the editor metadata the run above just wrote (or checked), so it comes second.
+    val page = agentPage.orNull?.asFile
+    if (page != null) {
+      val pageResult = execOperations.javaexec { exec ->
+        exec.classpath = toolClasspath
+        exec.mainClass.set("dev.keliver.compose.generator.MainKt")
+        exec.args = appAgentPageArgs(appGroup.get(), agentTitle.get(), agentSummary.get(), editorFile.get().asFile, page, check.get())
+        exec.isIgnoreExitValue = true
+      }
+      if (pageResult.exitValue != 0) {
+        throw GradleException(
+          if (check.get()) {
+            "checkKeliverAppComponents failed: the agent page ${page.name} is stale (the reason is above). Run generateKeliverAppComponents."
+          } else {
+            "generateKeliverAppComponents could not write the agent page ${page.name} (the reason is above)."
+          },
+        )
+      }
+    }
     stamp.orNull?.asFile?.let {
       it.parentFile.mkdirs()
       it.writeText("ok\n")
     }
   }
+}
+
+/** The generator's `--app-agent-page` arguments (Llms.kt in keliver-compose-generator). */
+internal fun appAgentPageArgs(group: String, title: String, summary: String, editorFile: File, out: File, check: Boolean): List<String> = buildList {
+  add("--app-agent-page")
+  add("--group")
+  add(group)
+  add("--title")
+  add(title)
+  add("--summary")
+  add(summary)
+  add("--editor")
+  add(editorFile.absolutePath)
+  add("--out")
+  add(out.absolutePath)
+  if (check) add("--check")
 }
 
 /** The generator's `--app-components` arguments (AppComponents.kt in keliver-compose-generator). */

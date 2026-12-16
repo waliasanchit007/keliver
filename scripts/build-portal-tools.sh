@@ -134,6 +134,15 @@ cp scripts/keliver-runtime-line.sh "$STAGE/bin/"
 # MS4-32 slice 3: what the scaffolders know about an app's own components (key 100): the publish target's guest
 # side and the host scaffolders' host side call it, one implementation. A script they run, not a command.
 cp scripts/keliver-app-components.py "$STAGE/bin/"
+# MS4-34 (D15): the agent files keliver-init copies into a new app on the 0.5 line (it finds them at
+# bin/../agent, in the layout they link in): llms.txt, docs/AGENT_GUIDE.md and docs/agent/*.md. Generated and checked
+# in at the repository root; the build fails rather than ship a bundle whose scaffolder has nothing to copy.
+mkdir -p "$STAGE/agent/docs/agent"
+cp llms.txt "$STAGE/agent/"
+cp docs/AGENT_GUIDE.md "$STAGE/agent/docs/"
+cp docs/agent/*.md "$STAGE/agent/docs/agent/"
+[ -f "$STAGE/agent/llms.txt" ] && [ -f "$STAGE/agent/docs/AGENT_GUIDE.md" ] && [ -f "$STAGE/agent/docs/agent/core.md" ] \
+  || { echo "build-portal-tools: the agent files did not reach $STAGE/agent" >&2; exit 1; }
 # The production-host scaffolder's templates: an Android module's SOURCE, with
 # no key in it — the key is copied from the adopter's own store when they run
 # the scaffolder. It finds them at bin/../templates.

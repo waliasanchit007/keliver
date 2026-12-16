@@ -50,7 +50,7 @@ class AppComponentsPublishedToolTest {
     val dir = File(repoRoot, "build/app-components-published/$name").canonicalFile
     dir.deleteRecursively()
     val source = File(repoRoot, "app-components-fixture")
-    for (module in listOf("components", "schema", "compose", "composeui", "root-schema")) {
+    for (module in listOf("components", "schema", "compose", "composeui", "root-schema", "docs")) {
       val from = File(source, module)
       // Not each module's build/ or .kotlin/: stale output, and wasted I/O after the full-graph build.
       from.walkTopDown().onEnter { it.name != "build" && it.name != ".kotlin" }.filter { it.isFile }.forEach {
@@ -141,5 +141,18 @@ class AppComponentsPublishedToolTest {
     val result = runner(dir, ":components:checkKeliverAppComponents").buildAndFail()
     assertThat(result.task(":components:checkKeliverAppComponents")!!).prop(BuildTask::getOutcome).isEqualTo(FAILED)
     assertThat(result.output).contains("checkKeliverAppComponents failed")
+  }
+
+  /** MS4-34: the app group's agent page is part of the check, and `generateKeliverAppComponents` restores it. */
+  @Test fun theCheckFailsOnAStaleAgentPageAndGenerateRestoresIt() {
+    val dir = publishedFixture("agent-page")
+    val page = File(dir, "docs/agent/fixture.md")
+    val fresh = page.readText()
+    assertThat(fresh).contains("`PriceTag(")
+    page.appendText("\nhand edit\n")
+    val failed = runner(dir, ":components:checkKeliverAppComponents").buildAndFail()
+    assertThat(failed.output).contains("the agent page fixture.md is stale")
+    runner(dir, ":components:generateKeliverAppComponents").build()
+    assertThat(page.readText()).isEqualTo(fresh)
   }
 }
