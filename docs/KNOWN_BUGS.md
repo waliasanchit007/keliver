@@ -1091,8 +1091,9 @@ host state, so the other bar does not collapse with it where in Compose both wou
 connection is back. Not shared per root and id (costed above 1.5 h).
 **Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
 `isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
-guest's copy one frame late, and `Modifier.offset { state.requireOffset() }` (a per-frame lambda) is REFUSED by MS4-51b's remote-read rule
-(its binding has no remote-field input yet: costed in §41.2). (14) `AnchoredDraggableDefaults.flingBehavior` (a threshold lambda that must
+guest's copy one frame late, and `Modifier.offset { state.requireOffset() }` (a per-frame lambda) is, since #451, an ordinary guest-state read: probed
+again on each host report and one frame late, which trips the per-frame budget report while a drag lasts, until `offset` and
+`progress` are declared as per-frame fields (`perFrameFields`, MS4-51b; costed in §41.2). (14) `AnchoredDraggableDefaults.flingBehavior` (a threshold lambda that must
 answer at once, K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, `animateToWithDecay` and the deprecated `startDragImmediately`
 overloads are errors or absent; `flingBehavior`, `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent (the host's
 default fling applies). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an

@@ -3015,8 +3015,8 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
   again (the modifier left composition and returned) starts where the hoisted state is, and an explicit target is cleared only by a report
   that echoes the anchors' generation (`gen` in the wire's `init`) or a later one, so a report sent before the host composed the new anchors
-  does not clear a target it has not seen; `progress(from, to)` and `lastVelocity` are remote reads like `offset` (a per-frame lambda that reads them is
-  refused); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
+  does not clear a target it has not seen; `progress(from, to)` and `lastVelocity` read the guest's copy like `offset` (since #451 a per-frame lambda that reads them is an
+  ordinary guest-state read, one frame late: see "Drag-following visuals" above); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
   state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
   never reads it is U64 (17), a decision.
 
