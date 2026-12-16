@@ -132,6 +132,7 @@ import dev.keliver.schema.Widget
     GenSwipeToDismissBox1::class,
     GenPullToRefreshBox1::class,
     GenPullToRefreshDefaultsIndicator1::class,
+    GenExposedDropdownMenuDefaultsTrailingIcon1::class,
     GenSingleChoiceSegmentedButtonRow1::class,
     GenMultiChoiceSegmentedButtonRow1::class,
     GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
@@ -233,6 +234,8 @@ import dev.keliver.schema.Widget
     ExtraDraggable::class,
     ExtraNestedScroll::class,
     ExtraTransformable::class,
+    ExtraAnchoredDraggable::class,
+    ExtraScrollable::class,
   ],
   dependencies = [
   ],
@@ -1881,6 +1884,13 @@ public data class GenPullToRefreshDefaultsIndicator1(
   @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) val maxDistance: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TrailingIcon`: Default trailing icon for Exposed Dropdown Menu. */
+@Widget(124)
+public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
+  @Property(1) val expanded: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

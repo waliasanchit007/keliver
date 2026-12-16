@@ -6,7 +6,7 @@
 
 **Depend on:** `dev.keliver:keliver-compose-material3-overlays-compose`. Optional: a host built without it cannot show a screen that uses it.
 
-Widgets: 13 (overloads: 13). Modifiers: 1 (overloads: 1). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives (its argument types are Compose's own: `onValueChange` of a text field takes the new text); `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 13 (overloads: 13). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives (its argument types are Compose's own: `onValueChange` of a text field takes the new text); `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
@@ -30,6 +30,7 @@ Widgets: 13 (overloads: 13). Modifiers: 1 (overloads: 1). Write them exactly as 
 
 ### `import dev.keliver.compose.material3.*`
 
+- `Modifier.exposedDropdownSize(matchAnchorWidth: Boolean = true)` (in `ExposedDropdownMenuBoxScope`) — Modifier which should be applied to a menu placed inside the ExposedDropdownMenuBoxScope.
 - `Modifier.menuAnchor(type: ExposedDropdownMenuAnchorType, enabled: Boolean = true)` (in `ExposedDropdownMenuBoxScope`) — Modifier which should be applied to an element inside the ExposedDropdownMenuBoxScope, typically a text field or an icon within the text field.
 
 ## Default factories
