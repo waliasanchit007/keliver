@@ -187,6 +187,7 @@ W dev.keliver.compose.material3.HorizontalDivider#22 [core]
 W dev.keliver.compose.material3.TopAppBar#23 [core] children
   expandedHeight: Dp (Dp)
   colors: Code (TopAppBarColors)
+  scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.Scaffold#30 [core] children
   floatingActionButtonPosition: Code (FabPosition)
   containerColor: Color (Color)
@@ -514,14 +515,17 @@ W dev.keliver.compose.animation.AnimatedVisibility#26 [core] children
 W dev.keliver.compose.material3.CenterAlignedTopAppBar#82 [core] children
   expandedHeight: Dp (Dp)
   colors: Code (TopAppBarColors)
+  scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.MediumTopAppBar#83 [core] children
   collapsedHeight: Dp (Dp)
   expandedHeight: Dp (Dp)
   colors: Code (TopAppBarColors)
+  scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.LargeTopAppBar#84 [core] children
   collapsedHeight: Dp (Dp)
   expandedHeight: Dp (Dp)
   colors: Code (TopAppBarColors)
+  scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.BottomAppBar#85 [core] children
   containerColor: Color (Color)
   contentColor: Color (Color)

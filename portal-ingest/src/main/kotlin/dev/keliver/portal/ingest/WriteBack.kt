@@ -463,6 +463,15 @@ object WriteBack {
     }
     parsed as DocNode.Widget
     target as DocNode.Widget
+    // MS4-30 slice 3 (U71): a body of several statements is read under a made-up root, which is not in the source. Its
+    // children are the body's statements; it has no call, so it takes no arguments.
+    if (parsed.synthetic) {
+      if (target.type != parsed.type || target.props.isNotEmpty() || target.modifiers.isNotEmpty() || target.explicitId != null) {
+        return bail("the body's root is made up by the editor around its ${parsed.children.size} statements and is not in the source: it takes no arguments (edit its children)")
+      }
+      val body = psi[parsed.handle.v] as? KtBlockExpression ?: return bail("the function's body was not found")
+      return mergeChildren(parsed.children, target.children, body, psi, factory, components, parentType = null)
+    }
     if (parsed.type != target.type) return bail("a ${parsed.type} became a ${target.type}")
 
     // ED0: only generated nodes need the catalog; legacy writes must not load it.
@@ -841,6 +850,15 @@ object WriteBack {
           if (!mergeWidget(source, tc, psi, factory, components, parentType)) return false
           psi[source.handle.v] ?: placed
         }
+        // MS4-30 slice 3: a new `item { }` block may take nodes moved into it (the undo of moving a block's last statement out
+        // and dropping the emptied block): the empty block first, then its children as any block's.
+        tc is DocNode.Widget && tc.type == LAZY_ITEM -> {
+          val placed = insertItemBlock(block, tc.copy(children = emptyList()), previous, factory, components)
+            ?: return bail("a new ${label(tc)} could not be inserted")
+          val inner = placed.lambdaArguments.firstOrNull()?.getLambdaExpression()?.bodyExpression ?: return bail("a new ${label(tc)} has no block")
+          if (!mergeChildren(emptyList(), tc.children, inner, psi, factory, components, LAZY_ITEM)) return false
+          placed
+        }
         else -> {
           if (m.holdsKnown(tc)) return bail("a new ${label(tc)} holds a node moved into it")
           insertStatement(block, tc, previous, factory, components, parentType) ?: return bail("a new ${label(tc)} could not be inserted")
@@ -1195,6 +1213,41 @@ object WriteBack {
     factory: KtPsiFactory,
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
+  ): KtExpression? {
+    if (node is DocNode.Widget && node.type == LAZY_ITEM) return insertItemBlock(block, node, after, factory, components)
+    return insertWidgetStatement(block, node, after, factory, components, parentType)
+  }
+
+  /**
+   * MS4-30 slice 3: a new `item { }` block of a lazy list (the inspector's "add item block"): the block on lines of its own at
+   * its siblings' depth, then its statements inside it. Its `key` and `contentType` are code the author writes: a new block
+   * has none.
+   */
+  private fun insertItemBlock(
+    block: KtBlockExpression,
+    node: DocNode.Widget,
+    after: KtExpression?,
+    factory: KtPsiFactory,
+    components: dev.keliver.portal.ComponentRegistry,
+  ): KtCallExpression? {
+    if (node.props.isNotEmpty() || node.modifiers.isNotEmpty()) {
+      bail("a new `item { }` block is written without a key or content type (add them in the source)")
+      return null
+    }
+    val placed = place(block, after, factory) { indent -> statementOf(factory, "item {\n$indent}") } as? KtCallExpression ?: return null
+    val inner = placed.lambdaArguments.firstOrNull()?.getLambdaExpression()?.bodyExpression ?: return null
+    var previous: KtExpression? = null
+    for (child in node.children) previous = insertStatement(inner, child, previous, factory, components, LAZY_ITEM) ?: return null
+    return placed
+  }
+
+  private fun insertWidgetStatement(
+    block: KtBlockExpression,
+    node: DocNode,
+    after: KtExpression?,
+    factory: KtPsiFactory,
+    components: dev.keliver.portal.ComponentRegistry,
+    parentType: String?,
   ): KtExpression? = place(block, after, factory) { indent ->
     // P0 indent fix: the statement text is emitted re-indented to the destination depth.
     val emitted = NodeEmitter.statement(node, indent, components, parentType, bindings.get(), compact = true)
@@ -1217,6 +1270,7 @@ object WriteBack {
     factory: KtPsiFactory,
     make: (indent: String) -> KtExpression?,
   ): KtExpression? {
+    openOneLineBlock(block, factory)
     if (after != null) {
       val indent = indentOf(after)
       val stmt = make(indent) ?: return null
@@ -1465,6 +1519,36 @@ object WriteBack {
     val node = element.node
     parent.node.addChild(node, anchor.node)
     return node.psi
+  }
+
+  /**
+   * MS4-30 slice 3 (U70): a block whose first statement stands on its `{` line (`item { Text("A") }`) is opened onto lines of
+   * its own before a statement is placed in it: its statements one indent step deeper than the line of its call, its `}` on a
+   * line of its own. Without it the new statement took the indent of a line that does not start with it: column 0. Only
+   * whitespace changes, so every statement keeps its PSI. (An undo does not close the block onto one line again: the file
+   * reads back as the document, but that block's layout keeps its new lines.)
+   */
+  private fun openOneLineBlock(block: KtBlockExpression, factory: KtPsiFactory) {
+    val first = block.statements.firstOrNull() ?: return
+    if (startsItsLine(first)) return
+    val call = owningCall(block)
+    val outer = call?.let(::lineLeadingIndent) ?: lineLeadingIndent(block)
+    // One step: the call's indent beyond the line of the block that holds the call (two spaces when that says nothing).
+    val holder = call?.let { org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil.getParentOfType(it, KtBlockExpression::class.java) }
+    val holderIndent = holder?.let { h -> owningCall(h)?.let(::lineLeadingIndent) ?: (h.parent as? org.jetbrains.kotlin.psi.KtDeclaration)?.let(::lineLeadingIndent) }
+    val step = holderIndent?.takeIf { outer.startsWith(it) }?.let { outer.removePrefix(it) }?.takeIf { it.isNotEmpty() } ?: "  "
+    val before = org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil.prevLeaf(first)
+    if (before is org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace) {
+      before.replace(factory.createWhiteSpace("\n$outer$step"))
+    } else {
+      rawAddBefore(block, factory.createWhiteSpace("\n$outer$step"), first)
+    }
+    val last = block.statements.last()
+    val after = org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil.nextLeaf(trailingComment(last) ?: last)
+    when {
+      after is org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace -> if ('\n' !in after.text) after.replace(factory.createWhiteSpace("\n$outer"))
+      else -> block.node.addChild(factory.createWhiteSpace("\n$outer").node, null)
+    }
   }
 
   private fun owningCall(block: KtBlockExpression): KtCallExpression? {
