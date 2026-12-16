@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.perframe.PerFrameProbes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -84,6 +85,25 @@ public data class RemoteReport(
   val cancelled: List<Int> = emptyList(),
   val settled: Map<Int, JsonElement> = emptyMap(),
 )
+
+/**
+ * MS4-51b slice 2a (design §37.1): a remote member that is a per-frame input, as the group config lists it and the lock
+ * records it: [name] for messages (`SwipeToDismissBoxState.progress`), the field's domain ([domainStart]..[domainEnd]: a
+ * probe never leaves it) and its usual range ([usualStart]..[usualEnd]: the probe ladder's dense part).
+ */
+public class PerFrameField(
+  public val name: String,
+  public val domainStart: Float,
+  public val domainEnd: Float,
+  public val usualStart: Float,
+  public val usualEnd: Float,
+) {
+  init {
+    require(domainStart < domainEnd && usualStart < usualEnd && usualStart >= domainStart && usualEnd <= domainEnd) {
+      "$name: a per-frame field's usual range $usualStart..$usualEnd must lie inside its domain $domainStart..$domainEnd"
+    }
+  }
+}
 
 /** A command that threw on the host (a failed `require`, an argument the host cannot read), or that could not be sent. */
 public class RemoteCommandException(message: String) : RuntimeException(message)
@@ -149,16 +169,37 @@ public class RemoteObject(
     seeds[member] = value
   }
 
+  private val perFrameFields = HashMap<Int, PerFrameField>()
+
+  /**
+   * MS4-51b slice 2a (design §37.1): [member] is a per-frame input (the group config's `perFrameFields`, lock-tracked): a
+   * per-frame lambda that reads it is probed over it, and the host evaluates the form against its own state each frame.
+   * The generated factory calls this.
+   */
+  public fun perFrame(member: Int, field: PerFrameField) {
+    perFrameFields[member] = field
+  }
+
   /**
    * The host's last report of [member] (before the first: its [seed], or null). Observes it from now
    * on, once the binding's effect has recorded it: this writes no Compose state.
+   *
+   * Inside a per-frame probe (MS4-51b, design §37.1) a per-frame member goes to the probe instead: it is neither observed
+   * nor read as snapshot state, so the guest is never told the field each frame. Any other member is an ordinary read (a
+   * constant of the form, re-probed when the host reports a change).
    */
   public fun read(member: Int): JsonElement? {
-    // MS4-51b: a per-frame lambda may not read a remote field (refused with its own message, design §37).
-    dev.keliver.compose.perframe.PerFrameProbes.current?.let { it.remoteRead = name }
+    val probe = PerFrameProbes.current
+    if (probe != null) {
+      val field = perFrameFields[member]
+      if (field != null) return probe.readRemote(this, member, field) { peek(member) }
+    }
     if (member !in seen && queued.add(member)) signal.trySend(Unit)
     return fields[member] ?: seeds[member]
   }
+
+  /** Whether [member] is observed, or will be at the next flush (tests: a probe never observes a per-frame member). */
+  internal fun observes(member: Int): Boolean = member in seen || member in queued
 
   /** The newest value known of [member], without observing it: the last settled or reported one, else its seed. */
   public fun peek(member: Int): JsonElement? =

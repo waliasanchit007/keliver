@@ -606,7 +606,7 @@ object Recognizer {
         if (isLocal(st)) localWhy(st)?.let { raw(st, it) } else statementToNode(st, emptySet(), null, isRoot = single)
       }
       return statements.singleOrNull() as? DocNode.Widget
-        ?: DocNode.Widget(nextTemp(), "Column", children = statements)
+        ?: DocNode.Widget(nextTemp(), "Column", children = statements, synthetic = true)
     }
 
     /**

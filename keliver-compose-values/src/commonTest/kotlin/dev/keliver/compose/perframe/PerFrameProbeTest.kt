@@ -26,7 +26,9 @@ import dev.keliver.compose.animation.core.ColorReadHandle
 import dev.keliver.compose.animation.core.DpReadHandle
 import dev.keliver.compose.animation.core.FloatReadHandle
 import dev.keliver.compose.animation.core.LoggedState
+import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.IntOffset
@@ -34,6 +36,7 @@ import dev.keliver.compose.wire.CompiledPerFrameForm
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameComponent
 import dev.keliver.compose.wire.PerFrameForm
+import dev.keliver.compose.wire.PerFrameRemoteInput
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
@@ -48,7 +51,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.float
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -65,6 +68,9 @@ class PerFrameProbeTest {
   // The error tests below are a debug build's (they throw); `anUnrecognisedFormInAReleaseBuildDrawsItsValueAtRest` sets false.
   @BeforeTest fun debugBuild() {
     PerFrameProbes.strictOverride = true
+    // Remembered probes and the per-site budget are process-wide: each test starts with neither.
+    PerFrameCache.clear()
+    PerFrameBudget.reset()
   }
 
   @AfterTest fun followTheHost() {
@@ -73,6 +79,13 @@ class PerFrameProbeTest {
     AnimationMismatches.sink = { println("keliver-compose: $it") }
     AnimationMismatches.reset()
   }
+
+  /**
+   * A state write as a guest makes one: from an event or a composition, in a snapshot that is then applied. (A write
+   * straight into the global snapshot that created the state overwrites its record in place, and no `derivedStateOf`,
+   * Compose's included, sees it until the global snapshot advances.)
+   */
+  private fun write(block: () -> Unit) = Snapshot.withMutableSnapshot(block)
 
   private fun anim(target: Float, label: String? = null): LoggedState<Float> {
     val h = FloatReadHandle()
@@ -204,20 +217,6 @@ class PerFrameProbeTest {
     assertTrue("is not a form the host can evaluate" in reports[0] && "Drawn at its value at rest" in reports[0], reports[0])
   }
 
-  /** The maintainer's ruling 2026-12-09: a remote object's field is refused now (allowing it later stays compatible). */
-  @Test fun aLambdaReadingARemoteObjectsFieldIsRefusedWithItsMessage() {
-    val a = anim(0f)
-    val remote = RemoteObject("r", 1, name = "SwipeToDismissBoxState")
-    val e = assertFailsWith<PerFrameLambdaException> {
-      perFrameFloat("LinearProgressIndicator(progress = { … })") {
-        remote.read(1)
-        a.value
-      }
-    }
-    assertTrue("`SwipeToDismissBoxState`" in e.message!! && "not in this version" in e.message!!, e.message)
-    assertTrue("free of side effects" in e.message!!, "every message says the lambda runs many times: ${e.message}")
-  }
-
   private fun collectReports(): MutableList<String> {
     val reports = mutableListOf<String>()
     AnimationMismatches.reset()
@@ -225,22 +224,249 @@ class PerFrameProbeTest {
     return reports
   }
 
+  /** A remote object shaped like the generated `SwipeToDismissBoxState` proxy: `progress` (1) and `requireOffset()` (9) per-frame. */
+  private fun swipe(progress: Float? = null, offset: Float? = null): RemoteObject =
+    RemoteObject(RemoteObject.nextId(), 9, name = "SwipeToDismissBoxState").apply {
+      perFrame(1, PerFrameField("SwipeToDismissBoxState.progress", 0f, 1f, 0f, 1f))
+      perFrame(9, PerFrameField("SwipeToDismissBoxState.requireOffset()", -TWO_24, TWO_24, -1000f, 1000f))
+      seed(3, JsonPrimitive("Settled"))
+      progress?.let { seed(1, JsonPrimitive(it)) }
+      offset?.let { seed(9, JsonPrimitive(it)) }
+    }
+
+  private fun RemoteObject.progress(): Float = read(1)?.jsonPrimitive?.floatOrNull ?: 0f
+
+  private fun RemoteObject.requireOffset(): Float = read(9)?.jsonPrimitive?.floatOrNull ?: throw IllegalStateException("The offset was read before being initialized")
+
   /**
-   * The verify review of #422 (maintainer's ruling: fix it): the build is the host's for EVERY refusal, not only a lambda
-   * that reads an animated value. No override here: the stub's `debug` decides. A remote-field-only lambda throws its own
-   * message in a debug host, and draws its value at rest with one report in a release host.
+   * Slice 2a (design §37.1): a per-frame remote field is an input. `{ state.progress }` is a pass-through of the host's own
+   * field, written as version 2 with the object's id, class tag and the member's tag; the field is never observed (the
+   * guest is not told it each frame); the fallback is the value known at rest.
    */
-  @Test fun aRemoteFieldOnlyLambdaFollowsTheHostsBuild() {
-    PerFrameProbes.strictOverride = null
-    val remote = RemoteObject("r", 1, name = "SwipeToDismissBoxState").apply { seed(1, JsonPrimitive(0.25f)) }
-    val lambda = { remote.read(1)!!.jsonPrimitive.float }
-    val e = assertFailsWith<PerFrameLambdaException> { perFrameFloat("LinearProgressIndicator(progress = { … })", lambda, debug = true) }
-    assertTrue("`SwipeToDismissBoxState`" in e.message!! && "not in this version" in e.message!!, e.message)
+  @Test fun aRemotePerFrameFieldIsAnInputAndIsNeverObserved() {
+    val s = swipe(progress = 0.25f)
+    val form = perFrameFloat("LinearProgressIndicator(progress = { … })") { s.progress() }
+    val json = form.json.toString()
+    assertTrue(json.startsWith("""{"v":2,"in":{"remote":{"obj":"${s.id}","cls":9,"m":1}}"""), json)
+    val c = compile(form)
+    assertEquals(PerFrameComponent.PassThrough, c.components.single())
+    assertEquals(PerFrameRemoteInput(s.id, 9, 1), c.remote)
+    assertNull(c.input)
+    assertEquals(0.25f, c.fallback.single())
+    assertFalse(s.observes(1), "a probe never observes a per-frame field")
+    // Outside a probe the same read is an ordinary one: observed.
+    s.progress()
+    assertTrue(s.observes(1))
+  }
+
+  /** The ladder never leaves a field's domain: a lambda that validates `progress` (0..1) is recognised, bitwise. */
+  @Test fun aRemoteFieldIsProbedInsideItsDomainOnly() {
+    val s = swipe()
+    val f: (Float) -> Float = { p -> (1f - p).coerceIn(0f, 1f) }
+    val form = compile(
+      perFrameFloat("p") {
+        val p = s.progress()
+        require(p in 0f..1f) { "progress out of range: $p" }
+        f(p)
+      },
+    )
+    val c = form.components.single() as PerFrameComponent.Lines
+    assertEquals(-1f, c.slopes.last(), "$c")
+    assertEquals(1f, c.intercepts.last(), "$c")
+    for (i in 0..2000) {
+      val x = fr(i / 2000f)
+      assertEquals(f(x).toRawBits(), form.eval(0, x).toRawBits(), "at $x")
+    }
+  }
+
+  /**
+   * `offset { IntOffset(0, state.requireOffset().roundToInt()) }` before the host's first report: the probe starts at 0 (the
+   * field has no value yet, where the guest's own read would throw as Compose's does), and the form is a rounded pass-through.
+   */
+  @Test fun aRoundedRemoteOffsetIsARoundedPassThrough() {
+    val s = swipe()
+    assertFailsWith<IllegalStateException> { s.requireOffset() }
+    val form = compile(perFrameIntOffset("Modifier.offset { … }") { IntOffset(0, s.requireOffset().roundToInt()) })
+    assertEquals(PerFrameRemoteInput(s.id, 9, 9), form.remote)
+    assertEquals(0f, (form.components[0] as PerFrameComponent.Constant).value)
+    val y = form.components[1] as PerFrameComponent.Lines
+    assertTrue(y.rounded)
+    var differ = 0
+    val random = Random(7)
+    val xs = (-3000..3000).map { it * 0.37f } + List(2000) { fr(random.nextDouble(-1e6, 1e6).toFloat()) }
+    for (x in xs) if (form.evalInt(1, x) != x.roundToInt()) differ++
+    println("MS4-51b slice 2a | requireOffset().roundToInt() | $y | ${PerFrameProbeStats.lastCalls} calls | $differ of ${xs.size} differ")
+    assertEquals(0, differ)
+    assertEquals(listOf(0f, 0f), form.fallback.toList())
+  }
+
+  /** An animated value and a remote field in one lambda are two inputs, refused like two animated values. */
+  @Test fun aRemoteFieldAndAnAnimatedValueAreTwoInputs() {
+    val s = swipe(progress = 0.5f)
+    val a = anim(1f, label = "fade")
+    val e = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { s.progress() * a.value } }
+    assertTrue("two host values" in e.message!! && "`SwipeToDismissBoxState.progress`" in e.message!! && "'fade'" in e.message!!, e.message)
+  }
+
+  /**
+   * A field that is not per-frame (`currentValue`) is an ordinary read: observed, a constant of the form, and a host report
+   * of it re-probes (the same lambda instance: the remembered probe sees the change).
+   */
+  @Test fun aDiscreteFieldIsAConstantOfTheFormAndAReportReprobes() {
+    val s = swipe(progress = 0.5f)
+    val lambda = { if (s.read(3)?.jsonPrimitive?.content == "StartToEnd") s.progress() else 0f }
+    val atRest = compile(perFrameFloat("p", lambda))
+    assertEquals(0f, (atRest.components.single() as PerFrameComponent.Constant).value)
+    assertTrue(s.observes(3), "a discrete field read inside is observed")
+    write { s.onHostReport(RemoteReport(fields = mapOf(3 to JsonPrimitive("StartToEnd")))) }
+    val swiping = compile(perFrameFloat("p", lambda))
+    assertEquals(PerFrameComponent.PassThrough, swiping.components.single())
+    assertFalse(s.observes(1))
+  }
+
+  /**
+   * Remembered probes (design §37.1): the same lambda with nothing it read changed costs no probe; a change of guest state
+   * it read re-probes once; a change of state it did not read does not; a host report of a per-frame field does not (it is
+   * not a dependency); a changed spec or label of its animated input does.
+   */
+  @Test fun recompositionsThatChangeNothingDoNotReprobe() {
+    val a = anim(0f, label = "slide")
+    val drag = mutableStateOf(40f)
+    val unrelated = mutableStateOf(0)
+    val lambda: () -> Float = { drag.value * a.value }
+    perFrameFloat("p", lambda)
+    val runs = PerFrameProbeStats.runs
+    repeat(5) { perFrameFloat("p", lambda) }
+    assertEquals(runs, PerFrameProbeStats.runs, "five calls with nothing changed probe nothing")
+    write { unrelated.value = 1 }
+    perFrameFloat("p", lambda)
+    assertEquals(runs, PerFrameProbeStats.runs, "a state the lambda did not read")
+    write { drag.value = 100f }
+    val form = compile(perFrameFloat("p", lambda))
+    assertEquals(runs + 1, PerFrameProbeStats.runs, "a state it read: one probe")
+    assertEquals(100f, (form.components.single() as PerFrameComponent.Lines).slopes.single())
+    perFrameFloat("p", lambda)
+    assertEquals(runs + 1, PerFrameProbeStats.runs)
+    // The input's reference changed (a new label: the call site recomposed with other arguments) without its target.
+    a.handle.ref = AnimatedRef(a.handle.id, null, label = "slide2")
+    val relabelled = compile(perFrameFloat("p", lambda))
+    assertEquals(runs + 2, PerFrameProbeStats.runs, "a changed reference re-probes")
+    assertEquals("slide2", relabelled.input!!.ref.label)
+    val s = swipe(progress = 0.1f)
+    val follow: () -> Float = { s.progress() }
+    perFrameFloat("p", follow)
+    val before = PerFrameProbeStats.runs
+    write { s.onHostReport(RemoteReport(fields = mapOf(1 to JsonPrimitive(0.9f)))) }
+    perFrameFloat("p", follow)
+    assertEquals(before, PerFrameProbeStats.runs, "a host report of a per-frame field is not a dependency")
+  }
+
+  /** The cache is bounded: the least recently used lambda is dropped first. */
+  @Test fun theCacheKeepsTheMostRecentLambdas() {
+    PerFrameCache.clear()
+    val a = anim(0f)
+    val first: () -> Float = { a.value }
+    perFrameFloat("p", first)
+    repeat(PerFrameCache.SIZE) { perFrameFloat("p") { a.value } }
+    assertEquals(PerFrameCache.SIZE, PerFrameCache.size)
+    val runs = PerFrameProbeStats.runs
+    perFrameFloat("p", first)
+    assertEquals(runs + 1, PerFrameProbeStats.runs, "the oldest entry was dropped")
+  }
+
+  private fun siteLambdaA(a: LoggedState<Float>, drag: androidx.compose.runtime.State<Float>): () -> Float = { drag.value + a.value }
+
+  private fun siteLambdaB(a: LoggedState<Float>, drag: androidx.compose.runtime.State<Float>): () -> Float = { drag.value - a.value }
+
+  /**
+   * The budget's key is the call site (the lambda's class), and only a re-probe of a remembered entry counts (review of
+   * #451, M2): many NEW instances of one literal (a list composing its items) are first probes, and two call sites do not
+   * pool their re-probes.
+   */
+  @Test fun theBudgetCountsReprobesPerCallSiteNotNewInstancesOrOtherSites() {
     val reports = collectReports()
-    val form = compile(perFrameFloat("LinearProgressIndicator(progress = { … })", lambda, debug = false))
-    assertEquals(null, form.input)
-    assertEquals(0.25f, (form.components.single() as PerFrameComponent.Constant).value)
-    assertEquals(1, reports.count { "`SwipeToDismissBoxState`" in it && "Drawn at its value at rest" in it }, reports.toString())
+    var now = 0L
+    val oldClock = PerFrameBudget.clock
+    PerFrameBudget.reset()
+    PerFrameBudget.clock = { now }
+    try {
+      val a = anim(0f)
+      val drag = mutableStateOf(0f)
+      // 100 items composing within one second, each a new instance of the same literal: first probes, no report.
+      repeat(100) {
+        perFrameFloat("Modifier.offset { … }", siteLambdaA(a, drag))
+        now += 5
+      }
+      assertEquals(0, reports.size, reports.toString())
+      // Two call sites each re-probe 20 times in a second (40 in all): neither is over the budget. Where the platform gives
+      // two lambda literals two classes (the JVM, Kotlin/Native); Kotlin/JS gives every function the same class, so there the
+      // call sites pool (the new-instance rule above holds on every platform).
+      val first = siteLambdaA(a, drag)
+      val second = siteLambdaB(a, drag)
+      if (first::class == second::class) return
+      perFrameFloat("Modifier.offset { … }", first)
+      perFrameFloat("Modifier.offset { … }", second)
+      repeat(20) {
+        write { drag.value = it.toFloat() }
+        perFrameFloat("Modifier.offset { … }", first)
+        perFrameFloat("Modifier.offset { … }", second)
+        now += 16
+      }
+      assertEquals(0, reports.size, reports.toString())
+    } finally {
+      PerFrameBudget.clock = oldClock
+      PerFrameBudget.reset()
+    }
+  }
+
+  /** The per-site budget (note §9.3): more than 30 re-probes of one call site within a second reports once, naming the site. */
+  @Test fun aSiteThatProbesEveryFrameReportsOnce() {
+    val reports = collectReports()
+    var now = 0L
+    val oldClock = PerFrameBudget.clock
+    PerFrameBudget.reset()
+    PerFrameBudget.clock = { now }
+    try {
+      val a = anim(0f)
+      val drag = mutableStateOf(0f)
+      val lambda: () -> Float = { drag.value + a.value }
+      // 30 probes in a second, then a quiet second: no report.
+      repeat(30) {
+        write { drag.value = it.toFloat() }
+        perFrameFloat("Modifier.offset { … }", lambda)
+        now += 16
+      }
+      now += 1000
+      assertEquals(0, reports.size, reports.toString())
+      // Every frame (60 a second): one report, naming the site and the count.
+      repeat(60) {
+        write { drag.value = 100f + it }
+        perFrameFloat("Modifier.offset { … }", lambda)
+        now += 16
+      }
+      assertEquals(1, reports.size, reports.toString())
+      assertTrue(reports[0].startsWith("Keliver: `Modifier.offset { … }` was probed again 31 times within one second"), reports[0])
+      // The excess window keeps its report; a quiet window (one probe) re-arms it; a second excess reports AGAIN with the
+      // same text ("31 times"), which the duplicate filter of AnimationMismatches.report would have dropped.
+      // (Only a re-probe counts, so each quiet probe follows a write.)
+      now += 1000
+      write { drag.value = 150f }
+      perFrameFloat("Modifier.offset { … }", lambda)
+      now += 1000
+      write { drag.value = 151f }
+      perFrameFloat("Modifier.offset { … }", lambda)
+      assertEquals(1, reports.size, reports.toString())
+      repeat(60) {
+        write { drag.value = 200f + it }
+        perFrameFloat("Modifier.offset { … }", lambda)
+        now += 16
+      }
+      assertEquals(2, reports.size, reports.toString())
+      assertEquals(reports[0], reports[1])
+    } finally {
+      PerFrameBudget.clock = oldClock
+      PerFrameBudget.reset()
+    }
   }
 
   /** An unobservable read (a plain counter, no animated value): the same, thrown in a debug host, reported in a release one. */

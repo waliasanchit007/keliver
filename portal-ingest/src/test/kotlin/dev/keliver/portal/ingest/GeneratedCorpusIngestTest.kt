@@ -76,7 +76,7 @@ class GeneratedCorpusIngestTest {
     "TooltipPositionPanel.kt" to listOf("TooltipPositionPanel"),
     // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
     // (MS4-29's "Must also read").
-    "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameCurvePanel"),
+    "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameSwipePanel", "PerFrameCurvePanel"),
   )
 
   /**
