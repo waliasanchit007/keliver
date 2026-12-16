@@ -1826,7 +1826,7 @@ public fun CircularProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun CircularProgressIndicator(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -1835,7 +1835,7 @@ public fun CircularProgressIndicator(
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design indeterminate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @androidx.compose.runtime.Composable
@@ -1858,7 +1858,7 @@ public fun LinearProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LinearProgressIndicator(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -1866,7 +1866,7 @@ public fun LinearProgressIndicator(
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @androidx.compose.runtime.Composable
@@ -1894,7 +1894,7 @@ public fun CircularProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun CircularProgressIndicator(
   progress: () -> kotlin.Float,
@@ -1904,7 +1904,7 @@ public fun CircularProgressIndicator(
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularDeterminateTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @androidx.compose.runtime.Composable
@@ -1929,7 +1929,7 @@ public fun LinearProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LinearProgressIndicator(
   progress: () -> kotlin.Float,
@@ -1939,7 +1939,7 @@ public fun LinearProgressIndicator(
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
   drawStopIndicator: dev.keliver.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
 
 /** [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @androidx.compose.runtime.Composable

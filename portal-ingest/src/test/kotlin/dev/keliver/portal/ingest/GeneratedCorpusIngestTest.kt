@@ -48,6 +48,8 @@ class GeneratedCorpusIngestTest {
     // MS4-49: rich text with links, and inline content in a line of text (an AnnotatedString is RawCode in the editor: MS4-29).
     "RichText.kt" to listOf("RichTextPanel", "PressedLinkPanel"),
     "InlineContent.kt" to listOf("InlineContentPanel"),
+    // MS4-49b: one panel with a variant for each span and paragraph field past the first slice.
+    "RichTextFields.kt" to listOf("RichTextFieldsPanel"),
     // MS4-18: the overlays group's open menu and a sheet driven through its SheetState.
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
