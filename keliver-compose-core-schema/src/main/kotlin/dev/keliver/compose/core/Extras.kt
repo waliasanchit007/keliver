@@ -33,8 +33,9 @@ import dev.keliver.schema.Widget
  * prototype's extras: the lazy item, the animated reference, the press signal and the retained container
  * and its entry are replayable. Not annotated, so never replayed (fail closed): the skeleton (a loading
  * state), and the extras whose values are recorded blocks or host-object handles (inline content, the three
- * draw scopes, focus, semantics, progress semantics, draggable, nested scroll): their text paths and hooks
- * are MS4-36 slice 2's.
+ * draw scopes, focus, semantics, progress semantics, draggable, anchored draggable, scrollable, transformable,
+ * nested scroll, animated content, crossfade): their text paths and hooks are MS4-36 slice 2's. A new extra
+ * left unannotated fails closed AND fails FrameRuleEmitterTest until it is named in that test's off-list.
  */
 
 /** An animated skeleton placeholder, drawn by the host (its renderer is the one hand-written one). */

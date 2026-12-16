@@ -254,6 +254,7 @@ public data class GenExposedDropdownMenuBoxScopeMenuAnchor1(
 )
 
 /** `androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize`: Modifier which should be applied to a menu placed inside the [ExposedDropdownMenuBoxScope]. */
+@Replayable
 @Modifier(2, GenExposedDropdownMenuBoxScope::class)
 public data class GenExposedDropdownMenuBoxScopeExposedDropdownSize1(
   val matchAnchorWidth: kotlin.Boolean = true,

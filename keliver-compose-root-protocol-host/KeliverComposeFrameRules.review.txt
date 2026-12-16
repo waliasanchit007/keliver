@@ -38,6 +38,8 @@ KeliverComposeCore: widget ElevatedFilterChip.enabled: kotlin.Boolean
 KeliverComposeCore: widget ElevatedFilterChip.selected: kotlin.Boolean
 KeliverComposeCore: widget ElevatedSuggestionChip
 KeliverComposeCore: widget ElevatedSuggestionChip.enabled: kotlin.Boolean
+KeliverComposeCore: widget ExposedDropdownMenuDefaultsTrailingIcon
+KeliverComposeCore: widget ExposedDropdownMenuDefaultsTrailingIcon.expanded: kotlin.Boolean
 KeliverComposeCore: widget ExtendedFloatingActionButton x2
 KeliverComposeCore: widget ExtendedFloatingActionButton.expanded: kotlin.Boolean
 KeliverComposeCore: widget ExtraLazyItem
@@ -249,5 +251,7 @@ KeliverComposeMaterial3Overlays: widget BottomSheetScaffold
 KeliverComposeMaterial3Overlays: widget BottomSheetScaffold.sheetSwipeEnabled: kotlin.Boolean
 KeliverComposeMaterial3Overlays: widget DropdownMenuItem
 KeliverComposeMaterial3Overlays: widget DropdownMenuItem.enabled: kotlin.Boolean
+KeliverComposeMaterial3Overlays: modifier ExposedDropdownMenuBoxScopeExposedDropdownSize
+KeliverComposeMaterial3Overlays: modifier ExposedDropdownMenuBoxScopeExposedDropdownSize.matchAnchorWidth: kotlin.Boolean
 KeliverComposeMaterial3Overlays: modifier ExposedDropdownMenuBoxScopeMenuAnchor
 KeliverComposeMaterial3Overlays: modifier ExposedDropdownMenuBoxScopeMenuAnchor.enabled: kotlin.Boolean

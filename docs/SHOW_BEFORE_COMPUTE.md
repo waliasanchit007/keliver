@@ -1958,17 +1958,20 @@ the checked-in `frame-gate.expected.txt` lists every sample that is not equal to
 `not recorded: <reason>`), and the test fails on a failed sample, on a differing one that is not listed as differing
 (only the progress indicators are), and on one refused for a reason it was not listed with; a listed sample that is
 now equal passes and the test prints how to shrink the list: copy `build/frame-gate/expected.new.txt` over it).
-Each sample of the generated corpus (537: core, pickers, overlays, icons) runs as a guest
+Each sample of the generated corpus (540: core, pickers, overlays, icons) runs as a guest
 under a root with the real `Modifier.cachedFrame`; its protocol batches go through the real recorder, and the stored
 frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **415 equal, 4 differ,
-118 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
-top bars off `@Replayable`, which refuses their 10 samples). The 118 are the recorder refusing the screen (fail
-closed), by reason:
+121 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
+top bars off `@Replayable`, which refuses their 10 samples; #444's three samples, `exposedDropdownSize` inside
+`ExposedDropdownMenuBox` and the `ExposedDropdownMenuDefaults.textFieldColors` factory on a `TextField`, are refused
+and listed in the expected file). The 121 are the recorder refusing the screen (fail
+closed), by reason. Which hand-written extras are deliberately NOT `@Replayable` is not in the review list: it is
+the off-list in `FrameRuleEmitterTest` (a new unannotated extra fails that test until it is named there):
 
 | Reason | Samples | Widgets |
 |---|---|---|
 | a scroller not at its origin (`ScrollOrigin` hooks are slice 2) | 22 | the four grids, both pagers, the three carousels, `animateItem` and `maskClip`/`maskBorder` inside them |
-| a window, popup or live input taken off `@Replayable` by config | about 50 | the dialogs, sheets, menus, search bars, tooltips, the text fields |
+| a window, popup or live input taken off `@Replayable` by config | about 53 | the dialogs, sheets, menus, search bars, tooltips, the text fields |
 | a host-state handle, no hook yet | about 35 | the four top bars (`scrollBehavior`), the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`, the four pickers |
 | input during the recording | 7 | `onFirstVisible`, `onVisibilityChanged`, `onGloballyPositioned`, `onPlaced`, `onSizeChanged` (the host's reports are sent to the guest as events) |
 

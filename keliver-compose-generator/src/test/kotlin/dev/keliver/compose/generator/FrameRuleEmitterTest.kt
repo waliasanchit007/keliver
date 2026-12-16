@@ -254,6 +254,8 @@ class FrameRuleEmitterTest {
         "ExtraFocusManager", "ExtraSemantics", "ExtraProgressSemantics", "ExtraDraggable", "ExtraNestedScroll",
         // Added to main after slice 1 was drafted (MS4-47 and the animated-content work): unannotated, so fail closed.
         "ExtraTransformable", "ExtraAnimatedContent", "ExtraCrossfade",
+        // #455's anchoredDraggable and scrollable: hand-written, kept off like ExtraDraggable.
+        "ExtraAnchoredDraggable", "ExtraScrollable",
       ),
       "coil" to emptySet(),
       "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),

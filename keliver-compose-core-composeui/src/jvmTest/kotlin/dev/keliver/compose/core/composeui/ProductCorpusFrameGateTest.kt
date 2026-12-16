@@ -307,11 +307,21 @@ class ProductCorpusFrameGateTest {
           "build/frame-gate/expected.new.txt over keliver-compose-core-composeui/frame-gate.expected.txt:\n  " + shrunk.joinToString("\n  "),
       )
     }
+    // Entries for samples that no longer exist would pile up unseen: fail so the list is trimmed.
+    val gone = expected.keys.filter { id -> kinds.none { it.first == id } }
+    assertEquals(
+      emptyList(),
+      gone,
+      "entries in keliver-compose-core-composeui/frame-gate.expected.txt for samples that no longer exist: copy " +
+        "build/frame-gate/expected.new.txt over it",
+    )
     assertEquals(
       emptyList(),
       worse,
-      "samples whose frame replay is worse than the checked-in expected list (keliver-compose-core-composeui/frame-gate.expected.txt): " +
-        "classify the member in the group's config (or fix the host) rather than adding it. The differing ones may only be the progress indicators.",
+      "samples whose frame replay is worse than the checked-in expected list (keliver-compose-core-composeui/frame-gate.expected.txt). " +
+        "A sample that SHOULD be refused (a member the recorder never replays, e.g. \"not recorded: notReplayable\") or that is a " +
+        "progress indicator is accepted by copying build/frame-gate/expected.new.txt over the list, with the reason in the PR; " +
+        "anything else: classify the member in the group's config (or fix the host) rather than adding it.",
     )
   }
 }

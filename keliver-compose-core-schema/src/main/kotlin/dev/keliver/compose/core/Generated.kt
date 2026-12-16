@@ -1991,6 +1991,7 @@ public data class GenPullToRefreshDefaultsIndicator1(
 )
 
 /** `androidx.compose.material3.TrailingIcon`: Default trailing icon for Exposed Dropdown Menu. */
+@Replayable
 @Widget(124)
 public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
   @Property(1) val expanded: kotlin.Boolean,
