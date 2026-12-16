@@ -35,7 +35,7 @@ public fun AnimatedVisibility(
     enter = if (enter == default_enter) null else enter,
     exit = if (exit == default_exit) null else exit,
     label = if (label == default_label) null else label,
-    content = { dev.keliver.compose.animation.withAnimatedVisibilityScope { scope__ -> scope__.content() } },
+    content = { dev.keliver.compose.animation.WithAnimatedVisibilityScope { scope__ -> scope__.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -60,7 +60,7 @@ public fun dev.keliver.compose.foundation.layout.ColumnScope.AnimatedVisibility(
     enter = if (enter == default_enter) null else enter,
     exit = if (exit == default_exit) null else exit,
     label = if (label == default_label) null else label,
-    content = { dev.keliver.compose.animation.withAnimatedVisibilityScope { scope__ -> scope__.content() } },
+    content = { dev.keliver.compose.animation.WithAnimatedVisibilityScope { scope__ -> scope__.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -85,7 +85,7 @@ public fun dev.keliver.compose.foundation.layout.RowScope.AnimatedVisibility(
     enter = if (enter == default_enter) null else enter,
     exit = if (exit == default_exit) null else exit,
     label = if (label == default_label) null else label,
-    content = { dev.keliver.compose.animation.withAnimatedVisibilityScope { scope__ -> scope__.content() } },
+    content = { dev.keliver.compose.animation.WithAnimatedVisibilityScope { scope__ -> scope__.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )

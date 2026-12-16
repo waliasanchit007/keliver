@@ -204,6 +204,7 @@ public interface SharedTransitionScope {
 
   @Deprecated("Keliver: `OverlayClip(shape)` is built in MS4-48 slice 2 (design §42).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
+  @Suppress("ktlint:standard:function-naming")
   public fun OverlayClip(clipShape: Any?): Nothing = throw UnsupportedOperationException()
 }
 
@@ -304,6 +305,8 @@ private fun hostSharesElements(): Boolean {
  * Built on the host's real `SharedTransitionLayout`: lookahead, matching, the bounds animation and the overlay are Compose's own,
  * and nothing crosses the bridge while a transition runs.
  */
+// The two branches are one host's whole life (its features do not change), so the slot's state is not lost between them.
+@Suppress("ktlint:compose:content-slot-reused")
 @Composable
 public fun SharedTransitionLayout(
   modifier: Modifier = Modifier,

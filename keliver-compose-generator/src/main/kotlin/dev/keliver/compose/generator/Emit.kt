@@ -623,7 +623,13 @@ class Emitter(
           // The body of the children lambda: the guest's slot, called with what the host would pass it.
           val inst = recv?.let { "${it.simpleName}Instance${if (own) config.guestFileSuffix else ""}" }
           fun invoke(f: String) = when (c.slotArg) {
-            SlotArg.NONE -> if (wrapper != null) "$wrapper { scope__ -> $f(scope__) }" else if (inst != null) "$f($inst)" else "$f()"
+            SlotArg.NONE -> if (wrapper != null) {
+              "$wrapper { scope__ -> $f(scope__) }"
+            } else if (inst != null) {
+              "$f($inst)"
+            } else {
+              "$f()"
+            }
             SlotArg.PADDING -> "$f(${n}Values)"
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"

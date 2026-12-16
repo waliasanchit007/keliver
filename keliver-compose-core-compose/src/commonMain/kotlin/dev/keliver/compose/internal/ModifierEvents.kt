@@ -330,7 +330,7 @@ private const val SHARED_NOT_AN_ANCESTOR =
  * `keliver.animationAudit@1`) throws, any other reports the message once and leaves the modifier out.
  */
 @Composable
-private fun resolveSharedElements(modifier: Modifier): Modifier {
+private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
   var has = false
   modifier.forEach { if (it is ModifierSharedElement) has = true }
   if (!has) return modifier
@@ -356,7 +356,7 @@ private fun resolveSharedElements(modifier: Modifier): Modifier {
 }
 
 @Composable
-private fun rememberResolvedModifierEvents(modifier: Modifier): SplitModifier {
+private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): SplitModifier {
   // MS4-51b: a per-frame modifier's refusal (`Modifier.offset { … }`, made outside a composable call) waits for this, the
   // widget stub it is passed to: a debug host throws it here, a release host reports it (verify review of #422).
   if (dev.keliver.compose.perframe.perFrameRefusalsPending()) {

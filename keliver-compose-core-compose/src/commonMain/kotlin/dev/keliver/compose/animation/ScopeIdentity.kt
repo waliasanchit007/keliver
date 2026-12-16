@@ -62,7 +62,7 @@ private class AnimatedVisibilityScopeImpl : AnimatedVisibilityScope
  * composed on it, and the call takes its place in the chain of enclosing visibility scopes.
  */
 @Composable
-internal fun withAnimatedVisibilityScope(content: @Composable (AnimatedVisibilityScope) -> Unit) {
+internal fun WithAnimatedVisibilityScope(content: @Composable (AnimatedVisibilityScope) -> Unit) {
   val scope = remember { AnimatedVisibilityScopeImpl() }
   ProvideScope(LocalVisibilityScopes, scope) { content(scope) }
 }
