@@ -262,6 +262,30 @@ class InspectorWriteBackTest {
     assertEquals(listScreen, end)
   }
 
+  private val gridScreen = header(
+    "import dev.keliver.compose.foundation.lazy.grid.GridCells",
+    "import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid",
+    "import dev.keliver.compose.material3.Text",
+  ) + """
+
+    @Composable
+    fun S() {
+      LazyVerticalGrid(columns = GridCells.Fixed(2)) {
+        item { Text("Header") }
+      }
+    }
+  """.trimIndent().let { "\n$it\n" }
+
+  // MS4-29d's grids hold the same `item { }` blocks: one is added after a one-line block.
+  @Test fun anItemBlockIsAddedToAGridAndItsUndoRestoresEveryByte() {
+    val (mid, end) = roundTrip(gridScreen) { d ->
+      val grid = node(d, "LazyVerticalGrid")
+      listOf(DocOp.InsertNode(grid.handle, lazyBlocks(d)[0].handle, emptyItem()))
+    }
+    assertEquals(splice(gridScreen, "    item { Text(\"Header\") }\n", "    item { Text(\"Header\") }\n    item {\n    }\n"), mid)
+    assertEquals(gridScreen, end)
+  }
+
   @Test fun anEmptyItemBlockIsInsertedLast() {
     val (mid, end) = roundTrip(listScreen) { d ->
       listOf(DocOp.InsertNode(node(d, "LazyColumn").handle, lazyBlocks(d).last().handle, emptyItem()))

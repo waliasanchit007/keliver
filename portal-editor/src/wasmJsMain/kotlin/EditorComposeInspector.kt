@@ -49,12 +49,14 @@ internal fun outlineLabel(type: String, synthetic: Boolean = false): String = wh
   type == LAZY_ITEM_TYPE -> "item"
   type == "lazy:items" -> "items"
   type == "lazy:itemsIndexed" -> "itemsIndexed"
+  type == "lazy:page" -> "page"
   type.startsWith("slot:") -> type.removePrefix("slot:")
   else -> type
 }
 
 /** The outline's hint for a lazy block: its list and names (`b.messages { m -> }`), or null. */
 internal fun lazyHint(props: Map<String, PropValue>, type: String): String? {
+  if (type == "lazy:page") return (props["item"] as? PropValue.Lit)?.s?.let { "{ $it -> }" }
   if (type != "lazy:items" && type != "lazy:itemsIndexed") return null
   val list = (props["items"] as? PropValue.Lit)?.s ?: return null
   val names = listOfNotNull((props["index"] as? PropValue.Lit)?.s, (props["item"] as? PropValue.Lit)?.s).joinToString(", ")
@@ -95,9 +97,10 @@ internal fun composeAcceptsChildren(type: String, catalog: ComposeWidgetCatalog?
   else -> false
 }
 
-/** Whether a node of [type] is a lazy list (its content is `item { }` / `items(…) { }` blocks). */
-internal fun isLazyList(type: String): Boolean =
-  isComposeType(type) && type.substringBefore('#').let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") }
+/** Whether a node of [type] is a lazy list or grid (its content is `item { }` / `items(…) { }` blocks; a pager's is not). */
+internal fun isLazyList(type: String): Boolean = isComposeType(type) && type.substringBefore('#').substringAfterLast('.') in LAZY_LISTS
+
+private val LAZY_LISTS = setOf("LazyColumn", "LazyRow", "LazyVerticalGrid", "LazyHorizontalGrid")
 
 // ── Ops ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -202,19 +205,21 @@ private fun note(panel: HTMLElement, text: String) {
 private fun lazyBlockPanel(panel: HTMLElement, node: DocNode.Widget, env: ComposeInspectorEnv) {
   val list = docParentOf(env.root, node.handle.v)
   val call = outlineLabel(node.type)
-  panel.appendChild(Ui.el("div", "muted", "$call { } block of ${list?.type?.let(::outlineLabel) ?: "a lazy list"}"))
+  panel.appendChild(Ui.el("div", "muted", "$call { } block of ${list?.type?.let(::outlineLabel) ?: "a lazy layout"}"))
+  // A pager's one `page` block is not moved, added or removed here (write-back refuses it).
+  val movable = list?.takeIf { node.type != "lazy:page" && isLazyList(it.type) }
   // Its list, key, content type and names are the author's code: shown, changed in the source (write-back refuses it).
   val code = listOf("items" to "list", "key" to "key", "contentType" to "content type", "index" to "index", "item" to "item")
   for ((key, label) in code) {
     val v = node.props[key] ?: continue
     panel.appendChild(PropRow(label).control(Ui.el("code", "", codeText(v))).root.also { it.setAttribute("title", "Code: change it in the source") })
   }
-  if (list != null) {
+  if (movable != null) {
     val row = Ui.el("div", "row")
-    row.appendChild(blockButton("↑", "Move this block up", moveBlockOp(list, node.handle, up = true), env))
-    row.appendChild(blockButton("↓", "Move this block down", moveBlockOp(list, node.handle, up = false), env))
+    row.appendChild(blockButton("↑", "Move this block up", moveBlockOp(movable, node.handle, up = true), env))
+    row.appendChild(blockButton("↓", "Move this block down", moveBlockOp(movable, node.handle, up = false), env))
     row.appendChild(
-      Ui.button("+ item block after", "btn") { env.send(listOf(addItemBlockOp(list, node.handle))) }
+      Ui.button("+ item block after", "btn") { env.send(listOf(addItemBlockOp(movable, node.handle))) }
         .also { it.setAttribute("title", "Add an empty item { } block after this one") },
     )
     panel.appendChild(row)

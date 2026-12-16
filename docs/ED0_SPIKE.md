@@ -214,9 +214,10 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     `item` / `items` with their list and names (`b.messages { m -> }`), the made-up root as "Screen body".
     Generated widgets take drops when their metadata has one content slot or lazy content; slot nodes and lazy
     blocks take drops.
-  - *Lazy blocks*: an `item { }` / `items(…) { }` block shows its list, key, content type and names as code
-    (write-back refuses changing them), moves up or down among its list's blocks, and adds an empty `item { }`
-    after it (a lazy list adds one at its end). Write-back inserts a whole `item { }` block (empty, or holding
+  - *Lazy blocks*: an `item { }` / `items(…) { }` block of a lazy list or grid shows its list, key, content
+    type and names as code (write-back refuses changing them), moves up or down among its list's blocks, and
+    adds an empty `item { }` after it (a lazy list or grid adds one at its end). A pager's one `page` block
+    (MS4-29d) is shown with its name and neither moved nor added. Write-back inserts a whole `item { }` block (empty, or holding
     statements moved into it in the same batch) and moves whole blocks; a new block with a key or content type
     is refused (added in the source).
   - *U70* (MoveNode write-back): a move into a one-line block (`item { Text("a") }`) opened the block on the

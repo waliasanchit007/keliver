@@ -170,6 +170,14 @@ class EditorComposeInspectorTest {
     val items = mapOf("items" to PropValue.Lit("s", s = "b.messages"), "item" to PropValue.Lit("s", s = "m"))
     assertEquals("b.messages { m -> }", lazyHint(items, "lazy:items"))
     assertNull(lazyHint(emptyMap(), "lazy:item"))
+    assertEquals("page", outlineLabel("lazy:page"))
+    assertEquals("{ page -> }", lazyHint(mapOf("item" to PropValue.Lit("s", s = "page")), "lazy:page"))
+  }
+
+  @Test fun aPagersPageBlockIsNotMovedOrAdded() {
+    val pager = w(20, "dev.keliver.compose.foundation.pager.HorizontalPager#60", w(21, "lazy:page", w(22, text)))
+    val host = panel(pager.children[0] as DocNode.Widget, pager)
+    assertEquals(0, host.querySelectorAll("button").length)
   }
 
   @Test fun whatTakesChildren() {
@@ -182,6 +190,8 @@ class EditorComposeInspectorTest {
     assertFalse(composeAcceptsChildren(column, null), "no metadata: nothing is offered")
     assertFalse(composeAcceptsChildren("Column", catalog), "legacy types are the legacy catalog's")
     assertTrue(isLazyList(lazyColumn))
+    assertTrue(isLazyList("dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid#31"))
+    assertFalse(isLazyList("dev.keliver.compose.foundation.pager.HorizontalPager#60"), "a pager's content is one page block")
     assertFalse(isLazyList(column))
   }
 
