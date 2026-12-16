@@ -190,6 +190,13 @@ class Config(
    */
   val perFrameBindings: Boolean = false,
   /**
+   * MS4-51b slice 2a (design §37.1): the remote objects' members that are per-frame inputs, each
+   * `<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>` (a `Float` field by its name, or a no-argument `Float` function
+   * that is a field in disguise by `name()`, as `requireOffset()`): the field's domain and usual range, which the probe
+   * ladders over. Each is a `types` line of the class's lock entry (`@perFrame.<member>`), so a change is refused.
+   */
+  val perFrameFields: List<String> = emptyList(),
+  /**
    * SIZE_OPTIONS step 3: declarations this group gave to another group before the freeze, each
    * `widget <spec>` or `remote <fq>` and the group that owns it now. The lock drops the entry and records
    * the move ([LockBuilder.move]); a frozen lock refuses it. The declaration is no longer in

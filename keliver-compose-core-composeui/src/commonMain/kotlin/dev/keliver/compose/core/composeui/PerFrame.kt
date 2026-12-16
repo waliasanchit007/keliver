@@ -99,18 +99,44 @@ private fun inputState(input: PerFrameInput?): State<Float>? {
   }
 }
 
+/**
+ * The form's input as Compose reads it in its phase: the host's run of the guest's animated reference, or (version 2,
+ * design §37.1) a remote object's per-frame field read from this root's registry, NaN when the object is not bound here or
+ * has no value yet (the form then draws its fallback). Null for a constant form.
+ */
+@Composable
+private fun inputReader(c: CompiledPerFrameForm?): (() -> Float)? {
+  val animated = inputState(c?.input)
+  val remote = c?.remote
+  val registry = hostRemoteReader()
+  return remember(animated, remote, registry) {
+    when {
+      animated != null -> {
+        { animated.value }
+      }
+      remote != null -> {
+        { registry(remote.obj, remote.cls, remote.member) }
+      }
+      else -> null
+    }
+  }
+}
+
 /** `LinearProgressIndicator(progress = { … })`'s lambda, from the guest's form. */
 @Composable
 internal fun rememberHostPerFrameFloat(form: PerFrameForm?): () -> Float {
   val h = hostForm(form, 1)
   val c = h.compiled
-  val input = inputState(c?.input)
+  val input = inputReader(c)
   return remember(h, input) {
     when {
       c == null -> h.fallback[0].let { fb -> { fb } }
       input == null -> c.eval(0, 0f).let { k -> { k } }
       else -> {
-        { c.eval(0, input.value) }
+        {
+          val x = input()
+          if (x.isNaN()) h.fallback[0] else c.eval(0, x)
+        }
       }
     }
   }
@@ -121,15 +147,18 @@ internal fun rememberHostPerFrameFloat(form: PerFrameForm?): () -> Float {
 internal fun rememberHostPerFrameIntOffset(form: PerFrameForm?): Density.() -> IntOffset {
   val h = hostForm(form, 2)
   val c = h.compiled
-  val input = inputState(c?.input)
+  val input = inputReader(c)
   return remember(h, input) {
+    val fallback = IntOffset(h.fallback[0].roundToInt(), h.fallback[1].roundToInt())
     when {
-      c == null -> IntOffset(h.fallback[0].roundToInt(), h.fallback[1].roundToInt()).let { fb -> { fb } }
+      c == null -> {
+        { fallback }
+      }
       input == null -> IntOffset(c.evalInt(0, 0f), c.evalInt(1, 0f)).let { k -> { k } }
       else -> {
         {
-          val x = input.value
-          IntOffset(c.evalInt(0, x), c.evalInt(1, x))
+          val x = input()
+          if (x.isNaN()) fallback else IntOffset(c.evalInt(0, x), c.evalInt(1, x))
         }
       }
     }

@@ -207,6 +207,12 @@ public sealed interface DocNode {
     val modifiers: Map<String, PropValue> = emptyMap(), // "Padding.allDp" -> Lit
     val children: List<DocNode> = emptyList(),
     val explicitId: String? = null, // id("...") — file-boundary identity (M4)
+    /**
+     * True for the root the recognizer makes up around a body of several statements (a `Column` it names itself, with
+     * no source of its own). The legacy canvas and write-back treat it as that Column; the generated canvas draws its
+     * children in place, as the device does, and the shell's canvas kind ignores it.
+     */
+    val synthetic: Boolean = false,
   ) : DocNode
 
   @Serializable
