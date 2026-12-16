@@ -49,6 +49,13 @@ internal actual fun writeArtifact(path: String, bytes: ByteArray) {
 }
 
 /**
+ * PerFrameTest's marker intercept on the simulator, where the guest runs as Kotlin/Native: its `Float.roundToInt()` is
+ * `floor(x + 0.5f)`, which steps one ULP below 0.5 (0.49999997f + 0.5f rounds to 1f), and the rounded fit reads its intercept
+ * from that step: 2.9802337E-8 instead of 0. Pixels are equal; the production guest (Kotlin/JS) steps exactly at 0.5.
+ */
+internal actual val markerInterceptPin: Float = 2.9802337E-8f
+
+/**
  * MS4-05a (Q6): the generated corpus runs on the simulator only when the nightly asks for it
  * (`KELIVER_IOS_CORPUS=1` in the build's environment, passed on as `GATE_IOS_CORPUS`); a pull request's
  * simulator run keeps to the hand-written samples, and the corpus runs on the JVM per pull request.

@@ -2300,6 +2300,16 @@ public final class dev/keliver/compose/remote/CommandLedger {
 	public final fun reset ()V
 }
 
+public final class dev/keliver/compose/remote/PerFrameField {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;FFFF)V
+	public final fun getDomainEnd ()F
+	public final fun getDomainStart ()F
+	public final fun getName ()Ljava/lang/String;
+	public final fun getUsualEnd ()F
+	public final fun getUsualStart ()F
+}
+
 public final class dev/keliver/compose/remote/RemoteCommand {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/remote/RemoteCommand$Companion;
@@ -2352,9 +2362,9 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun getType ()I
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun isBound ()Z
-	public final fun noteRemoteRead ()V
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun peek (I)Lkotlinx/serialization/json/JsonElement;
+	public final fun perFrame (ILdev/keliver/compose/remote/PerFrameField;)V
 	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
@@ -4206,12 +4216,14 @@ public final class dev/keliver/compose/wire/CallRecordWire$Companion {
 public final class dev/keliver/compose/wire/CompiledPerFrameForm {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/wire/PerFrameInput;Ljava/util/List;Ljava/lang/String;[F)V
+	public fun <init> (Ldev/keliver/compose/wire/PerFrameInput;Ljava/util/List;Ljava/lang/String;[FLdev/keliver/compose/wire/PerFrameRemoteInput;)V
 	public final fun eval (IF)F
 	public final fun evalInt (IF)I
 	public final fun getComponents ()Ljava/util/List;
 	public final fun getCtor ()Ljava/lang/String;
 	public final fun getFallback ()[F
 	public final fun getInput ()Ldev/keliver/compose/wire/PerFrameInput;
+	public final fun getRemote ()Ldev/keliver/compose/wire/PerFrameRemoteInput;
 }
 
 public final class dev/keliver/compose/wire/DefaultsCall {
@@ -4380,6 +4392,7 @@ public final class dev/keliver/compose/wire/PerFrameForm {
 	public static final field INPUT_DP Ljava/lang/String;
 	public static final field INPUT_FLOAT Ljava/lang/String;
 	public static final field VERSION I
+	public static final field VERSION_REMOTE_INPUT I
 	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
 	public final fun compile ()Ldev/keliver/compose/wire/CompiledPerFrameForm;
 	public fun equals (Ljava/lang/Object;)Z
@@ -4409,6 +4422,7 @@ public final class dev/keliver/compose/wire/PerFrameFormException : java/lang/Il
 
 public final class dev/keliver/compose/wire/PerFrameFormKt {
 	public static final fun perFrameFormJson (Ldev/keliver/compose/wire/PerFrameInput;Ljava/util/List;Ljava/lang/String;[F)Ldev/keliver/compose/wire/PerFrameForm;
+	public static final fun perFrameFormJson (Ldev/keliver/compose/wire/PerFrameRemoteInput;Ljava/util/List;Ljava/lang/String;[F)Ldev/keliver/compose/wire/PerFrameForm;
 	public static final fun toJson (Ldev/keliver/compose/wire/PerFrameComponent;)Lkotlinx/serialization/json/JsonElement;
 }
 
@@ -4418,5 +4432,16 @@ public final class dev/keliver/compose/wire/PerFrameInput {
 	public final fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
 	public final fun getTarget ()F
 	public final fun getType ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/PerFrameRemoteInput {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;II)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCls ()I
+	public final fun getMember ()I
+	public final fun getObj ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 

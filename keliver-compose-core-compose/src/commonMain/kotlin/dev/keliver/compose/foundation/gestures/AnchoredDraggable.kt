@@ -290,18 +290,12 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   public val targetValue: T get() = target
 
   /** The current offset, or [Float.NaN] until the anchors are first set. */
-  public val offset: Float
-    get() {
-      // MS4-51b: a per-frame lambda may not read a remote field (the offset moves every frame on the host): refused with its own message.
-      remote.noteRemoteRead()
-      return offsetState
-    }
+  public val offset: Float get() = offsetState
 
   private var offsetState: Float by mutableFloatStateOf(Float.NaN)
 
   /** The offset; fails if it was read before the anchors were set. */
   public fun requireOffset(): Float {
-    remote.noteRemoteRead()
     check(!offsetState.isNaN()) {
       "The offset was read before being initialized. Did you access the offset in a phase before layout, like effects or composition?"
     }
@@ -314,11 +308,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   public val isAnimationRunning: Boolean get() = animating
 
   /** The velocity of the last known animation (as last reported). */
-  public val lastVelocity: Float
-    get() {
-      remote.noteRemoteRead()
-      return velocityState
-    }
+  public val lastVelocity: Float get() = velocityState
 
   private var velocityState: Float by mutableFloatStateOf(0f)
 
@@ -328,8 +318,6 @@ public class AnchoredDraggableState<T>(initialValue: T) {
 
   /** The fraction of the offset between [from] and [to], within 0..1, or 1 if they are the same. */
   public fun progress(from: T, to: T): Float {
-    // The offset moves every frame on the host: a per-frame lambda that reads the progress is refused like one that reads the offset.
-    remote.noteRemoteRead()
     val fromOffset = anchors.positionOf(from)
     val toOffset = anchors.positionOf(to)
     val currentOffset = offsetState.coerceIn(min(fromOffset, toOffset), max(fromOffset, toOffset))

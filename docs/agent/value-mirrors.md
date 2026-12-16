@@ -99,6 +99,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.gestures.*`
 
+- `AnchoredDraggableDefaults` — object
 - `ScrollableDefaults` — object
 
 ### `import dev.keliver.compose.foundation.layout.*`
@@ -145,12 +146,9 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.text.input.*`
 
-- `AnchoredDraggableMembers` — object
 - `HandWrittenRemoteTypes` — object
 - `TextFieldLineLimits` — interface
 - `TextFieldState` — class
-- `TextFieldStateMembers` — object
-- `TopAppBarScrollBehaviorMembers` — object
 - `rememberTextFieldState` — function
 
 ### `import dev.keliver.compose.material.icons.*`
@@ -231,7 +229,9 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TimePickerDefaults` — object
 - `TimePickerDialogDefaults` — object
 - `TimePickerLayoutType` — class
+- `TooltipDefaults` — object
 - `TopAppBarColors` — class
+- `TopAppBarDefaults` — object
 - `Typography` — object
 - `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
@@ -241,6 +241,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.material3.carousel.*`
 
 - `CarouselDefaults` — object
+
+### `import dev.keliver.compose.material3.pulltorefresh.*`
+
+- `PullToRefreshDefaults` — object
 
 ### `import dev.keliver.compose.ui.*`
 

@@ -398,6 +398,10 @@
   ],
   "guestDefaultsOwners": ["androidx.compose.material3.TooltipDefaults"],
   "perFrameBindings": true,
+  "perFrameFields": [
+    "androidx.compose.material3.SwipeToDismissBoxState#progress=0..1;0..1",
+    "androidx.compose.material3.SwipeToDismissBoxState#requireOffset()=-16777216..16777216;-1000..1000"
+  ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],
   "extraFactories": [
