@@ -60,6 +60,7 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
+import dev.keliver.compose.core.composeui.samples.guest.RichTextFieldsPanel
 import dev.keliver.compose.core.composeui.samples.guest.RichTextPanel
 import dev.keliver.compose.core.composeui.samples.guest.SampleCard
 import dev.keliver.compose.core.composeui.samples.guest.SampleOrders
@@ -151,6 +152,7 @@ class CanvasCorpusTest {
     hand("M3LoginForm.kt", "M3LoginForm") { M3LoginForm {} },
     hand("RichText.kt", "RichTextPanel") { RichTextPanel {} },
     hand("RichText.kt", "PressedLinkPanel") { PressedLinkPanel {} },
+    hand("RichTextFields.kt", "RichTextFieldsPanel", mapOf("variant" to 0)) { RichTextFieldsPanel(0) },
     hand("InlineContent.kt", "InlineContentPanel") { InlineContentPanel {} },
     hand("OverlaysPanel.kt", "M3OpenMenu") { M3OpenMenu() },
     hand("OverlaysPanel.kt", "M3SheetCommands") { M3SheetCommands() },
@@ -302,6 +304,7 @@ class CanvasCorpusTest {
     // as a root) stays "needs its parent's scope". The four "unreadable value" are
     // S137-S140: horizontalScroll/verticalScroll(state = rememberScrollState()), whose document value the ScrollState codec cannot
     // read (a code reference, not a wire value): the canvas reports it and does not draw the modifier (slice 4).
-    const val EXPECTED_TOTALS = "597 samples: {K11 event=1, RawCode=330, drawn and equal=219, drawn, exempt or unequal=1, needs its parent's scope=1, remote state=41, unreadable value=4}"
+    // With #465 (main) the corpus has 598 samples: #432's RichTextFieldsPanel is one more RawCode (331).
+    const val EXPECTED_TOTALS = "598 samples: {K11 event=1, RawCode=331, drawn and equal=219, drawn, exempt or unequal=1, needs its parent's scope=1, remote state=41, unreadable value=4}"
   }
 }
