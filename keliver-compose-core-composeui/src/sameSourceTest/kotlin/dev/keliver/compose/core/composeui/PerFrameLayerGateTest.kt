@@ -167,6 +167,8 @@ class PerFrameLayerGateTest {
       batchesWhileAnimating = animating
       wire = host.wire.toList()
       check(atRest.isNotEmpty())
+      host.close()
+      waitForIdle()
     }
     // The forms crossed: a version-2 layer form per box; the constant alpha of the third box is not in its form.
     val all = wire.joinToString("\n").replace("\\\"", "\"")
