@@ -328,6 +328,28 @@ class ErrorStubsTest {
     assertEquals(signatures.size, signatures.toSet().size)
   }
 
+  /**
+   * MS4-51b slice 2b: `absoluteOffset(offset: Density.() -> IntOffset)` is generated and needs its argument, so a call with no
+   * arguments cannot pick it: the stub of Compose's `absoluteOffset(x = 0.dp, y = 0.dp)` keeps its defaults and
+   * `Modifier.absoluteOffset()` reaches Keliver's message instead of "no value passed for parameter 'x'". A name whose generated
+   * declaration is callable with no arguments, or one the guest hand-writes (`fadeIn`), still has its first parameter required.
+   */
+  @Test fun absoluteOffsetWithNoArgumentsReachesTheStubsMessage() {
+    val stub = core.errorStubs.single { !it.member && it.name == "absoluteOffset" }
+    assertTrue(Regex("""fun dev\.keliver\.compose\.ui\.Modifier\.absoluteOffset\(x: Any\? = null, y: Any\? = null\)""").containsMatchIn(stub.text), stub.text)
+    withStubsCompiled(
+      """
+      import dev.keliver.compose.ui.Modifier
+      import dev.keliver.compose.foundation.layout.*
+      fun f() = Modifier.absoluteOffset()
+      """.trimIndent() + "\n",
+      mapOf("dev.keliver.compose.foundation.layout" to "fun dev.keliver.compose.ui.Modifier.absoluteOffset(offset: Any.() -> Any): dev.keliver.compose.ui.Modifier = this"),
+    ) { errors, _ ->
+      assertEquals(1, errors.size, errors.toString())
+      assertTrue("is deprecated" in errors.single() || "Deprecated" in errors.single() || "Keliver" in errors.single(), errors.single())
+    }
+  }
+
   /** MS4-20c: a function the config lists as hand-written has no stub, in any overload, while its neighbours keep theirs. */
   @Test fun noStubIsWrittenForAFunctionTheConfigListsAsHandWritten() {
     assertTrue(config.handWrittenFunctions.isNotEmpty(), "core.json lists the hand-written functions")
