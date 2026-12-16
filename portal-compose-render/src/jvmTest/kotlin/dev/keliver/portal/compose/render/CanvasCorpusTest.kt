@@ -57,6 +57,7 @@ import dev.keliver.compose.core.composeui.samples.guest.NestedScopesPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
@@ -186,6 +187,7 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameProgressPanel", mapOf("done" to false)) { PerFrameProgressPanel(false) },
     hand("PerFramePanel.kt", "PerFrameOffsetPanel", mapOf("moved" to false)) { PerFrameOffsetPanel(false) },
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
+    hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
   )
 
@@ -299,6 +301,6 @@ class CanvasCorpusTest {
     // Recorded from one run (MS4-30 slice 1). The three "exempt" are the named exemptions above. The four "unreadable value" are
     // S137-S140: horizontalScroll/verticalScroll(state = rememberScrollState()), whose document value the ScrollState codec cannot
     // read (a code reference, not a wire value): the canvas reports it and does not draw the modifier (slice 4).
-    const val EXPECTED_TOTALS = "598 samples: {K11 event=1, RawCode=331, drawn and equal=206, drawn, exempt or unequal=3, lazy list=11, needs its parent's scope=1, remote state=41, unreadable value=4}"
+    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=332, drawn and equal=206, drawn, exempt or unequal=3, lazy list=11, needs its parent's scope=1, remote state=41, unreadable value=4}"
   }
 }
