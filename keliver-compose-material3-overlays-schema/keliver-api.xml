@@ -158,4 +158,7 @@
     <property name="enabled" type="kotlin.Boolean" />
     <property name="type" type="dev.keliver.compose.wire.CallRecordWire" />
   </modifier>
+  <modifier tag="2" type="dev.keliver.compose.material3overlays.GenExposedDropdownMenuBoxScopeExposedDropdownSize1">
+    <property name="matchAnchorWidth" type="kotlin.Boolean" />
+  </modifier>
 </schema>

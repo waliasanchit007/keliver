@@ -173,7 +173,15 @@ class EndToEndTest {
       val source = File(converted, name).readText()
       val rec = ComposeIngest.with(catalog) { Recognizer.recognize(name, source, components = registry) } ?: error("$name: no screen")
       assertEquals(emptyList(), raws(rec.root), "$name: 0 RawCode")
-      val original = dev.keliver.portal.document.UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 100000)
+      // MS4-53 (#440): a document built in code names its catalog; the relay's documents are still made under LegacyCatalog.
+      val original = dev.keliver.portal.document.UiDocument(
+        "s",
+        rec.root,
+        rec.contract,
+        version = 0,
+        nextHandle = 100000,
+        catalog = dev.keliver.portal.LegacyCatalog,
+      )
       val node = widgets(rec.root).first(match)
       val edited = original.apply(dev.keliver.portal.document.DocOp.SetProp(node.handle, prop, dev.keliver.portal.document.PropValue.Lit("s", s = new))).doc
       val outcome = ComposeIngest.with(catalog) { dev.keliver.portal.ingest.WriteBack.attempt(source, edited, fileName = name, base = original, components = registry) }

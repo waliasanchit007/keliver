@@ -29,6 +29,7 @@ import dev.keliver.schema.Widget
     GenExposedDropdownMenuBox1::class,
     GenExposedDropdownMenuBoxScopeExposedDropdownMenu1::class,
     GenExposedDropdownMenuBoxScopeMenuAnchor1::class,
+    GenExposedDropdownMenuBoxScopeExposedDropdownSize1::class,
   ],
   dependencies = [
   ],
@@ -243,5 +244,11 @@ public data class GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
 public data class GenExposedDropdownMenuBoxScopeMenuAnchor1(
   val type: dev.keliver.compose.wire.CallRecordWire,
   val enabled: kotlin.Boolean = true,
+)
+
+/** `androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize`: Modifier which should be applied to a menu placed inside the [ExposedDropdownMenuBoxScope]. */
+@Modifier(2, GenExposedDropdownMenuBoxScope::class)
+public data class GenExposedDropdownMenuBoxScopeExposedDropdownSize1(
+  val matchAnchorWidth: kotlin.Boolean = true,
 )
 

@@ -246,6 +246,19 @@ public final class dev/keliver/compose/material3overlays/GenExposedDropdownMenuB
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/material3overlays/GenExposedDropdownMenuBoxScopeExposedDropdownSize1 {
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/keliver/compose/material3overlays/GenExposedDropdownMenuBoxScopeExposedDropdownSize1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/material3overlays/GenExposedDropdownMenuBoxScopeExposedDropdownSize1;ZILjava/lang/Object;)Ldev/keliver/compose/material3overlays/GenExposedDropdownMenuBoxScopeExposedDropdownSize1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMatchAnchorWidth ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/material3overlays/GenExposedDropdownMenuBoxScopeMenuAnchor1 {
 	public fun <init> (Ldev/keliver/compose/wire/CallRecordWire;Z)V
 	public synthetic fun <init> (Ldev/keliver/compose/wire/CallRecordWire;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
