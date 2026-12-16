@@ -88,6 +88,7 @@ import dev.keliver.compose.ui.graphics.vector.ImageVector as K_ImageVector
 import dev.keliver.compose.ui.layout.ContentScale as K_ContentScale
 import dev.keliver.compose.ui.semantics.Role as K_Role
 import dev.keliver.compose.ui.state.ToggleableState as K_ToggleableState
+import dev.keliver.compose.ui.text.StyleWireCheck
 import dev.keliver.compose.ui.text.TextStyle as K_TextStyle
 import dev.keliver.compose.ui.text.font.FontFamily as K_FontFamily
 import dev.keliver.compose.ui.text.font.FontStyle as K_FontStyle
@@ -223,19 +224,16 @@ public fun K_TextStyle.toCompose(): TextStyle {
       }
     }
   }
-  return base.merge(
-    TextStyle(
-      color = color.toCompose(),
-      fontSize = fontSize.toCompose(),
-      fontWeight = fontWeight?.toCompose(),
-      fontStyle = fontStyle?.toCompose(),
-      fontFamily = fontFamily?.toCompose(),
-      letterSpacing = letterSpacing.toCompose(),
-      textDecoration = textDecoration?.toCompose(),
-      textAlign = textAlign.toCompose(),
-      lineHeight = lineHeight.toCompose(),
-    ),
-  )
+  // MS4-49b: every field a TextStyle has is its span part and its paragraph part, read as an annotated string reads them.
+  // What a newer guest added inside a known key is reported; a value Compose throws on drops its part (never a throw here).
+  for (problem in wireProblems) reportMismatchOnce("text style: $problem; read as known, the rest drawn")
+  val span = toSpanStyle()
+  val paragraph = toParagraphStyle()
+  val withSpan = StyleWireCheck.invalid(span)?.let {
+    reportMismatchOnce("text style: it holds $it, which Compose rejects; its character fields are left out")
+    base
+  } ?: base.merge(span.toCompose())
+  return withSpan.merge(paragraph.toCompose())
 }
 
 @RedwoodCodegenApi
