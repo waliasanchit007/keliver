@@ -676,6 +676,9 @@ W dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator#11
   color: Color (Color)
   maxDistance: Dp (Dp)
   sample {isRefreshing=false}
+W dev.keliver.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon#124 [core]
+  expanded: Bool (Boolean)
+  sample {expanded=false}
 W dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow#95 [core] children
   space: Dp (Dp)
 W dev.keliver.compose.material3.MultiChoiceSegmentedButtonRow#96 [core] children
@@ -1009,3 +1012,5 @@ M maskBorder#70 .maskBorder
 M menuAnchor#1 .menuAnchor scopes=dev.keliver.compose.material3.ExposedDropdownMenuBox#12
   type: Code (ExposedDropdownMenuAnchorType)
   enabled: Bool (Boolean)
+M exposedDropdownSize#2 .exposedDropdownSize scopes=dev.keliver.compose.material3.ExposedDropdownMenuBox#12
+  matchAnchorWidth: Bool (Boolean)

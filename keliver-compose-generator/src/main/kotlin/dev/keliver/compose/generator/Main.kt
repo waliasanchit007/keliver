@@ -415,6 +415,8 @@ fun generate(
     for ((path, text) in values) if (path.substringAfterLast('/') == GENERATED_DEFAULTS) declaredNames(text, names)
     // MS4-17h (§40): the objects the guest module declares instead of the values module.
     for (o in config.guestDefaultsOwners) names.getOrPut(mirrorPackage(packageOf(o))) { mutableSetOf() }.add(o.substringAfterLast('.'))
+    // MS4-17h2: the `*Defaults` objects this run writes for a member widget (`ExposedDropdownMenuDefaults.TrailingIcon`) are declared here too.
+    for (p in plans) p.decl.objectOwnerFq?.let { o -> names.getOrPut(mirrorPackage(packageOf(o))) { mutableSetOf() }.add(o.substringAfterLast('.')) }
     for (text in remote?.guest.orEmpty().values) declaredNames(text, names)
     // The values module's other files (hand-written) are on disk beside it.
     for ((pkg, n) in scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)

@@ -31,7 +31,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.text.input.TextFieldState as GuestTextFieldState
+import dev.keliver.compose.foundation.text.input.clearText
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState as guestTextFieldState
+import dev.keliver.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import dev.keliver.compose.foundation.text.input.setTextAndSelectAll
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

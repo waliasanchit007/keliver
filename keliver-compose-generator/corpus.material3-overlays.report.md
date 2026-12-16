@@ -13,6 +13,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor)` | factory | full | 1 | as `positionProvider` of TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content) |
 | `TooltipDefaults.richTooltipColors()` | factory | full | 1 | as `colors` of TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text) |
 | `TooltipDefaults.richTooltipColors(containerColor,contentColor,titleContentColor,actionContentColor)` | factory | full | 1 | as `colors` of TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text) |
+| `ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)` | modifier | full | 2 |  |
 | `ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)` | modifier | full | 2 |  |
 | `SheetState` | remote object | full | 2 | as the state of ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content) |
 | `TooltipState` | remote object | full | 2 | as the state of TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content) |
@@ -30,4 +31,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)` | widget | full | 2 |  |
 | `TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)` | widget | full | 2 | not crossing (an error stub): tonalElevation: androidx.compose.ui.unit.Dp; shadowElevation: androidx.compose.ui.unit.Dp |
 
-24 entries: 24 full, 0 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).
+25 entries: 25 full, 0 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).
