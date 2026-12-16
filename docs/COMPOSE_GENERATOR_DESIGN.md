@@ -3319,6 +3319,15 @@ now about 12.5.
 6. **NF5's "in that frame" wording** (Track A): *Recommendation:* accept "the transition toward X starts in that frame" as an addendum
    that applies only when a spec is set; B-8's layout-shift measure and I4b's 1 dp bound explicitly leave out transition frames.
 
+Accepted as recommended by the owner, 2026-12-16; S1 started early.
+
+**S1 as built (2026-12-17).** Deviations from the text above, found against the 1.12.2 sources: `clipInOverlayDuringTransition` is an
+`OverlayClip` (an interface, not a lambda), `skipToLookaheadSize`/`Position` do take `enabled: () -> Boolean`, and `PlaceholderSize` is
+spelled `placeholderSize`. `AnimatedContentScope` moved from keliver-compose-values to keliver-compose-core-compose (same package),
+because it must extend the generated, core-owned `AnimatedVisibilityScope`. Per-call scopes come from a new generator key
+`scopeWrappers` (core.json). Object keys get ids by `equals` (not identity), which matches Compose's own map. Wire: widget 508,
+modifier 518, host feature `keliver.sharedTransition@1` (requires `keliver.animatedContent@1`). S2 stubs are error stubs naming slice 2.
+
 ## 43. MS4-33 slice 1: golden screens for the corpus, native in place on the emulator and the simulator
 
 MS4-05a's `CorpusTest` already compares every generated sample's native picture with the guest's, but on Skiko (the
