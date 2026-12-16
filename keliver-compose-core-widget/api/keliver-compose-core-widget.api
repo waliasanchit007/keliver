@@ -36,6 +36,10 @@ public abstract interface class dev/keliver/compose/core/widget/ExtraRetainedEnt
 	public abstract fun key (Ljava/lang/String;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/ExtraSharedTransitionLayout : dev/keliver/widget/Widget {
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+}
+
 public abstract interface class dev/keliver/compose/core/widget/ExtraShimmer : dev/keliver/widget/Widget {
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
@@ -1489,6 +1493,8 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
 	public abstract fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public abstract fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
+	public abstract fun ExtraSharedElement (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSharedElement;)V
+	public abstract fun ExtraSharedTransitionLayout ()Ldev/keliver/compose/core/widget/ExtraSharedTransitionLayout;
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
 	public abstract fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V

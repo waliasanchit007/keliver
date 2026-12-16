@@ -96,6 +96,7 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field PRESS_1 Ljava/lang/String;
 	public static final field RECORDED_DRAW_1 Ljava/lang/String;
 	public static final field SCHEMA_MISMATCH_REPORTS_1 Ljava/lang/String;
+	public static final field SHARED_TRANSITION_1 Ljava/lang/String;
 	public final fun compose (Ljava/lang/String;I)Ljava/util/Set;
 	public final fun getAll ()Ljava/util/Set;
 	public final fun getCOMPOSE_PREFIX ()Ljava/lang/String;

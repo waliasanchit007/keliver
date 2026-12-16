@@ -4,9 +4,6 @@ public abstract interface annotation class dev/keliver/compose/KeliverErrorStub 
 public abstract interface annotation class dev/keliver/compose/KeliverExperimentalApi : java/lang/annotation/Annotation {
 }
 
-public abstract interface class dev/keliver/compose/animation/AnimatedContentScope {
-}
-
 public final class dev/keliver/compose/animation/AnimatedContentTransitionScope {
 	public static final field $stable I
 	public final fun getInitialState ()Ljava/lang/Object;

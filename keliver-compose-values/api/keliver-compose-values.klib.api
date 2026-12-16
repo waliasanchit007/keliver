@@ -109,8 +109,6 @@ abstract interface <#A: kotlin/Any?> dev.keliver.compose.animation.core/Duration
 
 abstract interface <#A: kotlin/Any?> dev.keliver.compose.animation.core/FiniteAnimationSpec : dev.keliver.compose.animation.core/AnimationSpec<#A> // dev.keliver.compose.animation.core/FiniteAnimationSpec|null[0]
 
-abstract interface dev.keliver.compose.animation/AnimatedContentScope // dev.keliver.compose.animation/AnimatedContentScope|null[0]
-
 abstract interface dev.keliver.compose.animation/SizeTransform { // dev.keliver.compose.animation/SizeTransform|null[0]
     abstract val clip // dev.keliver.compose.animation/SizeTransform.clip|{}clip[0]
         abstract fun <get-clip>(): kotlin/Boolean // dev.keliver.compose.animation/SizeTransform.clip.<get-clip>|<get-clip>(){}[0]
