@@ -615,7 +615,7 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
   val out = HashSet<String>()
   var p = parentOf(root, h)
   while (p != null) {
-    if (p.type == "Repeat" || p.type == LAZY_ITEMS || p.type == LAZY_ITEMS_INDEXED) {
+    if (p.type == "Repeat" || p.type == LAZY_ITEMS || p.type == LAZY_ITEMS_INDEXED || p.type == LAZY_PAGE) {
       out += (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() } ?: "item"
     }
     p = parentOf(root, p.handle)
@@ -626,36 +626,78 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
 private const val LAZY_PREFIX = "lazy:"
 private const val LAZY_ITEMS = "lazy:items"
 private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
+private const val LAZY_PAGE = "lazy:page"
 
-/** The generated `LazyColumn` / `LazyRow` (a widget type `…foundation.lazy.LazyColumn#<tag>`): the parents of `lazy:*` blocks. */
-private fun isLazyListType(type: String): Boolean =
-  type.substringBefore('#').let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") }
+/** Which kind of lazy parent a widget type is: a list, a grid or a pager (their content blocks are different things). */
+private enum class LazyKind { List, Grid, Pager }
 
-/** The `LazyItemScope` modifiers (`Modifier.fillParentMaxWidth()` …) only an `item { }` block's content may use. */
+private fun lazyKindOf(type: String?): LazyKind? = type?.substringBefore('#')?.let {
+  when {
+    it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") -> LazyKind.List
+    it.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || it.endsWith(".foundation.lazy.grid.LazyHorizontalGrid") -> LazyKind.Grid
+    it.endsWith(".foundation.pager.HorizontalPager") || it.endsWith(".foundation.pager.VerticalPager") -> LazyKind.Pager
+    else -> null
+  }
+}
+
+/** The item-scope modifiers (`Modifier.fillParentMaxWidth()`, `animateItem()`) only an `item { }` block's content may use. */
 private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem")
 
 /**
- * MS4-29c: what a move into [newParent] would write that does not compile: an `item`/`items` block anywhere but directly in a
- * LazyColumn/LazyRow, other content directly in one, or a `LazyItemScope` modifier outside an item. [after] is the document with
- * the node at its new place.
+ * The catalog tags (the `#N` of a modifier key) of the item-scope modifiers of each lazy kind: the list scope has `fillParentMax*` and
+ * its own `animateItem`, the grid scope its own `animateItem` and no `fillParentMax*`. A modifier of one scope does not resolve in
+ * another's, so a move that would carry one across is refused, as write-back's LazyPlacement would. (The catalog test in
+ * portal-ingest pins these tags to the catalog's scopes.)
+ */
+private val LIST_ITEM_MODIFIER_TAGS = setOf(27, 28, 29, 30)
+private val GRID_ITEM_MODIFIER_TAGS = setOf(60)
+
+/**
+ * MS4-29c/d: what a move into [newParent] would write that does not compile. By the parent's kind: `item`/`items` blocks only in a
+ * list or a grid, a `page` block only in a pager, and no other content directly in any of them; and each scope's modifiers only in
+ * that scope (a list item may use `fillParentMaxWidth`, a grid item may not, a page has none). [after] is the document with the node
+ * at its new place.
  */
 private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Widget): String? {
-  if (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) {
-    if (!isLazyListType(newParent.type)) return "a `${node.type.removePrefix(LAZY_PREFIX)}` block belongs directly in a LazyColumn or LazyRow, not in ${newParent.type}"
-  } else if (node is DocNode.Widget && isLazyListType(newParent.type)) {
-    return "a LazyColumn/LazyRow holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only: put ${node.type} inside one of them"
+  val parentKind = lazyKindOf(newParent.type)
+  if (node is DocNode.Widget && node.type == LAZY_PAGE) {
+    if (parentKind != LazyKind.Pager) return "a `page` block belongs directly in a HorizontalPager or VerticalPager, not in ${newParent.type}"
+  } else if (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) {
+    if (parentKind != LazyKind.List && parentKind != LazyKind.Grid) {
+      return "a `${node.type.removePrefix(LAZY_PREFIX)}` block belongs directly in a LazyColumn, LazyRow or lazy grid, not in ${newParent.type}"
+    }
+  } else if (node is DocNode.Widget && parentKind != null) {
+    return if (parentKind == LazyKind.Pager) {
+      "a pager holds its one page block only: put ${node.type} inside it"
+    } else {
+      "a lazy list or grid holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only: put ${node.type} inside one of them"
+    }
   }
   // (An item variable read out of its block is refused by the editor's DeclarationScope, with the forEach's: it needs the whole move.)
-  fun usesItemScope(n: DocNode): Boolean {
-    if (n !is DocNode.Widget) return false
-    if (n.modifiers.keys.any { key -> key.substringAfter(':').substringBefore('#') in LAZY_ITEM_MODIFIERS }) return true
-    // A lazy list inside the subtree has its own items.
-    return !isLazyListType(n.type) && n.children.any(::usesItemScope)
+  fun scoped(n: DocNode.Widget) = n.modifiers.keys.map { it.substringAfter(':').substringBefore('.') }
+    .filter { it.substringBefore('#') in LAZY_ITEM_MODIFIERS }
+  fun tagOf(scopedKey: String): Int? = scopedKey.substringAfter('#', "").toIntOrNull()
+  fun check(n: DocNode): String? {
+    if (n !is DocNode.Widget) return null
+    val used = scoped(n)
+    if (used.isNotEmpty()) {
+      // The nearest enclosing block (the node itself counts) decides the scope.
+      val block = generateSequence<DocNode.Widget>(n) { parentOf(after, it.handle) }.firstOrNull { it.type.startsWith(LAZY_PREFIX) }
+      val kind = block?.let { lazyKindOf(parentOf(after, it.handle)?.type) }
+      when {
+        block == null || kind == null -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which only an item block's content may"
+        kind == LazyKind.Pager -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which a pager's page content has not"
+        else -> {
+          val (here, name) = if (kind == LazyKind.Grid) GRID_ITEM_MODIFIER_TAGS to "a grid item's" else LIST_ITEM_MODIFIER_TAGS to "a list item's"
+          used.firstOrNull { tagOf(it).let { t -> t != null && t !in here } }?.let {
+            return "${n.type} uses `${it.substringBefore('#')}` of another item scope, which $name has not"
+          }
+        }
+      }
+    }
+    return n.children.firstNotNullOfOrNull(::check)
   }
-  val inItem = (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) ||
-    generateSequence(parentOf(after, node.handle)) { parentOf(after, it.handle) }.any { it.type.startsWith(LAZY_PREFIX) }
-  if (!inItem && usesItemScope(node)) return "it uses a LazyItemScope modifier (fillParentMaxWidth, animateItem), which only an item block's content may"
-  return null
+  return check(node)
 }
 
 /**

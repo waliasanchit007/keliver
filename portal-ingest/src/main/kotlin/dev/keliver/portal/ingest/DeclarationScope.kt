@@ -83,7 +83,7 @@ object DeclarationScope {
     for ((h, each) in was.nodes) {
       if (each !is DocNode.Widget) continue
       // MS4-29c: an `items(list) { m -> }` / `itemsIndexed(list) { i, m -> }` block declares its item (and index) the same way.
-      val lazy = each.type == "lazy:items" || each.type == "lazy:itemsIndexed"
+      val lazy = each.type == "lazy:items" || each.type == "lazy:itemsIndexed" || each.type == "lazy:page"
       if (each.type != "Repeat" && !lazy) continue
       val declared = listOfNotNull((each.props["item"] as? PropValue.Lit)?.s) +
         (if (lazy) listOfNotNull((each.props["index"] as? PropValue.Lit)?.s) else emptyList())

@@ -306,7 +306,12 @@ class CanvasCorpusTest {
     // as a root) stays "needs its parent's scope". The four "unreadable value" are
     // S137-S140: horizontalScroll/verticalScroll(state = rememberScrollState()), whose document value the ScrollState codec cannot
     // read (a code reference, not a wire value): the canvas reports it and does not draw the modifier (slice 4).
-    // With #465 (RichTextFieldsPanel, one more RawCode) and #451 (PerFrameSwipePanel, one more RawCode) the corpus has 599 samples, RawCode 332.
-    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=332, drawn and equal=219, drawn, exempt or unequal=1, needs its parent's scope=1, remote state=41, unreadable value=4}"
+    // MS4-29d moved four counts (RawCode 332 -> 323): ingest now reads what it left as RawCode. 5 grid samples (S083-S087:
+    // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
+    // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
+    // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
+    // Merge of #461 (MS4-30 slice 4, lazy scopes) onto main's #449: the 16 "lazy list" samples #449's reads parked now reach the
+    // canvas: drawn and equal 208 -> 221, drawn, exempt or unequal 3 -> 1, and the 5 grid samples wait as "lazy grid, pager or carousel".
+    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=323, drawn and equal=221, drawn, exempt or unequal=1, lazy grid, pager or carousel=5, needs its parent's scope=1, remote state=43, unreadable value=4}"
   }
 }
