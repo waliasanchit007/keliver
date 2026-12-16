@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverGeneratedApi::class)
+@file:OptIn(KeliverGeneratedApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.compose.perframe
 
@@ -23,6 +23,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.structuralEqualityPolicy
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -31,6 +32,7 @@ import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.COLOR_READ
 import dev.keliver.compose.animation.core.DP_READ
 import dev.keliver.compose.animation.core.ReadHandle
+import dev.keliver.compose.hostDensity
 import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.unit.Density
@@ -409,8 +411,12 @@ public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?): Pe
 @KeliverGeneratedApi
 public fun perFrameFloat(site: String, lambda: () -> Float): PerFrameForm = perFrameFloat(site, lambda, null)
 
-/** The receiver a guest's `Modifier.offset { … }` lambda runs with ([Density]'s members are not in this slice). */
-private object ProbeDensity : Density
+/**
+ * The receiver a guest's `Modifier.offset { … }` lambda runs with (design §37.2): the host's density, read as snapshot state
+ * ([hostDensity]), so a lambda that converts `dp` is probed at the host's scale and again when the density changes. The
+ * conversion's result is a constant of the form.
+ */
+private class ProbeDensity(override val density: Float) : Density
 
 /**
  * MS4-51b: the form of a `Density.() -> IntOffset` per-frame lambda (`Modifier.offset { … }`): each component one rounded
@@ -420,7 +426,7 @@ private object ProbeDensity : Density
 @KeliverGeneratedApi
 public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?): PerFrameForm =
   PerFrameCache.form(lambda, site, debug) { run ->
-    probe(Site(site), { ProbeDensity.lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
+    probe(Site(site), { ProbeDensity(hostDensity).lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
   }
 
 /** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */

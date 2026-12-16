@@ -15,11 +15,35 @@
  */
 package dev.keliver.compose.ui.unit
 
+import kotlin.math.roundToInt
+
 /**
  * The guest's `androidx.compose.ui.unit.Density`: the receiver of a per-frame `Modifier.offset { … }` lambda (MS4-51b,
- * docs/COMPOSE_GENERATOR_DESIGN.md §37), so a same-source `offset { IntOffset(x, 0) }` compiles. **It has no members in
- * this version:** the guest does not know the host's font scale, and its density (`UiConfiguration.density`) does not yet
- * reach a modifier factory, so `density`, `toPx()` and `roundToPx()` inside the lambda do not compile rather than give a
- * value the host would not. Write the offset in pixels; the conversions are MS4-51b's remainder.
+ * docs/COMPOSE_GENERATOR_DESIGN.md §37, §37.2), so a same-source `offset { IntOffset(8.dp.roundToPx(), 0) }` compiles.
+ *
+ * **Its members** are Compose's unit conversions at the HOST's density: [density] (`LocalDensity.current.density`, which the
+ * host also gives the guest as `UiConfiguration.density`), `Dp.toPx()`, `Dp.roundToPx()`, `Int.toDp()` and `Float.toDp()`.
+ * The probe of a per-frame lambda runs with the host's density, so a conversion becomes a constant of the form; a change of
+ * the host's density (a window moved to another display) is a change of state the probe read, so the lambda is probed
+ * again. **`fontScale` and the `sp` conversions are not here:** the guest does not know the host's font scale, so they do
+ * not compile rather than give a value the host would not.
  */
-public interface Density
+public interface Density {
+  /** The host's density: pixels per `dp`. */
+  public val density: Float
+
+  /** `dp` in pixels, as Compose's `Density.toPx()`. */
+  public fun Dp.toPx(): Float = value * density
+
+  /** `dp` in whole pixels, as Compose's `Density.roundToPx()` (the nearest, ties up; `Int.MAX_VALUE` for infinity). */
+  public fun Dp.roundToPx(): Int {
+    val px = toPx()
+    return if (px.isInfinite()) Int.MAX_VALUE else px.roundToInt()
+  }
+
+  /** Pixels in `dp`. */
+  public fun Int.toDp(): Dp = Dp(this / density)
+
+  /** Pixels in `dp`. */
+  public fun Float.toDp(): Dp = Dp(this / density)
+}
