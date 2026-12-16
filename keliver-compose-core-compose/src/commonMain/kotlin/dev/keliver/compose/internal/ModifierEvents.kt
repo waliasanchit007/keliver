@@ -536,30 +536,33 @@ private fun split(
   }
 
   fun remote(e: ModifierRemoteElement): Modifier.Element {
-    val handle = slot("remote:" + e.what, words { received ->
-      // With a report callback word 0 is the kind: 0 the acknowledgements that follow, else the object's fields (MS4-47 slice 3).
-      val report = e.onReport
-      if (report != null && received.isNotEmpty() && received[0] != 0) {
-        report(received)
-        return@words
-      }
-      val acks = if (report != null && received.isNotEmpty()) received.copyOfRange(1, received.size) else received
-      if (acks.isNotEmpty()) {
-        val done = HashMap<Int, kotlinx.serialization.json.JsonElement>()
-        val failed = HashMap<Int, String>()
-        val cancelled = ArrayList<Int>()
-        for (a in acks) {
-          val seq = a shr 2
-          when (a and 3) {
-            1 -> failed[seq] = "the host could not run the command (a focus target no element has taken yet?)"
-            2 -> cancelled += seq
-            else -> done[seq] = JsonNull
-          }
+    val handle = slot(
+      "remote:" + e.what,
+      words { received ->
+        // With a report callback word 0 is the kind: 0 the acknowledgements that follow, else the object's fields (MS4-47 slice 3).
+        val report = e.onReport
+        if (report != null && received.isNotEmpty() && received[0] != 0) {
+          report(received)
+          return@words
         }
-        failed.values.firstOrNull()?.let(e.onFailed)
-        e.remote.onHostReport(RemoteReport(done = done, failed = failed, cancelled = cancelled))
-      }
-    })
+        val acks = if (report != null && received.isNotEmpty()) received.copyOfRange(1, received.size) else received
+        if (acks.isNotEmpty()) {
+          val done = HashMap<Int, kotlinx.serialization.json.JsonElement>()
+          val failed = HashMap<Int, String>()
+          val cancelled = ArrayList<Int>()
+          for (a in acks) {
+            val seq = a shr 2
+            when (a and 3) {
+              1 -> failed[seq] = "the host could not run the command (a focus target no element has taken yet?)"
+              2 -> cancelled += seq
+              else -> done[seq] = JsonNull
+            }
+          }
+          failed.values.firstOrNull()?.let(e.onFailed)
+          e.remote.onHostReport(RemoteReport(done = done, failed = failed, cancelled = cancelled))
+        }
+      },
+    )
     return e.factory(e.remote.wire, handle)
   }
 
