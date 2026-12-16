@@ -1,0 +1,242 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.core.composeui.ScopedChildren
+import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
+import dev.keliver.leaks.LeakDetector
+import dev.keliver.portal.compose.render.CanvasEnv
+import dev.keliver.portal.compose.render.ComposeCanvas
+import dev.keliver.portal.document.DocNode
+import dev.keliver.portal.document.Handle
+import dev.keliver.portal.document.PropValue
+import dev.keliver.protocol.ChangesSink
+import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
+import dev.keliver.protocol.guest.ProtocolRedwoodComposition
+import dev.keliver.protocol.guest.guestRedwoodVersion
+import dev.keliver.protocol.host.HostProtocolAdapter
+import dev.keliver.protocol.host.ProtocolMismatchHandler
+import dev.keliver.protocol.host.UiChange
+import dev.keliver.ui.Cancellable
+import dev.keliver.ui.OnBackPressedCallback
+import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.UiConfiguration
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.Json
+
+/** MS4-30 slice 2: the shell's seam between the legacy and the generated canvas (EditorCanvasSeam.kt). */
+class EditorCanvasSeamTest {
+  @AfterTest fun reset() {
+    CanvasProblems.clear()
+    CanvasProblems.onChange = {}
+  }
+
+  private val column = "dev.keliver.compose.foundation.layout.Column#4"
+  private val text = "dev.keliver.compose.material3.Text#7"
+
+  private fun w(h: Long, type: String, props: Map<String, PropValue> = emptyMap(), vararg children: DocNode) =
+    DocNode.Widget(Handle(h), type, props, children = children.toList())
+
+  private fun lit(s: String) = PropValue.Lit("s", s = s)
+
+  private val noComponents: (String) -> Boolean = { false }
+
+  @Test fun aDocumentsKindIsWhatItsWidgetsAre() {
+    assertEquals(CanvasKind.Generated, canvasKindOf(w(1, column, emptyMap(), w(2, text)), noComponents))
+    assertEquals(CanvasKind.Legacy, canvasKindOf(w(1, "Column", emptyMap(), w(2, "StyledText")), noComponents))
+    assertEquals(CanvasKind.Mixed, canvasKindOf(w(1, column, emptyMap(), w(2, "StyledText")), noComponents))
+    assertEquals(CanvasKind.Legacy, canvasKindOf(null, noComponents), "nothing loaded yet")
+    assertEquals(CanvasKind.Legacy, canvasKindOf(DocNode.RawCode(Handle(1), "Foo()"), noComponents), "code only")
+  }
+
+  /**
+   * Review M1: the recognizer's made-up root around a multi-statement body is a bare `Column` (flagged synthetic;
+   * portal-compose-render's SyntheticRootTest ingests the real thing). It is of neither kind.
+   */
+  @Test fun theRecognizersMadeUpRootIsOfNeitherKind() {
+    val made = DocNode.Widget(Handle(1), "Column", children = listOf(w(2, text), w(3, column, emptyMap(), w(4, text))), synthetic = true)
+    assertEquals(CanvasKind.Generated, canvasKindOf(made, noComponents))
+    assertEquals(CanvasKind.Mixed, canvasKindOf(made.copy(synthetic = false), noComponents), "a real legacy Column still counts")
+    val legacy = DocNode.Widget(Handle(1), "Column", children = listOf(w(2, "StyledText")), synthetic = true)
+    assertEquals(CanvasKind.Legacy, canvasKindOf(legacy, noComponents), "the legacy canvas is unchanged")
+  }
+
+  /** Review L2: an app component on a generated screen is named as one. */
+  @Test fun anAppComponentIsNamedAsOneInTheProblems() {
+    val notInCatalog = "StatTile is not a widget of the generated catalog"
+    assertEquals(
+      "StatTile is an app component; the generated canvas does not draw app components yet",
+      describeProblem(notInCatalog) { it == "StatTile" },
+    )
+    assertEquals(notInCatalog, describeProblem(notInCatalog, noComponents))
+    assertEquals("RawCode is not drawn: x", describeProblem("RawCode is not drawn: x") { true })
+  }
+
+  @Test fun logicNodesAndAppComponentsAreOfNeitherKind() {
+    val generated = w(
+      1,
+      column,
+      emptyMap(),
+      w(2, "Repeat", mapOf("items" to lit("notes"), "item" to lit("note")), w(3, text)),
+      w(4, "Condition", emptyMap(), w(5, text), w(6, dev.keliver.portal.ELSE_TYPE, emptyMap(), w(7, text))),
+      w(8, "slot:content"),
+      w(9, "lazy:item"),
+      w(10, "StatTile"),
+    )
+    assertEquals(CanvasKind.Generated, canvasKindOf(generated) { it == "StatTile" })
+    assertEquals(CanvasKind.Mixed, canvasKindOf(generated, noComponents), "an unknown legacy-named widget mixes")
+  }
+
+  @Test fun aGeneratedScreenScrollsItselfThroughALazyColumnOrVerticalScroll() {
+    assertFalse(generatedScrollsItself(w(1, column, emptyMap(), w(2, text))))
+    assertTrue(generatedScrollsItself(w(1, column, emptyMap(), w(2, "dev.keliver.compose.foundation.lazy.LazyColumn#40"))))
+    val scrolled = DocNode.Widget(Handle(1), column, modifiers = mapOf("0:verticalScroll#12" to PropValue.Lit("b", b = true)))
+    assertTrue(generatedScrollsItself(scrolled))
+    val horizontal = DocNode.Widget(Handle(1), column, modifiers = mapOf("0:horizontalScroll#13" to PropValue.Lit("b", b = true)))
+    assertFalse(generatedScrollsItself(horizontal))
+  }
+
+  @Test fun aRepeatsSourceIsItsRowsAndARowAnswersItsFields() {
+    val doc = w(1, column, emptyMap(), w(2, "Repeat", mapOf("items" to lit("notes"), "item" to lit("note")), w(3, text)))
+    val repeats = repeatSources(doc)
+    assertEquals(mapOf("notes" to "note"), repeats)
+    val mocks = mapOf("notes" to "2", "notes.note.title" to "A|B", "note.body" to "x|y|z", "title" to "Hi")
+    val rows = previewValue("notes", repeats, mocks) as List<*>
+    assertEquals(2, rows.size, "the source's mock is its row count")
+    val second = rows[1] as Map<*, *>
+    assertEquals("B", second["title"], "namespaced by the list field")
+    assertEquals("y", second["body"], "the item variable's key, un-namespaced")
+    assertEquals("{note.missing}", second["missing"])
+    assertEquals(setOf("title", "body"), second.keys)
+    assertEquals(3, (previewValue("notes", repeats, mapOf()) as List<*>).size, "three rows by default, as the legacy canvas")
+    assertEquals("Hi", previewValue("title", repeats, mocks))
+    assertEquals("{subtitle}", previewValue("subtitle", repeats, mocks), "an unset field shows its name")
+    val past = MockRow("notes", "note", 5, mocks)
+    assertEquals("B", past["title"], "a row past the values takes the last")
+  }
+
+  @Test fun theProblemsAreTheShownDocumentsAndThePanelHearsOncePerChange() {
+    var heard = 0
+    CanvasProblems.onChange = { heard++ }
+    val a = w(1, column)
+    CanvasProblems.begin(a)
+    CanvasProblems.report("x is not drawn")
+    CanvasProblems.report("x is not drawn")
+    CanvasProblems.flush()
+    CanvasProblems.flush()
+    assertEquals(listOf("x is not drawn"), CanvasProblems.problems())
+    assertEquals(1, heard)
+    CanvasProblems.begin(a)
+    CanvasProblems.flush()
+    assertEquals(1, heard, "the same document keeps its problems")
+    CanvasProblems.begin(w(1, column))
+    CanvasProblems.flush()
+    assertEquals(emptyList(), CanvasProblems.problems(), "another document's problems go")
+    assertEquals(2, heard)
+    CanvasProblems.report("y is not drawn")
+    CanvasProblems.leave()
+    assertEquals(emptyList(), CanvasProblems.problems(), "a legacy screen shows none of them")
+    assertEquals(3, heard, "and the panel hears it at once")
+  }
+
+  @Test fun anEditorCanvasEnvTagsNodesAndSendsActionsToTheSink() {
+    val doc = w(1, column)
+    val env = editorCanvasEnv(doc, mapOf("title" to "Hi"))
+    assertTrue(env.tagNodes)
+    assertEquals("Hi", env.bind("title"))
+    val sunk = mutableListOf<Pair<String, String?>>()
+    val before = dev.keliver.portal.render.PreviewBindings.actionSink
+    dev.keliver.portal.render.PreviewBindings.actionSink = { n, a -> sunk += n to a }
+    try {
+      env.action("open", 3)
+      env.action("close", null)
+    } finally {
+      dev.keliver.portal.render.PreviewBindings.actionSink = before
+    }
+    assertEquals(listOf("open" to "3", "close" to null), sunk)
+  }
+
+  /**
+   * The selection path end to end, short of pixels: the canvas's node tag crosses the product protocol and arrives on
+   * the host widget's modifier, where [editorHandleOf] reads the node's handle (the hook then reports its bounds).
+   */
+  @Test fun aDrawnWidgetsHostModifierNamesItsNode() {
+    val first = w(5, text, mapOf("text" to lit("one")))
+    val second = w(-9, text, mapOf("text" to lit("two")))
+    val root = ScopedChildren()
+    val untagged = ScopedChildren()
+    val a = canvasOnHost(root) {
+      val env = CanvasEnv(tagNodes = true)
+      ComposeCanvas(first, env)
+      ComposeCanvas(second, env)
+    }
+    val b = canvasOnHost(untagged) { ComposeCanvas(first, CanvasEnv()) }
+    try {
+      assertEquals(listOf<Int?>(5, -9), root.widgets.map { editorHandleOf(it.modifier) })
+      assertEquals(listOf<Int?>(null), untagged.widgets.map { editorHandleOf(it.modifier) }, "off, no handle")
+    } finally {
+      a()
+      b()
+    }
+  }
+
+  /** [content] in a guest composition whose changes are applied to [root] by the product host; returns its cancel. */
+  private fun canvasOnHost(root: ScopedChildren, content: @Composable () -> Unit): () -> Unit {
+    val protocol = KeliverComposeHostProtocol.create(Json, ProtocolMismatchHandler.Throwing)
+    val guest = DefaultGuestProtocolAdapter(hostVersion = guestRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
+    val host = HostProtocolAdapter(
+      guestVersion = guestRedwoodVersion,
+      container = root,
+      protocol = protocol,
+      widgetSystem = keliverComposeWidgetSystem(),
+      eventSink = { guest.sendEvent(it.toProtocol()) },
+      leakDetector = LeakDetector.none(),
+    )
+    guest.initChangesSink(
+      object : ChangesSink {
+        override fun sendChanges(changes: List<dev.keliver.protocol.Change>) {
+          host.sendChanges(changes.mapNotNull { UiChange.fromProtocol(protocol, it) })
+        }
+      },
+    )
+    val clock = BroadcastFrameClock()
+    val composition = ProtocolRedwoodComposition(
+      scope = CoroutineScope(Dispatchers.Unconfined + clock),
+      guestAdapter = guest,
+      widgetVersion = UInt.MAX_VALUE,
+      onBackPressedDispatcher = object : OnBackPressedDispatcher {
+        override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable = object : Cancellable {
+          override fun cancel() = Unit
+        }
+      },
+      saveableStateRegistry = null,
+      uiConfigurations = MutableStateFlow(UiConfiguration()),
+    )
+    composition.setContent(content)
+    clock.sendFrame(0L)
+    guest.emitChanges()
+    return { composition.cancel() }
+  }
+}

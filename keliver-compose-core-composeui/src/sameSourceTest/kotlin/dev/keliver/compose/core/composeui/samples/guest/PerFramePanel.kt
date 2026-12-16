@@ -31,6 +31,8 @@ import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.material3.CircularProgressIndicator
 import dev.keliver.compose.material3.LinearProgressIndicator
+import dev.keliver.compose.material3.SwipeToDismissBox
+import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.IntOffset
@@ -70,6 +72,33 @@ fun PerFrameDragPanel(moved: Boolean, drag: State<Float>) {
   val slide by animateFloatAsState(if (moved) 1f else 0f, tween(durationMillis = 400, easing = LinearEasing), label = "slide")
   Box(Modifier.size(200.dp, 240.dp)) {
     Box(Modifier.offset { IntOffset((drag.value * slide).roundToInt(), 0) }.size(40.dp).background(Color(0xFF6750A4)))
+  }
+}
+
+/**
+ * MS4-51b slice 2a (design §37.1): a remote object's per-frame fields as inputs. A bar follows `state.progress` and a
+ * marker `state.requireOffset()` (a rounded pass-through) while the finger drags the box and while it settles; a second
+ * bar follows an animated value on the same screen.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun PerFrameSwipePanel(done: Boolean) {
+  val state = rememberSwipeToDismissBoxState()
+  val fill by animateFloatAsState(if (done) 1f else 0.1f, tween(durationMillis = 400, easing = LinearEasing), label = "fill")
+  Column(Modifier.size(200.dp, 240.dp)) {
+    SwipeToDismissBox(
+      state = state,
+      backgroundContent = { Box(Modifier.size(200.dp, 48.dp).background(Color(0xFF7D5260))) },
+      modifier = Modifier.size(200.dp, 48.dp),
+    ) {
+      Box(Modifier.size(200.dp, 48.dp).background(Color(0xFF6750A4)))
+    }
+    Box(Modifier.size(16.dp))
+    LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.width(160.dp))
+    Box(Modifier.size(16.dp))
+    Box(Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }.size(24.dp).background(Color(0xFF386A20)))
+    Box(Modifier.size(16.dp))
+    LinearProgressIndicator(progress = { fill }, modifier = Modifier.width(160.dp))
   }
 }
 
