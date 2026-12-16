@@ -807,7 +807,8 @@ class CallRecordEmitter(
     )
     val hostPath = cfg.hostPackage.replace('.', '/') + "/GeneratedReplay.kt"
     val editorModel = EditorValuesModel(
-      types.sorted().map { fq ->
+      widgetAliasNames = cfg.widgetAliases.associateBy { "dev.keliver.compose." + it.removePrefix("androidx.compose.") },
+      types = types.sorted().map { fq ->
         EditorValueType(
           fqName = fq,
           guestName = guestFq(fq),
