@@ -1,0 +1,29 @@
+public final class dev/keliver/portal/GeneratedCatalogKt {
+	public static final fun editableProps (Ljava/lang/String;)Ljava/util/List;
+	public static final fun getDpPropKeys ()Ljava/util/Set;
+	public static final fun getModifierSpecs ()Ljava/util/List;
+	public static final fun getWidgetSpecs ()Ljava/util/List;
+	public static final fun widgetSpec (Ljava/lang/String;)Ldev/keliver/portal/WidgetSpec;
+}
+
+public final class dev/keliver/portal/GeneratedExporterKt {
+	public static final fun exportKotlin (Ldev/keliver/portal/WidgetNode;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;)Ljava/lang/String;
+	public static synthetic fun exportKotlin$default (Ldev/keliver/portal/WidgetNode;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun getComposableImport ()Ljava/util/Map;
+	public static final fun getEventParamType ()Ljava/util/Map;
+	public static final fun getModifierImport ()Ljava/util/Map;
+	public static final fun getModifierSupportImports ()Ljava/util/Map;
+	public static final fun getSupportImports ()Ljava/util/Map;
+}
+
+public final class dev/keliver/portal/LegacyCatalog : dev/keliver/portal/WidgetCatalog {
+	public static final field INSTANCE Ldev/keliver/portal/LegacyCatalog;
+	public fun eventParamType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun getModifiers ()Ljava/util/List;
+	public fun getWidgets ()Ljava/util/List;
+	public fun isDpProp (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun modifierSpec (Ljava/lang/String;)Ldev/keliver/portal/ModifierSpec;
+	public fun widgetPropSourceType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun widgetSpec (Ljava/lang/String;)Ldev/keliver/portal/WidgetSpec;
+}
+

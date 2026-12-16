@@ -62,13 +62,18 @@ clone without it fails checkout partway.
 **Key modules:** `keliver-material*` (76-widget lib + schema), `portal-relay`
 (:8077 server — ingest/write-back/publish; needs `PORTAL_REPO=<app repo>` env),
 `portal-ingest` (PSI recognizer/reconciler), `portal-core`/`portal-document`
-(tree + ops engine), `portal-render` (shared RenderNode), `portal-compose-render` (published editor canvas for
+(tree + ops engine; the widget catalog is an INPUT — `WidgetCatalog`, which
+`UiDocument` carries and `collectContract` takes; neither holds a catalog of its own),
+`portal-legacy-catalog` (legacy's generated `GeneratedCatalog.kt`/`GeneratedExporter.kt`
+and `LegacyCatalog : WidgetCatalog`, package `dev.keliver.portal`; MS4-53 slice 1),
+`portal-render` (shared RenderNode), `portal-compose-render` (published editor canvas for
 Compose-shaped screens, `ComposeCanvas`; product groups only; not yet called by the shell, MS4-30),
 `portal-editor` (the
 REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; a consumer
 app ships a per-app editor by depending on it + supplying its own AppPreviewEntry),
 `web-spike` (Keliver's OWN thin editor executable = shell + AppLibPreview → :8096),
-`portal-schema-codegen` (schemas → catalog/exporter/RenderNode — regenerate when
+`portal-schema-codegen` (schemas → catalog/exporter into `portal-legacy-catalog`, RenderNode
+into `portal-render`; `portal-core` holds no generated file — regenerate when
 schemas change, CI has a staleness guard).
 
 **Dev loop (current):** relay `PORTAL_REPO=$PWD ./gradlew :portal-relay:run`

@@ -66,6 +66,17 @@ class AppComponentsArgsTest {
     )
   }
 
+  @Test fun theAgentPageArgumentsNameTheGroupItsMetadataAndThePage() {
+    val args = appAgentPageArgs("shop", "Shop", "The shop.", File("/schema/shop.editor.json"), File("/app/docs/agent/shop.md"), check = true)
+    assertThat(args).isEqualTo(
+      listOf(
+        "--app-agent-page", "--group", "shop", "--title", "Shop", "--summary", "The shop.",
+        "--editor", "/schema/shop.editor.json", "--out", "/app/docs/agent/shop.md", "--check",
+      ),
+    )
+    assertThat(appAgentPageArgs("shop", "t", "s", File("/e"), File("/o"), check = false).contains("--check")).isEqualTo(false)
+  }
+
   @Test fun withoutARootNoRootArgumentsAndNoCheck() {
     val args = appComponentsArgs(
       group = "shop", schemaPackage = "p", schemaName = "N", lock = File("/l"), sourceSets = mapOf("commonMain" to listOf("/c")),

@@ -210,7 +210,7 @@ object ScreenWriter {
 
     // The full export only when it is lossless: the file is the export of its own tree.
     val pkg = PKG_RE.find(lf)?.groupValues?.get(1) ?: packageName
-    val asIsDoc = UiDocument(doc.screen, asIs.root, asIs.contract, 0, 0)
+    val asIsDoc = UiDocument(doc.screen, asIs.root, asIs.contract, 0, 0, doc.catalog)
     fun exportsAs(compact: Boolean) = export(asIsDoc, pkg, functionName, components, compact).trimEnd('\n') == lf.trimEnd('\n')
     // H12: a file the editor created is the export with its empty calls compacted — and stays so
     // (review 6: compact first — a file with no empty call yet is both, and stays compact).
