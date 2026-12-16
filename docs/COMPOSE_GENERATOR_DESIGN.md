@@ -3056,6 +3056,42 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
   never reads it is U64 (17), a decision.
 
+### 41.3 Event handle generations (U64 (6))
+
+A modifier event names its element by a handle, and a handle was the element's position in the widget's chain of event elements.
+The host sends an event on its own thread, and the guest may have replaced the chain since (a `draggable` dropped while its deltas are
+on their way), so an event could reach whichever element had that index by the time it arrived: `onSizeChanged` would read a drag's
+words as a size. The fix is a generation in the handle, checked by the sink.
+
+- **Where it lives.** In the guest, per widget stub: `rememberModifierEvents` keeps a `ChainGenerations` (a `remember`ed object, taken
+  by every stub that takes a modifier; its tables are allocated on the first event element) with a *kind* and a *generation* per slot.
+  The kind of a slot is what the element is: the wire element's class (for a plain event, a pair and a recorded block, which the
+  split builds once with the slot's current handle and rebuilds only when the handle changes), the modifier's name for a words event
+  (`Modifier.draggable`, `Modifier.onSizeChanged`), the name for a remote object. When the element at an index changes kind, or the
+  slot is vacated (the chain got shorter, or has no event element left) and later used again, the slot gets a new generation from a
+  per-widget counter. The same kind keeps its generation, so a recomposed callback does not change the wire (equal wire element,
+  nothing resent). A slot never used has generation 0: an unchanging chain has the handles 0, 1, 2… as before.
+- **How it is echoed.** The handle is `generation shl 16 or index` (non-negative: 15 bits of generation, 16 of index; a chain with
+  more than 65535 event elements is refused with an error). The host never looks inside a handle: it stores the Int in the wire
+  element (`onEvent`, `onSizeChanged`, …) and sends it back after the payload words (it only checks `handle >= 0`, as before), so the
+  generation the host echoes is the one of the element it knew when it sent the event. The sink (`SplitModifier.events`) decodes the
+  handle, compares the generation with the one of that slot in ITS table, and on a mismatch (or an index past the table) clears
+  the payload words received for it and drops the event; `StaleModifierEvents.dropped` counts them (internal, for tests and a
+  debugger; a drop is normal under load, not an error, so nothing is logged).
+- **Wire versioning: compatible, no refusal.** The wire's shape does not change: the handle was already an `Int` the guest assigns
+  and the host echoes. Old host + new guest: the host echoes a larger Int, which it never interpreted. New host + old guest: the
+  guest's handles are positions, which the host echoes as before (and no stale check happens: the old behaviour). Cost on the wire: a
+  handle that has changed generation is a 3–5 byte varint instead of 1, sent once with the element, and echoed on each event
+  (the delta's burst of four sink calls grows by at most four bytes). No protocol version, no host feature, nothing for the owner's Q5
+  "refuse, not limit" rule to refuse: an old peer is not limited, it simply keeps the old (racy) behaviour.
+- **Cost per event.** One mask, one shift, one list read and one compare in the sink. Per split: a `ChainGenerations.claim` per event
+  element (a list read and an equality test of the kind); a plain event element's wire element is built once more only when its
+  generation changed.
+- **Not covered.** `splitModifierEvents` (outside a composition) keeps nothing between calls: every slot is generation 0, as before.
+  The prototype `keliver-compose-gatea-compose` has its own copy of the split without any of this (it is not a product module). An
+  event for an element that is *replaced by the same kind at the same index* (a new `draggable` for the old one) is delivered to the
+  new one, which is right: it is the same modifier, and Compose too keeps a node across a change of its parameters.
+
 ## 42. MS4-48: shared elements (design note and estimate)
 
 (A design note only: nothing here is built. It turns MS4-48's provisional 6 days (4–8) into a costed slice plan. §42 was the

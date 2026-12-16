@@ -277,6 +277,69 @@ private val outsideCompositionScope = CoroutineScope(SupervisorJob() + Dispatche
 public class SplitModifier(public val modifier: Modifier, public val events: ((Int) -> Unit)?)
 
 /**
+ * U64 (6), design §41.3: the generation of each event slot of one widget's chain, kept across the widget's recompositions.
+ * A handle is `generation shl 16 or index` (a non-negative Int; the host only echoes it, so a host that has never heard of
+ * generations works). A slot's generation changes when the element at its index changes kind or leaves, so an event the host
+ * sent for the OLD element (in flight while the guest recomposed) no longer matches the table and is dropped by the sink,
+ * where position-only handles would have delivered it to whichever element has that index now. A slot never used has
+ * generation 0, so a chain that never changes has the handles 0, 1, 2… as before.
+ */
+internal class ChainGenerations {
+  // Allocated on the first claim: a widget whose chain never had an event element costs only this object.
+  private var kinds: ArrayList<Any?>? = null
+  private var gens: ArrayList<Int>? = null
+  private var counter = 0
+
+  private fun nextGeneration(): Int {
+    counter = (counter + 1) and MAX_GENERATION
+    return counter
+  }
+
+  /** The handle the slot [index] has now, for [kind] unknown (a provisional handle). */
+  fun handleAt(index: Int): Int {
+    require(index <= INDEX_MASK) { "a widget's modifier chain has more than $INDEX_MASK event slots" }
+    return ((gens?.getOrNull(index) ?: 0) shl GENERATION_SHIFT) or index
+  }
+
+  /** The slot [index] now holds an element of [kind]: its handle (a new generation when another kind or a removed element was there). */
+  fun claim(index: Int, kind: Any): Int {
+    val kinds = kinds ?: ArrayList<Any?>().also { kinds = it }
+    val gens = gens ?: ArrayList<Int>().also { gens = it }
+    while (kinds.size <= index) {
+      kinds += null
+      gens += 0
+    }
+    val held = kinds[index]
+    if (held != null && held != kind) gens[index] = nextGeneration()
+    kinds[index] = kind
+    return handleAt(index)
+  }
+
+  /** The chain has [used] slots now: the ones after them are vacated, with a new generation each. */
+  fun finish(used: Int) {
+    val kinds = kinds ?: return
+    val gens = gens ?: return
+    for (i in used until kinds.size) {
+      if (kinds[i] != null) {
+        kinds[i] = null
+        gens[i] = nextGeneration()
+      }
+    }
+  }
+
+  companion object {
+    const val GENERATION_SHIFT = 16
+    const val INDEX_MASK = 0xFFFF
+    const val MAX_GENERATION = 0x7FFF
+  }
+}
+
+/** Events the sinks dropped because their handle's generation was not the table's (U64 (6)): a count for tests and debugging, never an error. */
+internal object StaleModifierEvents {
+  var dropped: Int = 0
+}
+
+/**
  * The host's size report arrives as three events in a row (the sink takes one Int each): two payload
  * words, `-1 - width` and `-1 - height` (a negative value is never a handle), then the size element's
  * handle, which takes the two words. A [ModifierWordsEventElement]'s value arrives the same way, with as
@@ -303,6 +366,10 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
   if (dev.keliver.compose.perframe.perFrameRefusalsPending()) {
     dev.keliver.compose.perframe.settlePerFrameRefusals(KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current)
   }
+  // U64 (6): the generations of this widget's event slots, kept while the widget is composed (only a chain with events has one).
+  // Taken by every stub, a chain with no events included: the removal of the last event element must reach it (one small
+  // object per widget that takes a modifier; its tables are allocated on the first claim).
+  val generations = remember { ChainGenerations() }
   var needsFeature = false
   // MS4-47 slice 3: a remote element that needs no feature (`anchoredDraggable`) still has its object bound here.
   var hasRemote = false
@@ -334,7 +401,7 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
     if (scope.carrier == null) scope.carrier = claim
     if (scope.carrier === claim) manager = scope.proxy
   }
-  if (!needsFeature && !hasRemote && manager == null) return split(modifier, features = null, append = null, scope = gestureScope)
+  if (!needsFeature && !hasRemote && manager == null) return split(modifier, features = null, append = null, scope = gestureScope, generations = generations)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   // The objects whose commands the focus feature carries (a host without it never acknowledges them).
@@ -376,7 +443,8 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
   } else {
     null
   }
-  return split(modifier, features, append, gestureScope)
+  // A focus manager's append makes a chain that had no events one that has (no `remember` was taken for it: a fresh table is generation 0).
+  return split(modifier, features, append, gestureScope, generations ?: if (append != null) ChainGenerations() else null)
 }
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
@@ -408,13 +476,8 @@ private fun DropCommandsOnce(remote: RemoteObject) {
  * The split itself. [features]: the host features the stub's host declares, or null to send every
  * element as if declared. [append]: an element for the end of the chain (the composition's FocusManager).
  */
-private fun split(
-  modifier: Modifier,
-  features: Set<String>?,
-  append: ModifierRemoteElement?,
-  scope: CoroutineScope? = null,
-): SplitModifier {
-  var hasEvents = append != null
+private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
+  var hasEvents = append
   modifier.forEach {
     if (it is ModifierEventElement ||
       it is ModifierEventPairElement ||
@@ -425,10 +488,45 @@ private fun split(
       hasEvents = true
     }
   }
-  if (!hasEvents) return SplitModifier(modifier, null)
+  return hasEvents
+}
+
+private fun split(
+  modifier: Modifier,
+  features: Set<String>?,
+  append: ModifierRemoteElement?,
+  scope: CoroutineScope? = null,
+  // U64 (6): null outside composition (splitModifierEvents keeps nothing between calls: every slot is generation 0 then).
+  generations: ChainGenerations? = null,
+): SplitModifier {
+  if (!chainHasEvents(modifier, append != null)) {
+    generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
+    return SplitModifier(modifier, null)
+  }
+  val gens = generations ?: ChainGenerations()
   val lambdas = ArrayList<() -> Unit>()
+  // The generation each slot of THIS table has (the sink compares a handle's against it).
+  val tableGens = ArrayList<Int>()
   val payload = ArrayList<Int>(2)
   var out: Modifier = Modifier
+
+  /** Adds [lambda] as the next slot, held by an element of [kind]; returns its handle. */
+  fun slot(kind: Any, lambda: () -> Unit): Int {
+    val handle = gens.claim(lambdas.size, kind)
+    lambdas += lambda
+    tableGens += handle ushr ChainGenerations.GENERATION_SHIFT
+    return handle
+  }
+
+  /** The kind of a wire element: its class (built once with the slot's current handle; rebuilt only when that handle changes). */
+  fun elementSlot(lambda: () -> Unit, build: (handle: Int) -> Modifier.Element): Modifier.Element {
+    val index = lambdas.size
+    val provisional = gens.handleAt(index)
+    var element = build(provisional)
+    val handle = slot(element::class, lambda)
+    if (handle != provisional) element = build(handle)
+    return element
+  }
 
   /** Hands the payload words received since the last handle to [take], and clears them. */
   fun words(take: (IntArray) -> Unit): () -> Unit = {
@@ -438,7 +536,7 @@ private fun split(
   }
 
   fun remote(e: ModifierRemoteElement): Modifier.Element {
-    lambdas += words { received ->
+    val handle = slot("remote:" + e.what, words { received ->
       // With a report callback word 0 is the kind: 0 the acknowledgements that follow, else the object's fields (MS4-47 slice 3).
       val report = e.onReport
       if (report != null && received.isNotEmpty() && received[0] != 0) {
@@ -461,24 +559,26 @@ private fun split(
         failed.values.firstOrNull()?.let(e.onFailed)
         e.remote.onHostReport(RemoteReport(done = done, failed = failed, cancelled = cancelled))
       }
-    }
-    return e.factory(e.remote.wire, lambdas.size - 1)
+    })
+    return e.factory(e.remote.wire, handle)
   }
 
   modifier.forEach { e ->
     if (e is ModifierNeedsFeature && features != null && e.feature.let { it != null && it !in features }) return@forEach
     out = out then when (e) {
-      is ModifierEventElement -> {
-        lambdas += e.lambda
-        e.factory(lambdas.size - 1)
-      }
+      is ModifierEventElement -> elementSlot(e.lambda, e.factory)
       is ModifierEventPairElement -> {
-        lambdas += e.first
-        lambdas += e.second
-        e.factory(lambdas.size - 2, lambdas.size - 1)
+        val index = lambdas.size
+        val provisionalFirst = gens.handleAt(index)
+        val provisionalSecond = gens.handleAt(index + 1)
+        var element = e.factory(provisionalFirst, provisionalSecond)
+        val first = slot(element::class to 0, e.first)
+        val second = slot(element::class to 1, e.second)
+        if (first != provisionalFirst || second != provisionalSecond) element = e.factory(first, second)
+        element
       }
       is ModifierRecordedElement -> {
-        lambdas += {
+        val recorded: () -> Unit = {
           if (payload.size >= 2) {
             val height = payload.removeAt(payload.size - 1)
             val width = payload.removeAt(payload.size - 1)
@@ -486,12 +586,13 @@ private fun split(
           }
           payload.clear()
         }
-        e.factory(e.block.json, lambdas.size - 1)
+        val json = e.block.json
+        elementSlot(recorded) { handle -> e.factory(json, handle) }
       }
       is ModifierWordsEventElement -> {
         val scoped = e.scopedLambda
-        lambdas += if (scoped != null) words { w -> scoped(w, scope ?: outsideCompositionScope) } else words(e.lambda)
-        e.factory(lambdas.size - 1)
+        val handle = slot("words:" + e.what, if (scoped != null) words { w -> scoped(w, scope ?: outsideCompositionScope) } else words(e.lambda))
+        e.factory(handle)
       }
       is ModifierRemoteElement -> remote(e)
       is ModifierFeatureElement -> e.element
@@ -507,8 +608,21 @@ private fun split(
     }
   }
   if (append != null) out = out then remote(append)
+  gens.finish(lambdas.size)
   return SplitModifier(out) { handle ->
-    if (handle < 0) payload += -1 - handle else lambdas.getOrNull(handle)?.invoke()
+    if (handle < 0) {
+      payload += -1 - handle
+    } else {
+      // U64 (6): the handle is the slot's index and the generation of the element the HOST knew; another generation means the
+      // element was replaced or removed after the host sent this (its payload words included), so the event is dropped, not delivered.
+      val index = handle and ChainGenerations.INDEX_MASK
+      if (index < lambdas.size && tableGens[index] == handle ushr ChainGenerations.GENERATION_SHIFT) {
+        lambdas[index].invoke()
+      } else {
+        payload.clear()
+        StaleModifierEvents.dropped++
+      }
+    }
   }
 }
 
