@@ -25,6 +25,7 @@ dependencies {
   testImplementation libs.junit
   testImplementation libs.kotlin.test.junit
   testImplementation projects.portalCore // MapComponentRegistry: the screens' project components
+  testImplementation projects.portalLegacyCatalog // MS4-53: LegacyCatalog, the grammar a test-built UiDocument names
   // The generated guest API the table's targets are compiled against (the product groups; never the prototype).
   testImplementation projects.keliverComposeCoreCompose
   testImplementation projects.keliverComposeMaterial3PickersCompose

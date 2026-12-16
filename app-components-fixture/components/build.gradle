@@ -31,6 +31,8 @@ keliverAppComponents {
   schemaDir = file('../schema/src/main/kotlin')
   guestDir = file('../compose/src/commonMain/kotlin')
   hostDir = file('../composeui/src/commonMain/kotlin')
+  // MS4-34: the group's agent page, in the format of Keliver's docs/agent/<group>.md pages.
+  agentPage = file('../docs/agent/fixture.md')
   root {
     packageName = 'example.app.root'
     name = 'FixtureRoot'

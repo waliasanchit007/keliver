@@ -14,6 +14,7 @@ import dev.keliver.compose.material3overlays.compose.GenDropdownMenu1
 import dev.keliver.compose.material3overlays.compose.GenDropdownMenuItem1
 import dev.keliver.compose.material3overlays.compose.GenExposedDropdownMenuBox1
 import dev.keliver.compose.material3overlays.compose.GenExposedDropdownMenuBoxScopeExposedDropdownMenu1
+import dev.keliver.compose.material3overlays.compose.GenExposedDropdownMenuBoxScopeExposedDropdownSize1Impl
 import dev.keliver.compose.material3overlays.compose.GenExposedDropdownMenuBoxScopeMenuAnchor1Impl
 import dev.keliver.compose.material3overlays.compose.GenModalBottomSheet1
 import dev.keliver.compose.material3overlays.compose.GenSearchBar1
@@ -367,7 +368,7 @@ public fun SearchBar(
   )
 }
 
-@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SearchBar(
   inputField: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -380,7 +381,7 @@ public fun SearchBar(
   shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
   windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'windowInsets': its default: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design search](https://m3.material.io/components/search/overview) A search bar represents a floating search field that allows users to enter a keyword or phrase and get relevant information. */
 @androidx.compose.runtime.Composable
@@ -411,7 +412,7 @@ public fun DockedSearchBar(
   )
 }
 
-@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun DockedSearchBar(
   inputField: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -423,7 +424,7 @@ public fun DockedSearchBar(
   tonalElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.TonalElevation,
   shadowElevation: dev.keliver.compose.ui.unit.Dp = SearchBarDefaults.ShadowElevation,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: containerColor, dividerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material TooltipBox that wraps a composable with a tooltip. */
 @androidx.compose.runtime.Composable
@@ -565,6 +566,14 @@ public interface ExposedDropdownMenuBoxScope {
     enabled: kotlin.Boolean = true,
   ): dev.keliver.compose.ui.Modifier {
     return then(GenExposedDropdownMenuBoxScopeMenuAnchor1Impl(type = dev.keliver.compose.internal.callRecordWire(type), enabled = enabled))
+  }
+  
+  /** Modifier which should be applied to a menu placed inside the [ExposedDropdownMenuBoxScope]. */
+  @androidx.compose.runtime.Stable
+  public fun dev.keliver.compose.ui.Modifier.exposedDropdownSize(
+    matchAnchorWidth: kotlin.Boolean = true,
+  ): dev.keliver.compose.ui.Modifier {
+    return then(GenExposedDropdownMenuBoxScopeExposedDropdownSize1Impl(matchAnchorWidth = matchAnchorWidth))
   }
   
   /** Popup which contains content for Exposed Dropdown Menu. */

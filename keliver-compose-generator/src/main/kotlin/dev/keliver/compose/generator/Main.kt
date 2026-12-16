@@ -415,6 +415,8 @@ fun generate(
     for ((path, text) in values) if (path.substringAfterLast('/') == GENERATED_DEFAULTS) declaredNames(text, names)
     // MS4-17h (§40): the objects the guest module declares instead of the values module.
     for (o in config.guestDefaultsOwners) names.getOrPut(mirrorPackage(packageOf(o))) { mutableSetOf() }.add(o.substringAfterLast('.'))
+    // MS4-17h2: the `*Defaults` objects this run writes for a member widget (`ExposedDropdownMenuDefaults.TrailingIcon`) are declared here too.
+    for (p in plans) p.decl.objectOwnerFq?.let { o -> names.getOrPut(mirrorPackage(packageOf(o))) { mutableSetOf() }.add(o.substringAfterLast('.')) }
     for (text in remote?.guest.orEmpty().values) declaredNames(text, names)
     // The values module's other files (hand-written) are on disk beside it.
     for ((pkg, n) in scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
@@ -479,6 +481,8 @@ fun main(argv: Array<String>) {
   if ("--app-components" in args) exitProcess(appComponentsMain(args))
   // MS4-34: llms.txt and the agent guide, from the groups' editor metadata (Llms.kt).
   if ("--llms" in args) exitProcess(llmsMain(argv))
+  // MS4-34 slice 2a: an app group's agent page, from the dev.keliver.app-components plugin.
+  if ("--app-agent-page" in args) exitProcess(appAgentPageMain(argv))
   if ("--editor-dispatcher" in args) return editorDispatcherMain(arg("--editor-dispatcher").split(',').filter { it.isNotEmpty() }, File(arg("--out-editor-render")), check)
   val problems = when {
     "--values" in args -> runValues(args).problems

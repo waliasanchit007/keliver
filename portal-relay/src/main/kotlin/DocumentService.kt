@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.acceptsModifier
 import dev.keliver.portal.deserializeTree
@@ -231,7 +232,7 @@ class DocumentService(
     val registry = components()
     fun refuseLeaf(type: String, key: String, v: PropValue): String? {
       if (v !is PropValue.Token || !registry.isComponent(type)) return null
-      val sourceType = propSourceType(type, key, registry)
+      val sourceType = LegacyCatalog.propSourceType(type, key, registry)
       return if (tokenFits(sourceType, v.value.toAny())) {
         null
       } else {
@@ -339,7 +340,7 @@ class DocumentService(
     val values = if (v is PropValue.Conditional) listOfNotNull(v.whenTrue, v.whenFalse) else listOf(v)
     if (values.any { it is PropValue.ListOf }) return "list $type.$key: a component parameter is never a list"
     if (values.none { it is PropValue.Template }) return null
-    val sourceType = propSourceType(type, key, registry)
+    val sourceType = LegacyCatalog.propSourceType(type, key, registry)
     return if (sourceType == "String") null else "template $type.$key: a template fits only a String parameter (${sourceType ?: "not a scalar parameter"})"
   }
 
@@ -354,7 +355,7 @@ class DocumentService(
     val values = if (v is PropValue.Conditional) listOfNotNull(v.whenTrue, v.whenFalse) else listOf(v)
     if (values.any { it is PropValue.IntDp }) return "arithmetic $type.$key: an Int used as a Dp fits only a widget's Dp prop (a component parameter is never a Dp)"
     if (values.none { it is PropValue.Arith }) return null
-    val sourceType = propSourceType(type, key, registry)
+    val sourceType = LegacyCatalog.propSourceType(type, key, registry)
     return if (sourceType == "Int") null else "arithmetic $type.$key: an arithmetic value fits only an Int parameter (${sourceType ?: "not a scalar parameter"})"
   }
 
@@ -968,7 +969,7 @@ class DocumentService(
       // The file's component must be the one asked for: never edit (and write) another function.
       if (rec.screenName != functionName) return null
       val (root, next) = renumbered(rec.root)
-      val doc = UiDocument(key, root, rec.contract, version = 0, nextHandle = next)
+      val doc = UiDocument(key, root, rec.contract, version = 0, nextHandle = next, catalog = LegacyCatalog)
       return DocumentService(
         key, doc, { onChanged() }, kotlinFile, functionName, null, components, tokens, tokenFileId, tokensVersion, asComponent = true,
         componentsVersion = componentsVersion,
@@ -1017,7 +1018,7 @@ class DocumentService(
               n.copy(handle = Handle(next++), children = n.children.map { renumber(it) })
           }
           val root = renumber(rec.root)
-          val doc = UiDocument(screenKey, root, rec.contract, version = stampedVersion(kotlinFile), nextHandle = next)
+          val doc = UiDocument(screenKey, root, rec.contract, version = stampedVersion(kotlinFile), nextHandle = next, catalog = LegacyCatalog)
           return DocumentService(screenKey, doc, onProjected, kotlinFile, functionName, packageName, components, tokens, tokenFileId, tokensVersion, componentsVersion = componentsVersion)
             .also {
               it.fileDoc = doc
@@ -1064,7 +1065,7 @@ class DocumentService(
       val root = treeJson?.takeIf { it.isNotBlank() && it != "{}" }
         ?.let { lift(deserializeTree(it)) }
         ?: DocNode.Widget(Handle(next++), "Column")
-      val doc = UiDocument(screenKey, root, Contract(), version = 0, nextHandle = next)
+      val doc = UiDocument(screenKey, root, Contract(), version = 0, nextHandle = next, catalog = LegacyCatalog)
       return DocumentService(screenKey, doc, onProjected, kotlinFile, functionName, packageName, components, tokens, tokenFileId, tokensVersion, componentsVersion = componentsVersion)
     }
   }

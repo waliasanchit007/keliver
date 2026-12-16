@@ -149,13 +149,80 @@ public fun ModifierSpec.isValidUnder(parentType: String?): Boolean =
 public val MARGIN_SIDES: List<String> = listOf("start", "end", "top", "bottom")
 
 /**
- * True when [key] on a node of [nodeType] holds a `Dp` (a Dp widget prop, a
- * Margin side, or a Dp/Margin modifier argument — see the generated
- * [dpPropKeys]). Dp is non-negative (its constructor requires it), so the
- * document, the exporter, write-back and the preview all clamp these at 0.
+ * MS4-53: the widget grammar a document, the contract walk and the exporter read
+ * — INPUT, never ambient. Nothing in portal-core or portal-document holds a
+ * catalog of its own: every reader takes one, so a forgotten argument fails to
+ * compile instead of silently reading some default. Keliver's legacy widgets
+ * are `LegacyCatalog` (module `portal-legacy-catalog`); [Empty] knows no widget
+ * and no modifier (what a generated `<fq>#<tag>` document is typed against
+ * until a generated catalog reader exists).
  */
-public fun isDpProp(nodeType: String, key: String): Boolean =
-  if (key.startsWith("mod.")) key in dpPropKeys else "$nodeType.$key" in dpPropKeys
+public interface WidgetCatalog {
+  /** Every catalogued widget, palette order. */
+  public val widgets: List<WidgetSpec>
+
+  /** Every user-visible modifier. */
+  public val modifiers: List<ModifierSpec>
+
+  /** The spec of widget [type], or null when it is not catalogued (a component, a generated tag). */
+  public fun widgetSpec(type: String): WidgetSpec?
+
+  /** The spec of the modifier called [name] (its catalog/wire name), or null. */
+  public fun modifierSpec(name: String): ModifierSpec?
+
+  /**
+   * True when [key] on a node of [nodeType] holds a `Dp` (a Dp widget prop, a
+   * Margin side, or a Dp/Margin modifier argument). Dp is non-negative (its
+   * constructor requires it), so the document, the exporter, write-back and the
+   * preview all clamp these at 0.
+   */
+  public fun isDpProp(nodeType: String, key: String): Boolean
+
+  /** The Kotlin source type of widget prop [key] on [nodeType] ("Int", "Dp", "Constraint", …), or null. */
+  public fun widgetPropSourceType(nodeType: String, key: String): String?
+
+  /** The Kotlin type of the single parameter of event [key] on [nodeType] (`"Boolean"` for `onCheckedChange`), or null. */
+  public fun eventParamType(nodeType: String, key: String): String?
+
+  /**
+   * The Kotlin source type of the value at wire key [key] on a node of [nodeType]
+   * as the catalog alone knows it: a widget prop, or a modifier argument
+   * (`mod.<Name>.<prop>`, from [ModifierSpec.argTypes]; a Margin side is "Dp").
+   * Null when unknown (a project component's parameter is the registry's:
+   * [propSourceType]).
+   */
+  public fun propSourceType(nodeType: String, key: String): String? {
+    if (!key.startsWith("mod.")) return widgetPropSourceType(nodeType, key)
+    val name = key.removePrefix("mod.").substringBefore('.')
+    val prop = key.removePrefix("mod.$name.").takeIf { it != key } ?: return null
+    val spec = modifierSpec(name) ?: return null
+    if ('.' in prop) return if (spec.argTypes.contains("Margin")) "Dp" else null // a Margin side
+    val idx = spec.props.indexOfFirst { it.name == prop }.takeIf { it >= 0 } ?: return null
+    // argTypes has one entry per ARGUMENT; a Margin argument spans four props.
+    var cursor = 0
+    for (type in spec.argTypes) {
+      val width = if (type == "Margin") 4 else 1
+      if (idx < cursor + width) return if (type == "Margin") "Dp" else type
+      cursor += width
+    }
+    return null
+  }
+
+  /** The catalog that knows nothing: no widget, no modifier, no Dp key, no source type. */
+  public object Empty : WidgetCatalog {
+    override val widgets: List<WidgetSpec> = emptyList()
+    override val modifiers: List<ModifierSpec> = emptyList()
+    override fun widgetSpec(type: String): WidgetSpec? = null
+    override fun modifierSpec(name: String): ModifierSpec? = null
+    override fun isDpProp(nodeType: String, key: String): Boolean = false
+    override fun widgetPropSourceType(nodeType: String, key: String): String? = null
+    override fun eventParamType(nodeType: String, key: String): String? = null
+    override fun toString(): String = "WidgetCatalog.Empty"
+  }
+}
+
+/** The editable props of widget [type] (empty when it is not catalogued). */
+public fun WidgetCatalog.editableProps(type: String): List<PropSpec> = widgetSpec(type)?.props ?: emptyList()
 
 /** The Margin-valued prop names among [props] (prefixes that carry all four [MARGIN_SIDES]). */
 public fun marginProps(props: List<PropSpec>): Set<String> {

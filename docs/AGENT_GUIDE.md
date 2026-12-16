@@ -15,6 +15,8 @@ Structure a screen with the **Screen / Presenter** shape (Style B), as the worke
 - the **Screen** is a `@Composable` function `(model, onEvent)` that only draws the model;
 - data (HTTP, storage, secrets) comes from the host as services, never from the guest itself. For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/SCREEN_ARCHITECTURE.md); its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.
 
+New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/ADOPTER_NOTES_0.5.0.md) say what a first app needs and where Google's samples serve as examples.
+
 ### A worked screen
 
 This file is compiled by the build (`AgentGuideScreenTest` in `keliver-compose-core-composeui`), so the imports and calls are real.

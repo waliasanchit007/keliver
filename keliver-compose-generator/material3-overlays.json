@@ -18,7 +18,8 @@
     "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)",
     "androidx.compose.material3.ExposedDropdownMenuBox(expanded,onExpandedChange,modifier,content)",
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)",
-    "androidx.compose.material3.ExposedDropdownMenuBoxScope#menuAnchor(type,enabled)"
+    "androidx.compose.material3.ExposedDropdownMenuBoxScope#menuAnchor(type,enabled)",
+    "androidx.compose.material3.ExposedDropdownMenuBoxScope#exposedDropdownSize(matchAnchorWidth)"
   ],
   "ownScopes": ["androidx.compose.material3.ExposedDropdownMenuBoxScope"],
   "callRecordTypes": [

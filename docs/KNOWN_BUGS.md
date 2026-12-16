@@ -1073,8 +1073,7 @@ an event in flight after the guest drops `draggable` (a stream of deltas makes t
 now has that index (`onSizeChanged` would read the drag's words as a size). The idea: a generation number in the chain's
 handles, checked by the sink; not built.
 **Not in the guest, by K13 (errors that name the alternative):** `rememberScrollableState { delta -> consumed }`,
-`ScrollableState(…)` and `Modifier.scrollable` (every overload; `scrollable(rememberScrollState(), …)` has its own "not yet,
-MS4-47 remainder" message, until a host-owned state can carry it), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
+`ScrollableState(…)` and `Modifier.scrollable` (every overload except the ones over a `ScrollState`, real since slice 3, §41.2), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
 naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
@@ -1089,10 +1088,41 @@ reported once, a frame after composition, as a connection the host does not have
 registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
 behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
 host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
-connection is back. Not shared per root and id (costed above 1.5 h). (11) `anchoredDraggable` and `scrollable(ScrollState)`
-are not built yet (MS4_PLAN's MS4-47 row).
+connection is back. Not shared per root and id (costed above 1.5 h).
+**Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
+`isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
+guest's copy one frame late, and `Modifier.offset { state.requireOffset() }` (a per-frame lambda) is, since #451, an ordinary guest-state read: probed
+again on each host report and one frame late, which trips the per-frame budget report while a drag lasts, until `offset` and
+`progress` are declared as per-frame fields (`perFrameFields`, MS4-51b; costed in §41.2). (14) `AnchoredDraggableDefaults.flingBehavior` (a threshold lambda that must
+answer at once, K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, `animateToWithDecay` and the deprecated `startDragImmediately`
+overloads are errors or absent; `flingBehavior`, `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent (the host's
+default fling applies). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
+animation running on the host when anchors change restarts as in Compose. A host state made again (the modifier left composition and
+came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
+position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
+`updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
+clear the target). `interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.
+(16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
+two host states, and the guest cannot read its `value`. (17) **The host reports the offset and the velocity on every frame of every drag,
+settle and `animateTo`, even for a screen that reads only `currentValue`** (one event of ten words plus the handle per frame): a field
+should be reported only once the guest has read it (`RemoteObject`'s rule). Not fixed here: the guest's first read of `offset` would
+have to set a flag in the wire from inside a composition (a state write during composition, or the object's read-signal channel, which
+this object does not use because its fields are not `RemoteObject` fields); costed ~0.5 d with its own tests. A decision for the PR.
 
-### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — OPEN, RECORDED (found 2026-12-10, MS4-29c)
+### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
+
+**Fixed (MS4-29d).** `ComposeSyntax.bind` now takes, among candidates that all leave defaults unused, the one with the fewest
+unused defaults, only when every parameter name the candidates share has one type in all of them (the compiler's rule as
+`OverloadResolutionProbeTest` records it). `padding()` binds to `padding(horizontal, vertical)` (#2); `AsyncImage(model,
+contentDescription)` binds to the overload without `placeholder`/`error`. A pair that types a shared name differently stays
+ambiguous (`EditorFormsIngestTest.theOverloadPrefixRuleNeedsTheSameTypesOnTheSharedParameters`). Write-back follows: removing
+both of `padding(horizontal, vertical)`'s arguments is now surgical (`ComposeWriteBackTest`). **Alias names (review of #449):** the
+value table also reads the widget API's alias names of call-record types, and only those the generator emits from its
+`widgetAliases` (`KeyboardOptions`, `FabPosition`, `TooltipAnchorPosition`, `NavigationItemIconPosition`,
+`ExposedDropdownMenuAnchorType`, `ContentType`, `ImeAction`, `KeyboardCapitalization`, `KeyboardType`,
+`PasswordVisualTransformation`, `VisualTransformation`); the hand-written `BorderStroke`, `IntrinsicSize` and `ColorFilter` are not
+aliases and read as before. The original record:
+
 
 `OverloadResolutionProbeTest` runs the compiler on an overload pair of `padding`'s shape, `g(h = 0, v = 0)` against
 `g(s = 0, t = 0, e = 0, b = 0)`: a no-argument call compiles and takes the overload that leaves fewer defaults unused. The recognizer
@@ -3657,13 +3687,16 @@ Do: put a state that must keep running in the leaving content on the host (an an
 survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
 records it; a fix would keep the leaving content alive in the guest for the exit's duration (the host would report its end).
 
-### U62. `ExposedDropdownMenuDefaults` and `Modifier.exposedDropdownSize` are not in the generated API — OPEN (MS4-17h, found 2026-12-12)
+### U62. `menuAnchor` is applied at the front of the modifier chain; two exposed-dropdown samples still do not compile — OPEN (MS4-17h, found 2026-12-12; the defaults part CLOSED by MS4-17h2, design §40 (5))
 
-`ExposedDropdownMenuBox`, its member `ExposedDropdownMenu` and `Modifier.menuAnchor(type, enabled)` generate (design §40), but the scope
-class's other members and `ExposedDropdownMenuDefaults` do not: `ExposedDropdownMenuDefaults.TrailingIcon(expanded)` (an object-member
-widget, §32), `.textFieldColors()` (a factory), `.ItemContentPadding` (a constant) and `Modifier.exposedDropdownSize()` are unresolved
-references or error stubs in a guest. A screen written like Compose's samples needs the first three (and `setTextAndPlaceCursorAtEnd`),
-so Google's three exposed-dropdown samples still do not compile; a screen that spells the field and its icon itself does.
+CLOSED by MS4-17h2: `ExposedDropdownMenuDefaults.TrailingIcon(expanded, modifier)`, `.textFieldColors()` (every colour a theme reference; `selectionColors`
+left to the host), `.ItemContentPadding` and `Modifier.exposedDropdownSize(matchAnchorWidth)` generate, and `TextFieldState.setTextAndPlaceCursorAtEnd`,
+`setTextAndSelectAll` and `clearText` are extension functions as in Compose. Google's `ExposedDropdownMenuSample` compiles as guest code.
+Still not compiling: `EditableExposedDropdownMenuSample` (it imports `androidx.compose.ui.text.substring`, `CharSequence.substring(TextRange)`) and
+`MultiAutocompleteExposedDropdownMenuSample` (`TextRange`, `TextFieldState.edit`/`selection`, the same import): both need a guest `TextRange`.
+`textFieldColors` has Compose's 38 colour parameters, each defaulting to its theme colour; `selectionColors` is the one left out (a
+`TextSelectionColors` is not on the wire yet: a later wire append at a new level). The guest `TextRange` is its own small slice (~0.5 day,
+no wire or lock; `MultiAutocomplete…` also needs `TextFieldState.edit { }`, costed separately).
 
 A scoped modifier of a based group (`menuAnchor`) is applied at the FRONT of its widget's modifier chain, not at its place in the chain
 (core's carousel masks are in place). Compose applies `Modifier.padding(16.dp).menuAnchor(t)` with the anchor inside the padding. The
@@ -3675,6 +3708,9 @@ description on the outer, padded bounds). Workaround: write `menuAnchor` first i
 
 Compose's deprecated no-argument `Modifier.menuAnchor()` (still in material3 1.9) is not generated either: older code that calls it
 gets an unresolved reference; use `menuAnchor(type)`.
+
+Do: write `menuAnchor` first in the chain (or put the padding on a wrapper). Owner: the slice that moves scoped modifiers of a based group
+to their place in the chain (item 3 of MS4-17h2's brief; not attempted in MS4-17h2, see design §41).
 
 Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the

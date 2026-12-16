@@ -82,15 +82,15 @@
       "schema": "KeliverMaterial", "member": "IconButton", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.material3.IconButton"],
       "generated": ["IconButton(onClick = {}) { AsyncImage(model = \"https://example.com/i.png\", contentDescription = null) }"],
-      "reported": "its target holds an AsyncImage, which the portal cannot read yet (MS4-29: an overload the recognizer finds ambiguous), so the screen would fail D14's 0-RawCode bar; port it by hand with the table's rule",
+      "convert": {"fn": "IconButton", "special": "iconButton", "imports": ["dev.keliver.compose.material3.IconButton"]},
       "rule": "imageUrl -> an AsyncImage in the content slot."
     },
     {
       "schema": "KeliverMaterial", "member": "AsyncImage", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.foundation.layout.fillMaxWidth", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.layout.ContentScale", "dev.keliver.compose.ui.unit.dp"],
       "generated": ["AsyncImage(model = \"https://example.com/a.png\", contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(120.dp))"],
-      "reported": "the generated AsyncImage compiles, but the portal cannot read it (MS4-29: the recognizer finds it ambiguous between two overloads, and `colorFilter` is not in the editor's value table), so the screen would fail D14's 0-RawCode bar; port it by hand with the table's rule",
-      "rule": "url -> model; contentScale 0 Fit, 1 Crop, 2 FillBounds (fillWidth -> FillWidth); widthDp/heightDp (0 = unset) -> Modifier.width/height; blurDp -> Modifier.blur (recipe BlurBox: Modifier.blur has no generated counterpart yet); tintArgb -> colorFilter = ColorFilter.tint(Color(..)); onClick -> Modifier.clickable."
+      "convert": {"fn": "AsyncImage", "special": "asyncImage", "imports": ["dev.keliver.coil3.compose.AsyncImage"]},
+      "rule": "url -> model; contentScale 0 Fit, 1 Crop, 2 FillBounds (fillWidth true -> FillWidth with Modifier.fillMaxWidth, overriding widthDp/contentScale, as the legacy host did); widthDp/heightDp (literal; 0 = unset) -> Modifier.width/height; onClick -> Modifier.clickable. REPORTED: a non-zero blurDp (Modifier.blur has no generated counterpart yet), a non-zero tintArgb (colorFilter = ColorFilter.tint(..) compiles, but the portal reads a ColorFilter as RawCode) and a value only known at run time where the tool must decide what to write."
     },
     {
       "schema": "KeliverMaterial", "member": "ScrollableColumn", "kind": "widget", "route": "generated",
@@ -102,7 +102,7 @@
       "schema": "KeliverMaterial", "member": "BottomSheet", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.ModalBottomSheet", "dev.keliver.compose.material3.Text"],
       "generated": ["ModalBottomSheet(onDismissRequest = {}) { Text(\"sheet\") }"],
-      "reported": "the legacy host fully expands the sheet, lifts its content above the keyboard and slides it out when `visible` goes false; the generated ModalBottomSheet needs a SheetState from rememberModalBottomSheetState, which the portal reads as RawCode (MS4-29), and the sheet's behaviour has to be written by the author; port it by hand with the table's rule",
+      "reported": "the legacy host fully expands the sheet, lifts its content above the keyboard and slides it out when `visible` goes false; the generated ModalBottomSheet takes a SheetState from rememberModalBottomSheetState (the portal reads it since MS4-29d) and the sheet's behaviour (expansion, keyboard, slide-out, `if (visible)`) has to be written by the author, which the tool will not guess; port it by hand with the table's rule",
       "rule": "visible -> the call is emitted only while visible (`if (visible) ModalBottomSheet(..)`); onDismiss -> onDismissRequest; contentPaddingDp -> Modifier.padding on the content Column. Optional group material3-overlays."
     },
     {
@@ -323,28 +323,28 @@
       "schema": "KeliverMaterial", "member": "LazyVerticalGrid", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.lazy.grid.GridCells", "dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid", "dev.keliver.compose.material3.Text"],
       "generated": ["LazyVerticalGrid(columns = GridCells.Fixed(2)) { item { Text(\"a\") } }"],
-      "reported": "the generated grid compiles, but the portal reads `columns = GridCells.Fixed(..)` as RawCode (a GridCells value is not in the editor's value table; MS4-29) and its `item { }` content is not a slot, so the screen would fail D14's 0-RawCode bar; port it by hand with the table's rule",
-      "rule": "columns -> GridCells.Fixed(columns); the legacy children (arbitrary widgets) become item { } blocks, one per child: reported (the grid needs its items named by the author)."
+      "convert": {"fn": "LazyVerticalGrid", "special": "lazyGrid", "imports": ["dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid"]},
+      "rule": "columns (a literal count) -> GridCells.Fixed(columns); each legacy child call becomes an `item { }` block. REPORTED: a block statement that is not a widget call (a loop, a condition: the author writes `items(list) { .. }`) and a columns count that is not a literal."
     },
     {
       "schema": "KeliverMaterial", "member": "LazyHorizontalGrid", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.lazy.grid.GridCells", "dev.keliver.compose.foundation.lazy.grid.LazyHorizontalGrid", "dev.keliver.compose.material3.Text"],
       "generated": ["LazyHorizontalGrid(rows = GridCells.Fixed(2)) { item { Text(\"a\") } }"],
-      "reported": "as LazyVerticalGrid (a GridCells value and an `item { }` block that the portal reads as RawCode; MS4-29)",
-      "rule": "rows -> GridCells.Fixed(rows); children as LazyVerticalGrid."
+      "convert": {"fn": "LazyHorizontalGrid", "special": "lazyGrid", "imports": ["dev.keliver.compose.foundation.lazy.grid.LazyHorizontalGrid"]},
+      "rule": "rows (a literal count) -> GridCells.Fixed(rows); children as LazyVerticalGrid."
     },
     {
       "schema": "KeliverMaterial", "member": "HorizontalPager", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.pager.HorizontalPager", "dev.keliver.compose.foundation.pager.rememberPagerState", "dev.keliver.compose.material3.Text"],
       "generated": ["val pager = rememberPagerState { 2 }", "HorizontalPager(state = pager) { page -> Text(\"page $page\") }"],
-      "reported": "the generated pager needs `rememberPagerState { n }` and the portal reads both the state declaration and a PagerState argument as RawCode (MS4-29: a remember*State factory as a value); the legacy auto-scroll and indicator have no counterpart either; port it by hand with the table's rule",
+      "reported": "the portal reads `state = rememberPagerState { n }` and a page lambda now (MS4-29d), but the legacy children are N distinct pages and the generated pager has ONE page lambda: the pages need a `when (page) { 0 -> .. }`, which the portal reads as RawCode (no `when` in its grammar); the legacy auto-scroll and indicator have no counterpart either; port it by hand with the table's rule",
       "rule": "children -> pages: pageCount is the number of the children block's top-level calls (a `when (page)` body); a block with a loop or condition is reported. autoScrollMs, showIndicator and the two indicator colours have no generated counterpart: reported, and written by hand (an indicator row under the pager)."
     },
     {
       "schema": "KeliverMaterial", "member": "VerticalPager", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.pager.VerticalPager", "dev.keliver.compose.foundation.pager.rememberPagerState", "dev.keliver.compose.material3.Text"],
       "generated": ["val pager = rememberPagerState { 2 }", "VerticalPager(state = pager) { page -> Text(\"page $page\") }"],
-      "reported": "as HorizontalPager (a PagerState the portal reads as RawCode; MS4-29)",
+      "reported": "as HorizontalPager (N legacy pages need a `when (page)`, which the portal reads as RawCode)",
       "rule": "as HorizontalPager."
     },
     {
