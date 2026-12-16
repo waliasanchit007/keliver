@@ -305,6 +305,7 @@ class CanvasCorpusTest {
     // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
     // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
     // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
-    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=323, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=43, unreadable value=4}"
+    // MS4-29e: 2 samples read now (a template over a lazy block's index): RawCode 323 -> 321, lazy list 16 -> 18 (the canvas draws no lazy list yet).
+    const val EXPECTED_TOTALS = "599 samples: {K11 event=1, RawCode=321, drawn and equal=208, drawn, exempt or unequal=3, lazy list=18, needs its parent's scope=1, remote state=43, unreadable value=4}"
   }
 }

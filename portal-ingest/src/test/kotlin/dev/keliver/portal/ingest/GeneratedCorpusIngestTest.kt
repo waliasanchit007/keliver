@@ -118,9 +118,10 @@ class GeneratedCorpusIngestTest {
       // overload picks (padding(), AsyncImage): 42 more widgets read, "not in the ED0 value table" 28 -> 7, "matches no generated
       // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
       functions = 435,
-      widgets = 972,
+      // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
+      widgets = 974,
       raws = mapOf(
-        "is not a String literal, template or binding" to 5,
+        "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 148,
         "is not in the ED0 value table" to 7,

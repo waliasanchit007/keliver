@@ -123,6 +123,8 @@ public fun PropValue.Template.text(): String = parts.joinToString("") { p ->
     is PropValue.Token -> templateValueText(p.value.toAny()) ?: ""
     is PropValue.Bind -> "{${p.field}}"
     is PropValue.Template -> p.text()
+    // MS4-29e: an arithmetic part over an index: its value where the document knows it, else a `{index}` placeholder.
+    is PropValue.Arith -> staticIntValue(p)?.toString() ?: "{${arithFields(p).joinToString()}}"
     else -> ""
   }
 }

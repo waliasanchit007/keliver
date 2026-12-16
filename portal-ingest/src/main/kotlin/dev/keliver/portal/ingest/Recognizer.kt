@@ -543,6 +543,12 @@ object Recognizer {
     private val itemTypes = HashMap<String, MemberTypes?>()
     private val itemValueTypes = HashMap<String, String>()
 
+    /**
+     * MS4-29e: the Int index names in scope: the parameter of `items(count) { index -> }`, the first of `itemsIndexed { index, item -> }`
+     * and a pager's `{ page -> }` (the implicit `it` of the one-parameter forms too). A template reads one as a bare binding.
+     */
+    private var indexNames: Set<String> = emptySet()
+
     /** K4: why the last template was refused for a reference's type — the argument's RawCode reason. */
     private var templateWhy: String? = null
 
@@ -883,7 +889,13 @@ object Recognizer {
       if (params.any { it.name == null }) return raw(lambda, "a destructured page parameter is outside the Compose ingest subset")
       val name = params.singleOrNull()?.name ?: "it"
       val scope = if (name == "_") itemScope else itemScope + name
-      val children = lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "lazy:page") }
+      val outerIndex = indexNames
+      indexNames = if (name == "_") outerIndex else outerIndex + name
+      val children = try {
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "lazy:page") }
+      } finally {
+        indexNames = outerIndex
+      }
       return DocNode.Widget(track(nextTemp(), lambda), "lazy:page", mapOf("item" to PropValue.Lit("s", s = name)), children = children)
     }
 
@@ -948,13 +960,24 @@ object Recognizer {
           is NameCtx.Component -> source.takeIf { it in ctx.valueParams }
         }
       }
-      val typed = if (itemName != null && field != null) itemName else null
+      // MS4-29e: `items(count) { index -> }` (an Int count) and `itemsIndexed`'s first parameter are indices, not items.
+      val countItems = name == "items" && isCountSource(props["items"]?.let { (it as PropValue.Lit).s }.orEmpty())
+      val indexName = when {
+        countItems -> itemName
+        name == "itemsIndexed" -> names.getOrNull(0) ?: "_"
+        else -> null
+      }?.takeIf { it != "_" }
+      val typed = if (itemName != null && field != null && !countItems) itemName else null
       val had = typed != null && typed in itemTypes
       val outer = typed?.let { itemTypes[it] }
       if (typed != null) itemTypes[typed] = itemMemberTypes(field!!)
+      val outerIndex = indexNames
+      // A name this block declares shadows an index of an enclosing block.
+      indexNames = (outerIndex - declared.toSet()) + listOfNotNull(indexName)
       val children = try {
         lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (grid) "lazy:grid:$name" else "lazy:$name") }
       } finally {
+        indexNames = outerIndex
         if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
       }
       return DocNode.Widget(track(nextTemp(), call), "lazy:$name", props, children = children)
@@ -1107,6 +1130,28 @@ object Recognizer {
      * is not grammar.
      */
     private fun templateRef(e: KtExpression, itemScope: Set<String>): PropValue? =
+      indexRef(e) ?: templateRefValue(e, itemScope)
+
+    /**
+     * MS4-29e: a template part over a lazy block's or a pager's Int index: the bare name, or arithmetic over it and Int literals
+     * (`index + 1`, `page * 2`). Any other name or operand is not read here (null).
+     */
+    private fun indexRef(e: KtExpression): PropValue? {
+      if (indexNames.isEmpty()) return null
+      val t = e.text.trim()
+      if (t in indexNames) return PropValue.Bind(t)
+      val read = ArithSyntax.readInt(e) { x ->
+        val n = x.text.trim()
+        if (n in indexNames) {
+          ArithSyntax.Operand(PropValue.Bind(n), null)
+        } else {
+          ArithSyntax.Operand(null, "`${n.oneLine()}` is not an index or an Int literal (a template over an index reads those only)")
+        }
+      }
+      return (read as? ArithRead.Ok)?.value?.takeIf { it is PropValue.Arith }
+    }
+
+    private fun templateRefValue(e: KtExpression, itemScope: Set<String>): PropValue? =
       when (val v = parseValue(e, ctx, itemScope, componentNames)) {
         // K4: only a type the device (Kotlin/JS) and the preview print alike — never a
         // Double/Float (`1` vs `1.0`) or a nullable value (`null` vs nothing).
@@ -1149,6 +1194,13 @@ object Recognizer {
       ctx is NameCtx.Screen -> ctx.fieldTypes[b.field] ?: ctx.undeclared
       ctx is NameCtx.Component -> ctx.paramTypes[b.field]
       else -> null
+    }
+
+    /** MS4-29e: whether `items(`[source]`)` counts: an Int literal, a field declared Int, or a `size`/`count()`. */
+    private fun isCountSource(source: String): Boolean = when {
+      Regex("^\\d+$").matches(source) -> true
+      Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> true
+      else -> (parseValue(PsiEnv.factory.createExpression(source), ctx) as? PropValue.Bind)?.let(::declaredType)?.removePrefix("kotlin.") == "Int"
     }
 
     /** K4: the members of the element type of the list field [items], when that type is declared in this file. */

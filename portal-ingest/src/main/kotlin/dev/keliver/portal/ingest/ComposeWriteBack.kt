@@ -87,7 +87,8 @@ internal object ComposeWriteBack {
       changes[name] = when {
         new == null -> Change.Remove
         else -> {
-          val text = spell.value(p, new) ?: return Result.No(spell.why!!)
+          val text = templateText(args[name]?.getArgumentExpression(), old, new, spell)
+            ?: spell.value(p, new) ?: return Result.No(spell.why!!)
           if (old == null) Change.Add(text) else Change.Replace(text)
         }
       }
@@ -104,6 +105,45 @@ internal object ComposeWriteBack {
       ComposeSyntax.emptyCallBindsTo(call, overloads, entry)?.let { return Result.No("the edit would leave `${call.text}`: $it") }
     }
     return Result.Ok(imports)
+  }
+
+  /**
+   * MS4-29e: a String argument that is, or was, a template over a lazy block's index: only the template parts that changed are
+   * rewritten (a kept `$index` or `${page + 1}` keeps its bytes), else the template is spelled whole. A part this edit adds is
+   * spelled as [Speller.bindText] spells a binding (a bare name where the old source read none: an edit that inserts a new reference is
+   * canonical, not surgical). Null when neither value is a template (the caller spells it).
+   */
+  private fun templateText(oldExpr: KtExpression?, old: PropValue?, new: PropValue, spell: Speller): String? {
+    if (old !is PropValue.Template && new !is PropValue.Template) return null
+    val newParts = TemplateSyntax.partsOf(new) ?: return null
+    val oldParts = TemplateSyntax.partsOf(old)
+    // The source of each reference the old template read, so an unchanged or moved reference keeps its spelling.
+    val sources = HashMap<PropValue, String>()
+    val source = oldExpr as? org.jetbrains.kotlin.psi.KtStringTemplateExpression
+    val sourceParts = source?.let(TemplateSyntax::sourceParts)
+    if (oldParts != null && sourceParts != null && sourceParts.size == oldParts.size) {
+      oldParts.forEachIndexed { i, part -> sourceParts[i].ref?.let { sources.putIfAbsent(part, it.text.trim()) } }
+    }
+    fun part(v: PropValue): String? = sources[v] ?: when (v) {
+      is PropValue.Bind -> spell.bindText(v.field)
+      is PropValue.Arith -> indexArithText(v) { it } // only an index is an arithmetic operand: its bare name
+      else -> null
+    }
+    if (oldExpr != null && oldParts != null) {
+      TemplateSyntax.surgical(oldExpr.text, oldParts, newParts, ::part)?.let { return it }
+    }
+    return TemplateSyntax.canonical(newParts, ::part)
+  }
+
+  /** A template's arithmetic part as source: `index + 1`; null for a shape outside Int `+ - * / %` over Int literals and bindings. */
+  private fun indexArithText(v: PropValue.Arith, ref: (String) -> String): String? {
+    fun core(x: PropValue): Any? = when {
+      x is PropValue.Arith -> dev.keliver.portal.ArithOp.fromSymbol(x.op)?.let { dev.keliver.portal.Arith(it, core(x.left), core(x.right)) }
+      x is PropValue.Lit && x.tag == "i" -> x.i
+      x is PropValue.Bind -> dev.keliver.portal.Bind(x.field)
+      else -> null
+    }
+    return core(v)?.let { dev.keliver.portal.arithKotlin(it, ref) }
   }
 
   /** One argument's change. */
@@ -341,7 +381,7 @@ internal object ComposeWriteBack {
       else -> no("a new ${v::class.simpleName} value is not written surgically in the ED0 spike")
     }
 
-    private fun bindText(field: String): String {
+    fun bindText(field: String): String {
       val param = bindingsParam ?: "b"
       return if ('.' in field || param == COMPONENT_PARAMS) field else "$param.$field"
     }

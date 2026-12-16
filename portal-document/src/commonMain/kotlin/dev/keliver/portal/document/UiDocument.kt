@@ -623,6 +623,34 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
   return out
 }
 
+/**
+ * MS4-29e: the Int index names in scope at node [h]: the parameter of an enclosing `items(count) { index -> }` (its `item`), the index
+ * of an `itemsIndexed` block and a pager's page parameter.
+ */
+private fun indexNamesAt(root: DocNode, h: Handle): Set<String> {
+  val out = HashSet<String>()
+  var p = parentOf(root, h)
+  while (p != null) {
+    when (p.type) {
+      LAZY_ITEMS, LAZY_PAGE -> (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() }?.let { out += it }
+      LAZY_ITEMS_INDEXED -> (p.props["index"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() && it != "_" }?.let { out += it }
+    }
+    p = parentOf(root, p.handle)
+  }
+  return out
+}
+
+/** MS4-29e: why a template's arithmetic part in [v] (also in a conditional's branch) reads a name that is no index in scope at [h]. */
+private fun indexArithMisfit(root: DocNode, h: Handle, v: PropValue): String? {
+  if (v is PropValue.Conditional) return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { indexArithMisfit(root, h, it) }
+  if (v !is PropValue.Template) return null
+  val arith = v.parts.filterIsInstance<PropValue.Arith>()
+  if (arith.isEmpty()) return null
+  val inScope = indexNamesAt(root, h)
+  val bad = arith.flatMap { it.operandValues() }.filterIsInstance<PropValue.Bind>().firstOrNull { it.field !in inScope } ?: return null
+  return "a template's arithmetic reads `${bad.field}`, which is no index in scope (an `items(count) { index -> }`, `itemsIndexed` or pager block's parameter)"
+}
+
 private const val LAZY_PREFIX = "lazy:"
 private const val LAZY_ITEMS = "lazy:items"
 private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
@@ -1189,7 +1217,9 @@ private fun refValueMisfit(nodeType: String, key: String, v: PropValue, contract
             "template $where: token ${p.ref} is not a String, Int or Boolean"
           }
         }
-        else -> return "template $where: a part is text, a binding or a design token"
+        // MS4-29e: Int arithmetic over a lazy block's index (`page + 1`): operators and operands as K7's, no token and no screen field.
+        is PropValue.Arith -> templateArithWhy(p)?.let { return "template $where: $it" }
+        else -> return "template $where: a part is text, a binding, a design token or Int arithmetic over an index"
       }
     }
     return null
@@ -1312,6 +1342,7 @@ private fun repeatListMisfitAt(root: DocNode, h: Handle, key: String): String? {
 private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String): String? {
   val w = findIn(root, h) as? DocNode.Widget ?: return null
   val v = (if (key.startsWith("mod.")) w.modifiers[key.removePrefix("mod.")] else w.props[key]) ?: return null
+  indexArithMisfit(root, h, v)?.let { return "${w.type}.$key: $it" }
   fun refs(x: PropValue?): List<String> = when (x) {
     is PropValue.Conditional -> refs(x.whenTrue) + refs(x.whenFalse)
     is PropValue.Template -> x.parts.filterIsInstance<PropValue.Bind>().map { it.field }
@@ -1401,6 +1432,20 @@ private fun arithMisfit(nodeType: String, key: String, v: PropValue, contract: C
     else -> "$where: an operand is an Int literal, an Int design token, an Int binding or an expression"
   }
   return operand(expr, divisor = false)
+}
+
+/** MS4-29e: why [a], a template's arithmetic part, is not an Int expression over Int literals and bare index names (null = it is). */
+private fun templateArithWhy(a: PropValue.Arith): String? {
+  val op = dev.keliver.portal.ArithOp.fromSymbol(a.op) ?: return "unknown operator '${a.op}' (+, -, *, / or %)"
+  fun operand(x: PropValue, divisor: Boolean): String? = when {
+    divisor -> if (x is PropValue.Lit && x.tag == "i" && x.i != null && x.i != 0 && x.i != Int.MIN_VALUE) null else "`/` and `%` divide only by a non-zero Int literal"
+    x is PropValue.Arith -> templateArithWhy(x)
+    x is PropValue.Lit -> if (x.tag == "i" && x.i != null && x.i != Int.MIN_VALUE) null else "a literal operand is an Int"
+    // Which name is an index in scope is [indexArithMisfit]'s check (it knows the node's place); a screen field is none, so it fails there.
+    x is PropValue.Bind -> if ('.' !in x.field && CONDITION_FIELD.matches(x.field)) null else "'${x.field}' is not an index name"
+    else -> "an operand of a template's arithmetic is an Int literal or an index"
+  }
+  return operand(a.left, divisor = false) ?: operand(a.right, divisor = op.divides)
 }
 
 /** K7: why a screen field [field] the contract declares is not an Int operand (null = it is, or the contract does not declare it). */
