@@ -60,6 +60,7 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
+import dev.keliver.compose.core.composeui.samples.guest.RichTextFieldsPanel
 import dev.keliver.compose.core.composeui.samples.guest.RichTextPanel
 import dev.keliver.compose.core.composeui.samples.guest.SampleCard
 import dev.keliver.compose.core.composeui.samples.guest.SampleOrders
@@ -155,6 +156,7 @@ class CanvasCorpusTest {
     hand("M3LoginForm.kt", "M3LoginForm") { M3LoginForm {} },
     hand("RichText.kt", "RichTextPanel") { RichTextPanel {} },
     hand("RichText.kt", "PressedLinkPanel") { PressedLinkPanel {} },
+    hand("RichTextFields.kt", "RichTextFieldsPanel", mapOf("variant" to 0)) { RichTextFieldsPanel(0) },
     hand("InlineContent.kt", "InlineContentPanel") { InlineContentPanel {} },
     hand("OverlaysPanel.kt", "M3OpenMenu") { M3OpenMenu() },
     hand("OverlaysPanel.kt", "M3SheetCommands") { M3SheetCommands() },
@@ -301,6 +303,7 @@ class CanvasCorpusTest {
     // GridCells, lazy grid item/items) read and wait for slice 4's lazy lists (lazy list 11 -> 16); 2 read and wait on remote
     // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
     // and the remaining overloads, drawn and equal 206 -> 208).
-    const val EXPECTED_TOTALS = "597 samples: {K11 event=1, RawCode=321, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=43, unreadable value=4}"
+    // With #465 (main), #432's RichTextFieldsPanel is one more RawCode (598 samples).
+    const val EXPECTED_TOTALS = "598 samples: {K11 event=1, RawCode=322, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=43, unreadable value=4}"
   }
 }
