@@ -250,19 +250,28 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.ui.graphics.*`
 
 - `BlendMode` — class
+- `Brush` — class
 - `Color` — class; function
 - `ColorFilter` — class
 - `DefaultAlpha` — property
 - `DefaultShadowColor` — property
 - `FilterQuality` — class
 - `RectangleShape` — property
+- `Shadow` — class
 - `Shape` — class
+- `SolidColor` — class
+- `StrokeCap` — class
+- `StrokeJoin` — class
+- `TileMode` — class
 - `isSpecified` — extension property on `Color`
 - `isUnspecified` — extension property on `Color`
 
 ### `import dev.keliver.compose.ui.graphics.drawscope.*`
 
 - `DrawScope` — interface
+- `DrawStyle` — class
+- `Fill` — object
+- `Stroke` — class
 
 ### `import dev.keliver.compose.ui.graphics.painter.*`
 
@@ -294,7 +303,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ParagraphStyle` — class
 - `Placeholder` — class
 - `PlaceholderVerticalAlign` — class
+- `PlatformParagraphStyle` — class
+- `PlatformSpanStyle` — class
+- `PlatformTextStyle` — class
 - `SpanStyle` — class
+- `StyleWireCheck` — object
 - `TextLinkStyles` — class
 - `TextStyle` — class
 
@@ -302,13 +315,28 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `FontFamily` — class
 - `FontStyle` — class
+- `FontSynthesis` — class
 - `FontWeight` — class
+
+### `import dev.keliver.compose.ui.text.intl.*`
+
+- `Locale` — class
+- `LocaleList` — class
 
 ### `import dev.keliver.compose.ui.text.style.*`
 
+- `BaselineShift` — class
+- `Hyphens` — class
+- `LineBreak` — class
+- `LineHeightStyle` — class
 - `TextAlign` — class
 - `TextDecoration` — class
+- `TextDirection` — class
+- `TextGeometricTransform` — class
+- `TextIndent` — class
+- `TextMotion` — class
 - `TextOverflow` — class
+- `isUnspecified` — extension property on `LineBreak`
 
 ### `import dev.keliver.compose.ui.unit.*`
 

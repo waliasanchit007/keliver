@@ -17,7 +17,7 @@ package dev.keliver.portal.compose.render
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
@@ -33,13 +33,13 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * A guest composition of the generated group whose changes are read as the protocol's JSON — what a
+ * A guest composition of the generated root (the product groups) whose changes are read as the protocol's JSON — what a
  * device's host would receive. Both the compiled screen and the canvas are measured with it.
  */
 internal class GuestWire(content: @Composable () -> Unit) {
   val adapter = DefaultGuestProtocolAdapter(
     hostVersion = hostRedwoodVersion,
-    widgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory,
+    widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory,
   )
   private val clock = BroadcastFrameClock()
   private val composition = ProtocolRedwoodComposition(

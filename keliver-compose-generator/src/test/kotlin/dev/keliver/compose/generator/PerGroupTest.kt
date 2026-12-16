@@ -205,7 +205,8 @@ class PerGroupTest {
     assertEquals(emptyList(), editorRenderDuplicateKeys(listOf("gatea"), dir))
     // The checked-in interpreter has none of its own.
     val checkedIn = File("../portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render")
-    assertTrue(File(checkedIn, editorRenderFile("gatea")).exists())
-    assertEquals(emptyList(), editorRenderDuplicateKeys(listOf("gatea"), checkedIn))
+    val product = listOf("core", "coil", "material3-pickers", "material3-overlays")
+    product.forEach { assertTrue(File(checkedIn, editorRenderFile(it)).exists(), it) }
+    assertEquals(emptyList(), editorRenderDuplicateKeys(product, checkedIn))
   }
 }
