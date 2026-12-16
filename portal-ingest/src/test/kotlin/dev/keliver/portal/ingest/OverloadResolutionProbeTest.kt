@@ -57,10 +57,22 @@ class OverloadResolutionProbeTest {
     }
   }
 
+  /** MS4-29d: the `AsyncImage` shape: two required parameters, then the overloads differ by an inserted `placeholder`/`error` pair. */
+  @Test fun anAsyncImageShapedPairTakesTheOverloadWithFewerUnusedDefaults() {
+    val declarations = """
+      class P
+      fun M.a(model: Any?, cd: String?, modifier: Int = 0, alignment: Int = 0, scale: Int = 0, alpha: Float = 1f): R1 = R1()
+      fun M.a(model: Any?, cd: String?, modifier: Int = 0, placeholder: P? = null, error: P? = null, alignment: Int = 0, scale: Int = 0, alpha: Float = 1f): R2 = R2()
+    """.trimIndent()
+    assertEquals(null, probe(declarations, "val x: R1 = M().a(\"m\", null)"))
+    assertTrue(probe(declarations, "val x: R2 = M().a(\"m\", null)") != null)
+    assertEquals(null, probe(declarations, "val x: R1 = M().a(\"m\", null, modifier = 1, scale = 2)"))
+  }
+
   /**
    * Kotlin 2 also accepts a `padding()`-shaped pair (`g(h, v)` against `g(s, t, e, b)`: the one with fewer unused defaults wins).
-   * The recognizer does not follow it there (ComposeIngestTest pins `padding()` as ambiguous) because the generated `padding`
-   * overloads are not these: it reads only the prefix case, where the pick is certain. Recorded so a change shows here.
+   * MS4-29d: the recognizer follows it (ComposeIngestTest pins `padding()` as the one with fewer unused defaults, #2) where the
+   * candidates' shared parameter names have equal types. Recorded so a change shows here.
    */
   @Test fun aPaddingShapedPairAlsoCompilesWithTheCallInTheCompiler() {
     assertEquals(

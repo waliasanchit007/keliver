@@ -321,10 +321,9 @@ class ComposeIngestTest {
     assertEquals(listOf("$layout.Box#2"), widgets(recognize(box("Box(Modifier.size(8.dp))")).root).drop(1).map { it.type })
     assertEquals(listOf("$layout.Box#1"), widgets(recognize(box("Box(Modifier.size(8.dp)) {}")).root).drop(1).map { it.type })
     // `padding(16.dp)` fits #1 with no default and #2/#3 with some: the one without defaults wins.
-    // `padding()` fits #2 and #3, both on defaults only: Kotlin's tie-break is yes/no, not a count,
-    // so the compiler refuses it as ambiguous, and so does ingest.
-    val empty = recognize(box("Text(\"a\", Modifier.padding())")).rawReasons.single()
-    assertTrue("`padding(…)` is ambiguous between overloads #2, #3" in empty, empty)
+    // `padding()` fits #2 and #3, both on defaults only. MS4-29d (U63): Kotlin 2 takes the one that leaves fewer defaults unused,
+    // #2 (horizontal, vertical), as OverloadResolutionProbeTest shows the compiler doing; ingest follows it.
+    assertEquals(listOf("0:padding#2"), chain(".padding()"))
   }
 
   @Test fun aCallWhoseResolutionIsNotCertainIsRawCode() {
