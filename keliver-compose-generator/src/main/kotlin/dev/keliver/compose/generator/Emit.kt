@@ -75,7 +75,8 @@ const val GENERATED_DEFAULTS = "GeneratedDefaults.kt"
 /** The editor interpreter's dispatcher file (MS4-41, G0): calls each group's interpreter in order. */
 const val EDITOR_DISPATCHER = "Generated.kt"
 
-private fun groupSuffix(group: String) = group.replaceFirstChar { it.uppercase() }
+// A hyphenated group (`material3-pickers`) becomes camel case: the suffix names a Kotlin function and a file.
+private fun groupSuffix(group: String) = group.split('-').joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
 
 /** A group's own editor-interpreter file; no other group writes or deletes it. */
 fun editorRenderFile(group: String) = "GeneratedEditorRender_${groupSuffix(group)}.kt"
@@ -98,6 +99,9 @@ fun editorDispatcher(groups: List<String>, pkg: String): Pair<String, String> {
     append("/** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when no group generated it. */\n")
     append("@Composable\ninternal fun renderGenerated(type: String, a: CanvasArgs, modifier: Modifier, slots: CanvasSlots): Boolean =\n")
     append(groups.joinToString(" ||\n") { "  ${editorRenderFunction("renderGenerated", it)}(type, a, modifier, slots)" }.ifEmpty { "  false" })
+    append("\n\n/** Why no group draws the widget node of [type] (a widget one of them skips), or null. */\n")
+    append("internal fun skippedGenerated(type: String): String? =\n")
+    append(groups.joinToString(" ?:\n") { "  ${editorRenderFunction("skippedGenerated", it)}(type)" }.ifEmpty { "  null" })
     append("\n\n/** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */\n")
     append("@Composable\ninternal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? =\n")
     append(groups.joinToString(" ?:\n") { "  ${editorRenderFunction("applyGenerated", it)}(m, key, a, scope)" }.ifEmpty { "  null" })
@@ -1806,17 +1810,27 @@ class Emitter(
     body.append("/** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */\n")
     body.append("@Composable\ninternal fun ${editorRenderFunction("renderGenerated", config.group)}(type: String, a: CanvasArgs, modifier: Modifier, slots: CanvasSlots): Boolean {\n")
     body.append("  when (type) {\n")
+    val skipped = mutableListOf<Pair<String, String>>()
     for (w in widgets) {
-      // A lazy list's content is a LazyListScope block, not a slot: the canvas does not draw it yet
-      // (renderGenerated says false, and the canvas reports the node instead of guessing).
-      if (w.params.any { it.kind == ParamKind.LAZY }) continue
-      // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
-      if (w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } }) continue
-      // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
-      // (A nullable one, `scrollBehavior = null`, is drawn without it: the canvas takes the stub's default.)
-      if (w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable }) continue
-      // Nor an extension widget that needs its parent's scope (MS4-17b, §31): the canvas's renderGenerated takes no scope.
-      if (w.decl.scopeReceiver != null) continue
+      val skip = when {
+        // A lazy list's content is a LazyListScope block, not a slot: the canvas does not draw it yet
+        // (renderGenerated says false, and the canvas reports the node instead of guessing).
+        w.params.any { it.kind == ParamKind.LAZY } -> "lazy list"
+        // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
+        w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
+        // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
+        // (A nullable one, `scrollBehavior = null`, is drawn without it: the canvas takes the stub's default.)
+        w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable } -> "remote state"
+        // Nor an extension widget that needs its parent's scope (MS4-17b, §31): the canvas's renderGenerated takes no scope.
+        w.decl.scopeReceiver != null -> "needs its parent's scope"
+        // Nor a text widget's `inlineContent` map (MS4-49): the canvas has no InlineTextContent to build from slot children.
+        w.params.any { it.kind == ParamKind.SLOT && it.slotArg == SlotArg.INLINE } -> "inline content"
+        else -> null
+      }
+      if (skip != null) {
+        skipped += "${w.decl.mirrorPkg}.${w.decl.name}#${w.entry.tag}" to skip
+        continue
+      }
       val d = w.decl
       currentDecl = d
       body.append("    \"${d.mirrorPkg}.${d.name}#${w.entry.tag}\" -> {\n")
@@ -1829,7 +1843,15 @@ class Emitter(
           ParamKind.SLOT -> {
             // A slot that takes a value (a padding handle, the placed composable) ignores it: the canvas draws the document's children.
             val lambda = if (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.PLACER) "{ _ -> slots.Render(\"$n\", null) }" else "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
-            args += "$n = ${if (c.present) "if (slots.has(\"$n\")) $lambda else null" else lambda}"
+            // Parenthesised: after `if (…)` a bare `{ … }` is a block, not the lambda.
+            // A slot the node leaves out that has a default (a tab row's indicator) gets the stub's own default, as a compiled call would.
+            val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }
+            if (default != null) imports += expressionImports(default, d, mirror = true)
+            args += "$n = ${when {
+              c.present -> "if (slots.has(\"$n\")) ($lambda) else null"
+              default != null -> "if (slots.has(\"$n\")) ($lambda) else ($default)"
+              else -> lambda
+            }}"
           }
           ParamKind.EVENT -> args += "$n = a.action${t.functionParams.size}(\"$n\")"
           ParamKind.VALUE -> {
@@ -1844,6 +1866,10 @@ class Emitter(
       body.append("      )\n    }\n")
     }
     body.append("    else -> return false\n  }\n  return true\n}\n\n")
+    body.append("/** Why this group does not draw the widget node of [type] (a widget it skips), or null. */\n")
+    body.append("internal fun ${editorRenderFunction("skippedGenerated", config.group)}(type: String): String? = when (type) {\n")
+    skipped.forEach { (type, reason) -> body.append("  \"$type\" -> \"$reason\"\n") }
+    body.append("  else -> null\n}\n\n")
 
     body.append("/** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */\n")
     body.append("@Composable\ninternal fun ${editorRenderFunction("applyGenerated", config.group)}(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? {\n  return when (key) {\n")
@@ -1909,6 +1935,8 @@ class Emitter(
       t.fq == "kotlin.Int" -> "a.int(\"$n\")"
       t.fq == "kotlin.Boolean" -> "a.bool(\"$n\")"
       t.fq == "kotlin.Float" -> "a.float(\"$n\")"
+      t.fq == "kotlin.Long" -> "a.long(\"$n\")"
+      t.fq == "kotlin.Double" -> "a.double(\"$n\")"
       // A type only a `*Defaults` factory makes (`ButtonColors`): its generated class's own codec.
       t.fq in TypeMap.opaque -> "a.value(\"$n\", ${mirrorFq(t.fq)}.Codec)"
       else -> "a.value(\"$n\", ${codecFq(mirrorFq(t.fq))})"
@@ -1917,7 +1945,15 @@ class Emitter(
       default == null -> if (t.nullable) read else "$read ?: $missing"
       else -> {
         imports += expressionImports(default, d, mirror = true)
-        if (t.nullable) "if (a.has(\"$n\")) $read else ($default)" else "$read ?: ($default)"
+        // An integer literal default (`0`) of a Long or Double parameter: converted, so the two branches agree.
+        // Only a numeric literal is converted: `null` (a nullable parameter's default) has no `toLong()`.
+        val numeric = Regex("""-?\d[\d_]*(\.\d+)?[fFlL]?""").matches(default.trim())
+        val fallback = when {
+          numeric && t.fq == "kotlin.Long" -> "($default).toLong()"
+          numeric && t.fq == "kotlin.Double" -> "($default).toDouble()"
+          else -> "($default)"
+        }
+        if (t.nullable) "if (a.has(\"$n\")) $read else $fallback" else "$read ?: $fallback"
       }
     }
   }

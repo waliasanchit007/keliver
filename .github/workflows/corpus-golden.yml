@@ -70,7 +70,7 @@ jobs:
       - name: Emulator — the corpus, native and guest in the same place
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          # The recorded configuration (design section 42): API 35 google_apis, a 720 x 1600 screen at 320 dpi (density 2).
+          # The recorded configuration (design section 43): API 35 google_apis, a 720 x 1600 screen at 320 dpi (density 2).
           api-level: 35
           target: google_apis
           arch: x86_64

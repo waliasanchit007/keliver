@@ -64,7 +64,7 @@ import org.junit.Test
  * NOT compared (a window of its own on Android, outside the slot): the overlays a sample opens (dialogs, sheets, menus)
  * are windows of their own, so the slot's picture does not contain them. Their rows say `not compared (own window)`,
  * they are in no pixel count and no pixel check; their semantics trees are compared. The device and its density are
- * recorded in docs/COMPOSE_GENERATOR_DESIGN.md section 42; the expected lists are for THAT configuration.
+ * recorded in docs/COMPOSE_GENERATOR_DESIGN.md section 43; the expected lists are for THAT configuration.
  *
  * Per-PR CI never compiles this test (no new per-PR gate): a corpus or generator change can break it and only the nightly shows it.
  */
@@ -284,7 +284,7 @@ class CorpusGoldenAndroidTest {
 
     /**
      * Samples whose pixels differ on Android between native Compose and the guest: sample id → (the bound on differing pixels, the cause).
-     * Recorded on the emulator configuration in design section 42; asserted: a bigger count, a size mismatch, a now-equal
+     * Recorded on the emulator configuration in design section 43; asserted: a bigger count, a size mismatch, a now-equal
      * sample and an id that names no sample each fail.
      */
     val EXPECTED_DIFFERENCES: Map<String, Pair<Int, String>> = run {
