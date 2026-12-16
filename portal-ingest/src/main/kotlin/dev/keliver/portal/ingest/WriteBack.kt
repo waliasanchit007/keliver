@@ -556,6 +556,13 @@ object WriteBack {
       }
     }
     if (parsed.children.isEmpty() && target.children.isEmpty()) return true
+    if (isPagerType(entry.type)) {
+      // MS4-29d: a pager's one content lambda is its one `lazy:page` child.
+      val p = parsed.children.singleOrNull() as? DocNode.Widget
+      val t = target.children.singleOrNull() as? DocNode.Widget
+      if (p?.type != "lazy:page" || t?.type != "lazy:page") return bail("a ${entry.name} holds exactly one page block; adding or removing it is not written here (change it in the source)")
+      return mergeLazyBlock(p, t, psi, factory, components)
+    }
     entry.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(entry.type) }?.let { content ->
       val block = ComposeWriteBack.binding(call, entry)[content.name]?.let(ComposeSyntax::lambdaOf)?.bodyExpression
         ?: return bail("${entry.name}'s `${content.name}` block was not found")
@@ -594,6 +601,11 @@ object WriteBack {
   ): Boolean {
     if (parsed.props != target.props) return bail("the list, key or item name of a `${parsed.type.removePrefix("lazy:")}` block is code the editor keeps as written (change it in the source)")
     if (parsed.children.isEmpty() && target.children.isEmpty()) return true
+    if (parsed.type == "lazy:page") {
+      val page = psi[parsed.handle.v] as? org.jetbrains.kotlin.psi.KtLambdaExpression ?: return bail("the page content lambda was not found")
+      val body = page.bodyExpression ?: return bail("the page content lambda has no body")
+      return mergeChildren(parsed.children, target.children, body, psi, factory, components, parsed.type)
+    }
     val call = psi[parsed.handle.v] as? KtCallExpression ?: return bail("the `${parsed.type.removePrefix("lazy:")}` call was not found")
     val lambda = call.lambdaArguments.firstOrNull()?.getLambdaExpression()
       ?: call.valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString().let { n -> n == "itemContent" || n == "content" } }

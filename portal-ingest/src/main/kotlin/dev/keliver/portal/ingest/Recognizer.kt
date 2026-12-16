@@ -838,7 +838,8 @@ object Recognizer {
       // MS4-29c: a `LazyListScope` block's `item { }` / `items(list) { }` calls are this node's children.
       e.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(e.type) }?.let { p ->
         val lambda = ComposeSyntax.lambdaOf(b.args.getValue(p.name))!!
-        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope) }
+        if (isPagerType(e.type)) return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, listOf(pageBlock(lambda, itemScope)))
+        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope, isLazyGridType(e.type)) }
         return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)
       }
       val single = e.singleContentSlot
@@ -874,12 +875,27 @@ object Recognizer {
     }
 
     /**
+     * MS4-29d: a pager's `pageContent` lambda (`{ page -> … }`) is one `lazy:page` node holding the lambda's statements; the page
+     * parameter's name is its `item` (`it` when the lambda declares none). One lambda serves every page, so the node is the
+     * lambda, not a call, and its content is a `PagerScope` body (no lazy-item modifiers).
+     */
+    private fun pageBlock(lambda: KtLambdaExpression, itemScope: Set<String>): DocNode {
+      val params = lambda.valueParameters
+      if (params.size > 1) return raw(lambda, "a pager's page content takes one parameter (the page index)")
+      if (params.any { it.name == null }) return raw(lambda, "a destructured page parameter is outside the Compose ingest subset")
+      val name = params.singleOrNull()?.name ?: "it"
+      val scope = if (name == "_") itemScope else itemScope + name
+      val children = lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "lazy:page") }
+      return DocNode.Widget(track(nextTemp(), lambda), "lazy:page", mapOf("item" to PropValue.Lit("s", s = name)), children = children)
+    }
+
+    /**
      * MS4-29c: one statement of a lazy list's content. `item { … }`, `items(source) { x -> … }` and `itemsIndexed(source) { i, x -> … }`
      * are nodes of the types `lazy:item` / `lazy:items` / `lazy:itemsIndexed` that hold the block's statements as children. The source,
      * `key` and `contentType` stay code references (a String literal of the source text, as a `Repeat`'s list does), and the item's
      * names are `item` / `index`. Anything else in the block is RawCode with the reason.
      */
-    private fun lazyBlock(st: KtExpression, itemScope: Set<String>): DocNode {
+    private fun lazyBlock(st: KtExpression, itemScope: Set<String>, grid: Boolean = false): DocNode {
       val call = st as? KtCallExpression
         ?: return raw(st, "a lazy list's content holds `item { }`, `items(…) { }` and `itemsIndexed(…) { }` calls only")
       val name = call.calleeExpression?.text.orEmpty()
@@ -939,7 +955,7 @@ object Recognizer {
       val outer = typed?.let { itemTypes[it] }
       if (typed != null) itemTypes[typed] = itemMemberTypes(field!!)
       val children = try {
-        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "lazy:$name") }
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (grid) "lazy:grid:$name" else "lazy:$name") }
       } finally {
         if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
       }
