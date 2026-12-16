@@ -984,7 +984,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   default applies and a guest that passes `border` gets the error. `DefaultsMirror.resolve`
   does this check; the non-elevated chips and the toggle button lose `border` in the guest for now
   (the elevated chips default it to `null`, so they keep it). `ProgressIndicatorDefaults.*StrokeCap`
-  has no mirror either, so `strokeCap` is dropped from the progress indicators.
+  cannot be written as a default in the guest (a `StrokeCap` mirror exists since MS4-49b, but no default is a snapshot of
+  one), so `strokeCap` is dropped from the progress indicators and the error stubs say so.
 - **A type only a deprecated overload returns is not mirrored.** `ChipBorder` (what the deprecated
   `assistChipBorder(borderColor, …)` overloads return; Compose replaced it by `BorderStroke?`) has no
   host converter and no use, so `DefaultsMirror` leaves those overloads out and no `ChipBorder` class
@@ -2497,7 +2498,8 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   keliver-compose-core-compose (`ui/text/AnnotatedString.kt`, `foundation/text/InlineTextContent.kt`). They are not call
   records: the lock's `AnnotatedString` producers (tags 495–500) carry the text only, and the G1 `SpanStyle` mirror takes the
   calls module's own `FontWeight` and `TextAlign`, which would clash with the widget API's hand ones. `SpanStyle` carries
-  the fields `TextStyle` does plus `background`; `ParagraphStyle` carries `textAlign` and `lineHeight`.
+  the fields `TextStyle` does plus `background`; `ParagraphStyle` carries `textAlign` and `lineHeight` (the first slice;
+  MS4-49b below added the rest).
 - **The wire is a widget parameter, bound to its widget.** `AnnotatedString` joined `TypeMap.actionBinding` (§30's IME
   bindings): the parameter is `AnnotatedStringWire` (a hand JSON class, as `CallRecordWire`), the guest stub binds it
   (`rememberAnnotatedStringBinding`) and the host's event comes back as the widget's own `text.event` (an Int: the link's
@@ -2540,7 +2542,7 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   a short array) is skipped and reported by its kind and the error's class, never the text or the wire (user text must
   not reach the host's log; the reports are few, so `GeneratedMismatches.seen` stays bounded); a style field the host does
   not know is reported once. A field added to `SpanStyle` after 0.5.0 is dropped by every 0.5.0 host (reported), which is
-  why the remaining fields are MS4-49b, before the freeze.
+  why the remaining fields were MS4-49b, before the freeze (below).
 - **The lock (core level 26, on #422's level 25; regenerated 2026-12-12).** Two widgets: `Text(text:AnnotatedString, …)` (tag 122,
   `GenText2`) and `BasicText(text:AnnotatedString, …)` (tag 123, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
   `inlineContent` as a children tag. `ExtraInlineContent` (507) is an extra: outside the lock like the other extras (§14, 502–504).
@@ -2553,8 +2555,77 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   reported and skipped, so the text is missing). The wire itself is forward-compatible on a host that has it: a host skips
   and reports once an annotation kind it does not know, or one whose range is outside the text
   (`RichTextTest.aNewerGuestsWireDrawsWhatThisHostKnows`).
-- **Not built (KNOWN_BUGS U58).** `ParagraphStyle`'s other fields, `SpanStyle`'s brush, shadow, baseline shift, locale and
-  geometric transform; `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
+- **MS4-49b: every other `SpanStyle` and `ParagraphStyle` field (2026-12-13).** Both mirrors carry Compose's whole
+  constructor, in Compose's order with Compose's defaults, plus `copy`, `merge` and `plus`; a field left unset costs no bytes
+  (the first slice's wire is unchanged: `aSpanThatSetsNoNewFieldIsTheFirstSlicesWire`). New hand mirrors in
+  keliver-compose-values, all at Compose's own packages (`dev.keliver.compose.…`): `FontSynthesis`, `Locale`, `LocaleList`,
+  `BaselineShift`, `TextGeometricTransform`, `TextIndent`, `TextDirection`, `LineHeightStyle` (`Alignment`, `Trim`, `Mode`),
+  `LineBreak`, `Hyphens`, `TextMotion`, `Shadow`, `Brush` (`SolidColor` and the five gradient factories), `TileMode`,
+  `DrawStyle` (`Fill`, `Stroke`), `StrokeCap`, `StrokeJoin`, `PlatformSpanStyle`, `PlatformParagraphStyle`. `Offset` is
+  Compose's own (ui-geometry; keliver-compose-values now depends on it, as keliver-compose-calls does). The generator needed
+  no change: it already skips a name the values module declares, so the error stubs and placeholders for these names (and
+  only these) left `keliver-compose-core-compose`'s `Generated.kt`; no lock moved (the codec is hand-written). The call-record
+  mirrors under `dev.keliver.calls.*` are a different route (MS4-42) and are not these types.
+  **The new keys** (all inside the style object; a reader ignores keys it does not know and a host reports each once):
+  - `SpanStyle`: `fontSynthesis` (0 None, 1 All, 2 Weight, 3 Style), `fontFeatureSettings` (string),
+    `baselineShift` (the multiplier), `textGeometricTransform` (`{"scaleX","skewX"}`), `localeList` (array of language tags),
+    `shadow` (`{"color","x","y","blur"}`), `brush` (`["s",color]`, `["l",colors,stops|null,[x0,y0],[x1,y1],tile]`,
+    `["r",colors,stops|null,[cx,cy]|null,radius|null,tile]`, `["w",colors,stops|null,[cx,cy]|null]`; an infinite coordinate
+    is null) with `alpha`, `platformStyle` (`{}`), `drawStyle` (`["f"]` or `["s",width,miter,cap,join]`). A span with a
+    gradient brush has no `color` key (the brush is its foreground, as in Compose); a `SolidColor` brush is the `color` key.
+  - `ParagraphStyle`: `textDirection` (1 Ltr, 2 Rtl, 3 Content, 4 ContentOrLtr, 5 ContentOrRtl), `textIndent`
+    (`{"firstLine","restLine"}`, `TextUnit`s), `platformStyle` (`{}`), `lineHeightStyle` (`{"alignment":topRatio,"trim":flags,"mode":n}`),
+    `lineBreak` (1 Simple, 2 Heading, 3 Paragraph), `hyphens` (1 None, 2 Auto), `textMotion` (1 Static, 2 Animated).
+  - **The hand `TextStyle` is complete too (review round, 2026-12-13).** The same freeze argument applies to it (a field
+    added after 0.5.0 is dropped by every 0.5.0 host), so it is now a `SpanStyle` and a `ParagraphStyle` together, as
+    Compose's is: every field (`color`/`brush`+`alpha`, `fontSize`, `fontWeight`, `fontStyle`, `fontSynthesis`, `fontFamily`,
+    `fontFeatureSettings`, `letterSpacing`, `baselineShift`, `textGeometricTransform`, `localeList`, `background`,
+    `textDecoration`, `shadow`, `drawStyle`, `textAlign`, `textDirection`, `lineHeight`, `textIndent`, `platformStyle`,
+    `lineHeightStyle`, `lineBreak`, `hyphens`, `textMotion`) in Compose's constructor order with Compose's defaults (the
+    positional order of the first slice's nine fields therefore changed: no repository caller used it positionally), `copy`
+    (both overloads), `merge` (with a `TextStyle?`, a `SpanStyle` and a `ParagraphStyle`), `plus` (the same three),
+    `toSpanStyle()` and `toParagraphStyle()`. Wire: `{"ref":…,"set":{…}}` as before; `set` takes the span and paragraph keys
+    above, one top-level key per field (the first slice's nine keep their order; `background` and the rest follow in Compose's
+    order), with its own `platformStyle` (`{"spanStyle":{},"paragraphStyle":{}}`, each key present when set: Compose's
+    `PlatformTextStyle` pairs them; the guest's `PlatformTextStyle` mirror is new). The host reads `set` as the two parts:
+    `base.merge(span).merge(paragraph)`, so a reference keeps following the theme. The portal's ingest still recognizes
+    only the first slice's nine arguments of a `TextStyle(…)` (anything else stays RawCode, as before).
+  - **The wire's shape is frozen at 0.5.0 (review round, 2026-12-13).** After 0.5.0 a later field of an existing value (a
+    `Shadow`'s spread, a `Stroke`'s `pathEffect`, a `Brush`'s new parameter) becomes a new TOP-LEVEL key of the style object,
+    NEVER a nested key of an existing value, an extra element of an existing array or a new meaning of an existing code or
+    number. A 0.5.0 host therefore needs to look only at the top-level keys to know what a newer guest sent, and it also
+    REPORTS, once each through the same channel (`reportMismatchOnce`) and never defaults silently, the shapes that rule
+    forbids: an unknown enumeration code (`fontSynthesis`, `textDirection`, `lineBreak`, `hyphens`, `textMotion`, a tile mode,
+    a cap, a join, a `LineHeightStyle` trim and mode), an extra key inside an object value (`shadow`, `textGeometricTransform`,
+    `textIndent`, `lineHeightStyle`), an extra element in an array value (`brush`, `drawStyle`, a brush's point) and a
+    non-empty `platformStyle`. What it can read of such a value is still drawn (the unknown code reads as its default).
+    The check is `StyleWireCheck` (keliver-compose-values), shared by the annotated-string host and the text style's.
+  - **A value Compose THROWS on never reaches composition (review round).** The rule is "skip only what Compose itself
+    throws on; pass through anything native Compose draws" (the host is Compose, so a pass-through is pixel identity).
+    `ParsedAnnotatedString.of` validates every style inside its per-annotation try/catch (`StyleWireCheck.invalid`): the span
+    or link whose style holds a gradient with fewer than two colours or whose colours and stops differ in number (Compose's
+    `validateColorStops`, and Android's `Gradient`) or a radial gradient whose radius is not above zero (Android's
+    `RadialGradient` throws; Skia tolerates it) is skipped ALONE and reported, as the unknown kinds are, and the rest of the
+    string draws. The guest's `LineHeightStyle.Alignment` (outside [0, 1] and not -1) and `ParagraphStyle` (a negative or NaN
+    line height) have Compose's own checks, with Compose's exception type (`check`: `IllegalStateException`; quoted from memory,
+    the sources were not opened, and the tests `theGuestsAlignmentRefusesWhatComposeRefuses` and
+    `aTextStyleValueComposeRejects…` compare the guest's exception class with native's), so a guest fails where native code
+    fails, and a wire carrying one fails the decode (the annotation is skipped; a text style leaves the line height out and
+    reports it). NOT skipped, because nothing throws: a negative or NaN shadow blur (Android's `setShadowLayer` drops the
+    shadow, Skia draws it unblurred), a negative stroke width or miter (Skia ignores the value); those pass through
+    (`whatComposeDoesNotThrowOnPassesThrough`), with lower confidence for a NaN blur (U58). A text style whose character
+    part holds a gradient Compose throws on leaves that part out and reports it, rather than throwing.
+  - **Gate** (`RichTextFieldsTest`, on the JVM and the iOS simulator): twenty-nine panels draw each field (twenty for the
+    spans and paragraphs and `merge`/`plus`, nine through `Text(style = TextStyle(…))`) alone, native against the guest, 0
+    pixels differing; the host's reading of each field equals Compose's value (`==`, so a field no pixel shows is checked
+    too); the guest's `merge`/`plus` result, read by the host, equals Compose's `merge` of the two read styles (49 span, 16
+    paragraph and 16 text style pairs, brush against colour included); the wire is golden with every key set (the `TextUnit`
+    values pinned as literals); an unknown key, and each shape the frozen-shape rule forbids, is reported once and the rest
+    draws; each value Compose rejects skips its annotation alone. The paragraph fields' non-vacuity is a pixel comparison
+    against the same text with no paragraph style (indent, line height, merge); `LineBreak` `Heading` against `Paragraph` lay the
+    panel's text out alike on the JVM, so no field is claimed visible that is not. `StyleFieldsTest` (values) round-trips every
+    field and checks `StyleWireCheck`.
+- **Not built (KNOWN_BUGS U58).** `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
   `spanStyles`/`getStringAnnotations` reads; `Text`'s `onTextLayout`; the text-field and semantics uses of `AnnotatedString`.
 - **The editor.** A screen using `buildAnnotatedString`, `withLink` or `InlineTextContent` is RawCode in the editor today
   (the ingest knows no recognizer for a builder block or an `AnnotatedString` value); recorded for MS4-29.
