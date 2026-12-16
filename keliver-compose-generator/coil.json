@@ -21,6 +21,13 @@
       }
     ]
   },
+  "frameRules": {
+    "notDrawnStrings": ["contentDescription"],
+    "exceptions": [
+      {"param": "alpha", "rule": "NotData", "why": "an opacity: style"},
+      {"param": "clipToBounds", "rule": "NotData", "why": "whether an image clips to its bounds: style"}
+    ]
+  },
   "typeMessages": {
     "coil3.compose.AsyncImagePainter.State": "image-loading state callbacks are Gate B."
   }
