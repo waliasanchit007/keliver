@@ -43,7 +43,7 @@ sealed interface dev.keliver.portal.document/DocNode { // dev.keliver.portal.doc
     }
 
     final class Widget : dev.keliver.portal.document/DocNode { // dev.keliver.portal.document/DocNode.Widget|null[0]
-        constructor <init>(dev.keliver.portal.document/Handle, kotlin/String, kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/List<dev.keliver.portal.document/DocNode> = ..., kotlin/String? = ...) // dev.keliver.portal.document/DocNode.Widget.<init>|<init>(dev.keliver.portal.document.Handle;kotlin.String;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.List<dev.keliver.portal.document.DocNode>;kotlin.String?){}[0]
+        constructor <init>(dev.keliver.portal.document/Handle, kotlin/String, kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/List<dev.keliver.portal.document/DocNode> = ..., kotlin/String? = ..., kotlin/Boolean = ...) // dev.keliver.portal.document/DocNode.Widget.<init>|<init>(dev.keliver.portal.document.Handle;kotlin.String;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.List<dev.keliver.portal.document.DocNode>;kotlin.String?;kotlin.Boolean){}[0]
 
         final val children // dev.keliver.portal.document/DocNode.Widget.children|{}children[0]
             final fun <get-children>(): kotlin.collections/List<dev.keliver.portal.document/DocNode> // dev.keliver.portal.document/DocNode.Widget.children.<get-children>|<get-children>(){}[0]
@@ -55,6 +55,8 @@ sealed interface dev.keliver.portal.document/DocNode { // dev.keliver.portal.doc
             final fun <get-modifiers>(): kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> // dev.keliver.portal.document/DocNode.Widget.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
         final val props // dev.keliver.portal.document/DocNode.Widget.props|{}props[0]
             final fun <get-props>(): kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> // dev.keliver.portal.document/DocNode.Widget.props.<get-props>|<get-props>(){}[0]
+        final val synthetic // dev.keliver.portal.document/DocNode.Widget.synthetic|{}synthetic[0]
+            final fun <get-synthetic>(): kotlin/Boolean // dev.keliver.portal.document/DocNode.Widget.synthetic.<get-synthetic>|<get-synthetic>(){}[0]
         final val type // dev.keliver.portal.document/DocNode.Widget.type|{}type[0]
             final fun <get-type>(): kotlin/String // dev.keliver.portal.document/DocNode.Widget.type.<get-type>|<get-type>(){}[0]
 
@@ -64,7 +66,8 @@ sealed interface dev.keliver.portal.document/DocNode { // dev.keliver.portal.doc
         final fun component4(): kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> // dev.keliver.portal.document/DocNode.Widget.component4|component4(){}[0]
         final fun component5(): kotlin.collections/List<dev.keliver.portal.document/DocNode> // dev.keliver.portal.document/DocNode.Widget.component5|component5(){}[0]
         final fun component6(): kotlin/String? // dev.keliver.portal.document/DocNode.Widget.component6|component6(){}[0]
-        final fun copy(dev.keliver.portal.document/Handle = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/List<dev.keliver.portal.document/DocNode> = ..., kotlin/String? = ...): dev.keliver.portal.document/DocNode.Widget // dev.keliver.portal.document/DocNode.Widget.copy|copy(dev.keliver.portal.document.Handle;kotlin.String;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.List<dev.keliver.portal.document.DocNode>;kotlin.String?){}[0]
+        final fun component7(): kotlin/Boolean // dev.keliver.portal.document/DocNode.Widget.component7|component7(){}[0]
+        final fun copy(dev.keliver.portal.document/Handle = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> = ..., kotlin.collections/List<dev.keliver.portal.document/DocNode> = ..., kotlin/String? = ..., kotlin/Boolean = ...): dev.keliver.portal.document/DocNode.Widget // dev.keliver.portal.document/DocNode.Widget.copy|copy(dev.keliver.portal.document.Handle;kotlin.String;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.Map<kotlin.String,dev.keliver.portal.document.PropValue>;kotlin.collections.List<dev.keliver.portal.document.DocNode>;kotlin.String?;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.portal.document/DocNode.Widget.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.keliver.portal.document/DocNode.Widget.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.keliver.portal.document/DocNode.Widget.toString|toString(){}[0]
@@ -891,8 +894,10 @@ final class dev.keliver.portal.document/OpEnvelope { // dev.keliver.portal.docum
 }
 
 final class dev.keliver.portal.document/UiDocument { // dev.keliver.portal.document/UiDocument|null[0]
-    constructor <init>(kotlin/String, dev.keliver.portal.document/DocNode, dev.keliver.portal.document/Contract, kotlin/Long, kotlin/Long) // dev.keliver.portal.document/UiDocument.<init>|<init>(kotlin.String;dev.keliver.portal.document.DocNode;dev.keliver.portal.document.Contract;kotlin.Long;kotlin.Long){}[0]
+    constructor <init>(kotlin/String, dev.keliver.portal.document/DocNode, dev.keliver.portal.document/Contract, kotlin/Long, kotlin/Long, dev.keliver.portal/WidgetCatalog) // dev.keliver.portal.document/UiDocument.<init>|<init>(kotlin.String;dev.keliver.portal.document.DocNode;dev.keliver.portal.document.Contract;kotlin.Long;kotlin.Long;dev.keliver.portal.WidgetCatalog){}[0]
 
+    final val catalog // dev.keliver.portal.document/UiDocument.catalog|{}catalog[0]
+        final fun <get-catalog>(): dev.keliver.portal/WidgetCatalog // dev.keliver.portal.document/UiDocument.catalog.<get-catalog>|<get-catalog>(){}[0]
     final val contract // dev.keliver.portal.document/UiDocument.contract|{}contract[0]
         final fun <get-contract>(): dev.keliver.portal.document/Contract // dev.keliver.portal.document/UiDocument.contract.<get-contract>|<get-contract>(){}[0]
     final val nextHandle // dev.keliver.portal.document/UiDocument.nextHandle|{}nextHandle[0]
@@ -911,7 +916,8 @@ final class dev.keliver.portal.document/UiDocument { // dev.keliver.portal.docum
     final fun component3(): dev.keliver.portal.document/Contract // dev.keliver.portal.document/UiDocument.component3|component3(){}[0]
     final fun component4(): kotlin/Long // dev.keliver.portal.document/UiDocument.component4|component4(){}[0]
     final fun component5(): kotlin/Long // dev.keliver.portal.document/UiDocument.component5|component5(){}[0]
-    final fun copy(kotlin/String = ..., dev.keliver.portal.document/DocNode = ..., dev.keliver.portal.document/Contract = ..., kotlin/Long = ..., kotlin/Long = ...): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/UiDocument.copy|copy(kotlin.String;dev.keliver.portal.document.DocNode;dev.keliver.portal.document.Contract;kotlin.Long;kotlin.Long){}[0]
+    final fun component6(): dev.keliver.portal/WidgetCatalog // dev.keliver.portal.document/UiDocument.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., dev.keliver.portal.document/DocNode = ..., dev.keliver.portal.document/Contract = ..., kotlin/Long = ..., kotlin/Long = ..., dev.keliver.portal/WidgetCatalog = ...): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/UiDocument.copy|copy(kotlin.String;dev.keliver.portal.document.DocNode;dev.keliver.portal.document.Contract;kotlin.Long;kotlin.Long;dev.keliver.portal.WidgetCatalog){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.portal.document/UiDocument.equals|equals(kotlin.Any?){}[0]
     final fun find(dev.keliver.portal.document/Handle): dev.keliver.portal.document/DocNode? // dev.keliver.portal.document/UiDocument.find|find(dev.keliver.portal.document.Handle){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.portal.document/UiDocument.hashCode|hashCode(){}[0]
@@ -983,18 +989,7 @@ final class dev.keliver.portal.document/UiDocument { // dev.keliver.portal.docum
         final fun toString(): kotlin/String // dev.keliver.portal.document/UiDocument.TryResult.toString|toString(){}[0]
     }
 
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.portal.document/UiDocument> { // dev.keliver.portal.document/UiDocument.$serializer|null[0]
-        final val descriptor // dev.keliver.portal.document/UiDocument.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.portal.document/UiDocument.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.portal.document/UiDocument.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/UiDocument.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.portal.document/UiDocument) // dev.keliver.portal.document/UiDocument.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.portal.document.UiDocument){}[0]
-    }
-
     final object Companion { // dev.keliver.portal.document/UiDocument.Companion|null[0]
-        final val $childSerializers // dev.keliver.portal.document/UiDocument.Companion.$childSerializers|{}$childSerializers[0]
-
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.portal.document/UiDocument> // dev.keliver.portal.document/UiDocument.Companion.serializer|serializer(){}[0]
     }
 }

@@ -46,7 +46,7 @@ internal object ComposeWriteBack {
   /**
    * Edits [call] (a node of [entry]) from [parsed]'s arguments and modifiers to [target]'s.
    * [overloads] are [entry]'s and its siblings': a call left with no arguments must still bind to
-   * [entry] alone (`Modifier.padding()` is ambiguous, and the compiler would refuse it).
+   * [entry] (`padding(horizontal, vertical)` emptied binds to itself, #2; `padding(start, top, end, bottom)` emptied binds to #2 and is refused).
    */
   fun editArguments(
     call: KtCallExpression,

@@ -349,6 +349,36 @@ public data class ExtraTransformable(
   val onEvent: Int,
 )
 
+/**
+ * `Modifier.anchoredDraggable(state, orientation, …)` (MS4-47 slice 3, §41.2). The gesture, the settle and the fling are Compose's
+ * own on the host, over a real `AnchoredDraggableState<Int>` the host makes from [state] (a remote object: the anchors are in its
+ * `init`, the guest's commands `animateTo` and `snapTo` are on its wire). The anchor VALUES cross as the guest's own small integers (an
+ * index it gave each distinct value). [onEvent] is the event handle: payload words, then the handle, as `draggable`'s; word 0 the
+ * kind (0 the acknowledgements of commands, 1 a snapshot of the state's fields: three value ids, then the offset and the last
+ * velocity as exact floats, then whether an animation runs). [orientation] is Compose's ordinal; [reverseDirection] -1 (from the
+ * layout direction, the overload without it), 0 or 1. Hand-written, outside the lock.
+ */
+@Modifier(516)
+public data class ExtraAnchoredDraggable(
+  val state: dev.keliver.compose.remote.RemoteObjectWire,
+  val orientation: Int,
+  val enabled: Boolean,
+  val reverseDirection: Int,
+  val onEvent: Int,
+)
+
+/**
+ * `Modifier.scrollable(state: ScrollState, orientation, …)` (MS4-47 slice 3, §41.2): Compose's own `scrollable` over a real
+ * `ScrollState` the host makes from [state], the same wire `verticalScroll` carries. Hand-written, outside the lock.
+ */
+@Modifier(517)
+public data class ExtraScrollable(
+  val state: dev.keliver.compose.foundation.ScrollStateWire,
+  val orientation: Int,
+  val enabled: Boolean,
+  val reverseDirection: Boolean,
+)
+
 /*
  * MS4-20c, AnimatedContent and Crossfade (docs/COMPOSE_GENERATOR_DESIGN.md §36). The guest composes only the TARGET's
  * content: [key] names the target it is the content of (the guest's `contentKey`, typed as a lazy item's key) and the

@@ -16,6 +16,7 @@
 package dev.keliver.portal.ingest
 
 import dev.keliver.portal.Bind
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.ListOf
 import dev.keliver.portal.Template
 import dev.keliver.portal.Token
@@ -319,7 +320,7 @@ class TemplateListGrammarTest {
 
   @Test fun theContractTypesATemplateOnlyFieldAsAString() {
     val tree = doc().toWidgetTree()
-    val fields = collectContract(tree).fields
+    val fields = collectContract(LegacyCatalog, tree).fields
     assertEquals("Text", fields["city"]?.name)
     assertEquals("Text", fields["rating"]?.name)
     assertEquals("Text", fields["extra"]?.name)

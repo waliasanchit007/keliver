@@ -99,6 +99,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.gestures.*`
 
+- `AnchoredDraggableDefaults` — object
 - `ScrollableDefaults` — object
 
 ### `import dev.keliver.compose.foundation.layout.*`
@@ -148,9 +149,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `HandWrittenRemoteTypes` — object
 - `TextFieldLineLimits` — interface
 - `TextFieldState` — class
-- `TextFieldStateMembers` — object
-- `TopAppBarScrollBehaviorMembers` — object
+- `clearText` — extension function on `TextFieldState`
 - `rememberTextFieldState` — function
+- `setTextAndPlaceCursorAtEnd` — extension function on `TextFieldState`
+- `setTextAndSelectAll` — extension function on `TextFieldState`
 
 ### `import dev.keliver.compose.material.icons.*`
 
@@ -181,6 +183,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DividerDefaults` — object
 - `DrawerDefaults` — object
 - `ExperimentalMaterial3Api` — class
+- `ExposedDropdownMenuDefaults` — object
 - `FilterChipDefaults` — object
 - `FloatingActionButtonDefaults` — object
 - `FloatingActionButtonElevation` — class
@@ -230,7 +233,9 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TimePickerDefaults` — object
 - `TimePickerDialogDefaults` — object
 - `TimePickerLayoutType` — class
+- `TooltipDefaults` — object
 - `TopAppBarColors` — class
+- `TopAppBarDefaults` — object
 - `Typography` — object
 - `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
@@ -241,6 +246,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `CarouselDefaults` — object
 
+### `import dev.keliver.compose.material3.pulltorefresh.*`
+
+- `PullToRefreshDefaults` — object
+
 ### `import dev.keliver.compose.ui.*`
 
 - `Alignment` — interface
@@ -250,19 +259,28 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.ui.graphics.*`
 
 - `BlendMode` — class
+- `Brush` — class
 - `Color` — class; function
 - `ColorFilter` — class
 - `DefaultAlpha` — property
 - `DefaultShadowColor` — property
 - `FilterQuality` — class
 - `RectangleShape` — property
+- `Shadow` — class
 - `Shape` — class
+- `SolidColor` — class
+- `StrokeCap` — class
+- `StrokeJoin` — class
+- `TileMode` — class
 - `isSpecified` — extension property on `Color`
 - `isUnspecified` — extension property on `Color`
 
 ### `import dev.keliver.compose.ui.graphics.drawscope.*`
 
 - `DrawScope` — interface
+- `DrawStyle` — class
+- `Fill` — object
+- `Stroke` — class
 
 ### `import dev.keliver.compose.ui.graphics.painter.*`
 
@@ -294,7 +312,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ParagraphStyle` — class
 - `Placeholder` — class
 - `PlaceholderVerticalAlign` — class
+- `PlatformParagraphStyle` — class
+- `PlatformSpanStyle` — class
+- `PlatformTextStyle` — class
 - `SpanStyle` — class
+- `StyleWireCheck` — object
 - `TextLinkStyles` — class
 - `TextStyle` — class
 
@@ -302,13 +324,28 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `FontFamily` — class
 - `FontStyle` — class
+- `FontSynthesis` — class
 - `FontWeight` — class
+
+### `import dev.keliver.compose.ui.text.intl.*`
+
+- `Locale` — class
+- `LocaleList` — class
 
 ### `import dev.keliver.compose.ui.text.style.*`
 
+- `BaselineShift` — class
+- `Hyphens` — class
+- `LineBreak` — class
+- `LineHeightStyle` — class
 - `TextAlign` — class
 - `TextDecoration` — class
+- `TextDirection` — class
+- `TextGeometricTransform` — class
+- `TextIndent` — class
+- `TextMotion` — class
 - `TextOverflow` — class
+- `isUnspecified` — extension property on `LineBreak`
 
 ### `import dev.keliver.compose.ui.unit.*`
 

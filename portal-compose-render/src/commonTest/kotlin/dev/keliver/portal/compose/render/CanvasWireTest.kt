@@ -15,8 +15,7 @@
  */
 package dev.keliver.portal.compose.render
 
-import dev.keliver.compose.gatea.composeui.samples.guest.SampleCard
-import dev.keliver.compose.gatea.composeui.samples.guest.SampleTagChips
+import dev.keliver.compose.core.composeui.samples.guest.SampleCard
 import dev.keliver.portal.document.DocJson
 import dev.keliver.portal.document.DocNode
 import kotlin.test.Test
@@ -24,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * ED0's canvas criterion, on the editor's own target (wasmJs) and on the JVM: Gate A's sample
+ * ED0's canvas criterion, on the editor's own target (wasmJs) and on the JVM: the core group's sample
  * screen, read by portal-ingest into a document ([SAMPLE_CARD_DOCUMENT], with the imperative loop
  * represented as RawCode) and drawn by the canvas through the generated stubs, sends the host the
  * same supported-subset protocol changes as the compiled

@@ -19,6 +19,7 @@ import dev.keliver.portal.Arith
 import dev.keliver.portal.ArithOp
 import dev.keliver.portal.Bind
 import dev.keliver.portal.IntDp
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.Token
 import dev.keliver.portal.WidgetNode
@@ -206,7 +207,7 @@ class ArithmeticTest {
 
   @Test fun theDerivedContractTypesOperandsInt() {
     val tree = doc(Contract(), text(2, "fontSize" to a("+", b("size"), lit(1))), DocNode.Widget(Handle(3), "Spacer", props = mapOf("height" to PropValue.IntDp(b("gap"))))).toWidgetTree()
-    val c = collectContract(tree)
+    val c = collectContract(LegacyCatalog, tree)
     assertEquals(PropKind.Int, c.fields["size"])
     assertEquals(PropKind.Int, c.fields["gap"])
   }

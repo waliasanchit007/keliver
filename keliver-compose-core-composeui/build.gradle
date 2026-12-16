@@ -121,8 +121,70 @@ kotlin {
   }
 }
 
+// MS4-33: the golden screens on a real Android device or emulator (src/androidGolden: CorpusGoldenAndroidTest). The
+// generated corpus, the guest-on-host harness, the test root and the semantics oracle are the same-source files, copied
+// (the Skiko harness and the other same-source tests do not compile on Android) into one generated directory the
+// instrumented test compiles; the files stay where they are, so the JVM and iOS runs and the generator are unchanged.
+def androidGoldenSources = layout.buildDirectory.dir('generated/androidGolden')
+def syncAndroidGoldenSources = tasks.register('syncAndroidGoldenSources', Sync) {
+  from('src/sameSourceTest/kotlin') {
+    include 'dev/keliver/compose/core/composeui/Corpus.kt'
+    include 'dev/keliver/compose/core/composeui/CorpusShared.kt'
+    include 'dev/keliver/compose/core/composeui/GuestHost.kt'
+    include 'dev/keliver/compose/core/composeui/TestRoot.kt'
+    include 'dev/keliver/compose/core/composeui/SemanticsOracle.kt'
+    include 'dev/keliver/compose/core/composeui/GoldenChecks.kt'
+    include 'dev/keliver/compose/core/composeui/samples/*/GeneratedCorpus*.kt'
+    include 'dev/keliver/compose/core/composeui/samples/*/GeneratedIconCorpus.kt'
+  }
+  into androidGoldenSources
+}
+
 android {
   namespace 'dev.keliver.compose.core.composeui'
+
+  defaultConfig {
+    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+  }
+  sourceSets {
+    androidTest {
+      // A bare path on purpose: passing the Sync task here made AGP configure the release variant too early (2026-12-15).
+      java.srcDir('build/generated/androidGolden')
+      java.srcDir('src/androidGolden/kotlin')
+    }
+  }
+}
+
+tasks.matching { it.name.startsWith('compile') && it.name.contains('AndroidTest') }.configureEach {
+  dependsOn syncAndroidGoldenSources
+}
+
+dependencies {
+  androidTestImplementation libs.junit
+  androidTestImplementation libs.androidx.test.runner
+  androidTestImplementation libs.androidx.test.core
+  androidTestImplementation libs.androidx.compose.ui.test.manifest
+  androidTestImplementation libs.androidx.compose.ui.test.junit4
+  androidTestImplementation libs.jetbrains.compose.ui.test
+  androidTestImplementation libs.kotlinx.coroutines.test
+  androidTestImplementation libs.jetbrains.compose.foundation
+  androidTestImplementation libs.jetbrains.compose.material3
+  androidTestImplementation libs.jetbrains.compose.material.icons.core
+  androidTestImplementation libs.jetbrains.compose.material.icons.extended
+  androidTestImplementation projects.keliverComposeCoreCompose
+  androidTestImplementation projects.keliverComposeIconsCoreCompose
+  androidTestImplementation projects.keliverComposeIconsExtendedCompose
+  androidTestImplementation projects.keliverComposeRootWidget
+  androidTestImplementation projects.keliverComposeMaterial3PickersCompose
+  androidTestImplementation projects.keliverComposeMaterial3PickersComposeui
+  androidTestImplementation projects.keliverComposeMaterial3OverlaysCompose
+  androidTestImplementation projects.keliverComposeMaterial3OverlaysComposeui
+  androidTestImplementation projects.keliverComposeRootProtocolGuest
+  androidTestImplementation projects.keliverComposeRootProtocolHost
+  androidTestImplementation projects.keliverProtocolGuest
+  androidTestImplementation projects.keliverProtocolHost
+  androidTestImplementation projects.keliverCompose
+  androidTestImplementation projects.keliverLeakDetector
 }
 
 // HostCompatibilityTest reads the generator's core and root locks from the working directory; declared

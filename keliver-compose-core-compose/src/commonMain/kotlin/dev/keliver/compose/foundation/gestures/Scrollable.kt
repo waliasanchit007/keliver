@@ -18,6 +18,8 @@
 package dev.keliver.compose.foundation.gestures
 
 import androidx.compose.runtime.Composable
+import dev.keliver.compose.core.compose.ExtraScrollableImpl
+import dev.keliver.compose.foundation.OverscrollEffect
 import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.ui.Modifier
@@ -26,9 +28,8 @@ import dev.keliver.compose.ui.Modifier
  * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41, K13): `rememberScrollableState { delta -> consumed }` answers how much of
  * the delta it used, in the same call, to the gesture that is running on the host; the guest is a message away and cannot
  * answer. So the guest forms are errors, with Compose's own signatures (so a call fails on the deprecation and its message
- * and not on a type mismatch), whose message names what to use instead. `Modifier.scrollable` with a state that is not the
- * guest's own is an error: with a `ScrollState` (`rememberScrollState()`) its own message ("not yet", typed overloads) until a
- * host-owned state can carry it; any other state (a lazy list's, which has no `scrollable` overload here) gets the K13 message.
+ * and not on a type mismatch), whose message names what to use instead. `Modifier.scrollable(ScrollState, …)` is real since
+ * slice 3 (§41.2); with any other state (a lazy list's) it is the K13 error below.
  */
 
 private const val CONSUME =
@@ -38,12 +39,6 @@ private const val CONSUME =
     "event (nothing is consumed). To scroll content, use verticalScroll or horizontalScroll with rememberScrollState(), " +
     "or LazyColumn or LazyRow with rememberLazyListState(), whose firstVisibleItemIndex and firstVisibleItemScrollOffset " +
     "you can read. (docs/COMPOSE_GENERATOR_DESIGN.md §41)"
-
-private const val NOT_YET =
-  "Keliver: Modifier.scrollable over a ScrollState (rememberScrollState()) is not built yet " +
-    "(MS4-47 remainder). Until then use verticalScroll or horizontalScroll with rememberScrollState(), or " +
-    "LazyColumn or LazyRow, which scroll on the host, or react to a drag with Modifier.draggable. " +
-    "(docs/COMPOSE_GENERATOR_DESIGN.md §41)"
 
 /**
  * Compose's `ScrollableState`, as a name only: the guest has no scrollable state of its own to make (the factories below
@@ -59,29 +54,38 @@ public fun rememberScrollableState(consumeScrollDelta: (Float) -> Float): Nothin
 @Deprecated(CONSUME, level = DeprecationLevel.ERROR)
 public fun ScrollableState(consumeScrollDelta: (Float) -> Float): Nothing = throw UnsupportedOperationException(CONSUME)
 
-// A host-owned state is not a K13 case (nothing here must answer a delta): a typed overload resolves before the `Any?` one,
-// so it says "not yet", and a later real implementation of these takes the call without renumbering anything.
-@Deprecated(NOT_YET, level = DeprecationLevel.ERROR)
+// A host-owned state is not a K13 case (nothing here must answer a delta): a typed overload resolves before the `Any?` one.
+// MS4-47 slice 3 (§41.2): `scrollable(ScrollState, …)` is Compose's own `scrollable` on the host, over the real state the
+// state's wire makes (the wire `verticalScroll` carries). The host has one real state per widget that takes the guest's: a
+// `ScrollState` given to a `scrollable` and to a `verticalScroll` on DIFFERENT widgets scrolls two host states (and the guest
+// cannot read `value`: the host does not report it), so give it to the one widget whose gesture and layout are the scroll.
+/**
+ * Compose's `Modifier.scrollable(state, orientation, enabled, reverseDirection, flingBehavior, interactionSource)` over a
+ * [ScrollState]. [flingBehavior] and [interactionSource] are not sent (the host's defaults apply).
+ */
 public fun Modifier.scrollable(
   state: ScrollState,
   orientation: Orientation,
   enabled: Boolean = true,
   reverseDirection: Boolean = false,
-  flingBehavior: Any? = null,
+  flingBehavior: FlingBehavior? = null,
   interactionSource: MutableInteractionSource? = null,
-): Modifier = throw UnsupportedOperationException(NOT_YET)
+): Modifier = then(scrollableElement(state, orientation, enabled, reverseDirection))
 
-@Deprecated(NOT_YET, level = DeprecationLevel.ERROR)
+/** As above, with Compose's `overscrollEffect` and `bringIntoViewSpec` (neither has a guest value: only null is possible). */
 public fun Modifier.scrollable(
   state: ScrollState,
   orientation: Orientation,
-  overscrollEffect: Any?,
+  overscrollEffect: OverscrollEffect?,
   enabled: Boolean = true,
   reverseDirection: Boolean = false,
-  flingBehavior: Any? = null,
+  flingBehavior: FlingBehavior? = null,
   interactionSource: MutableInteractionSource? = null,
   bringIntoViewSpec: Any? = null,
-): Modifier = throw UnsupportedOperationException(NOT_YET)
+): Modifier = then(scrollableElement(state, orientation, enabled, reverseDirection))
+
+private fun scrollableElement(state: ScrollState, orientation: Orientation, enabled: Boolean, reverseDirection: Boolean): Modifier =
+  ExtraScrollableImpl(state = state.wire, orientation = orientation.ordinal, enabled = enabled, reverseDirection = reverseDirection)
 
 @Deprecated(CONSUME, level = DeprecationLevel.ERROR)
 public fun Modifier.scrollable(

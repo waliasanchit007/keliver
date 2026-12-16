@@ -18,15 +18,11 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -35,27 +31,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-
-/**
- * One corpus sample rendered natively and as a guest (through the real protocol into the generated host
- * renderers), in one 360 x 640 dp slot: the differing pixels (-1 when the sizes differ), whether the native
- * picture drew anything, both pictures' hashes and both UNMERGED semantics trees ([SemanticsOracle]).
- */
-internal class PairOutcome(
-  val pixels: Int,
-  val drew: Boolean,
-  val nativeHash: Int,
-  val guestHash: Int,
-  val nativeSemantics: String,
-  val guestSemantics: String,
-)
-
-/** Each side runs this many frames, so a finite animation (a focus border, a ripple) has ended when it is captured. */
-internal const val CORPUS_SETTLE = 40
-
-/** The slot, and the window, in dp (density 1). */
-internal const val CORPUS_SLOT_WIDTH = 360
-internal const val CORPUS_SLOT_HEIGHT = 640
 
 /**
  * Renders [native] and then [guest] (MS4-05a's CorpusTest harness, shared by the generated corpus and
@@ -125,9 +100,4 @@ private fun drewSomething(image: ImageBitmap): Boolean {
   val first = map[0, 0]
   for (y in 0 until image.height) for (x in 0 until image.width) if (map[x, y] != first) return true
   return false
-}
-
-@Composable
-internal fun CorpusTheme(content: @Composable () -> Unit) {
-  MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)
 }

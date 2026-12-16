@@ -15,7 +15,11 @@
  */
 package dev.keliver.compose.generator
 
-internal data class EditorValuesModel(val types: List<EditorValueType>)
+/**
+ * [widgetAliasNames]: the widget API's names (`dev.keliver.compose.foundation.text.KeyboardOptions`) for the types a values config lists
+ * as `widgetAliases`, each to the Compose type it stands for: the ONLY names, besides the mirror's own, that the table reads (MS4-29d).
+ */
+internal data class EditorValuesModel(val types: List<EditorValueType>, val widgetAliasNames: Map<String, String> = emptyMap())
 internal data class EditorValueType(val fqName: String, val guestName: String, val isInterface: Boolean, val producers: List<EditorValueProducer>)
 internal data class EditorValueProducer(
   val tag: Int,
@@ -53,6 +57,7 @@ internal fun emitEditorValues(model: EditorValuesModel): String {
     typeAliases[type.fqName] = type.fqName
     typeAliases[type.guestName] = type.fqName
   }
+  typeAliases.putAll(model.widgetAliasNames)
   val aliasEntries = typeAliases.toSortedMap().entries.toList()
   val aliasChunks = aliasEntries.chunked(24)
   val producerChunks = records.chunked(8)

@@ -1,0 +1,43 @@
+// MS4-53: Keliver's legacy widget grammar as an INPUT of portal-core/portal-document.
+// :portal-schema-codegen:generatePortalCode writes GeneratedCatalog.kt (the 76-widget
+// catalog + LegacyCatalog : WidgetCatalog) and GeneratedExporter.kt (exportKotlin) here;
+// portal-core holds no generated legacy file. Package dev.keliver.portal and the
+// top-level names are unchanged, so legacy callers only gain this dependency.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+// Published FOR NOW: the published portal-editor still needs it (MS4-53 slice 3 gates it).
+redwoodBuild {
+  publishing()
+}
+
+kotlin {
+  jvm()
+  js {
+    browser() // the on-device Treehouse guest (portal-device-guest)
+  }
+  wasmJs {
+    browser()
+  }
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.portalCore
+      }
+    }
+    commonTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
+  }
+}
+
+// GeneratedCatalog.kt and GeneratedExporter.kt are written by :portal-schema-codegen:generatePortalCode
+// and compared byte for byte by checkPortalCode: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/GeneratedCatalog.kt", "src/**/GeneratedExporter.kt")
+    }
+  }
+}

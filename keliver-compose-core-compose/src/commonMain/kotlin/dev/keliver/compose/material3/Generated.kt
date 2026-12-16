@@ -27,6 +27,7 @@ import dev.keliver.compose.core.compose.GenElevatedCard1
 import dev.keliver.compose.core.compose.GenElevatedCard2
 import dev.keliver.compose.core.compose.GenElevatedFilterChip1
 import dev.keliver.compose.core.compose.GenElevatedSuggestionChip1
+import dev.keliver.compose.core.compose.GenExposedDropdownMenuDefaultsTrailingIcon1
 import dev.keliver.compose.core.compose.GenExtendedFloatingActionButton1
 import dev.keliver.compose.core.compose.GenExtendedFloatingActionButton2
 import dev.keliver.compose.core.compose.GenFilledIconButton1
@@ -1425,7 +1426,7 @@ public fun AssistChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun AssistChip(
   onClick: () -> kotlin.Unit,
@@ -1439,7 +1440,7 @@ public fun AssistChip(
   elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1527,7 +1528,7 @@ public fun FilterChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun FilterChip(
   selected: kotlin.Boolean,
@@ -1542,7 +1543,7 @@ public fun FilterChip(
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1636,7 +1637,7 @@ public fun InputChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun InputChip(
   selected: kotlin.Boolean,
@@ -1652,7 +1653,7 @@ public fun InputChip(
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1684,7 +1685,7 @@ public fun SuggestionChip(
   )
 }
 
-@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SuggestionChip(
   onClick: () -> kotlin.Unit,
@@ -1697,7 +1698,7 @@ public fun SuggestionChip(
   elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies; no default the mirror can write: borderColor, disabledBorderColor (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1825,7 +1826,7 @@ public fun CircularProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun CircularProgressIndicator(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -1834,7 +1835,7 @@ public fun CircularProgressIndicator(
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design indeterminate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @androidx.compose.runtime.Composable
@@ -1857,7 +1858,7 @@ public fun LinearProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LinearProgressIndicator(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -1865,7 +1866,7 @@ public fun LinearProgressIndicator(
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @androidx.compose.runtime.Composable
@@ -1893,7 +1894,7 @@ public fun CircularProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun CircularProgressIndicator(
   progress: () -> kotlin.Float,
@@ -1903,7 +1904,7 @@ public fun CircularProgressIndicator(
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularDeterminateTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @androidx.compose.runtime.Composable
@@ -1928,7 +1929,7 @@ public fun LinearProgressIndicator(
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LinearProgressIndicator(
   progress: () -> kotlin.Float,
@@ -1938,7 +1939,7 @@ public fun LinearProgressIndicator(
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
   drawStopIndicator: dev.keliver.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'drawStopIndicator': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).")
 
 /** [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @androidx.compose.runtime.Composable
@@ -3858,6 +3859,110 @@ public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
+/** The guest's `androidx.compose.material3.ExposedDropdownMenuDefaults`: the members the generated API names (design §5–§7). */
+public object ExposedDropdownMenuDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ItemContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(16f), top = dev.keliver.compose.ui.unit.Dp(0f), end = dev.keliver.compose.ui.unit.Dp(16f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
+
+  /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField] within an [ExposedDropdownMenuBox]. */
+  @androidx.compose.runtime.Composable
+  public fun textFieldColors(
+    focusedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    errorTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    focusedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    unfocusedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    errorContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    cursorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    errorCursorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.error,
+    focusedIndicatorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    unfocusedIndicatorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledIndicatorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    errorIndicatorColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.error,
+    focusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    errorLeadingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    errorTrailingIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.error,
+    focusedLabelColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    errorLabelColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.error,
+    focusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    errorPlaceholderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    errorPrefixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ),
+    errorSuffixColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+  ): dev.keliver.compose.material3.TextFieldColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (focusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor)
+    if (unfocusedTextColor != (MaterialTheme.colorScheme.onSurface)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor)
+    if (disabledTextColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor)
+    if (errorTextColor != (MaterialTheme.colorScheme.onSurface)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor)
+    if (focusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor)
+    if (unfocusedContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor)
+    if (disabledContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (errorContainerColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor)
+    if (cursorColor != (MaterialTheme.colorScheme.primary)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor)
+    if (errorCursorColor != (MaterialTheme.colorScheme.error)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor)
+    if (focusedIndicatorColor != (MaterialTheme.colorScheme.primary)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedIndicatorColor)
+    if (unfocusedIndicatorColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedIndicatorColor)
+    if (disabledIndicatorColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[14] = dev.keliver.compose.wire.defaultsArg(disabledIndicatorColor)
+    if (errorIndicatorColor != (MaterialTheme.colorScheme.error)) args[15] = dev.keliver.compose.wire.defaultsArg(errorIndicatorColor)
+    if (focusedLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor)
+    if (unfocusedLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor)
+    if (disabledLeadingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (errorLeadingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor)
+    if (focusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor)
+    if (unfocusedTrailingIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor)
+    if (disabledTrailingIconColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    if (errorTrailingIconColor != (MaterialTheme.colorScheme.error)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor)
+    if (focusedLabelColor != (MaterialTheme.colorScheme.primary)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor)
+    if (unfocusedLabelColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor)
+    if (disabledLabelColor != (MaterialTheme.colorScheme.onSurface)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (errorLabelColor != (MaterialTheme.colorScheme.error)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor)
+    if (focusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor)
+    if (unfocusedPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor)
+    if (disabledPlaceholderColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor)
+    if (errorPlaceholderColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor)
+    if (focusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor)
+    if (unfocusedPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor)
+    if (disabledPrefixColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[34] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor)
+    if (errorPrefixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[35] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor)
+    if (focusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor)
+    if (unfocusedSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor)
+    if (disabledSuffixColor != (MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ))) args[38] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor)
+    if (errorSuffixColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[39] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor)
+    return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(102, args))
+  }
+
+  /** Default trailing icon for Exposed Dropdown Menu. */
+  @androidx.compose.runtime.Composable
+  public fun TrailingIcon(
+    expanded: kotlin.Boolean,
+    modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  ) {
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+    GenExposedDropdownMenuDefaultsTrailingIcon1(
+      expanded = expanded,
+      modifierEvent = split.events,
+      modifier = split.modifier,
+    )
+  }
+}
+
 /** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */
 public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollBehaviors {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -4334,10 +4439,6 @@ public class DragHandleShapes private constructor()
 @Deprecated("Keliver: `DragHandleSizes` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DragHandleSizes private constructor()
-
-@Deprecated("Keliver: `ExposedDropdownMenuDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object ExposedDropdownMenuDefaults
 
 @Deprecated("Keliver: `ModalBottomSheetDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
