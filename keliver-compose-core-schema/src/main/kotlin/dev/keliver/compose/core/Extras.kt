@@ -385,3 +385,43 @@ public data class ExtraCrossfade(
   @Property(2) val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
   @Children(1) val content: () -> Unit,
 )
+
+/*
+ * MS4-48 slice 1, shared elements within a screen (docs/COMPOSE_GENERATOR_DESIGN.md §42). The host renders Compose's real
+ * `SharedTransitionLayout` and the shared-element modifiers, so lookahead, matching, the bounds animation and the overlay are
+ * Compose's own and nothing crosses the bridge while a transition runs; the guest says only structure and configuration.
+ * D2: a guest sends them only to a host that declares the host feature `keliver.sharedTransition@1`; without it the guest
+ * lays `SharedTransitionLayout`'s content out in a `Box` and sends no shared-element modifier.
+ */
+
+/**
+ * `SharedTransitionLayout`: the host renders Compose's own, with the widget's modifier, and gives its real
+ * `SharedTransitionScope` to every descendant (the scope chain, design §31): a shared-element modifier names it by distance.
+ */
+@Widget(508)
+public data class ExtraSharedTransitionLayout(
+  @Children(1) val content: () -> Unit,
+)
+
+/**
+ * `Modifier.sharedElement(state, animatedVisibilityScope, …)` (design §42.2). Applied at its place in the widget's chain (what is
+ * left of it is its parent, what is right of it its content). [layout] and [visibility] are RELATIVE scope references, computed
+ * by the guest where the widget carrying the modifier is emitted: the distance up the chain of enclosing
+ * `SharedTransitionScope`s (0 = the nearest) and of enclosing `AnimatedVisibilityScope`s (0 = the nearest; an
+ * `AnimatedContentScope` is one); the host resolves them on its own scope chain. [kind] is 0 for `sharedElement`; slice 2 adds
+ * `sharedBounds` (1) and `sharedElementWithCallerManagedVisibility` (2, [visibility] -1, [visible]). [key] is the content key
+ * typed as a lazy item's, an object key being the guest's integer id for it. [boundsTransform] is empty for Compose's default
+ * (slice 2: a spec). [placeholderSize] is 0 for `ContentSize` and 1 for `AnimatedSize`.
+ */
+@Modifier(518)
+public data class ExtraSharedElement(
+  val kind: Int,
+  val key: String,
+  val layout: Int,
+  val visibility: Int,
+  val visible: Boolean = true,
+  val boundsTransform: String = "",
+  val placeholderSize: Int = 0,
+  val renderInOverlayDuringTransition: Boolean = true,
+  val zIndexInOverlay: Float = 0f,
+)

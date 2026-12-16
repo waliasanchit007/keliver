@@ -74,13 +74,16 @@ private fun RenderKept(
   children: ScopedChildren,
   current: String,
   key: String,
+  scope: Any? = null,
 ) {
   // ONE call site for the live children and the kept copy: the widgets are the same objects (the copy was taken from the
   // live list), and `key(widget)` inside it keeps each one's host state (a scroll position, a running animation) when the
   // content turns from the current one into an outgoing one. Two call sites would be two groups, and Compose would dispose
   // and rebuild the content as its exit starts (review of #415, H1).
   val widgets = if (key == current) children.widgets else kept.widgets[key].orEmpty()
-  children.RenderSnapshot(widgets, null)
+  // MS4-48 (design §42.2): the target's real `AnimatedContentScope` (an `AnimatedVisibilityScope`), on the scope chain of its
+  // content, which is what a shared element's `animatedVisibilityScope` names (the live and the leaving target each have their own).
+  children.RenderSnapshot(widgets, scope)
   DisposableEffect(key) {
     onDispose { if (key != kept.current) kept.widgets.remove(key) }
   }
@@ -151,7 +154,7 @@ internal class ComposeUiExtraAnimatedContent :
       contentAlignment = contentAlignment.toCompose(),
       label = "AnimatedContent",
     ) { target ->
-      RenderKept(kept, content, current, target)
+      RenderKept(kept, content, current, target, this)
     }
   }
 }

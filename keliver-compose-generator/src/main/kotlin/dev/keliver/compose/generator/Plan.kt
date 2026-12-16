@@ -251,6 +251,15 @@ class Config(
    */
   val handWrittenFunctions: List<String> = emptyList(),
   /**
+   * MS4-48 slice 1 (design §42.2): scope types whose guest instance is made per call by a hand-written composable, instead of
+   * the shared `<Scope>Instance` object: `<scope fq>` to `<package>.<function>`, where the function is
+   * `@Composable fun <function>(content: @Composable (<Scope>) -> Unit)`. A slot that gives the scope is composed inside the
+   * function's lambda, so every call has its own scope object (the identity a shared element's `animatedVisibilityScope`
+   * names) and the function may provide the call's place in the composition (a stack of enclosing scopes). The interface is
+   * still generated; no `<Scope>Instance` is written for it. Only for a group without a base.
+   */
+  val scopeWrappers: Map<String, String> = emptyMap(),
+  /**
    * MS4-05b: declarations (by spec) whose same-source samples are hand-written in another module's tests
    * (coil's: keliver-compose-coil-composeui's CoilSameSourceTest, with a fake image loader), not generated
    * into core's corpus. The report names the test and its sample ids; the row is covered, not exempt.

@@ -35,6 +35,8 @@ internal object HostFeatures {
     "keliver.focus@1",
     // MS4-20c: AnimatedContent and Crossfade (widget tags 505 and 506).
     "keliver.animatedContent@1",
+    // MS4-48: shared elements within a screen (widget tag 508, modifier tag 518; requires keliver.animatedContent@1).
+    "keliver.sharedTransition@1",
   ) + generatedLevels()
 
   /**

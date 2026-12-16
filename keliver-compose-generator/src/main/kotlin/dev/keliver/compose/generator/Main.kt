@@ -99,6 +99,7 @@ fun loadConfig(file: File): Config {
     guestComputedDefaults = strings("guestComputedDefaults"),
     extraFactories = strings("extraFactories"),
     handWrittenFunctions = strings("handWrittenFunctions"),
+    scopeWrappers = o["scopeWrappers"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     corpusCoveredBy = o["corpus"]?.jsonObject?.get("coveredBy")?.jsonArray?.map {
       val e = it.jsonObject
       CorpusCoveredBy(

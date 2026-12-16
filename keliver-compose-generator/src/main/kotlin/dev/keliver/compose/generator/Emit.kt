@@ -434,7 +434,10 @@ class Emitter(
       measured.forEach { sb.append("  /** The host's measured $it (reported once it is known). */\n  public val $it: dev.keliver.compose.ui.unit.Dp\n\n") }
       members.forEach { sb.append(it.text.trimEnd().prependIndent("  ")).append("\n\n") }
       memberStubs += members
-      if (measured.isEmpty()) {
+      if (scope in config.scopeWrappers) {
+        // MS4-48 (§42.2): made per call by the hand-written wrapper; no shared instance.
+        sb.append("}\n\n")
+      } else if (measured.isEmpty()) {
         sb.append("}\n\n@PublishedApi\ninternal object ${simple}Instance : $simple\n\n")
       } else {
         val ctor = measured.joinToString(", ") { "override val $it: dev.keliver.compose.ui.unit.Dp" }
@@ -607,11 +610,17 @@ class Emitter(
           // A based group cannot reach its base's internal `<Scope>Instance`: it implements the base's scope interface in a
           // file-private object of its own, named with its file suffix so no two groups' classes share a name (design §29).
           val own = config.base != null && recv?.fq !in config.ownScopes
-          if (own) recv?.let { baseScopeInstances.getOrPut(p.decl.mirrorPkg) { sortedSetOf() } += it.fq } else recv?.let { imports += mirrorFq(it.fq) + "Instance" }
+          // MS4-48 (§42.2): a scope with a wrapper is made per call by that hand-written composable, not shared.
+          val wrapper = recv?.let { config.scopeWrappers[it.fq] }.takeIf { !own }
+          if (own) {
+            recv?.let { baseScopeInstances.getOrPut(p.decl.mirrorPkg) { sortedSetOf() } += it.fq }
+          } else if (wrapper == null) {
+            recv?.let { imports += mirrorFq(it.fq) + "Instance" }
+          }
           // The body of the children lambda: the guest's slot, called with what the host would pass it.
           val inst = recv?.let { "${it.simpleName}Instance${if (own) config.guestFileSuffix else ""}" }
           fun invoke(f: String) = when (c.slotArg) {
-            SlotArg.NONE -> if (inst != null) "$f($inst)" else "$f()"
+            SlotArg.NONE -> if (wrapper != null) "$wrapper { scope__ -> $f(scope__) }" else if (inst != null) "$f($inst)" else "$f()"
             SlotArg.PADDING -> "$f(${n}Values)"
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
@@ -624,6 +633,7 @@ class Emitter(
             }
           }
           val call = when {
+            c.slotArg == SlotArg.NONE && !c.present && wrapper != null -> "$wrapper { scope__ -> scope__.$n() }"
             c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"
             c.present -> "$n?.let { f -> ${invoke("f")} }"
             else -> invoke(n)
@@ -1078,7 +1088,9 @@ class Emitter(
     val ownScoped = if (config.base != null) modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER } else emptyList()
     val needed = (
       widgets.mapNotNull { it.decl.scopeReceiver?.fq } +
-        modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && (it.decl.owner in TypeMap.inPlaceScopes || it in ownScoped) }.map { "${it.decl.pkg}.${it.decl.owner}" }
+        modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && (it.decl.owner in TypeMap.inPlaceScopes || it in ownScoped) }.map { "${it.decl.pkg}.${it.decl.owner}" } +
+        // MS4-48 (§42.2): a scope the guest makes per call is the one a shared-element modifier names by distance on the host's chain.
+        config.scopeWrappers.keys
       ).distinct().sorted()
     val handler = "${config.schemaName}ScopedModifiers"
     if (needed.isNotEmpty() || ownScoped.isNotEmpty()) {

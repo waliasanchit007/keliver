@@ -297,7 +297,66 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   (`FocusManagerHolder.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
  */
 @Composable
-public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
+public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier =
+  rememberResolvedModifierEvents(resolveSharedElements(modifier))
+
+/**
+ * A shared-element modifier before it reaches the protocol (MS4-48, design §42.2): it names the guest scopes it needs as OBJECTS
+ * ([layout], the `SharedTransitionScope`; [visibility], the `AnimatedVisibilityScope` or null), and [factory] builds the wire
+ * element from their DISTANCES up the chains of enclosing scopes, which [rememberModifierEvents] computes where the widget that
+ * carries the modifier is emitted (the modifier may have been built higher up and passed down through another scope). Never sent.
+ * Equal when it names the same scopes and builds an equal element, so a modifier equal to the old one skips the stub.
+ */
+public class ModifierSharedElement(
+  public val layout: Any,
+  public val visibility: Any?,
+  public val factory: (layoutDistance: Int, visibilityDistance: Int) -> Modifier.Element,
+) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean =
+    other is ModifierSharedElement && other.layout === layout && other.visibility === visibility && other.factory(0, 0) == factory(0, 0)
+
+  override fun hashCode(): Int = 31 * layout.hashCode() + factory(0, 0).hashCode()
+}
+
+private const val SHARED_NOT_AN_ANCESTOR =
+  "Keliver: a shared-element modifier names a scope that does not enclose the widget it is applied to (a " +
+    "SharedTransitionLayout or an AnimatedVisibility / AnimatedContent scope captured elsewhere and passed down to a " +
+    "sibling). It was left out, so the element is not shared. Apply the modifier inside the scopes it names. " +
+    "(docs/COMPOSE_GENERATOR_DESIGN.md §42.2)"
+
+/**
+ * Replaces each [ModifierSharedElement] of [modifier] by its wire element, the distances measured from this composition's place
+ * in the chains of enclosing scopes. A scope that is not an ancestor fails here (design §37): a debug host (one that declares
+ * `keliver.animationAudit@1`) throws, any other reports the message once and leaves the modifier out.
+ */
+@Composable
+private fun resolveSharedElements(modifier: Modifier): Modifier {
+  var has = false
+  modifier.forEach { if (it is ModifierSharedElement) has = true }
+  if (!has) return modifier
+  val layouts = dev.keliver.compose.animation.LocalSharedTransitionScopes.current
+  val visibilities = dev.keliver.compose.animation.LocalVisibilityScopes.current
+  val debug = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
+  var out: Modifier = Modifier
+  modifier.forEach { e ->
+    if (e is ModifierSharedElement) {
+      val layout = layouts?.distanceTo(e.layout) ?: -1
+      val visibility = if (e.visibility == null) -1 else visibilities?.distanceTo(e.visibility) ?: -1
+      if (layout < 0 || (e.visibility != null && visibility < 0)) {
+        if (debug) throw IllegalStateException(SHARED_NOT_AN_ANCESTOR)
+        AnimationMismatches.report(SHARED_NOT_AN_ANCESTOR)
+      } else {
+        out = out then e.factory(layout, visibility)
+      }
+    } else {
+      out = out then e
+    }
+  }
+  return out
+}
+
+@Composable
+private fun rememberResolvedModifierEvents(modifier: Modifier): SplitModifier {
   // MS4-51b: a per-frame modifier's refusal (`Modifier.offset { … }`, made outside a composable call) waits for this, the
   // widget stub it is passed to: a debug host throws it here, a release host reports it (verify review of #422).
   if (dev.keliver.compose.perframe.perFrameRefusalsPending()) {

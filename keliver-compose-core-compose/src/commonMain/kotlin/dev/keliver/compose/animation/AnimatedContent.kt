@@ -41,8 +41,6 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 // and gives it to Compose's real `AnimatedContent` / `Crossfade`, which keeps the outgoing content on screen until its
 // exit has run. `transitionSpec` runs here, in the guest, once per change of target, and travels as data.
 
-private object AnimatedContentScopeInstance : AnimatedContentScope
-
 /** As `AnimatedContent`'s default `transitionSpec`: fade and scale the new content in after the old one has faded out. */
 private fun <S> AnimatedContentTransitionScope<S>.defaultContentTransform(): ContentTransform =
   (fadeIn(animationSpec = tween(220, delayMillis = 90)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)))
@@ -125,10 +123,15 @@ public fun <S> AnimatedContent(
   content: @Composable AnimatedContentScope.(targetState: S) -> Unit,
 ) {
   val contentKeyValue = contentKey(targetState)
+  // MS4-48 (design §42.2): this call's own scope, which is also an `AnimatedVisibilityScope` (Compose's is), and its place in
+  // the chain of enclosing visibility scopes.
+  val scope = remember { AnimatedContentScopeImpl() }
   if (!hostAnimatesContent("AnimatedContent")) {
     // No transition, but the same layout: AnimatedContent lays its content out as a Box with the modifier and alignment.
     // (AnimatedContent hands its own incoming min constraints to the content, as `propagateMinConstraints` does.)
-    Box(modifier, contentAlignment, propagateMinConstraints = true) { key(contentKeyValue) { AnimatedContentScopeInstance.content(targetState) } }
+    Box(modifier, contentAlignment, propagateMinConstraints = true) {
+      ProvideScope(LocalVisibilityScopes, scope) { key(contentKeyValue) { scope.content(targetState) } }
+    }
     return
   }
   val wire = contentWireKey(contentKeyValue)
@@ -150,7 +153,7 @@ public fun <S> AnimatedContent(
     tracker.target = targetState
   }
   ExtraAnimatedContent(key = wire, transition = transition, contentAlignment = contentAlignment, modifier = modifier) {
-    key(contentKeyValue) { AnimatedContentScopeInstance.content(targetState) }
+    ProvideScope(LocalVisibilityScopes, scope) { key(contentKeyValue) { scope.content(targetState) } }
   }
 }
 

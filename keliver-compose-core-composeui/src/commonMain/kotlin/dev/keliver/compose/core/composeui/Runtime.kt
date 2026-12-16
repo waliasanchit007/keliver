@@ -171,6 +171,25 @@ public fun nearestScope(scope: Any?, type: KClass<*>): Any? {
 }
 
 /**
+ * MS4-48 (design §42.2): the [index]-th enclosing scope of [type], counting from the nearest (0). A shared-element modifier names
+ * its `SharedTransitionScope` and `AnimatedVisibilityScope` this way: the guest computed the distance where the widget carrying the
+ * modifier is emitted, one link per scope of that type it enclosed. Null when the chain has fewer.
+ */
+@Composable
+internal fun nthScope(type: KClass<*>, index: Int): Any? {
+  var node = LocalScopeChain.current
+  var remaining = index
+  while (node != null) {
+    if (type.isInstance(node.scope)) {
+      if (remaining == 0) return node.scope
+      remaining--
+    }
+    node = node.parent
+  }
+  return null
+}
+
+/**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
  * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
  * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
@@ -407,23 +426,26 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   }
 
   @Composable
-  private fun RenderScoped(scope: Any?) {
+  private fun RenderScoped(scope: Any?, widgets: List<Widget<@Composable (Modifier) -> Unit>> = _widgets) {
     // §31: a scope some scope-receiving renderer needs is also given to the widgets nested below this slot's own children.
     if (scope != null && ScopeChain.isNeeded(scope)) {
       val parent = LocalScopeChain.current
       val node = remember(scope, parent) { ScopeNode(scope, parent) }
-      CompositionLocalProvider(LocalScopeChain provides node) { RenderChildren(scope) }
+      CompositionLocalProvider(LocalScopeChain provides node) { RenderChildren(scope, widgets) }
     } else {
-      RenderChildren(scope)
+      RenderChildren(scope, widgets)
     }
   }
 
   /** The widgets now, as a plain list: AnimatedContent keeps what each target's content was (MS4-20c, design §36). */
   internal fun snapshot(): List<Widget<@Composable (Modifier) -> Unit>> = _widgets.toList()
 
-  /** Renders [widgets] (a [snapshot]) as this slot renders its own: they are widgets the guest has since removed. */
+  /**
+   * Renders [widgets] (a [snapshot]) as this slot renders its own: they are widgets the guest has since removed. [scope] (MS4-48,
+   * `AnimatedContent`'s real scope of that target) goes down the scope chain as a live slot's does.
+   */
   @Composable
-  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderChildren(scope, widgets)
+  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderScoped(scope, widgets)
 
   @OptIn(KeliverWidgetDecoratorApi::class)
   @Composable
