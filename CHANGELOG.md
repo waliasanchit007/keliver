@@ -955,6 +955,9 @@ sent — that property is from 0.3.4, and the app's goldens were recorded on 0.3
   `else ->` branch than an exhaustive `when`.
 
 ### Fixed
+- **keliver-composeui (JVM):** on a headless JVM (`java.awt.headless`, a CI runner with no display),
+  `safeAreaInsets()` returns zero insets instead of throwing `HeadlessException`, so `RedwoodContent` and
+  `TreehouseContent` no longer fail there; a JVM with a display is unchanged (#454).
 - **portal-ingest, portal-relay:** any edit of a screen whose Bindings interface extends a type
   declared in another file no longer breaks its compile (KNOWN_BUGS U37). Contract write-back
   declared, in the screen's interface, each inherited field or action the screen read
