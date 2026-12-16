@@ -977,9 +977,34 @@ differs from Compose, each a compile error or a documented difference, not a sil
   an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
 - **Side effects outside snapshot state run 230–440 times per probe** (a log line, a counter, analytics), with no error;
   snapshot writes are refused. Every message says so.
-- **The probe runs on every recomposition of the caller**, not only when the state it reads changes (the stubs do not
-  remember the form): cost for MS4-20d. Remembering it keyed on the states it read is the remainder's (0.5 day, with
-  probes after the first frame and the per-site budget). Its time on QuickJS and on a device is not measured.
+- **Probes are remembered since slice 2a** (design §37.1): a lambda instance's form is a `derivedStateOf` keyed on the
+  states it read, so a recomposition that changes none of them costs no probe (`recompositionsThatChangeNothingDoNotReprobe`).
+  What still costs a probe: a NEW lambda instance (one that captures a value that changed: the Compose compiler
+  remembers a lambda only while its captures are stable and equal), a changed spec or label of its animated input, and a
+  refused lambda (never remembered, so its report is not lost). The cache keeps the 256 most recently used lambdas. A
+  call site (the lambda's class) whose remembered probe runs again more than 30 times within one second (the guest's
+  monotonic clock) reports once, naming its parameter text (`PerFrameBudget`); a new instance is a first probe and does not
+  count. (On Kotlin/JS, the production guest, every function has the same class, so call sites pool into one budget:
+  two sites that each re-probe 16 times a second report together; a per-site key from the generator is a follow-up,
+  0.25 day. On EVERY platform the budget is keyed on the class, so all live instances of one literal share it: a grid
+  of 31 or more items, each with `offset { if (editing) … }`, re-probes every instance on one guest-state change and
+  gives a false "changes every frame" report. And a gap: a caller that recomposes every frame with a lambda capturing a
+  changing guest value makes a new instance each frame; each is a first probe, never counted, so the costliest pattern
+  escapes the budget. Both are accepted for 0.5.0: the report is a release-build signal, not an attribution.)
+  **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
+  after it, drawing the value at rest first, is the remainder's, about 0.5 day, after the A12 timing: the maintainer,
+  2026-12-15). Its time on QuickJS and on a device is not measured. **A write a `derivedStateOf` cannot see** (Compose's
+  own included): a state written straight into the global snapshot that created it, before that snapshot advances,
+  overwrites its record in place. The normal guest paths advance it first (a composition takes a mutable snapshot; the
+  recomposer applies the global snapshot before it checks derived states; events, effects and `snapshotFlow` collectors
+  write before one of those). Two narrow ways remain: a BACKWARDS write in composition (the body writes a state created in
+  the same composition after a stub read it; Compose's lint warns about it), and a `Modifier.offset { … }` built outside
+  composition (an event handler or an effect) with two writes in one epoch and a read between them. The unit tests write
+  through a mutable snapshot, as a guest does.
+- **A host widget removed while the guest's object lives draws `fb`.** A `SwipeToDismissBox` that leaves while its
+  hoisted `state` is still read by a bar elsewhere: natively the bar keeps the last `progress`; here its form draws the
+  probe-time value at rest (often 0), because a per-frame field never re-probes. Rare; no report. A form whose id no widget
+  in THIS root has registered (another root's object is never consulted) draws `fb` the same way.
 - **A widget that appears mid-animation starts at the target.** Each host widget runs its own copy of the input's
   animation (as MS4-20's animated parameters do: a first composition's `animate*AsState` starts at its target), so an
   indicator or offset that enters while the guest's animation is running, or a lambda that starts reading the value
@@ -994,9 +1019,17 @@ differs from Compose, each a compile error or a documented difference, not a sil
   and the ULP is the guest's own. The QuickJS check (the remainder) measures it on the guest's engine.
 - **The editor reads a per-frame lambda as RawCode** (`PerFrameIngestTest`): the screen round-trips byte for byte and other
   properties edit surgically, but `progress = { … }` and `offset { … }` cannot be edited in the portal. MS4-29 owns it.
-- **A remote object's field is refused** (the maintainer's ruling, 2026-12-09): `{ state.progress }`, alone or with an
-  animated read, throws its own message in a debug host and draws the field's value at rest with one report in a release
-  host (`PerFrameTest.aRemoteFieldOnlyLambda*`). Remote-object fields as inputs are the remainder.
+- **Remote-object fields are inputs since slice 2a** (design §37.1): a field (or no-argument `Float` function) a class
+  lists in `perFrameFields` (today `SwipeToDismissBoxState.progress` and `requireOffset()`) is the form's input, read by
+  the host from its own state each frame (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`:
+  41 frames while a finger drags and the box settles, 0 differing pixels, 0 batches, on the JVM and the iOS simulator). Such a form is `PerFrameForm`
+  version 2; every other form stays version 1. What still differs: (a) a field and an animated value in ONE lambda are
+  two inputs, refused with their message (`{ state.progress * fill }`); (b) any other field of a remote object is an
+  ordinary observed read, a constant of the form that the host's report re-probes, so a lambda over a field nobody listed
+  (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`, not on main) steps at the report's rate, at most
+  once a frame, one frame late (U51's lag), with no report; (c) before the host has a value, `requireOffset()` throws in
+  the guest outside a per-frame lambda, as Compose's does; inside one the probe uses the value it knows, or 0, and the
+  host draws the form's fallback while its own state has no offset (NaN).
 - **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
   `() -> Dp`/`() -> Color`/`() -> Int` parameters.
 - **`Modifier.absoluteOffset()` with no arguments** gets Kotlin's "no value passed for parameter `x`", not Keliver's

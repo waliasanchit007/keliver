@@ -27,6 +27,9 @@ internal actual fun writeArtifact(path: String, bytes: ByteArray) {
   file.writeBytes(bytes)
 }
 
+/** PerFrameTest's marker intercept: exactly 0 where the guest's `roundToInt()` steps exactly at 0.5 (the JVM, and the JS engines). */
+internal actual val markerInterceptPin: Float = 0f
+
 /** The generated corpus (CorpusTest) runs on the JVM on every pull request. */
 internal actual fun corpusEnabled(): Boolean = true
 
