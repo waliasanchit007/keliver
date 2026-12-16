@@ -31,6 +31,14 @@ interface RedwoodBuildExtension {
    */
   fun publishing()
 
+  /**
+   * Publish a build tool that consumers reach only through `javaexec` or a resolved classpath
+   * (MS4-54): the same POM, Dokka/javadoc, sources, signing and BOM entry as [publishing], but NO
+   * explicit-API mode and NO API dump, because nothing links against its classes as API.
+   * Only a JVM-only module belongs here.
+   */
+  fun toolPublishing()
+
   /** Bundle a zip with dependencies and startup scripts for a CLI. */
   fun cliApplication(name: String, mainClass: String)
 

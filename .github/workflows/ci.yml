@@ -82,57 +82,95 @@ jobs:
           fetch-depth: 0
       - run: bash scripts/docs-check.sh --base "${{ github.event.pull_request.base.sha }}"
 
-  # Single full-graph validator on macOS (covers JVM/Android/JS/iOS).
-  # Why no Linux: cheap-PR Linux runs hung at 58m on the cache restore step,
-  # consistently. macOS already builds everything; one source of truth is
-  # cheaper to maintain than a flaky two-runner setup.
+  # Everything that does not need a Mac (CI R1, 2026-12-15): publishing, the freshness guards, the
+  # API checks, the JVM, Android, JS and wasm tests, the test-app fixture and the shell self-tests.
+  # Linux is not the scarce runner, so this job runs on a draft pull request too (the macOS job
+  # `build`, below, does not). The steps are the old single Build job's, moved verbatim; the iOS
+  # simulator tests stayed with the macOS job. Before the split one macOS job did all of it and
+  # took 37-237 minutes (the Mac queue alone was up to 8.5 h).
   #
-  # Runner selection is configurable via the `CI_RUNNER` repo variable
-  # (Settings → Secrets and variables → Actions → Variables). Set it to
-  # `self-hosted` to route runs to a self-hosted Mac and bypass GitHub
-  # Actions billing — see docs/CI_RUNNER_SETUP.md. Default is `macos-latest`
-  # (cloud) so the workflow keeps working on forks / contributor PRs.
-  build:
-    name: Build (full graph, incl. iOS)
+  # Apple klibs are cross-compiled here (Kotlin can build them on Linux; the job's env sets
+  # kotlin.native.enableKlibsCrossCompilation explicitly, see below), so
+  # `publishToMavenLocal` compiles every iOS target and `apiCheck` dumps and checks the klib ABI as
+  # before. The step after publishing fails if they were not built, because gradle.properties sets
+  # kotlin.native.ignoreDisabledTargets=true, which would otherwise let the iOS targets drop out of
+  # a Linux build silently (RedwoodBuildPlugin's klib.strictValidation is the second net).
+  #
+  # PLAN B, if Linux cannot cross-compile the Apple klibs or their ABI dump differs from a Mac's (a
+  # one-line switch in three marked places): in this job delete the "Apple klibs were built here"
+  # step and add `-x klibApiCheck` to "Test + API check"; in the macOS job add
+  # `:keliver-runtime:compileKotlinIosArm64 klibApiCheck` to "Test (iOS simulator)".
+  #
+  # The old note "Linux hung at 58m on the cache restore step" (cheap pull requests, 2026-10) is
+  # why setup-gradle has a 15 minute timeout and continue-on-error here: a hung restore falls back
+  # to a cold build instead of eating the job.
+  #
+  # The first run (49447042136) lost its runner 1h01m into publishToMavenLocal ("The hosted runner
+  # lost communication with the server": the log was lost with it). A public-repository
+  # ubuntu-latest has 4 vCPU, 16 GB RAM and little free disk, and a cold build with two 6 GB JVMs,
+  # Kotlin/Native downloading its toolchain and cross-compiling the Apple klibs, and test JVMs can
+  # fill either. So the job (1) frees disk, (2) adds swap, so pressure slows the job instead of
+  # killing the runner, (3) bounds the JVMs (env below, Linux only: gradle.properties is shared with
+  # the macOS job and developers' machines) and (4) logs memory and disk every 2 minutes, so a slow
+  # death leaves evidence in the log.
+  linux-build:
+    name: 'Build (Linux: JVM, Android, JS, wasm, guards)'
     needs: changes
-    # A draft pull request skips it (2026-12-03, owner): a pull request is opened as a draft, reviewed
-    # and fixed, then marked ready, and only then takes a macOS runner (the scarce one; every other
-    # job here is Linux and still runs on drafts). "Skipped" reads as green to GitHub, so the merge
-    # tooling must still require this job to have PASSED on any change that is not docs-only.
-    if: needs.changes.outputs.code == 'true' && !github.event.pull_request.draft
-    # A pull request from a fork always builds on a hosted runner, so no outside
-    # code reaches a self-hosted machine even if CI_RUNNER names one. The fallback
-    # here is macos-latest, while ios-host.yml's is macos-15 on purpose: that
-    # harness is pinned to one Xcode and simulator runtime; this build is not.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'macos-latest' }}
-    # 90: calibrated against the self-hosted Mac at 30, then 60. On GitHub-hosted
-    # macos-latest (CI_RUNNER) the full graph takes 50-60 minutes, and at 60 the
-    # last test steps were cut off as "cancelled" again and again (2026-10-10/11,
-    # e.g. runs 38151539258, 38151768857, 38155940708). They are free for public
-    # repos, so a generous ceiling costs nothing; a tight one reads like someone
-    # stopped the run. 150 since 2026-11-11: after Kotlin 2.4.20 and the JS/wasm test
-    # step the job takes 85-100 minutes, and every build at 90 was cancelled in its
-    # last step (e.g. run 42886398822), main's included, so no cache was saved.
-    # 180 since 2026-11-28: three runs in a row reached 150 inside the iOS test step (the first
-    # attempts of #323 and #327, and main's run at 233f03e5a), with the simulator links cold
-    # (the kn-caches entry was partial, below) and publishToMavenLocal alone taking 44-76
-    # minutes on the same runner image.
-    # 240 since 2026-12-03: GitHub evicted main's kn-caches entry (the repository's caches reached
-    # the 10 GB limit; least recently used goes first), so every run links cold again. #353's run
-    # 46965544257 passed every step it reached and was cancelled at 180 in the JS/wasm step, having
-    # reached the cache save's position at 2h55m. Main's run is as slow, so at 180 it could time out
-    # before it saves a new entry, and every run after it would stay cold.
-    # 330 since 2026-12-15: with the kn-caches entry present (186 MB, restored), #436's run
-    # 49324332476 was cancelled at 240 in its last step, "Test (recovered test-app fixture)":
-    # publishToMavenLocal took 1h40m and the test steps 1h30m. #441's run 49318171630 passed at
-    # 3h57m. GitHub's limit for a hosted job is 360. Moving the non-Apple work off macOS is the
-    # real fix (ROADMAP); this keeps PRs mergeable meanwhile.
-    timeout-minutes: 330
-    # Debug iOS simulator links always run in this job, never FROM-CACHE, so Kotlin/Native builds
-    # the library caches the kn-caches steps keep (RedwoodBuildPlugin reads this).
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    # 240 here (the old job needed 330 on the Mac, run 49324332476: publishing 1h40m, tests 1h30m,
+    # cancelled at 240; GitHub's limit is 360). A cold Linux run took 1h10m (run 49646888077).
+    timeout-minutes: 240
     env:
-      KELIVER_CI_LINK_WITHOUT_BUILD_CACHE: 'true'
+      # Gradle daemon 4g (gradle.properties' own value; the workflow-wide 6g is for the Mac), Kotlin
+      # daemon 3g (it would inherit the Gradle heap otherwise), at most 4 workers: 4 + 3 GB plus
+      # Kotlin/Native's compiler JVM (about 3 GB) and up to 4 test JVMs fits 16 GB with the swap.
+      # kotlin.native.enableKlibsCrossCompilation is set explicitly: Kotlin builds Apple klibs on
+      # Linux only with it on, and whether 2.4.21 defaults to on was not verified (ignoreDisabledTargets
+      # would drop the Apple targets silently otherwise; "Apple klibs were built here" checks).
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs=-Xmx4g
+        -Dorg.gradle.daemon=false
+        -Dorg.gradle.vfs.watch=false
+        -Dkotlin.incremental=false
+        -Dorg.gradle.workers.max=4
+        -Dorg.gradle.project.kotlin.daemon.jvmargs=-Xmx3g
+        -Dorg.gradle.project.kotlin.native.enableKlibsCrossCompilation=true
     steps:
+      - name: Free disk space
+        run: |
+          set -uo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h /
+      - name: Add swap
+        run: |
+          set -uo pipefail
+          swapon --show
+          free -m
+          # /mnt is the runner's second disk. Add 10 GB there when it has room, else on /.
+          dir=/mnt
+          if [ "$(df --output=avail -BG /mnt 2>/dev/null | tail -1 | tr -dc 0-9)" -lt 14 ] 2>/dev/null; then dir=/; fi
+          sudo fallocate -l 10G "$dir/keliver-swap" && sudo chmod 600 "$dir/keliver-swap" && sudo mkswap "$dir/keliver-swap" && sudo swapon "$dir/keliver-swap" || echo "::warning::could not add swap"
+          swapon --show
+          free -m
+      # A background process's output reaches the log only while its step runs, so the monitor
+      # (every 2 minutes: time, memory and swap, root disk, the three largest processes by RSS) is
+      # written here and started inside each long Gradle step below ("monitor.sh &").
+      - name: Write the resource monitor
+        run: |
+          cat > "$RUNNER_TEMP/monitor.sh" <<'EOS'
+          #!/usr/bin/env bash
+          while true; do
+            echo "=== monitor $(date -u +%H:%M:%S)"
+            free -m | grep -E 'Mem|Swap'
+            df -h / | tail -1
+            ps -eo rss,comm,args --sort=-rss | head -4 | cut -c1-150
+            sleep 120
+          done
+          EOS
+          chmod +x "$RUNNER_TEMP/monitor.sh"
       - uses: actions/checkout@v4
         with:
           lfs: true
@@ -140,77 +178,37 @@ jobs:
         with:
           distribution: 'zulu'
           java-version-file: .github/workflows/.java-version
+      # One job writes each Actions cache family: this job writes the Linux Gradle home (main only;
+      # setup-gradle's key carries the runner OS and the job id, so the macOS job's entry is another
+      # family) and pull requests only read.
       - uses: gradle/actions/setup-gradle@v4
-
-      # Kotlin/Native's compiler caches for the iOS simulator test links (MS4-52). Every debug
-      # test executable links against a static cache of each external library it uses (Compose,
-      # skiko, Ktor, Coil, kotlinx, the Zipline fork …). A fresh runner has no ~/.konan, so each
-      # run built all of them again before linking: the prototype's linkDebugTestIosSimulatorArm64
-      # took about 11 minutes in #319's run, against seconds with warm caches. setup-gradle keeps
-      # the Gradle home only, so these two directories are kept here: user-pl (one directory per
-      # external library) and system (the stdlib's). Project modules are never cached there.
-      # Each library's cache lives in <library>/<fingerprint>/, the fingerprint hashing the
-      # klib's bytes and its transitive dependencies' (never paths or times), so a cache restored
-      # through restore-keys after a catalog change is safe: a changed library misses and gets a
-      # new directory beside the old one. Kotlin's version is in the key and in the path, so a
-      # Kotlin upgrade starts again from nothing. Restoring before Gradle provisions Kotlin/Native
-      # is fine: without its provisioned.ok marker the Kotlin plugin unpacks the distribution over
-      # the directory (it warns "Kotlin/Native bundle directory … is not empty") and deletes
-      # nothing. Restored here, saved from main only (the save step after the iOS tests), so pull
-      # requests read main's entry and add none of their own. A self-hosted Mac keeps its own
-      # ~/.konan, so only hosted runners use this. Since 2026-12-03 the key, the restore-key prefix
-      # and the two paths are defined once, in .github/actions/kn-cache-key, which
-      # kn-cache.yml (keeps main's entry present: the entry was evicted that day and one missed
-      # save kept every pull request cold) calls too. Change them there only.
-      - name: Kotlin/Native cache location
-        id: kn
-        if: runner.environment == 'github-hosted'
-        uses: ./.github/actions/kn-cache-key
-      # Kotlin/Native builds a library's cache only while a link that needs it runs. Gradle's
-      # build cache (setup-gradle restores main's) would serve every link whose inputs did not
-      # change FROM-CACHE, so this job sets KELIVER_CI_LINK_WITHOUT_BUILD_CACHE (above) and its
-      # debug simulator links always run. Before that, main's first save after #322 took all six
-      # links from the build cache and kept 8.8 MiB of about 129, and pull requests then hit that
-      # entry exactly and rebuilt the rest on every run (#327's links took 13-20 minutes). The
-      # key's "v2" leaves that entry behind. The restore-key applies on main too: after a catalog
-      # change, main starts from the previous set and a changed library gets a new fingerprint
-      # beside the old. The cost: fingerprints the catalog no longer uses are carried forward
-      # until a Kotlin upgrade or a new key version starts again from nothing.
-      - name: Kotlin/Native compiler caches (iOS simulator), restore
-        id: kn-restore
-        if: steps.kn.outputs.dir != ''
-        uses: actions/cache/restore@v4
-        timeout-minutes: 10
+        timeout-minutes: 15
         continue-on-error: true
         with:
-          path: ${{ steps.kn.outputs.paths }}
-          key: ${{ steps.kn.outputs.key }}
-          restore-keys: ${{ steps.kn.outputs.restore-key }}
-      # A restore that did not finish may leave half-written files: the step timed out or failed
-      # (outcome failure; continue-on-error makes its conclusion success), or the archive failed
-      # to unpack, which actions/cache only warns about and reports as a miss (no
-      # cache-matched-key). The library caches' metadata identifies a cache, not whether its
-      # files are complete, so an incomplete one could fail a link. Remove both directories; the
-      # links then build them as on a cold runner. On a plain miss there is nothing to remove.
-      - name: Kotlin/Native compiler caches, clear an incomplete restore
-        if: steps.kn-restore.outcome == 'failure' || (steps.kn-restore.outcome == 'success' && steps.kn-restore.outputs.cache-matched-key == '')
-        env:
-          DIR: ${{ steps.kn.outputs.dir }}
-          KN_PATHS: ${{ steps.kn.outputs.paths }}
-        run: |
-          set -euo pipefail
-          : "${DIR:?}"
-          while IFS= read -r p; do
-            if [ -n "$p" ]; then rm -rf "$p"; fi
-          done <<< "$KN_PATHS"
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build + publishToMavenLocal (no signing)
-        run: >
-          ./gradlew
-          publishToMavenLocal
-          -x test
-          -x allTests
-          -DRELEASE_SIGNING_ENABLED=false
+        run: |
+          "$RUNNER_TEMP/monitor.sh" &
+          mon=$!
+          trap 'kill $mon' EXIT
+          ./gradlew publishToMavenLocal -x test -x allTests -DRELEASE_SIGNING_ENABLED=false
+
+      # The Apple klibs must have been built on THIS runner: publishToMavenLocal compiles them, and
+      # kotlin.native.ignoreDisabledTargets=true would let a Linux build skip them without an error.
+      # A target's published folder can exist without a klib, so it looks for the .klib files.
+      # PLAN B: if this fails because Kotlin cannot cross-compile the Apple targets here, delete this
+      # step, add -x klibApiCheck to "Test + API check" and give the macOS job compileKotlinIosArm64
+      # and klibApiCheck (see the job comment).
+      - name: Apple klibs were built here (cross-compiled)
+        run: |
+          set -uo pipefail
+          for m in keliver-runtime-iosarm64 keliver-runtime-iossimulatorarm64; do
+            if ! ls "$HOME/.m2/repository/dev/keliver/$m"/*/*.klib; then
+              echo "::error::$m has no .klib in the local Maven repository: Kotlin did not cross-compile the Apple klibs on Linux. Switch to plan B (see the comment above the linux-build job)."
+              exit 1
+            fi
+          done
 
       # Guard the Compose-for-Web (Wasm) render target so it never silently
       # breaks. publishToMavenLocal above already compiles each library's
@@ -254,8 +252,8 @@ jobs:
       # MS4-31's recipes (migration-recipes, the legacy tool's app components) are checked the same way: the
       # check generates the group into build/ first (every recipe must cross) and the lock must only grow;
       # their tests, and the migration tool's (:portal-migrate:test), are reached by the root `test` below.
-      # portal-compose-render is the ED0 spike's canvas (docs/ED0_SPIKE.md): its golden document
-      # is what portal-ingest reads from Gate A's sample, so an ingest change that moves it fails here.
+      # portal-compose-render is the editor canvas (docs/ED0_SPIKE.md, MS4-30): its golden document
+      # is what portal-ingest reads from core's SampleCard, so an ingest change that moves it fails here.
       - name: Compose-generated group is fresh
         run: >
           ./gradlew
@@ -331,11 +329,6 @@ jobs:
       - name: keliver-run-android (no device)
         run: scripts/keliver-run-android-selftest.sh "$RUNNER_TEMP/run-android"
 
-      # keliver-run-ios.sh the same way, with xcrun/xcodebuild/open stand-ins:
-      # it never reaches this runner's Xcode or simulators. Seconds.
-      - name: keliver-run-ios (no simulator)
-        run: scripts/keliver-run-ios-selftest.sh "$RUNNER_TEMP/run-ios"
-
       # Enforce the test suite + API binary-compatibility surface.
       # Previously skipped (-x test), which let a stripped test
       # fixture rot the suite undetected — see docs/KNOWN_BUGS.md U13.
@@ -344,7 +337,7 @@ jobs:
       # of truth (regenerate with `./gradlew apiDump` when you
       # intentionally change public API).
       #
-      # ANDROID_HOME is pre-set on GitHub macOS runners; the gradle-
+      # ANDROID_HOME is pre-set on GitHub macOS and Ubuntu runners; the gradle-
       # plugin lint fixtures (FixtureTest > lintMpp*) spin up a
       # sub-build with an Android module and need it.
       # checkBaselineProfilePackaged (keliver-treehouse-host/build.gradle) is wired
@@ -361,17 +354,11 @@ jobs:
       # spotlessCheck (format and license header) and the Gradle plugin's validatePlugins
       # are on `check` as well, for the same reason. Fix the first with spotlessApply.
       - name: Test + API check
-        run: >
-          ./gradlew
-          test
-          apiCheck
-          ziplineApiCheck
-          redwoodApiCheck
-          redwoodFrameRulesCheck
-          spotlessCheck
-          :keliver-gradle-plugin:validatePlugins
-          :keliver-treehouse-host:checkBaselineProfilePackaged
-          -DRELEASE_SIGNING_ENABLED=false
+        run: |
+          "$RUNNER_TEMP/monitor.sh" &
+          mon=$!
+          trap 'kill $mon' EXIT
+          ./gradlew test apiCheck ziplineApiCheck redwoodApiCheck redwoodFrameRulesCheck spotlessCheck :keliver-gradle-plugin:validatePlugins :keliver-treehouse-host:checkBaselineProfilePackaged -DRELEASE_SIGNING_ENABLED=false
 
       # The `test` aggregate above only reaches projects that HAVE a `test`
       # task — i.e. the `kotlin.jvm` ones (portal-ingest, portal-relay,
@@ -394,33 +381,24 @@ jobs:
       # superset conflicts with the strict yarn.lock check in the build above.
       # The composeui jvmTests are the widgets' real Compose UI tests (desktop,
       # headless: HostGapsTest, LazyListItemStateTest). Like the portal modules,
-      # `test` skips them. keliver-bridge's guard runs on JVM, JS and the iOS
-      # simulator (docs/BRIDGE_CODEGEN_DESIGN.md, section 6). It is this job's
-      # first iOS simulator test: it needs Xcode's simulators on the runner and
-      # adds a Native test link (about a minute) to the job's time.
+      # `test` skips them. keliver-bridge's guard runs on JVM and JS here (and on the iOS simulator
+      # in the macOS job; docs/BRIDGE_CODEGEN_DESIGN.md, section 6).
       # keliver-bridge-fixture is a contract module built with keliver-bridge-codegen and
       # the Zipline plugin; it is not published, so the build above does not compile it. Its
       # jvmTest also builds keliver-bridge-fixture-guest (a Kotlin/JS Zipline guest) and runs
       # the first guest-to-host round trip through it (B5b).
-      # keliver-compose-gatea-composeui's iOS test is Gate B part c's same-source pixel test
-      # (SameSourceTest, shared with its jvmTest): native Compose against the generated guest
-      # through the real protocol, 0 differing pixels, on the simulator. keliver-compose-core-composeui
-      # runs the product's copy (MS4-01) and NF1's host tests shared with its jvmTest (LazyScrollTest,
-      # OneStatePerWidgetTest, PressHostTest; MS4-02), on a root system of its own test source set
-      # (MS4-03); the prototype's goes with the prototype (MS4-40).
       # keliver-http-fixtures (the HTTP fixture matcher) has no Android target, so no `test`
       # task: it and the debug replay provider built on it (item 5, S2) run here, by name, on
-      # every target they have. List them once; the JS and wasm step below leaves them out.
+      # their JVM, JS and wasm targets (the iOS runs are the macOS job's; the JS and wasm step
+      # below leaves them out).
       # keliver-screen-states-fixture's jvmTest opens each state of its generated @ScreenState
       # registry with the debug device's replay of the state's fixtures (MS4-28); it has no Android
       # target, so no `test` task.
-      # keliver-image's iOS test loads an image through Coil's ktor3 fetcher, which is compiled
-      # against an older Ktor than iOS resolves (Kotlin/Native reports a missing symbol only when
-      # it is reached), and sends a request through the real Darwin engine.
+      #
+      # CI R1: this step's iosSimulatorArm64Test tasks and keliver-bridge-fixture's iOS compile moved
+      # to the macOS job ("Test (iOS simulator)", which carries the comments for them); everything
+      # else is unchanged.
       - name: Test (portal multiplatform modules)
-        env:
-          # The generated corpus runs on the simulator when the change touches what it checks (the changes job).
-          KELIVER_IOS_CORPUS: ${{ needs.changes.outputs.ios_corpus }}
         run: >
           ./gradlew
           :portal-render:wasmJsTest
@@ -438,43 +416,14 @@ jobs:
           :keliver-bridge:jvmTest
           :keliver-bridge-annotations:jvmTest
           :keliver-bridge:jsTest
-          :keliver-bridge:iosSimulatorArm64Test
           :keliver-bridge-fixture:jvmTest
           :keliver-bridge-fixture:compileKotlinJs
-          :keliver-bridge-fixture:compileKotlinIosSimulatorArm64
-          :keliver-bridge-fixture:iosSimulatorArm64Test
           :keliver-http-fixtures:jvmTest
           :keliver-http-fixtures:jsTest
           :keliver-http-fixtures:wasmJsTest
-          :keliver-http-fixtures:iosSimulatorArm64Test
           :keliver-http-replay-debug:jvmTest
           :keliver-http-replay-debug:jsTest
-          :keliver-http-replay-debug:iosSimulatorArm64Test
-          :keliver-compose-gatea-composeui:iosSimulatorArm64Test
-          :keliver-compose-core-composeui:iosSimulatorArm64Test
-          :keliver-compose-calls-composeui:iosSimulatorArm64Test
-          :keliver-image:iosSimulatorArm64Test
           -DRELEASE_SIGNING_ENABLED=false
-
-      # Save the Kotlin/Native caches restored before the build (see there): from main only, so
-      # pull requests read main's entry and never add their own, and only when the exact key
-      # missed (the pattern reference-app.yml and ios-host.yml use). It runs once every step up to
-      # here passed. It sits right after the last step that links for the iOS simulator, not at
-      # the end of the job: the steps below run JS, wasm and JVM tests only and never touch these
-      # directories, so the caches are final here, and a later failure or the job's timeout
-      # (runs have reached 180 minutes) does not throw away a set that cost a cold link to
-      # build. A new step that links for the simulator goes above this one. kn-cache.yml may save
-      # the same key first (it warms a missing entry on its own); then this save finds the entry
-      # existing and only warns (continue-on-error), which is harmless. Its link list must follow
-      # this step's iosSimulatorArm64Test modules.
-      - name: Kotlin/Native compiler caches (iOS simulator), save from main
-        if: steps.kn.outputs.dir != '' && github.ref == 'refs/heads/main' && steps.kn-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        timeout-minutes: 10
-        continue-on-error: true
-        with:
-          path: ${{ steps.kn.outputs.paths }}
-          key: ${{ steps.kn.outputs.key }}
 
       # Every library's Kotlin/JS and wasm tests. Linking a test EXECUTABLE is the only place a
       # klib ABI mismatch shows up (coroutines 1.9.0 against the Kotlin 2.4 stdlib broke
@@ -564,6 +513,175 @@ jobs:
             :keliver-treehouse-host:jvmTest \
             :keliver-treehouse-guest:jsTest \
             -DRELEASE_SIGNING_ENABLED=false
+
+  # The Apple half (CI R1, 2026-12-15): what only a Mac can do, the iOS simulator tests and the
+  # Kotlin/Native compiler caches they link against. Everything else of the old single Build job
+  # runs in linux-build above, which also runs on drafts. The Kotlin/Native cache steps below are
+  # unchanged by the split (kn-cache.yml's list of links follows this job's iOS tests).
+  # No JVM test runs on a Mac in CI any more: ShellHeightTest's exact Mac-font assertion and the
+  # display path of safeAreaInsets() are checked only on a developer's Mac (accepted cost of the split).
+  #
+  # Before the split one macOS job did everything and took 37 minutes (a shell-script change) to 237
+  # (a build-support change), with a queue of up to 8.5 h.
+  #
+  # Runner selection is configurable via the `CI_RUNNER` repo variable
+  # (Settings → Secrets and variables → Actions → Variables). Set it to
+  # `self-hosted` to route runs to a self-hosted Mac and bypass GitHub
+  # Actions billing — see docs/CI_RUNNER_SETUP.md. Default is `macos-latest`
+  # (cloud) so the workflow keeps working on forks / contributor PRs.
+  build:
+    name: 'Build (iOS: Apple compiles, links, simulator tests)'
+    needs: changes
+    # A draft pull request skips it (2026-12-03, owner): a pull request is opened as a draft, reviewed
+    # and fixed, then marked ready, and only then takes a macOS runner (the scarce one; every other
+    # job here is Linux and still runs on drafts). "Skipped" reads as green to GitHub, so the merge
+    # tooling must still require this job to have PASSED on any change that is not docs-only.
+    if: needs.changes.outputs.code == 'true' && !github.event.pull_request.draft
+    # A pull request from a fork always builds on a hosted runner, so no outside
+    # code reaches a self-hosted machine even if CI_RUNNER names one. The fallback
+    # here is macos-latest, while ios-host.yml's is macos-15 on purpose: that
+    # harness is pinned to one Xcode and simulator runtime; this build is not.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'macos-latest' }}
+    # History of this ceiling, from when the job also ran publishing, the guards and every JVM, JS
+    # and wasm test (90, 150, 180, then 240 minutes: cold Kotlin/Native links, a 44-105 minute
+    # publishToMavenLocal and the JS/wasm step pushed runs past each limit, main's included, so no
+    # cache was saved: runs 42886398822, 46965544257). With that work in linux-build the job is the
+    # cache steps, the simulator test links and runs, and the keliver-run-ios self-test. 150 leaves
+    # room for one cold-link run (the cache save was reached at about 2h55m only because publishing
+    # came first); kn-cache.yml rebuilds main's entry on its own when it is missing.
+    timeout-minutes: 150
+    # Debug iOS simulator links always run in this job, never FROM-CACHE, so Kotlin/Native builds
+    # the library caches the kn-caches steps keep (RedwoodBuildPlugin reads this).
+    env:
+      KELIVER_CI_LINK_WITHOUT_BUILD_CACHE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version-file: .github/workflows/.java-version
+      # This job writes the macOS Gradle home (main only); linux-build writes the Linux one.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # Kotlin/Native's compiler caches for the iOS simulator test links (MS4-52). Every debug
+      # test executable links against a static cache of each external library it uses (Compose,
+      # skiko, Ktor, Coil, kotlinx, the Zipline fork …). A fresh runner has no ~/.konan, so each
+      # run built all of them again before linking: the prototype's linkDebugTestIosSimulatorArm64
+      # took about 11 minutes in #319's run, against seconds with warm caches. setup-gradle keeps
+      # the Gradle home only, so these two directories are kept here: user-pl (one directory per
+      # external library) and system (the stdlib's). Project modules are never cached there.
+      # Each library's cache lives in <library>/<fingerprint>/, the fingerprint hashing the
+      # klib's bytes and its transitive dependencies' (never paths or times), so a cache restored
+      # through restore-keys after a catalog change is safe: a changed library misses and gets a
+      # new directory beside the old one. Kotlin's version is in the key and in the path, so a
+      # Kotlin upgrade starts again from nothing. Restoring before Gradle provisions Kotlin/Native
+      # is fine: without its provisioned.ok marker the Kotlin plugin unpacks the distribution over
+      # the directory (it warns "Kotlin/Native bundle directory … is not empty") and deletes
+      # nothing. Restored here, saved from main only (the save step after the iOS tests), so pull
+      # requests read main's entry and add none of their own. A self-hosted Mac keeps its own
+      # ~/.konan, so only hosted runners use this. Since 2026-12-03 the key, the restore-key prefix
+      # and the two paths are defined once, in .github/actions/kn-cache-key, which
+      # kn-cache.yml (keeps main's entry present: the entry was evicted that day and one missed
+      # save kept every pull request cold) calls too. Change them there only.
+      - name: Kotlin/Native cache location
+        id: kn
+        if: runner.environment == 'github-hosted'
+        uses: ./.github/actions/kn-cache-key
+      # Kotlin/Native builds a library's cache only while a link that needs it runs. Gradle's
+      # build cache (setup-gradle restores main's) would serve every link whose inputs did not
+      # change FROM-CACHE, so this job sets KELIVER_CI_LINK_WITHOUT_BUILD_CACHE (above) and its
+      # debug simulator links always run. Before that, main's first save after #322 took all six
+      # links from the build cache and kept 8.8 MiB of about 129, and pull requests then hit that
+      # entry exactly and rebuilt the rest on every run (#327's links took 13-20 minutes). The
+      # key's "v2" leaves that entry behind. The restore-key applies on main too: after a catalog
+      # change, main starts from the previous set and a changed library gets a new fingerprint
+      # beside the old. The cost: fingerprints the catalog no longer uses are carried forward
+      # until a Kotlin upgrade or a new key version starts again from nothing.
+      - name: Kotlin/Native compiler caches (iOS simulator), restore
+        id: kn-restore
+        if: steps.kn.outputs.dir != ''
+        uses: actions/cache/restore@v4
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          path: ${{ steps.kn.outputs.paths }}
+          key: ${{ steps.kn.outputs.key }}
+          restore-keys: ${{ steps.kn.outputs.restore-key }}
+      # A restore that did not finish may leave half-written files: the step timed out or failed
+      # (outcome failure; continue-on-error makes its conclusion success), or the archive failed
+      # to unpack, which actions/cache only warns about and reports as a miss (no
+      # cache-matched-key). The library caches' metadata identifies a cache, not whether its
+      # files are complete, so an incomplete one could fail a link. Remove both directories; the
+      # links then build them as on a cold runner. On a plain miss there is nothing to remove.
+      - name: Kotlin/Native compiler caches, clear an incomplete restore
+        if: steps.kn-restore.outcome == 'failure' || (steps.kn-restore.outcome == 'success' && steps.kn-restore.outputs.cache-matched-key == '')
+        env:
+          DIR: ${{ steps.kn.outputs.dir }}
+          KN_PATHS: ${{ steps.kn.outputs.paths }}
+        run: |
+          set -euo pipefail
+          : "${DIR:?}"
+          while IFS= read -r p; do
+            if [ -n "$p" ]; then rm -rf "$p"; fi
+          done <<< "$KN_PATHS"
+
+      # The Apple half of the old "Test (portal multiplatform modules)" step: every iOS simulator
+      # test and the one iOS compile that has no test (its JVM, JS and wasm tasks run in
+      # linux-build). keliver-bridge's guard runs on the iOS simulator too
+      # (docs/BRIDGE_CODEGEN_DESIGN.md, section 6). keliver-bridge-fixture is not published, so no
+      # publish compiles its iOS klib: the compile task is named. keliver-http-fixtures and
+      # keliver-http-replay-debug run on every target they have. keliver-compose-gatea-composeui's
+      # iOS test is Gate B part c's same-source pixel test (native Compose against the generated
+      # guest through the real protocol, 0 differing pixels), and keliver-compose-core-composeui
+      # runs the product's copy (MS4-01) with NF1's host tests (MS4-03). keliver-image's iOS test
+      # loads an image through Coil's ktor3 fetcher (compiled against an older Ktor than iOS
+      # resolves; Kotlin/Native reports a missing symbol only when it is reached) and sends a
+      # request through the real Darwin engine.
+      # PLAN B (see linux-build's comment): add `:keliver-runtime:compileKotlinIosArm64 klibApiCheck`.
+      - name: Test (iOS simulator)
+        env:
+          # The generated corpus runs on the simulator when the change touches what it checks (the changes job).
+          KELIVER_IOS_CORPUS: ${{ needs.changes.outputs.ios_corpus }}
+        run: >
+          ./gradlew
+          :keliver-bridge:iosSimulatorArm64Test
+          :keliver-bridge-fixture:compileKotlinIosSimulatorArm64
+          :keliver-bridge-fixture:iosSimulatorArm64Test
+          :keliver-http-fixtures:iosSimulatorArm64Test
+          :keliver-http-replay-debug:iosSimulatorArm64Test
+          :keliver-compose-gatea-composeui:iosSimulatorArm64Test
+          :keliver-compose-core-composeui:iosSimulatorArm64Test
+          :keliver-compose-calls-composeui:iosSimulatorArm64Test
+          :keliver-image:iosSimulatorArm64Test
+          -DRELEASE_SIGNING_ENABLED=false
+
+      # Save the Kotlin/Native caches restored before the build (see there): from main only, so
+      # pull requests read main's entry and never add their own, and only when the exact key
+      # missed (the pattern reference-app.yml and ios-host.yml use). It runs once every step up to
+      # here passed. It sits right after the last step that links for the iOS simulator, so a later
+      # failure or the job's timeout does not throw away a set that cost a cold link to build. A new
+      # step that links for the simulator goes above this one. kn-cache.yml may save the same key
+      # first (it warms a missing entry on its own); then this save finds the entry existing and
+      # only warns (continue-on-error), which is harmless. Its link list must follow this job's
+      # iosSimulatorArm64Test modules.
+      - name: Kotlin/Native compiler caches (iOS simulator), save from main
+        if: steps.kn.outputs.dir != '' && github.ref == 'refs/heads/main' && steps.kn-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          path: ${{ steps.kn.outputs.paths }}
+          key: ${{ steps.kn.outputs.key }}
+
+      # keliver-run-ios.sh against a small relay, with xcrun/xcodebuild/open stand-ins:
+      # it never reaches this runner's Xcode or simulators. Seconds. Kept on the Mac, the
+      # platform the script is for (the other shell self-tests moved to linux-build).
+      - name: keliver-run-ios (no simulator)
+        run: scripts/keliver-run-ios-selftest.sh "$RUNNER_TEMP/run-ios"
 
   # K3: the dependency floor the embedded Android host imposes. Resolves the
   # --embed template's classpath, scaffolds it into an app on older libraries
@@ -661,7 +779,7 @@ jobs:
   # write-back of every edit and its undo. editor-e2e/README.md says how to run
   # and extend it. Linux, like portal-tools.yml's editor build: ubuntu-latest has
   # Chrome, JDK and Node; no Gradle cache (the restore step hung Linux runs, see
-  # the build job), so the editor and relay build from scratch.
+  # linux-build's setup-gradle note), so the editor and relay build from scratch.
   editor-e2e:
     name: Editor E2E (real input, headless Chrome)
     needs: editor-e2e-changes
