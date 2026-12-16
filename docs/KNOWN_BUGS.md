@@ -3490,6 +3490,13 @@ with the post-1.8.2 runtime both tests fail as before, every removal a
 this. **The quarantine stays and the root cause is open again**; point 3 above and
 the "defer to the next compose-toolchain bump" decision no longer hold.
 
+**Re-run 2026-12-16 (C12 prep, main `a2436bd46`, Kotlin 2.4.21 / CMP 1.12.2): still
+fails, identically.** Both `@Ignore`s removed locally (not committed) and
+`:keliver-protocol-guest:jvmTest -PkeliverWithTestApp --tests '*ProtocolTest'` run: 8 tests,
+2 failed (the same two), every `Remove` `detach=false`, no re-`Add`. Output in
+[`docs/superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md`](superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md).
+The quarantine stays; the candidate repeats the run.
+
 **Owner.** Keliver.
 
 ---
