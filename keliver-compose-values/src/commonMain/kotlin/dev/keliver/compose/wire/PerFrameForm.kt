@@ -53,6 +53,14 @@ import kotlinx.serialization.json.intOrNull
  * them. `"r":true` rounds the piece's value with `roundToInt()` (an Int output: one line only in version 1). The JSON is
  * CLOSED: an unknown key, an unknown component, a missing field, a non-finite number or cuts that do not increase are
  * errors ([PerFrameFormException]), never ignored; the host then draws [fallback] and reports once.
+ *
+ * **Version 2** (MS4-51b slice 2a, design §37.1) adds one input kind, a remote object's per-frame field, which the host
+ * reads from its own state each frame:
+ * ```
+ * {"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1}}, …}               // the guest's object id, its class tag, the member's lock tag
+ * ```
+ * A guest writes the LOWEST version that carries its form: every form version 1 can express is still written as version 1,
+ * byte for byte. A `remote` input in a version-1 form is an error.
  */
 @Immutable
 @Serializable(with = PerFrameForm.Codec::class)
@@ -79,8 +87,11 @@ public class PerFrameForm(
   }
 
   public companion object {
-    /** The grammar's version: [compile] accepts this one only. */
-    public const val VERSION: Int = 1
+    /** The newest grammar this side knows: [compile] accepts versions 1 to this one. */
+    public const val VERSION: Int = 2
+
+    /** The version a form with a remote-object input is written as (design §37.1). */
+    public const val VERSION_REMOTE_INPUT: Int = 2
     public const val CTOR_INT_OFFSET: String = "IntOffset"
     public const val INPUT_FLOAT: String = "f"
     public const val INPUT_DP: String = "dp"
@@ -98,6 +109,17 @@ public class PerFrameInput(
   /** The reference's current target (a Dp's value in dp). */
   public val target: Float,
 )
+
+/**
+ * MS4-51b slice 2a (wire version 2): the input is a remote object's per-frame field, which the host reads from its own
+ * state: [obj] the guest's object id (`RemoteObjectWire.id`), [cls] its class tag (`RemoteObjectWire.type`), [member]
+ * the field's lock tag.
+ */
+public class PerFrameRemoteInput(public val obj: String, public val cls: Int, public val member: Int) {
+  override fun equals(other: Any?): Boolean = other is PerFrameRemoteInput && other.obj == obj && other.cls == cls && other.member == member
+  override fun hashCode(): Int = (obj.hashCode() * 31 + cls) * 31 + member
+  override fun toString(): String = "PerFrameRemoteInput($obj, class $cls, member $member)"
+}
 
 /** One output component of a form. */
 public sealed class PerFrameComponent {
@@ -161,12 +183,18 @@ public sealed class PerFrameComponent {
 
 /** A decoded form: what a host evaluates each frame. */
 public class CompiledPerFrameForm(
+  /** An animated input, or null (a remote input: [remote]; a constant form: both null). */
   public val input: PerFrameInput?,
   public val components: List<PerFrameComponent>,
   /** Null for a Float; [PerFrameForm.CTOR_INT_OFFSET]. */
   public val ctor: String?,
   public val fallback: FloatArray,
+  /** A remote object's per-frame field (version 2), or null. */
+  public val remote: PerFrameRemoteInput?,
 ) {
+  public constructor(input: PerFrameInput?, components: List<PerFrameComponent>, ctor: String?, fallback: FloatArray) :
+    this(input, components, ctor, fallback, null)
+
   /** Component [index]'s value for input [x]. */
   public fun eval(index: Int, x: Float): Float = components[index].eval(x)
 
@@ -194,8 +222,10 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   val o = json as? JsonObject ?: fail("not an object")
   o.closed(setOf("v", "in", "out", "ctor", "fb"), "the form")
   val v = (o["v"] as? JsonPrimitive)?.intOrNull ?: fail("no version")
-  if (v != PerFrameForm.VERSION) fail("version $v (this host knows ${PerFrameForm.VERSION})")
-  val input = o["in"]?.let { decodeInput(it) }
+  if (v !in 1..PerFrameForm.VERSION) fail("version $v (this host knows 1 to ${PerFrameForm.VERSION})")
+  val inJson = o["in"]
+  val remote = (inJson as? JsonObject)?.takeIf { "remote" in it }?.let { decodeRemoteInput(it, v) }
+  val input = if (remote == null) inJson?.let { decodeInput(it) } else null
   val out = o["out"] as? JsonArray ?: fail("no 'out'")
   if (out.isEmpty()) fail("'out' is empty")
   val components = out.mapIndexed { i, c -> decodeComponent(c, i) }
@@ -206,12 +236,23 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   }
   val expected = if (ctor == PerFrameForm.CTOR_INT_OFFSET) 2 else 1
   if (components.size != expected) fail("${components.size} components where ${ctor ?: "a Float"} has $expected")
-  if (input == null && components.any { it !is PerFrameComponent.Constant }) fail("a form with no input must be constant")
+  if (input == null && remote == null && components.any { it !is PerFrameComponent.Constant }) fail("a form with no input must be constant")
   if (ctor == PerFrameForm.CTOR_INT_OFFSET && components.any { it is PerFrameComponent.PassThrough }) fail("an Int component cannot pass a Float input through")
   val fb = o["fb"] as? JsonArray ?: fail("no 'fb'")
   if (fb.size != expected) fail("'fb' has ${fb.size} values where $expected are needed")
   val fallback = FloatArray(fb.size) { fb[it].finite("fb[$it]") }
-  return CompiledPerFrameForm(input, components, ctor, fallback)
+  return CompiledPerFrameForm(input, components, ctor, fallback, remote)
+}
+
+/** Version 2's remote input: `{"remote":{"obj":<string>,"cls":<int>,"m":<int>}}`, closed. */
+private fun decodeRemoteInput(o: JsonObject, version: Int): PerFrameRemoteInput {
+  o.closed(setOf("remote"), "'in' with a remote input")
+  if (version < PerFrameForm.VERSION_REMOTE_INPUT) fail("a remote input in a version-$version form (it needs version ${PerFrameForm.VERSION_REMOTE_INPUT})")
+  val r = o["remote"] as? JsonObject ?: fail("'remote' is not an object")
+  r.closed(setOf("obj", "cls", "m"), "'remote'")
+  val obj = (r["obj"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("'remote' has no object id")
+  fun int(key: String): Int = (r[key] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: fail("'remote' has no integer '$key'")
+  return PerFrameRemoteInput(obj, int("cls"), int("m"))
 }
 
 private fun decodeInput(json: JsonElement): PerFrameInput {
@@ -302,13 +343,37 @@ public fun PerFrameComponent.toJson(): JsonElement = when (this) {
   )
 }
 
-/** Writes a whole form (the guest's side of the codec). */
+/** Writes a form whose input is a remote object's per-frame field: version 2 (the guest's side of the codec). */
+@KeliverGeneratedApi
+public fun perFrameFormJson(remote: PerFrameRemoteInput, components: List<PerFrameComponent>, ctor: String?, fallback: FloatArray): PerFrameForm =
+  PerFrameForm(
+    JsonObject(
+      buildMap {
+        put("v", JsonPrimitive(PerFrameForm.VERSION_REMOTE_INPUT))
+        put(
+          "in",
+          JsonObject(
+            mapOf(
+              "remote" to JsonObject(
+                mapOf("obj" to JsonPrimitive(remote.obj), "cls" to JsonPrimitive(remote.cls), "m" to JsonPrimitive(remote.member)),
+              ),
+            ),
+          ),
+        )
+        put("out", JsonArray(components.map { it.toJson() }))
+        if (ctor != null) put("ctor", JsonPrimitive(ctor))
+        put("fb", JsonArray(fallback.map { JsonPrimitive(it.toCompact()) }))
+      },
+    ),
+  )
+
+/** Writes a whole form with an animated input or none: version 1, as slice 1 wrote it (the guest's side of the codec). */
 @KeliverGeneratedApi
 public fun perFrameFormJson(input: PerFrameInput?, components: List<PerFrameComponent>, ctor: String?, fallback: FloatArray): PerFrameForm =
   PerFrameForm(
     JsonObject(
       buildMap {
-        put("v", JsonPrimitive(PerFrameForm.VERSION))
+        put("v", JsonPrimitive(1))
         if (input != null) {
           put(
             "in",
