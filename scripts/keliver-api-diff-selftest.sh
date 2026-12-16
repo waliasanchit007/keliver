@@ -20,9 +20,11 @@ R="$RUN/repo"; mkdir -p "$R"
 git -C "$R" init -q
 git -C "$R" config user.email t@example.invalid; git -C "$R" config user.name t
 git -C "$R" config commit.gpgsign false; git -C "$R" config tag.gpgsign false
-mkdir -p "$R/keliver-a/api" "$R/keliver-gone" "$R/keliver-material-x/api" "$R/keliver-k/api"
+mkdir -p "$R/keliver-a/api" "$R/keliver-gone" "$R/keliver-material-x/api" "$R/keliver-k/api" "$R/keliver-d/api"
 PUB=$'plugins {}\nredwoodBuild {\n  publishing()\n}\n'
 printf '%s' "$PUB" > "$R/keliver-a/build.gradle"
+printf '%s' "$PUB" > "$R/keliver-d/build.gradle"
+printf 'public final class dev/keliver/D {\n  public fun <init> ()V\n}\n' > "$R/keliver-d/api/keliver-d.api"
 printf '%s' "$PUB" > "$R/keliver-gone/build.gradle"
 printf '%s' "$PUB" > "$R/keliver-material-x/build.gradle"
 printf '%s' "$PUB" > "$R/keliver-k/build.gradle"
@@ -32,6 +34,12 @@ public final class dev/keliver/A {
 	public final fun keep ()V
   public final fun gone ()V
 }
+public final class dev/keliver/B {
+  public final fun m ()V
+}
+public final class dev/keliver/ComposableSingletons$A {
+  public final fun getLambda$-123 ()Lkotlin/jvm/functions/Function2;
+}
 EOF
 cat > "$R/keliver-material-x/api/keliver-material-x.api" <<'EOF'
 public final class dev/keliver/M {
@@ -40,13 +48,19 @@ public final class dev/keliver/M {
 EOF
 cat > "$R/keliver-k/api/keliver-k.klib.api" <<'EOF'
 // Klib ABI Dump
-// Targets: [iosArm64]
+// Targets: [iosArm64, iosX64, js]
 // Library unique name: <dev.keliver:k>
 final class dev.keliver/K { // dev.keliver/K|null[0]
     final fun keep(): kotlin/Int // dev.keliver/K.keep|keep(){}[0]
     final fun old(): kotlin/Int // dev.keliver/K.old|old(){}[0]
     final val K$stableprop // dev.keliver/K.K$stableprop|{}K$stableprop[0]
 }
+
+// Targets: [iosArm64, iosX64]
+final fun dev.keliver/both(): kotlin/Int // dev.keliver/both|both(){}[0]
+
+// Targets: [js]
+final fun dev.keliver/jsOnly(): kotlin/Int // dev.keliver/jsOnly|jsOnly(){}[0]
 EOF
 git -C "$R" add -A && git -C "$R" commit -qm base && git -C "$R" tag v0.4.1
 
@@ -59,15 +73,29 @@ public final class dev/keliver/A {
   public final fun added ()V
   public final fun gateaThing ()V
 }
+public final class dev/keliver/B {
+}
+public final class dev/keliver/C {
+  public final fun m ()V
+}
+public final class dev/keliver/ComposableSingletons$A {
+}
 EOF
 cat > "$R/keliver-k/api/keliver-k.klib.api" <<'EOF'
 // Klib ABI Dump
-// Targets: [iosArm64]
+// Targets: [iosArm64, js]
 // Library unique name: <dev.keliver:k>
 final class dev.keliver/K { // dev.keliver/K|null[1]
     final fun keep(): kotlin/Int // dev.keliver/K.keep|keep(){}[1]
 }
+
+// Targets: [iosArm64]
+final fun dev.keliver/both(): kotlin/Int // dev.keliver/both|both(){}[1]
+
+// Targets: [js]
+final fun dev.keliver/jsOnly(): kotlin/Int // dev.keliver/jsOnly|jsOnly(){}[1]
 EOF
+git -C "$R" rm -q keliver-d/api/keliver-d.api
 printf 'plugins {}\n' > "$R/keliver-gone/build.gradle"
 mkdir -p "$R/keliver-new/api" "$R/keliver-proto"
 printf '%s' "$PUB" > "$R/keliver-new/build.gradle"
@@ -87,7 +115,15 @@ has "$rep" 'final fun old(): kotlin/Int`' "lists the klib removal, signature com
 lacks "$rep" 'K$stableprop`' "a synthetic \$stableprop removal is counted, not listed"
 has "$rep" '(+1 synthetic)' "the synthetic removal is counted"
 lacks "$rep" 'final fun keep(): kotlin/Int`' "a renumbered klib signature is not a removal"
-has "$rep" '| `keliver-a` | changed | +2 / -1 |' "counts the JVM additions and removals"
+has "$rep" '| `keliver-a` | changed | +4 / -2 (+1 synthetic) |' "counts the JVM additions and removals; a JVM getLambda\$ member is synthetic"
+lacks "$rep" 'getLambda$-123`' "a JVM getLambda\$ removal is counted, not listed"
+has "$rep" 'public final class dev/keliver/B { > public final fun m ()V`' "a member that moved to another class is a removal under its old class"
+has "$rep" '| `keliver-d` | changed | +0 / -2 | - | 0 |' "a dump that disappears while its module still publishes lists every declaration as removed"
+has "$rep" '`keliver-d` — `keliver-d.api` (2 removed)' "the vanished dump is itemised"
+has "$rep" 'keliver-k` — `keliver-k.klib.api`: library header lost **iosX64**' "a target dropped from a klib header is reported"
+has "$rep" '**2** top-level declaration(s) lost **iosX64**' "declarations that lost a target (header-listed K and the explicit both) are counted"
+lacks "$rep" 'lost **js**' "a target kept by the header is not reported"
+has "$rep" 'Platform targets removed (klib dumps; each a break for a consumer on that platform): **1** dump header(s), **2**' "the summary counts target removals"
 has "$rep" '| `keliver-k` | changed | - | +0 / -1 (+1 synthetic) |' "counts the klib change"
 has "$rep" '| `keliver-new` | **new** |' "a new module is reported as new"
 has "$rep" 'keliver-new (+2 declarations)' "lists the new module"
@@ -97,7 +133,7 @@ has "$rep" '- `keliver-material-x`' "lists the legacy artifact"
 has "$rep" '## Guarded (prototype-only)' "has the guarded section"
 has "$rep" '- `keliver-proto`' "lists the guarded module"
 lacks "$rep" '| `keliver-proto` |' "a guarded module is not diffed as published"
-has "$rep" '**+4 added, −2 removed**' "the totals (keliver-a +2/-1, keliver-k -1, keliver-new +2)"
+has "$rep" '**+6 added, −5 removed**' "the totals (keliver-a +4/-2, keliver-k -1, keliver-d -2, keliver-new +2)"
 
 echo "=== stdout and refusal"
 so="$(bash "$ROOT/scripts/keliver-api-diff.sh" --repo "$R" 2>/dev/null)"

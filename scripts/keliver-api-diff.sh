@@ -12,6 +12,8 @@
 #   prototype publishing and is listed separately, not diffed as published.
 # * A declaration is its line in the dump together with its enclosing declarations (so a member
 #   moving to another class is one removal and one addition); klib signature comments are ignored.
+# * A klib dump's `// Targets:` lists (the header's and each top-level declaration's) are compared too:
+#   a platform target removed is reported (a break for a consumer on that platform).
 # * A removal is a binary break: every one is listed. A published module absent now but published
 #   at the base is reported as a removed artifact (its old version stays on Maven Central).
 # * Prints the report to stdout, or writes it to <report-file>.
@@ -45,6 +47,8 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/keliver-api-diff-XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 # <ref> -> the top-level modules whose build.gradle calls publishing() unguarded / guarded.
+# Only TOP-LEVEL directories are scanned (no nested published module exists), and a `publishing()` call
+# is matched by line: a commented-out one is not "unguarded" and would be listed as guarded.
 published() { # <ref> <guarded|unguarded>
   local ref="$1" mode="$2" f dir
   g ls-tree --name-only "$ref" | while IFS= read -r dir; do
@@ -58,22 +62,42 @@ published() { # <ref> <guarded|unguarded>
   done | LC_ALL=C sort -u
 }
 
-# <ref> <path> -> sorted unique declaration keys of one dump on stdout (empty if the file is absent).
-keys() {
+# <ref> <path> -> sorted unique "<declaration key><TAB><targets>" lines of one dump on stdout (empty if the
+# file is absent). Targets (klib dumps only) are the comma-separated list of the declaration's top-level
+# declaration: the latest `// Targets: [...]` line before it (reset at each blank line), else the header's.
+# A JVM dump has none.
+tkeys() {
   g show "$1:$2" 2>/dev/null | awk '
-    /^[[:space:]]*(\/\/|$)/ { next }
+    /^\/\/ Targets: \[/ {
+      t = $0; sub(/^\/\/ Targets: \[/, "", t); sub(/\].*$/, "", t); gsub(/, */, ",", t)
+      if (hdr == "") hdr = t
+      cur = t; next
+    }
+    /^$/ { cur = hdr; next }
+    /^[[:space:]]*\/\// { next }
     {
       line = $0
       gsub(/\t/, "  ", line)
       sub(/[[:space:]]+\/\/ .*$/, "", line)
       match(line, /^ */); d = RLENGTH; txt = substr(line, d + 1)
       if (txt == "}" || txt == "") next
+      if (d == 0) top = cur
       for (k in stack) if (k + 0 >= d) delete stack[k]
       stack[d] = txt
       path = ""
       for (i = 0; i < d; i++) if (i in stack) path = path stack[i] " > "
-      print path txt
+      printf "%s\t%s\n", path txt, top
     }' | LC_ALL=C sort -u
+}
+
+# The declaration keys only (the targets column dropped). Only TOP-LEVEL directories are scanned for
+# modules (the repository has no nested published module), and a declaration is compared by its text.
+keys() { tkeys "$@" | cut -f1 | LC_ALL=C sort -u; }
+
+# <ref> <path> -> the header's `// Targets:` list, one target per line, sorted (empty for a JVM dump).
+header_targets() {
+  g show "$1:$2" 2>/dev/null | grep -m1 '^// Targets: \[' | sed 's/^\/\/ Targets: \[//; s/\].*$//' \
+    | tr ',' '\n' | sed 's/^ *//' | grep -v '^$' | LC_ALL=C sort -u
 }
 
 dumps() { # <ref> <module> -> file names under <module>/api/
@@ -84,7 +108,8 @@ published "$HEAD_REF" unguarded > "$TMP/head.pub"
 published "$BASE" unguarded > "$TMP/base.pub"
 published "$HEAD_REF" guarded > "$TMP/head.guarded"
 
-: > "$TMP/table"; : > "$TMP/removals"; : > "$TMP/gatea"; : > "$TMP/new"; : > "$TMP/nodump"
+: > "$TMP/table"; : > "$TMP/removals"; : > "$TMP/gatea"; : > "$TMP/new"; : > "$TMP/nodump"; : > "$TMP/targets"
+n_tg_hdr=0; n_tg_decl=0
 tot_add=0; tot_rem=0; tot_syn=0; n_mod=0; n_new=0; n_changed=0; n_gatea_mod=0
 
 while IFS= read -r m; do
@@ -119,6 +144,39 @@ while IFS= read -r m; do
     if [ "$r" -gt 0 ]; then
       { echo "#### \`$m\` — \`$f\` ($r removed)"; echo; sed 's/^/- `/; s/$/`/' "$TMP/removed"; echo; } >> "$TMP/removals"
     fi
+    case "$f" in
+      *.klib.api)
+        # Platform targets dropped: the header list (the library no longer ships for a platform) and each
+        # top-level declaration's own list (a declaration no longer ships for one). Both are binary
+        # breaks for a consumer on that platform; the `//` lines they live on are invisible to keys().
+        if g cat-file -e "$HEAD_REF:$m/api/$f" 2>/dev/null; then
+          header_targets "$BASE" "$m/api/$f" > "$TMP/b.tg"; header_targets "$HEAD_REF" "$m/api/$f" > "$TMP/h.tg"
+          LC_ALL=C comm -23 "$TMP/b.tg" "$TMP/h.tg" | paste -sd, - > "$TMP/tg.hdr"
+          if [ -s "$TMP/tg.hdr" ]; then
+            n_tg_hdr=$((n_tg_hdr + 1))
+            echo "- \`$m\` — \`$f\`: library header lost **$(sed 's/,/, /g' "$TMP/tg.hdr")**" >> "$TMP/targets"
+          fi
+          tkeys "$BASE" "$m/api/$f" > "$TMP/b.tkeys"; tkeys "$HEAD_REF" "$m/api/$f" > "$TMP/h.tkeys"
+          awk -F'\t' '
+            function lost(b, h,   nb, i, bs, hs, out) {
+              nb = split(b, bs, ","); split(h, hs, ","); for (i in hs) have[hs[i]] = 1
+              out = ""; for (i = 1; i <= nb; i++) if (!(bs[i] in have)) out = out (out == "" ? "" : ", ") bs[i]
+              for (i in have) delete have[i]
+              return out
+            }
+            NR == FNR { if (index($1, " > ") == 0) bt[$1] = bt[$1] "," $2; next }
+            index($1, " > ") == 0 && ($1 in bt) && $2 != "" {
+              l = lost(substr(bt[$1], 2), $2)
+              if (l != "") { n[l]++; if (n[l] <= 3) ex[l] = ex[l] "`" $1 "` " }
+            }
+            END { for (l in n) printf "%d\t%s\t%s\n", n[l], l, ex[l] }' "$TMP/b.tkeys" "$TMP/h.tkeys" > "$TMP/tg.decl"
+          while IFS=$'\t' read -r cnt lst exs; do
+            [ -n "$cnt" ] || continue
+            n_tg_decl=$((n_tg_decl + cnt))
+            echo "- \`$m\` — \`$f\`: **$cnt** top-level declaration(s) lost **$lst** (e.g. $exs)" >> "$TMP/targets"
+          done < <(LC_ALL=C sort -k2 "$TMP/tg.decl")
+        fi ;;
+    esac
     if g show "$HEAD_REF:$m/api/$f" 2>/dev/null | grep -qi gatea; then
       g show "$HEAD_REF:$m/api/$f" | grep -oiE '[A-Za-z0-9_./]*gatea[A-Za-z0-9_]*' | LC_ALL=C sort -u | sed "s|^|$m \`$f\`: |" >> "$TMP/gatea"
     fi
@@ -157,12 +215,17 @@ emit() {
   echo "- Published modules at $HEAD_SHA: **$n_mod** ($n_new new since $BASE, $n_changed changed, $(wc -l < "$TMP/nodump" | tr -d ' ') without a dump)"
   echo "- Declarations: **+$tot_add added, −$tot_rem removed** (summed over JVM and klib dumps, so a declaration in both counts twice); a further $tot_syn removed declarations are the Compose compiler's synthetic members (\`\$stableprop\`, \`getLambda\$<hash>\`; not source API, not listed)"
   echo "- Dumps with removals (each a binary break): **$n_rem_decl**; artifacts published at $BASE and not now: **$n_gone**"
+  echo "- Platform targets removed (klib dumps; each a break for a consumer on that platform): **$n_tg_hdr** dump header(s), **$n_tg_decl** top-level declaration(s) (see \"Platform targets removed\")"
   echo "- Dumps still containing a \`gatea\` name: **$n_gatea_mod** module(s), $n_gatea_lines distinct (module, name) pair(s)"
   echo "- Legacy artifacts (Q17: \`keliver-material-*\`, \`portal-render\`, \`portal-legacy-catalog\`) still published: **$(wc -l < "$TMP/legacy" | tr -d ' ')**"
   echo
   echo "## Removals (binary breaks)"
   echo
   if [ -s "$TMP/removals" ]; then cat "$TMP/removals"; else echo "None."; echo; fi
+  echo "## Platform targets removed"
+  echo
+  if [ -s "$TMP/targets" ]; then cat "$TMP/targets"; else echo "None."; fi
+  echo
   echo "## Artifacts published at $BASE and no longer published"
   echo
   if [ -s "$TMP/gone" ]; then sed 's/^/- `/; s/$/`/' "$TMP/gone"; else echo "None."; fi
