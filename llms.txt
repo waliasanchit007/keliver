@@ -7,6 +7,7 @@ Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms
 ## Start here
 
 - [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules
+- [Notes for a new adopter (0.5.0)](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/ADOPTER_NOTES_0.5.0.md): what this release is, what a first app needs, Google's samples as examples
 
 ## Widgets, modifiers and values
 

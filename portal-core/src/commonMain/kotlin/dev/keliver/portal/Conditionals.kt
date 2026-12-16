@@ -351,11 +351,17 @@ public fun WidgetNode.elseNode(): WidgetNode? = children.firstOrNull { it.type =
 public fun chooseBranch(v: Any?, holds: (Cond) -> Boolean): Any? =
   if (v is Conditional) chooseBranch(if (holds(v.cond)) v.whenTrue else v.whenFalse, holds) else v
 
-/** The screen-side reference of a condition field: `b.x`, or an item-scoped `item.x` as written. */
-internal fun screenRef(field: String): String = if ('.' in field) field else "b.$field"
+/**
+ * The screen-side reference of a condition field: `b.x`, or an item-scoped `item.x` as written.
+ * Public for a catalog module's generated exporter (MS4-53: it no longer lives in this module).
+ */
+public fun screenRef(field: String): String = if ('.' in field) field else "b.$field"
 
-/** [v]'s branches written with [fmt], as `if (cond) T else F` (a null branch is `null`). */
-internal fun fmtConditional(v: Conditional, fmt: (Any?) -> String): String =
+/**
+ * [v]'s branches written with [fmt], as `if (cond) T else F` (a null branch is `null`).
+ * Public for a catalog module's generated exporter.
+ */
+public fun fmtConditional(v: Conditional, fmt: (Any?) -> String): String =
   "if (${v.cond.kotlin(::screenRef)}) ${v.whenTrue?.let(fmt) ?: "null"} else ${v.whenFalse?.let(fmt) ?: "null"}"
 
 /**

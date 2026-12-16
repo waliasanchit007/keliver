@@ -17,6 +17,7 @@ package dev.keliver.portal.ingest
 
 import dev.keliver.portal.ComponentRegistry
 import dev.keliver.portal.EmptyComponentRegistry
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.document.Contract
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.Handle
@@ -128,7 +129,7 @@ object NodeEmitter {
   private fun lift(node: DocNode, components: ComponentRegistry, parentType: String?, bindingsParam: String?): Pair<Pair<String, String>, Set<String>> {
     val givesScope = parentType != null && modifierSpecs.any { parentType in it.scopes }
     val root = if (givesScope) DocNode.Widget(Handle(0), parentType!!, children = listOf(node)) else node
-    val throwaway = UiDocument("_", root, Contract(), version = 0, nextHandle = 0)
+    val throwaway = UiDocument("_", root, Contract(), version = 0, nextHandle = 0, catalog = LegacyCatalog)
     val exported = exportKotlin(throwaway.toWidgetTree(), functionName = "Tmp", components = components)
     val file = PsiEnv.parse("Tmp.kt", exported)
     val fn = file.declarations.filterIsInstance<KtNamedFunction>().first { it.name == "Tmp" }
