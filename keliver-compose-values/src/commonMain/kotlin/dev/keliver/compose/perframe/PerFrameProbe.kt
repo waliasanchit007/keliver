@@ -199,7 +199,7 @@ internal class ProbeRun {
 }
 
 /** What a stub's message calls the lambda's parameter: `LinearProgressIndicator(progress = { … })`. */
-private class Site(val text: String)
+internal class Site(val text: String)
 
 private fun describe(h: Any): String = when (h) {
   is ReadHandle<*> -> h.ref.label?.let { "the animated value '$it' (${h.kind})" } ?: "an animated value of ${h.kind}"
@@ -276,7 +276,7 @@ public object PerFrameProbeStats {
  * Probes [lambda] and returns its form. [components] reads output component `k` of a result as a `Float`; [rounded] says
  * the components are `Int`s (a rounded form, step 6).
  */
-private fun <R> probe(
+internal fun <R> probe(
   site: Site,
   lambda: () -> R,
   size: Int,

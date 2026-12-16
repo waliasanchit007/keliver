@@ -36,6 +36,8 @@ import dev.keliver.calls.composeui.replayGraphicsLayerScope
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
 import dev.keliver.compose.core.modifier.ExtraDrawWithContent
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.wire.PerFrameForm
+import dev.keliver.compose.wire.PerFrameLayerForm
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 
@@ -104,7 +106,22 @@ internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owne
 @Composable
 internal fun Modifier.applyExtraGraphicsLayer(layer: ExtraGraphicsLayer, owner: GeneratedWidget?): Modifier {
   ReportUnknownCommandsToTheHost()
-  val commands by rememberUpdatedState(remember(layer.block) { parseBlock(layer.block) })
+  // MS4-51b slice 2b (design §37.2): the block's array may end with the per-frame form's command (PerFrameLayerForm); it is
+  // taken out before the replay (which would report it as unknown) and drives its setters from the layer block, after the
+  // recorded commands, so the input is read in the layer phase.
+  val parsed = remember(layer.block) { parseBlock(layer.block)?.let(::splitLayerForm) }
+  val commands by rememberUpdatedState(parsed?.first)
+  val perFrame by rememberUpdatedState(rememberHostPerFrameLayer(parsed?.second))
   val measurer: TextMeasurer = rememberTextMeasurer()
-  return reportSize(layer.onSize, owner).graphicsLayer { commands?.let { replayGraphicsLayerScope(it, measurer) } }
+  return reportSize(layer.onSize, owner).graphicsLayer {
+    commands?.let { replayGraphicsLayerScope(it, measurer) }
+    perFrame?.invoke(this)
+  }
+}
+
+/** A graphicsLayer block's commands without the per-frame form's command, and that form. */
+private fun splitLayerForm(all: JsonArray): Pair<JsonArray, PerFrameForm?> {
+  var form: PerFrameForm? = null
+  val rest = all.filter { c -> PerFrameLayerForm.formOf(c)?.also { form = it } == null }
+  return JsonArray(rest) to form
 }

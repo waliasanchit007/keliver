@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -25,6 +26,7 @@ import dev.keliver.compose.wire.CompiledPerFrameForm
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameFormException
 import dev.keliver.compose.wire.PerFrameInput
+import dev.keliver.compose.wire.PerFrameLayerForm
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
@@ -159,6 +161,41 @@ internal fun rememberHostPerFrameIntOffset(form: PerFrameForm?): Density.() -> I
         {
           val x = input()
           if (x.isNaN()) fallback else IntOffset(c.evalInt(0, x), c.evalInt(1, x))
+        }
+      }
+    }
+  }
+}
+
+/**
+ * `Modifier.graphicsLayer { … }`'s per-frame setters (MS4-51b slice 2b, design §37.2): a block that sets the layer's alpha,
+ * translation, scale or rotation from a host value sends a `Layer:` form beside its recorded commands. The returned function
+ * sets each named setter on the real scope from the form's value for the input, and the caller runs it INSIDE the
+ * `graphicsLayer {}` block after the replay, so Compose reads the input in the layer phase: a moving input invalidates that
+ * phase only, as natively, and nothing crosses while it moves. Null when the form is absent or this host cannot evaluate it
+ * (reported once; the layer keeps the recording at rest).
+ */
+@Composable
+internal fun rememberHostPerFrameLayer(form: PerFrameForm?): ((GraphicsLayerScope) -> Unit)? {
+  if (form == null) return null
+  val h = hostForm(form, form.fallback()?.size ?: 0)
+  val c = h.compiled ?: return null
+  val names = remember(c) { PerFrameLayerForm.names(c.ctor) } ?: return null
+  val input = inputReader(c)
+  return remember(h, input, names) {
+    { scope ->
+      val x = if (input == null) 0f else input()
+      for (i in names.indices) {
+        val v = if (x.isNaN()) h.fallback[i] else c.eval(i, x)
+        when (names[i]) {
+          "alpha" -> scope.alpha = v
+          "translationX" -> scope.translationX = v
+          "translationY" -> scope.translationY = v
+          "scaleX" -> scope.scaleX = v
+          "scaleY" -> scope.scaleY = v
+          "rotationX" -> scope.rotationX = v
+          "rotationY" -> scope.rotationY = v
+          "rotationZ" -> scope.rotationZ = v
         }
       }
     }
