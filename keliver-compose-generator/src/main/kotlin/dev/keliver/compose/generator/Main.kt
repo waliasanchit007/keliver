@@ -79,6 +79,7 @@ fun loadConfig(file: File): Config {
     guestDefaultsOwners = strings("guestDefaultsOwners"),
     ownScopes = strings("ownScopes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
+    perFrameFields = strings("perFrameFields"),
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
       val to = m.getValue("to").jsonPrimitive.content

@@ -366,6 +366,59 @@ class LlmsTest {
     assertFalse("Codec" in page || "plumbing" in page || "Wire" in page, page)
   }
 
+  /** Rule 1: wire tag tables (`*Members`) are not something a screen writes. */
+  @Test fun wireTagTablesAreNotListed() {
+    val root = Files.createTempDirectory("mirrors-plumbing").toFile()
+    File(root, "Tags.kt").writeText(
+      """
+      package dev.keliver.compose.material3
+
+      public object TopAppBarScrollBehaviorMembers
+
+      public object FocusRemoteMembers
+
+      public object ButtonDefaults
+      """.trimIndent(),
+    )
+    assertEquals(listOf("ButtonDefaults"), scanMirrors(root).map { it.name })
+  }
+
+  /** Rule 2: a root of generated sources contributes its `*Defaults` objects and nothing else. */
+  @Test fun generatedSourcesContributeOnlyTheirDefaultsObjects() {
+    val root = Files.createTempDirectory("mirrors-generated").toFile()
+    File(root, "Generated.kt").writeText(
+      """
+      package dev.keliver.compose.material3
+
+      public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollBehaviors {
+        public const val TopAppBarScrollBehavior: Int = 1004
+      }
+
+      public object TopAppBarScrollBehaviorMembers
+
+      public object SomeHelper
+
+      @Deprecated(level = DeprecationLevel.ERROR, message = "stub")
+      @dev.keliver.compose.KeliverErrorStub
+      public object ModalBottomSheetDefaults
+
+      public class TopAppBarColors
+
+      public fun TopAppBar() {}
+      """.trimIndent(),
+    )
+    assertEquals(listOf("TopAppBarDefaults:object"), scanMirrors(root, defaultsOnly = true).map { "${it.name}:${it.kind}" })
+    assertTrue(scanMirrors(root).any { it.name == "TopAppBarColors" }, "without the flag the whole file is read, as before")
+  }
+
+  @Test fun theRealMirrorsPageListsTopAppBarDefaultsAndNoWireTables() {
+    val mirrors = llmsFiles(loadLlmsInput(File("llms.json"))).getValue("docs/agent/value-mirrors.md")
+    assertTrue("`TopAppBarDefaults` — object" in mirrors, "TopAppBarDefaults (generated, core-compose) is listed")
+    assertTrue("`ButtonDefaults` — object" in mirrors, "the hand-written Defaults stay")
+    assertFalse(Regex("`\\w+Members` ").containsMatchIn(mirrors), "no wire tag table")
+    assertFalse("`ModalBottomSheetDefaults`" in mirrors, "no generated error stub")
+  }
+
   @Test fun summarizeKeepsTheFirstSentenceAndDropsLinks() {
     assertEquals("Buttons help people.", summarize("[Material Design button](https://m3.material.io/x) Buttons help people. More."))
     assertEquals("FlowRow is a layout.", summarize("[FlowRow] is a layout. More."))

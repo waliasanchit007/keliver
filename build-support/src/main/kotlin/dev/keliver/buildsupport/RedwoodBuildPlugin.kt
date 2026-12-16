@@ -772,6 +772,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
           "dev.keliver.compose.KeliverErrorStub",
           // NF5's cached-frame marker reader: its shape is expected to change.
           "dev.keliver.protocol.KeliverFrameMarksApi",
+          // MS4-30's editor hook (LocalWidgetDecorator): the editor is its only user and ships with the same version,
+          // so its shape may change in any release.
+          "dev.keliver.compose.core.composeui.KeliverWidgetDecoratorApi",
         )
       }
     }

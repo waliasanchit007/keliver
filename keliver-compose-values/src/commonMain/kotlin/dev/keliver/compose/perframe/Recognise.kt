@@ -38,7 +38,7 @@ internal const val MAX_CORNERS: Int = 4
 
 /** Why a lambda has no form the host can evaluate; the stub turns it into the developer's message. */
 internal class NotBindable(val detail: String, val kind: Kind) : Exception(detail) {
-  enum class Kind { NOT_LINEAR, JUMP, TWO_INPUTS, UNOBSERVABLE, WRITES, THROWS, NOT_FINITE, COLOUR, REMOTE }
+  enum class Kind { NOT_LINEAR, JUMP, TWO_INPUTS, UNOBSERVABLE, WRITES, THROWS, NOT_FINITE, COLOUR }
 }
 
 /** Rounds to a real `Float` (on Kotlin/JS a `Float` is an unrounded double until its bits are taken). */
@@ -70,29 +70,31 @@ private fun Pt.sameBits(o: Pt) = y.toRawBits() == o.y.toRawBits()
 
 private fun constantRun(run: List<Pt>) = run.size >= 2 && run.all { it.sameBits(run[0]) }
 
-/** The domain an input is probed over: its usual range, and the bound of its domain (at most 2^24). */
-internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit: Float = TWO_24) {
+/**
+ * The domain an input is probed over: its usual range, and its domain [lo]..[hi] (by default ±[limit]; never beyond
+ * ±2^24). A remote field's domain may be one-sided (`progress`: 0..1, design §37.1); the ladder never leaves it.
+ */
+internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit: Float = TWO_24, lo: Float = -limit, hi: Float = limit) {
+  val lo: Float = maxOf(lo, -TWO_24)
+  val hi: Float = minOf(hi, TWO_24)
   val middle: Float get() = fr((usualStart + usualEnd) / 2f)
 }
 
 internal val TWO_24: Float = 2f.pow(24)
 
-/** Rule (1): the usual range, then powers of two out to the domain's bound (±2^24 at most). */
+/** Rule (1): the usual range, then powers of two out to the domain's bounds (±2^24 at most), and the bounds themselves. */
 private fun ladder(r: ProbeRange): List<Float> {
   val xs = ArrayList<Float>()
   xs += 0f
   for (i in 0..8) xs += fr(r.usualStart + (r.usualEnd - r.usualStart) * i / 8f)
   for (k in -8..24) {
     val p = 2f.pow(k)
-    if (p > r.limit) continue
     xs += p
     xs += -p
   }
-  if (r.limit < TWO_24) {
-    xs += r.limit
-    xs += -r.limit
-  }
-  return xs.filter { abs(it) <= r.limit }.distinct().sorted()
+  xs += r.lo
+  xs += r.hi
+  return xs.filter { it >= r.lo && it <= r.hi }.distinct().sorted()
 }
 
 /** A piece of a fitted form. */
@@ -350,7 +352,7 @@ internal fun recogniseRounded(at0: (Float) -> Float, r: ProbeRange): Recognised 
   if (again != first) throw NotBindable("it gave ${first.toInt()} and then ${again.toInt()} for the same input", NotBindable.Kind.UNOBSERVABLE)
   if (pts.all { it.y == pts[0].y }) return Recognised(PerFrameComponent.Constant(pts[0].y), calls)
   // The far step: as far out as the values stay well inside an Int and a Float still separates the steps.
-  var far = minOf(2f.pow(20), r.limit)
+  var far = minOf(2f.pow(20), r.hi)
   while (far > 1f && abs(at(far)) > 2f.pow(22)) far /= 2f
   val r0 = at(0f)
   val rf = at(far)

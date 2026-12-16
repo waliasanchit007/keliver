@@ -1,11 +1,12 @@
 public final class dev/keliver/portal/compose/render/CanvasEnv {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Z)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAction ()Lkotlin/jvm/functions/Function2;
 	public final fun getBind ()Lkotlin/jvm/functions/Function1;
 	public final fun getProblem ()Lkotlin/jvm/functions/Function1;
+	public final fun getTagNodes ()Z
 }
 
 public final class dev/keliver/portal/compose/render/ComposableSingletons$GeneratedEditorRender_CoreKt {
@@ -28,6 +29,7 @@ public final class dev/keliver/portal/compose/render/ComposableSingletons$Genera
 }
 
 public final class dev/keliver/portal/compose/render/ComposeCanvasKt {
+	public static final field EDITOR_NODE_TAG Ljava/lang/String;
 	public static final fun ComposeCanvas (Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/compose/render/CanvasEnv;Landroidx/compose/runtime/Composer;I)V
 }
 
