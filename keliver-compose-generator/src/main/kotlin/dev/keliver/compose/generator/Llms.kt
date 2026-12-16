@@ -257,6 +257,40 @@ fun llmsMain(args: Array<String>): Int {
   return 0
 }
 
+/**
+ * An app group's agent page (MS4-34 slice 2a): the page `docs/agent/<group>.md` of the app's own components, rendered from
+ * the group's editor metadata (the file `dev.keliver.app-components` writes), in the same format as Keliver's own pages.
+ * Returns the problems (empty when written, or when `check` and the file is fresh).
+ */
+fun runAppAgentPage(group: String, title: String, summary: String, editorFile: File, out: File, check: Boolean): List<String> {
+  require(editorFile.isFile) { "$group: the editor metadata $editorFile does not exist (run generateKeliverAppComponents first)" }
+  val editor = json.parseToJsonElement(editorFile.readText()).jsonObject
+  val g = LlmsGroup(group, title, summary, "widgets", false, emptyList(), editor, null, emptyList())
+  val text = groupPage(g, LlmsInput(title, summary, listOf(g), "")).trimEnd() + "\n"
+  return when {
+    !check -> {
+      out.absoluteFile.parentFile.mkdirs()
+      if (!out.isFile || out.readText() != text) out.writeText(text)
+      emptyList()
+    }
+    !out.isFile -> listOf("${out.name} is missing")
+    out.readText() != text -> listOf("${out.name} differs from a fresh generation")
+    else -> emptyList()
+  }
+}
+
+/** `--app-agent-page --group g --title t --summary s --editor <file> --out <file> [--check]`: the exit code. */
+fun appAgentPageMain(args: Array<String>): Int {
+  fun arg(name: String) = args.getOrNull(args.indexOf(name) + 1) ?: error("missing $name")
+  val check = "--check" in args
+  val problems = runAppAgentPage(arg("--group"), arg("--title"), arg("--summary"), File(arg("--editor")), File(arg("--out")), check)
+  if (problems.isNotEmpty()) {
+    System.err.println("checkKeliverAppComponents failed (the app's agent page is generated: run generateKeliverAppComponents):\n  " + problems.joinToString("\n  "))
+    return 1
+  }
+  return 0
+}
+
 // -------------------------------------------------------------------------------------------------
 // Rendering
 
@@ -565,6 +599,9 @@ private fun StringBuilder.mirrorsBody(g: LlmsGroup) {
 private fun optionalGroups(input: LlmsInput) = input.groups.filter { it.optional }
 
 /** A link to a document that exists only in the repository: absolute and pinned when the config names a base, else relative. */
+/** The 0.5.0 notes for a new adopter: a repository-only document, linked from the guide and `llms.txt`. */
+private const val ADOPTER_NOTES = "docs/ADOPTER_NOTES_0.5.0.md"
+
 private fun repoDoc(input: LlmsInput, path: String, relative: String = path): String =
   if (input.repoDocsBase.isNotEmpty()) "${input.repoDocsBase}/$path" else relative
 
@@ -584,6 +621,7 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("- data (HTTP, storage, secrets) comes from the host as services, never from the guest itself. ")
   append("For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](${repoDoc(input, "docs/SCREEN_ARCHITECTURE.md", "SCREEN_ARCHITECTURE.md")}); ")
   append("its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.\n\n")
+  append("New to Keliver 0.5.0: [the notes for a new adopter](${repoDoc(input, ADOPTER_NOTES, ADOPTER_NOTES.removePrefix("docs/"))}) say what a first app needs and where Google's samples serve as examples.\n\n")
   append("### A worked screen\n\n")
   append("This file is compiled by the build (`AgentGuideScreenTest` in `keliver-compose-core-composeui`), so the imports and calls are real.\n\n")
   append("```kotlin\n").append(input.workedScreen).append("\n```\n\n")
@@ -612,7 +650,8 @@ private fun llmsTxt(input: LlmsInput, baseUrl: String?): String = buildString {
   append("Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms`; do not edit. ")
   append("Paths are relative to the repository root; documents that live only in the repository are linked absolutely.\n\n")
   append("## Start here\n\n")
-  append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules\n\n")
+  append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules\n")
+  append("- [Notes for a new adopter (0.5.0)](${repoDoc(input, ADOPTER_NOTES)}): what this release is, what a first app needs, Google's samples as examples\n\n")
   append("## Widgets, modifiers and values\n\n")
   for (g in input.groups.filter { !it.optional }) {
     append("- [").append(g.title).append("](").append(own("docs/agent/${g.name}.md")).append("): ").append(g.summary).append('\n')

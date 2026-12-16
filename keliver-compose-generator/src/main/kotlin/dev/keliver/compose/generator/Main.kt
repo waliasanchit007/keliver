@@ -478,6 +478,8 @@ fun main(argv: Array<String>) {
   if ("--app-components" in args) exitProcess(appComponentsMain(args))
   // MS4-34: llms.txt and the agent guide, from the groups' editor metadata (Llms.kt).
   if ("--llms" in args) exitProcess(llmsMain(argv))
+  // MS4-34 slice 2a: an app group's agent page, from the dev.keliver.app-components plugin.
+  if ("--app-agent-page" in args) exitProcess(appAgentPageMain(argv))
   if ("--editor-dispatcher" in args) return editorDispatcherMain(arg("--editor-dispatcher").split(',').filter { it.isNotEmpty() }, File(arg("--out-editor-render")), check)
   val problems = when {
     "--values" in args -> runValues(args).problems
