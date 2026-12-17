@@ -289,7 +289,7 @@ a group by its dependency tag, not its name, and also carries the values lock's 
 - **What a bundle needs** is written by its build into the signed manifest metadata,
   `keliver.compose = "foundation-layout@1,material3@1"`: each generated group the guest depends
   on, at the level it was compiled against. Gradle reads it from the generated `ComposeApi`
-  constants of the guest's dependencies, so nobody writes it by hand (unlike `keliver.bridges`).
+  constants of the guest's dependencies, so nobody writes it by hand (nor `keliver.bridges`, which the same plugin writes from the generated bridge contracts' `MANIFEST_ITEM`s: MS4-26).
 - **The index entry is derived from the manifest**, on the same paths B4 derives `bridges`
   (`publishStatic`, republish and promotion, the relay's per-request index):
   `constraints.compose = {"foundation-layout": 1, "material3": 1}`.

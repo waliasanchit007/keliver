@@ -246,7 +246,16 @@ class ComposeManifestTest {
 
   @Test fun theValueIsWhatTheHostsAndTheRelayParse() {
     // The relay's BRIDGE_ITEM_RE (StaticIndex.kt) and the hosts' parseBridges: name@min[#shape], names unique.
-    val re = Regex("([A-Za-z_][A-Za-z0-9_.]*)@([1-9][0-9]{0,8})(?:#([0-9a-f]{16}))?")
+    // Read from their sources, so a change to either one fails here instead of drifting from the scan's regex.
+    val relayText = File("../portal-relay/src/main/kotlin/StaticIndex.kt").readText()
+    val relayPattern = Regex("BRIDGE_ITEM_RE = Regex\\(\"(.*)\"\\)").find(relayText)!!.groupValues[1].replace("\\\\", "\\")
+    val re = Regex(relayPattern)
+    assertThat(relayPattern).isEqualTo("([A-Za-z_][A-Za-z0-9_.]*)@([1-9][0-9]{0,8})(?:#([0-9a-f]{16}))?")
+    for (host in listOf("production-host/src/main/kotlin", "ios-host/src/iosMain/kotlin")) {
+      val text = File("../scripts/templates/$host/BundleIndex.kt").readText()
+      assertThat(Regex("BRIDGE_NAME = Regex\\(\"(.*)\"\\)").find(text)!!.groupValues[1]).isEqualTo("[A-Za-z_][A-Za-z0-9_.]*")
+      assertThat(text).contains("""@([1-9][0-9]{0,8})(?:#([0-9a-f]{16}))?""")
+    }
     val value = ComposeManifest.formatBridges(mapOf("B" to ComposeManifest.Bridge("B", 3, "0123456789abcdef"), "A" to ComposeManifest.Bridge("A", 1, "fedcba9876543210")))
     assertThat(value).isEqualTo("A@1#fedcba9876543210,B@3#0123456789abcdef")
     assertThat(value.split(',').all { re.matchEntire(it) != null }).isEqualTo(true)

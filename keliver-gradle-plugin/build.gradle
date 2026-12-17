@@ -162,6 +162,10 @@ test {
     include 'keliver-compose-generator/root.json'
     // MS4-26: the bridge codegen's golden output (the item the scan must read).
     include 'keliver-bridge-codegen/src/test/resources/golden/shop/expected/**/ShopActionsBridge.kt'
+    // ...and the relay's and the host templates' readings of the value it must stay equal to.
+    include 'portal-relay/src/main/kotlin/StaticIndex.kt'
+    include 'scripts/templates/production-host/src/main/kotlin/BundleIndex.kt'
+    include 'scripts/templates/ios-host/src/iosMain/kotlin/BundleIndex.kt'
   }
   inputs.files(generatedConstants).withPropertyName('generatedConstants').withPathSensitivity(PathSensitivity.RELATIVE)
 
