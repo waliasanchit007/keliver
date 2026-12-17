@@ -3172,16 +3172,21 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
   SharedElement>` and `rememberSharedContentState` is `remember(key)`, so two equal data-class keys match natively and identity
   would break parity. Two hazards, both Compose's own: a key mutated after its first use is looked up under its old hash, and two
   equal keys visible on one side at once count as ONE element (the review of PR #473 confirmed Compose does the same).
-  Primitives, strings and enums cross as their value (as §36's content keys). A `data class` key crosses as its `toString()`
-  unless it holds an object, in which case it is refused with a message naming the alternative (a stable id). Owner question 5
-  poses it with this recommendation; if the owner prefers the smaller scope, the alternative is to refuse object keys at
-  composition (a limitation in §42.3) and promote `SharedBoundsSample` only after its key is rewritten.
+  Strings, booleans and enums cross as their value, tagged by kind (`s:`, `b:`, `e:<simple name>:<constant>`); numbers cross by
+  numeric value (below). Every other key, a `data class` included, takes the id table above (`x:<id>`, by `equals`): nothing
+  is printed, so nothing is refused for holding an object. Owner question 5 poses it with this recommendation; if the owner
+  prefers the smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote
+  `SharedBoundsSample` only after its key is rewritten.
   **Known limits of the wire key (as built):**
-  - *A `Double` or `Float` key is refused* (the element is left out and the guest is told why). In the guest's JavaScript runtime
-    a whole number is both an `Int` and a `Double`, so `2` and `2.0` are one value there although they are two keys under `equals`
-    on the JVM; the number's type cannot be put on the wire. A whole-number `Double` key therefore reaches the wire as the `Int`
-    key it is on JS; a fractional one is refused on both. (Also on JS a `Float` passes `is Int` even when fractional, so the wire
-    key checks the text for a point.)
+  - *Numbers key by their numeric value on every guest* (owner to confirm; the review of PR #473 recommended it). Every number
+    key (`Int`, `Long`, `Short`, `Byte`, `Float`, `Double`) crosses as `n:<canonical value>`, so `2`, `2L`, `2.0` and `2f` are one
+    key, and `2.5` and `2.5f` are one key. In the guest's JavaScript runtime a whole number is an `Int`, a `Double` and a `Float`
+    at once, so its type cannot be put on the wire; one rule on the JVM and JS guests beats a refusal that could only be enforced
+    on one of them. This differs from JVM Compose, where `2` and `2.0` are two keys, only for code that uses both in one layout.
+    The canonical text: a whole value prints as an integer (`2.0` is `2`, `-0.0` is `0`); a fractional value goes through its own
+    `toString()` first, so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). NaN and the
+    infinities are refused, on both platforms (the element is left out and the guest is told why). Unverified: fractional
+    values whose `toString()` is in exponent form (`1.0E-5`) may differ between the JVM and JS.
   - *Enum keys are told apart by simple class name and constant name.* Two enums of the same simple name in different packages
     with a constant of the same name collide (the JS runtime has no `qualifiedName`).
   - *The id table is never pruned.* It grows by one entry (a key object and an Int) per distinct object key a layout has seen;
