@@ -294,7 +294,7 @@ private fun widgetPanel(panel: HTMLElement, node: DocNode.Widget, env: ComposeIn
       val v = node.props[e.name]
       panel.appendChild(
         PropRow(e.name).control(Ui.el("span", "muted", if (v == null) "not wired" else codeText(v))).root
-          .also { el -> el.setAttribute("title", (e.doc?.let { "$it\n" } ?: "") + "Wired in code (MS4-30's inspector shows it)") },
+          .also { el -> el.setAttribute("title", (e.doc?.let { "$it\n" } ?: "") + "Wired in code") },
       )
     }
   }
@@ -361,6 +361,13 @@ private fun controlFor(
   commitWire: (String) -> Unit,
 ): HTMLElement {
   val wire = wireOf(value)
+  // D6: loud, not silent: a set value this control can't show (Color.Unspecified, a text unit "u", an icon given in code) is
+  // shown as the code it is, never as an empty control.
+  if (value != null && wire != null && undecodable(control, wire)) {
+    return Ui.el("code", "", "Other (in code): ${codeText(value)}").also {
+      it.setAttribute("title", "This value is set in code; this control can't show it. Edit it in the source.")
+    }
+  }
   return when (control) {
     ComposeControl.Text -> textField(value?.s ?: "") { commit(PropValue.Lit("s", s = it)) }
     ComposeControl.Int -> numberField(value?.i, NumberRule(whole = true)) { commit(PropValue.Lit("i", i = it.toInt())) }
@@ -390,6 +397,17 @@ private fun controlFor(
       it.setAttribute("title", "A ${p.type?.substringAfterLast('.') ?: p.kind} value is edited in code")
     }
   }
+}
+
+/** True when the set [wire] value is one [control] has no way to show (the dropdowns show their own "Other (in code)"). */
+internal fun undecodable(control: ComposeControl, wire: String): Boolean = when (control) {
+  ComposeControl.Color -> argbOf(wire) == null && colorRefOf(wire) == null
+  ComposeControl.Dp -> dpOf(wire) == null
+  ComposeControl.TextUnit -> textUnitOf(wire) == null
+  ComposeControl.Icon -> iconOf(wire) == null
+  ComposeControl.Padding -> paddingOf(wire) == null
+  ComposeControl.FloatRange -> floatRangeOf(wire) == null
+  else -> false
 }
 
 /**
@@ -520,8 +538,8 @@ private fun iconEditor(wire: String?, commitWire: (String) -> Unit): HTMLElement
 }
 
 private fun paddingEditor(wire: String?, commitWire: (String) -> Unit): HTMLElement {
+  // (A padding value the four boxes can't show never reaches here: controlFor shows it as "Other (in code)".)
   val sides = paddingOf(wire)?.toMutableList()
-  if (wire != null && sides == null) return Ui.el("code", "", "set by its parent (in code)")
   val values = sides ?: mutableListOf(0.0, 0.0, 0.0, 0.0)
   val box = Ui.el("div", "row")
   listOf("start", "top", "end", "bottom").forEachIndexed { i, side ->

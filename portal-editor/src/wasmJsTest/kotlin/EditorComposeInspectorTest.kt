@@ -326,6 +326,19 @@ class EditorComposeInspectorTest {
     assertEquals(listOf(listOf<DocOp>(DocOp.SetProp(Handle(2), "horizontalAlignment", PropValue.Lit("c", s = "0.0")))), sent)
   }
 
+  @Test fun aSetValueTheControlCannotShowIsShownAsCodeNotAnEmptyControl() {
+    // Color.Unspecified, a text unit "u", an icon in code, a padding in code: D6, loud.
+    assertTrue(undecodable(ComposeControl.Color, "\"u\""))
+    assertFalse(undecodable(ComposeControl.Color, "4279312947"))
+    assertTrue(undecodable(ComposeControl.TextUnit, "\"u\""))
+    assertFalse(undecodable(ComposeControl.TextUnit, "\"16sp\""))
+    assertTrue(undecodable(ComposeControl.Icon, "{\"code\":\"myIcon\"}"))
+    assertTrue(undecodable(ComposeControl.Padding, "{\"code\":\"insets\"}"))
+    assertFalse(undecodable(ComposeControl.Padding, "[8.0,8.0,8.0,8.0]"))
+    val node = w(2, "$material.Text#12").copy(props = mapOf("color" to PropValue.Lit("c", s = "\"u\"")))
+    assertTrue("Other (in code)" in panel(node).textContent.orEmpty())
+  }
+
   @Test fun anUnknownWidgetSaysWhy() {
     val all = panel(w(2, "$material.Nope#99")).textContent.orEmpty()
     assertTrue("Not a widget of this app's generated groups" in all, all)
