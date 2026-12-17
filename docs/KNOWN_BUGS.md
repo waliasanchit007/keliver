@@ -1055,7 +1055,7 @@ property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndica
 (the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
 `.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
 
-### U64. A guest `draggable` reaches its callbacks one guest frame late, and what a native drag consumes does not cross — OPEN, RECORDED (found 2026-12-10, MS4-47 slice 1; design §41)
+### U64. A guest `draggable` reaches its callbacks one guest frame late, and what a native drag consumes does not cross — OPEN, RECORDED (found 2026-12-10, MS4-47 slice 1; design §41); (6) FIXED (design §41.3)
 
 `Modifier.draggable(rememberDraggableState { delta -> … })` runs the gesture on the host and sends each delta, the start and the
 stop to the guest as events, so (1) the guest's state changes **at least one guest frame after the finger moved**: a visual that
@@ -1071,8 +1071,16 @@ leaves (two `draggable`s on one widget, one removed: its callback keeps running,
 as a defaulted property (nothing is reserved now; one line for the 0.5.0 freeze checklist)**; (5) the host sends no report for an
 `onDragStarted` / `onDragStopped` left at its default (no event, no cost); (6) **handles are positions in the widget's chain**, so
 an event in flight after the guest drops `draggable` (a stream of deltas makes the window real) can reach whichever event element
-now has that index (`onSizeChanged` would read the drag's words as a size). The idea: a generation number in the chain's
-handles, checked by the sink; not built.
+now has that index (`onSizeChanged` would read the drag's words as a size). **FIXED (design §41.3):** a handle is now
+`generation shl 16 or index`, the generation kept per widget stub and changed when the element at an index changes kind or leaves;
+the host echoes it unread, the sink drops an event whose generation is not the table's (and its payload words), counted in
+`StaleModifierEvents`. Compatible with an older host or guest (the wire's shape is unchanged; an old peer keeps the old behaviour).
+**Remaining gap (found in the review of #472):** a `draggable` replaced by one with a DIFFERENT `DraggableState` at the same index
+keeps its generation (same modifier name), so the rest of a gesture in progress goes to the NEW state. Compose cancels the gesture
+when the state changes (`DraggableNode.update` resets pointer input). A user sees the new state keep following the drag it
+did not start (not verified on a device), only when a screen swaps the state under a finger that is down:
+rare. Follow-up, about 0.5 agent-day (0.25–1): put the state's identity in the kind (as the remote object's now is), so the old
+gesture's events are dropped; ending the host's own gesture as Compose does (a wire change the host resets on) is about 1.5 days more.
 **Not in the guest, by K13 (errors that name the alternative):** `rememberScrollableState { delta -> consumed }`,
 `ScrollableState(…)` and `Modifier.scrollable` (every overload except the ones over a `ScrollState`, real since slice 3, §41.2), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
 naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
