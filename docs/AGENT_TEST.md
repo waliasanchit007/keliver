@@ -21,7 +21,9 @@ instead is everything that would make it fail for a reason of ours:
    `keliver-compose-coil-compose`, owner decision D4, 2026-12-12), applies `dev.keliver.compose-manifest`,
    and `home.kt` is a Compose screen in Style B, so the run cannot fail for the template's reason.
    `scripts/keliver-init-selftest.sh <dir> --compile <fresh maven dir>` proves it against this
-   checkout's libraries before the candidate exists. See `ADOPTER_NOTES_0.5.0.md`.
+   checkout's libraries before the candidate exists. See `ADOPTER_NOTES_0.5.0.md`. Before 0.5.0 is published the
+   0.5 coordinates do not exist on Maven Central, so a 0.5 app builds only against a local repository of this
+   checkout's libraries (the self-test's `--compile`).
 2. Give it three briefs of rising difficulty, each in one sentence and without naming a widget: a settings
    list with switches and a save button; a product grid with images and a filter row; a form with a date
    picker, a text field with an error state and a bottom sheet.

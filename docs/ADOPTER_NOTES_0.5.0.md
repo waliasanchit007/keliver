@@ -76,11 +76,12 @@ How a 0.4 app moves (by hand today, in this order; the reference app's port is t
    (`dev.keliver.zipline`) and `dev.keliver.compose-manifest` at the new version; in `build.gradle` replace
    the two widget libraries with the four generated groups (step 1 above), apply `dev.keliver.compose-manifest`,
    add `-Xes-long-as-bigint` and the fork's Zipline artifact; point the Gradle wrapper at the line's Gradle.
-   The quickest check of the list is a fresh `keliver-init` on the 0.5 line, diffed against the app.
+   The quickest check of the list is a fresh `keliver-init` on the 0.5 line plus `keliver-new-device-target.sh`
+   (the fork's Zipline plugin and `-Xes-long-as-bigint` come from the device target, the rest from init), diffed against the app.
 3. **`device/Main.kt`:** replace the legacy protocol factory with the generated root's
    (`dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory`, from
    `keliver-compose-root-protocol-guest`, as in the reference app's port) and drop `StyledText`. **Gap:**
-   `keliver-new-device-target.sh` still writes the 0.4 `device/Main.kt` on both lines (see below).
+   `keliver-new-device-target.sh` still writes the 0.4 `device/Main.kt` on both lines (costed in the MS4-32 row of `MS4_PLAN.md`: it blocks C8).
 4. **Hosts:** re-run the host scaffolders (`keliver-new-production-host.sh`, `keliver-new-ios-host.sh`)
    for the new version, then publish to a new channel and move users over host by host.
 

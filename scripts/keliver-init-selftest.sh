@@ -4,7 +4,7 @@
 #
 #   scripts/keliver-init-selftest.sh <disposable-parent> [--compile <fresh-maven-dir> [--reuse] [--host]]
 #
-# Without --compile (no Gradle, seconds; CI's "Test + API check" job runs it):
+# Without --compile (no Gradle, seconds; ci.yml's linux-build job runs it):
 #  - the 0.4 line's output is BYTE FOR BYTE the checked-in fixture (scripts/fixtures/keliver-init-0.4), the
 #    legacy template, apart from the Gradle wrapper files; its console output names the 0.4 line and the migration tool;
 #  - the 0.5 line writes the generated-only template (owner decisions D1 and D4): the guest depends on core, values,

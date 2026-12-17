@@ -415,7 +415,7 @@ echo "  keliver-portal .                         # visual editor (from keliver-p
 if [ "$IS05" = 1 ]; then
   echo ""
   echo "this app is on the 0.5 line: Jetpack Compose's own API, generated (core, values, icons-core, coil). llms.txt and"
-  echo "docs/AGENT_GUIDE.md list what compiles; the starter screen is the guide's Screen / Presenter shape."
+  echo "docs/AGENT_GUIDE.md list what compiles; the starter screen is the Bindings form (Screen / Presenter / Bindings, docs/SCREEN_ARCHITECTURE.md)."
 else
   # MS4-32 (the 0.4-app note, docs/ADOPTER_NOTES_0.5.0.md): what this scaffold is, and how a 0.4 app moves.
   echo ""

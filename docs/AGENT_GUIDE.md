@@ -8,11 +8,11 @@ Write a screen once in Kotlin with Jetpack Compose's own API (same names, same p
 
 A screen is Compose code in Kotlin, written exactly as for Android: the same names, the same parameters, the same order. It compiles to a signed bundle that runs in a guest and is drawn natively on Android and iOS. The only differences from Compose on Android are what the guest cannot do (see each page's *Not supported* section: every such name exists and fails to compile with a message that says what to use instead).
 
-Structure a screen with the **Screen / Presenter** shape (Style B), as the worked screen below does:
+Structure a screen with the **Screen / Presenter / Bindings** shape (Style B), as the worked screen below does:
 
-- a **Model** (a data class) holds everything the screen shows; an **Event** (a sealed interface) is everything the user can do;
-- the **Presenter** is a `@Composable` function `(events: Flow<Event>) -> Model`: it owns the state (`remember`, `LaunchedEffect`) and nothing else;
-- the **Screen** is a `@Composable` function `(model, onEvent)` that only draws the model;
+- the **Bindings** are an interface: the properties the screen shows and the functions the user can trigger;
+- the **Presenter** is a `@Composable` function that owns the state (`remember`, `LaunchedEffect`) and returns the bindings;
+- the **Screen** is a `@Composable` function `(b: Bindings)` that only draws them; an event is a call on the bindings (`onClick = { b.tap() }` or `onValueChange = b::rename`), the form the portal's editor reads and writes back;
 - data (HTTP, storage, secrets) comes from the host as services, never from the guest itself. For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/SCREEN_ARCHITECTURE.md); its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.
 
 New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/ADOPTER_NOTES_0.5.0.md) say what a first app needs and where Google's samples serve as examples.
@@ -23,7 +23,6 @@ This file is compiled by the build (`AgentGuideScreenTest` in `keliver-compose-c
 
 ```kotlin
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,58 +38,51 @@ import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.unit.dp
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 
-/** Everything the screen shows. */
-data class TapModel(val label: String, val count: Int)
-
-/** Everything the user can do. */
-sealed interface TapEvent {
-  data object Tap : TapEvent
-  data class Rename(val label: String) : TapEvent
+/** Everything the screen shows and can do: the Presenter implements it, the Screen only draws it. */
+interface TapBindings {
+  val label: String
+  val count: Int
+  fun rename(newLabel: String)
+  fun tap()
 }
 
-/** The Presenter owns the state: events in, a Model out. */
+/** The Presenter owns the state and hands the Screen its bindings. */
 @Suppress("ktlint:compose:naming-check")
 @Composable
-fun TapPresenter(events: Flow<TapEvent>): TapModel {
-  var label by remember { mutableStateOf("Taps") }
-  var count by remember { mutableIntStateOf(0) }
-  LaunchedEffect(Unit) {
-    events.collect { event ->
-      when (event) {
-        TapEvent.Tap -> count++
-        is TapEvent.Rename -> label = event.label
-      }
-    }
+fun TapPresenter(): TapBindings {
+  var currentLabel by remember { mutableStateOf("Taps") }
+  var taps by remember { mutableIntStateOf(0) }
+  return object : TapBindings {
+    override val label: String = currentLabel
+    override val count: Int = taps
+    override fun rename(newLabel: String) { currentLabel = newLabel }
+    override fun tap() { taps++ }
   }
-  return TapModel(label, count)
 }
 
-/** The Screen only draws the Model, with Compose's own widgets and modifiers. */
+/** The Screen only draws its bindings, with Compose's own widgets and modifiers; an event is a call on them. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun TapScreen(model: TapModel, onEvent: (TapEvent) -> Unit) {
+fun TapScreen(b: TapBindings) {
   Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text("${model.label}: ${model.count}")
+    Text("${b.label}: ${b.count}")
     TextField(
-      value = model.label,
-      onValueChange = { onEvent(TapEvent.Rename(it)) },
+      value = b.label,
+      onValueChange = b::rename,
       label = { Text("Label") },
       singleLine = true,
       modifier = Modifier.fillMaxWidth(),
     )
-    Button(onClick = { onEvent(TapEvent.Tap) }) { Text("Tap") }
+    Button(onClick = { b.tap() }) { Text("Tap") }
   }
 }
 
-/** What the guest's `TreehouseUi.Show()` calls: the events flow joins the Presenter and the Screen. */
+/** What the guest's `TreehouseUi.Show()` calls: the Presenter's bindings go to the Screen. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun TapRoot() {
-  val events = remember { MutableSharedFlow<TapEvent>(extraBufferCapacity = 16) }
-  TapScreen(TapPresenter(events)) { events.tryEmit(it) }
+  TapScreen(TapPresenter())
 }
 ```
 

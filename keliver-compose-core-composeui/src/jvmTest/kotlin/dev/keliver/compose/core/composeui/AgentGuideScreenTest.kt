@@ -20,7 +20,6 @@ package dev.keliver.compose.core.composeui
 // example is compiled here with the generated guest API and cannot name something that does not exist.
 // region keliver-agent-guide-screen
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,64 +37,65 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 
-/** Everything the screen shows. */
-data class TapModel(val label: String, val count: Int)
-
-/** Everything the user can do. */
-sealed interface TapEvent {
-  data object Tap : TapEvent
-  data class Rename(val label: String) : TapEvent
+/** Everything the screen shows and can do: the Presenter implements it, the Screen only draws it. */
+interface TapBindings {
+  val label: String
+  val count: Int
+  fun rename(newLabel: String)
+  fun tap()
 }
 
-/** The Presenter owns the state: events in, a Model out. */
+/** The Presenter owns the state and hands the Screen its bindings. */
 @Suppress("ktlint:compose:naming-check")
 @Composable
-fun TapPresenter(events: Flow<TapEvent>): TapModel {
-  var label by remember { mutableStateOf("Taps") }
-  var count by remember { mutableIntStateOf(0) }
-  LaunchedEffect(Unit) {
-    events.collect { event ->
-      when (event) {
-        TapEvent.Tap -> count++
-        is TapEvent.Rename -> label = event.label
-      }
-    }
+fun TapPresenter(): TapBindings {
+  var currentLabel by remember { mutableStateOf("Taps") }
+  var taps by remember { mutableIntStateOf(0) }
+  return object : TapBindings {
+    override val label: String = currentLabel
+    override val count: Int = taps
+    override fun rename(newLabel: String) { currentLabel = newLabel }
+    override fun tap() { taps++ }
   }
-  return TapModel(label, count)
 }
 
-/** The Screen only draws the Model, with Compose's own widgets and modifiers. */
+/** The Screen only draws its bindings, with Compose's own widgets and modifiers; an event is a call on them. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun TapScreen(model: TapModel, onEvent: (TapEvent) -> Unit) {
+fun TapScreen(b: TapBindings) {
   Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text("${model.label}: ${model.count}")
+    Text("${b.label}: ${b.count}")
     TextField(
-      value = model.label,
-      onValueChange = { onEvent(TapEvent.Rename(it)) },
+      value = b.label,
+      onValueChange = b::rename,
       label = { Text("Label") },
       singleLine = true,
       modifier = Modifier.fillMaxWidth(),
     )
-    Button(onClick = { onEvent(TapEvent.Tap) }) { Text("Tap") }
+    Button(onClick = { b.tap() }) { Text("Tap") }
   }
 }
 
-/** What the guest's `TreehouseUi.Show()` calls: the events flow joins the Presenter and the Screen. */
+/** What the guest's `TreehouseUi.Show()` calls: the Presenter's bindings go to the Screen. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun TapRoot() {
-  val events = remember { MutableSharedFlow<TapEvent>(extraBufferCapacity = 16) }
-  TapScreen(TapPresenter(events)) { events.tryEmit(it) }
+  TapScreen(TapPresenter())
 }
 // endregion
 
 class AgentGuideScreenTest {
-  @Test fun theModelAndTheEventsAreValues() {
-    assertEquals(TapModel("Taps", 0), TapModel("Taps", 0))
-    assertEquals(TapEvent.Rename("a"), TapEvent.Rename("a"))
+  @Test fun theBindingsAreCallsOnThePresenter() {
+    var calls = 0
+    val b = object : TapBindings {
+      override val label = "Taps"
+      override val count = 0
+      override fun rename(newLabel: String) { calls += newLabel.length }
+      override fun tap() { calls++ }
+    }
+    b.tap()
+    b.rename("ab")
+    assertEquals(3, calls)
   }
 }
