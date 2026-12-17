@@ -33,7 +33,10 @@
 #                      icons-core and coil by default and these two only on request, as
 #                      each adds code and a declared level; a bundle that needs a group
 #                      the host lacks is refused (compose-missing). The 0.4 line has no
-#                      such groups: the flags are refused there.
+#                      such groups: the flags are refused there. The set is also the
+#                      editor's (MS4-53): written to keliver.portal.json's composeGroups
+#                      when it names none; refused when it names a group this host
+#                      would not ship (scaffold every host of an app with one set).
 #   --embed            W2: write the host as a LIBRARY module into an EXISTING
 #                      Android app instead: DIR/NAME (default keliver-host),
 #                      with KeliverHost, KeliverScreen and KeliverView, the
@@ -234,6 +237,9 @@ if [ -d "$LINE_SRC/../groups" ]; then
       || fail "these templates have no $g group files for the $KELIVER_LINE line."
     GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
   done
+  # MS4-53 slice 2 (owner decision 7): the app's group set, which the editor offers (keliver.portal.json's
+  # composeGroups): written when the file names none, refused when it names a group this host would not ship.
+  keliver_compose_groups_check "$APP/keliver.portal.json" "$PICKERS" "$OVERLAYS" || fail "$KELIVER_COMPOSE_GROUPS_ERROR"
 elif $PICKERS || $OVERLAYS; then
   fail "--pickers and --overlays are for Keliver 0.5 and later; the $KELIVER_LINE line's host has no such groups."
 fi
@@ -816,6 +822,19 @@ mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refu
   || { rm -rf "$TARGET"; fail "could not write $TARGET."; }
 rm -rf "$STAGE"
 trap - EXIT
+# MS4-53 slice 2: the group set goes into keliver.portal.json once the host is in place (the file is
+# left as it was when the host could not be written).
+GROUPS_LINE=""
+if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
+  if [ "$KELIVER_COMPOSE_GROUPS_ACTION" = write ]; then
+    keliver_compose_groups_write "$APP/keliver.portal.json" \
+      || { rm -rf "$TARGET"; fail "could not write composeGroups into keliver.portal.json."; }
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (written to keliver.portal.json's composeGroups)"
+  else
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (keliver.portal.json's composeGroups already names them, or a part of them)"
+  fi
+  [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
+fi
 
 if $EMBED; then
   # What the existing app must supply; warned, not refused (its build may declare
@@ -846,6 +865,7 @@ if $EMBED; then
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
   ac_report
+  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
   echo "next, in YOUR app (nothing of it was changed):"
   echo "  settings.gradle:      include ':$MODULE'"
   echo "  app/build.gradle:     implementation project(':$MODULE')"
@@ -881,6 +901,7 @@ echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
 ac_report
+[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"

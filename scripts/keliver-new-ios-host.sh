@@ -20,7 +20,10 @@
 #   --overlays         Material 3 pickers group or the overlays group (sheets, tooltips).
 #                      A 0.5 host ships core, values, icons-core and coil by default and
 #                      these only on request; a bundle that needs a group the host lacks
-#                      is refused (compose-missing). Refused on the 0.4 line.
+#                      is refused (compose-missing). Refused on the 0.4 line. The set is
+#                      also the editor's (MS4-53): written to keliver.portal.json's
+#                      composeGroups when it names none; refused when it names a group
+#                      this host would not ship (scaffold every host of an app with one set).
 #
 # Run from the APP repo root (the directory holding keliver.portal.json). Needs
 # macOS with Xcode to build; scaffolding itself needs only bash and python3.
@@ -232,6 +235,9 @@ if [ -d "$LINE_SRC/../groups" ]; then
       || fail "these templates have no $g group files for the $KELIVER_LINE line."
     GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
   done
+  # MS4-53 slice 2 (owner decision 7): the app's group set, which the editor offers (keliver.portal.json's
+  # composeGroups): written when the file names none, refused when it names a group this host would not ship.
+  keliver_compose_groups_check "$APP/keliver.portal.json" "$PICKERS" "$OVERLAYS" || fail "$KELIVER_COMPOSE_GROUPS_ERROR"
 elif $PICKERS || $OVERLAYS; then
   fail "--pickers and --overlays are for Keliver 0.5 and later; the $KELIVER_LINE line's host has no such groups."
 fi
@@ -483,6 +489,19 @@ mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refu
   || { rm -rf "$TARGET"; fail "could not write $TARGET."; }
 rm -rf "$STAGE"
 trap - EXIT
+# MS4-53 slice 2: the group set goes into keliver.portal.json once the host is in place (the file is
+# left as it was when the host could not be written).
+GROUPS_LINE=""
+if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
+  if [ "$KELIVER_COMPOSE_GROUPS_ACTION" = write ]; then
+    keliver_compose_groups_write "$APP/keliver.portal.json" \
+      || { rm -rf "$TARGET"; fail "could not write composeGroups into keliver.portal.json."; }
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (written to keliver.portal.json's composeGroups)"
+  else
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (keliver.portal.json's composeGroups already names them, or a part of them)"
+  fi
+  [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
+fi
 
 if $EMBED; then
   echo "created $MODULE/ in $INTO — this app's Keliver host framework (KeliverHost), for your Xcode app"
@@ -494,6 +513,7 @@ if $EMBED; then
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
   ac_report
+  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
   echo "next, in YOUR Xcode project (nothing of it was changed): $MODULE/EMBED.md"
   echo "  a Run Script phase before Compile Sources: cd \"\$SRCROOT/$REL\" && ./gradlew --console=plain embedAndSignAppleFrameworkForXcode"
   echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
@@ -513,6 +533,7 @@ echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-ios/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
 ac_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (the Debug configuration only)"
+[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
 echo "next:"
 echo "  xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \\"
 echo "    -configuration Debug CODE_SIGNING_ALLOWED=NO build      (or open it in Xcode)"

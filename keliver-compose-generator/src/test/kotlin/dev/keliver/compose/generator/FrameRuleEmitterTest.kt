@@ -20,7 +20,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -182,11 +181,97 @@ class FrameRuleEmitterTest {
     assertNotNull(runCatching { loadFrameRules(bad) }.exceptionOrNull())
   }
 
-  @Test fun onlyThePrototypeHasFrameRules() {
-    // MS4_PLAN 2.2: A1 classifies the prototype's group; the product's groups are MS4-36's.
-    assertNotNull(loadConfig(File("gatea.json")).frameRules)
-    assertNull(loadConfig(File("core.json")).frameRules)
-    assertNull(loadConfig(File("coil.json")).frameRules)
+  @Test fun everyGeneratedGroupHasFrameRules() {
+    // MS4_PLAN 2.2: A1 classified the prototype's group; MS4-36 carries the rules to the product's groups.
+    // icons-core has no schema (an icon resolver, not a widget group: loadConfig does not read it), so it has none.
+    for (group in listOf("gatea", "core", "coil", "material3-pickers", "material3-overlays")) {
+      assertNotNull(loadConfig(File("$group.json")).frameRules, "$group.json has frameRules")
+    }
+    assertFalse("frameRules" in File("icons-core.json").readText())
+  }
+
+  @Test fun aControlsOwnStateIsAReviewedValueNotAnAnnotation() {
+    val state = Classified(ParamInfo("state", TypeRef("androidx.compose.ui.state.ToggleableState"), false), ParamKind.VALUE, DefaultCase.NONE)
+    val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(state))
+    val emitter = FrameRuleEmitter(config(rules()), listOf(p))
+    assertEquals("@Replayable\n", emitter.memberAnnotations(p), "the type has a category, so the member stays replayable")
+    assertEquals("", emitter.valueAnnotation(p, state), "no annotation: it goes to the review list, as `checked`")
+  }
+
+  @Test fun aCallRecordIsAStyleTokenAndALayoutRuleIsNotData() {
+    val record = "androidx.compose.material3.SomeAnchor"
+    TypeMap.callRecord += record
+    try {
+      val call = Classified(ParamInfo("anchor", TypeRef(record), false), ParamKind.VALUE, DefaultCase.NONE)
+      val rule = Classified(ParamInfo("size", TypeRef("androidx.compose.foundation.layout.IntrinsicSize"), false), ParamKind.VALUE, DefaultCase.NONE)
+      val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("anchor" to 1, "size" to 2), 2), listOf(call, rule))
+      val emitter = FrameRuleEmitter(config(rules()), listOf(p))
+      assertEquals("@StyleToken ", emitter.valueAnnotation(p, call))
+      assertEquals("@NotData ", emitter.valueAnnotation(p, rule))
+      assertEquals("@Replayable\n", emitter.memberAnnotations(p))
+    } finally {
+      TypeMap.callRecord -= record
+    }
+  }
+
+  @Test fun aHostStateHandleFailsClosedUntilItsHookExists() {
+    val handle = "androidx.compose.material3.SomeState"
+    TypeMap.remoteState += handle
+    try {
+      val state = Classified(ParamInfo("state", TypeRef(handle), false), ParamKind.VALUE, DefaultCase.NONE)
+      val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(state))
+      assertEquals("", FrameRuleEmitter(config(rules()), listOf(p)).memberAnnotations(p), "MS4-36 slice 2 builds the hook")
+    } finally {
+      TypeMap.remoteState -= handle
+    }
+  }
+
+  @Test fun theProductGroupsLeaveOffReplayableOnlyWhatThisReviewNames() {
+    // MS4-36 slice 1. A member is off @Replayable for one of two reasons, and a new one must be a reviewed choice:
+    // the config takes it off (`notReplayable`: a window, live text input), or one of its parameters has no
+    // category yet (a host-state handle: slice 2's hook; structured text: slice 2's text paths).
+    val schemas = mapOf(
+      "core" to "../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core/Generated.kt",
+      "coil" to "../keliver-compose-coil-schema/src/main/kotlin/dev/keliver/compose/coil/Generated.kt",
+      "material3-pickers" to "../keliver-compose-material3-pickers-schema/src/main/kotlin/dev/keliver/compose/material3pickers/Generated.kt",
+      "material3-overlays" to "../keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt",
+    )
+    val unclassified = mapOf(
+      "core" to setOf(
+        "GenText2", "GenBasicText2", "GenWideNavigationRail1", "GenModalNavigationDrawer1", "GenDismissibleNavigationDrawer1",
+        "GenModalDrawerSheet2", "GenDismissibleDrawerSheet2", "GenSnackbarHost1", "GenSwipeToDismissBox1", "GenPullToRefreshBox1",
+        "GenPullToRefreshDefaultsIndicator1",
+        // The grids, pagers and carousels take a host-owned state handle (ScrollOrigin: slice 2).
+        "GenLazyVerticalGrid1", "GenLazyHorizontalGrid1", "GenLazyVerticalStaggeredGrid1", "GenLazyHorizontalStaggeredGrid1",
+        "GenHorizontalPager1", "GenVerticalPager1", "GenHorizontalMultiBrowseCarousel1", "GenHorizontalUncontainedCarousel1",
+        "GenHorizontalCenteredHeroCarousel1",
+        // #433's nullable `scrollBehavior` handle: the four top bars, accepted off for now (nothing in the product consumes
+        // the rules yet); slice 2's hook blocks the frame only when the handle is present, so a bar without one replays.
+        "GenTopAppBar1", "GenCenterAlignedTopAppBar1", "GenMediumTopAppBar1", "GenLargeTopAppBar1",
+        // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
+        "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
+        "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
+        "ExtraFocusManager", "ExtraSemantics", "ExtraProgressSemantics", "ExtraDraggable", "ExtraNestedScroll",
+        // Added to main after slice 1 was drafted (MS4-47 and the animated-content work): unannotated, so fail closed.
+        "ExtraTransformable", "ExtraAnimatedContent", "ExtraCrossfade",
+        // #455's anchoredDraggable and scrollable: hand-written, kept off like ExtraDraggable.
+        "ExtraAnchoredDraggable", "ExtraScrollable",
+      ),
+      "coil" to emptySet(),
+      "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),
+      "material3-overlays" to emptySet(),
+    )
+    for ((group, path) in schemas) {
+      // The generated schema and, for core, its hand-written extras (review L1 of #448); a scoped modifier
+      // (`@Modifier(n, Scope::class)`) is a member too.
+      val extras = File(path).resolveSibling("Extras.kt").takeIf { it.exists() }?.readText().orEmpty()
+      val schema = File(path).readText() + "\n" + extras
+      val off = Regex("""^(@Replayable\n(@Scrolls\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
+        .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[4] }.toSet()
+      val takenOff = loadConfig(File("$group.json")).frameRules!!.exceptions.count { it.notReplayable }
+      assertEquals(takenOff + unclassified.getValue(group).size, off.size, "$group: $off")
+      assertTrue(off.containsAll(unclassified.getValue(group)), "$group: $off")
+    }
   }
 
   @Test fun everyGeneratedMemberOfThePrototypeIsReplayableExceptWhatTheConfigTakesOff() {

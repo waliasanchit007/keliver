@@ -1,0 +1,331 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(KeliverFrameFoldApi::class)
+
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.FrameCachePolicy
+import dev.keliver.compose.FrameContent
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.cachedFrame
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
+import dev.keliver.compose.core.composeui.samples.guest.generatedIconCorpus as guestIconCorpus
+import dev.keliver.compose.foundation.layout.Box as GuestBox
+import dev.keliver.compose.foundation.layout.fillMaxSize as guestFillMaxSize
+import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Rules
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
+import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.leaks.LeakDetector
+import dev.keliver.protocol.Change
+import dev.keliver.protocol.guest.guestRedwoodVersion
+import dev.keliver.protocol.host.HostProtocolAdapter
+import dev.keliver.protocol.host.UiChange
+import dev.keliver.treehouse.FrameKey
+import dev.keliver.treehouse.FrameRecorder
+import dev.keliver.treehouse.FrameRecording
+import dev.keliver.treehouse.FrameRelease
+import dev.keliver.treehouse.FrameStore
+import dev.keliver.treehouse.FrameStoreClock
+import dev.keliver.treehouse.FrameWriteExecutor
+import dev.keliver.treehouse.HiddenEntryPolicy
+import dev.keliver.treehouse.HostedWidgets
+import dev.keliver.treehouse.KeliverFrameFoldApi
+import dev.keliver.treehouse.LateHostedWidgets
+import dev.keliver.treehouse.RecordingFrameTap
+import dev.keliver.treehouse.RecordingRules
+import dev.keliver.treehouse.RetainedNavigation
+import dev.keliver.treehouse.composeui.CachedFrameContent
+import dev.keliver.treehouse.composeui.readCachedFrame
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.compose.ComposeWidgetChildren
+import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalFrameListening
+import java.io.File
+import java.nio.file.Files
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
+
+/**
+ * MS4-36 slice 1, a first pass of NF5 A4b's pixel test over the product's corpus (the generated
+ * same-source corpus of `CorpusTest`): each sample's guest composable runs in the in-process guest under a
+ * root carrying the real `Modifier.cachedFrame`; every batch the guest's protocol adapter produced goes,
+ * in order, into one host through the real recorder's tap; the recorder stores the frame at the ready edge; the
+ * stored frame is read back and drawn by `CachedFrameContent` in the same window. Its pixels are
+ * compared with the live host's.
+ *
+ * It is a ratchet (review M1 of #448): every sample is listed in `frame-gate/results.txt` by outcome (`equal`,
+ * `N differing pixels`, `not recorded: <reason>` when the recorder refuses the screen, `failed: <why>`), and the
+ * checked-in `frame-gate.expected.txt` lists what is not equal today. A failed sample, a differing one that is not
+ * listed as differing, and one refused for a reason it was not listed with all fail the test; a listed sample that is
+ * now equal passes and the test prints how to shrink the list.
+ */
+@OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverHostFeaturesApi::class)
+class ProductCorpusFrameGateTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+  private val directories = mutableListOf<java.nio.file.Path>()
+
+  @AfterTest fun cleanUp() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+    directories.forEach { FileSystem.SYSTEM.deleteRecursively(it.toOkioPath(), mustExist = false) }
+  }
+
+  private val rules = RecordingRules(
+    replayableWidgets = Rules.replayableWidgets,
+    replayableModifiers = Rules.replayableModifiers,
+    scrollingWidgets = Rules.scrollingWidgets,
+    scrollingModifiers = Rules.scrollingModifiers,
+    blockingWidgetProperties = Rules.blockingWidgetProperties,
+    blockingModifierProperties = Rules.blockingModifierProperties,
+    textWidgetProperties = Rules.textWidgetProperties,
+    textModifierProperties = Rules.textModifierProperties,
+    neverCachedWidgetProperties = Rules.neverCachedWidgetProperties,
+    neverCachedModifierProperties = Rules.neverCachedModifierProperties,
+    urlWidgetProperties = Rules.urlWidgetProperties,
+    urlModifierProperties = Rules.urlModifierProperties,
+    positionKeyWidgetProperties = Rules.positionKeyWidgetProperties,
+    positionKeyModifierProperties = Rules.positionKeyModifierProperties,
+    knownWidgetProperties = Rules.knownWidgetProperties,
+    knownModifierProperties = Rules.knownModifierProperties,
+    textPathWidgetProperties = Rules.textPathWidgetProperties,
+    textPathModifierProperties = Rules.textPathModifierProperties,
+    reportEvents = Rules.reportEvents,
+  )
+
+  private val key = FrameKey(FrameRelease(1, "manifest", "modules"), "engine", "widgets", "schema", "route", "configuration", "variant")
+
+  private val clock = object : FrameStoreClock {
+    override fun wallMillis() = System.currentTimeMillis()
+
+    override fun bootMillis() = System.nanoTime() / 1_000_000
+  }
+
+  /** The guest's batches of one sample, with the cached-frame marker on a root that is ready from the second step. */
+  private fun batchesOf(sample: CorpusEntry): List<List<Change>> {
+    var ready by mutableStateOf(false)
+    var out: List<List<Change>> = emptyList()
+    runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val host = guestOnHost {
+        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1)) {
+          GuestBox(GuestModifier.guestFillMaxSize().cachedFrame(FrameCachePolicy(FrameContent.Whole, 12.hours), ready, "Screen")) {
+            sample.content()
+          }
+        }
+      }.also { hosts += it }
+      repeat(3) { host.pump(it * 16_000_000L) }
+      ready = true
+      Snapshot.sendApplyNotifications()
+      repeat(3) { host.pump((3 + it) * 16_000_000L) }
+      out = host.wire.map { Json.decodeFromString(ListSerializer(Change.serializer()), it) }.filter { it.isNotEmpty() }
+    }
+    return out
+  }
+
+  /** Records [batches] through the real recorder and compares the replay with the live host; returns the outcome. */
+  private fun gate(index: Int, id: String, batches: List<List<Change>>): String {
+    val dir = Files.createTempDirectory("ms436-gate").also { directories.add(it) }.toOkioPath()
+    val random = Random(7)
+    var outcome = "failed: never ran"
+    runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
+      val widgetSystem = coreWidgetSystem()
+      val store = FrameStore(FileSystem.SYSTEM, dir / "s$index", "build-1", clock, randomBytes = { random.nextBytes(it) })
+      store.session("user-1")
+      val late = LateHostedWidgets()
+      val recorder = FrameRecorder(
+        rules = rules,
+        store = store,
+        cacheName = "gate",
+        key = { key },
+        widgets = late,
+        entryPolicy = HiddenEntryPolicy.NothingHidden,
+        navigation = RetainedNavigation.NeverNavigated,
+        contentVisible = { true },
+        writer = FrameWriteExecutor.Inline,
+      )
+      recorder.layoutWanted = {}
+      val tap = RecordingFrameTap(recorder, late)
+      val listening = FrameListening { !recorder.finished }
+      val live = ComposeWidgetChildren()
+      var replayed by mutableStateOf<dev.keliver.treehouse.StoredFrame?>(null)
+      var showReplay by mutableStateOf(false)
+      val adapter = HostProtocolAdapter(
+        guestVersion = guestRedwoodVersion,
+        container = live,
+        protocol = protocol,
+        widgetSystem = widgetSystem,
+        eventSink = tap.eventSink { },
+        leakDetector = LeakDetector.none(),
+      )
+      tap.adapterCreated(HostedWidgets { id -> adapter.widgetsUnderForTest(id) })
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
+            if (!showReplay) {
+              CompositionLocalProvider(LocalFrameListening provides listening) { live.Render() }
+            } else {
+              CachedFrameContent(
+                frame = replayed,
+                widgetSystem = widgetSystem,
+                hostProtocolFactory = KeliverComposeHostProtocol,
+                guestVersion = guestRedwoodVersion,
+              )
+            }
+          }
+        }
+      }
+      try {
+        repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
+        for (batch in batches) {
+          val ui = batch.mapNotNull { UiChange.fromProtocol(protocol, it) }
+          runOnUiThread {
+            tap.batchReceived(batch)
+            adapter.sendChanges(ui)
+            tap.batchApplied()
+          }
+          repeat(3) { mainClock.advanceTimeByFrame() }
+        }
+        repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
+        runOnUiThread { recorder.laidOut() }
+        val recording = recorder.recording
+        if (recording !is FrameRecording.Written) {
+          outcome = "not recorded: ${(recording as? FrameRecording.Skipped)?.reason ?: recording}"
+          return@runSkikoComposeUiTest
+        }
+        val liveImage = captureToImage()
+        val frame = readCachedFrame(store, "gate", key)
+        if (frame == null) {
+          outcome = "failed: the store gave no frame back"
+          return@runSkikoComposeUiTest
+        }
+        runOnUiThread {
+          replayed = frame
+          showReplay = true
+        }
+        repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
+        val replayImage = captureToImage()
+        val differing = if (liveImage.width to liveImage.height != replayImage.width to replayImage.height) {
+          -1
+        } else {
+          differingPixels(liveImage, replayImage, "frame-gate/$index-diff.png")
+        }
+        if (differing != 0) {
+          saveImage("frame-gate/$index-live.png", liveImage)
+          saveImage("frame-gate/$index-replayed.png", replayImage)
+        }
+        outcome = if (differing == 0) "equal" else "$differing differing pixels"
+      } finally {
+        runOnUiThread { adapter.close() }
+      }
+    }
+    return outcome
+  }
+
+  @Test fun theProductCorpusReplayedAgainstLive() {
+    if (!corpusEnabled()) return println("corpus: skipped on this platform")
+    val guest = guestCorpus + guestCorpusPickers + guestCorpusOverlays + guestIconCorpus
+    val results = mutableListOf<Pair<String, String>>()
+    for ((i, sample) in guest.withIndex()) {
+      val outcome = try {
+        gate(i, sample.id, batchesOf(sample))
+      } catch (e: Throwable) {
+        "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}"
+      } finally {
+        hosts.forEach { it.close() }
+        hosts.clear()
+      }
+      results += sample.id to outcome
+    }
+    // A pixel count is normalised ("differs"): it varies with the platform's text rendering, the ratchet is on the sample.
+    val kinds = results.map { (id, outcome) -> id to if (outcome.endsWith("differing pixels")) "differs" else outcome }
+    val report = results.joinToString("\n") { "${it.first}\t${it.second}" }
+    writeArtifact("frame-gate/results.txt", report.encodeToByteArray())
+    // What is not equal today, in the expected file's own format: the file to copy over it to shrink the list.
+    val current = kinds.filter { it.second != "equal" }.sortedBy { it.first }.joinToString("\n", postfix = "\n") { "${it.first}\t${it.second}" }
+    writeArtifact("frame-gate/expected.new.txt", current.encodeToByteArray())
+    val equal = results.count { it.second == "equal" }
+    val differing = kinds.count { it.second == "differs" }
+    val notRecorded = results.count { it.second.startsWith("not recorded") }
+    val failed = results.count { it.second.startsWith("failed") }
+    println("frame gate: ${results.size} samples, $equal equal, $differing differ, $notRecorded not recorded, $failed failed")
+    assertTrue(results.isNotEmpty())
+    assertEquals(results.size, equal + differing + notRecorded + failed)
+
+    // The ratchet (MS4-36, review M1). The expected list may only shrink: a sample that fails, differs, or is
+    // refused for a new reason fails here; a sample that is now equal, or no longer refused, is fine.
+    assertEquals(emptyList(), results.filter { it.second.startsWith("failed") }, "samples that failed to run")
+    val expected = File("frame-gate.expected.txt").readLines().filter { it.isNotBlank() }.associate { line ->
+      line.substringBefore('\t') to line.substringAfter('\t')
+    }
+    val worse = kinds.filter { (id, kind) -> kind != "equal" && expected[id] != kind }.map { "${it.first}: ${it.second} (expected ${expected[it.first] ?: "equal"})" }
+    val shrunk = kinds.filter { (id, kind) -> kind == "equal" && id in expected }.map { it.first }
+    if (shrunk.isNotEmpty()) {
+      println(
+        "frame gate: ${shrunk.size} expected entries are now equal. To shrink the list, copy " +
+          "build/frame-gate/expected.new.txt over keliver-compose-core-composeui/frame-gate.expected.txt:\n  " + shrunk.joinToString("\n  "),
+      )
+    }
+    // Entries for samples that no longer exist would pile up unseen: fail so the list is trimmed.
+    val gone = expected.keys.filter { id -> kinds.none { it.first == id } }
+    assertEquals(
+      emptyList(),
+      gone,
+      "entries in keliver-compose-core-composeui/frame-gate.expected.txt for samples that no longer exist: copy " +
+        "build/frame-gate/expected.new.txt over it",
+    )
+    assertEquals(
+      emptyList(),
+      worse,
+      "samples whose frame replay is worse than the checked-in expected list (keliver-compose-core-composeui/frame-gate.expected.txt). " +
+        "A sample that SHOULD be refused (a member the recorder never replays, e.g. \"not recorded: notReplayable\") or that is a " +
+        "progress indicator is accepted by copying build/frame-gate/expected.new.txt over the list, with the reason in the PR; " +
+        "anything else: classify the member in the group's config (or fix the host) rather than adding it.",
+    )
+  }
+}
+
+private fun <W : Any> HostProtocolAdapter<W>.widgetsUnderForTest(id: dev.keliver.protocol.Id): Map<Int, dev.keliver.widget.Widget<*>> =
+  @OptIn(dev.keliver.protocol.KeliverFrameMarksApi::class)
+  widgetsUnder(id).associate { it.id.value to it.widget }

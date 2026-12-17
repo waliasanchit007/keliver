@@ -64,6 +64,8 @@ public data class ComponentSpec(
     PropKind.Double -> 0.0
     PropKind.Bool -> false
     PropKind.IntList, PropKind.FloatList, PropKind.StringList -> emptyList<Any?>()
+    // MS4-53: a generated kind has no scalar sample (its value is wire JSON).
+    PropKind.Dp, PropKind.TextUnit, PropKind.Shape, PropKind.Alignment, PropKind.Arrangement, PropKind.Icon, PropKind.Code -> null
   }
 }
 

@@ -1209,7 +1209,8 @@ fun main(args: Array<String>) {
   // GET /reports and /reports/view (HostReports.kt). Kept under the store.
   HostReports.register(server, HostReports(File(root, "reports"))) { ex, block -> handle(ex, block) }
 
-  GeneratedComposeCatalogRelay.register(server) { ex, block -> handle(ex, block) }
+  // MS4-53 slice 2: the editor metadata of the app's own group set (keliver.portal.json's composeGroups).
+  GeneratedComposeCatalogRelay.register(server, config.composeGroups) { ex, block -> handle(ex, block) }
 
   server.createContext("/projects") { ex ->
     handle(ex) {

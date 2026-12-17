@@ -830,6 +830,10 @@ internal class ComposeUiGenIcon1 : GenIcon1<@Composable (Modifier) -> Unit>, Gen
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -860,6 +864,10 @@ internal class ComposeUiGenImage1 : GenImage1<@Composable (Modifier) -> Unit>, G
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -902,6 +910,10 @@ internal class ComposeUiGenImage2 : GenImage2<@Composable (Modifier) -> Unit>, G
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -1426,6 +1438,10 @@ internal class ComposeUiGenIcon2 : GenIcon2<@Composable (Modifier) -> Unit>, Gen
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset

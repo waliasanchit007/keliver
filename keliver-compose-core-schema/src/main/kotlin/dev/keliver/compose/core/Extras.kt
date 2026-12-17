@@ -17,13 +17,25 @@ package dev.keliver.compose.core
 
 import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
+import dev.keliver.schema.NotData
+import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
+import dev.keliver.schema.Replayable
+import dev.keliver.schema.StyleToken
 import dev.keliver.schema.Widget
 
 /*
  * Keliver extras (docs/COMPOSE_GENERATOR_DESIGN.md §14): hand-written widgets that are not Compose
  * API, imported from dev.keliver.compose.extras so a reader sees they are not Compose. Tags from 500
  * up; the generated group's lock assigns from 1.
+ *
+ * NF5's frame rules (docs/SHOW_BEFORE_COMPUTE.md 2.4) are written here by hand (MS4-36 slice 1), as in the
+ * prototype's extras: the lazy item, the animated reference, the press signal and the retained container
+ * and its entry are replayable. Not annotated, so never replayed (fail closed): the skeleton (a loading
+ * state), and the extras whose values are recorded blocks or host-object handles (inline content, the three
+ * draw scopes, focus, semantics, progress semantics, draggable, anchored draggable, scrollable, transformable,
+ * nested scroll, animated content, crossfade): their text paths and hooks are MS4-36 slice 2's. A new extra
+ * left unannotated fails closed AND fails FrameRuleEmitterTest until it is named in that test's off-list.
  */
 
 /** An animated skeleton placeholder, drawn by the host (its renderer is the one hand-written one). */
@@ -38,9 +50,10 @@ public data class ExtraShimmer(
  * item key (typed, as a string) and the item's content, which the host renders in the real
  * `LazyItemScope`. Structure only; screens never name it.
  */
+@Replayable
 @Widget(501)
 public data class ExtraLazyItem(
-  @Property(1) val key: String?,
+  @Property(1) @PositionKey val key: String?,
   @Children(1) val content: GenLazyItemScope.() -> Unit,
 )
 
@@ -51,10 +64,16 @@ public data class ExtraLazyItem(
  * `animate*AsState` ([ref] carries the id, spec and label). Structure only; screens never name it.
  * A host built before it ignores it (an unknown modifier) and renders the target with no animation.
  */
+@Replayable
 @Modifier(500)
 public data class ExtraAnimated(
-  val param: String,
-  val ref: dev.keliver.compose.animation.core.AnimatedRef,
+  /** A parameter's name: a code. */
+  @StyleToken val param: String,
+  /**
+   * An id, a spec and a debug label: codes. The label travels inside this one value, so a `Shell` frame keeps it;
+   * splitting it out as `@NeverCached` is a wire change (MS4-36 slice 2).
+   */
+  @StyleToken val ref: dev.keliver.compose.animation.core.AnimatedRef,
 )
 
 /**
@@ -70,10 +89,12 @@ public data class ExtraAnimated(
  * that does. A host built before it would ignore it as an unknown modifier, and a guest then falls
  * back to the click.
  */
+@Replayable
 @Modifier(501)
 public data class ExtraPress(
-  val onPress: Int,
-  val onCancel: Int,
+  /** Event handles: wire bookkeeping. */
+  @NotData val onPress: Int,
+  @NotData val onCancel: Int,
 )
 
 /**
@@ -95,25 +116,27 @@ public data class ExtraPress(
  * index's widgetVersion gate must read that number, and a test must show an older host refusing the
  * bundle at selection.
  */
+@Replayable
 @Widget(502)
 public data class ExtraRetained(
-  /** How many [onBack] calls the guest has handled (confirmed or refused). */
-  @Property(1) val backHandled: Int,
+  /** How many [onBack] calls the guest has handled (confirmed or refused). Back bookkeeping. */
+  @Property(1) @NotData val backHandled: Int,
   /** The host went back on its own and now shows the entry with this key. */
   @Property(2) val onBack: (String) -> Unit,
   @Children(1) val entries: () -> Unit,
 )
 
 /** One entry of an [ExtraRetained] stack. Structure only; screens never name it. */
+@Replayable
 @Widget(503)
 public data class ExtraRetainedEntry(
   /** The guest's key for this entry, unique in its stack. */
-  @Property(1) val key: String,
+  @Property(1) @PositionKey val key: String,
   /**
    * Whether the host may go back from this entry on its own: the guest can pop it, and no
-   * `BackHandler` in it was enabled when it was last shown.
+   * `BackHandler` in it was enabled when it was last shown. Back bookkeeping.
    */
-  @Property(2) val hostBack: Boolean,
+  @Property(2) @NotData val hostBack: Boolean,
   @Children(1) val content: GenBoxScope.() -> Unit,
 )
 
