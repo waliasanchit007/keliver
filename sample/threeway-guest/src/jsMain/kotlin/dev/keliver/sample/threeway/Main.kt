@@ -39,6 +39,8 @@ import kotlinx.serialization.json.decodeFromDynamic
 public fun main() {
   Zipline.get().bind<ThreewayAppService>("app", ThreewayAppServiceImpl())
   Zipline.get().bind<ThreewayGuestStats>("threewayStats", GuestStats)
+  // NF5 B1's A12 kit (`x=b1`, B1Kit.kt): bound always, used only by the host's `bench=b1`.
+  Zipline.get().bind<ThreewayB1>("threewayB1", B1KitService)
 }
 
 /** The scrolling series' counters (ThreewayGuestStats); counted only when the adapter is wrapped. */
@@ -68,7 +70,9 @@ private class ThreewayAppServiceImpl : ThreewayAppService {
         // `prepared` (NF3): keliver-nav's prepared stack; with `press`, the host's press signal too.
         // `r1prep` (NF5 R1): the next open's detail prepared in the host's container (RevealStack.kt);
         // the host's `reveal` and `idlemeasure` act on it, and the guest ignores them.
+        // `b1` (NF5 B1's A12 kit): a shell or the detail composed hidden on the host's command (B1Kit.kt).
         val stack = when {
+          "b1" in experiments -> B1KitStack
           "r1prep" in experiments -> RevealThreewayStack
           "prepared" in experiments -> PressPreparedThreewayStack
           "retainhost" in experiments -> RetainedHostThreewayStack

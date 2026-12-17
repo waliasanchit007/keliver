@@ -1,0 +1,164 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ * Licensed under the Apache License, Version 2.0.
+ */
+package dev.keliver.sample.threeway
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.currentComposer
+import androidx.compose.runtime.currentCompositionLocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.foundation.background
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.gatea.compose.ExtraRetained
+import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.nf5.b1.EntryComposition
+import dev.keliver.nf5.b1.SubcomposedEntry
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.js.Date
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+
+/*
+ * NF5 B1's A12 kit (`x=b1`, the host's `bench=b1`; docs/nf5-b1/README.md, "A12 shells run"). Bench
+ * code only. The app as shipped, plus a stack that composes a loading shell (B1Shells.kt) or the
+ * detail HIDDEN in its own sub-composition (the spike's EntryComposition, compiled in from
+ * keliver-compose-gatea-composeui/src/b1Guest), started by the host through [ThreewayB1]: in one go
+ * (`now`), or as a pausable composition the host resumes one slice per call (`start`, `slice`). Each
+ * call is synchronous on the Zipline thread, so the host times it with its own clock.
+ */
+
+/**
+ * The kit's stack: the shown screens as plain entries of gate A's retained container, and, while
+ * [target] is set, one hidden entry FIRST (the container shows its last entry, so the list stays on
+ * screen and the hidden entry is never laid out).
+ */
+internal object B1KitStack : ThreewayStack {
+  /** What to compose hidden; null: nothing (the hidden entry and its composition are disposed). */
+  var target: B1Shell? by mutableStateOf(null)
+
+  /** The hidden entry's composition, once the main composition made its node; null otherwise. */
+  var entry: EntryComposition? = null
+    private set
+
+  /** The content [entry] composes when the host says `now` or `start`; null once started. */
+  private var body: (@Composable () -> Unit)? = null
+
+  /** The next open's item (ThreewayApp's `next`: the list's first row before any open), for [B1Shell.Full]. */
+  private var item: Any? = null
+
+  private var locals: androidx.compose.runtime.CompositionLocalContext? = null
+
+  @Composable
+  override fun Show(keys: List<Any>, next: Any?, onBack: () -> Unit, content: @Composable (Any) -> Unit) {
+    item = next
+    val scope = rememberCoroutineScope()
+    ExtraRetained(backHandled = 0, onBack = {}, modifier = Fill) {
+      val t = target
+      if (t != null) key(SLOT, t) { Hidden(t, content, scope) }
+      for (k in keys) {
+        key(k) {
+          ExtraRetainedEntry(key = "shown", hostBack = false, modifier = Fill) { content(k) }
+        }
+      }
+    }
+  }
+
+  @Composable
+  private fun Hidden(shell: B1Shell, content: @Composable (Any) -> Unit, scope: kotlinx.coroutines.CoroutineScope) {
+    val applier = currentComposer.applier
+    locals = currentCompositionLocalContext
+    val node = remember { arrayOfNulls<Any>(1) }
+    SubcomposedEntry(key = "b1|P|1|${shell.code}", hostBack = false, modifier = Fill, onNode = { node[0] = it })
+    SideEffect {
+      if (entry == null) {
+        val effects = scope.coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher ?: Dispatchers.Unconfined
+        entry = EntryComposition(applier, node[0]!!, scope, effects)
+        val shellBody = b1ShellContent(shell)
+        val detail = item
+        body = when {
+          shellBody != null -> { { Column(Fill.background(Color.White)) { shellBody() } } }
+          // The detail as ThreewayApp composes it, hidden: it does not report `composed`.
+          detail != null -> { { CompositionLocalProvider(LocalDetailHidden provides true) { content(detail) } } }
+          else -> null
+        }
+      }
+    }
+    DisposableEffect(Unit) {
+      onDispose {
+        entry?.dispose()
+        entry = null
+        body = null
+      }
+    }
+  }
+
+  /** The host's command (one synchronous call on the Zipline thread); a JSON object. */
+  fun command(command: String): String {
+    val name = command.substringBefore(':')
+    val arg = command.substringAfter(':', "")
+    return when (name) {
+      "nop" -> "{}"
+      // The hidden entry for a shell (B1Shells.kt's codes, or `full`); made in the next frame.
+      "prep" -> {
+        target = B1Shell.of(arg)
+        Snapshot.sendApplyNotifications()
+        "{}"
+      }
+      // Whether `prep`'s entry exists and waits for `now` or `start`; after `reset`, whether it is gone.
+      "ready" -> """{"ready":${entry != null && body != null}}"""
+      "gone" -> """{"gone":${entry == null}}"""
+      // Composes and applies the content in one go (an unpaused Prepared entry).
+      "now" -> timed { e, b -> e.setContentNow({ locals }, b) }
+      // Starts the pausable composition; nothing is composed until `slice`.
+      "start" -> timed { e, b -> e.startPaused({ locals }, b) }
+      // One slice: pauses once <arg> pause checks passed; the last slice applies.
+      "slice" -> {
+        val e = entry ?: return """{"error":"no entry"}"""
+        val checks = arg.toInt()
+        var n = 0
+        val began = Date.now()
+        val done = e.slice { ++n > checks }
+        """{"done":$done,"checks":$n,"guestMs":${Date.now() - began}}"""
+      }
+      "reset" -> {
+        target = null
+        Snapshot.sendApplyNotifications()
+        "{}"
+      }
+      else -> """{"error":"unknown command $name"}"""
+    }
+  }
+
+  private inline fun timed(start: (EntryComposition, @Composable () -> Unit) -> Unit): String {
+    val e = entry ?: return """{"error":"no entry"}"""
+    val b = body ?: return """{"error":"no content (full needs the list's data)"}"""
+    body = null
+    val began = Date.now()
+    start(e, b)
+    return """{"guestMs":${Date.now() - began}}"""
+  }
+
+  @Composable
+  override fun rowPress(key: Any): Modifier = Modifier
+
+  private const val SLOT = "b1-hidden"
+  private val Fill = Modifier.fillMaxSize()
+}
+
+/** The kit's guest service ([ThreewayB1]): the host's commands to [B1KitStack]. */
+internal object B1KitService : ThreewayB1 {
+  override fun b1(command: String): String = B1KitStack.command(command)
+}

@@ -1,0 +1,606 @@
+# NF5 B1: the held-effect sub-composition and the reveal protocol (spike)
+
+B1 is (B)'s spike ([`SHOW_BEFORE_COMPUTE.md`](../SHOW_BEFORE_COMPUTE.md), section 9, row B1; its
+checklist is section 3.7). It started after the owner adopted R1's re-based identity check
+(2026-12-04). Its gate: "feasible with public Compose API, within the slice budget, **and I12, I13
+and I14 hold with both orders of the two recomposers' changes**; else (B) stops and goes back to
+the owner".
+
+**Update, 2026-12-05 (decision 1 (d)):** real loading shells cost about what the full detail costs
+(M7 makes the shell the destination's layout). On the Mac estimate, none fits the slice budget,
+in one go or sliced. The A12 kit and its run sheet are below ("Real shells", "A12 shells run").
+The rulings on decisions 2–4 are under "Decisions".
+
+**A12 result, 2026-12-05** ("A12 result (2026-12-05)" below): no real shell fits 8 ms per slice on
+the A12, in one go or sliced; every verdict is `neither` in 3 of 3 launches. One go costs a tap
+delay (p90) of 70 ms for the simple shell, 283 ms for the heavy shell and 326 ms for the list
+shell. The A12 is 11.2–11.9× the Mac.
+
+**Verdict:** the protocol half holds. Pausable composition is public. Effects can be held. Locals
+pass in. One applier fed by two recomposers works. I12, I13 and I14 hold in 36 host tests, with
+both orders forced. **The slice budget is not met** (CHANGED-DESIGN, under "Decisions needed").
+Two more findings change (B)'s design: the coalesced park and stale click lambdas. Nothing was run
+on a phone. The Mac numbers are converted with ratios 12 to 30.
+
+## What was built (test and bench code only)
+
+No published API changes. Everything is in test or prototype source sets.
+
+- **The guest half** (`keliver-compose-gatea-composeui/src/b1Guest/kotlin`, compiled into that
+  module's `jvmTest` and into the guest profile's `jsMain`):
+  - `EntryComposition`: an entry's content composed by its OWN `Recomposer`, with a
+    `PausableComposition` whose applier is the main composition's Redwood applier moved down to the
+    entry's node (`EntryApplier`). The recomposer's effect context is a `HeldDispatcher`, so effects
+    do not start while it holds.
+  - `B1Nav` and `B1Stack`: a stand-in for keliver-nav's (B). There is at most one Prepared or parked
+    entry per kind, bind and park happen in place with an epoch, and it implements the guest's half
+    of 3.2: `reveal(t)`, the per-token answers, the token-scoped `cancelReveal(t)` with `e_ack` and
+    `revealLive(t)`. There is also the park check and the recompose-when-read counter.
+  - `Wire.kt`: **an in-band wire, no schema change**. The entry key is `id|S/R/P|epoch|kind`. The
+    content root is a nested entry keyed `@epoch=N` (ContentEpoch). The answers and the ack go in a
+    control entry `@ctl;…`. A reveal target is a wrapper entry `@reveals=<kind>`. Host → guest
+    events travel over the container's `onBack(String)`. B0 and B4 define the real schema (§3.5).
+- **The host half** (`src/jvmTest/.../b1/B1Host.kt`): gate A's NF1 container, extended with (B)'s
+  explicit states, the epoch rule with `Pending` (I14), the reveal states
+  (`Revealed`/`Binding`/`Declining`/`Cancelled`), `REVEAL_LIMIT`, the indicator, `CANCEL_LIMIT`,
+  the held back, the container-level holder of the back callback (N4, M1), inertness (pointer
+  input consumed, one "Loading" node) and a code-swap reset. It is installed through a widget
+  factory that delegates every other widget, so `Retained.kt` is unchanged.
+  **The click dispatch is emulated at the event sink:** the host finds the widget an event came from
+  and checks it against the registered reveal targets. B4's generated dispatch does this inside the
+  widget.
+- **The fixture** (`B1Fixture.kt`, `B1Guest.kt`): the real guest Compose runtime, the guest protocol
+  and JSON on the wire, the generated host renderers, and JVM Compose UI with a stopped clock. The
+  guest runs one task queue, driven step by step, with two frame clocks (the main composition's
+  and the entries'), so a test can force either order. The scripted app has a list whose rows reveal
+  the detail kind, a detail whose loading state is its shell (M7, one call site), a login, a
+  non-navigating row, a disabled row and a row with a trailing button.
+- **The slice measurement** (`keliver-compose-gatea-profile`, `B1Slices.kt`, `b1Runs` in
+  `QuickJsProfile.kt`): the three-way app's detail (simple and heavy), composed hidden in an
+  `EntryComposition` in Zipline's QuickJS (the 2026-06-04 fork). The harness runs one slice per
+  step and times each step with the JVM's clock.
+
+## Section 3.7, item by item
+
+| 3.7 item | Result | Evidence |
+|---|---|---|
+| Pausable composition is public API | **PASS** | Compose runtime 1.12.1: `PausableComposition(applier, parent)`, `setPausableContent`, `PausedComposition.resume/apply/cancel`, no opt-in. `B1SubcompositionTest.pausableCompositionIsPublicApiAndPausesAtEveryRestartableCall` |
+| Slice granularity | **CHANGED-DESIGN** (see below) | The runtime asks `shouldPause` before each skippable call it inserts. A "pause" **defers** that scope, and composition continues with its siblings, each also deferred. The next `resume` composes every deferred scope **in full, without asking**. So a slice is bounded by the previous slice's frontier, not by the budget: 30 lines in a column, at 2 checks per slice, composed as `[0,0,0,0,1,29,0,0]`. Member composables with an unstable `this` are not pause points |
+| Which effects the held dispatcher holds | **PASS** | Held: `LaunchedEffect`, `produceState`, and `rememberCoroutineScope().launch`. They run when it is released, at the bind. Not held: `SideEffect` and `DisposableEffect`, which are synchronous and run at apply. `B1SubcompositionTest.heldEffectsDoNotStartUntilReleasedAndSynchronousEffectsDo`. keliver-compose's `BackHandler` uses a `LaunchedEffect` too, so inside an entry it is held until the bind. A `collectAsState` in a shell would show its initial value while held |
+| Lazy layouts' own effects in a hidden entry | **PASS** | A guest lazy list needs no effect to emit its window: the window comes from the host's viewport report. `aGuestLazyListInAHeldEntryNeedsNoEffect` |
+| Composition locals into the sub-composition | **PASS** | `currentCompositionLocalContext` at the entry, provided around the content. A change in the main composition reaches the entry. `compositionLocalsReachTheSubCompositionAndFollowTheMain` |
+| One Redwood applier fed by two recomposers; I14 with both orders, forced | **PASS** | `oneApplierTwoRecomposersEachOrderForced`, `onOneClockTheSubCompositionsFrameAndTheMainsShareABatch`. In `B1EpochRuleTest`, state first, the shell stays inert until the content's frame. Content first, the bound content is inert until the state's frame. The non-revealing path keeps the list until the content arrives. A park coalesced before a tap never draws the last item |
+| The reveal protocol on gate A's container (every 3.7 item), with I12, I13 and I14's host tests | **PASS**, with the two findings below | `B1RevealProtocolTest` (23), `B1EpochRuleTest` (6), `B1EntryLifecycleTest` (7). The list follows |
+| Slice budget: ≤ 8 ms of guest work per slice on the A12 (≈ 0.3–0.7 ms on the Mac), stated before measuring | **FAIL** → CHANGED-DESIGN | Table below: the smallest slices on the Mac are 2.2 ms (simple) and 12 ms (heavy) at the median of each open's largest slice |
+| Recompose-when-read hazard: a debug counter | **PASS** (the counter works) | `B1Nav.preparedRecompositions()` (the entry recomposer's `changeCount` since it became Prepared). A shell that reads only its route: 0 after 3 pushes, 3 pops and 3 ticks. One that reads the stack depth: 6. `preparedEntriesRecomposeOnlyWhenTheyReadWhatChanges` |
+| Structure that differs per item | **not measured** | The profile's `heavy=2` (varied) was not run with slices |
+
+### The host tests (I12, I13, I14), including round 3's list
+
+All are on the stopped host clock. The guest runs only when a test lets it. In the timed tests its
+bind batch comes "150 ms after the click".
+
+- **I12:** a guest that never answers: the indicator at 0.7 s, the list and `cancelReveal` at
+  1.0 s, and a guest that catches up ends on `[List]` without starting the item's load. A `Bind`
+  whose content never arrives: `revealTimeout(Binding)` at 1.0 s. An answer at 0.85 s goes live.
+  Stopped at 200 ms and started 10 s later: no timeout. A guest stalled 2 s with backs at 20 and
+  300 ms: at the limit the callback goes and the held back reaches the activity, and no frame shows
+  the detail. A guest that never acks: 10 s of list frames; a later back reaches the guest; a later
+  navigation is not drawn.
+- **I13:** `Decline(noNavigation)` shows the list in the decline's frame. `otherKind` shows the
+  login in the frame after the decline, with no list frame between (login non-rebindable and
+  rebindable). `otherKind` then back before the login is effective: the rebindable login is parked,
+  the ack lists it with its `e_ack`, and `Cancelled` holds until its paused composition is
+  complete. Back at 0, 20, 80 and 200 ms. Two backs within 100 ms with the guest busy: the second
+  is held and re-dispatched after the ack, and a third is dropped. Back then a re-tap within 50 ms,
+  with the click in the ack's batch and in the batch after it: in the second the parked entry is
+  bound in place. A two-finger tap reveals once. Non-clicks: a disabled row, a trailing button and
+  a press that moves off the row do not reveal; the row itself does. A tap on the shell reaches
+  nothing and shows the indicator at once; after the bind the same tap reaches the bound id. An
+  unrelated batch between the click and the answer changes nothing. The revealed entry removed, then
+  a bind of another entry of the kind: the list meanwhile, the callback kept, then `otherKind`. A tap
+  during a slice composes fresh. The guest killed at 50 ms. The code swapped at 50 ms and between
+  the click and the next composition (no reveal callback left, N4). Activity recreation in
+  `Revealed`, `Binding` and `Cancelled`: the same drawing, and back stays the host's.
+- **I14 / round 3:** the ack first with the parked content a batch later (`Cancelled` holds until
+  `e_ack`). The state first with the content coalesced (`theParkCoalescedWhileATapComes…`).
+- **Guest only:** a cancel for an unknown token only acks. A cancel after the guest already went
+  back only acks. A cancel after an `otherKind` push pops it. A cancel after the bind parks the
+  entry. A keyed effect starts at the bind and stops at the park. An effect that outlives the visit
+  is caught by the park check, and the entry is disposed.
+
+### Slice measurements (Zipline QuickJS 2026-06-04 on the Mac, 3 warm-up + 20 iterations)
+
+The budget below is a count of `shouldPause` checks per slice, not a clock: QuickJS's `Date.now`
+steps in milliseconds. "Max slice" is the median over the 20 opens of each open's largest slice. A12
+is the Mac figure × 12 (the guest profile's ratio; × 30 for tiny steps). What is composed is the
+**full detail for an item**, the worst case for a shell; a real shell (the loading UI) is smaller.
+
+| Detail | Checks per slice | Slices | Max slice (p90 / max) | Sum of slices | Unpaused (one slice / `setContent`) |
+|---|---|---|---|---|---|
+| simple | 4 | 15 | 2.16 ms (2.37 / 5.70) | 18.64 ms | 6.20 / 8.53 ms |
+| simple | 16 | 6 | 2.70 ms (2.78 / 3.05) | 11.48 ms | |
+| simple | 64 | 2 | 4.33 ms (4.48 / 8.40) | 7.56 ms | |
+| heavy | 4 | 19 | 22.07 ms (23.91 / 29.10) | 113.95 ms | 26.33 / 31.94 ms |
+| heavy | 16 | 12 | 12.32 ms (12.54 / 14.15) | 82.05 ms | |
+| heavy | 64 | 5 | 12.00 ms (12.24 / 14.98) | 45.78 ms | |
+
+The main composition's step that adds the entry costs 1.3 ms. The batch after the last slice
+(applied and sent) costs 1.0 ms simple and 4.4 ms heavy. Cancelling after one slice costs 0.01 ms,
+the same as the harness's empty step.
+
+**Reading.** The smallest largest slice is 2.2 ms for the simple detail and 12 ms for the heavy one:
+about 26 ms and 144 ms on the A12 at ratio 12. The budget is 8 ms. Smaller budgets do not help:
+the frontier effect puts a whole section into one resume (heavy at 4 checks: 22 ms). They also
+cost more in total: 3× (simple) to 4.3× (heavy) the unpaused composition, because every deferred
+scope is entered twice. The unpaused composition is 6–9 ms simple (≈ 75–100 ms on the A12) and
+26–32 ms heavy (≈ 320–380 ms).
+
+## Findings that change (B)'s design
+
+1. **Slices are bounded by the frontier, not the budget** (above). As specified, slicing cannot keep
+   a tap's wait under 8 ms of A12 guest work.
+2. **The coalesced park** (`theParkCoalescedWhileATapComes…`,
+   `withoutTheComposedParkRuleACoalescedRebindShowsTheLastItemsData`). The sequence is: item 1
+   live, back (the park, `Detail(1)` → shell, epoch e+2), then a tap on item 3 before the park's
+   content composed. The entry recomposes `Detail(1)` straight into `Detail(3)` at e+3. The epoch
+   rule cannot see this, because the content IS at the bound epoch. But `produceState(null, id)`
+   remembers its value without the key, so item 1's data shows under item 3. The spike's rule
+   (`bindOnlyComposedParks`, on) binds a parked entry only once its park has composed. Otherwise
+   the tap composes fresh, takes the non-revealing path, and the parked entry is dropped.
+3. **Stale click lambdas after a bind**
+   (`aBindKeepsAClickLambdaWhoseOnlyChangeIsWhatItCaptured`). `ModifierEventElement` (gate A and
+   `keliver-compose-core-compose`) equals every other event element. So
+   `Text("Pay", Modifier.clickable { pay(id) })` is **skipped** when a bind changes only `id`, and
+   the shell's lambda (id null) stays the handler. A bind in place makes this the common case, but
+   the hazard is general: any recomposition where only a click lambda's captures change. The
+   workaround in app code is to read the value through a `State` (`rememberUpdatedState`); the
+   fixture's "Buy" button does this.
+
+## Real shells (decision 1 (d), 2026-12-05)
+
+The owner chose (d): measure real shells, on the A12, before choosing (a) or (b) per kind. The
+shells are in `sample/threeway-guest/.../B1Shells.kt`. They are the loading shells an app would
+write for the bench's kinds under (B)'s design.
+- 3.2's "What the shell looks like" and 3.4's M7 say a revealable kind's shell **is its loading UI**:
+  the destination's own layout for an item whose data has not arrived (the design's
+  `DetailScreen(id: Long?)` → `DetailLayout(order = null)`).
+- The bind fills the shell in place, so nodes do not move (I4b). The shell therefore keeps every
+  fixed label, section title and action.
+- Each data text becomes one placeholder bar at the text's line height (decision 13: bars).
+- The loading semantics are the header's title, a real `Text("Loading…")`, in the slot the bind
+  fills with the route's title (3.4: "texts at nodes the arguments feed aside").
+- Skeleton rows that data replaces would be `shellOnly()`. That modifier does not exist yet, so it
+  is a comment.
+
+| Shell | What it is | Widgets |
+|---|---|---|
+| `simple` | `DetailShell`: the header with Back and "Loading…", the amount and the status chip as bars, the four field labels with a bar per value, a bar for the footer | 23 (the full simple detail: 22) |
+| `heavy` | `HeavyDetailShell`: the header, the amount row, the four chips as bars, four sections with their titles and six labels each and a bar per value, the three actions (real: an app draws its buttons while it loads), a bar for the footer. The `varied` banner is absent (3.4: a kind whose structure above the fold varies is not revealable unless the shell reserves the space) | 99 (the full heavy detail: 102) |
+| `list` | `ListShell`, the large but realistic case: the order list's loading UI, with the header, the two actions, a bar for the count line and **16 skeleton rows** of 72 dp (a title and a subtitle bar, an amount and a chip bar). 16 rows fill 3.4's tallest first viewport (891 dp) | 139 |
+| `full` | Not a shell: the detail with its data (simple or heavy), the worst-case reference B1's first numbers measured | 22 / 102 |
+
+### Mac numbers (Zipline QuickJS 2026-06-04, 3 warm-up + 20 iterations, 2026-12-05)
+
+"One go" is one slice with no pause: composition and apply (`slice` at 10⁶ checks). "Step" is the
+whole unpaused step: the main composition adds the entry, then composition, apply and the batch
+sent. The largest slice is the median over the 20 compositions of each one's largest slice (p90 in
+brackets). **A12 estimates are the Mac × 12** (the guest profile's ratio for whole compositions;
+tiny steps are up to × 30). They are estimates; the A12 run below replaces them. The budget, 8 ms per
+slice on the A12, is ≈ 0.67 ms on the Mac at × 12.
+
+| Case | One go | Step (p90) | 4 checks: slices, largest (p90), sum | 16 checks | 64 checks | A12 est.: one go / best largest slice |
+|---|---|---|---|---|---|---|
+| `simple` shell | 5.67 | 7.33 (7.57) | 15, 2.57 (2.81), 19.22 | 6, 2.75 (2.92), 9.86 | 2, 4.56 (4.69), 7.23 | **68 / 31 ms** |
+| `heavy` shell | 23.55 | 27.20 (28.06) | 19, 16.20 (16.86), 108.58 | 12, 10.96 (11.26), 74.73 | 5, 10.71 (10.98), 41.19 | **283 / 129 ms** |
+| `list` shell (16 rows) | 26.98 | 30.81 (31.77) | 30, 19.69 (20.30), 182.12 | 20, 12.23 (12.66), 117.56 | 9, 12.19 (12.70), 49.77 | **324 / 146 ms** |
+| `full` simple detail | 5.90 | 8.15 (8.56) | 15, 2.10 (2.13), 18.22 | 6, 2.51 (2.53), 10.82 | 2, 4.09 (4.24), 7.09 | 71 / 25 ms |
+| `full` heavy detail | 25.31 | 32.02 (32.80) | 19, 21.42 (21.60), 110.90 | 12, 11.87 (12.17), 78.37 | 5, 11.59 (11.88), 44.91 | 304 / 139 ms |
+
+All times are in ms. Starting a pausable composition costs 1.2–1.4 ms (the main composition adds the
+entry). The batch after the last slice costs 0.8 ms (simple shell), 3.0 ms (heavy shell), 2.5 ms
+(list shell), 1.0 ms (simple detail) and 4.2 ms (heavy detail). Raw lines: `QUICKJS_B1` in the run's
+output and `<out>/b1shells.jsonl`.
+
+**Reading.**
+- **A real shell costs about what the full detail costs.** The simple shell takes 5.67 ms against
+  5.90 ms; the heavy shell 23.55 ms against 25.31 ms. M7 makes the shell the destination's layout,
+  and composition costs per node (≈ 0.24 ms per widget on the Mac here), not per string. So (d)'s
+  premise that "real shells are smaller" holds only by the 2–8 % that the data texts cost. The
+  16-row list skeleton costs more than the heavy detail.
+- **No case fits the budget on the estimate, in one go or sliced.** Even the 23-widget simple shell
+  is ≈ 68 ms in one go on the A12, and its smallest largest slice is ≈ 31 ms. That is 4× the budget
+  at the finest slicing, because of the frontier (finding 1).
+- **At ≈ 3 ms per widget on the A12**, an 8 ms slice holds about 3 widgets. App-structured slices
+  (decision 1 (b)) would need sections that small, so (b) as written does not reach the budget
+  either. If the A12 confirms the ratio, the choice is between the budget and the tap delay: (a)
+  one go with a tap delay up to ≈ 70 ms (small kinds) to ≈ 300 ms (heavy), or (b) with sections
+  sized to an accepted delay, not to 8 ms.
+
+## A12 shells run (the run sheet)
+
+**Nothing here has been run on a phone** (the emulator dry run is at the end of this section). The
+kit is the sample's benchmark build with the `b1`
+experiment (`x=b1`, `bench=b1`):
+- The guest: `B1Kit.kt`, the service `ThreewayB1`.
+- The host: `B1ShellsKit.kt`, driven from `ThreewayActivity.runBench`.
+- On the device: `run.sh` and `analyse.sh` in this directory.
+
+It is the cheapest honest route, for two reasons:
+- It is the app's real guest on the phone's QuickJS: the same bundle, the same Zipline thread and
+  the same generated Gate A widgets.
+- No new harness is needed. Running the profile's JVM QuickJS harness on Android would need an
+  instrumented test that loads the profile's bundle into an Android Zipline, which is new code
+  with its own differences.
+
+After the list's data is drawn, the host asks the guest to compose each case HIDDEN, in its own
+`EntryComposition`, through the same spike code (`src/b1Guest`, compiled into the guest). The hidden
+entry is the container's FIRST child: the container shows its last entry, so the list stays on
+screen and the hidden entry is never laid out. Each guest call runs synchronously on the Zipline
+thread, and the host times it there with `System.nanoTime`:
+- **unpaused:** `prep:<case>`, then the host waits for the frame that makes the entry, then `now`
+  composes and applies the case in one call;
+- **per budget** (4, 16, 64 and 10⁶ checks): `start`, then one `slice:<checks>` per call until the
+  last slice applies;
+- `reset` between compositions, waiting for the frame that removes the entry.
+
+Each way runs 3 + 20 times. The guest's own `Date.now` reading (`guestMs`, 1 ms steps) is logged as
+a cross-check, and 200 empty calls give the bridge's own cost (`nopMs`). The batch the guest sends in
+its next frame is not timed (the Mac's "batch" figures above). **`now` is the Mac's "one go"
+column**, so the A12 `now` divided by the Mac's one go is the ratio the estimates assumed.
+
+Arms (`run.sh`): `shells` = `x=b1` (the three shells and the simple detail) and `heavy` = `x=b1,heavy`
+(the heavy detail), 3 launches each (`R=3`). `analyse.sh` prints per launch and case the unpaused
+median and p90, and per budget the slices, the largest slice and the sum. Then it gives one verdict
+per case against 8 ms (`BUDGET=<ms>` to change it):
+- `one-go`: the unpaused p90 is within 8 ms in every launch;
+- `slices@<n>`: the largest slice's p90 is within 8 ms at `<n>` checks per slice, in every launch;
+- `neither`.
+
+### The stage B1 (self-contained: run it after A6b's stages)
+
+The stage stands alone. It can follow NF5 A6b's rerun in the same phone session, and it shares
+nothing with A6b's stages:
+- **Its own build.** It needs **this PR's** `dev.keliver.sample` benchmark build, NOT A6b's. A6b's
+  APK (branch `feat/nf5-a6b-order`) has no `bench=b1` (no `B1ShellsKit`, no `ThreewayB1`, no
+  `B1Kit.kt` in its guest). So the session **reinstalls** in step 2, and a later stage reinstalls its
+  own build.
+- **Its own folder:** `/data/local/tmp/nf5b1`, removed in step 7.
+- **No phone setting is changed.** It uses only `dev.keliver.sample`; the benchmarks APK is not used.
+- **Its end state:**
+  - `/data/local/tmp/nf5b1/done.txt` printed `done` (or `stopped: battery …`), and the outputs are
+    pulled to `N/b1`;
+  - the folder is removed;
+  - `dev.keliver.sample` is force-stopped and stays installed with this PR's build;
+  - the app's results file (`/sdcard/Android/data/dev.keliver.sample/files/threeway-results.txt`)
+    has gained this stage's lines. `run.sh` reads only lines added after each launch, so earlier
+    stages' lines do not matter.
+
+### Steps
+
+Conventions as A6's (`docs/nf5-a6/README.md`, on its own branch until it merges):
+- `R` is a checkout of this PR's head; `N` a scratch directory; `SERIAL` the A12's serial from
+  `adb devices`.
+- Every `am` call names `dev.keliver.sample` only; no step changes a setting.
+- Never `adb kill-server`, `start-server`, `connect` or `disconnect`.
+- Battery ≥ 30% or charging.
+
+**0. The phone.** `adb devices`, the Android version, `adb -s SERIAL shell dumpsys battery`. Record
+the power state. `run.sh` stops before a launch when the battery is below 30% and not charging (exit
+3, `done.txt` says why; charge, then `run.sh <arm> ...` for the rest).
+
+**1. The build** (about 15 minutes warm), from `R` with no local changes, JDK 17. The sample's own
+wrapper (`sample/gradlew`) is required: the root's Gradle 9.7.1 cannot apply the sample's AGP 8.13.2.
+Use a different `M2` from A6b's build, or rebuild after it; the two branches' libraries differ.
+
+```
+git -C R rev-parse HEAD
+M2=$(cd N && pwd)/m2
+./gradlew publishToMavenLocal -Dmaven.repo.local=$M2 -PkeliverVersion=0.0.0-gateb \
+  -PkeliverComposePrototype -DRELEASE_SIGNING_ENABLED=false
+(cd sample && ./gradlew --no-daemon :host-android:assembleBenchmark \
+  -Dmaven.repo.local=$M2 -PkeliverComposePrototype)
+shasum -a 256 sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
+```
+
+Record the commit and the APK's size and sha256. The dry run's APK was built from `54f52bc8c` (later
+commits on this branch change only docs and `run.sh`): 20,834,623 bytes, sha256
+`0306ab2a29459728d7e288c907de74c287c270549e61b71852d66ffcd1643e0c`. A build of a later head differs
+in bytes; record its own.
+
+**2. Install** (REPLACES whatever build the previous stage installed; `-r` keeps the app's data,
+which the stage does not rely on):
+
+```
+adb -s SERIAL shell am force-stop dev.keliver.sample
+adb -s SERIAL install -r -d sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
+adb -s SERIAL shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE \
+  -n dev.keliver.sample/androidx.profileinstaller.ProfileInstallReceiver
+adb -s SERIAL shell cmd package compile -f -m speed-profile dev.keliver.sample
+```
+
+**3. The files.**
+
+```
+adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
+adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
+```
+
+**4. Run** (about 30 minutes on the estimate: 6 launches; on the emulator a `shells` launch took
+60 s and a `heavy` one 18 s, so on the A12 about 8 and 2.5 minutes. Detached; `R=1` before `nohup`
+is the dry run's short form; `run.sh` waits 30 minutes at most per launch):
+
+```
+adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
+```
+
+Done when `adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt` prints `done`.
+
+**5. Check the run.** `adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log`:
+there should be no `TIMEOUT` line, and one `DONE` line per launch (3 per arm).
+
+**6. Read the table:** `adb -s SERIAL shell cat /data/local/tmp/nf5b1/out/analysis.txt`. First check
+that no line says `FAILED` or `ERROR`, then read `-- verdicts`. Then read each case's `unpaused`
+against the Mac's "one go" (the ratio).
+
+**7. Keep everything, then clean the phone.**
+
+```
+mkdir -p N/b1 && adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1/
+adb -s SERIAL shell rm -rf /data/local/tmp/nf5b1
+```
+
+The app stays installed (this PR's build, force-stopped). The stage is over; the next stage
+installs its own build.
+
+**8. Record** the phone, its power state, the commit, the APK, the table and the verdicts in this
+README (a dated section), in its own PR. The owner then chooses (a) or (b) per kind (decision 1).
+
+**What the phone session runs, in one block** (after A6b's step 7; `R`, `N` and `SERIAL` as above; the
+APK already built as in step 1):
+
+```
+adb -s SERIAL shell dumpsys battery
+adb -s SERIAL shell am force-stop dev.keliver.sample
+adb -s SERIAL install -r -d R/sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
+adb -s SERIAL shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE \
+  -n dev.keliver.sample/androidx.profileinstaller.ProfileInstallReceiver
+adb -s SERIAL shell cmd package compile -f -m speed-profile dev.keliver.sample
+adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
+adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
+adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
+# poll until it prints done (about 30 minutes)
+adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt
+adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log /data/local/tmp/nf5b1/out/analysis.txt
+mkdir -p N/b1 && adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1/
+adb -s SERIAL shell rm -rf /data/local/tmp/nf5b1
+```
+
+### The dry run, 2026-12-05 (the emulator, not a phone)
+
+The whole stage ran end to end on the Mac's emulator (`emulator-5554`, AVD `keliver_a12_api35`,
+Android 15, arm64, headless).
+- The steps: the APK above was installed with `install -r -d`, the files pushed to
+  `/data/local/tmp/nf5b1`, then `R=1 nohup sh run.sh`. Both arms launched, measured every case and
+  logged `"b1":"end"`, with no `TIMEOUT`, `ERROR` or `FAILED` line.
+- The timing: `shells` took 60 s and `heavy` 18 s.
+- The analysis: `analyse.sh` ran on the emulator's own `sh` and `awk` and printed the table and
+  verdicts below.
+- Not exercised: step 7. The outputs were read in place with `cat`, not pulled. The emulator was
+  shut down before the folder was removed.
+
+The machine was building other agents' work at the same time (load 8 at the start), so the times
+are a check of the kit, not a measurement. They are the emulator's: arm64 on the Mac's own cores,
+about the Mac's speed.
+
+| Case | Unpaused `now` (p90) | 4 checks: slices, largest (p90), sum | 16 checks | 64 checks | One slice |
+|---|---|---|---|---|---|
+| `simple` shell | 15.73 (32.77) | 15, 9.27 (24.88), 42.97 | 6, 4.97 (22.31), 17.35 | 2, 6.99 (10.98), 11.16 | 9.04 |
+| `heavy` shell | 35.21 (46.28) | 19, 27.18 (47.85), 164.77 | 12, 22.18 (34.28), 128.43 | 5, 21.24 (30.66), 63.40 | 39.74 |
+| `list` shell | 61.37 (106.22) | 30, 25.24 (49.62), 252.70 | 20, 13.93 (24.26), 138.24 | 9, 14.26 (16.06), 60.87 | 31.48 |
+| `full` simple detail | 7.42 (10.92) | 15, 3.02 (5.61), 24.64 | 6, 3.77 (7.48), 14.12 | 2, 5.49 (7.34), 9.36 | 7.52 |
+| `full` heavy detail | 34.21 (43.75) | 19, 25.11 (26.67), 135.99 | 12, 15.05 (18.04), 96.82 | 5, 14.26 (16.80), 53.38 | 33.16 |
+
+All times are in ms. The bridge's empty call costs 0.09–0.15 ms; starting a pausable composition
+costs 0.12–0.27 ms. The guest's own clock agrees with the host's to 1 ms (`unpausedGuestMs` 15, 35,
+61, 7 and 34).
+- **What the dry run shows:** the kit works end to end.
+  - The slice counts are the Mac's exactly (15/6/2/1, 19/12/5/1, 30/20/9/1): the same composition
+    pauses at the same points.
+  - The shells cost what the Mac said, relative to the details.
+  - The verdicts print. On this load-noisy run `full-simple` was `slices@64` and every other case
+    `neither`.
+- **What it does not show:** anything about the A12. Its emulator verdicts are not evidence.
+
+## A12 result (2026-12-05)
+
+The stage above ran on the A12 as written, after NF5 A6b's phone session, with no build. Files:
+[`results-a12/`](results-a12/) (`analysis.txt`, `run.log`, and the raw `shells.txt` and
+`heavy.txt`).
+- **The phone:** a Galaxy A12 (SM-A125F), Android 12.
+- **The APK:** the dry run's build of `54f52bc8c`, installed with `pm install -r -d` after
+  profileinstaller's broadcast and `speed-profile`. It replaced A6b's build. On the phone it is
+  20,834,623 bytes, sha256 `0306ab2a29459728d7e288c907de74c287c270549e61b71852d66ffcd1643e0c`,
+  identical to the file pushed.
+- **The scripts:** `run.sh` and `analyse.sh` from `d3604878a`.
+- **Arms:** `shells`, then `heavy`, R = 3, from 06:22 to 06:43 IST, then one extra `shells` arm
+  (below). Each `shells` launch took
+  282–288 s and each `heavy` launch 104 s. There was no `TIMEOUT`, `ERROR` or `FAILED` line.
+- **Power and thermal:** recorded before every launch (`run.log`). AC power and 100% throughout.
+  The battery was at 22.0–23.4 °C in `shells` and 23.7 °C in `heavy`. Thermal status was 0
+  throughout. The load average was about 22–23 throughout (the phone's normal level in earlier
+  sessions too).
+
+**Every verdict is `neither`, in all 3 launches** (`analysis.txt`, budget 8 ms per slice):
+
+```
+simple: neither (3 launches)
+heavy: neither (3 launches)
+list: neither (3 launches)
+full-simple: neither (3 launches)
+full-heavy: neither (3 launches)
+```
+
+The numbers, per case (ms). Each cell gives the median over the 3 launches of each launch's figure,
+with the range across launches in brackets.
+
+| Case | `now` median | `now` p90 | One slice p90 | Smallest largest slice: median, p90 (checks) | A12 `now` ÷ Mac one go |
+|---|---|---|---|---|---|
+| `simple` shell (23 widgets) | 67.57 (66.72–70.72) | 70.28 (70.11–78.24) | 68.86 | 31.85, 35.10 (4) | 67.57 / 5.67 = **11.9** |
+| `heavy` shell (99) | 262.91 (259.67–267.08) | 282.63 (279.68–299.71) | 273.59 | 119.61, 135.99 (16) | 262.91 / 23.55 = **11.2** |
+| `list` shell (139) | 302.65 (302.13–305.33) | 326.12 (323.55–329.51) | 316.86 | 142.45, 157.63 (64) | 302.65 / 26.98 = **11.2** |
+| `full` simple detail (22) | 69.14 (69.03–69.18) | 71.02 (70.62–71.91) | 72.50 | 25.81, 29.68 (4) | 69.14 / 5.90 = **11.7** |
+| `full` heavy detail (102) | 289.61 (285.30–292.46) | 316.92 (302.23–321.19) | 292.51 | 128.58, 141.03 (16) | 289.61 / 25.31 = **11.4** |
+
+- **"One slice p90"** is the p90 of the composition run as a single slice (10⁶ checks), which is
+  the same work as `now`.
+- **"Smallest largest slice"** is the smallest per-composition largest slice any budget reached.
+  It is the slice no budget can split further (the frontier, finding 1); its p90 is the tap delay
+  sliced composition still costs.
+- **Every timed call includes the bridge's empty call**, 1.2–1.7 ms on the A12 (`nop`). Slicing pays
+  it once per slice.
+- **Slicing's total** (the sum of slices) is 1.2–1.9× the one go at 64 checks, and 3.3–6.8× at 4
+  checks.
+
+**The ratio** of the A12's `now` to the Mac's one go is **11.2–11.9**, nearer 12 than 30. The ×12
+estimates held: they were within 10% of every case (68 vs 67.6, 283 vs 263, 324 vs 303 ms).
+
+**Per widget**, one go costs 2.9 ms (simple shell), 2.7 ms (heavy shell) and 2.2 ms (list shell). So
+an 8 ms slice holds about 3 widgets.
+
+### The answers for the owner's decisions
+
+1. **Does any real shell fit 8 ms on the A12? No.**
+   - None fits in one go.
+   - None fits at any slice budget: the smallest largest slice is 31.85 ms for the simple shell,
+     4× the budget, and 119–143 ms for the others.
+   - The tap delay one go costs, as the p90 of `now` (median of the 3 launches, worst launch in
+     brackets):
+
+     | Kind | Tap delay, one go |
+     |---|---|
+     | simple shell | **70 ms** (78) |
+     | heavy shell | **283 ms** (300) |
+     | list shell | **326 ms** (330) |
+     | full simple detail | 71 ms |
+     | full heavy detail | 317 ms |
+
+2. **Per kind, one go or app-structured slices** (a reading of the numbers; the owner decides):
+   - **The simple kind: one go (a).** Slicing would cut its worst wait only from ≈ 70 to ≈ 35 ms,
+     at 1.8–3.5× the total work, and 35 ms still misses 8 ms.
+   - **The heavy and list kinds: not one go.** A 280–330 ms wait for a tap that lands during the
+     preparation is longer than the open (B) is meant to save. Pausable slices do not help: the
+     frontier keeps the largest slice at 120–160 ms. So these kinds need app-structured slices (b).
+     The sections would be sized to an accepted delay, not to 8 ms (at 2.2–2.9 ms per widget, 8 ms
+     is 3 widgets). For example, sections of about 20–25 widgets make about 60–70 ms each, so a
+     heavy shell would take 4–5 idle frames to prepare. The alternative is not to prepare these
+     kinds.
+   - **Either way the 8 ms budget is not reachable** on the A12 with Gate A's guest composition as
+     it is. The budget decision ("Decisions", "Still needed") is therefore now needed: replace
+     8 ms with an accepted tap delay per kind, or prepare no kind.
+
+**The extra `shells` arm (R = 3, 06:44–06:59 IST).** It checks the spread from launch to launch.
+Files: [`results-a12/shells-extra/`](results-a12/shells-extra/). Its `analysis.txt` re-reads the
+first `heavy.txt`, so the `heavy` lines there are the first run's.
+- Power and thermal: AC power, 100%, 23.3–23.8 °C, thermal status 0.
+- The same verdicts: `neither` for all four cases, in 3 of 3 launches.
+
+The `now` figures, extra arm against the first arm (ms):
+
+| Case | Extra: `now` | Extra: `now` p90 | First arm: `now` | First arm: `now` p90 |
+|---|---|---|---|---|
+| `simple` shell | 67.32–68.61 | 71.18–72.91 | 66.72–70.72 | 70.11–78.24 |
+| `heavy` shell | 260.70–272.37 | 276.80–280.89 | 259.67–267.08 | 279.68–299.71 |
+| `list` shell | 301.42–302.30 | 321.78–344.69 | 302.13–305.33 | 323.55–329.51 |
+| `full` simple detail | 69.57–70.20 | 72.80–74.89 | 69.03–69.18 | 70.62–71.91 |
+
+The smallest largest slices in the extra arm were 30.2–30.8 ms (simple, 4 checks), 115.6–119.9 ms
+(heavy, 16), 137.8–147.1 ms (list, 64) and 24.9–25.5 ms (simple detail, 4). Six launches of each
+shell agree within about 4% on `now`.
+
+**The end state:**
+- `/data/local/tmp/nf5b1` is removed.
+- `dev.keliver.sample` is force-stopped and stays installed with this PR's kit build (`54f52bc8c`,
+  sha256 `0306ab2a…643e0c`), which replaced A6b's build.
+- The raw outputs are in the maintainer's scratch directory, not the repo.
+
+**What was not run:** iOS; `heavy=2` (varied structure); the batch the guest sends after the last
+slice (the Mac's "batch" figures, 0.8–4.2 ms there, ≈ 10–50 ms at the ratio); a tap actually
+arriving during a preparation (the delay above is the composition's time, not a measured tap); the
+iPhone.
+
+## Decisions
+
+**Decided on 2026-12-05.**
+- **1: the owner chose (d).** Measure real shells on the A12 first (above: the shells, the Mac
+  numbers, the run sheet). Then choose (a) one go or (b) app-structured slices per kind from those
+  numbers.
+- **2: the maintainer ruled (a).** Bind only composed parks, as implemented
+  (`bindOnlyComposedParks`).
+- **3: the maintainer ruled FIX.** A separate product PR (branch `fix/modifier-event-equality`)
+  makes `ModifierEventElement` compare its lambda. This spike does not touch `ModifierEventElement`.
+  Its characterization test (`aBindKeepsAClickLambdaWhoseOnlyChangeIsWhatItCaptured`) stays as it
+  is, recording today's behaviour.
+- **4: the maintainer ruled as written.** The in-band encoding is spike-only.
+
+**Still needed, now that the A12 has run** ("A12 result (2026-12-05)": no real shell fits 8 ms, in
+one go or sliced; the ratio is 11.2–11.9).
+- 1, per kind: (a) or (b). The reading: (a) for the simple kind (70 ms p90), (b) with sections
+  sized to an accepted delay for the heavy and list kinds (283 and 326 ms in one go).
+- New, and confirmed by the A12: **the budget itself.** Either keep 8 ms, and (B) prepares only kinds whose shells fit,
+  which on the estimate is none of the bench's. Or replace it with an accepted tap delay per kind
+  (for example one frame plus the shell's one go), and choose (a) or (b) against that.
+
+The options as first written (kept for the record):
+
+1. **Slices (finding 1).** Options:
+   - (a) No slices: compose the Prepared shell in one go while idle. A tap that arrives during it
+     waits up to the whole composition (simple ≈ 75–100 ms on the A12).
+   - (b) Slice by app structure: the kind's shell is a skeleton, and its sections are added in later
+     idle frames, each its own small composition or gated by a frame counter. The budget then holds
+     by construction, but it needs a shell API and lint.
+   - (c) Keep pausable slices with a coarse budget and accept a tap delay of up to the largest
+     section (simple ≈ 26 ms, heavy ≈ 144 ms on the A12).
+   - (d) Measure the shells on the A12 at B5 first. Real shells are smaller than the full detail
+     measured here.
+
+   Recommendation: (b) for heavy kinds, (a) for small ones, with (d) before committing.
+2. **Coalesced park (finding 2).** Options:
+   - (a) Bind only composed parks. This is implemented: a tap within one guest frame of a back
+     composes fresh.
+   - (b) A rule that keyed state is the app's duty (`remember(route)`), plus a generated test that
+     forces the coalescing.
+   - (c) Compose the park synchronously at the pop.
+
+   Recommendation: (a). Its cost is only a fresh compose on a re-tap within one guest frame.
+3. **Stale click lambdas (finding 3).** This is a product fix outside this spike. Make
+   `ModifierEventElement` compare its lambda (identity), so the stub recomposes. The wire chain is
+   unchanged, so nothing is resent. Or document `rememberUpdatedState` for shells. The first is
+   recommended, with a test; it touches the generator's runtime in both `-compose` modules.
+4. **Wire shape.** The in-band encoding (keys, control entry, events over `onBack`) is spike-only.
+   B0 and B4 replace it with `keliver.nav.reveal@1` and real properties (§3.5).
+
+## Unverified
+
+- iOS. The A12 ran only the shells stage ("A12 result (2026-12-05)"); the rest of B1's numbers are
+  from the Mac.
+- Accessibility beyond the one "Loading" node: busy, the live region from 500 ms, `paneTitle`,
+  traversal order, iOS `.screenChanged` and `accessibilityPerformEscape`. The shell's
+  `revealBack()` button was not built.
+- Not tested: a long press (Compose fires a click on release when no long-click handler is set),
+  a scroll in a real lazy list, the ack forced a batch before the park's `(Prepared, e+1)` for the
+  rebindable login (our guest sends them in one batch), and `heavy=2` (varied structure) slices.
+- The click dispatch is checked at the host's event sink, not in the generated widget (B4).
+
+## How to rerun
+
+```
+# the host tests (43: B1Subcomposition 7, B1EpochRule 6, B1RevealProtocol 23, B1EntryLifecycle 7)
+./gradlew :keliver-compose-gatea-composeui:jvmTest --tests 'dev.keliver.compose.gatea.composeui.b1.*'
+# the slices on QuickJS (prints "QJS B1 …" lines; JSON in <out>/b1shells.jsonl); shells= picks
+# the cases (full = the detail with its data, for each heavy=)
+./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+  "-PprofileArgs=b1=1,heavy=0+1,shells=simple+heavy+list+full,budgets=4+16+64+1000000,warmup=3,iterations=20,label=b1shells" -PprofileOut=<dir>
+```
+
+The A12 kit: "A12 shells run" above.
