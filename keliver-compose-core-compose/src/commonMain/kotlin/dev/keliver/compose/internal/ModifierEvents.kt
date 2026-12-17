@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.Modifier
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -123,6 +124,17 @@ public class RecordedBlock(
       // recording is sent at once; one that did waits for the host's report, so it never draws at a wrong size.
       val first = record(0f, 0f)
       if (first.readSize) "" else first.json
+    } else if (recordAtZero) {
+      // A block recorded at once (`graphicsLayer`, whose probe runs the block more than once: review of #471, item 4): the size is
+      // read WITHOUT subscribing, and subscribed to only when the block read `size`. One that did not is recorded once, not
+      // again at the host's report, and still follows every other state it reads (those reads are this evaluation's).
+      val (w, h) = Snapshot.withoutReadObservation { width to height }
+      val rec = record(w.toFloat(), h.toFloat())
+      if (rec.readSize) {
+        width
+        height
+      }
+      rec.json
     } else {
       record(width.toFloat(), height.toFloat()).json
     }
