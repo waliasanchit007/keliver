@@ -75,14 +75,33 @@ internal class BundleEvents(
    * Adds [out] and sends it the store's newest version; [close] closes its connection when it goes away.
    * When there is no room after all ([hasRoom] and this are not one step) it closes [out] and returns false.
    */
-  fun subscribe(out: OutputStream, key: String? = null, close: () -> Unit = { out.close() }): Boolean {
+  fun subscribe(
+    out: OutputStream,
+    key: String? = null,
+    /** Runs instead of [close] when there is no room (an HTTP caller answers 503 here). */
+    refused: (() -> Unit)? = null,
+    /**
+     * Runs once the listener is counted and before anything is written to [out]: an HTTP caller
+     * sends its 200 here, so a 200 is only ever answered to a counted listener. If it throws, the
+     * listener is dropped and false is returned.
+     */
+    start: () -> Unit = {},
+    // Last, so the trailing-lambda call `subscribe(out) { ex.close() }` still means close.
+    close: () -> Unit = { out.close() },
+  ): Boolean {
     val listener = Listener(out, key, close)
     synchronized(this) {
       if (!hasRoom(key)) {
-        runCatching { close() }
+        runCatching { (refused ?: close)() }
         return false
       }
       listeners += listener // counted at once, so hasRoom() holds the limit
+    }
+    try {
+      start()
+    } catch (_: Exception) {
+      drop(listener)
+      return false
     }
     try {
       writer.execute {

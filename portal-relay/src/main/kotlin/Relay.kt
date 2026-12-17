@@ -1656,15 +1656,17 @@ fun main(args: Array<String>) {
       respond(ex, 405)
       return@createContext
     }
-    if (!bundleEvents.hasRoom()) {
-      respond(ex, 503, "too many devices listening")
-      return@createContext
-    }
-    ex.responseHeaders.add("Content-Type", "text/event-stream")
-    ex.responseHeaders.add("Cache-Control", "no-cache")
-    ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
-    ex.sendResponseHeaders(200, 0)
-    bundleEvents.subscribe(ex.responseBody) { ex.close() } // stream stays open
+    // The slot is counted before the 200 goes out (see DeviceProxy's events route).
+    bundleEvents.subscribe(
+      ex.responseBody,
+      refused = { respond(ex, 503, "too many devices listening") },
+      start = {
+        ex.responseHeaders.add("Content-Type", "text/event-stream")
+        ex.responseHeaders.add("Cache-Control", "no-cache")
+        ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
+        ex.sendResponseHeaders(200, 0)
+      },
+    ) { ex.close() } // stream stays open
   }
 
   // /bundles/index.json -> every bundle (W3); /bundles/latest?widgetVersion=W -> newest compatible
