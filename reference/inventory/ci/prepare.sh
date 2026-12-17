@@ -281,6 +281,14 @@ esac
   && ok "P1: keliver-new-production-host.sh ($PROD_WHICH) scaffolded host-android/" \
   || { bad "P1: the production host was not scaffolded"; cat "$EV/host-scaffold.log"; exit 1; }
 sed 's/^/    /' "$EV/host-scaffold.log"
+# MS4-53: on the 0.5 line the scaffolder writes the editor's groups into keliver.portal.json's composeGroups. An
+# adopter commits that with the host, as the publish wiring above, so D2's edit still changes only the screen.
+if ! ( cd "$APP" && git diff --quiet -- keliver.portal.json ); then
+  ( cd "$APP" && git add keliver.portal.json \
+      && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "keliver-new-production-host.sh: composeGroups" ) \
+    && ok "P1: the scaffolder's composeGroups in keliver.portal.json committed" \
+    || { bad "P1: could not commit the scaffolder's keliver.portal.json"; exit 1; }
+fi
 if [ "$LIBRARIES" = local-maven ]; then
   lm_add_repository "$APP/host-android/settings.gradle" \
     && ok "local-maven: host-android/settings.gradle resolves dev.keliver only from $KELIVER_LOCAL_MAVEN" \

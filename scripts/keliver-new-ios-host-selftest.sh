@@ -799,6 +799,39 @@ GI="$APPG/host-ios/src/iosMain/kotlin/com/example/demo/host"; GC="$APPG/host-ios
   && sub05 overlays.kt | cmp -s - "$GI/OverlaysGroup.kt" && sub05 overlays-level.kt | cmp -s - "$GC/OverlaysLevel.kt" \
   && ok "MS4-32 (D4): --pickers --overlays ship both optional groups in the iOS host (iosMain and commonMain dependencies, renderers, levels)" \
   || bad "MS4-32 (D4): --pickers --overlays on iOS (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
+groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1], encoding="utf-8")).get("composeGroups") or ["-"]))' "$1" 2>/dev/null; }
+[ "$(groups_of "$APPF/keliver.portal.json")" = "core,coil,values,icons-core" ] \
+  && ok "MS4-53: the default iOS host writes the default group set to composeGroups (core, coil, values, icons-core)" \
+  || bad "MS4-53: composeGroups after the default iOS host: $(groups_of "$APPF/keliver.portal.json")"
+# APPG's file came from APPF, so it already names the default set: kept, with a note that the editor does not offer the extra groups.
+[ "$(groups_of "$APPG/keliver.portal.json")" = "core,coil,values,icons-core" ] \
+  && printf '%s' "$out" | grep -q "this host ships material3-pickers, material3-overlays, which composeGroups in keliver.portal.json does not name" \
+  && ok "MS4-53: a host with more groups than composeGroups names keeps the file's set and says so" \
+  || bad "MS4-53: --pickers --overlays over an existing composeGroups: $(groups_of "$APPG/keliver.portal.json") $(printf '%s' "$out" | grep -i compose | tr '\n' ' ')"
+APPP="$DISP/ios-groups-fresh"; mkdir -p "$APPP/src/jsMain/kotlin/screens"
+printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "0.5.0", "widgetVersion": 1 } }\n' > "$APPP/keliver.portal.json"
+cp "$APP/settings.gradle" "$APPP/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPP/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPP"
+keliver_require_isolated_store "$DISP" "$APPP" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPP" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" --pickers 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && [ "$(groups_of "$APPP/keliver.portal.json")" = "core,coil,values,icons-core,material3-pickers" ] \
+  && printf '%s' "$out" | grep -q 'editor groups    \["core", "coil", "values", "icons-core", "material3-pickers"\] (written' \
+  && ok "MS4-53: --pickers writes its group to composeGroups (an app with no group set yet)" \
+  || bad "MS4-53: --pickers on a fresh app (rc=$rc): $(groups_of "$APPP/keliver.portal.json") $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# A host without a group the file names is refused, and writes nothing (no host, the file unchanged).
+APPR="$DISP/ios-groups-refused"; mkdir -p "$APPR/src/jsMain/kotlin/screens"
+printf '{ "appRuntime": { "keliverVersion": "0.5.0", "widgetVersion": 1 }, "composeGroups": ["core", "coil", "values", "icons-core", "material3-overlays"] }\n' > "$APPR/keliver.portal.json"
+cp "$APPR/keliver.portal.json" "$DISP/ios-groups-refused.json.before"
+cp "$APP/settings.gradle" "$APPR/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPR/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPR"
+keliver_require_isolated_store "$DISP" "$APPR" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPR" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "composeGroups in keliver.portal.json names material3-overlays, which this host would not ship" \
+  && printf '%s' "$out" | grep -q "Pass --overlays, or remove them from composeGroups" \
+  && [ ! -e "$APPR/host-ios" ] && cmp -s "$DISP/ios-groups-refused.json.before" "$APPR/keliver.portal.json" \
+  && ok "MS4-53: an iOS host without a group composeGroups names is refused, and nothing is written" \
+  || bad "MS4-53: composeGroups naming overlays, no --overlays (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 # Coil, its Ktor fetcher and the Darwin engine: pinned on the 0.4 line as before; from keliver-image
 # at the app's version on the 0.5 line, so Ktor's client and its Darwin engine cannot split.
 grep -qx "        implementation 'io.coil-kt.coil3:coil-network-ktor3:3.3.0' // images over the network" "$H/build.gradle" \
