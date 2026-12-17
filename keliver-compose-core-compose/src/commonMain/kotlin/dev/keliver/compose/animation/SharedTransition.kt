@@ -226,8 +226,21 @@ private fun numberKey(key: Number): String? {
   if (key is Long) return key.toString()
   val d = key.toString().toDoubleOrNull() ?: return null
   if (d.isNaN() || d.isInfinite()) return null
-  // Beyond 2^53 a Double has no fraction; keep such values as the text they have.
-  return if (d == floor(d) && abs(d) < 9.0e15) d.toLong().toString() else d.toString()
+  val a = abs(d)
+  // A whole value up to the Long range prints by integer text (`toLong()` is exact there). Beyond it, no text is the same on every guest.
+  if (d == floor(d)) return if (a < 9.2e18) d.toLong().toString() else null
+  // A fractional value prints by its shortest text, which the JVM and JS agree on only where neither uses exponent form.
+  return if (a >= 1e-3 && a < 1e7) d.toString() else null
+}
+
+/** Why [numberKey] refused a number: it has no value to key by, or it lies where the guests print it differently. */
+private fun numberRefusal(key: Number): String {
+  val d = key.toString().toDoubleOrNull()
+  return if (d == null || d.isNaN() || d.isInfinite()) {
+    "NaN and infinities have no numeric value to key by"
+  } else {
+    "it is outside the range numbers key the same on every guest"
+  }
 }
 
 internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTransitionScope {
@@ -292,7 +305,7 @@ internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTra
     val key = wireKey(sharedContentState.key) ?: return this.then(
       refused(
         "Keliver: Modifier.sharedElement was given the key ${sharedContentState.key}, which is not a number that can be compared " +
-          "(NaN and infinities have no numeric value to key by). It was left out, so the element is not shared. " +
+          "(${(sharedContentState.key as? Number)?.let { numberRefusal(it) } ?: "it cannot cross"}). It was left out, so the element is not shared. " +
           "(docs/COMPOSE_GENERATOR_DESIGN.md §42.2)",
       ),
     )

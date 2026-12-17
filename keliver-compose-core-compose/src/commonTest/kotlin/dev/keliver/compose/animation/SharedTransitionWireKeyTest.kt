@@ -52,6 +52,21 @@ class SharedTransitionWireKeyTest {
     assertEquals("n:0", scope.wireKey(-0.0))
   }
 
+  /** Exponent form differs between the JVM and JS, so no such text reaches the wire: whole by integer text, the rest refused. */
+  @Test fun rangeEdgesAreTheSameOnEveryPlatform() {
+    val scope = SharedTransitionScopeImpl(sends = true)
+    assertEquals("n:9007199254740993", scope.wireKey(9007199254740993L))
+    assertEquals("n:10000000000000000", scope.wireKey(1e16))
+    assertEquals("n:9500000000000000", scope.wireKey(9.5e15))
+    assertEquals("n:0.001", scope.wireKey(0.001))
+    assertEquals("n:9999999.5", scope.wireKey(9999999.5))
+    assertNull(scope.wireKey(0.0005))
+    assertNull(scope.wireKey(12345678.5))
+    assertNull(scope.wireKey(1e-7))
+    assertNull(scope.wireKey(1e19))
+    assertNull(scope.wireKey(-1e19))
+  }
+
   @Test fun nanAndInfinitiesAreRefused() {
     val scope = SharedTransitionScopeImpl(sends = true)
     assertNull(scope.wireKey(Double.NaN))

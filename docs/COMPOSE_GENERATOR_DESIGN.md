@@ -3183,10 +3183,13 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
     key, and `2.5` and `2.5f` are one key. In the guest's JavaScript runtime a whole number is an `Int`, a `Double` and a `Float`
     at once, so its type cannot be put on the wire; one rule on the JVM and JS guests beats a refusal that could only be enforced
     on one of them. This differs from JVM Compose, where `2` and `2.0` are two keys, only for code that uses both in one layout.
-    The canonical text: a whole value prints as an integer (`2.0` is `2`, `-0.0` is `0`); a fractional value goes through its own
-    `toString()` first, so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). NaN and the
-    infinities are refused, on both platforms (the element is left out and the guest is told why). Unverified: fractional
-    values whose `toString()` is in exponent form (`1.0E-5`) may differ between the JVM and JS.
+    The canonical text, as built: a whole value up to the Long range (`abs < 9.2e18`) prints by integer text (`2.0` is `2`, `-0.0`
+    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its shortest text (its own `toString()`),
+    so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). Everything else is refused, on
+    both platforms (the element is left out and the guest is told why): NaN and the infinities (no numeric value), a fractional
+    value with `abs >= 1e7` or `abs < 1e-3`, and a whole value past the Long range. The reason is that the JVM writes those
+    in exponent form (`5.0E-4`, `1.23456785E7`) from `1e-3` and `1e7`, and JS only from `1e-6` and `1e21`, so the two
+    guests would key one value differently. A `Long` takes its own text first, so it keys exactly beyond 2^53.
   - *Enum keys are told apart by simple class name and constant name.* Two enums of the same simple name in different packages
     with a constant of the same name collide (the JS runtime has no `qualifiedName`).
   - *The id table is never pruned.* It grows by one entry (a key object and an Int) per distinct object key a layout has seen;
