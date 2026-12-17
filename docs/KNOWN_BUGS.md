@@ -3742,3 +3742,27 @@ loop (up to 20 extra frames), so the window does not settle, it is wrong. Probab
 its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports is in pixels at density 2. Follow-up (about 0.5 day): reproduce
 in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
 with their bounds until then.
+
+### U70. Three editor findings from the 2026-12-16 D14 round-trip, waiting on PR #449 — OPEN, RECORDED (found 2026-12-16)
+
+Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. Each waits on that PR; none is fixed here.
+
+- **`MoveNode` write-back lands at column 0 and leaves an empty `item { }`.** Moving a node into a container writes it at the start of the
+  line (no indentation of the container's body) and the source container keeps an empty `item { }` block behind. The file compiles; the
+  diff is noisy and the formatter must run.
+- **`{ }` handlers without Bindings ingest as RawCode.** A lambda handler (`onClick = { }` and its kin) on a screen that declares no
+  Bindings is recognized as RawCode instead of a handler, so the node cannot be edited visually.
+- **`AsyncImage` drew blank on the emulator in the D14 run; the cause is UNKNOWN.** Not yet reproduced apart from that run (network,
+  Coil on the host, the URL and the guest's call record are all unchecked).
+
+### U71. Four editor findings from the 2026-12-16 D14 round-trip, waiting on PR #460 — OPEN, RECORDED (found 2026-12-16)
+
+Found in the same run; each waits on PR #460 and none is fixed here.
+
+- **Write-back refuses every edit on a screen or component with a made-up root.** When the recognizer cannot name the file's root
+  composable it invents one; every edit to such a file is then refused by write-back.
+- **The made-up root is selectable and shows the legacy inspector with inert controls.** Selecting it opens the old inspector, whose
+  controls do nothing.
+- **A local `val` followed by a `Column` body ingests as 2 RawCode.** The statements before the root composable and the composable
+  itself are each recognized as RawCode.
+- **A component with a multi-statement body overlaps in component editing.** The statements' boxes overlap on the canvas.
