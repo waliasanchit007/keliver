@@ -477,7 +477,13 @@ object WriteBack {
       val statements = body.statements
       val firstNode = statements.indexOfFirst { !(it is KtProperty || it is KtDestructuringDeclaration) }
       val laterLocal = firstNode >= 0 && statements.drop(firstNode).any { it is KtProperty || it is KtDestructuringDeclaration }
-      val floor = if (firstNode > 0) statements[firstNode - 1] else if (firstNode < 0) statements.lastOrNull() else null
+      val floor = if (firstNode > 0) {
+        statements[firstNode - 1]
+      } else if (firstNode < 0) {
+        statements.lastOrNull()
+      } else {
+        null
+      }
       return mergeChildren(
         parsed.children, target.children, body, psi, factory, components, parentType = null,
         floor = floor, floorRefusal = if (laterLocal) "a derived `val` local is declared below the body's first statement, so where a statement goes at the top is not safe to choose (move it below the local, or edit the source)" else null,
