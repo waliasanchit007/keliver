@@ -1,0 +1,8 @@
+{
+  "screensDir": "src/jsMain/kotlin/screens",
+  "port": 8077,
+  "appRuntime": {
+    "keliverVersion": "0.4.1",
+    "widgetVersion": 1
+  }
+}
