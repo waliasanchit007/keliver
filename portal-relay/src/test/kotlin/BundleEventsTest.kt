@@ -92,6 +92,39 @@ class BundleEventsTest {
     stalled.countDown()
   }
 
+  @Test fun aListenerIsCountedBeforeItsStartRunsAndARefusalNeverStarts() {
+    val one = BundleEvents({ 1 }, heartbeatSeconds = 3600, maxListeners = 1)
+    try {
+      var seenWhileStarting = -1
+      var secondWhileStarting: Boolean? = null
+      var started = 0
+      var refused = 0
+      assertTrue(
+        one.subscribe(
+          ByteArrayOutputStream(),
+          start = {
+            // This is where an HTTP caller sends its 200: the slot is already taken, so a peer
+            // that reads the 200 and connects again cannot be admitted into the same slot.
+            seenWhileStarting = one.listening
+            secondWhileStarting = one.subscribe(ByteArrayOutputStream(), refused = { refused++ }, start = { started++ })
+          },
+        ),
+      )
+      assertEquals(1, seenWhileStarting)
+      assertEquals(false, secondWhileStarting)
+      assertEquals(1, refused)
+      assertEquals(0, started, "a refused listener is never started (no 200)")
+      assertEquals(1, one.listening)
+      // A start that throws (the exchange is gone) is not counted.
+      val e2 = BundleEvents({ 1 }, heartbeatSeconds = 3600, maxListeners = 1)
+      assertFalse(e2.subscribe(ByteArrayOutputStream(), start = { throw IOException("gone") }))
+      assertEquals(0, e2.listening)
+      e2.close()
+    } finally {
+      one.close()
+    }
+  }
+
   @Test fun moreDevicesThanTheLimitAreRefused() {
     repeat(3) { events.subscribe(ByteArrayOutputStream()) }
     assertFalse(events.hasRoom())
