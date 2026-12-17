@@ -1211,8 +1211,8 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
   its generated widget system takes each group's factory as nullable (MS4-03):
   `<AppRoot>WidgetSystem(<AppRoot> = …, KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
   <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
-  the app root's `ProtocolWidgetSystemFactory`. Wiring this into the host templates
-  (`production-host`, `ios-host`) is MS4-32's job.
+  the app root's `ProtocolWidgetSystemFactory`. The host scaffolders write this wiring for an app with components
+  (MS4-32 slice 3, §33.1).
 - **After the review of #393** (fix round, 2026-12-05):
   - **Stale files are the group's own** (M1). Only a `Generated.kt` whose header says this entry wrote it
     for an app (the components' or the root's) is deleted or reported stale, so an adopter may point
@@ -2165,13 +2165,40 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     are refused; the one case lost is a generated guest using no group, which renders nothing.
   - *Done in slice 2:* the 0.5 host is the generated root (core, coil, values and icons-core shipped; pickers and
     overlays only with the scaffolder flags), its `HostFeatures.kt` declares the levels of the groups it ships
-    (core, coil, values; key 100 from the app's own composeui constants is slice 3), and `servesLegacySchema` is
-    false (D1). `HostFeaturesTemplateTest` fails the day a host references a group's renderers without declaring its
-    level.
-  - *Limits of detection (U50):* the scaffolder misses an app whose lock was renamed (`lock = …`), one that applies the
-    plugin through a version-catalog alias, and one that applies it from a binary convention plugin; it then writes no
-    `requiredKeys` (the plugin still writes `100@M` when the group is on the classpath; only the fail-closed check is
-    lost). A wrongly detected app fails its build loudly, and the line is removed by hand.
+    (core, coil, values), and `servesLegacySchema` is false (D1). `HostFeaturesTemplateTest` fails the day a host
+    references a group's renderers without declaring its level.
+  - *Done in slice 3 (key 100 on the host).* The host scaffolders (Android, Android `--embed`, iOS; the 0.5 line only)
+    ask `keliver-app-components.py detect`, the same detection `keliver-new-publish-target` calls (one implementation),
+    and for an app with components rewrite the staged host at the line's seam: `KeliverLine.kt` returns the app root's
+    `<Root>WidgetSystem` (core, the groups the root lists, the app's group, icons-core installed as the Keliver root
+    does) and `<Root>HostProtocol.Factory`; `HostFeatures.kt`'s `generatedLevels()` adds `appComponentsLevels()`, which
+    is `KeliverHostFeatures.compose(<composeui package>.api.ComposeApi.KEY, .LEVEL)` (the app's own constants, never a
+    number); two files from the line's `app-components/` templates sit beside them. The names are read from the
+    app's `keliverAppComponents { … }` block (literals only), the app's modules reach the host by a composite build with
+    synthetic coordinates (`keliver-app:<name>`, substituted for the app's composeui and root-protocol-host
+    projects), so no group or version of the app's is needed (a later `--app-components-from <group>:<version>` flag, for a
+    guest app in another repository, is on the ROADMAP). Review fixes (#437): a root that lists no coil gets a host that
+    declares no coil level (the widget system renders none; the line's coil declaration is removed); the block may sit in
+    any build file (plugin by id, catalog alias or convention plugin), `hostDir` may be `project(':x').file('…')`, the
+    protocol module is found by `redwoodSchema { type }` plus a protocol-host marker by id or alias; values with `$` and an
+    unreadable `keliverGroups` are refused. **Target requirements:** the app's composeui module must be consumable by the
+    host: on iOS `jvm()` as well as the iOS targets (the host's shared source set, which holds the key-100 level, also
+    compiles for the JVM), on Android a `jvm()` or Android target; the scaffolder refuses when the module's own `kotlin { }`
+    block lacks them. The relative `includeBuild` of an `--embed` into another repository needs the two checkouts side by
+    side. Refusals, with nothing written: no readable block,
+    renderers never generated, `--pickers`/`--overlays` for a root that lists no such group. A host of an app without
+    components, and the whole 0.4 line, are byte for byte what they were (the 0.4.1 manifests did not move).
+    Not built here: the reference app's component and the local-maven legs' end-to-end check of key 100 (slice 3b, after
+    MS4-54 publishes the generator; MS4_PLAN, MS4-32 row). No real Gradle build of a scaffolded components host exists until
+    then; **slice 3b's local-maven legs (emulator and simulator) gate the freeze.**
+  - *Limits of detection (U50):* detection (`keliver-app-components.py detect`, shared by the publish target and the host
+    scaffolders) is a `keliver-app.lock.json` under the app or a build file naming the plugin id (comments stripped). It
+    misses an app whose lock was renamed (`lock = …`) AND that applies the plugin through a version-catalog alias or a binary
+    convention plugin; the publish target then writes no `requiredKeys` (the plugin still writes `100@M` when the group is
+    on the classpath; only the fail-closed check is lost) and the host scaffolders write a host without key 100. An app
+    detected by its lock but applying the plugin by alias is fine: the host scaffolders read the `keliverAppComponents {` block
+    wherever it sits, whatever applied the plugin. A wrongly detected app fails its build loudly, and the line is removed by
+    hand. The detection's own crash exits 2 and the scaffolders refuse on it (only exit 1 means "no components").
   - *Freeze (§33) — what this change does, and the guard (maintainer's ruling 2026-12-09; the owner may overturn).* After
     this change a scaffolded 0.5 app with components, and any 0.5 guest with a generated group on its classpath, publishes
     bundles carrying `keliver.compose`; there is no publish-side refusal. The guard is: (i) no 0.5 libraries reach Maven

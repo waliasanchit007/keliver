@@ -82,6 +82,8 @@ on:
     paths:
       - "scripts/keliver-new-ios-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-app-components.py"
+      - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-ios-host-selftest.sh"
       - "scripts/fixtures/host-0.4.1/**"
       - "scripts/templates/ios-host/**"
@@ -125,6 +127,8 @@ on:
     paths:
       - "scripts/keliver-new-ios-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-app-components.py"
+      - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-ios-host-selftest.sh"
       - "scripts/fixtures/host-0.4.1/**"
       - "scripts/templates/ios-host/**"
