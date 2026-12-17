@@ -49,7 +49,13 @@ W3="$WORK/w3"; mkdir -p "$W3"
 # Which keliver-publish and publish-target scaffolder: the zip's own bin/ when it
 # ships them (0.3.8 on) and the hosts come from the zip; a CANDIDATE must ship
 # them (no fallback). Otherwise this checkout's, in the tools layout.
-if [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
+if [ "${LIBRARIES:-central}" = local-maven ]; then
+  # MS4-32 slice 4: the relay kit lm_relay_kit laid out (this checkout's portal-relay in the tools layout).
+  PUBLISH="$WORK/relay-kit/bin/keliver-publish"; PUBLISH_TARGET="$(lm_publish_target)"
+  [ -x "$PUBLISH" ] && [ -x "$WORK/relay-kit/relay/bin/keliver-publish-jvm" ] \
+    && ok "W3: keliver-publish from this checkout's relay kit (local-maven), in the tools layout" \
+    || bad "W3: the relay kit has no executable bin/keliver-publish and relay/bin/keliver-publish-jvm"
+elif [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
   PUBLISH="$KP/keliver-publish"; PUBLISH_TARGET="$KP/keliver-new-publish-target.sh"
   ok "W3: keliver-publish and keliver-new-publish-target.sh from the tools $LABEL zip's bin/"
 elif [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -n "${KELIVER_CANDIDATE_SHA256:-}" ]; then
@@ -74,6 +80,11 @@ else
 fi
 
 SCREEN="$APP/src/jsMain/kotlin/screens/inventory.kt"
+# The constraints a W3 row's own edit leaves alone. On the local-maven route every entry carries `compose` (the
+# generated levels) and `engine`, and a generated-only host skips an entry without `compose` (MS4-32 R1), so the
+# rows that rewrite or compare an entry's constraints (S13, S15, w3_caps) must not read or drop those two.
+# Empty on the central and repo legs: their rows behave as before.
+W3_KEEP=""; if [ "${LIBRARIES:-central}" = local-maven ]; then W3_KEEP="compose engine"; fi
 w3_title(){  # $1 from, $2 to: the edit a developer makes; no relay involved
   sed -i '' "s/text = \"$1\"/text = \"$2\"/" "$SCREEN" && grep -q "text = \"$2\"" "$SCREEN"
 }
@@ -259,7 +270,7 @@ reads S12-promoted Backroom && ok "S12: after the promotion the screen reads 'Ba
 # S13 (W4.5): a staged rollout at 0%. v5 ("Loft") is in the index on stable,
 # but no install's bucket is below 0, so this host stays on v4.
 w3_title Backroom Loft && w3_publish v5-rollout0 --rollout 0 && grep -q "published v5 (sequence 5, channel stable" "$EV/w3-publish-v5-rollout0.log" \
-  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==5 and e["constraints"]=={"rollout":0} else 1)' "$W3/site/bundles/index.json" \
+  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==5 and {k:v for k,v in e["constraints"].items() if k not in sys.argv[2].split()}=={"rollout":0} else 1)' "$W3/site/bundles/index.json" "$W3_KEEP" \
   && ok "S13: keliver-publish wrote v5 at sequence 5 with constraints.rollout 0" || { bad "S13: publish v5 at rollout 0"; tail -20 "$EV/w3-publish-v5-rollout0.log"; }
 launch rollout0
 C="$EV/rollout0.console.txt"
@@ -294,7 +305,7 @@ reads rollout-halted Loft && ok "S14b: the screen still reads Loft" || bad "S14b
 # S15 (W4.5): a host-version gate. v6 ("Attic") needs host version 999; this host
 # is version 1 (versionCode / CFBundleVersion), so it skips v6 and stays on v5.
 w3_title Loft Attic && w3_publish v6-gated --min-host-version 999 && grep -q "published v6 (sequence 6, channel stable" "$EV/w3-publish-v6-gated.log" \
-  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==6 and e["constraints"]=={"minHostVersion":999} else 1)' "$W3/site/bundles/index.json" \
+  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==6 and {k:v for k,v in e["constraints"].items() if k not in sys.argv[2].split()}=={"minHostVersion":999} else 1)' "$W3/site/bundles/index.json" "$W3_KEEP" \
   && ok "S15: keliver-publish wrote v6 with constraints.minHostVersion 999" || { bad "S15: publish v6"; tail -20 "$EV/w3-publish-v6-gated.log"; }
 cp "$W3/site/bundles/index.json" "$EV/w3-index-w45.json" 2>/dev/null
 launch gated
@@ -312,8 +323,8 @@ reads gated Loft && ok "S15: the screen still reads Loft" || bad "S15: the scree
 # so v6 loads ("Attic"). The CLI's index is put back afterwards.
 cp "$W3/site/bundles/index.json" "$W3/index.s15"
 w3_caps(){  # $1 = the one capability v6's entry requires
-  python3 -c 'import json,sys; p,c=sys.argv[1:3]; i=json.load(open(p)); e=[x for x in i["entries"] if x["sequence"]==6][0]; e.pop("constraints",None); e["capabilities"]=[c]; json.dump(i,open(p,"w"))' \
-    "$W3/site/bundles/index.json" "$1"
+  python3 -c 'import json,sys; p,c,keep=sys.argv[1:4]; i=json.load(open(p)); e=[x for x in i["entries"] if x["sequence"]==6][0]; k={n:v for n,v in e.get("constraints",{}).items() if n in keep.split()}; e.pop("constraints",None); k and e.update(constraints=k); e["capabilities"]=[c]; json.dump(i,open(p,"w"))' \
+    "$W3/site/bundles/index.json" "$1" "$W3_KEEP"
 }
 w3_caps HostCamera@1 && cp "$W3/site/bundles/index.json" "$EV/w3-index-s16-missing.json" \
   && ok "S16: v6's entry now requires HostCamera@1 and nothing else gates it" || bad "S16: could not edit the index"
@@ -396,6 +407,21 @@ if [ "$W3_BRIDGED" = 1 ]; then
     "CiStub@1 at another shape than this host's"
 else
   echo "  SKIP  S17c, S17d: this host declares no bridge (from before B5a, or its bridged build failed: see the B5 FAIL); not counted"
+fi
+
+# MS4-23's R2 (a higher compose level is skipped, a forged manifest is refused): local-maven only,
+# where the app is generated and its bundles carry a signed keliver.compose (w3/compose-levels.sh).
+if [ "${LIBRARIES:-central}" = local-maven ]; then
+  w3_r2_launch(){ launch "$1"; C="$EV/$1.console.txt"; }
+  w3_r2_screen(){ reads "$1" "$2"; }
+  # shellcheck disable=SC2034 # read by compose-levels.sh
+  W3_URL="https://localhost:8443"
+  # shellcheck disable=SC2034 # read by compose-levels.sh
+  W3_TAGP="KeliverHost: "
+  # shellcheck source=compose-levels.sh
+  . "$HERE/w3/compose-levels.sh"
+  if grep -rq 'compose refused' "$APP/host-ios/src/iosMain/kotlin"; then w3_r2_compose
+  else echo "  SKIP  R2a, R2a2, R2c: this host has no compose gate (its BundleIndex.kt predates MS4-23); not counted"; fi
 fi
 
 # The newest bundle this host has run, for S7, S9 and S9b.

@@ -109,10 +109,6 @@ class CanvasCorpusTest {
 
   /** Samples the canvas draws as the compiled sample does not, with the exact cause (each is a known ingest or guest difference). */
   private val exempt = mapOf(
-    // Inside a Column the compiled call is `ColumnScope.AnimatedVisibility` (the scope-receiving overload, which the canvas
-    // does not draw yet); portal-ingest resolves it to the plain overload, which the canvas draws. An ingest overload pick (slice 4).
-    "GeneratedCorpus.kt:S003" to "ingest picks AnimatedVisibility's plain overload inside a Column",
-    "GeneratedCorpus.kt:S005" to "ingest picks AnimatedVisibility's plain overload inside a Row",
     // The guest's factory elides the arguments equal to the default (pressed, focused, hovered elevation = defaultElevation here);
     // portal-ingest keeps all six as written. The same elevations, a different wire.
     "GeneratedCorpus.kt:S375" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
@@ -237,6 +233,8 @@ class CanvasCorpusTest {
     "is not drawn yet: " in problem -> problem.substringAfter("is not drawn yet: ")
     Regex("""the modifier \d+:\w+#511 """).containsMatchIn(problem) -> "hand modifier 511"
     Regex("""the modifier \d+:\w+#\d+ is not drawn""").containsMatchIn(problem) -> "modifier not drawn"
+    "receiver; no enclosing slot gives one" in problem -> "needs its parent's scope"
+    "is code the ED0 canvas does not evaluate" in problem && problem.startsWith("a lazy") -> "lazy key not evaluated"
     "could not be read from the document" in problem -> "unreadable value"
     "is bound; the ED0 canvas draws a bound Compose value" in problem -> "bound Compose value"
     "is not a widget of the generated catalog" in problem -> "not in the generated catalog"
@@ -250,8 +248,12 @@ class CanvasCorpusTest {
   private val reported = mutableMapOf<String, List<String>>()
 
   private fun run(s: Sample): Outcome {
-    val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true) ?: return Outcome(s, "RawCode", null)
-    if (rec.rawReasons.isNotEmpty() || count(rec.root) { it is DocNode.RawCode } > 0) return Outcome(s, "RawCode", null)
+    val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true)
+      ?: return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = listOf("not read by the recognizer") }
+    if (rec.rawReasons.isNotEmpty() || count(rec.root) { it is DocNode.RawCode } > 0) {
+      // ingest's reasons, for the totals file (the causes behind the RawCode count).
+      return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = rec.rawReasons.ifEmpty { listOf("RawCode node") } }
+    }
     val problems = mutableListOf<String>()
     val env = CanvasEnv(bind = { s.binds[it] }, problem = { problems += it })
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
@@ -290,7 +292,7 @@ class CanvasCorpusTest {
     // The totals, one line, re-recorded from one run when a slice moves them.
     val byCause = outcomes.groupingBy { if (it.cause == "drawn") (if (it.equal == true) "drawn and equal" else "drawn, exempt or unequal") else it.cause }.eachCount().toSortedMap()
     val summary = "${outcomes.size} samples: $byCause"
-    // Every sample the canvas reported on, with its problems: the causes behind the counts (RawCode ones are ingest's, not listed).
+    // Every sample the canvas reported on, with its problems: the causes behind the counts (a RawCode one lists ingest's reasons).
     val notDrawn = outcomes.filter { "${it.sample.file}:${it.sample.function}" in reported }
       .joinToString("\n") { "NOT DRAWN [${it.cause}] ${it.sample.file} ${it.sample.function}: ${reported.getValue("${it.sample.file}:${it.sample.function}").joinToString(" | ")}" }
     File("build/canvas-corpus-totals.txt").apply { parentFile.mkdirs() }
@@ -300,7 +302,10 @@ class CanvasCorpusTest {
   }
 
   private companion object {
-    // Recorded from one run (MS4-30 slice 1). The three "exempt" are the named exemptions above. The four "unreadable value" are
+    // Recorded from one run (MS4-30 slice 4; slice 1's was 206 equal, 3 exempt, 11 lazy list, 1 needs its parent's scope). The one "exempt"
+    // is the named exemption above (S375). Slice 4 drew the 11 lazy lists and S003/S005 (the scope chain picks ColumnScope/RowScope's
+    // AnimatedVisibility, so their exemptions are gone): 206 + 13 = 219 equal. ItalicButton (a function extending a row's scope, drawn
+    // as a root) stays "needs its parent's scope". The four "unreadable value" are
     // S137-S140: horizontalScroll/verticalScroll(state = rememberScrollState()), whose document value the ScrollState codec cannot
     // read (a code reference, not a wire value): the canvas reports it and does not draw the modifier (slice 4).
     // MS4-29d moved four counts (RawCode 332 -> 323): ingest now reads what it left as RawCode. 5 grid samples (S083-S087:
@@ -308,6 +313,8 @@ class CanvasCorpusTest {
     // state (rememberPagerState / rememberModalBottomSheetState, remote state 41 -> 43); 2 read and draw equal (KeyboardOptions
     // and the remaining overloads, drawn and equal 206 -> 208). Samples stay 599 (main's #451 PerFrameSwipePanel and #465).
     // Merge of #444 (MS4-17h2) onto main's #449: the branch's four samples add RawCode 323 -> 326 (+3) and remote state 43 -> 44 (+1).
-    const val EXPECTED_TOTALS = "603 samples: {K11 event=1, RawCode=326, drawn and equal=208, drawn, exempt or unequal=3, lazy list=16, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    // Merge of #461 (MS4-30 slice 4) onto main's #444: #444's four samples (RawCode 326, remote state 44) with slice 4's
+    // drawing of the 16 parked lazy-list samples (drawn and equal 221, exempt or unequal 1, lazy grid, pager or carousel 5).
+    const val EXPECTED_TOTALS = "603 samples: {K11 event=1, RawCode=326, drawn and equal=221, drawn, exempt or unequal=1, lazy grid, pager or carousel=5, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

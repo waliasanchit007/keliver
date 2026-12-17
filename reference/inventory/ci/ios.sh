@@ -84,6 +84,7 @@ if [ -n "${KELIVER_LOCAL_MAVEN:-}" ]; then
   [ "${KELIVER_SCAFFOLD_FROM:-zip}" = repo ] \
     || { bad "local-maven: the route scaffolds with this checkout's scripts/ (KELIVER_SCAFFOLD_FROM=repo), not ${KELIVER_SCAFFOLD_FROM:-zip}"; exit 1; }
   out="$(bash "$HERE/local-maven/route-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
+  out="$(bash "$HERE/w3/compose-levels-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
   LIBRARIES=local-maven
   ROUTE="$(lm_route_label)"
   LIBS_FROM="the local repository's $KELIVER_LOCAL_VERSION"
@@ -513,11 +514,25 @@ cache_start_after_failed_lookup "$C" && ok "P7: the lookup failed and the host s
 grep -q "codeLoadSuccess" "$C" && ok "P7: code loaded offline (codeLoadSuccess), verified with this app's key" || bad "P7: no load offline"
 reads P7-offline Stockroom && ok "P7: the screen reads 'Stockroom' offline" || bad "P7: 'Stockroom' is not on the screen"
 
-# local-maven: the rows after P7 stay on the other two routes for now (MS4-32 ports the reference
-# app; MS4-04, -17 and -23 add their own rows to this route). Listed, never counted as passes.
+# local-maven: after P7 this route runs W3's static rows (S2-S17d, with the app bridge B5 and MS4-23's
+# R2 scenarios) and M0's T1-T4 (T2 builds the Benchmark and Release configurations), on the PORTED
+# app. W2, W5's rows, WS6 and W8 stay on the other two routes: listed, never counted as passes.
 if [ "$LIBRARIES" = local-maven ]; then
-  echo "SKIP W3, W2, W5, WS6, M0 and W8: not on the local-maven route yet; the repo-scaffold job runs them" >> "$EV/ios.results"
-  echo "  SKIP  W3, W2, W5, WS6, M0 and W8: not on the local-maven route yet; the repo-scaffold job runs them"
+  echo "ROWS local-maven: P1-P7, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T1-T4)" >> "$EV/ios.results"
+  # shellcheck source=w3/ios-static.sh
+  . "$HERE/w3/ios-static.sh"
+  # shellcheck source=m0/site-v9.sh
+  . "$HERE/m0/site-v9.sh"
+  # M0's T2 builds the Benchmark and Release configurations, and a release-type build refuses an http://
+  # REPORT_URL (checkReleaseUrls). W6 (above) pointed it at the relay's http://; on the other routes W5's
+  # last row clears it (w5/ios-update.sh:121) before M0 runs, and this route skips W5. Clear it the same way.
+  sed -i '' 's|REPORT_URL: String = "[^"]*"|REPORT_URL: String = ""|' "$CFG"
+  grep -q 'REPORT_URL: String = ""' "$CFG" && ok "M0 (site): HostConfig's REPORT_URL cleared for T2's release-type builds (as W5 leaves it on the other routes)" \
+    || bad "M0 (site): REPORT_URL was not cleared: T2's release builds would refuse the http:// one"
+  # shellcheck source=m0/ios-timing.sh
+  . "$HERE/m0/ios-timing.sh"
+  echo "SKIP W2, W5's rows, WS6 and W8: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh" >> "$EV/ios.results"
+  echo "  SKIP  W2, W5's rows, WS6 and W8: not on the local-maven route; the repo-scaffold job runs them"
   for f in "$EV"/*.png; do echo "$(basename "$f"): $(python3 "$HERE/shot.py" "$f")"; done > "$EV/shots.results"
   [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
   echo "ios: passed $pass, failed $fail"

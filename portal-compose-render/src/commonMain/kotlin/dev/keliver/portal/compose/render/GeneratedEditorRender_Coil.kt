@@ -73,8 +73,13 @@ internal fun skippedGeneratedCoil(type: String): String? = when (type) {
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when it is not generated here, misses an argument or its scope. */
 @Composable
-internal fun applyGeneratedCoil(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? {
+internal fun applyGeneratedCoil(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? {
   return when (key) {
     else -> null
   }
+}
+
+/** The DSL marker of a scope this group's canvas gives or finds (null: none, or not this group's). */
+internal fun scopeMarkerCoil(scope: Any): String? = when (scope) {
+  else -> null
 }

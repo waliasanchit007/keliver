@@ -434,6 +434,32 @@ for f in $GROUP_FILES; do
     *) subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')" ;;
   esac
 done
+# MS4-32 slice 3: an app with app components (key 100; the detection keliver-new-publish-target.sh uses, one
+# implementation) gets a host that renders them and declares their level: the app root's widget system and
+# protocol (iosMain), the app's composeui module and its root's host protocol from the app's own build (a
+# composite build: settings.gradle), and key 100 in generatedLevels() (commonMain). The 0.5 line only; an app
+# without components is not touched by this.
+AC_OUT=""
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  [ -f "$HERE/keliver-app-components.py" ] || fail "keliver-app-components.py is missing beside this script ($HERE)."
+  # Exit 0 = components, 1 = none; any other exit (the helper's own crash is 2) is refused, never read as "none".
+  AC_RC=0; python3 "$HERE/keliver-app-components.py" detect "$APP" || AC_RC=$?
+  [ "$AC_RC" -le 1 ] || fail "keliver-app-components.py could not tell whether this app has app components (exit $AC_RC); fix that first."
+  if [ "$AC_RC" = 0 ]; then
+    AC_INCLUDE=".."; AC_FLAGS=()
+    $EMBED && AC_INCLUDE="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$TARGET")"
+    $PICKERS && AC_FLAGS+=(--pickers)
+    $OVERLAYS && AC_FLAGS+=(--overlays)
+    AC_OUT="$(python3 "$HERE/keliver-app-components.py" stage ios "$APP" "$STAGE" "$PACKAGE" "$LINE_SRC/.." "$AC_INCLUDE" ${AC_FLAGS[@]+"${AC_FLAGS[@]}"})" \
+      || fail "${AC_OUT#ERROR }"
+    case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
+  fi
+fi
+ac_report() {
+  [ -n "${AC_OUT:-}" ] || return 0
+  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+}
 # Timing marks (M0), the guest frame profile (M4) and the memory profile (M5): the real ones when Xcode's KELIVER_TIMING
 # is YES (Debug, Benchmark), a no-op otherwise.
 for set in timing notiming debuglink nodebuglink; do
@@ -486,6 +512,7 @@ if $EMBED; then
   echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+  ac_report
   [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
   echo "next, in YOUR Xcode project (nothing of it was changed): $MODULE/EMBED.md"
   echo "  a Run Script phase before Compile Sources: cd \"\$SRCROOT/$REL\" && ./gradlew --console=plain embedAndSignAppleFrameworkForXcode"
@@ -504,6 +531,7 @@ echo "  channel          $CHANNEL$([ "$CHANNEL" = stable ] || echo ' (and stable
 echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-ios/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+ac_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (the Debug configuration only)"
 [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
 echo "next:"

@@ -255,6 +255,19 @@ reject them, the portal becomes designer-only, and the two-way thesis dies socia
    "devices were unaffected" half has no device screenshot behind it for the
    reference app either.
 
+7b. **Ingest limits behind the canvas's RawCode samples (found 2026-12-15, MS4-30 slice 4, PR #461;
+   OWNER DECISION needed for the first).** 330 of the 597 corpus samples are RawCode, so the canvas
+   draws none of them: it cannot draw what ingest does not read. The Opus review of #461 tallied the
+   reasons in `canvas-corpus-totals.txt` (a sample has several, so the counts overlap): **220** have an
+   empty-lambda event (`onClick = { }`), **81** a value type the recognizer cannot read (`CarouselState`,
+   `PagerState`, `LazyListState`, `GridCells`, `BorderStroke`; several are `remember*` factories already on
+   MS4-29's "must also read" list), **44** a local or a slot parameter. Nobody has measured how many samples
+   fixing the empty lambdas alone would unlock. Costed at about 1.5 agent-days with no breakdown behind it
+   (see MS4-29's row). **Reading `onClick = { }` as an action widens D6's grammar** (today an action is
+   `{ b.x() }` or `b::x`) **and needs an owner ruling**, not only a cost: the empty lambdas may be an
+   artefact of how the corpus samples were written rather than something an adopter writes. Not
+   implemented.
+
 ## P2 — Relay/tooling ergonomics (each cost real session time)
 
 8. ✅ **Relay boot scan** (DONE 2026-07-16): every screens-dir .kt is ingested at
@@ -706,6 +719,10 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
     re-create every value on a state change, as Compose's `Transition.updateTarget` does. Fixes KNOWN_BUGS U47 (a
     running value whose own target is unchanged keeps its tween) and U46 (a settled value retargeted while a sibling runs
     starts a frame late). Design §28, "What still differs".
+26. `--app-components-from <group>:<version>` on the host scaffolders (about 0.5 day, not before the 0.5.0 freeze): for an
+    adopter whose guest app lives in ANOTHER repository, the app's composeui and root-protocol modules come as Maven
+    coordinates instead of the composite build (drop `includeBuild`, add the repository and the version to the synthetic
+    `keliver-app:<name>` dependencies MS4-32 slice 3 writes). Design §33.1, "Done in slice 3".
 
 ## Recently completed (context for readers)
 

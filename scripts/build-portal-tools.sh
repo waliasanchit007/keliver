@@ -131,6 +131,9 @@ cp scripts/keliver-new-screen.sh scripts/keliver-new-component.sh scripts/kelive
 # NF2: sourced by keliver-init and those scaffolders (which Zipline an app's Keliver version needs);
 # not a command, so not executable.
 cp scripts/keliver-runtime-line.sh "$STAGE/bin/"
+# MS4-32 slice 3: what the scaffolders know about an app's own components (key 100): the publish target's guest
+# side and the host scaffolders' host side call it, one implementation. A script they run, not a command.
+cp scripts/keliver-app-components.py "$STAGE/bin/"
 # MS4-34 (D15): the agent files keliver-init copies into a new app on the 0.5 line (it finds them at
 # bin/../agent, in the layout they link in): llms.txt, docs/AGENT_GUIDE.md and docs/agent/*.md. Generated and checked
 # in at the repository root; the build fails rather than ship a bundle whose scaffolder has nothing to copy.
