@@ -56,11 +56,12 @@ class RecordedBlockTest {
     val sizes = ArrayList<Pair<Float, Float>>()
     val block = RecordedBlock({ w, h ->
       sizes += w to h
-      BlockRecording("[$w,$h]", readSize = true)
+      // Whole numbers: a Float prints "0.0" on the JVM and "0" on JS; `sizes` below checks the exact values.
+      BlockRecording("[${w.toInt()},${h.toInt()}]", readSize = true)
     }, recordAtZero = true)
-    assertEquals("[0.0,0.0]", block.json)
+    assertEquals("[0,0]", block.json)
     block.onSize(100, 50)
-    assertEquals("[100.0,50.0]", block.json)
+    assertEquals("[100,50]", block.json)
     assertEquals(listOf(0f to 0f, 100f to 50f), sizes)
   }
 }
