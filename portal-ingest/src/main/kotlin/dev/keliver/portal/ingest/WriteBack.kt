@@ -21,10 +21,12 @@ import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.document.condition
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDestructuringDeclaration
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtIfExpression
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiFactory
 
 /**
@@ -470,7 +472,16 @@ object WriteBack {
         return bail("the body's root is made up by the editor around its ${parsed.children.size} statements and is not in the source: it takes no arguments (edit its children)")
       }
       val body = psi[parsed.handle.v] as? KtBlockExpression ?: return bail("the function's body was not found")
-      return mergeChildren(parsed.children, target.children, body, psi, factory, components, parentType = null)
+      // A component's derived `val` locals are not the root's children (the recognizer leaves them out): a statement placed at
+      // the first position goes AFTER the leading locals, never above them (a condition reads them).
+      val statements = body.statements
+      val firstNode = statements.indexOfFirst { !(it is KtProperty || it is KtDestructuringDeclaration) }
+      val laterLocal = firstNode >= 0 && statements.drop(firstNode).any { it is KtProperty || it is KtDestructuringDeclaration }
+      val floor = if (firstNode > 0) statements[firstNode - 1] else if (firstNode < 0) statements.lastOrNull() else null
+      return mergeChildren(
+        parsed.children, target.children, body, psi, factory, components, parentType = null,
+        floor = floor, floorRefusal = if (laterLocal) "a derived `val` local is declared below the body's first statement, so where a statement goes at the top is not safe to choose (move it below the local, or edit the source)" else null,
+      )
     }
     if (parsed.type != target.type) return bail("a ${parsed.type} became a ${target.type}")
 
@@ -752,8 +763,12 @@ object WriteBack {
     factory: KtPsiFactory,
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
+    /** The statement a node placed at the first position goes after (the last leading `val` local), or null. */
+    floor: KtExpression? = null,
+    /** Set when a placement at the first position is not safe in this body's shape: the reason to refuse with. */
+    floorRefusal: String? = null,
   ): Boolean {
-    moves.get()?.let { return mergeChildrenById(it, parsedChildren, targetChildren, block, psi, factory, components, parentType) }
+    moves.get()?.let { return mergeChildrenById(it, parsedChildren, targetChildren, block, psi, factory, components, parentType, floor, floorRefusal) }
     // No identities: greedy in-order match by shape; require matched parsed
     // indices strictly increasing (else it's a reorder → not surgical).
     val consumed = BooleanArray(parsedChildren.size)
@@ -794,9 +809,10 @@ object WriteBack {
     // Inserts: each target child with no match goes right after the statement
     // before it in the TARGET — a kept one, or the one just inserted — so a run
     // of inserts after one kept sibling (or at the block start) keeps its order.
-    var previous: KtExpression? = null
+    var previous: KtExpression? = floor
     for ((ti, tc) in targetChildren.withIndex()) {
       val pi = matchOf[ti]
+      if (pi == null && ti == 0 && floorRefusal != null) return bail(floorRefusal)
       previous = if (pi != null) {
         psi[parsedChildren[pi].handle.v] ?: return bail("a kept node's statement was not found")
       } else {
@@ -825,6 +841,8 @@ object WriteBack {
     factory: KtPsiFactory,
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
+    floor: KtExpression? = null,
+    floorRefusal: String? = null,
   ): Boolean {
     val here = HashMap<Long, Int>() // base handle -> index in parsedChildren
     parsedChildren.forEachIndexed { i, p -> m.ids[p.handle.v]?.let { here[it] = i } }
@@ -851,9 +869,10 @@ object WriteBack {
       }
     }
     // Then every target child in order, anchored on the one before it.
-    var previous: KtExpression? = null
+    var previous: KtExpression? = floor
     val stayed = stays.toHashSet()
     for ((ti, tc) in targetChildren.withIndex()) {
+      if (ti == 0 && ti !in stayed && floorRefusal != null) return bail(floorRefusal)
       previous = when {
         ti in stayed -> psi[parsedChildren[matchOf[ti]!!].handle.v] ?: return bail("a kept node's statement was not found")
         tc.handle.v in m.parsedByBase -> {

@@ -382,11 +382,17 @@ class InspectorWriteBackTest {
     undoReadsBack(end)
   }
 
-  /** A one-line block opened onto lines stays open after the undo: the file reads back as the document, no line at column 0. */
+  /**
+   * What the undo gives back after a move into a one-line block: NOT every byte. The block the move opened onto lines stays
+   * open (the file does not remember it was a one-liner: a source that was written multi-line must stay so), so the file
+   * differs from the original in whitespace only. This checks exactly that: the same tree, no statement at column 0, and the
+   * file equal to the original once each block's whitespace is collapsed (U70, KNOWN_BUGS; the follow-up is costed there).
+   */
   private fun undoReadsBack(end: String) {
-    println("U70 undo:\n$end")
     assertTrue(end.lines().none { it.startsWith("Text(") }, end)
     assertTrue(WriteBack.sameTree(ingest(end).root, ingest(oneLineItems).root), end)
+    assertEquals(oneLineItems.replace(Regex("\\s+"), ""), end.replace(Regex("\\s+"), ""), "the undo changed more than whitespace")
+    assertTrue(end != oneLineItems, "the undo is now byte-exact: say so in KNOWN_BUGS U70 and the PR body")
   }
 
   @Test fun aTextMovedBeforeAOneLineItemsTextLandsAtTheBlocksDepth() {
@@ -428,6 +434,121 @@ class InspectorWriteBackTest {
     }
     assertEquals(twoRoots.replace("  Text(\"First\")\n  Text(\"Second\")\n", "  Text(\"Second\")\n  Text(\"First\")\n"), mid)
     assertEquals(twoRoots, end)
+  }
+
+  // ── U71 on a LEGACY screen (two statements of the old widget schema) ───────────────────────────
+
+  private val legacyTwo = """
+
+    package app.screens
+
+    import androidx.compose.runtime.Composable
+    import dev.keliver.material.compose.StyledText
+
+    @Composable
+    fun S() {
+      StyledText(text = "First", fontSize = 20)
+      StyledText(text = "Second", fontSize = 12)
+    }
+  """.trimIndent().let { "\n$it\n" }
+
+  @Test fun anEditOnALegacyScreenWithAMadeUpRootIsWrittenAndUndoneByteForByte() {
+    assertTrue((ingest(legacyTwo).root as DocNode.Widget).synthetic)
+    val (mid, end) = roundTrip(legacyTwo) { d -> listOf(DocOp.SetProp(node(d, "StyledText", 1).handle, "fontSize", PropValue.Lit("i", i = 30))) }
+    assertEquals(splice(legacyTwo, "fontSize = 12", "fontSize = 30"), mid)
+    assertEquals(legacyTwo, end)
+  }
+
+  @Test fun aReorderOnALegacyScreenWithAMadeUpRootIsWrittenAndUndoneByteForByte() {
+    val (mid, end) = roundTrip(legacyTwo) { d -> listOf(DocOp.MoveNode(node(d, "StyledText", 1).handle, d.root.handle, null)) }
+    assertEquals(
+      splice(legacyTwo, "  StyledText(text = \"First\", fontSize = 20)\n  StyledText(text = \"Second\", fontSize = 12)\n", "  StyledText(text = \"Second\", fontSize = 12)\n  StyledText(text = \"First\", fontSize = 20)\n"),
+      mid,
+    )
+    assertEquals(legacyTwo, end)
+  }
+
+  @Test fun anInsertOnALegacyScreenWithAMadeUpRootIsWrittenAndUndoneByteForByte() {
+    val (mid, end) = roundTrip(legacyTwo) { d ->
+      val first = node(d, "StyledText", 0)
+      listOf(DocOp.InsertNode(d.root.handle, first.handle, first.copy(handle = Handle(900), props = mapOf("text" to PropValue.Lit("s", s = "Middle"), "fontSize" to PropValue.Lit("i", i = 16)))))
+    }
+    assertEquals(splice(legacyTwo, "  StyledText(text = \"Second\"", "  StyledText(\n    text = \"Middle\",\n    fontSize = 16,\n  )\n  StyledText(text = \"Second\""), mid)
+    assertEquals(legacyTwo, end)
+  }
+
+  // ── a component with derived `val` locals: the made-up root's first position is AFTER them ─────────
+
+  private val localsComponent = header(
+    "import dev.keliver.compose.material3.Text",
+  ) + """
+
+    @Composable
+    fun InfoPanel(title: String, enabled: Boolean, loading: Boolean) {
+      val active = enabled && !loading
+      val busy = loading
+      Text(title)
+      if (active) {
+        Text("Ready")
+      }
+      if (busy) {
+        Text("Busy")
+      }
+    }
+  """.trimIndent().let { "\n$it\n" }
+
+  private fun ingestComponent(source: String): UiDocument {
+    val rec = Recognizer.recognize("app/screens/Card.kt", source, asComponent = true) ?: error("no component")
+    assertEquals(emptyList(), rec.rawReasons)
+    return UiDocument("c", rec.root, rec.contract, version = 0, nextHandle = 1000)
+  }
+
+  private fun mergeComponent(text: String, target: UiDocument, base: UiDocument): WriteBack.Outcome =
+    WriteBack.attempt(text, target, fileName = "Card.kt", base = base, asComponent = true)
+
+  private fun componentRoundTrip(text: String, ops: (UiDocument) -> List<DocOp>): Pair<String, String> {
+    val d0 = ingestComponent(text)
+    val applied = d0.applyBatch(ops(d0)).let { it.result ?: error(it.error!!) }
+    fun written(o: WriteBack.Outcome) = (o as? WriteBack.Outcome.Merged)?.text ?: throw AssertionError("written surgically, not: $o")
+    val mid = written(mergeComponent(text, applied.doc, d0))
+    val end = written(mergeComponent(mid, applied.doc.replay(applied.inverseBatch), applied.doc))
+    return mid to end
+  }
+
+  @Test fun aConditionMovedToTheFirstPositionOfAComponentLandsAfterItsLocalsAndTheUndoRestoresEveryByte() {
+    val (mid, end) = componentRoundTrip(localsComponent) { d ->
+      val busy = (d.root as DocNode.Widget).children.last() // `if (busy)`, which reads the second local
+      listOf(DocOp.MoveNode(busy.handle, d.root.handle, null))
+    }
+    // After both locals, above `Text(title)`; never above `val active`.
+    assertTrue(mid.indexOf("val busy") < mid.indexOf("if (busy)"), mid)
+    assertTrue(mid.indexOf("if (busy)") < mid.indexOf("Text(title)"), mid)
+    assertEquals(
+      splice(localsComponent, "  if (busy) {\n    Text(\"Busy\")\n  }\n", "").let {
+        splice(it, "  Text(title)\n", "  if (busy) {\n    Text(\"Busy\")\n  }\n  Text(title)\n")
+      },
+      mid,
+    )
+    assertEquals(localsComponent, end)
+  }
+
+  @Test fun aNodeInsertedAtTheFirstPositionOfAComponentLandsAfterItsLocalsAndTheUndoRestoresEveryByte() {
+    val (mid, end) = componentRoundTrip(localsComponent) { d ->
+      // (A generated widget is not inserted yet; a code statement is.)
+      listOf(DocOp.InsertNode(d.root.handle, null, DocNode.RawCode(Handle(900), "println(\"top\")")))
+    }
+    assertTrue(mid.indexOf("val busy") < mid.indexOf("println(\"top\")"), mid)
+    assertEquals(splice(localsComponent, "  Text(title)\n", "  println(\"top\")\n  Text(title)\n"), mid)
+    assertEquals(localsComponent, end)
+  }
+
+  @Test fun aMoveToTheFirstPositionRefusesWhenALocalIsDeclaredBelowTheFirstStatement() {
+    val source = splice(localsComponent, "  val busy = loading\n  Text(title)\n", "  Text(title)\n  val busy = loading\n")
+    val d0 = ingestComponent(source)
+    val last = (d0.root as DocNode.Widget).children.last()
+    val target = d0.apply(DocOp.MoveNode(last.handle, d0.root.handle, null)).doc
+    val out = mergeComponent(source, target, d0)
+    assertTrue(out is WriteBack.Outcome.NotSurgical && "derived `val` local" in out.reason, out.toString())
   }
 
   @Test fun theMadeUpRootTakesNoArguments() {

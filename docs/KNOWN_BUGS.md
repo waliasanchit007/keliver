@@ -3742,3 +3742,18 @@ loop (up to 20 extra frames), so the window does not settle, it is wrong. Probab
 its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports is in pixels at density 2. Follow-up (about 0.5 day): reproduce
 in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
 with their bounds until then.
+
+### U70. A move into a one-line `item { Text(…) }` block opens the block; the undo leaves it open — U70's write fixed in MS4-30 slice 3; the layout after an undo is OPEN (found 2026-12-17, MS4-30 slice 3, review fix 2026-12-18)
+
+Moving a statement into or out of a one-line lazy block (`item { Text("Header") }`) used to write it at column 0. Write-back now opens the
+block first (its statements on their own lines, one step in), whitespace only. The undo gives the DOCUMENT back, not every byte: the block it
+opened stays opened. `InspectorWriteBackTest` (`aTextMovedAfterAOneLineItemsTextLandsAtTheBlocksDepth`, `…Before…`) checks the file after the undo reads
+back as the same tree, with no statement at column 0 and the original once whitespace is collapsed, and that it is NOT byte-equal. What
+`git diff` shows after the undo of a move in `LazyColumn { item { Text("Header") } item { Text("Footer") } }`: both blocks changed from
+`item { Text("Header") }` to `item {` / `Text("Header")` / `}` (the same for the footer), and nothing else. Why not fixed: write-back is stateless per
+write, so at the undo it cannot tell a block it opened from one the author wrote on several lines (collapsing every single-statement block would
+rewrite source nobody touched). Follow-up (about 1 agent-day): the relay remembers, per file, the blocks it opened (by handle, cleared on a
+re-ingest that changes the file) and write-back closes those when the block's statements are back to the one it had, with a byte-for-byte test.
+Also fixed there: moving the only statement out of an `item { }` block deletes the emptied block in the same batch, and its undo restores the file
+byte for byte (that case is exact). U71 (the made-up root of a multi-statement body took no edit) is fixed; its edits, reorders and inserts are
+undone byte for byte, on generated and on legacy screens.
