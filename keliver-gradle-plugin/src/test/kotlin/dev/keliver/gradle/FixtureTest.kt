@@ -382,7 +382,10 @@ class FixtureTest {
     File(repo).deleteRecursively()
     // Both the stand-in group (the guest's other dependency) and the contract are published as packed klibs.
     fixtureGradleRunner(
-      composeFixture, "clean", ":group:publishAllPublicationsToTestRepository", ":bridge:publishAllPublicationsToTestRepository",
+      composeFixture,
+      "clean",
+      ":group:publishAllPublicationsToTestRepository",
+      ":bridge:publishAllPublicationsToTestRepository",
       "-PpublishTo=$repo",
     ).build()
     assertThat(File(repo).walk().count { it.name.endsWith(".klib") && it.isFile }).isEqualTo(2)
