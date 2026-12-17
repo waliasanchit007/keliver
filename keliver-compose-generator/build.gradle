@@ -363,6 +363,8 @@ tasks.named('test') {
     'keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt',
     'keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt',
     'keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt',
+    // ScopeReceiverTest reads the editor canvas's generated renderer (MS4-30 slice 4's review, M3).
+    'portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render/GeneratedEditorRender_Core.kt',
   ].each { path ->
     inputs.file(rootProject.file(path)).withPropertyName("generated_${path.replaceAll('[^A-Za-z0-9]', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
   }

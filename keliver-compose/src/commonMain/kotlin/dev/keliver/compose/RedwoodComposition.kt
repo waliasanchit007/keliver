@@ -155,6 +155,14 @@ private class WidgetRedwoodComposition<W : Any>(
 
   // These launch undispatched so that they reach their first suspension points before returning
   // control to the caller.
+
+  // The host's theme snapshot (design §44): the current value is written before the first composition, then each change.
+  // This composition's own source: closing it never resets another composition's theme. A null theme is "unchanged".
+  private val themeSource = ThemeSnapshotState.open()
+  private val themeJob = scope.launch(start = UNDISPATCHED) {
+    uiConfigurations.collect { themeSource.update(it.theme) }
+  }
+
   private val recomposeJob = scope.launch(start = UNDISPATCHED) {
     recomposer.runRecomposeAndApplyChanges()
   }
@@ -176,6 +184,8 @@ private class WidgetRedwoodComposition<W : Any>(
     snapshotHandle.dispose()
     snapshotJob?.cancel()
     recomposeJob.cancel()
+    themeJob.cancel()
+    themeSource.close()
     recomposer.cancel()
   }
 }

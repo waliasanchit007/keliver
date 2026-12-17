@@ -957,6 +957,7 @@ public final class dev/keliver/portal/document/UiDocument$BatchResult {
 }
 
 public final class dev/keliver/portal/document/UiDocument$Companion {
+	public final fun decode (Ljava/lang/String;Ldev/keliver/portal/WidgetCatalog;)Ldev/keliver/portal/document/UiDocument;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

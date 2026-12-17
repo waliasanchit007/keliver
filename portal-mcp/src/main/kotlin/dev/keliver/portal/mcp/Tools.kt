@@ -15,7 +15,7 @@
  */
 package dev.keliver.portal.mcp
 
-import dev.keliver.portal.document.DocJson
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.UiDocument
@@ -140,7 +140,7 @@ object Tools {
     val screens = Regex("\"([^\"]+)\"").findAll(get("/screens?project=$project")).map { it.groupValues[1] }
     val hits = StringBuilder()
     screens.forEach { screen ->
-      val doc = runCatching { DocJson.decodeFromString<UiDocument>(get("/doc?project=$project&screen=$screen&tokens=1&conditionals=1&extendedConditions=1&templates=1&lists=1&arithmetic=1")) }.getOrNull()
+      val doc = runCatching { UiDocument.decode(get("/doc?project=$project&screen=$screen&tokens=1&conditionals=1&extendedConditions=1&templates=1&lists=1&arithmetic=1"), LegacyCatalog) }.getOrNull()
         ?: return@forEach
       usagesIn(screen, doc, name).forEach { hits.appendLine(it) }
     }
