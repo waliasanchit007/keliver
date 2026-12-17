@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverGeneratedApi::class)
+@file:OptIn(KeliverGeneratedApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.compose.perframe
 
@@ -23,6 +23,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.structuralEqualityPolicy
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -31,6 +32,7 @@ import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.COLOR_READ
 import dev.keliver.compose.animation.core.DP_READ
 import dev.keliver.compose.animation.core.ReadHandle
+import dev.keliver.compose.hostDensity
 import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.unit.Density
@@ -43,6 +45,7 @@ import dev.keliver.compose.wire.PerFrameRemoteInput
 import dev.keliver.compose.wire.perFrameFormJson
 import kotlin.time.TimeSource
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
 
@@ -92,19 +95,31 @@ internal object PerFrameProbes {
   var strictOverride: Boolean? = null
 
   /**
+   * The debug-build sampled check's rate (design §37.2): a remembered probe is probed again on its 1st reuse and every this-many
+   * reuses after, in a host that declares `keliver.animationAudit@1`. 0 turns it off. Tests set it.
+   */
+  var sampleEvery: Int = 16
+
+  /**
    * Refusals whose build is not known where the probe ran (a `Modifier.offset { … }` is made outside a composable call, so
    * it cannot read the host's features): the next widget stub settles them with its composition's features
    * ([settlePerFrameRefusals], from `rememberModifierEvents`). That stub is the one the modifier is passed to, in the same
    * composition, so the host is the same.
    */
   val pending = ArrayList<String>()
+
+  /**
+   * Remembered probes made where the build was not known (a `Modifier.offset { … }`): the same stub settles their sampled-check
+   * flag ([settlePerFrameRefusals]), so the debug build's sampled check covers them too (review of #471, item 2).
+   */
+  val awaitingBuild = ArrayList<(Boolean) -> Unit>()
 }
 
 private const val RELEASE_NOTE = " Drawn at its value at rest in this build; a debug build (its host declares keliver.animationAudit@1) throws."
 
 /** Whether a probe's refusal waits for a widget stub to settle it (see [settlePerFrameRefusals]). */
 @KeliverGeneratedApi
-public fun perFrameRefusalsPending(): Boolean = PerFrameProbes.pending.isNotEmpty()
+public fun perFrameRefusalsPending(): Boolean = PerFrameProbes.pending.isNotEmpty() || PerFrameProbes.awaitingBuild.isNotEmpty()
 
 /**
  * Settles the waiting refusals with the composition's build: a debug host ([debug], it declares
@@ -113,6 +128,11 @@ public fun perFrameRefusalsPending(): Boolean = PerFrameProbes.pending.isNotEmpt
  */
 @KeliverGeneratedApi
 public fun settlePerFrameRefusals(debug: Boolean) {
+  if (PerFrameProbes.awaitingBuild.isNotEmpty()) {
+    val waiting = PerFrameProbes.awaitingBuild.toList()
+    PerFrameProbes.awaitingBuild.clear()
+    waiting.forEach { it(debug) }
+  }
   if (PerFrameProbes.pending.isEmpty()) return
   val texts = PerFrameProbes.pending.toList()
   PerFrameProbes.pending.clear()
@@ -197,7 +217,7 @@ internal class ProbeRun {
 }
 
 /** What a stub's message calls the lambda's parameter: `LinearProgressIndicator(progress = { … })`. */
-private class Site(val text: String)
+internal class Site(val text: String)
 
 private fun describe(h: Any): String = when (h) {
   is ReadHandle<*> -> h.ref.label?.let { "the animated value '$it' (${h.kind})" } ?: "an animated value of ${h.kind}"
@@ -274,7 +294,7 @@ public object PerFrameProbeStats {
  * Probes [lambda] and returns its form. [components] reads output component `k` of a result as a `Float`; [rounded] says
  * the components are `Int`s (a rounded form, step 6).
  */
-private fun <R> probe(
+internal fun <R> probe(
   site: Site,
   lambda: () -> R,
   size: Int,
@@ -409,8 +429,12 @@ public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?): Pe
 @KeliverGeneratedApi
 public fun perFrameFloat(site: String, lambda: () -> Float): PerFrameForm = perFrameFloat(site, lambda, null)
 
-/** The receiver a guest's `Modifier.offset { … }` lambda runs with ([Density]'s members are not in this slice). */
-private object ProbeDensity : Density
+/**
+ * The receiver a guest's `Modifier.offset { … }` lambda runs with (design §37.2): the host's density, read as snapshot state
+ * ([hostDensity]), so a lambda that converts `dp` is probed at the host's scale and again when the density changes. The
+ * conversion's result is a constant of the form.
+ */
+private class ProbeDensity(override val density: Float) : Density
 
 /**
  * MS4-51b: the form of a `Density.() -> IntOffset` per-frame lambda (`Modifier.offset { … }`): each component one rounded
@@ -420,7 +444,7 @@ private object ProbeDensity : Density
 @KeliverGeneratedApi
 public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?): PerFrameForm =
   PerFrameCache.form(lambda, site, debug) { run ->
-    probe(Site(site), { ProbeDensity.lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
+    probe(Site(site), { ProbeDensity(hostDensity).lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
   }
 
 /** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */
@@ -439,7 +463,59 @@ private class Probed(val form: PerFrameForm, val inputRef: Pair<ReadHandle<*>, A
 internal object PerFrameCache {
   const val SIZE: Int = 256
 
-  private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>)
+  private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>, val probe: (ProbeRun) -> PerFrameForm) {
+    var hits = 0
+
+    /** The build for the sampled check: [debug], or what the stub the modifier is passed to settled ([settlePerFrameRefusals]). */
+    var sampleDebug: Boolean? = debug
+  }
+
+  /**
+   * MS4-51b slice 2b (design §37.2), the debug-build sampled check: on every [PerFrameProbes.sampleEvery]-th reuse of a
+   * remembered probe (the first reuse included) in a host that declares `keliver.animationAudit@1`, the lambda is probed AGAIN
+   * and its form compared with the one the host holds. Nothing the lambda read through snapshot state can differ (the
+   * remembered probe is recomputed when that changes), so a difference is a read the guest cannot observe that changed after
+   * the first probe (the note's rule (3): a plain `var`, a clock, a random value), or a branch between probe values: the
+   * host would keep drawing the old form. Reported through [AnimationMismatches], never thrown (it runs in a recomposition
+   * that changed nothing), with the guest's value and the host's at rest. Reads are not observed (it must not subscribe the
+   * caller to what the lambda reads).
+   */
+  private fun sample(e: Entry, remembered: Probed) {
+    if (e.sampleDebug != true || PerFrameProbes.sampleEvery <= 0) return
+    e.hits++
+    if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
+    val fresh = try {
+      Snapshot.withoutReadObservation { e.probe(ProbeRun()) }
+    } catch (x: PerFrameLambdaException) {
+      AnimationMismatches.report(x.message + SAMPLED_NOTE)
+      return
+    }
+    if (sameForm(fresh, remembered.form)) return
+    val host = remembered.form.fallback()?.joinToString(prefix = "[", postfix = "]")
+    val guest = fresh.fallback()?.joinToString(prefix = "[", postfix = "]")
+    AnimationMismatches.report(
+      "Keliver: `${e.site}` gave a different form when probed again (its value at rest is $guest in the guest, $host in the form the " +
+        "host draws), though no guest state it read changed. It reads something the guest cannot observe that changed after it was " +
+        "first probed (a plain `var`, a clock, a random number), or branches between the values it was probed at: the host keeps " +
+        "drawing the old form. Keep the value in `mutableStateOf`, or pass the value itself." + SAMPLED_NOTE,
+    )
+  }
+
+  /**
+   * Whether two probes of one lambda gave the same form. A remote per-frame input's value at rest is the newest value the
+   * host reported (`peek()`), which nothing observes and which changes by design: the fallback `fb` is left out for it
+   * (a correct `progress = { state.progress }` must not be reported once the host reports a new value). `in`, `out`
+   * and `ctor` still must match.
+   */
+  private fun sameForm(fresh: PerFrameForm, remembered: PerFrameForm): Boolean {
+    if (fresh == remembered) return true
+    val a = fresh.json as? JsonObject ?: return false
+    val b = remembered.json as? JsonObject ?: return false
+    val remote = (a["in"] as? JsonObject)?.containsKey("remote") == true
+    return remote && a.filterKeys { it != "fb" } == b.filterKeys { it != "fb" }
+  }
+
+  private const val SAMPLED_NOTE = " (Found by the debug build's sampled check, which probes a remembered lambda again every few reuses.)"
 
   // Insertion order is recency: a hit is removed and put back at the end; the first key is the least recently used.
   private val entries = LinkedHashMap<Any, Entry>()
@@ -447,7 +523,10 @@ internal object PerFrameCache {
   /** Entries kept now (tests). */
   val size: Int get() = entries.size
 
-  fun clear() = entries.clear()
+  fun clear() {
+    entries.clear()
+    PerFrameProbes.awaitingBuild.clear()
+  }
 
   fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm {
     entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug }?.let { e ->
@@ -457,6 +536,7 @@ internal object PerFrameCache {
       val current = p.inputRef?.let { (h, ref) -> h.ref == ref } ?: true
       if (current) {
         entries[lambda] = e
+        sample(e, p)
         return p.form
       }
     }
@@ -472,7 +552,12 @@ internal object PerFrameCache {
     }
     val p = state.value
     if (!p.unsettled) {
-      entries[lambda] = Entry(site, debug, state)
+      val entry = Entry(site, debug, state, probe)
+      entries[lambda] = entry
+      if (debug == null) {
+        PerFrameProbes.awaitingBuild += { build -> entry.sampleDebug = build }
+        if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)
+      }
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }
     return p.form

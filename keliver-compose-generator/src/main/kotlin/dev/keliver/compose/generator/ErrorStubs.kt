@@ -246,8 +246,16 @@ class ErrorStubs(
     // A name the guest already has (generated, hand-written, a class): a stub that a call with no arguments, or only
     // defaulted ones, could pick is ambiguous with the real one, so its first parameter is required, and a stub with
     // no parameters would be the real one's twin.
-    val nameTaken = f.name in existing[mirrorPackage(pkg)].orEmpty() || "$pkg|${f.name}" in handledNames
-    if (nameTaken && f.valueParameters.isEmpty()) return null
+    val takenByGuest = f.name in existing[mirrorPackage(pkg)].orEmpty()
+    // MS4-51b slice 2b: a name only a GENERATED declaration owns makes the stub's first parameter required only when a call
+    // with no arguments could pick that declaration (every parameter defaults). `absoluteOffset(offset: Density.() -> IntOffset)`
+    // needs its argument, so `Modifier.absoluteOffset()` reaches Compose's `absoluteOffset(x, y)` stub and its message, not
+    // "no value passed for parameter 'x'".
+    val takenByPlan = "$pkg|${f.name}" in handledNames
+    // Only for a modifier (a widget's stub keeps its first parameter required: `FlowRow { }` and `Layout(…)` resolve as before).
+    val narrow = classNameOf(f.receiverParameterType) == MODIFIER && "$pkg|${f.name}" !in handledNamesCallableBare
+    val nameTaken = takenByGuest || (takenByPlan && !narrow)
+    if ((takenByGuest || takenByPlan) && f.valueParameters.isEmpty()) return null
     val (msg, kind) = messageFor(pkg, f.name, category(f, receiverSimple), typeNames(f), f)
     val receiverType = f.receiverParameterType
     val receiverName = receiverType?.let { receiverOf(it) }
@@ -277,6 +285,10 @@ class ErrorStubs(
   private fun body() = "throw UnsupportedOperationException()"
 
   private val handledNames: Set<String> = plans.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
+
+  /** `pkg|name` of the plans a call with no arguments could resolve to (every parameter has a default). */
+  private val handledNamesCallableBare: Set<String> =
+    plans.filter { p -> p.decl.params.all { it.hasDefault } }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
 
   /** An extension on a class a sibling group's guest module declares (`TimePickerState.isPm`): this module cannot name that receiver. */
   private fun onSibling(receiver: KmType?, pkg: String, sibling: Set<String>): Boolean {

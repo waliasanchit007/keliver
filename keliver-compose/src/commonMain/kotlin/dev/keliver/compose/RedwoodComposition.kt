@@ -167,9 +167,12 @@ private class WidgetRedwoodComposition<W : Any>(
     recomposer.runRecomposeAndApplyChanges()
   }
 
+  @OptIn(RedwoodCodegenApi::class)
   override fun setContent(content: @Composable () -> Unit) {
     composition.setContent {
       val uiConfiguration by uiConfigurations.collectAsState()
+      // MS4-51b slice 2b: a per-frame lambda converts units at the host's density (UiConfiguration.hostDensity's doc).
+      hostDensity = uiConfiguration.density.toFloat()
       CompositionLocalProvider(
         LocalOnBackPressedDispatcher provides onBackPressedDispatcher,
         LocalSaveableStateRegistry provides savedStateRegistry,
