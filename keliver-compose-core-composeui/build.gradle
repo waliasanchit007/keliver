@@ -106,6 +106,9 @@ kotlin {
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
+        // MS4-36: ProductCorpusFrameGateTest records and replays frames (NF5 A4b's pixel test over the corpus).
+        implementation projects.keliverTreehouseHost
+        implementation projects.keliverTreehouseHostComposeui
         // RetainedHostBackTest, PressSignalTest: keliver-nav's retained stack on the host container
         // (keliver-nav has jvm and js targets only, so not in sameSourceTest).
         implementation projects.keliverNav
@@ -189,6 +192,8 @@ dependencies {
 tasks.matching { it.name == 'jvmTest' }.configureEach {
   inputs.files(rootProject.files('keliver-compose-generator/core.lock.json', 'keliver-compose-generator/root.lock.json'))
     .withPropertyName('productLocks').withPathSensitivity(PathSensitivity.RELATIVE)
+  // ProductCorpusFrameGateTest (MS4-36) reads its expected list from the working directory.
+  inputs.file('frame-gate.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The iOS same-source run writes its captures (native, guest, diff) beside the JVM ones. simctl

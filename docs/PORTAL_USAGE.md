@@ -114,8 +114,34 @@ the value table does not read. Those calls remain RawCode with their exact
 source and reason; they are not made editable by changing the samples.
 
 The relay serves the generated catalog at `GET /compose-catalog`, alongside the
-other gated relay routes. The endpoint is not consumed by the editor yet; MS4-30
-must wire it into the editor before the editor can use this catalog itself.
+other gated relay routes: the editor metadata of **the app's own groups** (MS4-53), a
+JSON array of `<group>.editor.json` documents, with the whole set in the
+`X-Keliver-Compose-Groups` response header (exposed to a page on another loopback
+port through `Access-Control-Expose-Headers`; a response without it comes from a relay
+older than this route and serves every packaged group, so read "no header" as "every
+group"). The set is `composeGroups` in
+`keliver.portal.json`:
+
+```json
+"composeGroups": ["core", "coil", "values", "icons-core", "material3-pickers"]
+```
+
+Without the entry it is `core`, `coil`, `values` and `icons-core`, so an app whose hosts
+do not ship the pickers group is not offered `TimeInput`. The hosts' scaffolders
+(`keliver-new-production-host.sh`, `keliver-new-ios-host.sh`) write it from their
+`--pickers` and `--overlays` flags when the file has none, and refuse to scaffold a host
+that lacks a group the file names: scaffold every host of an app with the same flags.
+`values`, `icons-core` and `icons-extended` carry no widget metadata, so they are accepted and
+add nothing to the array (no scaffolder flag ships `icons-extended` yet, so the scaffolders
+refuse a set that names it). An unknown name, a repeated one, or a set without `core` is
+refused when the relay starts, naming the known groups; the scaffolders also refuse a set
+without `core`.
+
+`dev.keliver.portal.ComposeWidgetCatalog.parseCatalog` (published `portal-core`, common code)
+reads that body as a `WidgetCatalog`: widget types `<guest fq>#<tag>`, modifiers `<name>#<tag>`
+(a node's modifier keys `<i>:<name>#<tag>`), the Compose kinds mapped onto `PropKind` (`Dp`,
+`TextUnit`, `Shape`, `Alignment`, `Arrangement`, `Icon`, and `Code` for the rest). The editor
+does not consume it yet: MS4-30 wires the generated canvas and its inspector to it.
 
 ## Events, lists & input (P2)
 

@@ -335,7 +335,10 @@ private fun branchEditor(nodeType: String, key: String, kind: PropKind, value: A
     }
     // E10: the same alpha-keeping colour editor as a plain colour prop.
     PropKind.Color -> return colorControl(value as? Int ?: 0) { onChange(lit(it)) }
-    PropKind.IntList, PropKind.FloatList, PropKind.StringList -> {
+    // MS4-53: the generated kinds come from ComposeWidgetCatalog, which this (legacy) shell does not read yet (MS4-30).
+    PropKind.IntList, PropKind.FloatList, PropKind.StringList,
+    PropKind.Dp, PropKind.TextUnit, PropKind.Shape, PropKind.Alignment, PropKind.Arrangement, PropKind.Icon, PropKind.Code,
+    -> {
       input.setAttribute("type", "text")
       input.setAttribute("disabled", "disabled")
       input.value = value?.toString() ?: "null"

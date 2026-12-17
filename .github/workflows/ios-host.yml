@@ -444,7 +444,7 @@ jobs:
           { echo "### local-maven: this checkout's libraries (iOS)"; echo; echo '```'
             cat "$GITHUB_WORKSPACE/ios-evidence/local-maven-publish.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: iOS production OTA on the simulator — P1–P7
+      - name: iOS production OTA on the simulator — P1–P7 (local-maven also W3, R2 and M0 T1–T4)
         env:
           SELF_HOSTED: ${{ runner.environment == 'self-hosted' }}
         run: |

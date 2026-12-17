@@ -336,8 +336,19 @@ data class PortalConfig(
    * The relay's own /publish (development) publishes [publishOutput] only.
    */
   val engineTargets: List<EngineTarget> = emptyList(),
+  /**
+   * MS4-53 slice 2 (owner decision 7): the generated groups this app ships (`core`, `coil`, `values`,
+   * `icons-core`, and `material3-pickers` / `material3-overlays` when its hosts were scaffolded with
+   * `--pickers` / `--overlays`, which write this entry). `GET /compose-catalog` serves only these groups'
+   * editor metadata, so the editor offers no widget the app's hosts cannot draw. Null: the default set
+   * (`ComposeCatalog.DEFAULT_APP_GROUPS`: core, coil, values, icons-core).
+   */
+  val composeGroups: List<String>? = null,
 ) {
   init {
+    composeGroups?.let { groups ->
+      require(groups.none { it.isBlank() } && groups.distinct().size == groups.size) { "composeGroups must be distinct group names: $groups" }
+    }
     require(engineTargets.map { it.publishOutput }.distinct().size == engineTargets.size && engineTargets.none { it.publishOutput == publishOutput }) {
       "engineTargets must each have a publishOutput of their own, other than publishOutput's"
     }
