@@ -248,14 +248,15 @@ class IndexTemplatesIngestTest {
     val other = widgets(rec.root).first { it.props["text"] == lit("Other") }
     val plain = widgets(rec.root).first { it.props["text"] == lit("Plain") }
     // Inside its block (next to its sibling) the move is fine, bare or arithmetic.
-    assertEquals(null, doc.tryApply(DocOp.MoveNode(row.handle, (doc.root as DocNode.Widget).children.first().handle, other.handle)).error)
+    val block = widgets(rec.root).first { it.type == "lazy:items" }.handle
+    assertEquals(null, doc.tryApply(DocOp.MoveNode(row.handle, block, other.handle)).error)
     // Out of the block, to the screen's root: refused either way.
     val out = DocOp.MoveNode(row.handle, rec.root.handle, plain.handle)
     val bareError = doc.tryApply(out).error
     assertTrue(bareError?.contains("index") == true, bareError.toString())
     val asArith = UiDocument("s", withText(rec.root, row.handle, arith), rec.contract, version = 0, nextHandle = 1000)
     assertTrue(asArith.tryApply(DocOp.MoveNode(row.handle, rec.root.handle, plain.handle)).error?.contains("no index in scope") == true)
-    assertEquals(null, asArith.tryApply(DocOp.MoveNode(row.handle, (doc.root as DocNode.Widget).children.first().handle, other.handle)).error)
+    assertEquals(null, asArith.tryApply(DocOp.MoveNode(row.handle, block, other.handle)).error)
     // A bare name the contract lists is a screen field, in scope anywhere.
     val listed = UiDocument("s", rec.root, rec.contract.copy(fields = rec.contract.fields + ("index" to "Int")), version = 0, nextHandle = 1000)
     assertEquals(null, listed.tryApply(out).error)
@@ -268,7 +269,7 @@ class IndexTemplatesIngestTest {
     val copy = DocNode.Widget(dev.keliver.portal.document.Handle(0), row.type, props = row.props)
     val pasteOut = doc.tryApply(DocOp.InsertNode(rec.root.handle, null, copy)).error
     assertTrue(pasteOut?.contains("index") == true, pasteOut.toString())
-    val blockHandle = (doc.root as DocNode.Widget).children.first().handle
+    val blockHandle = widgets(rec.root).first { it.type == "lazy:items" }.handle
     assertEquals(null, doc.tryApply(DocOp.InsertNode(blockHandle, null, copy)).error)
     val setOut = doc.tryApply(DocOp.SetProp(plain.handle, "text", row.props["text"]!!)).error
     assertTrue(setOut?.contains("index") == true, setOut.toString())

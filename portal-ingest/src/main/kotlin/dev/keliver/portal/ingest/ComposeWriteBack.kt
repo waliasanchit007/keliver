@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtLambdaArgument
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 /**
  * ED0 spike (docs/ED0_SPIKE.md): surgical write-back of a Compose node's arguments and modifier
@@ -114,6 +115,9 @@ internal object ComposeWriteBack {
    * declares. An `items(list)` item is no index: only a count source (digits, `.size`, `.count()`, or a field the file's Bindings
    * does not type as a list: the recognizer's test is the contract's type, not available here) makes its parameter one.
    */
+  private fun intFields(c: KtCallExpression): Set<String> = c.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
+    .filter { it.typeReference?.text?.trim() == "Int" }.mapNotNull { it.name }.toSet()
+
   private fun indexNamesAround(call: KtCallExpression): Pair<Set<String>, Set<String>> {
     fun declared(c: KtCallExpression): Pair<List<String>, Boolean> {
       val callee = c.calleeExpression?.text.orEmpty()
@@ -128,8 +132,8 @@ internal object ComposeWriteBack {
           val names = params.take(1).ifEmpty { listOf("it") }
           when {
             Regex("^\\d+$").matches(source) || Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> names to true
-            // A field source: an Int count or a list, undecidable without the contract's types; in scope here, not counted file-wide.
-            Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$").matches(source) -> names to false
+            // A field source: a count when the file declares a property of that name as an Int (the contract's own test).
+            Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$").matches(source) -> names to intFields(c).contains(source.substringAfterLast('.'))
             else -> emptyList<String>() to false
           }
         }
@@ -138,7 +142,7 @@ internal object ComposeWriteBack {
       }
     }
     val inScope = HashSet<String>()
-    var e: com.intellij.psi.PsiElement? = call.parent
+    var e: org.jetbrains.kotlin.com.intellij.psi.PsiElement? = call.parent
     while (e != null) {
       if (e is org.jetbrains.kotlin.psi.KtLambdaExpression) {
         val owner = generateSequence(e.parent) { it.parent }.firstOrNull { it is KtCallExpression } as? KtCallExpression
