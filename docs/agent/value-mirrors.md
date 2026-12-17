@@ -274,6 +274,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TileMode` — class
 - `isSpecified` — extension property on `Color`
 - `isUnspecified` — extension property on `Color`
+- `luminance` — extension function on `Color`
 
 ### `import dev.keliver.compose.ui.graphics.drawscope.*`
 

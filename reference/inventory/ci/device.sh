@@ -427,13 +427,22 @@ grep -q "$HOST_TAG: verifying manifests with portal-ed25519 ${PUB:0:8}" "$EV/log
   || bad "P7: no load offline"
 drive title Stockroom P7; fold "P7: Stockroom offline" $?
 
-# local-maven: prepare.sh built only the production host; the rows after P7 stay on the other two
-# routes for now (prepare.results lists them). MS4-04's S1-S4 need this checkout's libraries (the
-# 0.5 line's schema-mismatch reports), so they run on this route only.
+# local-maven: after P7 this route runs MS4-04's S1-S4 (they need this checkout's libraries: the
+# 0.5 line's schema-mismatch reports, so this route only), then, since MS4-32 slice 4, W3's static
+# rows (S2-S17d, with R1, W4.x and the S7/S9 offline rows) and M0's timing rows (T1-T4; T0 is
+# prepare.sh's), all on the PORTED app and the generated host. W2, W5's rows, WS6, W8 and A1 stay
+# on the other two routes (prepare.results and below list them).
 if [ "$LIBRARIES" = local-maven ]; then
   # shellcheck source=ms4-04/android-mismatch.sh
   . "$HERE/ms4-04/android-mismatch.sh"
-  skip "W3, W2, W5, WS6, M0, W8 and A1: not on the local-maven route yet (prepare.sh built none of their hosts); the repo-scaffold job runs them"
+  echo "ROWS local-maven: P1-P7, MS4-04 S1-S4, U0, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T0-T4)" >> "$EV/device.results"
+  # shellcheck source=w3/android-static.sh
+  . "$HERE/w3/android-static.sh"
+  # shellcheck source=m0/site-v9.sh
+  . "$HERE/m0/site-v9.sh"
+  # shellcheck source=m0/android-timing.sh
+  . "$HERE/m0/android-timing.sh"
+  skip "W2, W5's rows, WS6, W8 and A1: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh"
   echo "device: passed $pass, failed $fail"
   [ "$fail" -eq 0 ]; exit $?
 fi

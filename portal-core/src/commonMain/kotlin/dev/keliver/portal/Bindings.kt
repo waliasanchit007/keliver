@@ -45,6 +45,14 @@ public fun kotlinTypeOf(kind: PropKind): String = when (kind) {
   PropKind.IntList -> "List<Int>"
   PropKind.FloatList -> "List<Float>"
   PropKind.StringList -> "List<String>"
+  // MS4-53: the generated groups' kinds bind as their guest type's simple name.
+  PropKind.Dp -> "Dp"
+  PropKind.TextUnit -> "TextUnit"
+  PropKind.Shape -> "Shape"
+  PropKind.Alignment -> "Alignment"
+  PropKind.Arrangement -> "Arrangement"
+  PropKind.Icon -> "ImageVector"
+  PropKind.Code -> "Any"
 }
 
 /**

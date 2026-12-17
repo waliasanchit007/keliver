@@ -1216,7 +1216,8 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   ```
   It writes `build/generated/redwood/hostBaselineProfile/keliver-<schema>-host-baseline-prof.txt`
   (method and startup-class rules for `<schema package>.protocol.host` and below,
-  `<package>.widget` and `<package>.modifier` of the schema and each dependency) into every
+  `<package>.widget` and `<package>.modifier` of the schema and each dependency; for a generated group, also its
+  `<package>.composeui` renderers and the value codecs, `dev.keliver.compose.ui` and `dev.keliver.compose.wire`) into every
   variant's `baselineProfiles` sources. It is a plugin on the Android module, not an option of the
   generator plugins, because the generated host code usually lives in a JVM module and AGP takes a
   library's profile only from an AAR. Your own widget implementations (hand-written, in your

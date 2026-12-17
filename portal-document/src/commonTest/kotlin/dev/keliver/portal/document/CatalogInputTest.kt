@@ -115,6 +115,20 @@ class CatalogInputTest {
     assertTrue("catalog" !in DocJson.encodeToString(d))
   }
 
+  @Test fun decodeNamesTheCatalog() {
+    // MS4-53 slice 2 (review of #440, L1): a reader names the catalog in the same call that reads the JSON.
+    val d = generated(LegacyCatalog)
+    val json = DocJson.encodeToString(d)
+    assertEquals(d, UiDocument.decode(json, LegacyCatalog))
+    assertEquals(WidgetCatalog.Empty, UiDocument.decode(json, WidgetCatalog.Empty).catalog)
+    // A legacy document read back under legacy's catalog still clamps a Dp and refuses a scoped modifier.
+    val node = DocNode.Widget(Handle(1), "Column", children = listOf(DocNode.Widget(Handle(2), "StyledBox")))
+    val legacy = UiDocument.decode(DocJson.encodeToString(UiDocument("s", node, Contract(), 0, 3, LegacyCatalog)), LegacyCatalog)
+    assertNotNull(legacy.tryApply(DocOp.SetModifier(Handle(1), "Flex.value", PropValue.Lit("d", d = 1.0))).error)
+    val clamped = legacy.apply(DocOp.SetProp(Handle(1), "margin.start", PropValue.Lit("d", d = -4.0))).doc
+    assertEquals(PropValue.Lit("d", d = 0.0), (clamped.find(Handle(1)) as DocNode.Widget).props["margin.start"])
+  }
+
   @Test fun theCatalogDecidesWhatALegacyDocumentMayDo() {
     val node = DocNode.Widget(Handle(1), "Column", children = listOf(DocNode.Widget(Handle(2), "StyledBox")))
     fun doc(catalog: WidgetCatalog) = UiDocument("s", node, Contract(), 0, 3, catalog)

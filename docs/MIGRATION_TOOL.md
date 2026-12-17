@@ -231,6 +231,13 @@ names the line, the member and the reason.
 | `AlertDialog(..)` / `Dialog(..)` | `AlertDialog(onDismissRequest, confirmButton, dismissButton, title, text)` / `BasicAlertDialog(onDismissRequest) { .. }` | the legacy host called `onDismiss` for both the request and the dismiss button; its `modifier` was ignored (dropped with a note, for `Dialog` too, M3). `BasicAlertDialog` gives its content a 280dp minimum and 560dp maximum width, which the legacy bare window did not: noted on each converted `Dialog`. A property a converter does not handle is reported, not dropped (L2: the guard is `legacy-params.json`) |
 | `Text(text)` (M6) | `Text(text = ..)` | **Material 2 to 3:** the legacy `Text` drew Material 2's `body1` (the font's own line height, about 19sp at 16sp) in `onBackground`; Material 3 draws `bodyLarge` (24sp line height) in the surrounding content colour. The tool writes the plain Material 3 `Text`, which follows the theme (a pinned colour would stop following dark mode, and a pinned line height would differ per platform), and says so once per file |
 
+**M0 and W3 on the generated host (MS4-32 slice 4).** The local-maven legs run T0–T4 and S2–S17d on the ported app with the
+rows' expectations unchanged. No legacy-only behaviour was found that they read; what they do NOT yet have is a result
+for the generated guest, and three things could differ: T3's frame profile (a Compose guest's change lists per frame),
+T4's 32 KiB bound on QuickJS heap growth per memory cycle (the generated guest carries Compose's runtime; the bound is
+the rows' own and is not loosened here), and T0's R8 build of a host with the generated renderers (keep rules). A
+difference found by the first runs is recorded here and in `docs/REFERENCE_APP.md` with its cause.
+
 **Known, not fixed (review of PR #418).** A comment inside a value argument (`text = /* c */ "a"`) is lost (L3); a converted `LazyVerticalGrid`'s
 lambda is rebuilt from its statements, so comments and blank lines inside that lambda are dropped (MS4-29d; the code is kept, wrapped in
 `item { }`); the

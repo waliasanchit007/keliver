@@ -210,6 +210,34 @@ public final class dev/keliver/ui/Px$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/keliver/ui/ShapeSnapshot {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/ui/ShapeSnapshot$Companion;
+	public fun <init> (FFFF)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottomEnd ()F
+	public final fun getBottomStart ()F
+	public final fun getTopEnd ()F
+	public final fun getTopStart ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/keliver/ui/ShapeSnapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/ui/ShapeSnapshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/ui/ShapeSnapshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/ui/ShapeSnapshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/ui/ShapeSnapshot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/ui/Size {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/ui/Size$Companion;
@@ -237,19 +265,80 @@ public final class dev/keliver/ui/Size$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/keliver/ui/TextStyleSnapshot {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/ui/TextStyleSnapshot$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFontSize ()Ljava/lang/Float;
+	public final fun getFontWeight ()Ljava/lang/Integer;
+	public final fun getLetterSpacing ()Ljava/lang/Float;
+	public final fun getLineHeight ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/keliver/ui/TextStyleSnapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/ui/TextStyleSnapshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/ui/TextStyleSnapshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/ui/TextStyleSnapshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/ui/TextStyleSnapshot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/ui/ThemeSnapshot {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/ui/ThemeSnapshot$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColors ()Ljava/util/Map;
+	public final fun getShapes ()Ljava/util/Map;
+	public final fun getTextStyles ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/keliver/ui/ThemeSnapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/ui/ThemeSnapshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/ui/ThemeSnapshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/ui/ThemeSnapshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/ui/ThemeSnapshot$Companion {
+	public final fun getBaseline ()Ldev/keliver/ui/ThemeSnapshot;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/ui/UiConfiguration {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/ui/UiConfiguration$Companion;
 	public fun <init> ()V
-	public fun <init> (ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;)V
-	public synthetic fun <init> (ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy (ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;)Ldev/keliver/ui/UiConfiguration;
-	public static synthetic fun copy$default (Ldev/keliver/ui/UiConfiguration;ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;ILjava/lang/Object;)Ldev/keliver/ui/UiConfiguration;
+	public fun <init> (ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;Ldev/keliver/ui/ThemeSnapshot;)V
+	public synthetic fun <init> (ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;Ldev/keliver/ui/ThemeSnapshot;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;Ldev/keliver/ui/ThemeSnapshot;)Ldev/keliver/ui/UiConfiguration;
+	public static synthetic fun copy$default (Ldev/keliver/ui/UiConfiguration;ZLdev/keliver/ui/Margin;Ldev/keliver/ui/Margin;Ldev/keliver/ui/Size;DLdev/keliver/ui/LayoutDirection;Ldev/keliver/ui/ThemeSnapshot;ILjava/lang/Object;)Ldev/keliver/ui/UiConfiguration;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDarkMode ()Z
 	public final fun getDensity ()D
 	public final fun getLayoutDirection ()Ldev/keliver/ui/LayoutDirection;
 	public final fun getSafeAreaInsets ()Ldev/keliver/ui/Margin;
+	public final fun getTheme ()Ldev/keliver/ui/ThemeSnapshot;
 	public final fun getViewInsets ()Ldev/keliver/ui/Margin;
 	public final fun getViewportSize ()Ldev/keliver/ui/Size;
 	public fun hashCode ()I

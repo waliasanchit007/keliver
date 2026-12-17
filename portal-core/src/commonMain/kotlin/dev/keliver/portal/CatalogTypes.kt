@@ -15,8 +15,49 @@
  */
 package dev.keliver.portal
 
-/** Editor-facing property kinds. Keep in sync with the editor's property panel. */
-public enum class PropKind { Text, Int, Bool, Color, Double, IntList, FloatList, StringList }
+/**
+ * Editor-facing property kinds. Keep in sync with the editor's property panel.
+ *
+ * MS4-53 (owner decision 6, 2026-12-14): the generated groups' Compose kinds are APPENDED after
+ * legacy's eight (never reordered: the published enum's ordinals stay). [ComposeWidgetCatalog] maps
+ * the editor metadata's kinds onto them; legacy's catalog never yields them. In a generated document
+ * a Compose value (a colour, [Dp] `16.dp` as `"16"`, [Shape] `{"rr":[…]}`) is its `c`-tagged wire
+ * JSON, while strings, ints, booleans and floats stay plain literals (docs/ED0_SPIKE.md §2): the kind
+ * says which control edits a value, not how it is stored. [Code] is every value kind without a
+ * control of its own (`PaddingValues`, `TextStyle`, a `*Colors` factory result, a state): the
+ * editor shows and takes its source.
+ */
+public enum class PropKind {
+  Text,
+  Int,
+  Bool,
+  Color,
+  Double,
+  IntList,
+  FloatList,
+  StringList,
+
+  /** A `Dp` (`16.dp`). */
+  Dp,
+
+  /** A `TextUnit` (`14.sp`, `1.2.em`). */
+  TextUnit,
+
+  /** A `Shape` (`RoundedCornerShape(12.dp)`, `CircleShape`). */
+  Shape,
+
+  /** An `Alignment`, `Alignment.Horizontal` or `Alignment.Vertical`. */
+  Alignment,
+
+  /** An `Arrangement.Horizontal` or `Arrangement.Vertical` (`Arrangement.spacedBy(8.dp)`). */
+  Arrangement,
+
+  /** An icon (`ImageVector`: `Icons.Filled.Add`). */
+  Icon,
+
+  /** Any other value, edited as its source text. */
+  Code,
+}
 
 /**
  * One named value of an Int-coded prop: a layout enum (`Constraint.Fill` rides
