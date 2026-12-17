@@ -3094,7 +3094,7 @@ words as a size. The fix is a generation in the handle, checked by the sink.
   by every stub that takes a modifier; its tables are allocated on the first event element) with a *kind* and a *generation* per slot.
   The kind of a slot is what the element is: the wire element's class (for a plain event, a pair and a recorded block, which the
   split builds once with the slot's current handle and rebuilds only when the handle changes), the modifier's name for a words event
-  (`Modifier.draggable`, `Modifier.onSizeChanged`), the name for a remote object. When the element at an index changes kind, or the
+  (`Modifier.draggable`, `Modifier.onSizeChanged`), the remote object itself (by identity) for a remote element. When the element at an index changes kind, or the
   slot is vacated (the chain got shorter, or has no event element left) and later used again, the slot gets a new generation from a
   per-widget counter. The same kind keeps its generation, so a recomposed callback does not change the wire (equal wire element,
   nothing resent). A slot never used has generation 0: an unchanging chain has the handles 0, 1, 2… as before.
@@ -3107,9 +3107,10 @@ words as a size. The fix is a generation in the handle, checked by the sink.
   debugger; a drop is normal under load, not an error, so nothing is logged).
 - **Wire versioning: compatible, no refusal.** The wire's shape does not change: the handle was already an `Int` the guest assigns
   and the host echoes. Old host + new guest: the host echoes a larger Int, which it never interpreted. New host + old guest: the
-  guest's handles are positions, which the host echoes as before (and no stale check happens: the old behaviour). Cost on the wire: a
-  handle that has changed generation is a 3–5 byte varint instead of 1, sent once with the element, and echoed on each event
-  (the delta's burst of four sink calls grows by at most four bytes). No protocol version, no host feature, nothing for the owner's Q5
+  guest's handles are positions, which the host echoes as before (and no stale check happens: the old behaviour). Cost on the wire:
+  event arguments are JSON (`protocol.kt:48`), so a handle is a decimal number of up to 10 digits instead of 1 (the largest is
+  `0x7FFFFFFF`), sent once with the element and echoed on each event; of a burst of sink calls (a delta's four) only the call that
+  carries the handle grows, the payload words do not. No protocol version, no host feature, nothing for the owner's Q5
   "refuse, not limit" rule to refuse: an old peer is not limited, it simply keeps the old (racy) behaviour.
 - **Cost per event.** One mask, one shift, one list read and one compare in the sink. Per split: a `ChainGenerations.claim` per event
   element (a list read and an equality test of the kind); a plain event element's wire element is built once more only when its
@@ -3117,7 +3118,11 @@ words as a size. The fix is a generation in the handle, checked by the sink.
 - **Not covered.** `splitModifierEvents` (outside a composition) keeps nothing between calls: every slot is generation 0, as before.
   The prototype `keliver-compose-gatea-compose` has its own copy of the split without any of this (it is not a product module). An
   event for an element that is *replaced by the same kind at the same index* (a new `draggable` for the old one) is delivered to the
-  new one, which is right: it is the same modifier, and Compose too keeps a node across a change of its parameters.
+  new one. For a changed callback that is right: it is the same modifier, and Compose keeps a node across a change of its
+  parameters. For a `draggable` given a DIFFERENT state it is not what Compose does: `DraggableNode.update` resets the pointer
+  input, so Compose CANCELS the gesture in progress, while Keliver delivers the rest of the gesture to the new state (the
+  host's gesture is not told). A remaining gap, recorded in KNOWN_BUGS U64 (6). A new remote object at an index IS a new
+  element (its identity is in the kind), so a late acknowledgement or report of the old object is dropped.
 
 ## 42. MS4-48: shared elements (design note and estimate)
 
