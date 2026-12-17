@@ -168,7 +168,9 @@ lm_apply_port "$P" && case_bad "lm_apply_port took an app without device/Main.kt
 # (and the lines' dependencies-* files) name them; no host module's closure carries them.
 PUBLISH_LIST="$(lm_publish_modules "$REPO")"
 for m in keliver-compose-core-compose keliver-compose-icons-core-compose keliver-compose-root-protocol-guest \
-    keliver-compose-root-composeui; do
+    keliver-compose-root-composeui keliver-compose-coil-compose keliver-compose-material3-overlays-compose \
+    keliver-compose-material3-pickers-compose keliver-compose-icons-extended-compose \
+    keliver-compose-icons-extended-composeui; do
   printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":$m" && case_ok || case_bad "publish list lacks :$m"
 done
 

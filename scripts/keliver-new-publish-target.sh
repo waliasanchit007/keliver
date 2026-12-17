@@ -241,7 +241,7 @@ if [ -n "$COMPOSE_KV" ] && [ -f "$HERE/keliver-runtime-line.sh" ]; then
   if keliver_zipline_line "$COMPOSE_KV" 2>/dev/null && [ "$KELIVER_ZIPLINE_FORK" = true ]; then
     cat > "$STAGE/compose.py" <<'PY'
 import os, re, shutil, sys
-app, stage, kv, zid = sys.argv[1:5]
+app, stage, kv, zid, here = sys.argv[1:6]
 PLUGIN = 'dev.keliver.compose-manifest'
 SKIP = {'build', '.gradle', '.git', 'node_modules', '.idea', 'Pods'}
 
@@ -255,18 +255,12 @@ def declares(text, ident):
 
 def has_components():
     # An app with app components keeps the group's lock beside the module that applies the plugin, and applies it.
-    for root, dirs, files in os.walk(app):
-        dirs[:] = [d for d in dirs if d not in SKIP and not d.startswith('.keliver-publish-target')]
-        for f in files:
-            if f == 'keliver-app.lock.json':
-                return True
-            if f.startswith('build.gradle') or f.endswith('.gradle.kts') or f.endswith('.gradle'):
-                try:
-                    if 'dev.keliver.app-components' in open(os.path.join(root, f), encoding='utf-8').read():
-                        return True
-                except (OSError, UnicodeDecodeError):
-                    pass
-    return False
+    # MS4-32 slice 3: ONE implementation, the host scaffolders' too (keliver-app-components.py).
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('keliver_app_components', os.path.join(here, 'keliver-app-components.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.has_components(app)
 
 bp = os.path.join(stage, 'build.gradle')
 sp = os.path.join(app, 'settings.gradle')
@@ -302,7 +296,7 @@ if 'build.gradle' in changed:
         f.write(build)
 print('ok ' + ' '.join(changed))
 PY
-    COMPOSE_OUT="$(python3 "$STAGE/compose.py" "$APP" "$STAGE" "$COMPOSE_KV" "$ZIPLINE_PLUGIN_ID" 2>"$STAGE/compose.err")" \
+    COMPOSE_OUT="$(python3 "$STAGE/compose.py" "$APP" "$STAGE" "$COMPOSE_KV" "$ZIPLINE_PLUGIN_ID" "$HERE" 2>"$STAGE/compose.err")" \
       || fail "the compose-manifest step failed: $(tail -1 "$STAGE/compose.err" 2>/dev/null)"
     case "$COMPOSE_OUT" in
       ok*) [ "$COMPOSE_OUT" = "ok " ] || STAGED_EXTRA="${COMPOSE_OUT#ok }" ;;

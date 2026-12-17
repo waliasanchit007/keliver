@@ -3717,6 +3717,23 @@ Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`),
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).
 
+### U65. A theme reference's own fields read as unspecified: `typography.titleMedium.fontSize` is not the host's value — OPEN, KNOWN DIFFERENCE (MS4-14, review of #447; maintainer's ruling 2026-12-15)
+
+The theme snapshot (design §44) makes `Color` reads (`colorScheme.primary.luminance()`, `.red/.green/.blue`) the host's values. A
+text-style reference is different: `MaterialTheme.typography.titleMedium` is a `TextStyle` whose reference name is
+`typography.titleMedium` plus the fields the guest set, and `fontSize`, `lineHeight`, `letterSpacing` and `fontWeight` of it read
+as UNSPECIFIED (Compose answers 16.sp, 24.sp, 0.15.sp and 500). They stay so because those fields are the *override* the host
+merges over the reference (design §6): a getter that answered the theme's value would turn into an override as soon as the style is
+copied (`style.copy(color = c)`), and the host would stop following its own theme. The same holds for a `Shape` reference's corner
+sizes (a guest cannot read `shapes.medium`'s radius).
+
+Do now: read a theme style or shape from the snapshot (`ThemeSnapshotState.current.textStyles["typography.titleMedium"]`,
+`.shapes["shapes.medium"]`; null on a host without `keliver.themeSnapshot@1`).
+
+Follow-up (MS4-14d, about 1 agent-day, the reviewer's design): store the override fields in private properties, let the public getter
+resolve a reference from `ThemeSnapshotState` (a state read, like `Color`), and make `copy`, `merge`, `equals`, `hashCode` and the
+codec use the stored fields, so a read never becomes an override; a same-source test of `titleMedium.fontSize` against native.
+
 ### U66. `HorizontalPager` / `VerticalPager` with explicit arguments draw a grey placeholder where page 2 should be on a device at density 2 — OPEN (found 2026-12-15, MS4-33 slice 1, review fix of #450)
 
 On the Android emulator (API 35, 720 x 1600 px, density 2) the corpus's `#explicit` pager samples differ between native Compose and the guest:
@@ -3726,3 +3743,27 @@ loop (up to 20 extra frames), so the window does not settle, it is wrong. Probab
 its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports is in pixels at density 2. Follow-up (about 0.5 day): reproduce
 in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
 with their bounds until then.
+
+### U70. Three editor findings from the 2026-12-16 D14 round-trip, waiting on PR #449 — OPEN, RECORDED (found 2026-12-16)
+
+Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. Each waits on that PR; none is fixed here.
+
+- **`MoveNode` write-back lands at column 0 and leaves an empty `item { }`.** Moving a node into a container writes it at the start of the
+  line (no indentation of the container's body) and the source container keeps an empty `item { }` block behind. The file compiles; the
+  diff is noisy and the formatter must run.
+- **`{ }` handlers without Bindings ingest as RawCode.** A lambda handler (`onClick = { }` and its kin) on a screen that declares no
+  Bindings is recognized as RawCode instead of a handler, so the node cannot be edited visually.
+- **`AsyncImage` drew blank on the emulator in the D14 run; the cause is UNKNOWN.** Not yet reproduced apart from that run (network,
+  Coil on the host, the URL and the guest's call record are all unchecked).
+
+### U71. Four editor findings from the 2026-12-16 D14 round-trip, waiting on PR #460 — OPEN, RECORDED (found 2026-12-16)
+
+Found in the same run; each waits on PR #460 and none is fixed here.
+
+- **Write-back refuses every edit on a screen or component with a made-up root.** When the recognizer cannot name the file's root
+  composable it invents one; every edit to such a file is then refused by write-back.
+- **The made-up root is selectable and shows the legacy inspector with inert controls.** Selecting it opens the old inspector, whose
+  controls do nothing.
+- **A local `val` followed by a `Column` body ingests as 2 RawCode.** The statements before the root composable and the composable
+  itself are each recognized as RawCode.
+- **A component with a multi-statement body overlaps in component editing.** The statements' boxes overlap on the canvas.

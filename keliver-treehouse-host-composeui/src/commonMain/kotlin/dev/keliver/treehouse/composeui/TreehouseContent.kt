@@ -234,6 +234,7 @@ private fun <A : AppService> GatedTreehouseContent(
       LayoutDirection.Ltr -> RedwoodLayoutDirection.Ltr
       LayoutDirection.Rtl -> RedwoodLayoutDirection.Rtl
     },
+    theme = LocalThemeSnapshot.current,
   )
   // Read through updated state, not a key: a host that builds its tap inline (a new object when its
   // `live` lambda recomposes at the swap) must not unbind and rebind the content, which would restart the guest.

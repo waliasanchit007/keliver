@@ -145,10 +145,12 @@ internal fun guestOnHost(
   saveableStateRegistry: androidx.compose.runtime.saveable.SaveableStateRegistry? = null,
   /** A deliberate host bug (CorpusTest's canary); null for the real renderers. */
   fault: HostFault? = null,
-  /** The container is a `ComposeWidgetChildren`, as in `TreehouseContent` and `CachedFrameContent`; render it with `host.productionRoot!!.Render()`. */
-  productionRoot: Boolean = false,
   /** The host's density as `UiConfiguration.density` carries it (MS4-51b slice 2b: a per-frame lambda converts `dp` at it). */
   density: Double = 1.0,
+  /** The host's configurations (ThemeSnapshotTest changes the theme through it); the default carries [density] and never changes. */
+  uiConfigurations: MutableStateFlow<UiConfiguration> = MutableStateFlow(UiConfiguration(density = density)),
+  /** The container is a `ComposeWidgetChildren`, as in `TreehouseContent` and `CachedFrameContent`; render it with `host.productionRoot!!.Render()`. */
+  productionRoot: Boolean = false,
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
@@ -167,7 +169,7 @@ internal fun guestOnHost(
       }
     },
     saveableStateRegistry = saveableStateRegistry,
-    uiConfigurations = MutableStateFlow(UiConfiguration(density = density)),
+    uiConfigurations = uiConfigurations,
   )
   val root = ScopedChildren()
   val production = if (productionRoot) dev.keliver.widget.compose.ComposeWidgetChildren() else null

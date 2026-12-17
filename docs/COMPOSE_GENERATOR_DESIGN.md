@@ -1211,8 +1211,8 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
   its generated widget system takes each group's factory as nullable (MS4-03):
   `<AppRoot>WidgetSystem(<AppRoot> = …, KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
   <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
-  the app root's `ProtocolWidgetSystemFactory`. Wiring this into the host templates
-  (`production-host`, `ios-host`) is MS4-32's job.
+  the app root's `ProtocolWidgetSystemFactory`. The host scaffolders write this wiring for an app with components
+  (MS4-32 slice 3, §33.1).
 - **After the review of #393** (fix round, 2026-12-05):
   - **Stale files are the group's own** (M1). Only a `Generated.kt` whose header says this entry wrote it
     for an app (the components' or the root's) is deleted or reported stale, so an adopter may point
@@ -2165,13 +2165,40 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     are refused; the one case lost is a generated guest using no group, which renders nothing.
   - *Done in slice 2:* the 0.5 host is the generated root (core, coil, values and icons-core shipped; pickers and
     overlays only with the scaffolder flags), its `HostFeatures.kt` declares the levels of the groups it ships
-    (core, coil, values; key 100 from the app's own composeui constants is slice 3), and `servesLegacySchema` is
-    false (D1). `HostFeaturesTemplateTest` fails the day a host references a group's renderers without declaring its
-    level.
-  - *Limits of detection (U50):* the scaffolder misses an app whose lock was renamed (`lock = …`), one that applies the
-    plugin through a version-catalog alias, and one that applies it from a binary convention plugin; it then writes no
-    `requiredKeys` (the plugin still writes `100@M` when the group is on the classpath; only the fail-closed check is
-    lost). A wrongly detected app fails its build loudly, and the line is removed by hand.
+    (core, coil, values), and `servesLegacySchema` is false (D1). `HostFeaturesTemplateTest` fails the day a host
+    references a group's renderers without declaring its level.
+  - *Done in slice 3 (key 100 on the host).* The host scaffolders (Android, Android `--embed`, iOS; the 0.5 line only)
+    ask `keliver-app-components.py detect`, the same detection `keliver-new-publish-target` calls (one implementation),
+    and for an app with components rewrite the staged host at the line's seam: `KeliverLine.kt` returns the app root's
+    `<Root>WidgetSystem` (core, the groups the root lists, the app's group, icons-core installed as the Keliver root
+    does) and `<Root>HostProtocol.Factory`; `HostFeatures.kt`'s `generatedLevels()` adds `appComponentsLevels()`, which
+    is `KeliverHostFeatures.compose(<composeui package>.api.ComposeApi.KEY, .LEVEL)` (the app's own constants, never a
+    number); two files from the line's `app-components/` templates sit beside them. The names are read from the
+    app's `keliverAppComponents { … }` block (literals only), the app's modules reach the host by a composite build with
+    synthetic coordinates (`keliver-app:<name>`, substituted for the app's composeui and root-protocol-host
+    projects), so no group or version of the app's is needed (a later `--app-components-from <group>:<version>` flag, for a
+    guest app in another repository, is on the ROADMAP). Review fixes (#437): a root that lists no coil gets a host that
+    declares no coil level (the widget system renders none; the line's coil declaration is removed); the block may sit in
+    any build file (plugin by id, catalog alias or convention plugin), `hostDir` may be `project(':x').file('…')`, the
+    protocol module is found by `redwoodSchema { type }` plus a protocol-host marker by id or alias; values with `$` and an
+    unreadable `keliverGroups` are refused. **Target requirements:** the app's composeui module must be consumable by the
+    host: on iOS `jvm()` as well as the iOS targets (the host's shared source set, which holds the key-100 level, also
+    compiles for the JVM), on Android a `jvm()` or Android target; the scaffolder refuses when the module's own `kotlin { }`
+    block lacks them. The relative `includeBuild` of an `--embed` into another repository needs the two checkouts side by
+    side. Refusals, with nothing written: no readable block,
+    renderers never generated, `--pickers`/`--overlays` for a root that lists no such group. A host of an app without
+    components, and the whole 0.4 line, are byte for byte what they were (the 0.4.1 manifests did not move).
+    Not built here: the reference app's component and the local-maven legs' end-to-end check of key 100 (slice 3b, after
+    MS4-54 publishes the generator; MS4_PLAN, MS4-32 row). No real Gradle build of a scaffolded components host exists until
+    then; **slice 3b's local-maven legs (emulator and simulator) gate the freeze.**
+  - *Limits of detection (U50):* detection (`keliver-app-components.py detect`, shared by the publish target and the host
+    scaffolders) is a `keliver-app.lock.json` under the app or a build file naming the plugin id (comments stripped). It
+    misses an app whose lock was renamed (`lock = …`) AND that applies the plugin through a version-catalog alias or a binary
+    convention plugin; the publish target then writes no `requiredKeys` (the plugin still writes `100@M` when the group is
+    on the classpath; only the fail-closed check is lost) and the host scaffolders write a host without key 100. An app
+    detected by its lock but applying the plugin by alias is fine: the host scaffolders read the `keliverAppComponents {` block
+    wherever it sits, whatever applied the plugin. A wrongly detected app fails its build loudly, and the line is removed by
+    hand. The detection's own crash exits 2 and the scaffolders refuse on it (only exit 1 means "no components").
   - *Freeze (§33) — what this change does, and the guard (maintainer's ruling 2026-12-09; the owner may overturn).* After
     this change a scaffolded 0.5 app with components, and any 0.5 guest with a generated group on its classpath, publishes
     bundles carrying `keliver.compose`; there is no publish-side refusal. The guard is: (i) no 0.5 libraries reach Maven
@@ -3362,6 +3389,74 @@ now about 12.5.
    `remember { Any() }` keys (as in `SharedBoundsSample`) work; the alternative is to refuse them (a §42.3 limitation).
 6. **NF5's "in that frame" wording** (Track A): *Recommendation:* accept "the transition toward X starts in that frame" as an addendum
    that applies only when a spec is set; B-8's layout-shift measure and I4b's 1 dp bound explicitly leave out transition frames.
+
+## 44. MS4-14: the theme snapshot for guest reads (§7's second half)
+
+§7 says a guest that *reads* a theme value (`MaterialTheme.colorScheme.primary.luminance() > 0.5f`) gets the host's value from a
+snapshot the host sends with the `UiConfiguration`. This section fixes what is in it, when it is sent, how a reference stays a
+reference, the wire, the host feature and what an old host does.
+
+- **Contents (`dev.keliver.ui.ThemeSnapshot`, keliver-runtime).** Three maps, keyed by the reference names the guest already
+  uses (`ColorRefs.names` and the `typography.*` and `shapes.*` names): `colors` (`colorScheme.primary` → ARGB as an `Int`, since QuickJS emulates `Long`; the
+  36 `colorScheme.*` names the renderer's `resolveColor` resolves, and `LocalContentColor` as it is at the host's content root),
+  `textStyles` (`typography.titleMedium` → font size, line height and letter spacing in sp, font weight; an unspecified or
+  `em` size is null) and `shapes` (`shapes.medium` → the four corner sizes in dp: a rounded shape's; a cut-corner or other shape has no
+  entry). Nothing a host cannot state as a number crosses: font families, brushes and the dynamic-colour tonal palette are not in it.
+- **When it is sent.** It is a field of `UiConfiguration` (`theme: ThemeSnapshot? = null`), so it travels where dark mode and
+  density already do, but **only when it changed**: Zipline's bridge encodes every field of every emission (`encodeDefaults`), and
+  the configuration changes for other reasons (the keyboard's insets change every frame while it animates), so a copy of the
+  theme in each (about 3 to 4 KB of JSON against 200 B, by estimate, not measured) would be paid per frame. The host's
+  binding (`ThemeOnceStateFlow`, keliver-treehouse-host) sends, per collector, the theme in the first configuration that collector
+  receives (a guest that starts or restarts always gets it, whatever the other configurations did meanwhile) and in a later one
+  only when it differs from the last one sent; otherwise `theme` is null, and **a guest reads null as "unchanged"** and keeps its
+  last value. (No theme is lost to conflation: the host's StateFlow collect may skip configurations, but `ThemeOnceStateFlow`
+  compares what survives with what it actually sent; Zipline's guest-side StateFlow, `StateFlowSerializer.toStateFlow` in
+  `internal/bridge/flows.kt`, is a `channelFlow` whose `send` suspends the bridge call when full and drops nothing.) A host that never sets a theme (one that does not declare `keliver.themeSnapshot@1`) sends null throughout. The host
+  builds the theme under its own `MaterialTheme` (`themeSnapshot()` in keliver-compose-core-composeui, remembered per theme)
+  and provides it as `LocalThemeSnapshot`. Consequently `LocalUiConfiguration.current.theme` is null on an unchanged
+  configuration: read a theme through `ThemeSnapshotState.current` or the `Color` reads, not through the configuration.
+- **A scaffolded host has no Material 3 theme.** The Android template wraps its content in `androidx.compose.material.MaterialTheme`
+  (Material 2) and the iOS template in none, so `themeSnapshot()` returns Material 3's default light scheme there and no
+  dark-mode or dynamic-colour switch happens: the snapshot is correct (it equals what `resolveColor` renders) but constant. The path
+  that switches needs the adopter's own Material 3 `MaterialTheme` around the content. A Material 3 theme in the templates is a
+  separate row (MS4_PLAN, MS4-14b).
+- **A reference stays a reference.** `MaterialTheme.colorScheme.primary` is still `Color.reference("colorScheme.primary")`: the
+  wire of a widget parameter is unchanged and the host still resolves it where the widget renders (§7). The snapshot is read only
+  by a *read*: `Color.red/green/blue` and `luminance()` on a reference look the name up in the guest's current snapshot. That
+  lookup is a Compose snapshot-state read (`ThemeSnapshotState`, a `mutableStateOf` written by `RedwoodComposition` when a
+  configuration arrives), which is the whole recomposition story: a scope that only passes references reads no state, so a
+  theme switch invalidates nothing in it; a scope that reads `luminance()` is invalidated and is the only one. Arithmetic on a
+  read value is a literal, as §7 says. `TextStyle.fontSize` and the other fields of a style reference stay as the guest set
+  them (they are the *override* the host merges over the reference, §6, so a read that returned the theme's value would
+  become an override when copied); a guest reads a theme style through `ThemeSnapshotState.current` (`textStyles`, `shapes`).
+- **One holder per guest runtime, shared by its compositions, tracked per composition.** A runtime can hold several compositions
+  (one per bound content; the iOS template keeps hidden contents alive beside the shown one) and a read is a plain function
+  that cannot ask which composition it is in, so the holder is shared; each composition is a source that records its
+  host's latest theme, a read sees the source that wrote most recently among the LIVE ones (last writer wins), and only
+  the last source closing returns reads to the baseline. One composition closing therefore never resets another's theme. (The
+  alternative, one holder per composition, needs composable reads, which breaks the Compose-identical `luminance()`.) The holder's
+  write side is internal to keliver-compose. A test that starts several guests in one JVM shares the holder the same way, and
+  closes its guests.
+- **Wire and host feature.** `keliver.themeSnapshot@1` (`KeliverHostFeatures.THEME_SNAPSHOT_1`, no requirements): the host
+  fills `UiConfiguration.theme`. The field is a new optional key of an already-serializable class: Zipline's JSON ignores unknown
+  keys (a guest built before it never reads it), and a guest that has it takes `null` from a host that does not send it.
+- **An old host (no snapshot).** `theme` is `null` and a read answers from the Material 3 baseline *light* scheme (the
+  `ThemeSnapshot.Baseline` table in the guest). A guest that needs the host's real value checks `LocalHostFeatures.current` for
+  the name first (D2); one that does not still renders correctly, because rendering never goes through the snapshot: only a
+  branch on a *read* can be wrong (a dark-mode host with no snapshot reads light values).
+- **What this does not do.** It does not make `LocalContentColor.current` readable per widget (it differs under every container),
+  and it does not send the theme of a guest-provided `MaterialTheme` (providing a theme from the guest is Gate B, §7).
+- **Host baseline profile (MS4-14's second half).** The `--host-baseline-profile` rules (#290) listed the schema's protocol,
+  widget and modifier packages but not a generated group's host renderers, `<schema package>.composeui`, nor the value codecs
+  every generated host decode runs (keliver-compose-values). Both are added only when the set has a generated group: the group's
+  `composeui` package (and the root group's, which has no members of its own), and `dev/keliver/compose/{ui/**, wire/*,
+  foundation/**, animation/**, material3/*, remote/*}`. An ordinary schema's rules do not change. **Interim detection:** a schema is a
+  generated group when every widget and modifier is named `Gen<Name><n>` or `Extra<Name>` (the group's hand-written extras;
+  core has them) and at least one is a `Gen`. It is a name heuristic; the exact form is a schema-level marker
+  (`@ComposeGroup`, written by the generator, read by the parsers; MS4_PLAN's MS4-14c). The plugin's fixture schema is named so and its test
+  checks the rules reach the merged profile and the AAR.
+- **A name the snapshot lacks.** A `*Defaults` colour reference (`DividerDefaults.color`) is evaluated by the host only; a read
+  of it answers with the baseline's value if the name is there, else transparent black (0), so its `luminance()` is 0.
 
 ## 43. MS4-33 slice 1: golden screens for the corpus, native in place on the emulator and the simulator
 
