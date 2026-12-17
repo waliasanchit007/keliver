@@ -251,6 +251,25 @@ cmp -s "$W/b.properties" "$RUN/init-0.5.0/gradle/wrapper/gradle-wrapper.properti
   && grep -q "id 'org.jetbrains.kotlin.multiplatform' version '2.4.21'" "$RUN/init-0.5.0/settings.gradle" \
   && ok "keliver-init 0.5.0: Gradle 9.7.1 (the 0.5 line's AGP needs 9.5.0+) and Kotlin 2.4.21" || bad "keliver-init 0.5.0's wrapper or Kotlin"
 
+echo "=== the group set check (MS4-53 slice 2)"
+# macOS /bin/bash 3.2 rejects an apostrophe in the heredoc inside keliver_compose_groups_check even when a newer bash first on PATH accepts it.
+/bin/bash -n "$ROOT/scripts/keliver-runtime-line.sh" 2> "$RUN/bash-n.log" \
+  && ok "keliver-runtime-line.sh parses under /bin/bash -n" || bad "keliver-runtime-line.sh under /bin/bash -n: $(head -2 "$RUN/bash-n.log" | tr '\n' ' ')"
+groups_case() { # <label> <composeGroups json or -> <want: write|keep|refuse:<text>>
+  local label="$1" json="$2" want="$3" f="$RUN/groups-$RANDOM.json" got
+  if [ "$json" = - ]; then echo '{"port": 8077}' > "$f"; else printf '{"composeGroups": %s}\n' "$json" > "$f"; fi
+  if keliver_compose_groups_check "$f" false false; then got="$KELIVER_COMPOSE_GROUPS_ACTION"; else got="refuse:$KELIVER_COMPOSE_GROUPS_ERROR"; fi
+  case "$got" in
+    "$want"*) ok "$label" ;;
+    *) bad "$label: got '$got' (want '$want')" ;;
+  esac
+}
+groups_case "no composeGroups: the host set is written" - write
+groups_case "the host set: kept" '["core","coil","values","icons-core"]' keep
+groups_case "a part of the host set that has core: kept" '["core"]' keep
+groups_case "a set without core is refused (the relay refuses it too)" '["coil","values"]' "refuse:composeGroups in keliver.portal.json must name core"
+groups_case "icons-extended is not shipped by any scaffolder flag: refused" '["core","icons-extended"]' "refuse:composeGroups in keliver.portal.json names icons-extended"
+
 echo
 echo "runtime line: $pass passed, $fail failed   ($RUN)"
 [ "$fail" -eq 0 ]

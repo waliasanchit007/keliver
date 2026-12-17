@@ -33,7 +33,10 @@
 #                      icons-core and coil by default and these two only on request, as
 #                      each adds code and a declared level; a bundle that needs a group
 #                      the host lacks is refused (compose-missing). The 0.4 line has no
-#                      such groups: the flags are refused there.
+#                      such groups: the flags are refused there. The set is also the
+#                      editor's (MS4-53): written to keliver.portal.json's composeGroups
+#                      when it names none; refused when it names a group this host
+#                      would not ship (scaffold every host of an app with one set).
 #   --embed            W2: write the host as a LIBRARY module into an EXISTING
 #                      Android app instead: DIR/NAME (default keliver-host),
 #                      with KeliverHost, KeliverScreen and KeliverView, the
@@ -234,6 +237,9 @@ if [ -d "$LINE_SRC/../groups" ]; then
       || fail "these templates have no $g group files for the $KELIVER_LINE line."
     GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
   done
+  # MS4-53 slice 2 (owner decision 7): the app's group set, which the editor offers (keliver.portal.json's
+  # composeGroups): written when the file names none, refused when it names a group this host would not ship.
+  keliver_compose_groups_check "$APP/keliver.portal.json" "$PICKERS" "$OVERLAYS" || fail "$KELIVER_COMPOSE_GROUPS_ERROR"
 elif $PICKERS || $OVERLAYS; then
   fail "--pickers and --overlays are for Keliver 0.5 and later; the $KELIVER_LINE line's host has no such groups."
 fi
@@ -750,6 +756,35 @@ done
 for f in $GROUP_FILES; do
   subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"
 done
+# MS4-32 slice 3: an app with app components (key 100; the detection keliver-new-publish-target.sh uses, one
+# implementation) gets a host that renders them and declares their level: the app root's widget system and
+# protocol, the app's composeui module and its root's host protocol as dependencies (from the app's own build),
+# and key 100 in generatedLevels(). The 0.5 line only; an app without components is not touched by this.
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  [ -f "$HERE/keliver-app-components.py" ] || fail "keliver-app-components.py is missing beside this script ($HERE)."
+  # Exit 0 = components, 1 = none; any other exit (the helper's own crash is 2) is refused, never read as "none".
+  AC_RC=0; python3 "$HERE/keliver-app-components.py" detect "$APP" || AC_RC=$?
+  [ "$AC_RC" -le 1 ] || fail "keliver-app-components.py could not tell whether this app has app components (exit $AC_RC); fix that first."
+  if [ "$AC_RC" = 0 ]; then
+    AC_KIND=android; AC_INCLUDE=".."; AC_FLAGS=()
+    if $EMBED; then
+      AC_KIND=embed
+      if [ "$INTO" = "$APP" ]; then AC_FLAGS+=(--into-app); fi
+      AC_INCLUDE="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$INTO")"
+    fi
+    $PICKERS && AC_FLAGS+=(--pickers)
+    $OVERLAYS && AC_FLAGS+=(--overlays)
+    AC_OUT="$(python3 "$HERE/keliver-app-components.py" stage "$AC_KIND" "$APP" "$STAGE" "$PACKAGE" "$LINE_SRC/.." "$AC_INCLUDE" ${AC_FLAGS[@]+"${AC_FLAGS[@]}"})" \
+      || fail "${AC_OUT#ERROR }"
+    case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
+  fi
+fi
+# The summary's app-components lines: what was wired, and what the embed host's app must add.
+ac_report() {
+  [ -n "${AC_OUT:-}" ] || return 0
+  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+}
 # ED3: the debug link, in the debug source set only (its activity, its check and its intent
 # filter): a release build compiles and merges none of it. The library's debug variant is the
 # one an app's debug build uses.
@@ -787,6 +822,19 @@ mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refu
   || { rm -rf "$TARGET"; fail "could not write $TARGET."; }
 rm -rf "$STAGE"
 trap - EXIT
+# MS4-53 slice 2: the group set goes into keliver.portal.json once the host is in place (the file is
+# left as it was when the host could not be written).
+GROUPS_LINE=""
+if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
+  if [ "$KELIVER_COMPOSE_GROUPS_ACTION" = write ]; then
+    keliver_compose_groups_write "$APP/keliver.portal.json" \
+      || { rm -rf "$TARGET"; fail "could not write composeGroups into keliver.portal.json."; }
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (written to keliver.portal.json's composeGroups)"
+  else
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (keliver.portal.json's composeGroups already names them, or a part of them)"
+  fi
+  [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
+fi
 
 if $EMBED; then
   # What the existing app must supply; warned, not refused (its build may declare
@@ -816,6 +864,8 @@ if $EMBED; then
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
+  ac_report
+  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
   echo "next, in YOUR app (nothing of it was changed):"
   echo "  settings.gradle:      include ':$MODULE'"
   echo "  app/build.gradle:     implementation project(':$MODULE')"
@@ -850,6 +900,8 @@ echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
+ac_report
+[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"

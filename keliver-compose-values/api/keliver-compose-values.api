@@ -2771,6 +2771,7 @@ public final class dev/keliver/compose/ui/graphics/ColorKt {
 	public static final fun getDefaultShadowColor ()J
 	public static final fun isSpecified-s8iZJM4 (J)Z
 	public static final fun isUnspecified-s8iZJM4 (J)Z
+	public static final fun luminance-s8iZJM4 (J)F
 }
 
 public final class dev/keliver/compose/ui/graphics/ColorRefs {

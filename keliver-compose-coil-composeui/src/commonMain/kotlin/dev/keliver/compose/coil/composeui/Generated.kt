@@ -27,6 +27,10 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_model: Any? = Unset
   override fun model(model: kotlin.String?) { if (p_model != model) { p_model = model; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -77,6 +81,10 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_model: Any? = Unset
   override fun model(model: kotlin.String?) { if (p_model != model) { p_model = model; version++ } }
   private var p_contentDescription: Any? = Unset

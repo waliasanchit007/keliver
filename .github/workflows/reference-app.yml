@@ -61,6 +61,8 @@ on:
       - "scripts/templates/publish/**"
       - "scripts/keliver-new-production-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-app-components.py"
+      - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-publish-target.sh"
       - "scripts/keliver-publish"
       - "scripts/keliver-publish-selftest.sh"
@@ -83,6 +85,8 @@ on:
       - "scripts/templates/publish/**"
       - "scripts/keliver-new-production-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-app-components.py"
+      - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-publish-target.sh"
       - "scripts/keliver-publish"
       - "scripts/keliver-publish-selftest.sh"
@@ -146,8 +150,10 @@ jobs:
       matrix:
         libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
     runs-on: ubuntu-latest
-    # local-maven: the publish adds about a cold build of 35 modules; it skips the rows after P7.
-    timeout-minutes: ${{ matrix.libraries == 'local-maven' && 130 || 100 }}
+    # local-maven: the publish adds about a cold build of 35 modules; after P7 and MS4-04 it runs W3's
+    # and M0's rows (MS4-32 slice 4: four more host builds, including R8's, and about 35 device
+    # minutes), not W2, W5, WS6, W8 or A1.
+    timeout-minutes: ${{ matrix.libraries == 'local-maven' && 180 || 100 }}
     permissions:
       contents: read
     env:

@@ -11,6 +11,7 @@
 package @@PACKAGE@@
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -18,6 +19,7 @@ import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
+import dev.keliver.compose.core.composeui.themeSnapshot
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.treehouse.AppService
@@ -27,6 +29,7 @@ import dev.keliver.treehouse.ExperimentalKeliverSchemaMismatchApi
 import dev.keliver.treehouse.SchemaMismatch
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
+import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.widget.WidgetSystem
 
@@ -100,12 +103,15 @@ internal fun <A : AppService> KeliverTreehouseContent(
   dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit>,
   backEnabled: Boolean,
 ) {
-  TreehouseContent(
-    treehouseApp = treehouseApp,
-    widgetSystem = widgetSystem,
-    contentSource = contentSource,
-    modifier = modifier,
-    dynamicContentWidgetFactory = dynamicContentWidgetFactory,
-    backEnabled = backEnabled,
-  )
+  // MS4-14: the host's theme as numbers for a guest that reads a theme value; the content sends it in its UiConfiguration.
+  CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot()) {
+    TreehouseContent(
+      treehouseApp = treehouseApp,
+      widgetSystem = widgetSystem,
+      contentSource = contentSource,
+      modifier = modifier,
+      dynamicContentWidgetFactory = dynamicContentWidgetFactory,
+      backEnabled = backEnabled,
+    )
+  }
 }

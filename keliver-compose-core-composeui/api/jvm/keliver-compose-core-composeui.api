@@ -364,6 +364,10 @@ public final class dev/keliver/compose/core/composeui/ScopedChildren : dev/keliv
 	public fun remove (II)V
 }
 
+public final class dev/keliver/compose/core/composeui/ThemeSnapshotKt {
+	public static final fun themeSnapshot (Landroidx/compose/runtime/Composer;I)Ldev/keliver/ui/ThemeSnapshot;
+}
+
 public final class dev/keliver/compose/core/composeui/api/ComposeApi {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/core/composeui/api/ComposeApi;

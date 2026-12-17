@@ -142,8 +142,9 @@ internal object RelayAccess {
     ex.responseHeaders.set("Access-Control-Allow-Origin", origin)
     ex.responseHeaders.set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
     ex.responseHeaders.set("Access-Control-Allow-Headers", "*")
-    // The editor reads its undo/redo depths from these (an editor on another loopback port).
-    ex.responseHeaders.set("Access-Control-Expose-Headers", "X-Undo-Depth, X-Redo-Depth")
+    // The editor reads its undo/redo depths and the app's Compose group set from these (an editor on another
+    // loopback port: a header not listed here reads as null cross-origin).
+    ex.responseHeaders.set("Access-Control-Expose-Headers", "X-Undo-Depth, X-Redo-Depth, ${GeneratedComposeCatalogRelay.GROUPS_HEADER}")
     return true
   }
 
