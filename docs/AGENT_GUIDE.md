@@ -56,8 +56,12 @@ fun TapPresenter(): TapBindings {
   return object : TapBindings {
     override val label: String = currentLabel
     override val count: Int = taps
-    override fun rename(newLabel: String) { currentLabel = newLabel }
-    override fun tap() { taps++ }
+    override fun rename(newLabel: String) {
+      currentLabel = newLabel
+    }
+    override fun tap() {
+      taps++
+    }
   }
 }
 

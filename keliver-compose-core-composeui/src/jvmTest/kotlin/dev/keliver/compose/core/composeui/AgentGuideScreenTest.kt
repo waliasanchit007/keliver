@@ -55,8 +55,12 @@ fun TapPresenter(): TapBindings {
   return object : TapBindings {
     override val label: String = currentLabel
     override val count: Int = taps
-    override fun rename(newLabel: String) { currentLabel = newLabel }
-    override fun tap() { taps++ }
+    override fun rename(newLabel: String) {
+      currentLabel = newLabel
+    }
+    override fun tap() {
+      taps++
+    }
   }
 }
 
@@ -91,8 +95,12 @@ class AgentGuideScreenTest {
     val b = object : TapBindings {
       override val label = "Taps"
       override val count = 0
-      override fun rename(newLabel: String) { calls += newLabel.length }
-      override fun tap() { calls++ }
+      override fun rename(newLabel: String) {
+        calls += newLabel.length
+      }
+      override fun tap() {
+        calls++
+      }
     }
     b.tap()
     b.rename("ab")
