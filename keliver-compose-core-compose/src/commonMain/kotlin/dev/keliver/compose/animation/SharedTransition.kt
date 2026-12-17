@@ -216,16 +216,28 @@ internal val ParentClip: SharedTransitionScope.OverlayClip = ParentClipImpl
 /** A guest's refusal, reported in the debug/release way of design §37 where the modifier reaches its widget. */
 private fun refused(message: String): Modifier = Modifier.then(ModifierGuestConnectionElement(message))
 
-private class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTransitionScope {
-  /** The ids of the keys that are not a String, a number or an enum: by `equals`, as Compose's own map (design §42.2, decision 5). */
+internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTransitionScope {
+  /**
+   * The ids of the keys that are not a String, a number or an enum: by `equals`, as Compose's own map (design §42.2, decision 5).
+   * Never pruned: it grows by one entry per distinct object key this layout has seen (design §42.2, known limits).
+   */
   private val ids = HashMap<Any, Int>()
 
-  fun wireKey(key: Any): String = when (key) {
-    is String -> "s:$key"
-    is Int -> "i:$key"
-    is Long -> "l:$key"
-    is Boolean -> "b:$key"
-    is Enum<*> -> "e:${key::class.simpleName}:${key.name}"
+  /**
+   * The key's wire form, or null when it cannot cross as itself. A `Double` or `Float` is refused: in the guest's JavaScript runtime
+   * a whole number is both an `Int` and a `Double` (`2` and `2.0` are one value there, but two keys under `equals` on the JVM), so
+   * its type cannot be put on the wire (design §42.2).
+   */
+  fun wireKey(key: Any): String? = when {
+    key is String -> "s:$key"
+    // Before Double: in JavaScript every whole number is an Int, so `2.0` is the key `2` there (the same value). The second
+    // test is for a Float there, which passes `is Int` even when fractional (a test found 2.5f as "i:2.5"; the compiler treats
+    // `toInt()` of a smart-cast Int as nothing, so the text is what shows it).
+    key is Int && '.' !in key.toString() -> "i:$key"
+    key is Long -> "l:$key"
+    key is Boolean -> "b:$key"
+    key is Double || key is Float -> null
+    key is Enum<*> -> "e:${key::class.simpleName}:${key.name}"
     else -> "x:${ids.getOrPut(key) { ids.size }}"
   }
 
@@ -268,7 +280,14 @@ private class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTran
         ),
       )
     }
-    val key = wireKey(sharedContentState.key)
+    val key = wireKey(sharedContentState.key) ?: return this.then(
+      refused(
+        "Keliver: Modifier.sharedElement was given a Double or Float key (${sharedContentState.key}), which cannot cross the " +
+          "bridge with its type (in the guest's JavaScript runtime 2 and 2.0 are one value). It was left out, so the element is " +
+          "not shared. Use a String, an Int, a Long, a Boolean, an enum or an object as the key. " +
+          "(docs/COMPOSE_GENERATOR_DESIGN.md §42.2)",
+      ),
+    )
     return this.then(
       ModifierSharedElement(layout = this@SharedTransitionScopeImpl, visibility = animatedVisibilityScope) { layoutDistance, visibilityDistance ->
         ExtraSharedElementImpl(
@@ -292,13 +311,15 @@ private class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTran
 @Composable
 private fun hostSharesElements(): Boolean {
   val declared = KeliverHostFeatures.SHARED_TRANSITION_1 in LocalHostFeatures.current
-  if (!declared) {
-    remember {
-      println("keliver: `SharedTransitionLayout` needs the host feature ${KeliverHostFeatures.SHARED_TRANSITION_1}, which this host has not declared; the content is laid out with no shared elements.")
-    }
+  if (!declared && !reportedNoFeature) {
+    // Once per guest, which is once per host (a guest runs on one host), not once per layout.
+    reportedNoFeature = true
+    println("keliver: `SharedTransitionLayout` needs the host feature ${KeliverHostFeatures.SHARED_TRANSITION_1}, which this host has not declared; the content is laid out with no shared elements.")
   }
   return declared
 }
+
+private var reportedNoFeature = false
 
 /**
  * As `androidx.compose.animation.SharedTransitionLayout`: a layout (a `Box`) whose [content] runs in a [SharedTransitionScope].

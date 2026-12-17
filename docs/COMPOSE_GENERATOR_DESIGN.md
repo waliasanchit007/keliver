@@ -3165,13 +3165,27 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
 - **Object keys (review M5).** Google's `SharedBoundsSample` uses `remember { Any() }` as its key, and object keys are common in
   Compose code. On Kotlin/JS every `Any()` prints as `"[object Object]"`, so printing a key would make two distinct keys equal (a
   wrong match) or, under a "refuse keys that print alike" rule, refuse every such screen. **Decision: a key that is not a
-  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, by identity, to
-  a small integer, kept in a `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two
-  distinct objects never match and the same object always does, as in Compose. Primitives, strings and enums cross as their value
-  (as §36's content keys). A `data class` key crosses as its `toString()` unless it holds an object, in which case it is refused
-  with a message naming the alternative (a stable id). Owner question 5 poses it with this recommendation; if the owner prefers the
-  smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote `SharedBoundsSample`
-  only after its key is rewritten.
+  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, **by `equals`, as
+  Compose does** (owner to confirm; as built, replacing "by identity" in the first draft), to a small integer, kept in a
+  `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two keys that are not equal
+  never match and equal ones always do. Compose's `SharedTransitionScopeImpl` keeps its elements in a `MutableScatterMap<Any,
+  SharedElement>` and `rememberSharedContentState` is `remember(key)`, so two equal data-class keys match natively and identity
+  would break parity. Two hazards, both Compose's own: a key mutated after its first use is looked up under its old hash, and two
+  equal keys visible on one side at once count as ONE element (the review of PR #473 confirmed Compose does the same).
+  Primitives, strings and enums cross as their value (as §36's content keys). A `data class` key crosses as its `toString()`
+  unless it holds an object, in which case it is refused with a message naming the alternative (a stable id). Owner question 5
+  poses it with this recommendation; if the owner prefers the smaller scope, the alternative is to refuse object keys at
+  composition (a limitation in §42.3) and promote `SharedBoundsSample` only after its key is rewritten.
+  **Known limits of the wire key (as built):**
+  - *A `Double` or `Float` key is refused* (the element is left out and the guest is told why). In the guest's JavaScript runtime
+    a whole number is both an `Int` and a `Double`, so `2` and `2.0` are one value there although they are two keys under `equals`
+    on the JVM; the number's type cannot be put on the wire. A whole-number `Double` key therefore reaches the wire as the `Int`
+    key it is on JS; a fractional one is refused on both. (Also on JS a `Float` passes `is Int` even when fractional, so the wire
+    key checks the text for a point.)
+  - *Enum keys are told apart by simple class name and constant name.* Two enums of the same simple name in different packages
+    with a constant of the same name collide (the JS runtime has no `qualifiedName`).
+  - *The id table is never pruned.* It grows by one entry (a key object and an Int) per distinct object key a layout has seen;
+    Compose drops a key once nothing uses it. The table lives and dies with the layout's scope object.
 - **Applied at their place in the chain.** A shared-element modifier is order-sensitive (what is left of it is its parent, what is right
   of it its content: sample `:373-375`). Today `applyScoped` applies scoped modifiers at the FRONT of the chain (U62), except in-place
   scopes (`TypeMap.inPlaceScopes`, `CarouselItemScope`, §35). `SharedTransitionScope` and `AnimatedVisibilityScope` join the in-place
