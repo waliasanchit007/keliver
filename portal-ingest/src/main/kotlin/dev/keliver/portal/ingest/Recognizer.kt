@@ -981,8 +981,8 @@ object Recognizer {
       val outer = typed?.let { itemTypes[it] }
       if (typed != null) itemTypes[typed] = itemMemberTypes(field!!)
       val outerIndex = indexNames
-      // A name this block declares shadows an index of an enclosing block.
-      indexNames = (outerIndex - declared.toSet()) + listOfNotNull(indexName)
+      // A name this block declares (or its implicit `it`) shadows an index of an enclosing block.
+      indexNames = (outerIndex - declared.toSet() - implicit.toSet()) + listOfNotNull(indexName)
       val children = try {
         lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "$blockScope$name") }
       } finally {

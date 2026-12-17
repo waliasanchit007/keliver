@@ -15,6 +15,7 @@
  */
 package dev.keliver.portal.ingest
 
+import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.UiDocument
@@ -140,6 +141,30 @@ class IndexTemplatesIngestTest {
     assertTrue(recognize(outside, raw = true).rawReasons.isNotEmpty())
   }
 
+  @Test fun anItemsImplicitItAndANamedParameterShadowAnOuterIndex() {
+    // `$it` inside the inner `items(list) { }` is the ITEM, not the pager's page: it stays RawCode.
+    val implicit = source(
+      """
+      HorizontalPager(state = rememberPagerState { 3 }) {
+        LazyColumn { items(b.names) { Text("${'$'}it") } }
+      }
+      """,
+    )
+    assertTrue(recognize(implicit, raw = true).rawReasons.isNotEmpty(), "implicit it shadows the page")
+    // Without the inner shadow the page index still reads.
+    val plain = source(
+      """
+      HorizontalPager(state = rememberPagerState { 3 }) {
+        Text("Of ${'$'}it")
+      }
+      """,
+    )
+    assertEquals(PropValue.Template(listOf(lit("Of "), PropValue.Bind("it"))), textOf(recognize(plain)))
+    // A named parameter of the inner block shadows an outer index of the same name.
+    val named = source("LazyColumn { items(b.count) { index -> LazyColumn { items(b.names) { index -> Text(\"Row \$index\") } } } }")
+    assertTrue(recognize(named, raw = true).rawReasons.isNotEmpty(), "named parameter shadows the outer index")
+  }
+
   @Test fun unchangedIsByteForByteAndATextEditChangesOnlyThoseBytes() {
     val src = source(
       """
@@ -192,6 +217,101 @@ class IndexTemplatesIngestTest {
     assertEquals(null, doc.tryApply(DocOp.SetProp(node.handle, "text", arith("index"))).error)
     val refused = doc.tryApply(DocOp.SetProp(node.handle, "text", arith("count"))).error
     assertTrue(refused?.contains("no index in scope") == true, refused.toString())
+  }
+
+  private fun rowDoc(): Triple<UiDocument, DocNode.Widget, Recognized> {
+    val src = source(
+      """
+      LazyColumn { items(b.count) { index -> Text("Row ${'$'}index")
+        Text("Other") } }
+      Text("Plain")
+      """,
+    )
+    val rec = recognize(src)
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    return Triple(doc, widgets(rec.root).first { it.type.contains(".Text#") }, rec)
+  }
+
+  private fun withText(n: DocNode, handle: dev.keliver.portal.document.Handle, value: PropValue): DocNode =
+    if (n !is DocNode.Widget) {
+      n
+    } else if (n.handle == handle) {
+      n.copy(props = n.props + ("text" to value))
+    } else {
+      n.copy(children = n.children.map { withText(it, handle, value) })
+    }
+
+  @Test fun aBareIndexIsRefusedOnMoveOutOfItsBlockAsArithmeticIs() {
+    val (doc, row, rec) = rowDoc()
+    val bare = row.props["text"]!!
+    val arith = PropValue.Template(listOf(lit("n="), PropValue.Arith("+", PropValue.Bind("index"), PropValue.Lit("i", i = 1))))
+    val other = widgets(rec.root).first { it.props["text"] == lit("Other") }
+    val plain = widgets(rec.root).first { it.props["text"] == lit("Plain") }
+    // Inside its block (next to its sibling) the move is fine, bare or arithmetic.
+    assertEquals(null, doc.tryApply(DocOp.MoveNode(row.handle, (doc.root as DocNode.Widget).children.first().handle, other.handle)).error)
+    // Out of the block, to the screen's root: refused either way.
+    val out = DocOp.MoveNode(row.handle, rec.root.handle, plain.handle)
+    val bareError = doc.tryApply(out).error
+    assertTrue(bareError?.contains("index") == true, bareError.toString())
+    val asArith = UiDocument("s", withText(rec.root, row.handle, arith), rec.contract, version = 0, nextHandle = 1000)
+    assertTrue(asArith.tryApply(DocOp.MoveNode(row.handle, rec.root.handle, plain.handle)).error?.contains("no index in scope") == true)
+    assertEquals(null, asArith.tryApply(DocOp.MoveNode(row.handle, (doc.root as DocNode.Widget).children.first().handle, other.handle)).error)
+    // A bare name the contract lists is a screen field, in scope anywhere.
+    val listed = UiDocument("s", rec.root, rec.contract.copy(fields = rec.contract.fields + ("index" to "Int")), version = 0, nextHandle = 1000)
+    assertEquals(null, listed.tryApply(out).error)
+    assertEquals(bare, row.props["text"])
+  }
+
+  @Test fun aBareIndexIsRefusedOnPasteAndSetOutsideItsBlock() {
+    val (doc, row, rec) = rowDoc()
+    val plain = widgets(rec.root).first { it.props["text"] == lit("Plain") }
+    val copy = DocNode.Widget(dev.keliver.portal.document.Handle(0), row.type, props = row.props)
+    val pasteOut = doc.tryApply(DocOp.InsertNode(rec.root.handle, null, copy)).error
+    assertTrue(pasteOut?.contains("index") == true, pasteOut.toString())
+    val blockHandle = (doc.root as DocNode.Widget).children.first().handle
+    assertEquals(null, doc.tryApply(DocOp.InsertNode(blockHandle, null, copy)).error)
+    val setOut = doc.tryApply(DocOp.SetProp(plain.handle, "text", row.props["text"]!!)).error
+    assertTrue(setOut?.contains("index") == true, setOut.toString())
+    // A new, unlisted name that no block declares is a new screen field.
+    assertEquals(null, doc.tryApply(DocOp.SetProp(plain.handle, "text", PropValue.Template(listOf(PropValue.Bind("fresh"))))).error)
+  }
+
+  @Test fun anAddedBareIndexIsWrittenAsTheIndexInScopeAndRefusedOutside() {
+    val (doc, row, rec) = rowDoc()
+    val src = source(
+      """
+      LazyColumn { items(b.count) { index -> Text("Row ${'$'}index")
+        Text("Other") } }
+      Text("Plain")
+      """,
+    )
+    val other = widgets(rec.root).first { it.props["text"] == lit("Other") }
+    val plain = widgets(rec.root).first { it.props["text"] == lit("Plain") }
+    val template = PropValue.Template(listOf(lit("No. "), PropValue.Bind("index")))
+    // In scope: written as `$index`, never `b.index`.
+    val inside = WriteBack.attempt(src, UiDocument("s", withText(rec.root, other.handle, template), rec.contract, version = 0, nextHandle = 1000), fileName = "S.kt", base = doc)
+    assertEquals(src.replace("Text(\"Other\")", "Text(\"No. \$index\")"), (inside as WriteBack.Outcome.Merged).text)
+    // Out of scope (a document that skipped its own check): refused, not written as `b.index`.
+    val outside = WriteBack.attempt(src, UiDocument("s", withText(rec.root, plain.handle, template), rec.contract, version = 0, nextHandle = 1000), fileName = "S.kt", base = doc)
+    assertTrue(outside !is WriteBack.Outcome.Merged, outside.toString())
+    assertEquals(lit("Plain"), plain.props["text"])
+    assertEquals(row.props["text"], textOf(rec))
+  }
+
+  @Test fun onlyACountSourceMakesAnItemAnIndex() {
+    val list = recognize(source("LazyColumn { items(b.names) { m -> Text(\"x\") } }"))
+    val listDoc = UiDocument("s", list.root, list.contract, version = 0, nextHandle = 1000)
+    val listText = widgets(list.root).first { it.type.contains(".Text#") }
+    fun plusOne(name: String) = PropValue.Template(listOf(PropValue.Arith("+", PropValue.Bind(name), PropValue.Lit("i", i = 1))))
+    val refused = listDoc.tryApply(DocOp.SetProp(listText.handle, "text", plusOne("m"))).error
+    assertTrue(refused?.contains("no index in scope") == true, refused.toString())
+    val count = recognize(source("LazyColumn { items(b.count) { i -> Text(\"x\") } }"))
+    val countDoc = UiDocument("s", count.root, count.contract, version = 0, nextHandle = 1000)
+    val countText = widgets(count.root).first { it.type.contains(".Text#") }
+    assertEquals(null, countDoc.tryApply(DocOp.SetProp(countText.handle, "text", plusOne("i"))).error)
+    val literal = recognize(source("LazyColumn { items(5) { i -> Text(\"x\") } }"))
+    val literalDoc = UiDocument("s", literal.root, literal.contract, version = 0, nextHandle = 1000)
+    assertEquals(null, literalDoc.tryApply(DocOp.SetProp(widgets(literal.root).first { it.type.contains(".Text#") }.handle, "text", plusOne("i"))).error)
   }
 
   @Test fun aTemplateEditedToPlainTextDropsTheIndex() {

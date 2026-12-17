@@ -60,6 +60,7 @@ internal object ComposeWriteBack {
   ): Result {
     val imports = LinkedHashSet<String>()
     val spell = Speller(bindingsParam, imports)
+    spell.indexScope = indexNamesAround(call)
     // 1. The modifier list (the modifier argument's expression, in place).
     if (!WriteBack.sameModifiers(parsed.modifiers, target.modifiers)) {
       val arg = binding(call, entry)["modifier"]
@@ -105,6 +106,55 @@ internal object ComposeWriteBack {
       ComposeSyntax.emptyCallBindsTo(call, overloads, entry)?.let { return Result.No("the edit would leave `${call.text}`: $it") }
     }
     return Result.Ok(imports)
+  }
+
+  /**
+   * MS4-29e: the Int index names a lazy block declares around [call]: those in scope at it (the enclosing `items(count) { index -> }`,
+   * `itemsIndexed` and pager lambdas' parameters, an implicit `it` of a one-parameter form) and those any such block of its file
+   * declares. An `items(list)` item is no index: only a count source (digits, `.size`, `.count()`, or a field the file's Bindings
+   * does not type as a list: the recognizer's test is the contract's type, not available here) makes its parameter one.
+   */
+  private fun indexNamesAround(call: KtCallExpression): Pair<Set<String>, Set<String>> {
+    fun declared(c: KtCallExpression): Pair<List<String>, Boolean> {
+      val callee = c.calleeExpression?.text.orEmpty()
+      val lambda = c.lambdaArguments.firstOrNull()?.getLambdaExpression()
+        ?: c.valueArguments.lastOrNull()?.getArgumentExpression() as? org.jetbrains.kotlin.psi.KtLambdaExpression
+        ?: return emptyList<String>() to false
+      val params = lambda.valueParameters.mapNotNull { it.name }.filter { it != "_" }
+      return when {
+        callee == "itemsIndexed" -> listOfNotNull(lambda.valueParameters.firstOrNull()?.name?.takeIf { it != "_" }) to true
+        callee == "items" -> {
+          val source = c.valueArguments.firstOrNull()?.getArgumentExpression()?.text.orEmpty()
+          val names = params.take(1).ifEmpty { listOf("it") }
+          when {
+            Regex("^\\d+$").matches(source) || Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> names to true
+            // A field source: an Int count or a list, undecidable without the contract's types; in scope here, not counted file-wide.
+            Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$").matches(source) -> names to false
+            else -> emptyList<String>() to false
+          }
+        }
+        callee.endsWith("Pager") || callee.endsWith("Carousel") -> params.take(1).ifEmpty { listOf("it") } to true
+        else -> emptyList<String>() to false
+      }
+    }
+    val inScope = HashSet<String>()
+    var e: com.intellij.psi.PsiElement? = call.parent
+    while (e != null) {
+      if (e is org.jetbrains.kotlin.psi.KtLambdaExpression) {
+        val owner = generateSequence(e.parent) { it.parent }.firstOrNull { it is KtCallExpression } as? KtCallExpression
+        if (owner != null) inScope += declared(owner).first
+      }
+      e = e.parent
+    }
+    val inFile = HashSet<String>()
+    call.containingFile.accept(object : org.jetbrains.kotlin.psi.KtTreeVisitorVoid() {
+      override fun visitCallExpression(expression: KtCallExpression) {
+        declared(expression).let { (names, sure) -> if (sure) inFile += names }
+        super.visitCallExpression(expression)
+      }
+    })
+    inFile.remove("it")
+    return inScope to inFile
   }
 
   /**
@@ -381,7 +431,14 @@ internal object ComposeWriteBack {
       else -> no("a new ${v::class.simpleName} value is not written surgically in the ED0 spike")
     }
 
-    fun bindText(field: String): String {
+    /** MS4-29e: the index names in scope at the call being edited, and those any lazy block of its file declares (see [indexNamesAround]). */
+    var indexScope: Pair<Set<String>, Set<String>> = emptySet<String>() to emptySet()
+
+    fun bindText(field: String): String? {
+      val (inScope, inFile) = indexScope
+      // A bare index name is written as itself; one that is no index here (its block is elsewhere) would not compile.
+      if (field in inScope) return field
+      if ('.' !in field && field in inFile) return no("`$field` is an index of another block, which is not in scope here")
       val param = bindingsParam ?: "b"
       return if ('.' in field || param == COMPONENT_PARAMS) field else "$param.$field"
     }

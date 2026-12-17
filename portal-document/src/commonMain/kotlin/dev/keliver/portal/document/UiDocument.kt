@@ -300,7 +300,7 @@ public data class UiDocument(
         // K6 review: an equality on a field whose type the document cannot read follows a comparison it has.
         val previous = if (condKey == null) w.conditionTerms() else (old as? PropValue.Conditional)?.docTerms().orEmpty()
         unreadableEqualityMisfit(set.root, op.target, condKey, previous, contract)?.let { return err(it) }
-        itemRefMisfitAt(set.root, op.target, op.name)?.let { return err(it) }
+        itemRefMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
         refBooleanMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
         repeatListMisfitAt(catalog, set.root, op.target, op.name)?.let { return err(it) }
         arithUseMisfitAt(catalog, set.root, op.target, op.name, old, contract)?.let { return err(it) }
@@ -336,7 +336,7 @@ public data class UiDocument(
         val set = replaced(w.copy(modifiers = w.modifiers + (op.name to value)))
         conditionMisfitAt(catalog, set.root, op.target, "mod.${op.name}", contract.fields)?.let { return err(it) }
         unreadableEqualityMisfit(set.root, op.target, "mod.${op.name}", (old as? PropValue.Conditional)?.docTerms().orEmpty(), contract)?.let { return err(it) }
-        itemRefMisfitAt(set.root, op.target, "mod.${op.name}")?.let { return err(it) }
+        itemRefMisfitAt(set.root, op.target, "mod.${op.name}", contract.fields)?.let { return err(it) }
         repeatListMisfitAt(catalog, set.root, op.target, "mod.${op.name}")?.let { return err(it) }
         TryResult(ApplyResult(set, inv), null)
       }
@@ -630,7 +630,7 @@ private fun conditionsMisfit(catalog: WidgetCatalog, root: DocNode, h: Handle, f
     }
     (n.props.keys + n.modifiers.keys.map { "mod.$it" }).forEach { k ->
       conditionMisfitAt(catalog, root, n.handle, k, fields)?.let { return it }
-      itemRefMisfitAt(root, n.handle, k)?.let { return it }
+      itemRefMisfitAt(root, n.handle, k, fields)?.let { return it }
       refBooleanMisfitAt(root, n.handle, k, fields)?.let { return it }
       repeatListMisfitAt(catalog, root, n.handle, k)?.let { return it }
     }
@@ -689,28 +689,55 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
  * MS4-29e: the Int index names in scope at node [h]: the parameter of an enclosing `items(count) { index -> }` (its `item`), the index
  * of an `itemsIndexed` block and a pager's page parameter.
  */
-private fun indexNamesAt(root: DocNode, h: Handle): Set<String> {
+private fun indexNamesAt(root: DocNode, h: Handle, fields: Map<String, String>): Set<String> {
   val out = HashSet<String>()
   var p = parentOf(root, h)
   while (p != null) {
-    when (p.type) {
-      LAZY_ITEMS, LAZY_PAGE -> (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() }?.let { out += it }
-      LAZY_ITEMS_INDEXED -> (p.props["index"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() && it != "_" }?.let { out += it }
-    }
+    out += indexNameOf(p, fields)?.let { listOf(it) }.orEmpty()
     p = parentOf(root, p.handle)
   }
   return out
 }
 
+/** MS4-29e: the Int index a lazy node [p] declares: a count `items`'s parameter, an `itemsIndexed` index, a pager's page; else null. */
+private fun indexNameOf(p: DocNode.Widget, fields: Map<String, String>): String? = when (p.type) {
+  // Only a COUNT source makes `items`'s parameter an index (`items(list) { m -> }`'s is an item: K7).
+  LAZY_ITEMS -> if (isCountSource((p.props["items"] as? PropValue.Lit)?.s.orEmpty(), fields)) (p.props["item"] as? PropValue.Lit)?.s else null
+  LAZY_PAGE -> (p.props["item"] as? PropValue.Lit)?.s
+  LAZY_ITEMS_INDEXED -> (p.props["index"] as? PropValue.Lit)?.s?.takeIf { it != "_" }
+  else -> null
+}?.takeIf { it.isNotBlank() }
+
+/** MS4-29e: whether `items(`[source]`)` counts, as the recognizer reads it: an Int literal, `.size`/`.count()`, or a field the contract declares Int. */
+private fun isCountSource(source: String, fields: Map<String, String>): Boolean = when {
+  Regex("^\\d+$").matches(source) -> true
+  Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> true
+  else -> Regex("^(?:[A-Za-z_][A-Za-z0-9_]*\\.)?([A-Za-z_][A-Za-z0-9_]*)$").find(source)?.groupValues?.get(1)
+    ?.let { fields[it] }?.replace(" ", "")?.removePrefix("kotlin.") == "Int"
+}
+
+/** Every index name any lazy block of [n] declares. */
+private fun allIndexNames(n: DocNode, fields: Map<String, String>): Set<String> {
+  if (n !is DocNode.Widget) return emptySet()
+  return n.children.flatMapTo(HashSet<String>()) { allIndexNames(it, fields) } + listOfNotNull(indexNameOf(n, fields))
+}
+
 /** MS4-29e: why a template's arithmetic part in [v] (also in a conditional's branch) reads a name that is no index in scope at [h]. */
-private fun indexArithMisfit(root: DocNode, h: Handle, v: PropValue): String? {
-  if (v is PropValue.Conditional) return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { indexArithMisfit(root, h, it) }
+private fun indexArithMisfit(root: DocNode, h: Handle, v: PropValue, fields: Map<String, String>): String? {
+  if (v is PropValue.Conditional) return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { indexArithMisfit(root, h, it, fields) }
   if (v !is PropValue.Template) return null
+  val inScope = indexNamesAt(root, h, fields)
   val arith = v.parts.filterIsInstance<PropValue.Arith>()
-  if (arith.isEmpty()) return null
-  val inScope = indexNamesAt(root, h)
-  val bad = arith.flatMap { it.operandValues() }.filterIsInstance<PropValue.Bind>().firstOrNull { it.field !in inScope } ?: return null
-  return "a template's arithmetic reads `${bad.field}`, which is no index in scope (an `items(count) { index -> }`, `itemsIndexed` or pager block's parameter)"
+  val bad = arith.flatMap { it.operandValues() }.filterIsInstance<PropValue.Bind>().firstOrNull { it.field !in inScope }
+  if (bad != null) {
+    return "a template's arithmetic reads `${bad.field}`, which is no index in scope (an `items(count) { index -> }`, `itemsIndexed` or pager block's parameter)"
+  }
+  // A BARE name: a screen field is fine, an unlisted name is a new field; but a name this document declares as an index elsewhere
+  // and the contract does not list reads an index that is not in scope here (the code would not compile).
+  val indexes = allIndexNames(root, fields)
+  val stale = v.parts.filterIsInstance<PropValue.Bind>().firstOrNull { '.' !in it.field && it.field !in inScope && it.field !in fields && it.field in indexes }
+    ?: return null
+  return "a template reads `${stale.field}`, an index of another block, which is no index in scope here and no screen field"
 }
 
 private const val LAZY_PREFIX = "lazy:"
@@ -1427,10 +1454,10 @@ private fun repeatListMisfitAt(catalog: WidgetCatalog, root: DocNode, h: Handle,
  * key [key] of node [h] reads outside a Repeat over that item — null when
  * every such reference is in scope.
  */
-private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String): String? {
+private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String, fields: Map<String, String>): String? {
   val w = findIn(root, h) as? DocNode.Widget ?: return null
   val v = (if (key.startsWith("mod.")) w.modifiers[key.removePrefix("mod.")] else w.props[key]) ?: return null
-  indexArithMisfit(root, h, v)?.let { return "${w.type}.$key: $it" }
+  indexArithMisfit(root, h, v, fields)?.let { return "${w.type}.$key: $it" }
   fun refs(x: PropValue?): List<String> = when (x) {
     is PropValue.Conditional -> refs(x.whenTrue) + refs(x.whenFalse)
     is PropValue.Template -> x.parts.filterIsInstance<PropValue.Bind>().map { it.field }
