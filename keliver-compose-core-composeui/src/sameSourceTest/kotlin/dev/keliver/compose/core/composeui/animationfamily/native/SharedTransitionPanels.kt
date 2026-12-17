@@ -137,3 +137,25 @@ fun SharedElementContentPanel(step: Int) {
     }
   }
 }
+
+/** An `AnimatedVisibility` inside an `AnimatedContent`: the element names the OUTER scope, one step up the chain (distance 1). */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun SharedElementNestedPanel(step: Int) {
+  SharedTransitionLayout(Modifier.size(200.dp, 240.dp)) {
+    AnimatedContent(
+      targetState = step,
+      transitionSpec = {
+        fadeIn(tween(300, easing = LinearEasing)) togetherWith fadeOut(tween(300, easing = LinearEasing))
+      },
+      label = "nested",
+    ) { s ->
+      AnimatedVisibility(visible = true) {
+        Box(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+          val size = if (s % 2 == 0) 48.dp else 128.dp
+          Box(Modifier.sharedElement(rememberSharedContentState("nested"), this@AnimatedContent).size(size).background(Purple))
+        }
+      }
+    }
+  }
+}

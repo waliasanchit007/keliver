@@ -40,10 +40,12 @@ import dev.keliver.compose.animation.BoundsTransform
 import dev.keliver.compose.animation.SharedTransitionLayout
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.composeui.samples.guest.SharedElementContentPanel as GuestSharedElementContentPanel
+import dev.keliver.compose.core.composeui.samples.guest.SharedElementNestedPanel as GuestSharedElementNestedPanel
 import dev.keliver.compose.core.composeui.samples.guest.SharedElementObjectKeyPanel as GuestSharedElementObjectKeyPanel
 import dev.keliver.compose.core.composeui.samples.guest.SharedElementOneSidedPanel as GuestSharedElementOneSidedPanel
 import dev.keliver.compose.core.composeui.samples.guest.SharedElementSiblingsPanel as GuestSharedElementSiblingsPanel
 import dev.keliver.compose.core.composeui.samples.native.SharedElementContentPanel as NativeSharedElementContentPanel
+import dev.keliver.compose.core.composeui.samples.native.SharedElementNestedPanel as NativeSharedElementNestedPanel
 import dev.keliver.compose.core.composeui.samples.native.SharedElementObjectKeyPanel as NativeSharedElementObjectKeyPanel
 import dev.keliver.compose.core.composeui.samples.native.SharedElementOneSidedPanel as NativeSharedElementOneSidedPanel
 import dev.keliver.compose.core.composeui.samples.native.SharedElementSiblingsPanel as NativeSharedElementSiblingsPanel
@@ -172,6 +174,11 @@ class SharedTransitionSameSourceTest {
 
   @Test fun anAnimatedContentListToDetailSharesAnElementLikeNative() = runComposeUiTest {
     check(schedule({ NativeSharedElementContentPanel(it) }, { GuestSharedElementContentPanel(it) }, oneChange, "content"))
+  }
+
+  /** The scope is one step up the chain (an `AnimatedVisibility` in between): the guest and the host count the chain alike. */
+  @Test fun anElementThatNamesAScopeTwoLevelsUpSharesLikeNative() = runComposeUiTest {
+    check(schedule({ NativeSharedElementNestedPanel(it) }, { GuestSharedElementNestedPanel(it) }, oneChange, "nested"))
   }
 
   @Test fun aPlainObjectKeyMatchesByBeingTheSameObjectLikeNative() = runComposeUiTest {
