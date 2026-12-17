@@ -443,8 +443,7 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
   } else {
     null
   }
-  // A focus manager's append makes a chain that had no events one that has (no `remember` was taken for it: a fresh table is generation 0).
-  return split(modifier, features, append, gestureScope, generations ?: if (append != null) ChainGenerations() else null)
+  return split(modifier, features, append, gestureScope, generations)
 }
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
@@ -537,7 +536,9 @@ private fun split(
 
   fun remote(e: ModifierRemoteElement): Modifier.Element {
     val handle = slot(
-      "remote:" + e.what,
+      // The object itself (identity): a new FocusRequester / AnchoredDraggableState at this index is a new element, so
+      // an acknowledgement or report the old one was owed is dropped, not given to the new one.
+      "remote" to e.remote,
       words { received ->
         // With a report callback word 0 is the kind: 0 the acknowledgements that follow, else the object's fields (MS4-47 slice 3).
         val report = e.onReport

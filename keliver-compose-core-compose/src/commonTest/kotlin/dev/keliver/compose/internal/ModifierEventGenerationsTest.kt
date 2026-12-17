@@ -30,9 +30,11 @@ import dev.keliver.compose.core.compose.GenOnSizeChanged1Impl
 import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.draggable
 import dev.keliver.compose.foundation.gestures.rememberDraggableState
+import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.layout.onSizeChanged
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -41,6 +43,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+
+private fun newRemote() = RemoteObject(id = "r", type = 1)
 
 /**
  * U64 (6), design §41.3: a modifier event in flight when the guest changes the chain is dropped, not given to the element
@@ -55,7 +59,10 @@ class ModifierEventGenerationsTest {
     override fun onClear() = Unit
   }
 
-  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize }
+  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize, Remote }
+
+  /** What a remote element's factory sends: only its handle matters here. */
+  private data class RemoteProbe(val handle: Int) : dev.keliver.Modifier.UnscopedElement
 
   private class Harness(private val scope: TestScope) {
     private val clock = BroadcastFrameClock()
@@ -64,6 +71,15 @@ class ModifierEventGenerationsTest {
     private var frame = 0L
 
     var chain by mutableStateOf(Chain.Drag)
+    var remote by mutableStateOf(newRemote())
+
+    /** Bumped to recompose the chain with everything else unchanged. */
+    var tick by mutableStateOf(0)
+
+    /** Whether the remote element takes reports (word 0 is then the kind) or only acknowledgements. */
+    var withReport = true
+    val reports = mutableListOf<List<Int>>()
+    val failures = mutableListOf<String>()
     var split: SplitModifier? = null
     val deltas = mutableListOf<Float>()
     val sizes = mutableListOf<Pair<Int, Int>>()
@@ -81,6 +97,16 @@ class ModifierEventGenerationsTest {
           Chain.SizeOther -> Modifier.onSizeChanged(onSizeOther)
           Chain.Nothing -> Modifier
           Chain.DragAndSize -> drag.onSizeChanged(onSize)
+          Chain.Remote -> {
+            tick // read, so a bump recomposes
+            ModifierRemoteElement(
+              feature = null,
+              what = "TestRemote",
+              remote = remote,
+              onFailed = { failures += it },
+              onReport = if (withReport) ({ reports += it.toList() }) else null,
+            ) { _, handle -> RemoteProbe(handle) }
+          }
         }
         split = rememberModifierEvents(modifier)
       }
@@ -104,6 +130,7 @@ class ModifierEventGenerationsTest {
         when (it) {
           is ExtraDraggableImpl -> out += it.onEvent
           is GenOnSizeChanged1Impl -> out += it.onSizeChanged
+          is RemoteProbe -> out += it.handle
           else -> Unit
         }
       }
@@ -127,10 +154,76 @@ class ModifierEventGenerationsTest {
       events(handle)
     }
 
+    /** Words (each sent as `-1 - word`), then the handle, as the host sends a remote element's report or acknowledgement. */
+    fun hostSendsWords(handle: Int, vararg words: Int) {
+      val events = split!!.events!!
+      for (w in words) events(-1 - w)
+      events(handle)
+    }
+
     fun close() {
       composition.dispose()
       recomposer.cancel()
     }
+  }
+
+  @Test fun aNewRemoteObjectAtTheSameIndexIsANewElementAndTheOldOnesReportIsDropped() = runTest {
+    val h = Harness(this)
+    try {
+      h.chain = Chain.Remote
+      h.settle()
+      val first = h.handles().single()
+      h.hostSendsWords(first, 1, 5) // kind 1: a report of the object's fields
+      assertEquals(listOf(listOf(1, 5)), h.reports)
+
+      // The guest keeps the SAME object across a recomposition: the same generation, so a late event is still the object's.
+      h.tick++
+      h.settle()
+      assertEquals(listOf(first), h.handles())
+      h.hostSendsWords(first, 1, 6)
+      assertEquals(listOf(listOf(1, 5), listOf(1, 6)), h.reports)
+      assertEquals(0, StaleModifierEvents.dropped)
+
+      // A NEW object (a new requester or state) at the same index: the old object's report is not the new one's.
+      h.reports.clear()
+      h.remote = newRemote()
+      h.settle()
+      val second = h.handles().single()
+      assertNotEquals(first, second, "a new remote object at this index is a new generation")
+      h.hostSendsWords(first, 1, 7)
+      assertEquals(emptyList(), h.reports)
+      assertEquals(1, StaleModifierEvents.dropped)
+      h.hostSendsWords(second, 1, 8)
+      assertEquals(listOf(listOf(1, 8)), h.reports)
+    } finally {
+      h.close()
+    }
+  }
+
+  @Test fun aNewRemoteObjectAtTheSameIndexDropsTheOldOnesAcknowledgement() = runTest {
+    val h = Harness(this)
+    try {
+      h.withReport = false
+      h.chain = Chain.Remote
+      h.settle()
+      val first = h.handles().single()
+      h.remote = newRemote()
+      h.settle()
+      val second = h.handles().single()
+      assertNotEquals(first, second)
+      val failed = (7 shl 2) or 1 // command 7 failed
+      h.hostSendsWords(first, failed)
+      assertEquals(emptyList(), h.failures, "the old object's acknowledgement does not reach the new one")
+      assertEquals(1, StaleModifierEvents.dropped)
+      h.hostSendsWords(second, failed)
+      assertEquals(1, h.failures.size)
+    } finally {
+      h.close()
+    }
+  }
+
+  @BeforeTest fun clearCount() {
+    StaleModifierEvents.dropped = 0
   }
 
   @AfterTest fun resetCount() {
