@@ -350,6 +350,23 @@ class ErrorStubsTest {
     }
   }
 
+  /**
+   * Review of #471, item 3: the guest `Density` (the receiver of `Modifier.offset { … }`) has no font scale, so `fontScale` and the
+   * `sp` conversions are `@Deprecated(level = ERROR)` members with Keliver's message, not a bare "Unresolved reference". The real
+   * file is compiled with small fixtures for `Dp` and `TextUnit`.
+   */
+  @Test fun theGuestDensitysFontScaleAndSpConversionsFailWithKelivers() {
+    val source = File(valuesRoot, "dev/keliver/compose/ui/unit/Density.kt").readText().lines().filter { !it.startsWith("package ") }.joinToString("\n")
+    val fakes = "\nclass Dp(val value: Float)\nclass TextUnit\n"
+    val snippets = listOf("val a = fontScale", "val b = TextUnit().toPx()", "val c = TextUnit().roundToPx()", "val d = Dp(1f).toSp()")
+    val text = "package snippets\nimport dev.keliver.compose.ui.unit.*\n" +
+      snippets.withIndex().joinToString("\n") { (i, s) -> "fun Density.s$i() { $s }" } + "\n"
+    withStubsCompiled(text, mapOf("dev.keliver.compose.ui.unit" to source + fakes), reserved = setOf("dev.keliver.compose.ui.unit.Dp", "dev.keliver.compose.ui.unit.TextUnit", "dev.keliver.compose.ui.unit.Density")) { errors, _ ->
+      assertEquals(4, errors.size, errors.toString())
+      assertTrue(errors.all { "Keliver: " in it && "font scale" in it }, errors.toString())
+    }
+  }
+
   /** MS4-20c: a function the config lists as hand-written has no stub, in any overload, while its neighbours keep theirs. */
   @Test fun noStubIsWrittenForAFunctionTheConfigListsAsHandWritten() {
     assertTrue(config.handWrittenFunctions.isNotEmpty(), "core.json lists the hand-written functions")

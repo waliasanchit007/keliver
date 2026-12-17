@@ -89,6 +89,16 @@ class PerFrameDensityTest {
     )
   }
 
+  /** Review of #471, item 6: `Dp.Unspecified.roundToPx()` is 0 as Compose gives it, not an exception. */
+  @Test fun anUnspecifiedDpRoundsToZeroPixels() {
+    with(object : dev.keliver.compose.ui.unit.Density {
+      override val density: Float = 2.625f
+    }) {
+      assertEquals(0, Dp.Unspecified.roundToPx())
+      assertEquals(Int.MAX_VALUE, Dp.Infinity.roundToPx())
+    }
+  }
+
   @Test fun aChangeOfDensityProbesTheLambdaAgain() {
     density(1f)
     val a = anim(1f)

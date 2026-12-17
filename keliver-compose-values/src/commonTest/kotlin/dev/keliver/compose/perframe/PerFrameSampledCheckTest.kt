@@ -23,7 +23,16 @@ import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.FloatReadHandle
 import dev.keliver.compose.animation.core.LoggedState
+import dev.keliver.compose.remote.PerFrameField
+import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import dev.keliver.compose.ui.unit.Density
+import dev.keliver.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -73,6 +82,57 @@ class PerFrameSampledCheckTest {
     assertTrue("cannot observe" in reports.single(), reports.single())
     // It is reported, not thrown, and the form the host holds is unchanged.
     assertEquals(0.25f, still.fallback()!![0], "the remembered form: 0.5 * 0.5 + 0")
+  }
+
+  /**
+   * Review of #471, item 1: a remote per-frame field's value at rest is the newest value the host reported, which nothing
+   * observes and which changes by design. A correct `progress = { state.progress }` must not be reported once the host
+   * reports a new value (only the fallback `fb` differs); the host reads the field itself each frame.
+   */
+  @Test fun aNewValueTheHostReportedForARemoteInputIsNotReported() {
+    val s = RemoteObject(RemoteObject.nextId(), 9, name = "SwipeToDismissBoxState").apply {
+      perFrame(1, PerFrameField("SwipeToDismissBoxState.progress", 0f, 1f, 0f, 1f))
+      seed(1, JsonPrimitive(0.25f))
+    }
+    val lambda: () -> Float = { s.read(1)?.jsonPrimitive?.floatOrNull ?: 0f }
+    val first = perFrameFloat("LinearProgressIndicator(progress = { … })", lambda, true)
+    assertEquals(0.25f, first.fallback()!![0])
+    Snapshot.withMutableSnapshot { s.onHostReport(RemoteReport(fields = mapOf(1 to JsonPrimitive(0.9f)))) }
+    val before = PerFrameProbeStats.runs
+    val still = perFrameFloat("LinearProgressIndicator(progress = { … })", lambda, true)
+    assertTrue(PerFrameProbeStats.runs > before, "the sampled check probed again")
+    assertEquals(emptyList(), reports)
+    assertEquals(0.25f, still.fallback()!![0], "the form the host holds is unchanged")
+  }
+
+  /**
+   * Review of #471, item 2: `Modifier.offset { … }` is made outside a composable call, so its stub passes no build. The
+   * widget stub it is passed to settles the flag ([settlePerFrameRefusals]): a debug host samples it, a release host does not.
+   */
+  @Test fun anOffsetLambdaIsSampledOnceTheStubItIsPassedToSettlesTheBuild() {
+    val a = anim(0.5f)
+    var plain = 0
+    val lambda: Density.() -> IntOffset = { IntOffset((a.value * 100f).roundToInt() + plain, 0) }
+    perFrameIntOffset("Modifier.offset { … }", lambda)
+    assertTrue(perFrameRefusalsPending(), "the modifier waits for its stub")
+    settlePerFrameRefusals(debug = true)
+    plain = 7
+    perFrameIntOffset("Modifier.offset { … }", lambda)
+    assertEquals(1, reports.size, reports.toString())
+    assertTrue("Modifier.offset { … }" in reports.single() && "gave a different form when probed again" in reports.single(), reports.single())
+  }
+
+  @Test fun anOffsetLambdaInAReleaseHostIsNeverSampled() {
+    val a = anim(0.5f)
+    var plain = 0
+    val lambda: Density.() -> IntOffset = { IntOffset((a.value * 100f).roundToInt() + plain, 0) }
+    perFrameIntOffset("Modifier.offset { … }", lambda)
+    settlePerFrameRefusals(debug = false)
+    plain = 7
+    val before = PerFrameProbeStats.runs
+    repeat(3) { perFrameIntOffset("Modifier.offset { … }", lambda) }
+    assertEquals(before, PerFrameProbeStats.runs)
+    assertEquals(emptyList(), reports)
   }
 
   @Test fun aLambdaThatChangedNothingIsNeverReported() {

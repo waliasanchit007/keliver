@@ -45,6 +45,7 @@ import dev.keliver.compose.wire.PerFrameRemoteInput
 import dev.keliver.compose.wire.perFrameFormJson
 import kotlin.time.TimeSource
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
 
@@ -106,13 +107,19 @@ internal object PerFrameProbes {
    * composition, so the host is the same.
    */
   val pending = ArrayList<String>()
+
+  /**
+   * Remembered probes made where the build was not known (a `Modifier.offset { … }`): the same stub settles their sampled-check
+   * flag ([settlePerFrameRefusals]), so the debug build's sampled check covers them too (review of #471, item 2).
+   */
+  val awaitingBuild = ArrayList<(Boolean) -> Unit>()
 }
 
 private const val RELEASE_NOTE = " Drawn at its value at rest in this build; a debug build (its host declares keliver.animationAudit@1) throws."
 
 /** Whether a probe's refusal waits for a widget stub to settle it (see [settlePerFrameRefusals]). */
 @KeliverGeneratedApi
-public fun perFrameRefusalsPending(): Boolean = PerFrameProbes.pending.isNotEmpty()
+public fun perFrameRefusalsPending(): Boolean = PerFrameProbes.pending.isNotEmpty() || PerFrameProbes.awaitingBuild.isNotEmpty()
 
 /**
  * Settles the waiting refusals with the composition's build: a debug host ([debug], it declares
@@ -121,6 +128,11 @@ public fun perFrameRefusalsPending(): Boolean = PerFrameProbes.pending.isNotEmpt
  */
 @KeliverGeneratedApi
 public fun settlePerFrameRefusals(debug: Boolean) {
+  if (PerFrameProbes.awaitingBuild.isNotEmpty()) {
+    val waiting = PerFrameProbes.awaitingBuild.toList()
+    PerFrameProbes.awaitingBuild.clear()
+    waiting.forEach { it(debug) }
+  }
   if (PerFrameProbes.pending.isEmpty()) return
   val texts = PerFrameProbes.pending.toList()
   PerFrameProbes.pending.clear()
@@ -453,6 +465,9 @@ internal object PerFrameCache {
 
   private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>, val probe: (ProbeRun) -> PerFrameForm) {
     var hits = 0
+
+    /** The build for the sampled check: [debug], or what the stub the modifier is passed to settled ([settlePerFrameRefusals]). */
+    var sampleDebug: Boolean? = debug
   }
 
   /**
@@ -466,7 +481,7 @@ internal object PerFrameCache {
    * caller to what the lambda reads).
    */
   private fun sample(e: Entry, remembered: Probed) {
-    if (e.debug != true || PerFrameProbes.sampleEvery <= 0) return
+    if (e.sampleDebug != true || PerFrameProbes.sampleEvery <= 0) return
     e.hits++
     if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
     val fresh = try {
@@ -475,7 +490,7 @@ internal object PerFrameCache {
       AnimationMismatches.report(x.message + SAMPLED_NOTE)
       return
     }
-    if (fresh == remembered.form) return
+    if (sameForm(fresh, remembered.form)) return
     val host = remembered.form.fallback()?.joinToString(prefix = "[", postfix = "]")
     val guest = fresh.fallback()?.joinToString(prefix = "[", postfix = "]")
     AnimationMismatches.report(
@@ -486,6 +501,20 @@ internal object PerFrameCache {
     )
   }
 
+  /**
+   * Whether two probes of one lambda gave the same form. A remote per-frame input's value at rest is the newest value the
+   * host reported (`peek()`), which nothing observes and which changes by design: the fallback `fb` is left out for it
+   * (a correct `progress = { state.progress }` must not be reported once the host reports a new value). `in`, `out`
+   * and `ctor` still must match.
+   */
+  private fun sameForm(fresh: PerFrameForm, remembered: PerFrameForm): Boolean {
+    if (fresh == remembered) return true
+    val a = fresh.json as? JsonObject ?: return false
+    val b = remembered.json as? JsonObject ?: return false
+    val remote = (a["in"] as? JsonObject)?.containsKey("remote") == true
+    return remote && a.filterKeys { it != "fb" } == b.filterKeys { it != "fb" }
+  }
+
   private const val SAMPLED_NOTE = " (Found by the debug build's sampled check, which probes a remembered lambda again every few reuses.)"
 
   // Insertion order is recency: a hit is removed and put back at the end; the first key is the least recently used.
@@ -494,7 +523,10 @@ internal object PerFrameCache {
   /** Entries kept now (tests). */
   val size: Int get() = entries.size
 
-  fun clear() = entries.clear()
+  fun clear() {
+    entries.clear()
+    PerFrameProbes.awaitingBuild.clear()
+  }
 
   fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm {
     entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug }?.let { e ->
@@ -520,7 +552,12 @@ internal object PerFrameCache {
     }
     val p = state.value
     if (!p.unsettled) {
-      entries[lambda] = Entry(site, debug, state, probe)
+      val entry = Entry(site, debug, state, probe)
+      entries[lambda] = entry
+      if (debug == null) {
+        PerFrameProbes.awaitingBuild += { build -> entry.sampleDebug = build }
+        if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)
+      }
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }
     return p.form

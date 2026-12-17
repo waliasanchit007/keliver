@@ -1,0 +1,57 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.internal
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * Review of #471, item 4: a block recorded at once (`graphicsLayer`, [RecordedBlock]'s `recordAtZero`) is recorded again at the
+ * host's size report only when it read `size`. A `graphicsLayer` recording runs the block several times (the per-frame probe), so
+ * the second recording was the cost; a block that did not read `size` has the same recording at any size.
+ */
+class RecordedBlockTest {
+  @Test fun aBlockThatDidNotReadSizeIsNotRecordedAgainAtTheHostsReport() {
+    var calls = 0
+    val block = RecordedBlock({ _, _ -> calls++; BlockRecording("[0]", readSize = false) }, recordAtZero = true)
+    assertEquals("[0]", block.json)
+    block.onSize(100, 50)
+    assertEquals("[0]", block.json)
+    assertEquals(1, calls, "the report of a size it did not read costs no recording")
+  }
+
+  @Test fun aBlockThatDidNotReadSizeStillFollowsTheStateItReads() {
+    var calls = 0
+    val alpha = mutableStateOf(0.5f)
+    val block = RecordedBlock({ _, _ -> calls++; BlockRecording("[${alpha.value}]", readSize = false) }, recordAtZero = true)
+    assertEquals("[0.5]", block.json)
+    block.onSize(100, 50)
+    Snapshot.withMutableSnapshot { alpha.value = 0.75f }
+    assertEquals("[0.75]", block.json)
+    assertEquals(2, calls)
+  }
+
+  @Test fun aBlockThatReadSizeIsRecordedAgainAtTheReportedSize() {
+    val sizes = ArrayList<Pair<Float, Float>>()
+    val block = RecordedBlock({ w, h -> sizes += w to h; BlockRecording("[$w,$h]", readSize = true) }, recordAtZero = true)
+    assertEquals("[0.0,0.0]", block.json)
+    block.onSize(100, 50)
+    assertEquals("[100.0,50.0]", block.json)
+    assertEquals(listOf(0f to 0f, 100f to 50f), sizes)
+  }
+}
