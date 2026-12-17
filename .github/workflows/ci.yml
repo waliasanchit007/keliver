@@ -701,8 +701,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Zipline's plugin from Maven Central, not the Plugin Portal (429 on 2026-12-18). The check
+      # overrides user.home for its scaffolder step, so the Gradle home is named, not defaulted.
+      - name: Resolve Zipline's plugin from Maven Central
+        run: |
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle-home" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/gradle-home/init.d"
+          cp .github/ci/zipline-plugin-from-central.init.gradle "$RUNNER_TEMP/gradle-home/init.d/"
       - name: Floor, report and consumer build
-        # One retry, only for a Plugin Portal resolution failure (2026-12-05, #393/#403).
+        # Retries (60 s, 180 s), only for a Plugin Portal / repository resolution failure (2026-12-05, #393/#403).
         run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-embed-floor-check.sh "$RUNNER_TEMP/embed-floor"
 
   # The scaffolded production Android host, built from Maven Central with its
@@ -742,7 +749,10 @@ jobs:
           java-version: 17
       - name: Scaffold, build and test the production host
         if: steps.paths.outputs.run == 'true'
-        # One retry, only for a Plugin Portal resolution failure (2026-12-05, #393/#403).
+        # Retries, only for a Plugin Portal / repository resolution failure (2026-12-05, #393/#403).
+        # The selftest copies the init script into its own Gradle home (Zipline's plugin from Maven Central).
+        env:
+          KELIVER_CI_INIT_SCRIPT: ${{ github.workspace }}/.github/ci/zipline-plugin-from-central.init.gradle
         run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-new-production-host-selftest.sh "$RUNNER_TEMP/prod-host" --build
 
   # Which parts of the tree a pull request touches: the editor end-to-end suite
