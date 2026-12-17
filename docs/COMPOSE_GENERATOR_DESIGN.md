@@ -2472,7 +2472,21 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
   which the host sets from `LocalDensity`), so a conversion is a constant of the form and a density change re-probes. No wire
   change. Gate: `densityMembersInAnOffsetFollowTheHostsDensityFrameByFrame` at density 1.5625 (8 dp = 12.5 px, a tie): 31
   frames, 0 differing, JVM and iOS simulator.
-- **The sampled check** (`PerFrameCache.sample`): see KNOWN_BUGS U57. Debug hosts only; `PerFrameProbes.sampleEvery` (16).
+  `fontScale`, `TextUnit.toPx()`, `TextUnit.roundToPx()` and `Dp.toSp()` are `@Deprecated(level = ERROR)` members with Keliver's
+  message (the guest has no font scale), as `GraphicsLayerScope`'s unreadable members are; `Dp.Unspecified.roundToPx()` is 0 as in
+  Compose (review of #471).
+- **The sampled check** (`PerFrameCache.sample`): see KNOWN_BUGS U57. Debug hosts only; `PerFrameProbes.sampleEvery` (16). A
+  remote per-frame input compares `in`, `out` and `ctor` only: its value at rest (`fb`) is the newest value the host reported,
+  which nothing observes. `Modifier.offset { … }` passes no build, so the widget stub it is passed to settles the entry's
+  flag together with the refusals (`PerFrameProbes.awaitingBuild`). It does not cover `graphicsLayer {}` (0.1 day, below).
+- **What a layer block costs, and its commonest limit** (review of #471; numbers in U57). One probe is 62 ms in QuickJS here
+  (three followed setters), about 0.75 s on the A12 (Mac ≈ A12/12). A block is probed once at its first composition, once more
+  at the host's size report only if it read `size` (`RecordedBlock` records a block that did not read `size` once), and once per
+  caller recomposition that makes a new block instance. The layer form is not kept in `PerFrameCache` and `PerFrameBudget` does
+  not count it: 0.25 day to do both. **Two animated values in one block** (a fade plus a slide; two values of one
+  `updateTransition`) are `TWO_INPUTS`: a debug host throws at the composition, a release host draws the layer at rest and
+  reports once. One form command per input fixes it (the probe perturbs one input at a time, the setters are grouped by the input
+  they follow, a setter following two is refused): about 1 day with a gate. Until then: one `graphicsLayer {}` per animated value.
 - **The QuickJS check** (`profileQuickJs`, `-Pkeliver.guestProfile=true`, `-PprofileArgs=perframe=1`): the probe and the forms run
   in Zipline's QuickJS (2026-06-04); each case's form is verified against the lambda's arithmetic inside the engine (all within
   1 ULP; the rounded offset exact) and its probe timed. Numbers in U57.
