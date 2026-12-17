@@ -2,15 +2,15 @@
 #
 # keliver-init-selftest: what keliver-init writes, on both lines (MS4-32: the 0.5 template).
 #
-#   scripts/keliver-init-selftest.sh <disposable-parent> [--compile <fresh-maven-dir>]
+#   scripts/keliver-init-selftest.sh <disposable-parent> [--compile <fresh-maven-dir> [--reuse] [--host]]
 #
 # Without --compile (no Gradle, seconds; CI's "Test + API check" job runs it):
 #  - the 0.4 line's output is BYTE FOR BYTE the checked-in fixture (scripts/fixtures/keliver-init-0.4), the
 #    legacy template, apart from the Gradle wrapper files; its console output names the 0.4 line and the migration tool;
 #  - the 0.5 line writes the generated-only template (owner decisions D1 and D4): the guest depends on core, values,
 #    icons-core and coil and applies dev.keliver.compose-manifest, and names no keliver-material-*, keliver-layout-*
-#    or StyledText anywhere; home.kt is a Compose screen in Style B (a Model, the Events, a Screen that only draws
-#    the Model) whose dev.keliver.compose imports are names of the app's own agent pages.
+#    or StyledText anywhere; home.kt is a Compose screen in Style B (a Screen that only draws its bindings, the
+#    Presenter in logic/) whose dev.keliver.compose imports are names of the app's own agent pages.
 #
 # With --compile <fresh-maven-dir> (heavy: about 10-20 minutes; the directory must not exist, never ~/.m2): this
 # checkout's libraries are published into that disposable local Maven repository (the reference app's local-maven
@@ -20,9 +20,18 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PARENT="${1:?usage: $0 <disposable-parent> [--compile <fresh-maven-dir>]}"
-MAVEN=""
+MAVEN=""; REUSE=0; HOST=0
 if [ "${2:-}" = "--compile" ]; then
   MAVEN="${3:?--compile needs a fresh Maven directory (absolute, not ~/.m2)}"
+  shift 3
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --reuse) REUSE=1 ;;   # the directory already holds an earlier run's publish: skip publishing
+      --host) HOST=1 ;;     # also scaffold the Android host and build it on the same repository (C8's rehearsal)
+      *) echo "unknown option $1" >&2; exit 2 ;;
+    esac
+    shift
+  done
 fi
 mkdir -p "$PARENT"
 RUN="$(mktemp -d "$(cd "$PARENT" && pwd -P)/keliver-init-XXXXXX")"
@@ -69,12 +78,12 @@ legacy="$(grep -rlE "keliver-material|keliver-layout|StyledText|dev\.keliver\.(m
   || bad "legacy names in: $legacy"
 H="$A/src/jsMain/kotlin/screens/home.kt"
 P="$A/src/jsMain/kotlin/logic/HomePresenter.kt"
-if grep -q "^data class HomeModel(" "$H" && grep -q "^sealed interface HomeEvent" "$H" \
-   && grep -q "^fun HomeScreen(model: HomeModel, onEvent: (HomeEvent) -> Unit)" "$H" \
-   && grep -q "^fun HomePresenter(events: Flow<HomeEvent>): HomeModel" "$P" && grep -q "^fun HomeRoot()" "$P"; then
-  ok "home.kt is Style B: HomeModel, HomeEvent, HomeScreen(model, onEvent); logic/ holds HomePresenter(events) and HomeRoot"
+if grep -q "^fun HomeScreen(b: HomeScreenBindings)" "$H" && grep -q "^interface HomeScreenBindings" "$H" \
+   && grep -q "onClick = { b.refresh() }" "$H" \
+   && grep -q "^fun HomePresenter(): HomeScreenBindings" "$P" && grep -q "^fun HomeRoot()" "$P"; then
+  ok "home.kt is Style B: HomeScreen(b) draws HomeScreenBindings; logic/ holds HomePresenter() and HomeRoot()"
 else
-  bad "the Style B shape is not as AGENT_GUIDE.md's worked screen has it"
+  bad "the Style B shape (Screen / Presenter / Bindings) is not as written"
 fi
 # Every dev.keliver.compose import of home.kt must be a name the app's own catalog pages list.
 badimp=""
@@ -91,9 +100,14 @@ if [ -n "$MAVEN" ]; then
   echo "=== 0.5 end to end: this checkout's libraries in $MAVEN, the guest compiles, the editor reads it with 0 RawCode"
   case "$MAVEN" in /*) ;; *) echo "the Maven directory must be absolute" >&2; exit 2 ;; esac
   case "$MAVEN/" in "$HOME/.m2/"*) echo "never ~/.m2" >&2; exit 2 ;; esac
-  [ ! -e "$MAVEN" ] || { echo "$MAVEN exists: the repository must be a fresh directory" >&2; exit 2; }
   EV="$RUN/evidence"; mkdir -p "$EV"
-  if bash "$ROOT/reference/inventory/ci/local-maven/publish.sh" "$MAVEN" android "$EV" > "$RUN/publish.log" 2>&1; then
+  if [ "$REUSE" = 1 ]; then
+    [ -f "$MAVEN/keliver-ref-app.env" ] || { echo "--reuse: $MAVEN holds no earlier publish" >&2; exit 2; }
+    echo "  (reusing the publish in $MAVEN)"
+  else
+    [ ! -e "$MAVEN" ] || { echo "$MAVEN exists: the repository must be a fresh directory" >&2; exit 2; }
+  fi
+  if [ "$REUSE" = 1 ] || bash "$ROOT/reference/inventory/ci/local-maven/publish.sh" "$MAVEN" android "$EV" > "$RUN/publish.log" 2>&1; then
     ok "this checkout's libraries published into the disposable repository"
   else
     bad "the local-maven publish failed"; tail -20 "$RUN/publish.log"; echo "RESULT: $pass passed, $fail failed"; exit 1
@@ -120,6 +134,25 @@ if [ -n "$MAVEN" ]; then
     fi
   else
     bad "$LM_ERROR"
+  fi
+  if [ "$HOST" = 1 ]; then
+    echo "=== C8's rehearsal: the 0.5 Android host of this app, built on the same repository"
+    printf 'ab%.0s' $(seq 1 32) > "$RUN/pub.key"
+    if ( cd "$E2E" && bash "$ROOT/scripts/keliver-new-production-host.sh" --bundle-server http://10.0.2.2:8077 \
+           --public-key-file "$RUN/pub.key" ) > "$RUN/host-scaffold.log" 2>&1; then
+      ok "keliver-new-production-host.sh scaffolds host-android/ for the init'ed app"
+      KELIVER_LOCAL_MAVEN="$MAVEN"
+      lm_add_repository "$E2E/host-android/settings.gradle" && ok "host-android resolves dev.keliver only from the local repository" || bad "$LM_ERROR"
+      printf 'sdk.dir=%s\n' "${ANDROID_HOME:-$HOME/Library/Android/sdk}" > "$E2E/host-android/local.properties"
+      ( cd "$E2E" && ./gradlew --console=plain --no-daemon -p host-android assembleDebug ) > "$RUN/host-build.log" 2>&1; rc=$?
+      if [ "$rc" = 0 ] && grep -q "BUILD SUCCESSFUL" "$RUN/host-build.log"; then
+        ok "the host builds (assembleDebug): $(find "$E2E/host-android/build/outputs/apk/debug" -name '*.apk' | head -1 | xargs -n1 basename)"
+      else
+        bad "the host build failed (rc=$rc)"; grep -E "^e: |What went wrong" -A8 "$RUN/host-build.log" | head -40
+      fi
+    else
+      bad "the host scaffold failed"; tail -5 "$RUN/host-scaffold.log"
+    fi
   fi
   echo "evidence: $RUN"
 fi

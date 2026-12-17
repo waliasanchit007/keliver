@@ -88,6 +88,11 @@ printf '\ntasks.withType(app.cash.zipline.gradle.ZiplineCompileTask).configureEa
 refuses "an app that already configures signingKeys" "already configures signingKeys" "$DISP/signed"
 # NF2: an app on Keliver 0.5.0 applies Keliver's Zipline fork's plugin id, dev.keliver.zipline.
 KELIVER_VERSION=0.5.0 make_app forkline device
+# keliver-init's 0.5 template applies dev.keliver.compose-manifest itself (MS4-32): take it out, as in an app
+# scaffolded before that, which the publish target must still wire.
+for f in build.gradle settings.gradle; do
+  grep -v "dev.keliver.compose-manifest" "$DISP/forkline/$f" > "$DISP/forkline/$f.tmp" && mv "$DISP/forkline/$f.tmp" "$DISP/forkline/$f"
+done
 out="$( cd "$DISP/forkline" && "$SCAFFOLD" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline'$" "$DISP/forkline/build.gradle" \
   && grep -q 'keliver: PUBLISH SIGNING' "$DISP/forkline/build.gradle" \

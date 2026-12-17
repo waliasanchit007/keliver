@@ -31,9 +31,13 @@ drift from what compiles.
    (and `portal-sql`), and applies the `dev.keliver.compose-manifest` Gradle plugin (it writes the
    levels the guest compiled against into the signed manifest, which hosts check). It names no
    `keliver-material-*` or `keliver-layout-*` library. `screens/home.kt` is a Compose screen in
-   Style B, the guide's worked screen: a `HomeModel`, the `HomeEvent`s and a `HomeScreen(model, onEvent)`
-   that only draws; `logic/HomePresenter.kt` holds the presenter and `HomeRoot()`, which joins them.
-   `scripts/keliver-init-selftest.sh` pins both lines' output.
+   Style B: `HomeScreen(b: HomeScreenBindings)` only draws, `logic/HomePresenter.kt` holds the presenter
+   (state, the bindings it returns) and `HomeRoot()`, which joins them. The screen takes the Bindings
+   form, not the guide's `(model, onEvent)` one, on purpose: the visual editor reads an event as a call
+   on the bindings (`onClick = { b.refresh() }`) and shows `onClick = { onEvent(...) }` as RawCode (D14),
+   so the scaffolded screen is the editable one. `scripts/keliver-init-selftest.sh` pins both lines'
+   output; with `--compile <fresh dir> --host` it also publishes this checkout's libraries into a
+   disposable repository, compiles the app, ingests it with 0 RawCode and builds its Android host.
 2. Take the groups you use: `core`, `values` and `icons-core` are always present; `coil`,
    `material3-pickers` and `material3-overlays` are separate dependencies that the guest module **and**
    the host both need.
