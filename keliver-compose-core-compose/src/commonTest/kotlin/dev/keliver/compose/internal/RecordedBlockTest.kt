@@ -28,7 +28,10 @@ import kotlin.test.assertEquals
 class RecordedBlockTest {
   @Test fun aBlockThatDidNotReadSizeIsNotRecordedAgainAtTheHostsReport() {
     var calls = 0
-    val block = RecordedBlock({ _, _ -> calls++; BlockRecording("[0]", readSize = false) }, recordAtZero = true)
+    val block = RecordedBlock({ _, _ ->
+      calls++
+      BlockRecording("[0]", readSize = false)
+    }, recordAtZero = true)
     assertEquals("[0]", block.json)
     block.onSize(100, 50)
     assertEquals("[0]", block.json)
@@ -38,7 +41,10 @@ class RecordedBlockTest {
   @Test fun aBlockThatDidNotReadSizeStillFollowsTheStateItReads() {
     var calls = 0
     val alpha = mutableStateOf(0.5f)
-    val block = RecordedBlock({ _, _ -> calls++; BlockRecording("[${alpha.value}]", readSize = false) }, recordAtZero = true)
+    val block = RecordedBlock({ _, _ ->
+      calls++
+      BlockRecording("[${alpha.value}]", readSize = false)
+    }, recordAtZero = true)
     assertEquals("[0.5]", block.json)
     block.onSize(100, 50)
     Snapshot.withMutableSnapshot { alpha.value = 0.75f }
@@ -48,7 +54,10 @@ class RecordedBlockTest {
 
   @Test fun aBlockThatReadSizeIsRecordedAgainAtTheReportedSize() {
     val sizes = ArrayList<Pair<Float, Float>>()
-    val block = RecordedBlock({ w, h -> sizes += w to h; BlockRecording("[$w,$h]", readSize = true) }, recordAtZero = true)
+    val block = RecordedBlock({ w, h ->
+      sizes += w to h
+      BlockRecording("[$w,$h]", readSize = true)
+    }, recordAtZero = true)
     assertEquals("[0.0,0.0]", block.json)
     block.onSize(100, 50)
     assertEquals("[100.0,50.0]", block.json)

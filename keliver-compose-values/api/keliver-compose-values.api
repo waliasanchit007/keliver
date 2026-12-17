@@ -3977,10 +3977,14 @@ public final class dev/keliver/compose/ui/text/style/TextOverflowCodec : dev/kel
 
 public abstract interface class dev/keliver/compose/ui/unit/Density {
 	public abstract fun getDensity ()F
+	public fun getFontScale ()Ljava/lang/Void;
 	public fun roundToPx-Gh-9aM4 (F)I
+	public fun roundToPx-P9ZER6I (J)Ljava/lang/Void;
 	public fun toDp-WKBSDYA (F)F
 	public fun toDp-WKBSDYA (I)F
 	public fun toPx-Gh-9aM4 (F)F
+	public fun toPx-P9ZER6I (J)Ljava/lang/Void;
+	public fun toSp-Gh-9aM4 (F)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/ui/unit/Dp : java/lang/Comparable {

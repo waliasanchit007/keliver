@@ -128,9 +128,14 @@ abstract interface dev.keliver.compose.ui.graphics.drawscope/DrawScope { // dev.
 abstract interface dev.keliver.compose.ui.unit/Density { // dev.keliver.compose.ui.unit/Density|null[0]
     abstract val density // dev.keliver.compose.ui.unit/Density.density|{}density[0]
         abstract fun <get-density>(): kotlin/Float // dev.keliver.compose.ui.unit/Density.density.<get-density>|<get-density>(){}[0]
+    open val fontScale // dev.keliver.compose.ui.unit/Density.fontScale|{}fontScale[0]
+        open fun <get-fontScale>(): kotlin/Nothing // dev.keliver.compose.ui.unit/Density.fontScale.<get-fontScale>|<get-fontScale>(){}[0]
 
     open fun (dev.keliver.compose.ui.unit/Dp).roundToPx(): kotlin/Int // dev.keliver.compose.ui.unit/Density.roundToPx|roundToPx@dev.keliver.compose.ui.unit.Dp(){}[0]
     open fun (dev.keliver.compose.ui.unit/Dp).toPx(): kotlin/Float // dev.keliver.compose.ui.unit/Density.toPx|toPx@dev.keliver.compose.ui.unit.Dp(){}[0]
+    open fun (dev.keliver.compose.ui.unit/Dp).toSp(): kotlin/Nothing // dev.keliver.compose.ui.unit/Density.toSp|toSp@dev.keliver.compose.ui.unit.Dp(){}[0]
+    open fun (dev.keliver.compose.ui.unit/TextUnit).roundToPx(): kotlin/Nothing // dev.keliver.compose.ui.unit/Density.roundToPx|roundToPx@dev.keliver.compose.ui.unit.TextUnit(){}[0]
+    open fun (dev.keliver.compose.ui.unit/TextUnit).toPx(): kotlin/Nothing // dev.keliver.compose.ui.unit/Density.toPx|toPx@dev.keliver.compose.ui.unit.TextUnit(){}[0]
     open fun (kotlin/Float).toDp(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/Density.toDp|toDp@kotlin.Float(){}[0]
     open fun (kotlin/Int).toDp(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/Density.toDp|toDp@kotlin.Int(){}[0]
 }

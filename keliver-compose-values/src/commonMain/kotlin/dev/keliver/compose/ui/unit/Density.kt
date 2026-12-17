@@ -39,7 +39,13 @@ public interface Density {
   public fun Dp.roundToPx(): Int {
     val px = toPx()
     // Compose: `Dp.Unspecified` (NaN) is 0, not an exception.
-    return if (px.isNaN()) 0 else if (px.isInfinite()) Int.MAX_VALUE else px.roundToInt()
+    return if (px.isNaN()) {
+      0
+    } else if (px.isInfinite()) {
+      Int.MAX_VALUE
+    } else {
+      px.roundToInt()
+    }
   }
 
   /** Pixels in `dp`. */
