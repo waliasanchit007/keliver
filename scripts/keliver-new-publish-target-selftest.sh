@@ -149,11 +149,12 @@ grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/firstline/build.gradle" \
   || bad "MS4-32 R1: plugins { on the first line: the plugin was not applied"
 # keliver-init's 0.5 app already applies the plugin: kept as written, the scaffolder must not add it a second time.
 KELIVER_VERSION=0.5.0 make_app asinit device
-( cd "$DISP/asinit" && "$SCAFFOLD" > /dev/null 2>&1 )
-[ "$(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/build.gradle")" = 1 ] \
+out="$( cd "$DISP/asinit" && "$SCAFFOLD" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q 'keliver: PUBLISH SIGNING' "$DISP/asinit/build.gradle" \
+  && [ "$(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/build.gradle")" = 1 ] \
   && [ "$(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/settings.gradle")" = 1 ] \
   && ok "MS4-32 R1: an init'ed 0.5 app that already applies the plugin gets it exactly once in build.gradle and settings.gradle" \
-  || bad "MS4-32 R1: the plugin appears $(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/build.gradle")x in build.gradle, $(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/settings.gradle")x in settings.gradle (want 1 each)"
+  || bad "MS4-32 R1: rc=$rc $(printf '%s' "$out" | tail -1 | tr '\n' ' '); the plugin appears $(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/build.gradle")x in build.gradle, $(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/settings.gradle")x in settings.gradle (want 1 each)"
 make_app old04 device
 ( cd "$DISP/old04" && "$SCAFFOLD" > /dev/null 2>&1 )
 ! grep -q 'compose-manifest' "$DISP/old04/build.gradle" "$DISP/old04/settings.gradle" \

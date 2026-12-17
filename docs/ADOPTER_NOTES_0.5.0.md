@@ -33,9 +33,9 @@ drift from what compiles.
    `keliver-material-*` or `keliver-layout-*` library. `screens/home.kt` is a Compose screen in
    Style B: `HomeScreen(b: HomeScreenBindings)` only draws, `logic/HomePresenter.kt` holds the presenter
    (state, the bindings it returns) and `HomeRoot()`, which joins them. The screen takes the Bindings
-   form, not the guide's `(model, onEvent)` one, on purpose: the visual editor reads an event as a call
-   on the bindings (`onClick = { b.refresh() }`) and shows `onClick = { onEvent(...) }` as RawCode (D14),
-   so the scaffolded screen is the editable one. `scripts/keliver-init-selftest.sh` pins both lines'
+   form, as AGENT_GUIDE.md's worked screen does: the visual editor reads an event as a call on the
+   bindings (`onClick = { b.refresh() }`) and shows `onClick = { onEvent(...) }` as RawCode (D14), so
+   the scaffolded screen is the editable one. `scripts/keliver-init-selftest.sh` pins both lines'
    output; with `--compile <fresh dir> --host` it also publishes this checkout's libraries into a
    disposable repository, compiles the app, ingests it with 0 RawCode and builds its Android host.
 2. Take the groups you use: `core`, `values` and `icons-core` are always present; `coil`,

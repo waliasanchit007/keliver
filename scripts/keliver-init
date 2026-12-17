@@ -204,8 +204,7 @@ EOF
 if [ "$IS05" = 1 ]; then
 # Style B (docs/SCREEN_ARCHITECTURE.md; AGENT_GUIDE.md's shape): a Screen that only draws, a Presenter in logic/
 # that owns the state, and between them the Bindings. The editor reads an event as a call on the bindings
-# (`onClick = { b.refresh() }`); the guide's `onEvent(Event)` lambda is RawCode to it (D14), so the starter
-# screen takes the bindings form. Compose's own names.
+# (`onClick = { b.refresh() }`, D6); an `onEvent(Event)` lambda is RawCode to it (D14). Compose's own names.
 cat > "$DIR/src/jsMain/kotlin/screens/home.kt" <<EOF
 package ${PKG}.screens
 
