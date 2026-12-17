@@ -33,6 +33,8 @@ import dev.keliver.compose.internal.ModifierSharedElement
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import kotlin.math.abs
+import kotlin.math.floor
 
 // MS4-48 slice 1 (docs/COMPOSE_GENERATOR_DESIGN.md §42): shared elements within one screen. The host runs Compose's real
 // `SharedTransitionLayout` and `sharedElement`; this file is the guest's side of them: the scope Compose gives the content,
@@ -216,6 +218,18 @@ internal val ParentClip: SharedTransitionScope.OverlayClip = ParentClipImpl
 /** A guest's refusal, reported in the debug/release way of design §37 where the modifier reaches its widget. */
 private fun refused(message: String): Modifier = Modifier.then(ModifierGuestConnectionElement(message))
 
+/**
+ * A number's canonical text, by value: a whole value prints as an integer (`2.0` is "2", `-0.0` is "0"); a fractional one goes
+ * through its own `toString()` first (so `0.1f` is "0.1", not the Double 0.10000000149011612 on the JVM). Null for NaN and infinities.
+ */
+private fun numberKey(key: Number): String? {
+  if (key is Long) return key.toString()
+  val d = key.toString().toDoubleOrNull() ?: return null
+  if (d.isNaN() || d.isInfinite()) return null
+  // Beyond 2^53 a Double has no fraction; keep such values as the text they have.
+  return if (d == floor(d) && abs(d) < 9.0e15) d.toLong().toString() else d.toString()
+}
+
 internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTransitionScope {
   /**
    * The ids of the keys that are not a String, a number or an enum: by `equals`, as Compose's own map (design §42.2, decision 5).
@@ -224,19 +238,14 @@ internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTra
   private val ids = HashMap<Any, Int>()
 
   /**
-   * The key's wire form, or null when it cannot cross as itself. A `Double` or `Float` is refused: in the guest's JavaScript runtime
-   * a whole number is both an `Int` and a `Double` (`2` and `2.0` are one value there, but two keys under `equals` on the JVM), so
-   * its type cannot be put on the wire (design §42.2).
+   * The key's wire form, or null when it cannot cross (NaN or an infinity). Numbers key by their numeric value on every guest
+   * (design §42.2): in the guest's JavaScript runtime a whole number is an `Int`, a `Double` and a `Float` at once, so its type
+   * cannot be put on the wire; one rule on the JVM and JS makes `2`, `2L`, `2.0` and `2f` one key.
    */
   fun wireKey(key: Any): String? = when {
     key is String -> "s:$key"
-    // Before Double: in JavaScript every whole number is an Int, so `2.0` is the key `2` there (the same value). The second
-    // test is for a Float there, which passes `is Int` even when fractional (a test found 2.5f as "i:2.5"; the compiler treats
-    // `toInt()` of a smart-cast Int as nothing, so the text is what shows it).
-    key is Int && '.' !in key.toString() -> "i:$key"
-    key is Long -> "l:$key"
+    key is Number -> numberKey(key)?.let { "n:$it" }
     key is Boolean -> "b:$key"
-    key is Double || key is Float -> null
     key is Enum<*> -> "e:${key::class.simpleName}:${key.name}"
     else -> "x:${ids.getOrPut(key) { ids.size }}"
   }
@@ -282,9 +291,8 @@ internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTra
     }
     val key = wireKey(sharedContentState.key) ?: return this.then(
       refused(
-        "Keliver: Modifier.sharedElement was given a Double or Float key (${sharedContentState.key}), which cannot cross the " +
-          "bridge with its type (in the guest's JavaScript runtime 2 and 2.0 are one value). It was left out, so the element is " +
-          "not shared. Use a String, an Int, a Long, a Boolean, an enum or an object as the key. " +
+        "Keliver: Modifier.sharedElement was given the key ${sharedContentState.key}, which is not a number that can be compared " +
+          "(NaN and infinities have no numeric value to key by). It was left out, so the element is not shared. " +
           "(docs/COMPOSE_GENERATOR_DESIGN.md §42.2)",
       ),
     )

@@ -26,21 +26,44 @@ class SharedTransitionWireKeyTest {
 
   private enum class Mode { A, B }
 
-  @Test fun keysOfDifferentTypesStayDistinct() {
+  @Test fun keysOfDifferentKindsStayDistinct() {
     val scope = SharedTransitionScopeImpl(sends = true)
     assertNotEquals(scope.wireKey(2), scope.wireKey("2"))
-    assertNotEquals(scope.wireKey(2), scope.wireKey(2L))
+    assertNotEquals(scope.wireKey(1), scope.wireKey(true))
     assertNotEquals(scope.wireKey(Mode.A), scope.wireKey(Mode.B))
   }
 
-  @Test fun aFractionalDoubleOrFloatIsRefusedNotSentUntyped() {
+  /** The same expected strings on every platform (the test runs on the JVM and on JS): numbers key by value. */
+  @Test fun numbersKeyByTheirValueOnEveryPlatform() {
     val scope = SharedTransitionScopeImpl(sends = true)
-    assertNull(scope.wireKey(2.5))
-    assertNull(scope.wireKey(2.5f))
+    assertEquals("n:2", scope.wireKey(2))
+    assertEquals("n:2", scope.wireKey(2L))
+    assertEquals("n:2", scope.wireKey(2.0))
+    assertEquals("n:2", scope.wireKey(2f))
+    assertEquals("n:2", scope.wireKey(2.toShort()))
+    assertEquals("n:2", scope.wireKey(2.toByte()))
+    assertEquals("n:2.5", scope.wireKey(2.5))
+    assertEquals("n:2.5", scope.wireKey(2.5f))
+    assertEquals("n:0.1", scope.wireKey(0.1f))
+    assertEquals("n:0.1", scope.wireKey(0.1))
+    assertEquals("n:-3", scope.wireKey(-3.0))
+    // Chosen: negative zero is the same key as zero (its numeric value; `-0.0 == 0.0`).
+    assertEquals(scope.wireKey(0), scope.wireKey(-0.0))
+    assertEquals("n:0", scope.wireKey(-0.0))
   }
 
-  @Test fun anIntKeyIsAnIntOnEveryPlatform() {
-    assertEquals("i:2", SharedTransitionScopeImpl(sends = true).wireKey(2))
+  @Test fun nanAndInfinitiesAreRefused() {
+    val scope = SharedTransitionScopeImpl(sends = true)
+    assertNull(scope.wireKey(Double.NaN))
+    assertNull(scope.wireKey(Float.NaN))
+    assertNull(scope.wireKey(Double.POSITIVE_INFINITY))
+    assertNull(scope.wireKey(Float.NEGATIVE_INFINITY))
+  }
+
+  /** The host pairs elements by this string, so equal strings are one shared element. */
+  @Test fun twoAndTwoPointZeroInOneLayoutAreOneSharedElement() {
+    val scope = SharedTransitionScopeImpl(sends = true)
+    assertEquals(scope.wireKey(2), scope.wireKey(2.0))
   }
 
   @Test fun objectKeysGetIdsByEquals() {
