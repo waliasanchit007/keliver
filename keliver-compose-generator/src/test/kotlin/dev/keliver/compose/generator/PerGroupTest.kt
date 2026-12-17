@@ -162,7 +162,7 @@ class PerGroupTest {
     val (path, generated) = editorDispatcher(listOf("gatea", "core"), EDITOR_RENDER_PACKAGE)
     assertEquals("${EDITOR_RENDER_PACKAGE.replace('.', '/')}/Generated.kt", path)
     assertTrue("renderGeneratedGatea(type, a, modifier, slots) ||\n  renderGeneratedCore(type, a, modifier, slots)" in generated, generated)
-    assertTrue("applyGeneratedGatea(m, key, a, scope) ?:\n  applyGeneratedCore(m, key, a, scope)" in generated, generated)
+    assertTrue("applyGeneratedGatea(m, key, a, scopes) ?:\n  applyGeneratedCore(m, key, a, scopes)" in generated, generated)
   }
 
   @Test fun anotherGroupsFileInTheSharedEditorRenderRootIsNeitherTouchedNorReportedByGatea() {

@@ -17,6 +17,7 @@ package dev.keliver.portal.ingest
 
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
@@ -241,6 +242,38 @@ class ComposeCatalog(
 
     /** The spike group whose widgets repeat the product groups' under other tags. */
     const val PROTOTYPE_GROUP = "gatea"
+
+    /**
+     * MS4-53 slice 2 (owner decision 7; D4 of 2026-12-12): an app's group set when its
+     * `keliver.portal.json` names none (`composeGroups`): core, coil, values and icons-core. The
+     * scaffolders' `--pickers` and `--overlays` add `material3-pickers` and `material3-overlays`.
+     */
+    val DEFAULT_APP_GROUPS: List<String> = listOf("core", "coil", "values", "icons-core")
+
+    /** The groups an app may name that carry no widget or modifier metadata (values, icons): never in the catalog's array. */
+    val NON_WIDGET_GROUPS: Set<String> = setOf("values", "icons-core", "icons-extended")
+
+    /**
+     * MS4-53 slice 2: the documents of [catalogJson] (the packaged `compose-editor/catalog.json`, one
+     * per product group) that the app's group set [groups] names, as the same JSON array; null
+     * [groups] is [DEFAULT_APP_GROUPS]. So an app scaffolded without `--pickers` is not offered
+     * `TimeInput`. Refused (an error naming the known groups): a name that is neither a packaged group
+     * nor one of [NON_WIDGET_GROUPS], a repeated name, and a set without `core` (the generated root
+     * requires it).
+     */
+    fun appGroupDocuments(catalogJson: String, groups: List<String>?): String {
+      val selected = groups ?: DEFAULT_APP_GROUPS
+      val documents = Json.parseToJsonElement(catalogJson).jsonArray
+      val packaged = documents.map { it.jsonObject["group"]?.jsonPrimitive?.content ?: error("packaged editor metadata without `group`") }
+      val known = packaged + NON_WIDGET_GROUPS.sorted()
+      val unknown = selected.filter { it !in known }
+      require(unknown.isEmpty()) {
+        "keliver.portal.json's composeGroups names ${unknown.joinToString { "`$it`" }}, which this relay does not know (known: ${known.joinToString()})"
+      }
+      require(selected.distinct().size == selected.size) { "keliver.portal.json's composeGroups names a group twice: $selected" }
+      require("core" in selected) { "keliver.portal.json's composeGroups must name `core` (the generated root requires it): $selected" }
+      return JsonArray(documents.filterIndexed { i, _ -> packaged[i] in selected }).toString()
+    }
 
     /** The `<group>.editor.json` files under [root]'s `keliver-compose-*-schema` directories, by group name. */
     fun groupFiles(root: File): List<File> = root.listFiles { f -> f.isDirectory && f.name.startsWith("keliver-compose-") && f.name.endsWith("-schema") }

@@ -24,8 +24,15 @@ internal fun skippedGenerated(type: String): String? =
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */
 @Composable
-internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? =
-  applyGeneratedCore(m, key, a, scope) ?:
-  applyGeneratedCoil(m, key, a, scope) ?:
-  applyGeneratedMaterial3Pickers(m, key, a, scope) ?:
-  applyGeneratedMaterial3Overlays(m, key, a, scope)
+internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? =
+  applyGeneratedCore(m, key, a, scopes) ?:
+  applyGeneratedCoil(m, key, a, scopes) ?:
+  applyGeneratedMaterial3Pickers(m, key, a, scopes) ?:
+  applyGeneratedMaterial3Overlays(m, key, a, scopes)
+
+/** The DSL marker of [scope] (`LayoutScopeMarker` of a `RowScope`), or null: where a receiver search stops (MS4-30 slice 4). */
+internal fun scopeMarkerOf(scope: Any): String? =
+  scopeMarkerCore(scope) ?:
+  scopeMarkerCoil(scope) ?:
+  scopeMarkerMaterial3Pickers(scope) ?:
+  scopeMarkerMaterial3Overlays(scope)

@@ -15,5 +15,6 @@
   "appRuntime": {
     "keliverVersion": "0.4.1",
     "widgetVersion": 1
-  }
+  },
+  "composeGroups": ["core", "coil", "values", "icons-core", "material3-pickers", "material3-overlays"]
 }
