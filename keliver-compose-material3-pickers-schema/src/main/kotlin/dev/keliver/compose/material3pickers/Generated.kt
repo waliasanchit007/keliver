@@ -10,6 +10,9 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.NotData
+import dev.keliver.schema.Report
+import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `material3-pickers` (lock level in keliver-compose-generator/material3-pickers.lock.json). */
@@ -34,8 +37,8 @@ public object GenColumnScope
 @Widget(1)
 public data class GenTimeInput1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(4) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val colors: dev.keliver.compose.material3.TimePickerColors?,
+  @Property(4) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val colors: dev.keliver.compose.material3.TimePickerColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -43,9 +46,9 @@ public data class GenTimeInput1(
 @Widget(2)
 public data class GenTimePicker1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(5) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val colors: dev.keliver.compose.material3.TimePickerColors?,
-  @Property(4) val layoutType: dev.keliver.compose.material3.TimePickerLayoutType?,
+  @Property(5) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val colors: dev.keliver.compose.material3.TimePickerColors?,
+  @Property(4) @StyleToken val layoutType: dev.keliver.compose.material3.TimePickerLayoutType?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -53,9 +56,9 @@ public data class GenTimePicker1(
 @Widget(3)
 public data class GenDatePicker1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(9) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
-  @Property(4) val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
+  @Property(4) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,
   @Property(7) val showModeToggle: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -64,9 +67,9 @@ public data class GenDatePicker1(
 @Widget(4)
 public data class GenDateRangePicker1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(9) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
-  @Property(4) val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
+  @Property(4) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,
   @Property(7) val showModeToggle: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -77,10 +80,10 @@ public data class GenDatePickerDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
   @Children(2) val confirmButton: () -> Unit,
   @Children(4) val dismissButton: () -> Unit,
-  @Property(10) val dismissButtonPresent: kotlin.Boolean,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(6) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(7) val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Property(10) @NotData val dismissButtonPresent: kotlin.Boolean,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,
   @Children(9) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -92,11 +95,11 @@ public data class GenTimePickerDialog1(
   @Children(2) val confirmButton: () -> Unit,
   @Children(3) val title: () -> Unit,
   @Children(6) val modeToggleButton: () -> Unit,
-  @Property(11) val modeToggleButtonPresent: kotlin.Boolean,
+  @Property(11) @NotData val modeToggleButtonPresent: kotlin.Boolean,
   @Children(7) val dismissButton: () -> Unit,
-  @Property(12) val dismissButtonPresent: kotlin.Boolean,
-  @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(9) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(12) @NotData val dismissButtonPresent: kotlin.Boolean,
+  @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(9) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(10) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

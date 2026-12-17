@@ -221,16 +221,27 @@ public class ModifierWordsEventElement(
  * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled. Equal when it is the same object: a new command is the stub's own read, not a new chain.
  */
 public class ModifierRemoteElement(
-  override val feature: String,
+  /** The host feature the element needs; null (MS4-47 slice 3: `anchoredDraggable`): every host, as [ModifierWordsEventElement]. */
+  override val feature: String?,
   override val what: String,
   public val remote: RemoteObject,
   /** Told (the message) when the host could not run a command: said once by the owner of [remote], not thrown. */
   public val onFailed: (String) -> Unit = {},
+  /**
+   * MS4-47 slice 3: when set, the host's events carry a KIND as word 0: 0 the acknowledgements of commands (the words after it,
+   * as always), anything else a report of the object's fields, which is given to this callback whole (kind first). Without it
+   * every word is an acknowledgement (the focus objects').
+   */
+  public val onReport: ((IntArray) -> Unit)? = null,
+  /** The element's own settings (`anchoredDraggable`'s orientation, enabled): equal settings, equal element, so a changed one is sent. */
+  public val settings: Any? = null,
   // Last, so a trailing lambda is always the factory (review of #369).
   public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
   ModifierNeedsFeature {
-  override fun equals(other: Any?): Boolean = other is ModifierRemoteElement && other.remote === remote && other.what == what
+  override fun equals(other: Any?): Boolean =
+    other is ModifierRemoteElement && other.remote === remote && other.what == what && other.settings == settings
+
   override fun hashCode(): Int = remote.hashCode()
 }
 
@@ -255,7 +266,11 @@ public class ModifierGuestConnectionElement(public val message: String) : Modifi
   override fun hashCode(): Int = message.hashCode()
 }
 
-/** The scope a [ModifierWordsEventElement.scopedLambda] gets outside composition (no frame clock, never cancelled). */
+/**
+ * The scope a [ModifierWordsEventElement.scopedLambda] gets when the split was not made by [rememberModifierEvents]
+ * (no frame clock, never cancelled). A split in a composition always passes its own scope when the chain has such an
+ * element, so this is used only by [splitModifierEvents], called outside composition.
+ */
 private val outsideCompositionScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
 /** A widget's chain without lambdas, and the event sink that calls them by handle. */
@@ -289,7 +304,12 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
     dev.keliver.compose.perframe.settlePerFrameRefusals(KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current)
   }
   var needsFeature = false
-  modifier.forEach { if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true }
+  // MS4-47 slice 3: a remote element that needs no feature (`anchoredDraggable`) still has its object bound here.
+  var hasRemote = false
+  modifier.forEach {
+    if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true
+    if (it is ModifierRemoteElement) hasRemote = true
+  }
   var guestConnection: ModifierGuestConnectionElement? = null
   modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
   guestConnection?.let { e ->
@@ -314,11 +334,21 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
     if (scope.carrier == null) scope.carrier = claim
     if (scope.carrier === claim) manager = scope.proxy
   }
-  if (!needsFeature && manager == null) return split(modifier, features = null, append = null, scope = gestureScope)
+  if (!needsFeature && !hasRemote && manager == null) return split(modifier, features = null, append = null, scope = gestureScope)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
-  modifier.forEach { e -> if (e is ModifierRemoteElement) remotes += e.remote }
-  if (manager != null) remotes += manager.remote
+  // The objects whose commands the focus feature carries (a host without it never acknowledges them).
+  val focusRemotes = ArrayList<RemoteObject>()
+  modifier.forEach { e ->
+    if (e is ModifierRemoteElement) {
+      remotes += e.remote
+      if (e.feature != null) focusRemotes += e.remote
+    }
+  }
+  if (manager != null) {
+    remotes += manager.remote
+    focusRemotes += manager.remote
+  }
   for (remote in remotes) {
     key(remote) {
       remote.bind()
@@ -336,7 +366,7 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
       scope.missingFeatureSaid = true
       println("keliver: `LocalFocusManager` needs the host feature ${KeliverHostFeatures.FOCUS_1}, which this host has not declared; its commands are not sent, so they have no effect.")
     }
-    for (remote in remotes) DropCommandsOnce(remote)
+    for (remote in focusRemotes) DropCommandsOnce(remote)
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
   val append = if (manager != null && focus) {
@@ -408,7 +438,14 @@ private fun split(
   }
 
   fun remote(e: ModifierRemoteElement): Modifier.Element {
-    lambdas += words { acks ->
+    lambdas += words { received ->
+      // With a report callback word 0 is the kind: 0 the acknowledgements that follow, else the object's fields (MS4-47 slice 3).
+      val report = e.onReport
+      if (report != null && received.isNotEmpty() && received[0] != 0) {
+        report(received)
+        return@words
+      }
+      val acks = if (report != null && received.isNotEmpty()) received.copyOfRange(1, received.size) else received
       if (acks.isNotEmpty()) {
         val done = HashMap<Int, kotlinx.serialization.json.JsonElement>()
         val failed = HashMap<Int, String>()
@@ -459,8 +496,11 @@ private fun split(
       is ModifierRemoteElement -> remote(e)
       is ModifierFeatureElement -> e.element
       is ModifierGuestConnectionElement -> {
-        // Outside composition the host's build is unknown, so this only reports (rememberModifierEvents throws in a debug host).
-        if (scope == null) AnimationMismatches.report(e.message)
+        // `scope` is null whenever the chain has no scoped callback, in a composition too, so it does not say where this runs.
+        // rememberModifierEvents has already thrown (a debug host) or reported this message; reporting it again is harmless
+        // (AnimationMismatches says each message once) and is what tells the user when the split ran outside composition
+        // (splitModifierEvents), where the host's build is unknown and nothing can throw.
+        AnimationMismatches.report(e.message)
         Modifier
       }
       else -> e

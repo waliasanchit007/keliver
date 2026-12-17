@@ -5,6 +5,8 @@ public final class dev/keliver/compose/core/composeui/AnimationKt {
 public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCoreWidgetFactory : dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
 	public static final field $stable I
 	public fun <init> ()V
+	public synthetic fun ExtraAnchoredDraggable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnchoredDraggable;)V
+	public fun ExtraAnchoredDraggable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraAnchoredDraggable;)V
 	public synthetic fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public fun ExtraAnimated (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public fun ExtraAnimatedContent ()Ldev/keliver/compose/core/widget/ExtraAnimatedContent;
@@ -39,10 +41,14 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraProgressSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public synthetic fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
+	public fun ExtraScrollable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public synthetic fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public synthetic fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
+	public fun ExtraTransformable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
 	public synthetic fun GenAbsoluteOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public fun GenAbsoluteOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public synthetic fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
@@ -96,6 +102,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenElevatedCard2 ()Ldev/keliver/compose/core/widget/GenElevatedCard2;
 	public fun GenElevatedFilterChip1 ()Ldev/keliver/compose/core/widget/GenElevatedFilterChip1;
 	public fun GenElevatedSuggestionChip1 ()Ldev/keliver/compose/core/widget/GenElevatedSuggestionChip1;
+	public fun GenExposedDropdownMenuDefaultsTrailingIcon1 ()Ldev/keliver/compose/core/widget/GenExposedDropdownMenuDefaultsTrailingIcon1;
 	public fun GenExtendedFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton1;
 	public fun GenExtendedFloatingActionButton2 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton2;
 	public synthetic fun GenFillMaxHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxHeight1;)V
@@ -314,6 +321,9 @@ public final class dev/keliver/compose/core/composeui/IconRegistry {
 
 public abstract interface class dev/keliver/compose/core/composeui/IconResolver {
 	public abstract fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public abstract interface annotation class dev/keliver/compose/core/composeui/KeliverWidgetDecoratorApi : java/lang/annotation/Annotation {
 }
 
 public final class dev/keliver/compose/core/composeui/PressKt {

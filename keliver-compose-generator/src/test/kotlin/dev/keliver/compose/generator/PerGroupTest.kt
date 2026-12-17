@@ -162,7 +162,7 @@ class PerGroupTest {
     val (path, generated) = editorDispatcher(listOf("gatea", "core"), EDITOR_RENDER_PACKAGE)
     assertEquals("${EDITOR_RENDER_PACKAGE.replace('.', '/')}/Generated.kt", path)
     assertTrue("renderGeneratedGatea(type, a, modifier, slots) ||\n  renderGeneratedCore(type, a, modifier, slots)" in generated, generated)
-    assertTrue("applyGeneratedGatea(m, key, a, scope) ?:\n  applyGeneratedCore(m, key, a, scope)" in generated, generated)
+    assertTrue("applyGeneratedGatea(m, key, a, scopes) ?:\n  applyGeneratedCore(m, key, a, scopes)" in generated, generated)
   }
 
   @Test fun anotherGroupsFileInTheSharedEditorRenderRootIsNeitherTouchedNorReportedByGatea() {
@@ -205,7 +205,8 @@ class PerGroupTest {
     assertEquals(emptyList(), editorRenderDuplicateKeys(listOf("gatea"), dir))
     // The checked-in interpreter has none of its own.
     val checkedIn = File("../portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render")
-    assertTrue(File(checkedIn, editorRenderFile("gatea")).exists())
-    assertEquals(emptyList(), editorRenderDuplicateKeys(listOf("gatea"), checkedIn))
+    val product = listOf("core", "coil", "material3-pickers", "material3-overlays")
+    product.forEach { assertTrue(File(checkedIn, editorRenderFile(it)).exists(), it) }
+    assertEquals(emptyList(), editorRenderDuplicateKeys(product, checkedIn))
   }
 }

@@ -137,6 +137,9 @@ gradlePlugin {
 }
 
 test {
+  // MS4-54: AppComponentsPublishedToolTest resolves the generator and the annotation from this repository.
+  dependsOn(':keliver-compose-generator:publishAllPublicationsToLocalMavenRepository')
+  dependsOn(':keliver-compose-annotations:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-compose:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-gradle-plugin:publishAllPublicationsToLocalMavenRepository')
   dependsOn(':keliver-leak-detector:publishAllPublicationsToLocalMavenRepository')
@@ -161,6 +164,18 @@ test {
     include 'keliver-bridge-codegen/src/test/resources/golden/shop/expected/**/ShopActionsBridge.kt'
   }
   inputs.files(generatedConstants).withPropertyName('generatedConstants').withPathSensitivity(PathSensitivity.RELATIVE)
+
+  // MS4-54: AppComponentsPublishedToolTest copies app-components-fixture with plain file reads and runs the generator
+  // and annotation it publishes to build/localMaven above (not on the test classpath). Declared as the real inputs, so
+  // a change to the fixture or to the generator's --app-components entry reruns the test instead of replaying the
+  // cache. Sources, not build/localMaven: its maven-metadata.xml is rewritten on every publish (it would never hit).
+  inputs.files(rootProject.fileTree(rootProject.file('app-components-fixture')) {
+    exclude '**/build/**', '**/.kotlin/**', '**/.gradle/**'
+  }).withPropertyName('appComponentsFixture').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(rootProject.fileTree(rootProject.file('keliver-compose-generator/src/main')))
+    .withPropertyName('publishedGeneratorSources').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(rootProject.fileTree(rootProject.file('keliver-compose-annotations/src')))
+    .withPropertyName('publishedAnnotationSources').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 buildConfig {

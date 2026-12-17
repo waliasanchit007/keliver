@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.generator
 
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,6 +23,15 @@ import kotlin.test.assertTrue
 
 /** MS4-09: what the emitter writes for each kind of slot and event, on synthetic declarations. */
 class SlotEmitTest {
+  /**
+   * `generate()` sets the global [TypeMap.perFrameEnabled] from its config (core's is true) and never resets it, so a test
+   * that ran it before this class left the flag on and `aPerFrameLambdaIsBoundOnlyInAGroupThatOptsIn`'s first assert failed
+   * (a test-order flake in one JVM): every test here starts from the flag's default.
+   */
+  @BeforeTest fun perFrameStartsOff() {
+    TypeMap.perFrameEnabled = false
+  }
+
   private val unit = TypeRef("kotlin.Unit")
   private val config = Config("g", "dev.example.schema", "S", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList())
 

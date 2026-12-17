@@ -1,0 +1,35 @@
+public final class dev/keliver/portal/compose/render/CanvasEnv {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Z)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAction ()Lkotlin/jvm/functions/Function2;
+	public final fun getBind ()Lkotlin/jvm/functions/Function1;
+	public final fun getProblem ()Lkotlin/jvm/functions/Function1;
+	public final fun getTagNodes ()Z
+}
+
+public final class dev/keliver/portal/compose/render/ComposableSingletons$GeneratedEditorRender_CoreKt {
+	public static final field INSTANCE Ldev/keliver/portal/compose/render/ComposableSingletons$GeneratedEditorRender_CoreKt;
+	public fun <init> ()V
+	public final fun getLambda$-1188717943$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1319208172$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1421041647$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1694553332$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1734534989$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1793512572$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1943346029$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-430563726$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-488554538$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-646725286$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-892974592$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-903881355$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1046196539$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$468777443$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class dev/keliver/portal/compose/render/ComposeCanvasKt {
+	public static final field EDITOR_NODE_TAG Ljava/lang/String;
+	public static final fun ComposeCanvas (Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/compose/render/CanvasEnv;Landroidx/compose/runtime/Composer;I)V
+}
+

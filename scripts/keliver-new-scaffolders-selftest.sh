@@ -20,7 +20,13 @@ if [ "${2:-}" = "--package" ]; then
 else
   BIN="$RUN/bundle/bin"
   mkdir -p "$BIN"
-  cp "$ROOT/scripts/keliver-new-screen.sh" "$ROOT/scripts/keliver-new-component.sh" "$BIN/"
+  cp "$ROOT/scripts/keliver-new-screen.sh" "$ROOT/scripts/keliver-new-component.sh" \
+     "$ROOT/scripts/keliver-init" "$ROOT/scripts/keliver-runtime-line.sh" "$BIN/"
+  # The agent files as build-portal-tools.sh stages them (bundle/agent, in the layout they link in).
+  mkdir -p "$RUN/bundle/agent/docs/agent"
+  cp "$ROOT/llms.txt" "$RUN/bundle/agent/"
+  cp "$ROOT/docs/AGENT_GUIDE.md" "$RUN/bundle/agent/docs/"
+  cp "$ROOT/docs/agent/"*.md "$RUN/bundle/agent/docs/agent/"
 fi
 pass=0; fail=0
 ok(){ echo "  PASS  $1"; pass=$((pass + 1)); }
@@ -85,6 +91,37 @@ C="$APP/src/jsMain/kotlin/components"
   && grep -q 'content: @Composable () -> Unit' "$C/SectionCard.kt" 2>/dev/null \
   && ok "both components are in the app's components/ (package acme.components; the slot one takes content)" \
   || { bad "the components were not written into the app (rc=$rc)"; cat "$RUN/component.log"; }
+
+echo "=== keliver-init copies the agent files (MS4-34, D15) into an app on the 0.5 line, and only there"
+AGENTSRC="$(dirname "$BIN")/agent"
+( cd "$RUN" && KELIVER_VERSION=0.5.0 bash "$BIN/keliver-init" Fresh "$RUN/fresh" ) > "$RUN/init050.log" 2>&1; rc=$?
+F="$RUN/fresh"
+if [ "$rc" = 0 ] && [ -f "$F/llms.txt" ] && [ -f "$F/docs/AGENT_GUIDE.md" ] && [ -f "$AGENTSRC/docs/agent/core.md" ] \
+   && [ "$(ls "$F/docs/agent")" = "$(ls "$AGENTSRC/docs/agent")" ] \
+   && diff -r "$AGENTSRC/docs" "$F/docs" > /dev/null && cmp -s "$AGENTSRC/llms.txt" "$F/llms.txt"; then
+  ok "a 0.5.0 app gets llms.txt, docs/AGENT_GUIDE.md and every docs/agent page, byte for byte"
+else
+  bad "agent files in a 0.5.0 app (rc=$rc)"; tail -5 "$RUN/init050.log"
+fi
+# Every relative link of the copies resolves inside the app (the pinned absolute ones point at the release tag).
+broken=""
+for md in "$F/llms.txt" "$F/docs/AGENT_GUIDE.md" "$F"/docs/agent/*.md; do
+  for target in $(grep -o '](\([^)#]*\)' "$md" | sed 's/^](//' | grep -v -E '^(https?:|mailto:|$)'); do
+    [ -e "$(dirname "$md")/$target" ] || broken="$broken ${md#"$F"/}->$target"
+  done
+done
+[ -z "$broken" ] && ok "every relative link in the copied agent files resolves in the app's layout" \
+  || bad "links that do not resolve in the app:$broken"
+( cd "$RUN" && KELIVER_VERSION=0.4.1 bash "$BIN/keliver-init" Older "$RUN/older" ) > "$RUN/init041.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ -f "$RUN/older/keliver.portal.json" ] && [ ! -e "$RUN/older/llms.txt" ] && [ ! -e "$RUN/older/docs" ] \
+  && ok "a 0.4.1 app does not (the files describe the 0.5 line's API)" || { bad "agent files in a 0.4.1 app (rc=$rc)"; tail -5 "$RUN/init041.log"; }
+if [ "${2:-}" != "--package" ]; then
+  mv "$RUN/bundle/agent" "$RUN/bundle/agent.away"
+  ( cd "$RUN" && KELIVER_VERSION=0.5.0 bash "$BIN/keliver-init" Bare "$RUN/bare" ) > "$RUN/init-bare.log" 2>&1; rc=$?
+  mv "$RUN/bundle/agent.away" "$RUN/bundle/agent"
+  [ "$rc" -ne 0 ] && grep -q "agent files" "$RUN/init-bare.log" && [ ! -e "$RUN/bare" ] \
+    && ok "a bundle without the agent files makes a 0.5 scaffold refuse, naming them" || bad "missing agent files were not refused (rc=$rc)"
+fi
 
 echo "=== nothing written next to the scripts; no app, no write"
 [ "$(listing "$(dirname "$BIN")")" = "$bundle_before" ] \

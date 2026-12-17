@@ -15,6 +15,7 @@
  */
 import dev.keliver.portal.Action
 import dev.keliver.portal.Bind
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.collectContract
 import dev.keliver.portal.deserializeTree
@@ -89,7 +90,7 @@ fun main() {
   check(exportKotlin(boundBack, "BoundScreen") == exportKotlin(boundTree, "BoundScreen")) {
     "Bind/Action serialization round-trip mismatch"
   }
-  val contract = collectContract(boundTree)
+  val contract = collectContract(LegacyCatalog, boundTree)
   println("bound contract: fields=${contract.fields} actions=${contract.actions}")
   File(BOUND_OUT).writeText(exportKotlin(boundTree, functionName = "BoundScreen"))
   File(BOUND_IMPL_OUT).writeText(

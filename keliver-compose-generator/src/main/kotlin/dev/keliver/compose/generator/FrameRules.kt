@@ -202,8 +202,16 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       t.fq == TypeMap.IMAGE_MODEL -> "Url" // a nullable String in the schema
       t.fq == "kotlin.String" -> ""
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
-      t.fq in STYLE_TOKENS || t.fq in TypeMap.opaque || t.fq in TypeMap.generic -> "StyleToken"
-      TypeMap.isPrimitive(t) || TypeMap.isFloatRange(t) -> ""
+      // MS4-36: a call record names a Compose call by its class and arguments (a position, an anchor type):
+      // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) travels as one JSON form
+      // (a binding name and its numbers, no text), which `@NotData` refuses for its type: `@StyleToken`, kept.
+      t.fq in STYLE_TOKENS || t.fq in TypeMap.opaque || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord -> "StyleToken"
+      TypeMap.perFrameOf(t) != null -> "StyleToken"
+      // A control's own state (a tri-state checkbox's): a value Shell keeps, so it is on the review list, as `checked`.
+      TypeMap.isPrimitive(t) || TypeMap.isFloatRange(t) || t.fq == TOGGLEABLE_STATE -> ""
+      // Host-state handles (`TypeMap.remoteState`: a drawer's, a snackbar host's, a picker's state) and structured
+      // text (`AnnotatedString`) have no category yet: the member stays off `@Replayable` (fail closed) until the
+      // handle's hook (MS4-36 slice 2) and a text-path rule for the span codec exist.
       else -> null
     }
   }
@@ -228,7 +236,14 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.ui.text.style.TextOverflow",
       "androidx.compose.ui.text.style.TextDecoration",
       "androidx.compose.ui.semantics.Role",
+      // MS4-36: layout rules, numbers and enum names only (an intrinsic size, how a grid splits its cross axis, a pager's page size).
+      "androidx.compose.foundation.layout.IntrinsicSize",
+      "androidx.compose.foundation.lazy.grid.GridCells",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells",
+      "androidx.compose.foundation.pager.PageSize",
     )
+
+    const val TOGGLEABLE_STATE = "androidx.compose.ui.state.ToggleableState"
 
     /**
      * Mirrors whose strings are codes (a font family's or an icon's name, an arrangement's code, a

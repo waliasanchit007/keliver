@@ -93,12 +93,16 @@ class ScopeMemberTest {
   /** The schema has the group's own scope marker and the modifier, scoped to it. */
   @Test fun theSchemaHasTheScopedModifier() {
     assertTrue("public object GenExposedDropdownMenuBoxScope" in schema)
-    assertTrue(Regex("""@Modifier\(\d+, GenExposedDropdownMenuBoxScope::class\)\npublic data class \w*menuAnchor\w*\(\n\s+val type: dev.keliver.compose.wire.CallRecordWire""", RegexOption.IGNORE_CASE).containsMatchIn(schema), schema.substringAfter("menuAnchor").take(300))
+    assertTrue(Regex("""@Modifier\(\d+, GenExposedDropdownMenuBoxScope::class\)\npublic data class \w*menuAnchor\w*\(\n\s+(@StyleToken )?val type: dev.keliver.compose.wire.CallRecordWire""", RegexOption.IGNORE_CASE).containsMatchIn(schema), schema.substringAfter("menuAnchor").take(300))
   }
 
   /** One new level of the overlays group, appended: the three widgets and the modifier; the existing tags are untouched. */
   @Test fun theOverlaysLockAppendsOneLevel() {
-    assertEquals(4, overlaysLock.getValue("level").toString().toInt())
+    // MS4-17h2: level 5 appended `exposedDropdownSize` (modifier tag 2); level 4's entries keep their tags.
+    assertEquals(5, overlaysLock.getValue("level").toString().toInt())
+    val size = overlaysLock.getValue("modifiers").jsonObject.entries.single { "exposedDropdownSize" in it.key }.value.jsonObject
+    assertEquals(2, size.getValue("tag").toString().toInt())
+    assertEquals(5, size.getValue("since").toString().toInt())
     val widgets = overlaysLock.getValue("widgets").jsonObject
     for (k in listOf("ExposedDropdownMenuBox", "ExposedDropdownMenu")) assertTrue(widgets.keys.any { k in it }, "$k has a tag")
     assertTrue(overlaysLock.getValue("modifiers").jsonObject.keys.any { "menuAnchor" in it })

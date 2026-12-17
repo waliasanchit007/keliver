@@ -20,6 +20,7 @@ import dev.keliver.portal.Bind
 import dev.keliver.portal.CondTest
 import dev.keliver.portal.Conditional
 import dev.keliver.portal.ELSE_TYPE
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropChoice
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.Template
@@ -256,6 +257,7 @@ private fun demoTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
+  catalog = LegacyCatalog,
 )
 
 private fun formTemplate(): UiDocument = UiDocument(
@@ -282,6 +284,7 @@ private fun formTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
+  catalog = LegacyCatalog,
 )
 
 private fun profileTemplate(): UiDocument = UiDocument(
@@ -301,6 +304,7 @@ private fun profileTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
+  catalog = LegacyCatalog,
 )
 
 private fun loadTemplate(doc: UiDocument, mocks: Map<String, String>) {
@@ -329,6 +333,7 @@ private fun localRefresh(refreshPanels: Boolean) {
   docVersion = localDoc.version
   docContract = localDoc.contract
   portalTree.value = localDoc.toWidgetTree(handleIds = true)
+  portalDoc.value = localDoc.root // MS4-30: the generated canvas reads the document itself
   Snapshot.sendApplyNotifications()
   if (refreshPanels) refresh() else renderOutline()
 }
@@ -624,6 +629,7 @@ private fun refetchDoc(refreshPanels: Boolean = true, cb: (() -> Unit)? = null) 
       shownTarget = target
       canvasShowsComponent.value = target.component != null
       portalTree.value = doc.toWidgetTree(handleIds = true)
+      portalDoc.value = doc.root // MS4-30: the generated canvas reads the document itself
       // H12: no hover box is left where a deleted node was (its row went away under the pointer).
       hoverHandle?.let { if (portalTree.value.findNode(it) == null) hideOverlay(hoverOverlay) }
       // E15: select what was just inserted (its handle is the relay's to assign).
@@ -2099,6 +2105,7 @@ private fun renderMockFidelity() {
   fidelityEl.appendChild(Ui.el("div", "muted", "Mock mode — press ▶ Live to run real logic"))
   appendRuntimeCompatibility()
   appendImageFailures()
+  appendCanvasProblems(fidelityEl)
 }
 
 /** E29: each image host the canvas could not load from, why, and what to do about it. */
@@ -2128,6 +2135,10 @@ private fun watchImageFailures() {
     if (LiveEngine.isRunning) renderFidelity(liveRequiredCapabilities, livePresenterLabel()) else renderMockFidelity()
     showCanvasHint("Some images can't load in the editor — Preview fidelity (right) says why and how to fix it")
   }
+  // MS4-30: what the generated canvas did not draw is listed in the same panel (once per frame at most).
+  CanvasProblems.onChange = {
+    if (LiveEngine.isRunning) renderFidelity(liveRequiredCapabilities, livePresenterLabel()) else renderMockFidelity()
+  }
 }
 
 private fun renderFidelity(required: List<String>, livePresenter: String? = null) {
@@ -2138,6 +2149,7 @@ private fun renderFidelity(required: List<String>, livePresenter: String? = null
   fidelityEl.appendChild(pres)
   appendRuntimeCompatibility()
   appendImageFailures()
+  appendCanvasProblems(fidelityEl)
   val persona = dev.keliver.portal.render.appPreviewEntry?.resolvePersona(LiveEngine.personaId.value)
   if (persona != null) {
     val row = Ui.el("div", "", "👤 ${persona.label}")
@@ -2269,7 +2281,7 @@ private fun renderInspector() {
     inspectorEl.appendChild(Ui.el("div", "", "$k = \"$v\""))
   }
   // Fire wired actions from here too (DOM-reliable; complements canvas taps).
-  val contract = collectContract(portalTree.value, editorComponents)
+  val contract = collectContract(LegacyCatalog, portalTree.value, editorComponents)
   if (contract.actions.isNotEmpty()) {
     val row = Ui.el("div", "row")
     row.setAttribute("style", "margin-top:6px; flex-wrap:wrap; gap:4px;")
@@ -3549,7 +3561,7 @@ private fun conditionOps(id: Int, cur: dev.keliver.portal.Cond?, field: String, 
  */
 private fun renderBindings() {
   Ui.clear(bindingsEl)
-  val contract = collectContract(portalTree.value, editorComponents)
+  val contract = collectContract(LegacyCatalog, portalTree.value, editorComponents)
   val fields = stateFields(portalTree.value, contract)
   val key = "portal.state.${editTarget().key}"
   var state = decodeScreenState(runCatching { localStorage.getItem(key) }.getOrNull())
@@ -3849,7 +3861,7 @@ private fun propRowInner(
   // E8: an Int-coded prop (a layout enum, a KDoc-listed code) is a dropdown of its names.
   if (kind == PropKind.Int && choices.isNotEmpty()) {
     // A layout enum (`Constraint`, …) is no Int in source: a binding would not compile.
-    val enumBindable = bindable && propSourceType(nodeType, key, editorComponents) == "Int"
+    val enumBindable = bindable && LegacyCatalog.propSourceType(nodeType, key, editorComponents) == "Int"
     return PropRow(label, PropRow.Layout.Compact)
       .control(choiceSelect(choices, props[key] as? Int ?: 0) { v -> sendOps(listOf(literalOp(nodeId, key, v))) })
       .action(tokenButtonIfAny(nodeId, nodeType, key, picker))

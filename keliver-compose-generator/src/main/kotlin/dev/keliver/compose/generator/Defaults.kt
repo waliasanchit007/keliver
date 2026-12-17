@@ -102,7 +102,10 @@ class DefaultsMirror(
           return@mapNotNull Member.Unsupported(
             ownerFq,
             resolved.name,
-            "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies",
+            "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies" +
+              // MS4-17h2: the parameters that block, by name only (the same test `callable` makes); nothing when none does (a nullable result).
+              resolved.overloads.flatMap { blockers(it, positional, named) }.distinct().takeIf { it.isNotEmpty() }
+                ?.let { "; no default the mirror can write: ${it.joinToString()}" }.orEmpty(),
             call = true,
           )
         }
@@ -261,14 +264,24 @@ class DefaultsMirror(
   /** Whether a call with [positional] leading arguments and the [named] ones binds to [o] with every other parameter defaulted. */
   private fun callable(o: DeclInfo, positional: Int, named: Set<String>): Boolean {
     if (o.returns.nullable || positional + named.size > o.params.size) return false
-    return o.params.withIndex().all { (index, p) ->
+    return blockers(o, positional, named).isEmpty()
+  }
+
+  /**
+   * The names of the parameters that stop a call with [positional] leading arguments and the [named] ones from binding to [o] with every
+   * other parameter defaulted ([callable] is "none"; a nullable result is not one of them).
+   */
+  private fun blockers(o: DeclInfo, positional: Int, named: Set<String>): List<String> =
+    o.params.withIndex().filterNot { (index, p) ->
       index < positional ||
         p.name in named ||
+        // MS4-17h2: a parameter the config leaves out of the guest's factory (`dropParams`, `selectionColors`) is not the guest's to
+        // write: the host's call keeps Compose's own default for it.
+        (p.hasDefault && "${o.pkg}.${o.owner}.${o.name}#${p.name}" in TypeMap.droppedParams) ||
         // An omitted parameter keeps its default in the mirror only when the default can be written there
         // (a value like `AssistChipTokens.FlatOutlineColor.value` cannot, and the overload is then an error stub).
         (p.hasDefault && p.defaultText?.let { isLiteralDefault(it) || snapshotTokens(it, o.imports, o.pkg, mirror = true) != null } == true)
-    }
-  }
+    }.map { it.value.name }
 
   private fun member(ownerFq: String, name: String, isCall: Boolean): Member {
     val key = "$ownerFq.$name"
@@ -292,7 +305,12 @@ class DefaultsMirror(
       !source.composableGetter && type.fq in SNAPSHOT_TYPES && !type.nullable ->
         snapshot(ownerFq, name, type)?.let { Member.Snapshot(ownerFq, name, type, it) }
           ?: Member.Unsupported(ownerFq, name, readFailure ?: "its value could not be read")
-      else -> Member.Unsupported(ownerFq, name, "a ${if (source.composableGetter) "composable " else ""}${type.canonical()} has no mirror")
+      else -> {
+        val what = "a ${if (source.composableGetter) "composable " else ""}${type.canonical()}"
+        // A type that HAS a mirror (MS4-49b's `StrokeCap`) is not a type a default's snapshot or reference can be written as.
+        val reason = if (type.fq in HAND_MIRRORED_VALUES) "$what has a mirror, but a default of it cannot be written in the guest yet" else "$what has no mirror"
+        Member.Unsupported(ownerFq, name, reason)
+      }
     }
   }
 
@@ -537,6 +555,15 @@ class DefaultsMirror(
 
     /** Types a reference can stand for: their mirrors carry a name the host resolves. */
     val REFERENCE_TYPES = setOf("androidx.compose.ui.graphics.Color", "androidx.compose.ui.graphics.Shape")
+
+    /** Hand-written value mirrors (keliver-compose-values) a constant's type can be: they exist, but no default is written as one. */
+    val HAND_MIRRORED_VALUES = setOf(
+      "androidx.compose.ui.graphics.StrokeCap",
+      "androidx.compose.ui.graphics.StrokeJoin",
+      "androidx.compose.ui.graphics.TileMode",
+      "androidx.compose.ui.graphics.Brush",
+      "androidx.compose.ui.graphics.Shadow",
+    )
 
     /** Types a snapshot can be written as. */
     val SNAPSHOT_TYPES = setOf(

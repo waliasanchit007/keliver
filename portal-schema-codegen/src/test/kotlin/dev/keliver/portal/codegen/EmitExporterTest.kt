@@ -143,7 +143,7 @@ class EmitExporterTest {
     assertFalse("addTokenImport(node.props[\"gradientStops\"]" in src)
     assertContains(src, "else if (((tokenValue(v) as? Int) ?: 0) == 1) \"Constraint.Fill\"")
     // A component argument is a reference only where it fits the parameter's type.
-    assertContains(src, "tokenFits(propSourceType(node.type, k, components), it.value)")
+    assertContains(src, "tokenFits(LegacyCatalog.propSourceType(node.type, k, components), it.value)")
   }
 
   @Test fun conditionalValuesExportAsIfExpressionsInEveryKind() {

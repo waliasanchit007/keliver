@@ -500,7 +500,7 @@ core dev.keliver.compose.material3.CenterAlignedTopAppBar#82
   expandedHeight: dp = TopAppBarDefaults.TopAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.Checkbox#72
   checked: boolean (doc)
   onCheckedChange: event (doc)
@@ -608,6 +608,9 @@ core dev.keliver.compose.material3.ElevatedSuggestionChip#62
   elevation: chipElevation = SuggestionChipDefaults.elevatedSuggestionChipElevation() (doc)
   border: borderStroke = null (doc)
   interactionSource: unsupported = null (doc)
+core dev.keliver.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon#124 optIn=androidx.compose.material3.ExperimentalMaterial3Api
+  expanded: boolean (doc)
+  modifier: modifier (doc)
 core dev.keliver.compose.material3.ExtendedFloatingActionButton#70
   onClick: event (doc)
   modifier: modifier (doc)
@@ -758,7 +761,7 @@ core dev.keliver.compose.material3.LargeTopAppBar#84
   expandedHeight: dp = TopAppBarDefaults.LargeAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.LeadingIconTab#94
   selected: boolean (doc)
   onClick: event (doc)
@@ -802,7 +805,7 @@ core dev.keliver.compose.material3.MediumTopAppBar#83
   expandedHeight: dp = TopAppBarDefaults.MediumAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.ModalDrawerSheet#103
   modifier: modifier (doc)
   drawerShape: shape = DrawerDefaults.shape (doc)
@@ -1271,7 +1274,7 @@ core dev.keliver.compose.material3.TopAppBar#23
   expandedHeight: dp = TopAppBarDefaults.TopAppBarExpandedHeight (doc)
   windowInsets: unsupported = TopAppBarDefaults.windowInsets (doc)
   colors: topAppBarColors = TopAppBarDefaults.topAppBarColors() (doc)
-  scrollBehavior: unsupported = null (doc)
+  scrollBehavior: topAppBarScrollBehavior = null (doc)
 core dev.keliver.compose.material3.TriStateCheckbox#73
   state: toggleableState (doc)
   onClick: event (doc)
@@ -1473,6 +1476,8 @@ material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBox#12 optIn
   onExpandedChange: event (doc)
   modifier: modifier (doc)
   content: slot [scope dev.keliver.compose.material3.ExposedDropdownMenuBoxScope] (doc)
+material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize#2
+  matchAnchorWidth: boolean = true (doc)
 material3-overlays dev.keliver.compose.material3.ExposedDropdownMenuBoxScope.menuAnchor#1
   type: exposedDropdownMenuAnchorType (doc)
   enabled: boolean = true (doc)

@@ -133,6 +133,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
@@ -147,7 +148,9 @@ import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
+import dev.keliver.compose.core.modifier.ExtraScrollable
 import dev.keliver.compose.core.modifier.ExtraSemantics
+import dev.keliver.compose.core.modifier.ExtraTransformable
 import dev.keliver.compose.core.modifier.GenAbsoluteOffset1
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
@@ -259,6 +262,7 @@ import dev.keliver.compose.core.widget.GenElevatedCard1
 import dev.keliver.compose.core.widget.GenElevatedCard2
 import dev.keliver.compose.core.widget.GenElevatedFilterChip1
 import dev.keliver.compose.core.widget.GenElevatedSuggestionChip1
+import dev.keliver.compose.core.widget.GenExposedDropdownMenuDefaultsTrailingIcon1
 import dev.keliver.compose.core.widget.GenExtendedFloatingActionButton1
 import dev.keliver.compose.core.widget.GenExtendedFloatingActionButton2
 import dev.keliver.compose.core.widget.GenFilledIconButton1
@@ -826,6 +830,10 @@ internal class ComposeUiGenIcon1 : GenIcon1<@Composable (Modifier) -> Unit>, Gen
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -856,6 +864,10 @@ internal class ComposeUiGenImage1 : GenImage1<@Composable (Modifier) -> Unit>, G
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -898,6 +910,10 @@ internal class ComposeUiGenImage2 : GenImage2<@Composable (Modifier) -> Unit>, G
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -1422,6 +1438,10 @@ internal class ComposeUiGenIcon2 : GenIcon2<@Composable (Modifier) -> Unit>, Gen
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -1841,12 +1861,17 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.TopAppBar(
         title = { this@ComposeUiGenTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTopAppBar1),
@@ -1854,6 +1879,7 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
         actions = { this@ComposeUiGenTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -4268,12 +4294,17 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.CenterAlignedTopAppBar(
         title = { this@ComposeUiGenCenterAlignedTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCenterAlignedTopAppBar1),
@@ -4281,6 +4312,7 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
         actions = { this@ComposeUiGenCenterAlignedTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -4302,6 +4334,10 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -4309,6 +4345,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.MediumTopAppBar(
         title = { this@ComposeUiGenMediumTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMediumTopAppBar1),
@@ -4317,6 +4354,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -4338,6 +4376,10 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -4345,6 +4387,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.LargeTopAppBar(
         title = { this@ComposeUiGenLargeTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLargeTopAppBar1),
@@ -4353,6 +4396,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -5525,6 +5569,28 @@ internal class ComposeUiGenPullToRefreshDefaultsIndicator1 : GenPullToRefreshDef
   }
 }
 
+/** Calls the real `androidx.compose.material3.TrailingIcon`. */
+internal class ComposeUiGenExposedDropdownMenuDefaultsTrailingIcon1 : GenExposedDropdownMenuDefaultsTrailingIcon1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_expanded: Any? = Unset
+  override fun expanded(expanded: kotlin.Boolean) { if (p_expanded != expanded) { p_expanded = expanded; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_expanded !== Unset) {
+      val expanded = (p_expanded as kotlin.Boolean)
+      androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(
+        expanded = expanded,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExposedDropdownMenuDefaultsTrailingIcon1),
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.SingleChoiceSegmentedButtonRow`. */
 internal class ComposeUiGenSingleChoiceSegmentedButtonRow1 : GenSingleChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -5837,6 +5903,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenSwipeToDismissBox1(): GenSwipeToDismissBox1<@Composable (Modifier) -> Unit> = ComposeUiGenSwipeToDismissBox1()
   override fun GenPullToRefreshBox1(): GenPullToRefreshBox1<@Composable (Modifier) -> Unit> = ComposeUiGenPullToRefreshBox1()
   override fun GenPullToRefreshDefaultsIndicator1(): GenPullToRefreshDefaultsIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenPullToRefreshDefaultsIndicator1()
+  override fun GenExposedDropdownMenuDefaultsTrailingIcon1(): GenExposedDropdownMenuDefaultsTrailingIcon1<@Composable (Modifier) -> Unit> = ComposeUiGenExposedDropdownMenuDefaultsTrailingIcon1()
   override fun GenSingleChoiceSegmentedButtonRow1(): GenSingleChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSingleChoiceSegmentedButtonRow1()
   override fun GenMultiChoiceSegmentedButtonRow1(): GenMultiChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit> = ComposeUiGenMultiChoiceSegmentedButtonRow1()
   override fun GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(): GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit> = ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1()
@@ -5923,6 +5990,9 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraProgressSemantics(value: @Composable (Modifier) -> Unit, modifier: ExtraProgressSemantics) {}
   override fun ExtraDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraDraggable) {}
   override fun ExtraNestedScroll(value: @Composable (Modifier) -> Unit, modifier: ExtraNestedScroll) {}
+  override fun ExtraTransformable(value: @Composable (Modifier) -> Unit, modifier: ExtraTransformable) {}
+  override fun ExtraAnchoredDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraAnchoredDraggable) {}
+  override fun ExtraScrollable(value: @Composable (Modifier) -> Unit, modifier: ExtraScrollable) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6027,6 +6097,9 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraProgressSemantics -> m.applyExtraProgressSemantics(e, owner)
         is ExtraDraggable -> m.applyExtraDraggable(e, owner)
         is ExtraNestedScroll -> m.applyExtraNestedScroll(e, owner)
+        is ExtraTransformable -> m.applyExtraTransformable(e, owner)
+        is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner)
+        is ExtraScrollable -> m.applyExtraScrollable(e, owner)
         else -> m
       }
     }
@@ -6304,6 +6377,7 @@ internal fun dev.keliver.compose.material3.TextFieldColors.toCompose(): androidx
   79 -> run { val focusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val unfocusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val errorTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val focusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val unfocusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val errorContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val cursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val errorCursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val focusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; val unfocusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: Color.Unspecified; val disabledIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: Color.Unspecified; val errorIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: Color.Unspecified; val focusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: Color.Unspecified; val unfocusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: Color.Unspecified; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: Color.Unspecified; val errorLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: Color.Unspecified; val focusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: Color.Unspecified; val unfocusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: Color.Unspecified; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: Color.Unspecified; val errorTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: Color.Unspecified; val focusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: Color.Unspecified; val unfocusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(25)?.toCompose() ?: Color.Unspecified; val disabledLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(26)?.toCompose() ?: Color.Unspecified; val errorLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(27)?.toCompose() ?: Color.Unspecified; val focusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(28)?.toCompose() ?: Color.Unspecified; val unfocusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(29)?.toCompose() ?: Color.Unspecified; val disabledPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(30)?.toCompose() ?: Color.Unspecified; val errorPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(31)?.toCompose() ?: Color.Unspecified; val focusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(32)?.toCompose() ?: Color.Unspecified; val unfocusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(33)?.toCompose() ?: Color.Unspecified; val disabledSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(34)?.toCompose() ?: Color.Unspecified; val errorSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(35)?.toCompose() ?: Color.Unspecified; val focusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(36)?.toCompose() ?: Color.Unspecified; val unfocusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(37)?.toCompose() ?: Color.Unspecified; val disabledPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(38)?.toCompose() ?: Color.Unspecified; val errorPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(39)?.toCompose() ?: Color.Unspecified; val focusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(40)?.toCompose() ?: Color.Unspecified; val unfocusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(41)?.toCompose() ?: Color.Unspecified; val disabledSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(42)?.toCompose() ?: Color.Unspecified; val errorSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(43)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.TextFieldDefaults.colors(focusedTextColor = focusedTextColor, unfocusedTextColor = unfocusedTextColor, disabledTextColor = disabledTextColor, errorTextColor = errorTextColor, focusedContainerColor = focusedContainerColor, unfocusedContainerColor = unfocusedContainerColor, disabledContainerColor = disabledContainerColor, errorContainerColor = errorContainerColor, cursorColor = cursorColor, errorCursorColor = errorCursorColor, focusedIndicatorColor = focusedIndicatorColor, unfocusedIndicatorColor = unfocusedIndicatorColor, disabledIndicatorColor = disabledIndicatorColor, errorIndicatorColor = errorIndicatorColor, focusedLeadingIconColor = focusedLeadingIconColor, unfocusedLeadingIconColor = unfocusedLeadingIconColor, disabledLeadingIconColor = disabledLeadingIconColor, errorLeadingIconColor = errorLeadingIconColor, focusedTrailingIconColor = focusedTrailingIconColor, unfocusedTrailingIconColor = unfocusedTrailingIconColor, disabledTrailingIconColor = disabledTrailingIconColor, errorTrailingIconColor = errorTrailingIconColor, focusedLabelColor = focusedLabelColor, unfocusedLabelColor = unfocusedLabelColor, disabledLabelColor = disabledLabelColor, errorLabelColor = errorLabelColor, focusedPlaceholderColor = focusedPlaceholderColor, unfocusedPlaceholderColor = unfocusedPlaceholderColor, disabledPlaceholderColor = disabledPlaceholderColor, errorPlaceholderColor = errorPlaceholderColor, focusedSupportingTextColor = focusedSupportingTextColor, unfocusedSupportingTextColor = unfocusedSupportingTextColor, disabledSupportingTextColor = disabledSupportingTextColor, errorSupportingTextColor = errorSupportingTextColor, focusedPrefixColor = focusedPrefixColor, unfocusedPrefixColor = unfocusedPrefixColor, disabledPrefixColor = disabledPrefixColor, errorPrefixColor = errorPrefixColor, focusedSuffixColor = focusedSuffixColor, unfocusedSuffixColor = unfocusedSuffixColor, disabledSuffixColor = disabledSuffixColor, errorSuffixColor = errorSuffixColor) }
   78 -> androidx.compose.material3.OutlinedTextFieldDefaults.colors()
   80 -> run { val focusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val unfocusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val errorTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val focusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val unfocusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val errorContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val cursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val errorCursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val focusedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; val unfocusedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: Color.Unspecified; val disabledBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: Color.Unspecified; val errorBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: Color.Unspecified; val focusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: Color.Unspecified; val unfocusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: Color.Unspecified; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: Color.Unspecified; val errorLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: Color.Unspecified; val focusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: Color.Unspecified; val unfocusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: Color.Unspecified; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: Color.Unspecified; val errorTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: Color.Unspecified; val focusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: Color.Unspecified; val unfocusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(25)?.toCompose() ?: Color.Unspecified; val disabledLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(26)?.toCompose() ?: Color.Unspecified; val errorLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(27)?.toCompose() ?: Color.Unspecified; val focusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(28)?.toCompose() ?: Color.Unspecified; val unfocusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(29)?.toCompose() ?: Color.Unspecified; val disabledPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(30)?.toCompose() ?: Color.Unspecified; val errorPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(31)?.toCompose() ?: Color.Unspecified; val focusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(32)?.toCompose() ?: Color.Unspecified; val unfocusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(33)?.toCompose() ?: Color.Unspecified; val disabledSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(34)?.toCompose() ?: Color.Unspecified; val errorSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(35)?.toCompose() ?: Color.Unspecified; val focusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(36)?.toCompose() ?: Color.Unspecified; val unfocusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(37)?.toCompose() ?: Color.Unspecified; val disabledPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(38)?.toCompose() ?: Color.Unspecified; val errorPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(39)?.toCompose() ?: Color.Unspecified; val focusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(40)?.toCompose() ?: Color.Unspecified; val unfocusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(41)?.toCompose() ?: Color.Unspecified; val disabledSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(42)?.toCompose() ?: Color.Unspecified; val errorSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(43)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = focusedTextColor, unfocusedTextColor = unfocusedTextColor, disabledTextColor = disabledTextColor, errorTextColor = errorTextColor, focusedContainerColor = focusedContainerColor, unfocusedContainerColor = unfocusedContainerColor, disabledContainerColor = disabledContainerColor, errorContainerColor = errorContainerColor, cursorColor = cursorColor, errorCursorColor = errorCursorColor, focusedBorderColor = focusedBorderColor, unfocusedBorderColor = unfocusedBorderColor, disabledBorderColor = disabledBorderColor, errorBorderColor = errorBorderColor, focusedLeadingIconColor = focusedLeadingIconColor, unfocusedLeadingIconColor = unfocusedLeadingIconColor, disabledLeadingIconColor = disabledLeadingIconColor, errorLeadingIconColor = errorLeadingIconColor, focusedTrailingIconColor = focusedTrailingIconColor, unfocusedTrailingIconColor = unfocusedTrailingIconColor, disabledTrailingIconColor = disabledTrailingIconColor, errorTrailingIconColor = errorTrailingIconColor, focusedLabelColor = focusedLabelColor, unfocusedLabelColor = unfocusedLabelColor, disabledLabelColor = disabledLabelColor, errorLabelColor = errorLabelColor, focusedPlaceholderColor = focusedPlaceholderColor, unfocusedPlaceholderColor = unfocusedPlaceholderColor, disabledPlaceholderColor = disabledPlaceholderColor, errorPlaceholderColor = errorPlaceholderColor, focusedSupportingTextColor = focusedSupportingTextColor, unfocusedSupportingTextColor = unfocusedSupportingTextColor, disabledSupportingTextColor = disabledSupportingTextColor, errorSupportingTextColor = errorSupportingTextColor, focusedPrefixColor = focusedPrefixColor, unfocusedPrefixColor = unfocusedPrefixColor, disabledPrefixColor = disabledPrefixColor, errorPrefixColor = errorPrefixColor, focusedSuffixColor = focusedSuffixColor, unfocusedSuffixColor = unfocusedSuffixColor, disabledSuffixColor = disabledSuffixColor, errorSuffixColor = errorSuffixColor) }
+  102 -> run { val focusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val unfocusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val focusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val unfocusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val disabledContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val errorContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val cursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: MaterialTheme.colorScheme.primary; val errorCursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: MaterialTheme.colorScheme.primary; val unfocusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val focusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: MaterialTheme.colorScheme.primary; val unfocusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(25)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(26)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val errorLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(27)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(28)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(29)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(30)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(31)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val focusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(32)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(33)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(34)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(35)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val focusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(36)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(37)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(38)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(39)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors(focusedTextColor = focusedTextColor, unfocusedTextColor = unfocusedTextColor, disabledTextColor = disabledTextColor, errorTextColor = errorTextColor, focusedContainerColor = focusedContainerColor, unfocusedContainerColor = unfocusedContainerColor, disabledContainerColor = disabledContainerColor, errorContainerColor = errorContainerColor, cursorColor = cursorColor, errorCursorColor = errorCursorColor, focusedIndicatorColor = focusedIndicatorColor, unfocusedIndicatorColor = unfocusedIndicatorColor, disabledIndicatorColor = disabledIndicatorColor, errorIndicatorColor = errorIndicatorColor, focusedLeadingIconColor = focusedLeadingIconColor, unfocusedLeadingIconColor = unfocusedLeadingIconColor, disabledLeadingIconColor = disabledLeadingIconColor, errorLeadingIconColor = errorLeadingIconColor, focusedTrailingIconColor = focusedTrailingIconColor, unfocusedTrailingIconColor = unfocusedTrailingIconColor, disabledTrailingIconColor = disabledTrailingIconColor, errorTrailingIconColor = errorTrailingIconColor, focusedLabelColor = focusedLabelColor, unfocusedLabelColor = unfocusedLabelColor, disabledLabelColor = disabledLabelColor, errorLabelColor = errorLabelColor, focusedPlaceholderColor = focusedPlaceholderColor, unfocusedPlaceholderColor = unfocusedPlaceholderColor, disabledPlaceholderColor = disabledPlaceholderColor, errorPlaceholderColor = errorPlaceholderColor, focusedPrefixColor = focusedPrefixColor, unfocusedPrefixColor = unfocusedPrefixColor, disabledPrefixColor = disabledPrefixColor, errorPrefixColor = errorPrefixColor, focusedSuffixColor = focusedSuffixColor, unfocusedSuffixColor = unfocusedSuffixColor, disabledSuffixColor = disabledSuffixColor, errorSuffixColor = errorSuffixColor) }
   else -> { reportMismatchOnce("TextFieldColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 

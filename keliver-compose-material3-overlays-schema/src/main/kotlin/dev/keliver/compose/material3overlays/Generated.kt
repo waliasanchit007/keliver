@@ -10,6 +10,10 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.NotData
+import dev.keliver.schema.Replayable
+import dev.keliver.schema.Report
+import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `material3-overlays` (lock level in keliver-compose-generator/material3-overlays.lock.json). */
@@ -29,6 +33,7 @@ import dev.keliver.schema.Widget
     GenExposedDropdownMenuBox1::class,
     GenExposedDropdownMenuBoxScopeExposedDropdownMenu1::class,
     GenExposedDropdownMenuBoxScopeMenuAnchor1::class,
+    GenExposedDropdownMenuBoxScopeExposedDropdownSize1::class,
   ],
   dependencies = [
   ],
@@ -49,37 +54,38 @@ public object GenTooltipScope
 public data class GenModalBottomSheet1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
   @Property(3) val sheetState: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(15) val sheetStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(4) val sheetMaxWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(15) @Report val sheetStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) @NotData val sheetMaxWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(5) val sheetGesturesEnabled: kotlin.Boolean,
-  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(9) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(10) val scrimColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(10) @NotData val scrimColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(14) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.BottomSheetScaffold`: [Material Design standard bottom sheet scaffold](https://m3.material.io/components/bottom-sheets/overview) Standard bottom sheets co-exist with the screen’s main UI region and allow for simultaneously viewing and interacting with both regions. */
+@Replayable
 @Widget(2)
 public data class GenBottomSheetScaffold1(
   @Children(1) val sheetContent: GenColumnScope.() -> Unit,
-  @Property(4) val sheetPeekHeight: dev.keliver.compose.ui.unit.Dp?,
-  @Property(5) val sheetMaxWidth: dev.keliver.compose.ui.unit.Dp?,
-  @Property(6) val sheetShape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val sheetContainerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val sheetContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(9) val sheetTonalElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(10) val sheetShadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(4) @NotData val sheetPeekHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) @NotData val sheetMaxWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @StyleToken val sheetShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @NotData val sheetContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val sheetContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) @NotData val sheetTonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(10) @NotData val sheetShadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(12) val sheetSwipeEnabled: kotlin.Boolean,
   @Children(13) val topBar: () -> Unit,
-  @Property(18) val topBarPresent: kotlin.Boolean,
-  @Property(15) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(16) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(18) @NotData val topBarPresent: kotlin.Boolean,
+  @Property(15) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(16) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(17) val content: () -> Unit,
-  @Property(19) val contentPadding: kotlin.Int,
-  @Property(20) val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(19) @NotData val contentPadding: kotlin.Int,
+  @Property(20) @Report val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -89,19 +95,19 @@ public data class GenAlertDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
   @Children(2) val confirmButton: () -> Unit,
   @Children(4) val dismissButton: () -> Unit,
-  @Property(15) val dismissButtonPresent: kotlin.Boolean,
+  @Property(15) @NotData val dismissButtonPresent: kotlin.Boolean,
   @Children(5) val icon: () -> Unit,
-  @Property(16) val iconPresent: kotlin.Boolean,
+  @Property(16) @NotData val iconPresent: kotlin.Boolean,
   @Children(6) val title: () -> Unit,
-  @Property(17) val titlePresent: kotlin.Boolean,
+  @Property(17) @NotData val titlePresent: kotlin.Boolean,
   @Children(7) val text: () -> Unit,
-  @Property(18) val textPresent: kotlin.Boolean,
-  @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(9) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(10) val iconContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(11) val titleContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(12) val textContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(13) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(18) @NotData val textPresent: kotlin.Boolean,
+  @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(9) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(10) @NotData val iconContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(11) @NotData val titleContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(12) @NotData val textContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(13) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -118,28 +124,29 @@ public data class GenBasicAlertDialog1(
 public data class GenDropdownMenu1(
   @Property(1) val expanded: kotlin.Boolean,
   @Property(2) val onDismissRequest: (() -> Unit)?,
-  @Property(5) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
-  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(8) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(9) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(10) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(11) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(5) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(8) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(10) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(11) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(12) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.DropdownMenuItem`: [Material Design dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
+@Replayable
 @Widget(6)
 public data class GenDropdownMenuItem1(
   @Children(1) val text: () -> Unit,
   @Property(2) val onClick: (() -> Unit)?,
   @Children(4) val leadingIcon: () -> Unit,
-  @Property(10) val leadingIconPresent: kotlin.Boolean,
+  @Property(10) @NotData val leadingIconPresent: kotlin.Boolean,
   @Children(5) val trailingIcon: () -> Unit,
-  @Property(11) val trailingIconPresent: kotlin.Boolean,
+  @Property(11) @NotData val trailingIconPresent: kotlin.Boolean,
   @Property(6) val enabled: kotlin.Boolean,
-  @Property(7) val colors: dev.keliver.compose.material3.MenuItemColors?,
-  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.MenuItemColors?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -149,9 +156,9 @@ public data class GenSearchBar1(
   @Children(1) val inputField: () -> Unit,
   @Property(2) val expanded: kotlin.Boolean,
   @Property(3) val onExpandedChange: ((kotlin.Boolean) -> Unit)?,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(8) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Children(10) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -162,9 +169,9 @@ public data class GenDockedSearchBar1(
   @Children(1) val inputField: () -> Unit,
   @Property(2) val expanded: kotlin.Boolean,
   @Property(3) val onExpandedChange: ((kotlin.Boolean) -> Unit)?,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(8) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Children(9) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -172,10 +179,10 @@ public data class GenDockedSearchBar1(
 /** `androidx.compose.material3.TooltipBox`: Material TooltipBox that wraps a composable with a tooltip. */
 @Widget(9)
 public data class GenTooltipBox1(
-  @Property(1) val positionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
+  @Property(1) @StyleToken val positionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
   @Children(2) val tooltip: GenTooltipScope.() -> Unit,
   @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(10) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(10) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(5) val onDismissRequest: (() -> Unit)?,
   @Property(6) val focusable: kotlin.Boolean,
   @Property(7) val enableUserInput: kotlin.Boolean,
@@ -187,13 +194,13 @@ public data class GenTooltipBox1(
 /** `androidx.compose.material3.PlainTooltip`: Plain tooltip that provides a descriptive message. */
 @Widget(10)
 public data class GenTooltipScopePlainTooltip1(
-  @Property(2) val caretShape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(3) val maxWidth: dev.keliver.compose.ui.unit.Dp?,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(7) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(8) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(2) @StyleToken val caretShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) @NotData val maxWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp,
   @Children(9) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -202,13 +209,13 @@ public data class GenTooltipScopePlainTooltip1(
 @Widget(11)
 public data class GenTooltipScopeRichTooltip1(
   @Children(2) val title: () -> Unit,
-  @Property(11) val titlePresent: kotlin.Boolean,
+  @Property(11) @NotData val titlePresent: kotlin.Boolean,
   @Children(3) val action: () -> Unit,
-  @Property(12) val actionPresent: kotlin.Boolean,
-  @Property(4) val caretShape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val maxWidth: dev.keliver.compose.ui.unit.Dp?,
-  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val colors: dev.keliver.compose.material3.RichTooltipColors?,
+  @Property(12) @NotData val actionPresent: kotlin.Boolean,
+  @Property(4) @StyleToken val caretShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @NotData val maxWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.RichTooltipColors?,
   @Children(10) val text: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -227,21 +234,29 @@ public data class GenExposedDropdownMenuBox1(
 public data class GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
   @Property(1) val expanded: kotlin.Boolean,
   @Property(2) val onDismissRequest: (() -> Unit)?,
-  @Property(4) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(4) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(5) val matchAnchorWidth: kotlin.Boolean,
-  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(11) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ExposedDropdownMenuBoxScope.menuAnchor`: Modifier which should be applied to an element inside the [ExposedDropdownMenuBoxScope], typically a text field or an icon within the text field. */
+@Replayable
 @Modifier(1, GenExposedDropdownMenuBoxScope::class)
 public data class GenExposedDropdownMenuBoxScopeMenuAnchor1(
-  val type: dev.keliver.compose.wire.CallRecordWire,
+  @StyleToken val type: dev.keliver.compose.wire.CallRecordWire,
   val enabled: kotlin.Boolean = true,
+)
+
+/** `androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize`: Modifier which should be applied to a menu placed inside the [ExposedDropdownMenuBoxScope]. */
+@Replayable
+@Modifier(2, GenExposedDropdownMenuBoxScope::class)
+public data class GenExposedDropdownMenuBoxScopeExposedDropdownSize1(
+  val matchAnchorWidth: kotlin.Boolean = true,
 )
 

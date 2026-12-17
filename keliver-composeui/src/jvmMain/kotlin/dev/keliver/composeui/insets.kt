@@ -27,6 +27,9 @@ import java.awt.Toolkit
 
 @Composable
 public actual fun safeAreaInsets(): Margin {
+  // A headless JVM (a Linux CI runner, a server) has no screen: defaultScreenDevice throws
+  // HeadlessException, and there are no screen insets to report.
+  if (GraphicsEnvironment.isHeadless()) return Margin.Zero
   val configuration = GraphicsEnvironment.getLocalGraphicsEnvironment()
     .defaultScreenDevice.defaultConfiguration
   val density = Density(LocalDensity.current.density.toDouble())

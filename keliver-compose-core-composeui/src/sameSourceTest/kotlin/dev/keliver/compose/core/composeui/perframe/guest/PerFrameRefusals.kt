@@ -31,7 +31,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 // MS4-51b (verify review of #422): lambdas refused with NO animated read, whose build must still come from the host.
 
-/** `progress = { state.progress }` with only a remote object's field read (a `SwipeToDismissBoxState`'s, say). */
+/**
+ * `progress = { … }` reading only a remote object's field that its class does not list as per-frame (no `perFrame`
+ * metadata): refused in slice 1, an ordinary observed read since slice 2a (design §37.1), so a constant of the form.
+ */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun PerFrameRemoteOnlyPanel() {

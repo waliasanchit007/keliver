@@ -214,6 +214,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenCenterAligned
 	public abstract fun getNavigationIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun scrollBehavior (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun scrollBehaviorReport (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenCheckbox1 : dev/keliver/widget/Widget {
@@ -358,6 +360,11 @@ public abstract interface class dev/keliver/compose/core/widget/GenElevatedSugge
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenExposedDropdownMenuDefaultsTrailingIcon1 : dev/keliver/widget/Widget {
+	public abstract fun expanded (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenExtendedFloatingActionButton1 : dev/keliver/widget/Widget {
@@ -633,6 +640,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenLargeTopAppBa
 	public abstract fun getNavigationIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun scrollBehavior (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun scrollBehaviorReport (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenLazyColumn1 : dev/keliver/widget/Widget {
@@ -777,6 +786,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenMediumTopAppB
 	public abstract fun getNavigationIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun scrollBehavior (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun scrollBehaviorReport (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenModalDrawerSheet1 : dev/keliver/widget/Widget {
@@ -1396,6 +1407,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenTopAppBar1 : 
 	public abstract fun getNavigationIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun scrollBehavior (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun scrollBehaviorReport (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenTriStateCheckbox1 : dev/keliver/widget/Widget {
@@ -1453,6 +1466,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenWideNavigatio
 }
 
 public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
+	public abstract fun ExtraAnchoredDraggable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnchoredDraggable;)V
 	public abstract fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public abstract fun ExtraAnimatedContent ()Ldev/keliver/compose/core/widget/ExtraAnimatedContent;
 	public abstract fun ExtraCrossfade ()Ldev/keliver/compose/core/widget/ExtraCrossfade;
@@ -1473,9 +1487,11 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraProgressSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public abstract fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public abstract fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public abstract fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public abstract fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public abstract fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
 	public abstract fun GenAbsoluteOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public abstract fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
 	public abstract fun GenAnimateContentSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAnimateContentSize1;)V
@@ -1518,6 +1534,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenElevatedCard2 ()Ldev/keliver/compose/core/widget/GenElevatedCard2;
 	public abstract fun GenElevatedFilterChip1 ()Ldev/keliver/compose/core/widget/GenElevatedFilterChip1;
 	public abstract fun GenElevatedSuggestionChip1 ()Ldev/keliver/compose/core/widget/GenElevatedSuggestionChip1;
+	public abstract fun GenExposedDropdownMenuDefaultsTrailingIcon1 ()Ldev/keliver/compose/core/widget/GenExposedDropdownMenuDefaultsTrailingIcon1;
 	public abstract fun GenExtendedFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton1;
 	public abstract fun GenExtendedFloatingActionButton2 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton2;
 	public abstract fun GenFillMaxHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxHeight1;)V
