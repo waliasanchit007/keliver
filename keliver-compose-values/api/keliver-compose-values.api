@@ -2270,9 +2270,33 @@ public final class dev/keliver/compose/material3/carousel/CarouselDefaults {
 	public final fun singleAdvanceFlingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
 }
 
+public final class dev/keliver/compose/perframe/LayerSlots {
+	public static final field $stable I
+	public static final field ALPHA I
+	public static final field INSTANCE Ldev/keliver/compose/perframe/LayerSlots;
+	public static final field ROTATION_X I
+	public static final field ROTATION_Y I
+	public static final field ROTATION_Z I
+	public static final field SCALE_X I
+	public static final field SCALE_Y I
+	public static final field TRANSLATION_X I
+	public static final field TRANSLATION_Y I
+}
+
+public final class dev/keliver/compose/perframe/PerFrameFixtures {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/perframe/PerFrameFixtures;
+	public final fun animatedFloat (FLjava/lang/String;)Landroidx/compose/runtime/State;
+	public static synthetic fun animatedFloat$default (Ldev/keliver/compose/perframe/PerFrameFixtures;FLjava/lang/String;ILjava/lang/Object;)Landroidx/compose/runtime/State;
+}
+
 public final class dev/keliver/compose/perframe/PerFrameLambdaException : java/lang/IllegalArgumentException {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/keliver/compose/perframe/PerFrameLayerKt {
+	public static final fun perFrameLayer (Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/wire/PerFrameForm;
 }
 
 public final class dev/keliver/compose/perframe/PerFrameProbeKt {
@@ -2771,6 +2795,7 @@ public final class dev/keliver/compose/ui/graphics/ColorKt {
 	public static final fun getDefaultShadowColor ()J
 	public static final fun isSpecified-s8iZJM4 (J)Z
 	public static final fun isUnspecified-s8iZJM4 (J)Z
+	public static final fun luminance-s8iZJM4 (J)F
 }
 
 public final class dev/keliver/compose/ui/graphics/ColorRefs {
@@ -3952,6 +3977,15 @@ public final class dev/keliver/compose/ui/text/style/TextOverflowCodec : dev/kel
 }
 
 public abstract interface class dev/keliver/compose/ui/unit/Density {
+	public abstract fun getDensity ()F
+	public fun getFontScale ()Ljava/lang/Void;
+	public fun roundToPx-Gh-9aM4 (F)I
+	public fun roundToPx-P9ZER6I (J)Ljava/lang/Void;
+	public fun toDp-WKBSDYA (F)F
+	public fun toDp-WKBSDYA (I)F
+	public fun toPx-Gh-9aM4 (F)F
+	public fun toPx-P9ZER6I (J)Ljava/lang/Void;
+	public fun toSp-Gh-9aM4 (F)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/ui/unit/Dp : java/lang/Comparable {
@@ -4432,6 +4466,19 @@ public final class dev/keliver/compose/wire/PerFrameInput {
 	public final fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
 	public final fun getTarget ()F
 	public final fun getType ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/PerFrameLayerForm {
+	public static final field $stable I
+	public static final field COMMAND_TAG I
+	public static final field INSTANCE Ldev/keliver/compose/wire/PerFrameLayerForm;
+	public static final field PREFIX Ljava/lang/String;
+	public final fun command (Ldev/keliver/compose/wire/PerFrameForm;)Lkotlinx/serialization/json/JsonElement;
+	public final fun ctor (Ljava/util/List;)Ljava/lang/String;
+	public final fun formOf (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/PerFrameForm;
+	public final fun getSETTERS ()Ljava/util/Map;
+	public final fun names (Ljava/lang/String;)Ljava/util/List;
+	public final fun narrow (Ldev/keliver/compose/wire/PerFrameForm;Ljava/util/List;)Ldev/keliver/compose/wire/PerFrameForm;
 }
 
 public final class dev/keliver/compose/wire/PerFrameRemoteInput {

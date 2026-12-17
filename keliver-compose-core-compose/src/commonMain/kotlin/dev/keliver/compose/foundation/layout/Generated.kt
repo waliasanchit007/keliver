@@ -709,7 +709,7 @@ public fun WindowInsets(left: Any?, top: Any? = null, right: Any? = null, bottom
 
 @Deprecated("Keliver: `absoluteOffset` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.absoluteOffset(x: Any?, y: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+public fun dev.keliver.compose.ui.Modifier.absoluteOffset(x: Any? = null, y: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `absolutePadding` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

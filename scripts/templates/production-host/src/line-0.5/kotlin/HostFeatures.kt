@@ -36,6 +36,10 @@ internal object HostFeatures {
     "keliver.focus@1",
     // MS4-20c: AnimatedContent and Crossfade (widget tags 505 and 506).
     "keliver.animatedContent@1",
+    // MS4-14: the theme snapshot (KeliverLine.kt provides LocalThemeSnapshot from the Material 3 theme around the content). This
+    // template has no Material 3 theme yet (MS4-14b), so the snapshot is Material 3's default light scheme here and does not
+    // switch with dark mode; an app that wraps the content in its own Material 3 MaterialTheme gets the switch.
+    "keliver.themeSnapshot@1",
   ) + generatedLevels()
 
   /**

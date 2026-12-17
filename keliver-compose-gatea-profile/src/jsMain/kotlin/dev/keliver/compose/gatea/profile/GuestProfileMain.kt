@@ -649,6 +649,8 @@ private fun command(c: String): String {
     "cachewire" -> current!!.cacheWire().toString()
     "wirecached" -> current!!.cachedWireText()
     "nop" -> "0"
+    // MS4-51b slice 2b: the per-frame probe in this engine (`perframe:<case>,probe|verify`; `perframe:names` lists the cases).
+    "perframe" -> if (arg == "names") PerFrameProbeProfile.names() else PerFrameProbeProfile.run(arg)
     "first" -> current!!.first().toJson()
     // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.
     "rowsFirst" -> current!!.rowsFirst(arg.substringBefore(',').toInt(), arg.substringAfter(',')).toJson()

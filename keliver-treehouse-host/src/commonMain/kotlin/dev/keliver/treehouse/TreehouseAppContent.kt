@@ -387,8 +387,11 @@ private class ViewContentCodeBinding<A : AppService>(
   /** The state to restore. Initialized in [start]. */
   override var stateSnapshot: StateSnapshot? = null
 
+  // The theme snapshot goes to the guest once and again only when it changes (ThemeOnceStateFlow).
+  private val guestUiConfigurations = ThemeOnceStateFlow(uiConfigurationFlow)
+
   override val uiConfigurations: StateFlow<UiConfiguration>
-    get() = uiConfigurationFlow
+    get() = guestUiConfigurations
 
   fun initView(
     view: TreehouseView<*>,

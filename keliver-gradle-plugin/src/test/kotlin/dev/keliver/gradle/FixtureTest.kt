@@ -212,6 +212,15 @@ class FixtureTest {
       "Lexample/counter/protocol/host/**;",
       "Lexample/counter/widget/*;",
       "Lexample/counter/modifier/*;",
+      // MS4-14: a generated group's host renderers and the value codecs.
+      "HSPLexample/counter/composeui/*;->**(**)**",
+      "HSPLdev/keliver/compose/ui/**;->**(**)**",
+      "HSPLdev/keliver/compose/wire/*;->**(**)**",
+      "HSPLdev/keliver/compose/foundation/**;->**(**)**",
+      "Lexample/counter/composeui/*;",
+      "Ldev/keliver/compose/ui/**;",
+      "Ldev/keliver/compose/wire/*;",
+      "Ldev/keliver/compose/foundation/**;",
     )
 
     // The app: the rules reach the merged profile AGP compiles into the APK.
@@ -380,6 +389,27 @@ class FixtureTest {
     fixtureGradleRunner(composeFixture, "clean", ":compileProductionExecutableKotlinJsZipline", "-PwithBridges=1").build()
     val manifest = composeFixture.walk().single { it.name == "manifest.zipline.json" && "Production" in it.path }
     assertThat(ComposeManifest.manifestBridges(manifest.readText())).isEqualTo(bridgesValue)
+  }
+
+  /** MS4-26 (review low 4): the fork's plugin id (`dev.keliver.zipline`) wires `keliver.bridges` too. */
+  @Test fun theForksPluginIdWiresTheBridgesToo() {
+    assertThat(bridgesValueAfter("-PwithBridges=1", "-PziplineId=dev.keliver.zipline")).isEqualTo(bridgesValue)
+  }
+
+  /** MS4-26 (review low 4): the bridge contract as a PACKED klib resolved from a (local file) Maven repository. */
+  @Test fun aPackedBridgeKlibFromMavenIsRead() {
+    val repo = File("build/fixture-packed-bridge-m2").absolutePath
+    File(repo).deleteRecursively()
+    // Both the stand-in group (the guest's other dependency) and the contract are published as packed klibs.
+    fixtureGradleRunner(
+      composeFixture,
+      "clean",
+      ":group:publishAllPublicationsToTestRepository",
+      ":bridge:publishAllPublicationsToTestRepository",
+      "-PpublishTo=$repo",
+    ).build()
+    assertThat(File(repo).walk().count { it.name.endsWith(".klib") && it.isFile }).isEqualTo(2)
+    assertThat(bridgesValueAfter("-PwithBridges=1", "-PfromMaven=$repo")).isEqualTo(bridgesValue)
   }
 
   /** Review low 5: the group as a PACKED klib resolved from a (local file) Maven repository. */

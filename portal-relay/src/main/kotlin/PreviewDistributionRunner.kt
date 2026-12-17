@@ -26,7 +26,14 @@ class PreviewDistributionRunner(
   data class CommandResult(val exitCode: Int, val output: String)
 
   override fun build(cancelled: () -> Boolean): String? {
-    prepare()?.let { return it }
+    // One Gradle build at a time in the project: a POST /publish in flight holds the lock (GradleBuildLock).
+    // prepare() writes sources the build compiles, so it runs inside the lock too.
+    var error: String? = "cancelled"
+    GradleBuildLock.withLockUnlessCancelled(cancelled) { error = prepare() ?: gradleBuild(cancelled) }
+    return error
+  }
+
+  private fun gradleBuild(cancelled: () -> Boolean): String? {
     val command = listOf(File(repoDir, "gradlew").absolutePath, config.previewBuildTask, "-q")
     val first = execute(command, cancelled)
     if (cancelled()) return "cancelled"

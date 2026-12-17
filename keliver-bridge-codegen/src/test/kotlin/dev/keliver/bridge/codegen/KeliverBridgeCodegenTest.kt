@@ -178,7 +178,11 @@ class KeliverBridgeCodegenTest {
     "A.a's @BridgeTimeout must be 0 (no limit) or more: -5",
   )
 
-  @Test fun versionZero() = refused("$header\n@KeliverBridge(version = 0) interface A { suspend fun a(): String }", "version must be 1 or more: 0")
+  @Test fun versionZero() = refused("$header\n@KeliverBridge(version = 0) interface A { suspend fun a(): String }", "version must be 1 to 999999999: 0")
+
+  // keliver.bridges (the plugin's scan, the hosts' parse) carries at most nine digits.
+  @Test fun aVersionTheManifestCannotCarry() =
+    refused("$header\n@KeliverBridge(version = 1000000000) interface A { suspend fun a(): String }", "version must be 1 to 999999999: 1000000000")
 
   @Test fun aNameThatIsNotABindingName() = refused(
     "$header\n@KeliverBridge(name = \"shop actions\") interface A { suspend fun a(): String }",

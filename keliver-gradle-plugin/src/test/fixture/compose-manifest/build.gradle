@@ -71,7 +71,11 @@ kotlin {
         implementation project(':components')
         // MS4-26: -PwithBridges puts the stand-in bridge contracts on the guest's classpath.
         if (providers.gradleProperty('withBridges').isPresent()) {
-          implementation project(':bridge')
+          if (providers.gradleProperty('fromMaven').isPresent()) {
+            implementation "example:bridge:1.0"
+          } else {
+            implementation project(':bridge')
+          }
         }
         if (providers.gradleProperty('fromMaven').isPresent()) {
           implementation "example:$groupProject:1.0"
