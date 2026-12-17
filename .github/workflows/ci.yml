@@ -701,13 +701,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      # Zipline's plugin from Maven Central, not the Plugin Portal (429 on 2026-12-18). The check
-      # overrides user.home for its scaffolder step, so the Gradle home is named, not defaulted.
+      # The check overrides user.home for its scaffolder step, so the Gradle home is named (it is the
+      # default one), before setup-gradle reads it.
+      - run: echo "GRADLE_USER_HOME=$HOME/.gradle" >> "$GITHUB_ENV"
+      # A Gradle cache, as Build has (read-only except on main), for the wrapper distribution and the
+      # older app's dependencies (#442's review, F3); a hung restore falls back to a cold build.
+      - uses: gradle/actions/setup-gradle@v4
+        timeout-minutes: 15
+        continue-on-error: true
+      # Zipline's plugin from Maven Central, not the Plugin Portal (429 on 2026-12-18).
       - name: Resolve Zipline's plugin from Maven Central
         run: |
-          echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle-home" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/gradle-home/init.d"
-          cp .github/ci/zipline-plugin-from-central.init.gradle "$RUNNER_TEMP/gradle-home/init.d/"
+          mkdir -p "$GRADLE_USER_HOME/init.d"
+          cp .github/ci/zipline-plugin-from-central.init.gradle "$GRADLE_USER_HOME/init.d/"
       - name: Floor, report and consumer build
         # Retries (60 s, 180 s), only for a Plugin Portal / repository resolution failure (2026-12-05, #393/#403).
         run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-embed-floor-check.sh "$RUNNER_TEMP/embed-floor"
@@ -789,8 +795,7 @@ jobs:
   # panels, undo/redo, palette drops, component editing, and byte-exact
   # write-back of every edit and its undo. editor-e2e/README.md says how to run
   # and extend it. Linux, like portal-tools.yml's editor build: ubuntu-latest has
-  # Chrome, JDK and Node; no Gradle cache (the restore step hung Linux runs, see
-  # linux-build's setup-gradle note), so the editor and relay build from scratch.
+  # Chrome, JDK and Node; a Gradle cache through setup-gradle (#442; read-only except on main).
   editor-e2e:
     name: Editor E2E (real input, headless Chrome)
     needs: editor-e2e-changes
