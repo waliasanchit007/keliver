@@ -156,10 +156,6 @@ public fun dev.keliver.compose.ui.graphics.TileMode.isSupported(): Nothing = thr
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `luminance` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.graphics.Color.luminance(): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `prepareTransformationMatrix` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun prepareTransformationMatrix(matrix: Any?, pivotX: Any?, pivotY: Any?, translationX: Any?, translationY: Any?, rotationX: Any?, rotationY: Any?, rotationZ: Any?, scaleX: Any?, scaleY: Any?, cameraDistance: Any?): Unit = throw UnsupportedOperationException()

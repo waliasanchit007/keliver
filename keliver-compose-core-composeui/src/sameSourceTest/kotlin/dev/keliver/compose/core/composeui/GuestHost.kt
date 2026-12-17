@@ -145,6 +145,8 @@ internal fun guestOnHost(
   saveableStateRegistry: androidx.compose.runtime.saveable.SaveableStateRegistry? = null,
   /** A deliberate host bug (CorpusTest's canary); null for the real renderers. */
   fault: HostFault? = null,
+  /** The host's configurations (ThemeSnapshotTest changes the theme through it); the default never changes. */
+  uiConfigurations: MutableStateFlow<UiConfiguration> = MutableStateFlow(UiConfiguration()),
   /** The container is a `ComposeWidgetChildren`, as in `TreehouseContent` and `CachedFrameContent`; render it with `host.productionRoot!!.Render()`. */
   productionRoot: Boolean = false,
   content: @Composable () -> Unit,
@@ -165,7 +167,7 @@ internal fun guestOnHost(
       }
     },
     saveableStateRegistry = saveableStateRegistry,
-    uiConfigurations = MutableStateFlow(UiConfiguration()),
+    uiConfigurations = uiConfigurations,
   )
   val root = ScopedChildren()
   val production = if (productionRoot) dev.keliver.widget.compose.ComposeWidgetChildren() else null

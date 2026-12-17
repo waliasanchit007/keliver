@@ -112,6 +112,36 @@ final class dev.keliver.ui/Margin { // dev.keliver.ui/Margin|null[0]
     }
 }
 
+final class dev.keliver.ui/ShapeSnapshot { // dev.keliver.ui/ShapeSnapshot|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // dev.keliver.ui/ShapeSnapshot.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val bottomEnd // dev.keliver.ui/ShapeSnapshot.bottomEnd|{}bottomEnd[0]
+        final fun <get-bottomEnd>(): kotlin/Float // dev.keliver.ui/ShapeSnapshot.bottomEnd.<get-bottomEnd>|<get-bottomEnd>(){}[0]
+    final val bottomStart // dev.keliver.ui/ShapeSnapshot.bottomStart|{}bottomStart[0]
+        final fun <get-bottomStart>(): kotlin/Float // dev.keliver.ui/ShapeSnapshot.bottomStart.<get-bottomStart>|<get-bottomStart>(){}[0]
+    final val topEnd // dev.keliver.ui/ShapeSnapshot.topEnd|{}topEnd[0]
+        final fun <get-topEnd>(): kotlin/Float // dev.keliver.ui/ShapeSnapshot.topEnd.<get-topEnd>|<get-topEnd>(){}[0]
+    final val topStart // dev.keliver.ui/ShapeSnapshot.topStart|{}topStart[0]
+        final fun <get-topStart>(): kotlin/Float // dev.keliver.ui/ShapeSnapshot.topStart.<get-topStart>|<get-topStart>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/ShapeSnapshot.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.ui/ShapeSnapshot.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.ui/ShapeSnapshot.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.ui/ShapeSnapshot> { // dev.keliver.ui/ShapeSnapshot.$serializer|null[0]
+        final val descriptor // dev.keliver.ui/ShapeSnapshot.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.ui/ShapeSnapshot.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.ui/ShapeSnapshot.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.ui/ShapeSnapshot // dev.keliver.ui/ShapeSnapshot.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.ui/ShapeSnapshot) // dev.keliver.ui/ShapeSnapshot.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.ui.ShapeSnapshot){}[0]
+    }
+
+    final object Companion { // dev.keliver.ui/ShapeSnapshot.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.ui/ShapeSnapshot> // dev.keliver.ui/ShapeSnapshot.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class dev.keliver.ui/Size { // dev.keliver.ui/Size|null[0]
     constructor <init>(dev.keliver.ui/Dp, dev.keliver.ui/Dp) // dev.keliver.ui/Size.<init>|<init>(dev.keliver.ui.Dp;dev.keliver.ui.Dp){}[0]
 
@@ -141,8 +171,70 @@ final class dev.keliver.ui/Size { // dev.keliver.ui/Size|null[0]
     }
 }
 
+final class dev.keliver.ui/TextStyleSnapshot { // dev.keliver.ui/TextStyleSnapshot|null[0]
+    constructor <init>(kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Int? = ...) // dev.keliver.ui/TextStyleSnapshot.<init>|<init>(kotlin.Float?;kotlin.Float?;kotlin.Float?;kotlin.Int?){}[0]
+
+    final val fontSize // dev.keliver.ui/TextStyleSnapshot.fontSize|{}fontSize[0]
+        final fun <get-fontSize>(): kotlin/Float? // dev.keliver.ui/TextStyleSnapshot.fontSize.<get-fontSize>|<get-fontSize>(){}[0]
+    final val fontWeight // dev.keliver.ui/TextStyleSnapshot.fontWeight|{}fontWeight[0]
+        final fun <get-fontWeight>(): kotlin/Int? // dev.keliver.ui/TextStyleSnapshot.fontWeight.<get-fontWeight>|<get-fontWeight>(){}[0]
+    final val letterSpacing // dev.keliver.ui/TextStyleSnapshot.letterSpacing|{}letterSpacing[0]
+        final fun <get-letterSpacing>(): kotlin/Float? // dev.keliver.ui/TextStyleSnapshot.letterSpacing.<get-letterSpacing>|<get-letterSpacing>(){}[0]
+    final val lineHeight // dev.keliver.ui/TextStyleSnapshot.lineHeight|{}lineHeight[0]
+        final fun <get-lineHeight>(): kotlin/Float? // dev.keliver.ui/TextStyleSnapshot.lineHeight.<get-lineHeight>|<get-lineHeight>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/TextStyleSnapshot.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.ui/TextStyleSnapshot.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.ui/TextStyleSnapshot.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.ui/TextStyleSnapshot> { // dev.keliver.ui/TextStyleSnapshot.$serializer|null[0]
+        final val descriptor // dev.keliver.ui/TextStyleSnapshot.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.ui/TextStyleSnapshot.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.ui/TextStyleSnapshot.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.ui/TextStyleSnapshot // dev.keliver.ui/TextStyleSnapshot.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.ui/TextStyleSnapshot) // dev.keliver.ui/TextStyleSnapshot.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.ui.TextStyleSnapshot){}[0]
+    }
+
+    final object Companion { // dev.keliver.ui/TextStyleSnapshot.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.ui/TextStyleSnapshot> // dev.keliver.ui/TextStyleSnapshot.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.ui/ThemeSnapshot { // dev.keliver.ui/ThemeSnapshot|null[0]
+    constructor <init>(kotlin.collections/Map<kotlin/String, kotlin/Int> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.ui/TextStyleSnapshot> = ..., kotlin.collections/Map<kotlin/String, dev.keliver.ui/ShapeSnapshot> = ...) // dev.keliver.ui/ThemeSnapshot.<init>|<init>(kotlin.collections.Map<kotlin.String,kotlin.Int>;kotlin.collections.Map<kotlin.String,dev.keliver.ui.TextStyleSnapshot>;kotlin.collections.Map<kotlin.String,dev.keliver.ui.ShapeSnapshot>){}[0]
+
+    final val colors // dev.keliver.ui/ThemeSnapshot.colors|{}colors[0]
+        final fun <get-colors>(): kotlin.collections/Map<kotlin/String, kotlin/Int> // dev.keliver.ui/ThemeSnapshot.colors.<get-colors>|<get-colors>(){}[0]
+    final val shapes // dev.keliver.ui/ThemeSnapshot.shapes|{}shapes[0]
+        final fun <get-shapes>(): kotlin.collections/Map<kotlin/String, dev.keliver.ui/ShapeSnapshot> // dev.keliver.ui/ThemeSnapshot.shapes.<get-shapes>|<get-shapes>(){}[0]
+    final val textStyles // dev.keliver.ui/ThemeSnapshot.textStyles|{}textStyles[0]
+        final fun <get-textStyles>(): kotlin.collections/Map<kotlin/String, dev.keliver.ui/TextStyleSnapshot> // dev.keliver.ui/ThemeSnapshot.textStyles.<get-textStyles>|<get-textStyles>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/ThemeSnapshot.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.ui/ThemeSnapshot.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.ui/ThemeSnapshot.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.ui/ThemeSnapshot> { // dev.keliver.ui/ThemeSnapshot.$serializer|null[0]
+        final val descriptor // dev.keliver.ui/ThemeSnapshot.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.ui/ThemeSnapshot.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.ui/ThemeSnapshot.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.ui/ThemeSnapshot // dev.keliver.ui/ThemeSnapshot.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.ui/ThemeSnapshot) // dev.keliver.ui/ThemeSnapshot.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.ui.ThemeSnapshot){}[0]
+    }
+
+    final object Companion { // dev.keliver.ui/ThemeSnapshot.Companion|null[0]
+        final val $childSerializers // dev.keliver.ui/ThemeSnapshot.Companion.$childSerializers|{}$childSerializers[0]
+        final val Baseline // dev.keliver.ui/ThemeSnapshot.Companion.Baseline|{}Baseline[0]
+            final fun <get-Baseline>(): dev.keliver.ui/ThemeSnapshot // dev.keliver.ui/ThemeSnapshot.Companion.Baseline.<get-Baseline>|<get-Baseline>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.ui/ThemeSnapshot> // dev.keliver.ui/ThemeSnapshot.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|null[0]
-    constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
+    constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?){}[0]
 
     final val darkMode // dev.keliver.ui/UiConfiguration.darkMode|{}darkMode[0]
         final fun <get-darkMode>(): kotlin/Boolean // dev.keliver.ui/UiConfiguration.darkMode.<get-darkMode>|<get-darkMode>(){}[0]
@@ -152,12 +244,14 @@ final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|n
         final fun <get-layoutDirection>(): dev.keliver.ui/LayoutDirection // dev.keliver.ui/UiConfiguration.layoutDirection.<get-layoutDirection>|<get-layoutDirection>(){}[0]
     final val safeAreaInsets // dev.keliver.ui/UiConfiguration.safeAreaInsets|{}safeAreaInsets[0]
         final fun <get-safeAreaInsets>(): dev.keliver.ui/Margin // dev.keliver.ui/UiConfiguration.safeAreaInsets.<get-safeAreaInsets>|<get-safeAreaInsets>(){}[0]
+    final val theme // dev.keliver.ui/UiConfiguration.theme|{}theme[0]
+        final fun <get-theme>(): dev.keliver.ui/ThemeSnapshot? // dev.keliver.ui/UiConfiguration.theme.<get-theme>|<get-theme>(){}[0]
     final val viewInsets // dev.keliver.ui/UiConfiguration.viewInsets|{}viewInsets[0]
         final fun <get-viewInsets>(): dev.keliver.ui/Margin // dev.keliver.ui/UiConfiguration.viewInsets.<get-viewInsets>|<get-viewInsets>(){}[0]
     final val viewportSize // dev.keliver.ui/UiConfiguration.viewportSize|{}viewportSize[0]
         final fun <get-viewportSize>(): dev.keliver.ui/Size? // dev.keliver.ui/UiConfiguration.viewportSize.<get-viewportSize>|<get-viewportSize>(){}[0]
 
-    final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
+    final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/UiConfiguration.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.ui/UiConfiguration.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.ui/UiConfiguration.toString|toString(){}[0]
@@ -261,8 +355,14 @@ final val dev.keliver.ui/dev_keliver_ui_Margin$stableprop // dev.keliver.ui/dev_
 final val dev.keliver.ui/dev_keliver_ui_Margin_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_Margin_$serializer$stableprop|#static{}dev_keliver_ui_Margin_$serializer$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_OnBackPressedCallback$stableprop // dev.keliver.ui/dev_keliver_ui_OnBackPressedCallback$stableprop|#static{}dev_keliver_ui_OnBackPressedCallback$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_Px_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_Px_$serializer$stableprop|#static{}dev_keliver_ui_Px_$serializer$stableprop[0]
+final val dev.keliver.ui/dev_keliver_ui_ShapeSnapshot$stableprop // dev.keliver.ui/dev_keliver_ui_ShapeSnapshot$stableprop|#static{}dev_keliver_ui_ShapeSnapshot$stableprop[0]
+final val dev.keliver.ui/dev_keliver_ui_ShapeSnapshot_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_ShapeSnapshot_$serializer$stableprop|#static{}dev_keliver_ui_ShapeSnapshot_$serializer$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_Size$stableprop // dev.keliver.ui/dev_keliver_ui_Size$stableprop|#static{}dev_keliver_ui_Size$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_Size_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_Size_$serializer$stableprop|#static{}dev_keliver_ui_Size_$serializer$stableprop[0]
+final val dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot$stableprop // dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot$stableprop|#static{}dev_keliver_ui_TextStyleSnapshot$stableprop[0]
+final val dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot_$serializer$stableprop|#static{}dev_keliver_ui_TextStyleSnapshot_$serializer$stableprop[0]
+final val dev.keliver.ui/dev_keliver_ui_ThemeSnapshot$stableprop // dev.keliver.ui/dev_keliver_ui_ThemeSnapshot$stableprop|#static{}dev_keliver_ui_ThemeSnapshot$stableprop[0]
+final val dev.keliver.ui/dev_keliver_ui_ThemeSnapshot_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_ThemeSnapshot_$serializer$stableprop|#static{}dev_keliver_ui_ThemeSnapshot_$serializer$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_UiConfiguration$stableprop // dev.keliver.ui/dev_keliver_ui_UiConfiguration$stableprop|#static{}dev_keliver_ui_UiConfiguration$stableprop[0]
 final val dev.keliver.ui/dev_keliver_ui_UiConfiguration_$serializer$stableprop // dev.keliver.ui/dev_keliver_ui_UiConfiguration_$serializer$stableprop|#static{}dev_keliver_ui_UiConfiguration_$serializer$stableprop[0]
 final val dev.keliver.ui/dp // dev.keliver.ui/dp|@kotlin.Double{}dp[0]
@@ -282,8 +382,14 @@ final fun dev.keliver.ui/dev_keliver_ui_Margin$stableprop_getter(): kotlin/Int /
 final fun dev.keliver.ui/dev_keliver_ui_Margin_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_Margin_$serializer$stableprop_getter|dev_keliver_ui_Margin_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_OnBackPressedCallback$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_OnBackPressedCallback$stableprop_getter|dev_keliver_ui_OnBackPressedCallback$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_Px_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_Px_$serializer$stableprop_getter|dev_keliver_ui_Px_$serializer$stableprop_getter(){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_ShapeSnapshot$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_ShapeSnapshot$stableprop_getter|dev_keliver_ui_ShapeSnapshot$stableprop_getter(){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_ShapeSnapshot_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_ShapeSnapshot_$serializer$stableprop_getter|dev_keliver_ui_ShapeSnapshot_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_Size$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_Size$stableprop_getter|dev_keliver_ui_Size$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_Size_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_Size_$serializer$stableprop_getter|dev_keliver_ui_Size_$serializer$stableprop_getter(){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot$stableprop_getter|dev_keliver_ui_TextStyleSnapshot$stableprop_getter(){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_TextStyleSnapshot_$serializer$stableprop_getter|dev_keliver_ui_TextStyleSnapshot_$serializer$stableprop_getter(){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_ThemeSnapshot$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_ThemeSnapshot$stableprop_getter|dev_keliver_ui_ThemeSnapshot$stableprop_getter(){}[0]
+final fun dev.keliver.ui/dev_keliver_ui_ThemeSnapshot_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_ThemeSnapshot_$serializer$stableprop_getter|dev_keliver_ui_ThemeSnapshot_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_UiConfiguration$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_UiConfiguration$stableprop_getter|dev_keliver_ui_UiConfiguration$stableprop_getter(){}[0]
 final fun dev.keliver.ui/dev_keliver_ui_UiConfiguration_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.ui/dev_keliver_ui_UiConfiguration_$serializer$stableprop_getter|dev_keliver_ui_UiConfiguration_$serializer$stableprop_getter(){}[0]
 
