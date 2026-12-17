@@ -304,6 +304,11 @@ jobs:
       - name: Scaffolders write into the app
         run: scripts/keliver-new-scaffolders-selftest.sh "$RUNNER_TEMP/scaffolders"
 
+      # keliver-init on both lines (MS4-32): the 0.4 template byte for byte, the 0.5 template generated-only and
+      # in Style B. Shell only; seconds. Its --compile leg (publish, compile, ingest) is run by hand.
+      - name: keliver-init writes each line's template
+        run: bash scripts/keliver-init-selftest.sh "$RUNNER_TEMP/keliver-init"
+
       # keliver-runtime-line.sh's one table of versions per line (Zipline, Kotlin,
       # AGP, compileSdk, Gradle): each Keliver version gets its line, and the
       # 0.4 line's wrapper is still templates/app-wrapper's. Shell only; seconds.
