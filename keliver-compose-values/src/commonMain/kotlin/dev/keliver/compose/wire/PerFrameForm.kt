@@ -231,10 +231,13 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   val components = out.mapIndexed { i, c -> decodeComponent(c, i) }
   val ctor = o["ctor"]?.let { c ->
     val s = (c as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("'ctor' is not a string")
-    if (s != PerFrameForm.CTOR_INT_OFFSET) fail("an unknown constructor '$s'")
+    // MS4-51b slice 2b: the layer output kind (PerFrameLayerForm), version 2 and later; its component count is its setter list's.
+    if (s != PerFrameForm.CTOR_INT_OFFSET && !s.startsWith(PerFrameLayerForm.PREFIX)) fail("an unknown constructor '$s'")
+    if (s.startsWith(PerFrameLayerForm.PREFIX) && v < 2) fail("a layer form in a version-$v form (it needs version 2)")
     s
   }
-  val expected = if (ctor == PerFrameForm.CTOR_INT_OFFSET) 2 else 1
+  val layerNames = PerFrameLayerForm.names(ctor)
+  val expected = layerNames?.size ?: if (ctor == PerFrameForm.CTOR_INT_OFFSET) 2 else 1
   if (components.size != expected) fail("${components.size} components where ${ctor ?: "a Float"} has $expected")
   if (input == null && remote == null && components.any { it !is PerFrameComponent.Constant }) fail("a form with no input must be constant")
   if (ctor == PerFrameForm.CTOR_INT_OFFSET && components.any { it is PerFrameComponent.PassThrough }) fail("an Int component cannot pass a Float input through")

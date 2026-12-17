@@ -2479,6 +2479,50 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
 - A per-lambda-site key from the generator (its call-site position), so Kotlin/JS reports per site instead of pooled: 0.25 day.
 - The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
 
+### 37.2 MS4-51b slice 2b: `graphicsLayer {}` setters, `Density`, the sampled check, the QuickJS check
+
+- **`graphicsLayer {}` by perturbation.** The hand-written `Modifier.graphicsLayer(block)` runs the block under `perFrameLayer`
+  (values module): a scope that records as G3 does and also keeps each layer-phase setter's number. The first run is the
+  recording at rest (reads return the target and nothing enters the read log, so the audit does not flag them); the probe runs
+  the block at the input's probe values, one block run per input, memoised across the setters. The setters that follow the
+  input are one form, `ctor` `"Layer:alpha,translationX"` (names in `PerFrameLayerForm.SETTERS`), **written as version 2**
+  (the version rule of §37.1: the output kind is new). The form travels inside the block's command array as one command with
+  tag −51 (no scope command is negative), so no schema property or lock level changes and an older host skips it with G3's
+  unknown-command report. The host splits it off, replays the recorded commands, then sets the named setters from the form
+  inside the same `graphicsLayer {}` block, so Compose reads the input in the layer phase. Decoder: a layer ctor in a
+  version-1 form, an unknown or repeated setter, or a count that does not match the list is a `PerFrameFormException`.
+  **Gate** (`PerFrameLayerGateTest`, native and guest each in its own session): three boxes, 61 frames, 0 differing pixels, 0
+  batches while animating, on the JVM and the iOS simulator. Side by side in one window 40 of the 61 frames differed at the
+  rotated box's antialiased edges (the arcs' window-position effect of §37).
+- **`Density`.** The guest's `Density` has `density`, `Dp.toPx()`, `Dp.roundToPx()`, `Int.toDp()`, `Float.toDp()`. The probe
+  receiver's density is `hostDensity` (keliver-compose; snapshot state the composition sets from `UiConfiguration.density`,
+  which the host sets from `LocalDensity`), so a conversion is a constant of the form and a density change re-probes. No wire
+  change. Gate: `densityMembersInAnOffsetFollowTheHostsDensityFrameByFrame` at density 1.5625 (8 dp = 12.5 px, a tie): 31
+  frames, 0 differing, JVM and iOS simulator.
+  `fontScale`, `TextUnit.toPx()`, `TextUnit.roundToPx()` and `Dp.toSp()` are `@Deprecated(level = ERROR)` members with Keliver's
+  message (the guest has no font scale), as `GraphicsLayerScope`'s unreadable members are; `Dp.Unspecified.roundToPx()` is 0 as in
+  Compose (review of #471).
+- **The sampled check** (`PerFrameCache.sample`): see KNOWN_BUGS U57. Debug hosts only; `PerFrameProbes.sampleEvery` (16). A
+  remote per-frame input compares `in`, `out` and `ctor` only: its value at rest (`fb`) is the newest value the host reported,
+  which nothing observes. `Modifier.offset { … }` passes no build, so the widget stub it is passed to settles the entry's
+  flag together with the refusals (`PerFrameProbes.awaitingBuild`). It does not cover `graphicsLayer {}` (0.1 day, below).
+- **What a layer block costs, and its commonest limit** (review of #471; numbers in U57). One probe is 62 ms in QuickJS here
+  (three followed setters), about 0.75 s on the A12 (Mac ≈ A12/12). A block is probed once at its first composition, once more
+  at the host's size report only if it read `size` (`RecordedBlock` records a block that did not read `size` once), and once per
+  caller recomposition that makes a new block instance. The layer form is not kept in `PerFrameCache` and `PerFrameBudget` does
+  not count it: 0.25 day to do both. **Two animated values in one block** (a fade plus a slide; two values of one
+  `updateTransition`) are `TWO_INPUTS`: a debug host throws at the composition, a release host draws the layer at rest and
+  reports once. One form command per input fixes it (the probe perturbs one input at a time, the setters are grouped by the input
+  they follow, a setter following two is refused): about 1 day with a gate. Until then: one `graphicsLayer {}` per animated value.
+- **The QuickJS check** (`profileQuickJs`, `-Pkeliver.guestProfile=true`, `-PprofileArgs=perframe=1`): the probe and the forms run
+  in Zipline's QuickJS (2026-06-04); each case's form is verified against the lambda's arithmetic inside the engine (all within
+  1 ULP; the rounded offset exact) and its probe timed. Numbers in U57.
+- **`absoluteOffset()`**: `ErrorStubs.functionStub` no longer requires the first parameter of a MODIFIER stub when its only
+  same-named declaration is a generated one that needs an argument.
+- **Remainder, costed:** a host-reported sampled check (the host sends the form's value at a sampled input through a new event,
+  the guest compares): 0.5 day; the sampled check for `graphicsLayer {}`: 0.1 day; an early exit in the fit's snap (QuickJS
+  time above): 0.25 day; a phone's probe time: with the A12 run.
+
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
 What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the
@@ -3082,6 +3126,47 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   ordinary guest-state read, one frame late: see "Drag-following visuals" above); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
   state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
   never reads it is U64 (17), a decision.
+
+### 41.3 Event handle generations (U64 (6))
+
+A modifier event names its element by a handle, and a handle was the element's position in the widget's chain of event elements.
+The host sends an event on its own thread, and the guest may have replaced the chain since (a `draggable` dropped while its deltas are
+on their way), so an event could reach whichever element had that index by the time it arrived: `onSizeChanged` would read a drag's
+words as a size. The fix is a generation in the handle, checked by the sink.
+
+- **Where it lives.** In the guest, per widget stub: `rememberModifierEvents` keeps a `ChainGenerations` (a `remember`ed object, taken
+  by every stub that takes a modifier; its tables are allocated on the first event element) with a *kind* and a *generation* per slot.
+  The kind of a slot is what the element is: the wire element's class (for a plain event, a pair and a recorded block, which the
+  split builds once with the slot's current handle and rebuilds only when the handle changes), the modifier's name for a words event
+  (`Modifier.draggable`, `Modifier.onSizeChanged`), the remote object itself (by identity) for a remote element. When the element at an index changes kind, or the
+  slot is vacated (the chain got shorter, or has no event element left) and later used again, the slot gets a new generation from a
+  per-widget counter. The same kind keeps its generation, so a recomposed callback does not change the wire (equal wire element,
+  nothing resent). A slot never used has generation 0: an unchanging chain has the handles 0, 1, 2… as before.
+- **How it is echoed.** The handle is `generation shl 16 or index` (non-negative: 15 bits of generation, 16 of index; a chain with
+  more than 65535 event elements is refused with an error). The host never looks inside a handle: it stores the Int in the wire
+  element (`onEvent`, `onSizeChanged`, …) and sends it back after the payload words (it only checks `handle >= 0`, as before), so the
+  generation the host echoes is the one of the element it knew when it sent the event. The sink (`SplitModifier.events`) decodes the
+  handle, compares the generation with the one of that slot in ITS table, and on a mismatch (or an index past the table) clears
+  the payload words received for it and drops the event; `StaleModifierEvents.dropped` counts them (internal, for tests and a
+  debugger; a drop is normal under load, not an error, so nothing is logged).
+- **Wire versioning: compatible, no refusal.** The wire's shape does not change: the handle was already an `Int` the guest assigns
+  and the host echoes. Old host + new guest: the host echoes a larger Int, which it never interpreted. New host + old guest: the
+  guest's handles are positions, which the host echoes as before (and no stale check happens: the old behaviour). Cost on the wire:
+  event arguments are JSON (`protocol.kt:48`), so a handle is a decimal number of up to 10 digits instead of 1 (the largest is
+  `0x7FFFFFFF`), sent once with the element and echoed on each event; of a burst of sink calls (a delta's four) only the call that
+  carries the handle grows, the payload words do not. No protocol version, no host feature, nothing for the owner's Q5
+  "refuse, not limit" rule to refuse: an old peer is not limited, it simply keeps the old (racy) behaviour.
+- **Cost per event.** One mask, one shift, one list read and one compare in the sink. Per split: a `ChainGenerations.claim` per event
+  element (a list read and an equality test of the kind); a plain event element's wire element is built once more only when its
+  generation changed.
+- **Not covered.** `splitModifierEvents` (outside a composition) keeps nothing between calls: every slot is generation 0, as before.
+  The prototype `keliver-compose-gatea-compose` has its own copy of the split without any of this (it is not a product module). An
+  event for an element that is *replaced by the same kind at the same index* (a new `draggable` for the old one) is delivered to the
+  new one. For a changed callback that is right: it is the same modifier, and Compose keeps a node across a change of its
+  parameters. For a `draggable` given a DIFFERENT state it is not what Compose does: `DraggableNode.update` resets the pointer
+  input, so Compose CANCELS the gesture in progress, while Keliver delivers the rest of the gesture to the new state (the
+  host's gesture is not told). A remaining gap, recorded in KNOWN_BUGS U64 (6). A new remote object at an index IS a new
+  element (its identity is in the kind), so a late acknowledgement or report of the old object is dropped.
 
 ## 42. MS4-48: shared elements (design note and estimate)
 
