@@ -328,7 +328,7 @@ class CorpusGoldenAndroidTest {
     const val PAGER_H_BOUND = 130_000
     const val PAGER_V_BOUND = 112_000
     const val PAGER_CAUSE = "A GUEST PAGER FINDING, not a harness artefact (the same counts with the pump on the UI thread and a settle-until-stable loop): the guest's " +
-      "picture has a grey placeholder block where page 2 should be and the semantics tree has no `text=[Page 2]` node. Not on the JVM or the iOS simulator; suspected to need density 2 (unconfirmed). " +
+      "picture has a grey placeholder block where page 2 should be and the semantics tree has no `text=[Page 2]` node. Not on the JVM or the iOS simulator; density 2 alone does NOT reproduce it on the JVM (MS4-05c's PagerDensityTest), so the cause is Android-specific; a differing sample's events and wire are written next to its pictures. " +
       "docs/KNOWN_BUGS.md U66; follow-up: the guest pager's window sizing (LazyWindowSizing) at a density other than 1"
 
     /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). */

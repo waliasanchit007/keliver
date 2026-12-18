@@ -3742,7 +3742,19 @@ Follow-up (MS4-14d, about 1 agent-day, the reviewer's design): store the overrid
 resolve a reference from `ThemeSnapshotState` (a state read, like `Color`), and make `copy`, `merge`, `equals`, `hashCode` and the
 codec use the stored fields, so a read never becomes an override; a same-source test of `titleMedium.fontSize` against native.
 
-### U66. `HorizontalPager` / `VerticalPager` with explicit arguments draw a grey placeholder where page 2 should be on a device at density 2 — OPEN (found 2026-12-15, MS4-33 slice 1, review fix of #450)
+### U66. `HorizontalPager` / `VerticalPager` with explicit arguments draw a grey placeholder where page 2 should be on a device at density 2 — OPEN; the density-2 hypothesis does NOT reproduce on the JVM (MS4-05c, 2026-12-19) (found 2026-12-15, MS4-33 slice 1, review fix of #450)
+
+**MS4-05c (2026-12-19): the JVM reproduction did not reproduce it, so no fix was made.** `PagerDensityTest` (same-source, so it also runs on the iOS
+simulator) renders the corpus's four pager samples (both orientations, defaults and explicit) natively and as a guest at a WINDOW density of 2
+(`renderPair(density = 2f)`: 720 x 1280 px for the 360 x 640 dp slot, and the guest told `UiConfiguration.density = 2`), and again with the guest told
+density 1 on a density-2 window (the mismatch `CorpusGoldenAndroidTest` has had, whose `guestOnHost` default density is 1.0): both are pixel-equal and
+semantics-equal. The guest's pager window (`LazyWindow`, `ViewportSizedStrategy`, `MeasuredViewports`) counts PAGES and rows, never pixels or dp, and the
+host reports first and last visible page indices, so a pixels-versus-dp error in the window sizing is not in the code (read through in MS4-05c). What differs on
+the emulator is therefore something else Android has and the Skiko window does not (the activity window around the slot, the platform's layout and timing of the
+first `visiblePagesInfo`, the instrumentation thread). **The next corpus-golden run records the evidence:** for each sample that differs,
+`CorpusGoldenAndroidTest` now writes `<index>-events.txt` (the host's events to the guest, i.e. its viewport reports) and `<index>-wire.txt` (the
+guest's batches), so the nightly shows whether the host asked for page 2 and the guest ignored it, or the host never asked. Both ids stay in the Android
+expected lists until that is read. The older notes follow.
 
 On the Android emulator (API 35, 720 x 1600 px, density 2) the corpus's `#explicit` pager samples differ between native Compose and the guest:
 126,085 px (horizontal) and 108,892 px (vertical); the guest's tree has no `text=[Page 2]` node. They do not differ on the JVM or the iOS
@@ -3817,3 +3829,15 @@ half an item off item 0 reads as at its origin: the frame is recorded with item 
 frame shows it so until the guest runs, then the carousel moves by that part of an item. A held drag counts as scrolling and
 blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
 (Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.
+
+### U73. `InfiniteProgressIndicator` (animation-core's sample) draws its three dots in one phase where native staggers them — OPEN (found 2026-12-19, MS4-05c)
+
+Google's `InfiniteProgressIndicator` sample has three dots, each scaled by an infinite transition (`infiniteRepeatable(tween(600), Reverse)`), the second and
+third with `initialStartOffset = StartOffset(150 / 300, FastForward)`. With the paused clock (both sides drawn from an empty slot, the same frame count) it still
+differs by 238 to 274 pixels. It is not a clock phase: shifting the native side by up to 6 frames either way moves the count only between 220 and 274 and never
+to 0, and the guest picture shows the three dots at nearly one size where native's are staggered (the third dot smaller, as its 300 ms offset makes it). The offsets
+are encoded (`AnimationSpec.kt`, `startOffsetJson`) and decoded (`DecodedSpec.Infinite`, `composeDecoded`), so the suspicion is the host's side: three
+`rememberInfiniteTransition()`s, one per animated parameter, against native's one shared transition, or how the per-frame `graphicsLayer` lambda reads
+the animated values; unconfirmed. Not the same samples as the four indeterminate progress indicators, which the paused clock fixed. Listed in
+`expected-differences.txt` with a bound of 500 pixels. Follow-up (about 0.5 day): a same-source test of one `rememberInfiniteTransition` with three
+offset `animateFloat`s against the guest's, at one frame count, then the fix.
