@@ -182,12 +182,17 @@ class GenericSurveyTest {
    * call. A new K12 parameter with neither fails here. Counts go to `build/k12-sweep.md`.
    */
   @Test fun everyK12ParameterBindsOrFailsWithItsMessage() {
-    class Hit(val owner: String, val param: String, val type: TypeRef)
+    class Hit(val source: String, val owner: String, val param: String, val type: TypeRef)
     val hits = mutableListOf<Hit>()
+    // The per-frame call sites of core's checked-in guest module (declared as a test input: guestSources_core).
+    val generatedSites = File("../keliver-compose-core-compose/src/commonMain/kotlin").walkTopDown().filter { it.name.startsWith("Generated") && it.extension == "kt" }
+      .flatMap { f -> Regex("""perFrame(?:Float|IntOffset)\("[^"]{0,60}""").findAll(f.readText()).map { it.value.substringAfter('(') } }.toSet()
+      .joinToString("\n")
+    assertTrue(generatedSites.isNotEmpty(), "the checked-in guest sources have per-frame call sites")
     for (item in surfaceItems(corePackages)) {
       for (p in item.params) {
         val t = p.type.toRef()
-        if (t.isFunction && slotKind(t) == SlotKind.K12) hits += Hit(item.owner.removePrefix("androidx.compose."), p.name, t)
+        if (t.isFunction && slotKind(t) == SlotKind.K12) hits += Hit(item.source, item.owner.removePrefix("androidx.compose."), p.name, t)
       }
     }
     assertTrue(hits.isNotEmpty(), "the surface has K12 parameters")
@@ -199,8 +204,14 @@ class GenericSurveyTest {
       for (h in hits) {
         val msg = slotMessage(h.param, h.type).orEmpty()
         val whole = "K12" in msg && h.type.canonical() in msg && "MS4-51b" in msg
+        // A shape the binding serves is BOUND only where the generator emitted a call site for this declaration: a
+        // `perFrame…("<label>…` in the checked-in guest sources (a constructor's or a state's lambda of the same shape is
+        // a stub or hand-written, and then the message is what it owes).
+        val name = h.owner.substringAfterLast('.')
+        val site = h.source == "function" && TypeMap.perFrameOf(h.type) != null &&
+          (generatedSites.contains("\"$name(") || generatedSites.contains("\"Modifier.$name {"))
         when {
-          TypeMap.perFrameOf(h.type) != null -> bound += h
+          site -> bound += h
           whole -> message += h
           else -> neither += h
         }
