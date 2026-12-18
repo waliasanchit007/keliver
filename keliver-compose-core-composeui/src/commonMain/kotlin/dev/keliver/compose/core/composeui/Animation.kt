@@ -193,14 +193,19 @@ private class LastReference {
   var ref: AnimatedRef? = null
   var target: Any? = null
 
-  fun resolve(found: AnimatedRef?, value: Any): AnimatedRef? {
+  /** The debug label of [ref] (it travels beside the reference, not in it: MS4-36 slice 2). */
+  var label: String? = null
+
+  fun resolve(found: ExtraAnimated?, value: Any): AnimatedRef? {
     if (found != null) {
-      ref = found
+      ref = found.ref
+      label = found.label.ifEmpty { null }
       target = value
-      return found
+      return found.ref
     }
     if (ref != null && target == value) return ref
     ref = null
+    label = null
     target = null
     return null
   }
@@ -263,8 +268,8 @@ private fun <T, V : AnimationVector> animateTransitionValue(
 internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
-  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
-  return animatedFloatState(ref, this).value
+  val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
+  return animatedFloatState(ref, this, last.label).value
 }
 
 /**
@@ -272,13 +277,13 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
  * per-frame form's input, PerFrame.kt): `animateFloatAsState`, an infinite transition's value, or a transition's.
  */
 @Composable
-internal fun animatedFloatState(ref: AnimatedRef, target: Float): State<Float> {
+internal fun animatedFloatState(ref: AnimatedRef, target: Float, debugLabel: String? = null): State<Float> {
   val threshold = ref.visibilityThreshold ?: 0.01f
   // One call whatever the spec: two branches would be two composition groups, and a parameter whose
   // reference switches between the default spec and an explicit one would restart at its target.
   // The default is what Compose's own animateFloatAsState uses (spring with the threshold).
   val spec = remember(ref.spec, threshold) { ref.spec?.toAnimationSpec<Float>() ?: spring(visibilityThreshold = threshold) }
-  val label = ref.label ?: "FloatAnimation"
+  val label = debugLabel ?: "FloatAnimation"
   // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
@@ -294,16 +299,16 @@ internal fun animatedFloatState(ref: AnimatedRef, target: Float): State<Float> {
 internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
-  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
-  return animatedDpState(ref, this).value
+  val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
+  return animatedDpState(ref, this, last.label).value
 }
 
 /** As [animatedFloatState], for a `Dp`. */
 @Composable
-internal fun animatedDpState(ref: AnimatedRef, target: Dp): State<Dp> {
+internal fun animatedDpState(ref: AnimatedRef, target: Dp, debugLabel: String? = null): State<Dp> {
   // The default is Compose's dpDefaultSpring: spring(visibilityThreshold = Dp.VisibilityThreshold).
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
-  val label = ref.label ?: "DpAnimation"
+  val label = debugLabel ?: "DpAnimation"
   if (ref.transition != 0) return animateTransitionValue(target, Dp.VectorConverter, spec, dpInterruption)
   return animateDpAsState(target, spec, label)
 }
@@ -312,11 +317,11 @@ internal fun animatedDpState(ref: AnimatedRef, target: Dp): State<Dp> {
 internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
-  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
+  val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
   val target = this
   // The default is Compose's colorDefaultSpring: spring().
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Color>() ?: spring() }
-  val label = ref.label ?: "ColorAnimation"
+  val label = last.label ?: "ColorAnimation"
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
     return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value

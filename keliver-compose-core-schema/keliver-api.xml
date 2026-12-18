@@ -1595,6 +1595,7 @@
     <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
   </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
+    <property name="label" type="kotlin.String" />
     <property name="param" type="kotlin.String" />
     <property name="ref" type="dev.keliver.compose.animation.core.AnimatedRef" />
   </modifier>

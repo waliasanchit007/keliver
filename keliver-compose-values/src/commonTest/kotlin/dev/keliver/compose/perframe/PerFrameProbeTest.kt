@@ -140,7 +140,8 @@ class PerFrameProbeTest {
     val form = compile(perFrameFloat("LinearProgressIndicator(progress = { … })") { a.value })
     assertEquals(PerFrameComponent.PassThrough, form.components.single())
     assertEquals(a.handle.id, form.input!!.ref.id)
-    assertEquals("fade", form.input!!.ref.label)
+    // MS4-36 slice 2: the debug label is not part of the form's wire (compile() reads it as the host does).
+    assertEquals(null, form.input!!.ref.label)
     // On Kotlin/JS the literal 0.8f is the double 0.8; what crosses is the real Float.
     assertEquals(fr(0.8f), form.input!!.target)
     assertEquals(fr(0.8f), fr(form.fallback.single()))
@@ -351,7 +352,8 @@ class PerFrameProbeTest {
     a.handle.ref = AnimatedRef(a.handle.id, null, label = "slide2")
     val relabelled = compile(perFrameFloat("p", lambda))
     assertEquals(runs + 2, PerFrameProbeStats.runs, "a changed reference re-probes")
-    assertEquals("slide2", relabelled.input!!.ref.label)
+    // (The label is guest-side only now: the compiled form, as the host reads it, has none.)
+    assertEquals(null, relabelled.input!!.ref.label)
     val s = swipe(progress = 0.1f)
     val follow: () -> Float = { s.progress() }
     perFrameFloat("p", follow)

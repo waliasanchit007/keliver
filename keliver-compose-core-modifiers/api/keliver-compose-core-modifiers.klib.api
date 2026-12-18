@@ -20,6 +20,8 @@ abstract interface dev.keliver.compose.core.modifier/ExtraAnchoredDraggable : de
 }
 
 abstract interface dev.keliver.compose.core.modifier/ExtraAnimated : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraAnimated|null[0]
+    abstract val label // dev.keliver.compose.core.modifier/ExtraAnimated.label|{}label[0]
+        abstract fun <get-label>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraAnimated.label.<get-label>|<get-label>(){}[0]
     abstract val param // dev.keliver.compose.core.modifier/ExtraAnimated.param|{}param[0]
         abstract fun <get-param>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraAnimated.param.<get-param>|<get-param>(){}[0]
     abstract val ref // dev.keliver.compose.core.modifier/ExtraAnimated.ref|{}ref[0]
