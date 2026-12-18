@@ -288,7 +288,7 @@ class ProductCorpusFrameGateTest {
     val samples = listOf(
       CorpusEntry("RichTextPanel") { dev.keliver.compose.core.composeui.samples.guest.RichTextPanel { } },
       CorpusEntry("styledAndLinked") {
-        dev.keliver.compose.core.composeui.samples.guest.AnnotatedTextInANarrowBox()
+        AnnotatedTextInANarrowBox()
       },
     )
     val results = samples.mapIndexed { i, sample ->

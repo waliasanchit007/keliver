@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.core.composeui.samples.guest
+package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.foundation.layout.Column
@@ -31,6 +31,7 @@ import dev.keliver.compose.ui.unit.dp
 /**
  * MS4-36 slice 2b: an annotated text that wraps in a narrow box (a bold span and a link in the middle of its lines), and a plain
  * `AnnotatedString` with no annotation, in a `Shell` frame (`ProductCorpusFrameGateTest.anAnnotatedTextInAShellFrameKeepsItsHeight`).
+ * Not in `samples/guest`: that directory holds exactly the files the portal's ingest test checks.
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
