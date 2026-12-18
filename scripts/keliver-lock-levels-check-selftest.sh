@@ -76,8 +76,37 @@ out="$(run)"; rc=$?
 put core-extras '{"group":"core-extras","level":1,"widgets":{},"modifiers":{"500":{"name":"ExtraA","since":1,"members":{"property:a":{"name":"a","type":"kotlin.Int","since":1}}}}}'
 out="$(run)"; rc=$?
 [[ $rc -eq 0 ]] && ok "a reset passes" || bad "a reset passes (rc=$rc: $out)"
-has "$out" "a pre-freeze reset, passed" "and says so"
+has "$out" "a pre-freeze reset (level 1, every \`since\` 1), passed" "and says so"
 put core-extras "$EXTRAS_BASE"
+
+# 7b. A lower level that is not a clean level-1 regeneration is refused: level 1 with a `since` above 1, and
+# a lowered level that is not 1 (level 2 against a base at 3 is not a reset either).
+put core-extras '{"group":"core-extras","level":1,"widgets":{},"modifiers":{"500":{"name":"ExtraA","since":1,"members":{"property:a":{"name":"a","type":"kotlin.Int","since":2}}}}}'
+out="$(run)"; rc=$?
+[[ $rc -eq 1 ]] && ok "a lower level with a since above 1 is refused" || bad "a lower level with a since above 1 is refused (rc=$rc: $out)"
+has "$out" "is not a reset (modifiers/500/members/property:a/since is at level 2)" "it names the stamp"
+put core-extras "$EXTRAS_BASE"
+put core '{"group":"core","level":3,"widgets":{"A":{"tag":1,"since":1,"wire":{"x":1}},"B":{"tag":2,"since":2,"wire":{"y":2}},"C":{"tag":3,"since":3,"wire":{"z":3}}}}'
+git -C "$R" add -A; git -C "$R" commit -q -m level3
+BASE="$(git -C "$R" rev-parse HEAD)"
+put core "$PRODUCT_BASE"
+out="$(run)"; rc=$?
+[[ $rc -eq 1 ]] && ok "a lower level that is not 1 is refused" || bad "a lower level that is not 1 is refused (rc=$rc: $out)"
+has "$out" "is not a reset (level 2)" "it names the level"
+put core '{"group":"core","level":3,"widgets":{"A":{"tag":1,"since":1,"wire":{"x":1}},"B":{"tag":2,"since":2,"wire":{"y":2}},"C":{"tag":3,"since":3,"wire":{"z":3}}}}'
+
+# 7c. The reset is refused when the base lock is frozen (a deleted lock regenerates at level 1 without the flag).
+FROZEN='{"group":"core-extras","level":2,"frozen":true,"widgets":{},"modifiers":{"500":{"name":"ExtraA","since":1,"members":{"property:a":{"name":"a","type":"kotlin.Int","since":1},"property:b":{"name":"b","type":"kotlin.Int","since":2}}}}}'
+put core-extras "$FROZEN"
+git -C "$R" add -A; git -C "$R" commit -q -m frozen
+BASE="$(git -C "$R" rev-parse HEAD)"
+put core-extras '{"group":"core-extras","level":1,"widgets":{},"modifiers":{"500":{"name":"ExtraA","since":1,"members":{"property:a":{"name":"a","type":"kotlin.Int","since":1}}}}}'
+out="$(run)"; rc=$?
+[[ $rc -eq 1 ]] && ok "a clean reset of a frozen lock is refused" || bad "a clean reset of a frozen lock is refused (rc=$rc: $out)"
+has "$out" "the base lock is frozen" "it says the base is frozen"
+put core-extras "$FROZEN"
+out="$(run)"; rc=$?
+[[ $rc -eq 0 ]] && ok "a frozen lock at its own level passes" || bad "a frozen lock at its own level passes (rc=$rc: $out)"
 
 # 8. A lock the base lacks is not compared.
 put newgroup '{"group":"new","level":1,"widgets":{"N":{"tag":1,"since":1,"wire":{}}}}'

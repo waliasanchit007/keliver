@@ -2335,11 +2335,14 @@ stays at level 2; it gains two kinds of text).
   write level 3; the second to meet main's tip finds its additions at a level the base already holds and fails, whether git
   merged the locks without a conflict or someone resolved one by keeping both. The fix is the ordinary one: merge the base,
   regenerate (the lock moves to the next level), commit. It runs in the `Compose-generated group is fresh` step (pull requests
-  only; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
+  and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
   (eight cases on a throwaway repository: next level passes; the base's level refused for an entry, a wire field and an extras
-  member; a changed `since` refused; a reset and a new lock pass). **A lower `level` than the base's is reported and passed**: it
-  is the pre-freeze reset (C3a), which is a release step and regenerates every lock at level 1. After the freeze the frozen copy
-  holds the locks append-only, and this guard still runs.
+  member; a changed `since` refused; a clean reset, a new lock and a frozen lock at its own level pass; a lower level that is
+  not a clean reset and a reset of a frozen base are refused). **A lower `level` than the base's is passed only as the pre-freeze
+  reset** (C3a), a release step that regenerates every lock at level 1: the head must be at level 1 with every `since` and wire
+  field 1, and the base lock must not be `"frozen": true`. A frozen lock refuses any lower level, so deleting and regenerating
+  it cannot slip through. The guard compares `since` stamps only, and a push to main runs it against the previous main tip, so a
+  collision that two pull requests merged on old green checks fails main at once (it detects after the merge; it does not prevent it).
 - **U68: a JSON shape is locked as text, by the line the schema declares.** A string member that carries JSON (511's `actions`,
   505's `transition`) is `kotlin.String` to the lock, so a new action kind or key moved nothing. Two routes were costed:
   - *Read the shape.* The shapes live in the guest's encoder (`SemanticsActions.toJson`, the animation codecs) and the host's

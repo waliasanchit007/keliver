@@ -3768,7 +3768,8 @@ require a default, which means reading defaults from the schema sources instead 
 **Fixed in part (design §33.3):** each such member declares its JSON shape in a `@jsonShape` line above its parameter in `Extras.kt` (511's `actions`, 505's
 `transition`), the lock records it (`jsonShapes`), and a changed or removed line is refused: add a new member instead
 (`ExtrasLockTest.aChangeOfAJsonInStringMembersShapeIsRefused`). **Still open:** the lock cannot see the encoder or the decoder, so a code change that leaves
-the line alone is not caught (the encoder and decoder tests hold the code to the line), and `boundsTransform` (518) has no marker until its spec lands.
+the line alone is not caught (the encoder and decoder tests hold the code to the line). `boundsTransform` (518) carries `@jsonShape ""` (it holds no JSON today), so a later
+spec in it is refused and must come as a new member.
 The original report follows.
 
 511's `actions` entries and 505's `transition` are strings that carry JSON. The lock sees the member and its type, not the shape of the string, so a new
@@ -3779,7 +3780,10 @@ member (so a new level), and §33.2 says so.
 
 **Fixed (design §33.3):** `scripts/keliver-lock-levels-check.py`, run by CI's `Compose-generated group is fresh` step on a pull request, refuses a new entry,
 member or wire field in any group's lock (or the extras lock) whose level is not above the base branch's level; its self-test
-(`scripts/keliver-lock-levels-check-selftest.sh`) runs first. A lowered level is reported and passed as the pre-freeze reset. The original report follows.
+(`scripts/keliver-lock-levels-check-selftest.sh`) runs first. A lowered level is passed only as the pre-freeze reset (level 1, every `since` 1, base lock not
+frozen); any other lower level is refused. **What is caught where:** on a pull request, against the base tip (the merge ref); on a push to main, against the
+previous main tip (`github.event.before`), which catches two pull requests that merged on old green checks (main has no branch protection). **What is not:** the
+push run detects the collision after the merge, it does not prevent it; the fix is then the ordinary one (regenerate on main, commit). The original report follows.
 
 The check recomputes from the merged lock, so a resolution that keeps both PRs' `since: 2` passes. After the freeze, a host built between the two merges could
 declare `extras@2` without the second extra, and the gate would admit a bundle that needs it. A possible guard: CI compares the lock with the base branch's, and
