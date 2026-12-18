@@ -21,9 +21,10 @@
 #        extra metadata entry), the index's manifestSha256 following the edit: the host fetches the
 #        manifest, verifies its signature and refuses it (codeLoadFailed ... signature), loads
 #        nothing of v7 and falls back to the cached v6.
-#   R2b  (a missing app-component level) is NOT here: it needs a host that declares the app's key 100
-#        (MS4-32 slice 3), which this route's host does not yet. docs/MS4_PLAN.md says what it needs:
-#        raise only v7's manifest to 100@N+1 (the host declares 100@N), the entry staying honest.
+#   R2b  a missing app-component level (MS4-32 slice 3b): only v7's manifest raised to 100@N+1, N read
+#        from v7's honest manifest (the host declares 100@N): the host refuses it ("compose refused: the
+#        bundle needs 100@N+1; this host has level N"), fetching only v7's manifest, and stays on the
+#        cached v6. Runs after R2a2, on both platforms.
 # The platform's script defines before sourcing this: w3_r2_launch <label> (launches the host once
 # and sets C to its console or log file), w3_r2_screen <label> <text> (0 when the screen reads
 # <text>), w3_caps, W3_URL (the static server as the host sees it) and W3_TAGP (the host's log prefix).
