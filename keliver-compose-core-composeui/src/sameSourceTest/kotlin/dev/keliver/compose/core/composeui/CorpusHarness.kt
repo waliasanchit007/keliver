@@ -38,7 +38,15 @@ import androidx.compose.ui.unit.dp
  * from idling. Differing pictures are written under `<artifacts>/<index>-*.png`.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun renderPair(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null, artifacts: String = "corpus"): PairOutcome {
+internal fun renderPair(
+  index: Int,
+  native: CorpusEntry,
+  guest: CorpusEntry,
+  fault: HostFault? = null,
+  artifacts: String = "corpus",
+  /** MS4-05c: draw both sides at the same frame of an infinite animation, see [pausedClockSample]. */
+  pausedClock: Boolean = pausedClockSample(native.id),
+): PairOutcome {
   var outcome: PairOutcome? = null
   // MS4-18: the window is the slot (360 x 640 at density 1) and the whole scene is captured, so an overlay a sample opens
   // (a dialog, a sheet, a menu: a layer of the scene, placed in the window, not inside the slot's node) is compared too.
@@ -47,7 +55,8 @@ internal fun renderPair(index: Int, native: CorpusEntry, guest: CorpusEntry, fau
     mainClock.autoAdvance = false
     val host = guestOnHost(fault = fault) { guest.content() }
     try {
-      var showGuest by mutableStateOf(false)
+      // 0: nothing (only in the paused-clock mode, before and between the two sides), 1: native, 2: the guest.
+      var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
       setContent {
         CorpusTheme {
           Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
@@ -55,15 +64,30 @@ internal fun renderPair(index: Int, native: CorpusEntry, guest: CorpusEntry, fau
             // as the slot itself does for the native sample: a popup (DropdownMenu) is placed against the layout it is
             // anchored in, so a wrap-content box would move it.
             Box(Modifier.fillMaxSize().testTag(SemanticsOracle.CONTENT_TAG)) {
-              if (showGuest) host.root.Render(null) else native.content()
+              when (side) {
+                SIDE_NATIVE -> native.content()
+                SIDE_GUEST -> host.root.Render(null)
+              }
             }
           }
         }
       }
+      if (pausedClock) {
+        // An infinite animation starts when its widget is first composed, so each side is shown for the same number of
+        // frames from an empty slot: both are captured at the same frame of the loop (as SameSourceTest's M3Progress
+        // does by hand). The guest's content is already on the host (guestOnHost pumped it); nothing of it is drawn
+        // until it is shown, so its animation starts with its own first frame.
+        mainClock.advanceTimeByFrame()
+        side = SIDE_NATIVE
+      }
       repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
       val nativeImage = captureToImage()
       val nativeSemantics = SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
-      showGuest = true
+      if (pausedClock) {
+        side = SIDE_NONE
+        mainClock.advanceTimeByFrame()
+      }
+      side = SIDE_GUEST
       repeat(CORPUS_SETTLE) {
         mainClock.advanceTimeByFrame()
         host.pump(mainClock.currentTime * 1_000_000)
