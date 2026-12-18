@@ -53,6 +53,11 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
  * carries it, and the signing block signs it with the rest. Hosts admit the bundle only when they declare those
  * levels. Nobody writes the value by hand: a compile whose manifest says anything other than the derived value
  * (a hand-written `keliver.compose`) fails.
+ *
+ * The same scan reads each generated bridge contract's `<Name>Bridge.MANIFEST_ITEM`
+ * (`keliver.bridges[ShopActions@2#<shape>]`, docs/BRIDGE_CODEGEN_DESIGN.md, B4) and puts `keliver.bridges`
+ * (`name@min#shape`, sorted by name, `,`-joined) into the metadata (MS4-26); a guest that uses no bridge carries
+ * none, and a hand-written `keliver.bridges` fails the compile as a hand-written `keliver.compose` does.
  */
 @Suppress("unused") // Invoked reflectively by Gradle.
 public class KeliverComposeManifestPlugin : Plugin<Project> {
@@ -61,6 +66,7 @@ public class KeliverComposeManifestPlugin : Plugin<Project> {
     val task = project.tasks.register(TASK_NAME, KeliverComposeManifestTask::class.java) {
       it.description = "Derives the bundle's keliver.compose (generated groups and levels) from the generated ComposeApi constants"
       it.outputFile.convention(project.layout.buildDirectory.file("keliver/compose-manifest.txt"))
+      it.bridgesFile.convention(project.layout.buildDirectory.file("keliver/bridges-manifest.txt"))
       it.requiredKeys.convention(extension.requiredKeys)
     }
     // A project that applies the app components plugin has a group of its own (key 100): its item must be found.
@@ -81,6 +87,7 @@ public class KeliverComposeManifestPlugin : Plugin<Project> {
     project.plugins.withId("app.cash.zipline") {
       val zipline = project.extensions.getByType(ZiplineExtension::class.java)
       val output = task.flatMap { it.outputFile }
+      val bridgesOutput = task.flatMap { it.bridgesFile }
       // Read when the compile reads its inputs (after this task, which it depends on). Before that the file does
       // not exist and nothing is added: the check below then fails a manifest that lacks the derived value.
       zipline.metadata.putAll(
@@ -89,19 +96,37 @@ public class KeliverComposeManifestPlugin : Plugin<Project> {
           if (value.isEmpty()) emptyMap() else mapOf(ComposeManifest.METADATA_KEY to value)
         },
       )
+      // MS4-26: keliver.bridges, from the generated bridge contracts' MANIFEST_ITEMs, the same way.
+      zipline.metadata.putAll(
+        bridgesOutput.map { f ->
+          val value = f.asFile.takeIf { it.isFile }?.readText()?.trim().orEmpty()
+          if (value.isEmpty()) emptyMap() else mapOf(ComposeManifest.BRIDGES_METADATA_KEY to value)
+        },
+      )
       project.tasks.withType(ZiplineCompileTask::class.java).configureEach { compile ->
         compile.dependsOn(task)
         compile.inputs.file(output).withPropertyName("keliverComposeManifest").withPathSensitivity(PathSensitivity.NONE)
+        compile.inputs.file(bridgesOutput).withPropertyName("keliverBridgesManifest").withPathSensitivity(PathSensitivity.NONE)
         compile.doLast {
-          val derived = output.get().asFile.readText().trim()
           val manifest = File(compile.outputDir.get().asFile, "manifest.zipline.json")
           if (!manifest.isFile) return@doLast
+          val derived = output.get().asFile.readText().trim()
           val written = ComposeManifest.manifestValue(manifest.readText()).orEmpty()
           if (written != derived) {
             throw GradleException(
               "keliver: ${manifest.path} says ${ComposeManifest.METADATA_KEY} = '$written', but the generated ComposeApi constants " +
                 "this guest compiles against give '$derived'. The value is derived (MS4-23): remove any ${ComposeManifest.METADATA_KEY} " +
                 "written into zipline { metadata } by hand.",
+            )
+          }
+          val derivedBridges = bridgesOutput.get().asFile.readText().trim()
+          val writtenBridges = ComposeManifest.manifestBridges(manifest.readText()).orEmpty()
+          if (writtenBridges != derivedBridges) {
+            throw GradleException(
+              "keliver: ${manifest.path} says ${ComposeManifest.BRIDGES_METADATA_KEY} = '$writtenBridges', but the generated bridge " +
+                "contracts this guest compiles against give '$derivedBridges'. The value is derived (MS4-26): remove any " +
+                "${ComposeManifest.BRIDGES_METADATA_KEY} written into zipline { metadata } by hand (e.g. " +
+                "metadata.put('keliver.bridges', ...)); the plugin writes it from each <Name>Bridge's MANIFEST_ITEM.",
             )
           }
         }
@@ -138,6 +163,10 @@ public abstract class KeliverComposeManifestTask : DefaultTask() {
   @get:OutputFile
   public abstract val outputFile: RegularFileProperty
 
+  /** Where the guest's `keliver.bridges` value (empty: the guest uses no bridge) is written (MS4-26). */
+  @get:OutputFile
+  public abstract val bridgesFile: RegularFileProperty
+
   @TaskAction
   internal fun derive() {
     val scanned = try {
@@ -157,5 +186,8 @@ public abstract class KeliverComposeManifestTask : DefaultTask() {
     val value = ComposeManifest.format(scanned.levels)
     outputFile.get().asFile.apply { parentFile.mkdirs() }.writeText(value + "\n")
     logger.info("keliver: ${ComposeManifest.METADATA_KEY} = '$value'")
+    val bridges = ComposeManifest.formatBridges(scanned.bridges)
+    bridgesFile.get().asFile.apply { parentFile.mkdirs() }.writeText(bridges + "\n")
+    logger.info("keliver: ${ComposeManifest.BRIDGES_METADATA_KEY} = '$bridges'")
   }
 }

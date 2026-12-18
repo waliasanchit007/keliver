@@ -79,6 +79,8 @@ class GeneratedCorpusIngestTest {
     // MS4-51b: per-frame value lambdas (`progress = { … }`, `Modifier.offset { … }`), which the recognizer does not read yet
     // (MS4-29's "Must also read").
     "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameSwipePanel", "PerFrameCurvePanel"),
+    // MS4-51b slice 2b: animated `graphicsLayer {}` setters and Density in `offset {}` (per-frame lambdas, not read yet either).
+    "PerFrameLayerPanel.kt" to listOf("PerFrameLayerPanel", "PerFrameDensityPanel"),
   )
 
   /**

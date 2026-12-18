@@ -58,6 +58,7 @@ TOOLS_SHA256=f85960e47d68f22974a281404c02375f4337d4643ee5525b7d5738d2d9757992
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REF="$(cd "$HERE/.." && pwd -P)"
 REPO="$(cd "$HERE/../../.." && pwd -P)"
+. "$HERE/gradle-retry.sh"  # gradle_retry: Gradle (also inside xcodebuild) survives a Plugin Portal outage
 WORK="${1:?usage: $0 <work-dir> <evidence-dir> <tools.zip>}"
 EV="${2:?}"
 ZIP="${3:?}"
@@ -85,6 +86,7 @@ if [ -n "${KELIVER_LOCAL_MAVEN:-}" ]; then
     || { bad "local-maven: the route scaffolds with this checkout's scripts/ (KELIVER_SCAFFOLD_FROM=repo), not ${KELIVER_SCAFFOLD_FROM:-zip}"; exit 1; }
   out="$(bash "$HERE/local-maven/route-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
   out="$(bash "$HERE/w3/compose-levels-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
+  out="$(bash "$HERE/w3/bridge-declare-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
   LIBRARIES=local-maven
   ROUTE="$(lm_route_label)"
   LIBS_FROM="the local repository's $KELIVER_LOCAL_VERSION"
@@ -177,7 +179,7 @@ if [ "$LIBRARIES" = local-maven ]; then
   cp "$APP/settings.gradle" "$EV/local-maven-app-settings.gradle"; cp "$APP/build.gradle" "$EV/local-maven-app-build.gradle"
   ok "local-maven: the app is on Keliver $KELIVER_LOCAL_VERSION (the $KELIVER_LINE line: Kotlin $TOOLCHAIN_KOTLIN, $ZIPLINE_GROUP $TOOLCHAIN_ZIPLINE, Gradle $TOOLCHAIN_GRADLE), dev.keliver only from $KELIVER_LOCAL_MAVEN"
   # Where every Keliver artifact of the GUEST came from, as for the host below.
-  ( cd "$APP" && ./gradlew --console=plain -q dependencies --configuration jsRuntimeClasspath ) \
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain -q dependencies --configuration jsRuntimeClasspath ) \
     > "$EV/guest-dependencies.txt" 2>&1
   lm_check_artifacts "$EV/guest-dependencies.txt" "$EV/guest-keliver-artifacts.txt" \
     && ok "local-maven: all $(grep -c . "$EV/guest-keliver-artifacts.txt") dev.keliver artifacts of the guest (jsRuntimeClasspath) are $KELIVER_LOCAL_VERSION" \
@@ -252,13 +254,13 @@ sed -i '' "s|REPORT_URL: String = \"[^\"]*\"|REPORT_URL: String = \"http://local
 # only after a relaunch: pin next-launch (a template from tools 0.3.10 on leaves
 # UPDATES empty, which a debug build takes as on-resume, or live from the release after 0.3.13).
 sed -i '' 's|UPDATES: String = ""|UPDATES: String = "next-launch"|' "$CFG"
-( cd "$APP" && xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+( cd "$APP" && gradle_retry xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$WORK/dd" \
     CODE_SIGNING_ALLOWED=NO build ) > "$EV/xcodebuild.log" 2>&1 \
   && ok "P1: xcodebuild built the host from $LIBS_FROM" \
   || { bad "P1: xcodebuild failed"; grep -E '^e: |error:' "$EV/xcodebuild.log" | head -20; exit 1; }
 APPB="$(find "$WORK/dd/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)"
-( cd "$APP/host-ios" && ../gradlew -q dependencies --configuration iosSimulatorArm64CompileKlibraries ) > "$EV/host-dependencies.txt" 2>&1
+( cd "$APP/host-ios" && gradle_retry ../gradlew -q dependencies --configuration iosSimulatorArm64CompileKlibraries ) > "$EV/host-dependencies.txt" 2>&1
 if [ "$LIBRARIES" = local-maven ]; then
   lm_check_artifacts "$EV/host-dependencies.txt" "$EV/host-keliver-artifacts.txt" \
     && ok "local-maven: all $(grep -c . "$EV/host-keliver-artifacts.txt") dev.keliver artifacts of the host are $KELIVER_LOCAL_VERSION" \

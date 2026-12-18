@@ -1,0 +1,24 @@
+// MS4-26: a stand-in for a bridge contract module (keliver-bridge-codegen's generated <Name>Bridge objects). The guest
+// depends on it only with -PwithBridges.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'maven-publish'
+
+group = 'example'
+version = '1.0'
+
+kotlin {
+  js {
+    browser()
+  }
+}
+
+// FixtureTest's packed-klib case: the contract published to a repository under the module's build/, which the guest
+// then resolves as a .klib file instead of a project's klib directory (as :group does).
+publishing {
+  repositories {
+    maven {
+      name = 'test'
+      url = uri(providers.gradleProperty('publishTo').getOrElse(layout.buildDirectory.dir('m2').get().asFile.path))
+    }
+  }
+}

@@ -151,6 +151,7 @@ import dev.keliver.schema.StyleToken
     ExtraAnimatedContent::class,
     ExtraCrossfade::class,
     ExtraInlineContent::class,
+    ExtraSharedTransitionLayout::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -241,6 +242,7 @@ import dev.keliver.schema.StyleToken
     ExtraTransformable::class,
     ExtraAnchoredDraggable::class,
     ExtraScrollable::class,
+    ExtraSharedElement::class,
   ],
   dependencies = [
   ],

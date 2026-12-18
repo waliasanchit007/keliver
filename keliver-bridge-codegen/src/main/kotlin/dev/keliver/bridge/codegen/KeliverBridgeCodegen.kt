@@ -102,7 +102,8 @@ internal class KeliverBridgeCodegen(
       refuse(declaration, "name '$name' must be letters, digits, '_' and '.' (it is the binding name)")
     }
     val version = annotation.argument("version") as Int? ?: 1
-    if (version < 1) refuse(declaration, "version must be 1 or more: $version")
+    // The upper bound is what keliver.bridges can carry (nine digits: the plugin's scan and the hosts' parse).
+    if (version < 1 || version > 999_999_999) refuse(declaration, "version must be 1 to 999999999: $version")
     val timeoutSeconds = annotation.argument("timeoutSeconds") as Int? ?: 30
     if (timeoutSeconds < 0) refuse(declaration, "timeoutSeconds must be 0 (no limit) or more: $timeoutSeconds")
 

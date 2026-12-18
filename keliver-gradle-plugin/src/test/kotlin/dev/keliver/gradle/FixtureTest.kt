@@ -341,6 +341,66 @@ class FixtureTest {
     assertThat(composeValueAfter("-PziplineId=dev.keliver.zipline")).isEqualTo("10@19,100@2,values@1")
   }
 
+  /** The `keliver.bridges` the fixture's manifest carries after a compile with [args] (null: the key is absent). */
+  private fun bridgesValueAfter(vararg args: String): String? {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, *args).build()
+    val manifest = composeFixture.walk().single { it.name == "manifest.zipline.json" && "build" in it.path }
+    return ComposeManifest.manifestBridges(manifest.readText())
+  }
+
+  private val bridgesValue = "Ping@1#57e682e4174104ca,ShopActions@2#41f790d0806bed0b"
+
+  /** MS4-26: the manifest carries `keliver.bridges` from the contracts' MANIFEST_ITEMs, sorted by name, nothing written by hand. */
+  @Test fun bridgesAreDerivedFromTheGeneratedContracts() {
+    assertThat(bridgesValueAfter("-PwithBridges=1")).isEqualTo(bridgesValue)
+    // keliver.compose is as before.
+    assertThat(composeValueAfter("-PwithBridges=1")).isEqualTo("10@19,100@2,values@1")
+  }
+
+  /** MS4-26: a guest that depends on no bridge contract carries no `keliver.bridges`. */
+  @Test fun aGuestWithoutBridgesCarriesNone() {
+    assertThat(bridgesValueAfter()).isNull()
+  }
+
+  /** MS4-26: a hand-written `keliver.bridges` fails the compile, whether the guest has bridges or not. */
+  @Test fun aHandWrittenBridgesValueFailsTheCompile() {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, "-PwithBridges=1", "-PhandWrittenBridges=Ping@1").buildAndFail().let { result ->
+      assertThat(result.output).contains("says keliver.bridges = 'Ping@1', but the generated bridge contracts")
+      assertThat(result.output).contains("'$bridgesValue'")
+    }
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, "-PhandWrittenBridges=Ping@1").buildAndFail().let { result ->
+      assertThat(result.output).contains("says keliver.bridges = 'Ping@1', but the generated bridge contracts")
+    }
+  }
+
+  /** MS4-26: a production compile (dead-code elimination drops the constants) still carries the value. */
+  @Test fun bridgesSurviveAProductionCompile() {
+    fixtureGradleRunner(composeFixture, "clean", ":compileProductionExecutableKotlinJsZipline", "-PwithBridges=1").build()
+    val manifest = composeFixture.walk().single { it.name == "manifest.zipline.json" && "Production" in it.path }
+    assertThat(ComposeManifest.manifestBridges(manifest.readText())).isEqualTo(bridgesValue)
+  }
+
+  /** MS4-26 (review low 4): the fork's plugin id (`dev.keliver.zipline`) wires `keliver.bridges` too. */
+  @Test fun theForksPluginIdWiresTheBridgesToo() {
+    assertThat(bridgesValueAfter("-PwithBridges=1", "-PziplineId=dev.keliver.zipline")).isEqualTo(bridgesValue)
+  }
+
+  /** MS4-26 (review low 4): the bridge contract as a PACKED klib resolved from a (local file) Maven repository. */
+  @Test fun aPackedBridgeKlibFromMavenIsRead() {
+    val repo = File("build/fixture-packed-bridge-m2").absolutePath
+    File(repo).deleteRecursively()
+    // Both the stand-in group (the guest's other dependency) and the contract are published as packed klibs.
+    fixtureGradleRunner(
+      composeFixture,
+      "clean",
+      ":group:publishAllPublicationsToTestRepository",
+      ":bridge:publishAllPublicationsToTestRepository",
+      "-PpublishTo=$repo",
+    ).build()
+    assertThat(File(repo).walk().count { it.name.endsWith(".klib") && it.isFile }).isEqualTo(2)
+    assertThat(bridgesValueAfter("-PwithBridges=1", "-PfromMaven=$repo")).isEqualTo(bridgesValue)
+  }
+
   /** Review low 5: the group as a PACKED klib resolved from a (local file) Maven repository. */
   @Test fun aPackedKlibFromMavenIsReadAndCrossChecked() {
     // Under the module's build/, outside the fixture: the fixture's `clean` must not delete it between runs.

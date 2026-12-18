@@ -605,6 +605,10 @@ if [ "$BUILD" = 1 ]; then
     [ -n "${JAVA_HOME:-}" ] || { [ -x /usr/libexec/java_home ] && export JAVA_HOME="$(/usr/libexec/java_home -v 17)"; }
     export GRADLE_USER_HOME="$DISP/gradle-home" JAVA_TOOL_OPTIONS="-Duser.home=$DISP/home"
     mkdir -p "$GRADLE_USER_HOME" "$DISP/home"
+    # CI only (.github/ci/): resolve Zipline's plugin from Maven Central, not the Plugin Portal.
+    if [ -n "${KELIVER_CI_INIT_SCRIPT:-}" ]; then
+      mkdir -p "$GRADLE_USER_HOME/init.d" && cp "$KELIVER_CI_INIT_SCRIPT" "$GRADLE_USER_HOME/init.d/" || bad "could not install KELIVER_CI_INIT_SCRIPT"
+    fi
     grep -E '^systemProp\.javax\.net\.ssl\.trustStore' "$HOME/.gradle/gradle.properties" > "$GRADLE_USER_HOME/gradle.properties" 2>/dev/null || true
     printf 'sdk.dir=%s\n' "$SDK" > "$H/local.properties"
     ( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug > "$DISP/assemble.log" 2>&1 ); rc=$?

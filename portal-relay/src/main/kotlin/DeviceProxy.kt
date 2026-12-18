@@ -82,15 +82,20 @@ internal class DeviceProxy(private val bundlesDir: File, private val events: Bun
               return@createContext
             }
             val remote = listenerKey(ex.remoteAddress)
-            if (!e.hasRoom(remote)) {
-              empty(ex, 503)
-              return@createContext
-            }
-            ex.responseHeaders.add("Content-Type", "text/event-stream")
-            ex.responseHeaders.add("Cache-Control", "no-cache")
-            ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
-            ex.sendResponseHeaders(200, 0)
-            e.subscribe(ex.responseBody, remote) { ex.close() } // stream stays open
+            // The slot is taken BEFORE the 200 goes out (subscribe's `start`), so a peer that reads
+            // the 200 and connects again always finds the slot counted, and a 200 is never
+            // answered and then taken back.
+            e.subscribe(
+              ex.responseBody,
+              remote,
+              refused = { empty(ex, 503) },
+              start = {
+                ex.responseHeaders.add("Content-Type", "text/event-stream")
+                ex.responseHeaders.add("Cache-Control", "no-cache")
+                ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
+                ex.sendResponseHeaders(200, 0)
+              },
+            ) { ex.close() } // the stream stays open
           }
           is Route.BundleFile -> {
             val f = bundleFile(r) ?: run {
