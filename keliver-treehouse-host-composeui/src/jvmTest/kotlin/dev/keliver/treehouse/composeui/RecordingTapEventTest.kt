@@ -151,6 +151,7 @@ class RecordingTapEventTest {
         textPathWidgetProperties = emptyMap(),
         textPathModifierProperties = emptyMap(),
         reportEvents = reportEvents,
+        reportModifierHandles = emptyMap(),
       ),
       store = store,
       cacheName = "tap",

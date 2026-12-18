@@ -43,6 +43,8 @@ final object dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules { /
         final fun <get-replayableWidgets>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.replayableWidgets.<get-replayableWidgets>|<get-replayableWidgets>(){}[0]
     final val reportEvents // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.reportEvents|{}reportEvents[0]
         final fun <get-reportEvents>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.reportEvents.<get-reportEvents>|<get-reportEvents>(){}[0]
+    final val reportModifierHandles // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.reportModifierHandles|{}reportModifierHandles[0]
+        final fun <get-reportModifierHandles>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.reportModifierHandles.<get-reportModifierHandles>|<get-reportModifierHandles>(){}[0]
     final val scrollingModifiers // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.scrollingModifiers|{}scrollingModifiers[0]
         final fun <get-scrollingModifiers>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.scrollingModifiers.<get-scrollingModifiers>|<get-scrollingModifiers>(){}[0]
     final val scrollingWidgets // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.scrollingWidgets|{}scrollingWidgets[0]

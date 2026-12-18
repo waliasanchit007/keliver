@@ -114,12 +114,13 @@ fun testRecordingRules(
   textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> = emptyMap(),
   textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
   reportEvents: Map<Int, Set<Int>> = emptyMap(),
+  reportModifierHandles: Map<Int, Set<String>> = emptyMap(),
 ): RecordingRules = RecordingRules(
   replayableWidgets, replayableModifiers, scrollingWidgets, scrollingModifiers,
   blockingWidgetProperties, blockingModifierProperties, textWidgetProperties, textModifierProperties,
   neverCachedWidgetProperties, neverCachedModifierProperties, urlWidgetProperties, urlModifierProperties,
   positionKeyWidgetProperties, positionKeyModifierProperties, knownWidgetProperties, knownModifierProperties,
-  textPathWidgetProperties, textPathModifierProperties, reportEvents,
+  textPathWidgetProperties, textPathModifierProperties, reportEvents, reportModifierHandles,
 )
 
 /**
@@ -146,6 +147,7 @@ fun gateaRecordingRules(): RecordingRules = RecordingRules(
   textPathWidgetProperties = GateaFrameRules.textPathWidgetProperties,
   textPathModifierProperties = GateaFrameRules.textPathModifierProperties,
   reportEvents = GateaFrameRules.reportEvents,
+  reportModifierHandles = GateaFrameRules.reportModifierHandles,
 )
 
 /** A fold with nothing hidden and no measurement (each string keeps its own lines), said out loud. */

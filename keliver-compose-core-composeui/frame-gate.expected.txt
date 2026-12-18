@@ -106,10 +106,3 @@ VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pag
 WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#defaults	not recorded: notReplayable:widget:10000114
 WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#explicit	not recorded: notReplayable:widget:10000114
 WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#factory WideNavigationRailDefaults.colors()	not recorded: notReplayable:widget:10000114
-onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults	not recorded: input
-onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit	not recorded: input
-onGloballyPositioned(onGloballyPositioned)#defaults	not recorded: input
-onPlaced(onPlaced)#defaults	not recorded: input
-onSizeChanged(onSizeChanged)#defaults	not recorded: input
-onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults	not recorded: input
-onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit	not recorded: input

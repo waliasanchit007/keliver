@@ -121,6 +121,9 @@ public interface FrameRecorderListener {
  * `scrollingModifiers` mean nothing counts as scrolling. `textWidgetProperties` empty keeps every string. So pass
  * the generated object's lists whole, and never a subset.
  */
+/** The tag of a widget's `modifierEvent` property in every Keliver schema (`@Property(1000)`): modifiers' callbacks come back on it. */
+private const val MODIFIER_EVENT_TAG = 1000
+
 @KeliverFrameFoldApi
 public class RecordingRules(
   public val replayableWidgets: Set<Int>,
@@ -147,6 +150,12 @@ public class RecordingRules(
    * as input, so a screen with a lazy list never records (fail closed, but no frame).
    */
   public val reportEvents: Map<Int, Set<Int>>,
+  /**
+   * Per `@HostReport` modifier tag, the name of its callback-handle property (the generated `reportModifierHandles`):
+   * an event on a node's modifier channel that carries one of those handles, or the payload words sent before it, is
+   * the host reporting a measurement and is not input. Empty counts every modifier event as input.
+   */
+  public val reportModifierHandles: Map<Int, Set<String>>,
 ) {
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
@@ -376,11 +385,31 @@ public class FrameRecorder(
   }
 
   private fun isReport(event: UiEvent): Boolean {
-    if (reportEvents.isEmpty()) return false
+    if (reportEvents.isEmpty() && rules.reportModifierHandles.isEmpty()) return false
     val folder = folder ?: return false
     val protocol = event.toProtocol()
     val widgetTag = folder.widgetTagOf(protocol.id) ?: return false
-    return protocol.tag.value in reportEvents[widgetTag.value].orEmpty()
+    if (protocol.tag.value in reportEvents[widgetTag.value].orEmpty()) return true
+    return protocol.tag.value == MODIFIER_EVENT_TAG && isModifierReport(folder, protocol.id, protocol.args)
+  }
+
+  /**
+   * MS4-36 slice 2: an event on a widget's modifier channel (`modifierEvent`, tag 1000 in every schema) is the host
+   * reporting a measurement when the node has a `@HostReport` modifier and the event is that modifier's handle, or one of
+   * the payload words the host sends before it (a word is sent as `-1 - w`, so it is negative; a handle is not). The
+   * handle of any other modifier on the node (a click) is input.
+   */
+  private fun isModifierReport(folder: ChangeFolder, id: Id, args: List<JsonElement>): Boolean {
+    val value = (args.singleOrNull() as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
+    val reporters = folder.modifierElementsOf(id).orEmpty().filter { it.tag.value in rules.reportModifierHandles }
+    if (reporters.isEmpty()) return false
+    if (value < 0) return true
+    return reporters.any { reporter ->
+      val fields = reporter.value as? JsonObject ?: return@any false
+      rules.reportModifierHandles.getValue(reporter.tag.value).any { name ->
+        (fields[name] as? JsonPrimitive)?.content?.toLongOrNull() == value
+      }
+    }
   }
 
   /** Ends the recording with a skip. [silent]: only [recording] says it, the listener is not called. */

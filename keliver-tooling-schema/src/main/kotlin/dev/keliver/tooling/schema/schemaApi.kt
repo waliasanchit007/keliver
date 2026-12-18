@@ -146,6 +146,9 @@ public interface Modifier {
   /** `@Scrolls`: this modifier makes its node scroll, so a frame is recorded only at its origin (NF5). */
   public val scrolls: Boolean get() = false
 
+  /** `@HostReport`: the host answers this modifier's callback on its own, so its events are not input to a recording. */
+  public val hostReport: Boolean get() = false
+
   public interface Property {
     public val name: String
     public val documentation: String?

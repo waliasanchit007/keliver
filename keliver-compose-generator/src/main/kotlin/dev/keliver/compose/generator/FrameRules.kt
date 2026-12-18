@@ -38,6 +38,12 @@ class FrameRulesConfig(
    * a member that draws a `title` must be listed, not get placeholders from its character count).
    */
   val notDrawnStrings: Set<String> = emptySet(),
+  /**
+   * Modifiers (by spec) whose callback the host answers on its own, with a measurement (`onSizeChanged`, ...): they get
+   * `@HostReport`, so their events are not input to a recording (MS4-36 slice 2). Each needs exactly one `Int`
+   * parameter (the callback's handle); a spec that names no generated modifier fails generation.
+   */
+  val hostReports: Set<String> = emptySet(),
 )
 
 /** One exception to the category default, with the reason the config gives for it. */
@@ -72,6 +78,7 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
     FrameRuleException(spec, param, rule, notReplayable, why)
   },
   notDrawnStrings = o["notDrawnStrings"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet(),
+  hostReports = o["hostReports"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet(),
 )
 
 /**
@@ -114,6 +121,13 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       require(some) { "${config.group}.json frameRules: notDrawnStrings names no String parameter: $name" }
     }
     val specs = generated.map { it.decl.spec }.toSet()
+    for (spec in rules.hostReports) {
+      val m = generated.firstOrNull { it.decl.spec == spec && it.decl.kind == DeclKind.MODIFIER }
+      require(m != null) { "${config.group}.json frameRules: hostReports names no generated modifier: $spec" }
+      require(m.params.count { it.kind == ParamKind.EVENT } == 1) {
+        "${config.group}.json frameRules: hostReports needs a modifier with exactly one callback (its handle): $spec"
+      }
+    }
     val params = generated.associate { it.decl.spec to it.params.map { c -> c.param.name }.toSet() }
     for (e in rules.exceptions) {
       val matches = when {
@@ -133,6 +147,7 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       val off = rules.exceptions.any { it.notReplayable && it.spec == p.decl.spec }
       if (!off && p.params.none { it.kind == ParamKind.VALUE && category(p, it) == null }) append(use("Replayable")).append('\n')
       if (p.decl.spec in config.scrollContainers) append(use("Scrolls")).append('\n')
+      if (p.decl.spec in rules.hostReports) append(use("HostReport")).append('\n')
     }
   }
 

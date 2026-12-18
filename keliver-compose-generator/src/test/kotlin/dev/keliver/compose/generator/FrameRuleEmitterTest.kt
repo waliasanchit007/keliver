@@ -18,6 +18,7 @@ package dev.keliver.compose.generator
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -128,6 +129,20 @@ class FrameRuleEmitterTest {
     assertTrue("  @NotData val tint: dev.keliver.compose.ui.graphics.Color,\n" in schema)
     assertTrue("  @NotData val tintIsDefault: kotlin.Boolean,\n" in schema, "a case-2 default's flag")
     assertTrue("  @NotData val onClick: kotlin.Int,\n" in schema, "an event's handle")
+  }
+
+  /** MS4-36 slice 2: a modifier the config lists under `hostReports` is `@HostReport` (its events are the host's own reports). */
+  @Test fun aHostReportModifierIsAnnotatedAndAnUnknownSpecFailsGeneration() {
+    val reporting = FrameRulesConfig(emptyList(), hostReports = setOf(tap.spec))
+    val schema = schemaOf(config(reporting))
+    assertTrue("@Replayable\n@HostReport\n@Modifier(1)\npublic data class GenTap1(" in schema, schema)
+    assertTrue("import dev.keliver.schema.HostReport\n" in schema)
+    assertFalse("@HostReport\n@Widget" in schema)
+
+    val c = config(FrameRulesConfig(emptyList(), hostReports = setOf("androidx.compose.foundation.nothing()")))
+    val p = plan(c, listOf(label, tap), LockBuilder(Lock("g")))
+    val failure = assertFailsWith<IllegalArgumentException> { FrameRuleEmitter(c, p.filterIsInstance<Plan.Generated>()).checkExceptions() }
+    assertTrue("hostReports names no generated modifier" in failure.message.orEmpty(), failure.message)
   }
 
   @Test fun exceptionsClassifyByParameterOrByDeclaration() {
@@ -281,8 +296,8 @@ class FrameRuleEmitterTest {
       // (`@Modifier(n, Scope::class)`) is a member too.
       val extras = File(path).resolveSibling("Extras.kt").takeIf { it.exists() }?.readText().orEmpty()
       val schema = File(path).readText() + "\n" + extras
-      val off = Regex("""^(@Replayable\n(@Scrolls\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
-        .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[4] }.toSet()
+      val off = Regex("""^(@Replayable\n(@Scrolls\n)?(@HostReport\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
+        .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[5] }.toSet()
       val takenOff = loadConfig(File("$group.json")).frameRules!!.exceptions.count { it.notReplayable }
       assertEquals(takenOff + unclassified.getValue(group).size, off.size, "$group: $off")
       assertTrue(off.containsAll(unclassified.getValue(group)), "$group: $off")

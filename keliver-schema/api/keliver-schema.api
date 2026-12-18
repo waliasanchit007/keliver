@@ -8,6 +8,9 @@ public abstract interface annotation class dev/keliver/schema/Children : java/la
 	public abstract fun tag ()I
 }
 
+public abstract interface annotation class dev/keliver/schema/HostReport : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/schema/Modifier : java/lang/annotation/Annotation {
 	public abstract fun scopes ()[Ljava/lang/Class;
 	public abstract fun tag ()I

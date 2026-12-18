@@ -71,6 +71,7 @@ internal fun ProtocolSchemaSet.declaresFrameRules(): Boolean = all.any { schema 
     schema.modifiers.any { m ->
       m.replayable ||
         m.scrolls ||
+        m.hostReport ||
         m.properties.any { it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty() }
     }
 }
@@ -114,6 +115,7 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
         .addProperty(property("textPathWidgetProperties", textPathWidgetProperties, textPathMap(rules.textPathWidgetProperties), "Per replayable widget, of a structured text property, the paths of its text strings (`@TextPaths`): `Shell` replaces and counts only those."))
         .addProperty(property("textPathModifierProperties", textPathModifierProperties, textPathMap(rules.textPathModifierProperties), "Per replayable modifier, of a structured text property, the paths of its text strings."))
         .addProperty(property("reportEvents", widgetProperties, intMap(rules.reportEvents), "Per widget, its `@Report` event tags: events the host widget sends about its own state (a lazy list's window), which a recording does not count as input."))
+        .addProperty(property("reportModifierHandles", modifierProperties, nameMap(rules.reportModifierHandles), "Per `@HostReport` modifier, its callback handle's property: an event on the node's modifier channel carrying that handle is the host reporting a measurement, not input."))
         .build(),
     )
   }
@@ -214,6 +216,11 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
    */
   val reportEvents: Map<Int, List<Int>> = widgets.associateNonEmpty { w ->
     w.traits.filterIsInstance<ProtocolEvent>().filter { it.isReport }.map { it.tag }.sorted()
+  }
+
+  /** Every `@HostReport` modifier's handle property (its one `Int`), replayable or not. */
+  val reportModifierHandles: Map<Int, List<String>> = modifiers.associateNonEmpty { m ->
+    if (m.hostReport) m.properties.filter { it.type.toString() == "kotlin.Int" }.map { it.name } else emptyList()
   }
 }
 

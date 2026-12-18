@@ -11,6 +11,7 @@ import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
 import dev.keliver.schema.BlocksFrameWhenPresent
+import dev.keliver.schema.HostReport
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
@@ -2560,6 +2561,7 @@ public object GenFocusGroup1
 
 /** `androidx.compose.ui.layout.onSizeChanged`: Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes. */
 @Replayable
+@HostReport
 @Modifier(64)
 public data class GenOnSizeChanged1(
   @NotData val onSizeChanged: kotlin.Int,
@@ -2567,6 +2569,7 @@ public data class GenOnSizeChanged1(
 
 /** `androidx.compose.ui.layout.onGloballyPositioned`: Invoke [onGloballyPositioned] with the [LayoutCoordinates] of the element when the global position of the content may have changed. */
 @Replayable
+@HostReport
 @Modifier(65)
 public data class GenOnGloballyPositioned1(
   @NotData val onGloballyPositioned: kotlin.Int,
@@ -2574,6 +2577,7 @@ public data class GenOnGloballyPositioned1(
 
 /** `androidx.compose.ui.layout.onPlaced`: Invoke [onPlaced] after the parent [LayoutModifier] and parent layout has been placed and before child [LayoutModifier] is placed. */
 @Replayable
+@HostReport
 @Modifier(66)
 public data class GenOnPlaced1(
   @NotData val onPlaced: kotlin.Int,
@@ -2581,6 +2585,7 @@ public data class GenOnPlaced1(
 
 /** `androidx.compose.ui.layout.onVisibilityChanged`: Registers a callback to monitor whether or not the node is inside of the viewport of the window or not. */
 @Replayable
+@HostReport
 @Modifier(67)
 public data class GenOnVisibilityChanged1(
   val minDurationMs: kotlin.Long,
@@ -2590,6 +2595,7 @@ public data class GenOnVisibilityChanged1(
 
 /** `androidx.compose.ui.layout.onFirstVisible`: Registers a callback to monitor when the node is first inside of the viewport of the window or not. */
 @Replayable
+@HostReport
 @Modifier(68)
 public data class GenOnFirstVisible1(
   val minDurationMs: kotlin.Long,

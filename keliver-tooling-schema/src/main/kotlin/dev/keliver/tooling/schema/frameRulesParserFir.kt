@@ -69,6 +69,10 @@ internal fun List<FirAnnotation>.hasReport(session: FirSession): Boolean =
 internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
   any { it.fqName(session) == FrameFqNames.Replayable }
 
+/** `@HostReport` (a modifier whose one `Int` property is the handle of a callback the host answers on its own). */
+internal fun List<FirAnnotation>.hasHostReport(session: FirSession): Boolean =
+  any { it.fqName(session) == FqName("dev.keliver.schema.HostReport") }
+
 internal fun List<FirAnnotation>.hasScrolls(session: FirSession): Boolean =
   any { it.fqName(session) == FrameFqNames.Scrolls }
 
