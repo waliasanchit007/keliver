@@ -1239,6 +1239,52 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   merged by R8 (not checked class by class). What AGP 8.x does here was not checked. No keep rule
   was needed for the profile. A debuggable build skips the profile altogether.
 
+### The cached first frame (NF5 (A); the 0.5 line, off as shipped)
+
+From the 0.5 line the host's `KeliverLine.kt` and `HostFeatures.kt` carry the pieces of the cached first frame
+([`SHOW_BEFORE_COMPUTE.md`](SHOW_BEFORE_COMPUTE.md) is the design): a screen whose guest marks it with
+`Modifier.cachedFrame(…)` is drawn on a cold start from a stored recording of its last first frame while the guest's code loads, and
+the guest's own tree replaces it at the marker's `ready`. **It is off as shipped**, because the owner reads the A6 gates
+(A-1 to A-8) before it is on by default; and the host wires only the half that lives in the line's two files (below).
+
+**The one off switch** is `HostFeatures.cachedFrames` in `HostFeatures.kt` (`false`). Off, the host declares no
+`keliver.cachedFrame@1` (a guest then writes no markers, as before), creates no store and no recorder, and draws exactly the live content.
+On, it declares that feature and, when the app has installed the cached frame (`KeliverCachedFrames.install(...)`), wraps the content
+on show (never an update's hidden content) in `FrameHandOff` and `CachedFrameContent`, records the next start's frame, and draws a
+stored frame only as the start table allows (2.8: `cache-first` and `parallel` draw it at once if its identity is the cached release's,
+and under `parallel` it goes the moment the lookup names another release (decision 8, option (c)); `network-first` draws it only after the
+lookup names the frame's own manifest). Its rules are the generated root's `KeliverComposeFrameRules` (core, coil, values, icons-core
+and the pickers and overlays groups the root includes; a group the host did not ship never sends its tags, and a frame that names an
+unknown tag is discarded, never drawn).
+
+**Installing it** (once per process, from your own start code, `HostApp.kt` on Android; the iOS host's `MainViewController.kt` the same
+way): build the store for the platform (`androidFrameStore(context)`; `iosFrameStore` on iOS), give it the cache name, the key of a frame
+for a release (engine, widget version, schema hash, route, configuration, variant: 5.1) and the cached release's recorded identity, and
+say who knows the signed-in account (`FrameAccounts.NONE`: the app has no accounts; `HOST`: your code calls `KeliverCachedFrames.session(id)`
+at every start and on every login and logout, next to `discardPrefetched()`; `GUEST`: the store opens from the session recorded at the last
+start, but this host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST`). **Until the account is known
+the store refuses every read and write** (fail closed): an app that calls neither gets no frames. A session change deletes every frame
+before `session()` returns.
+
+**What this PR's wiring does not do yet** (it needs three calls in the shared host files, `KeliverHost.kt` and `KeliverScreen.kt`, which
+every line ships byte for byte, so adding them moves the 0.4 line's recorded output: the decision is in the A5 PR): the host does not yet
+set `CachedFrameWiring.startMode` and `.lookup` from `StartChoice.mode` and the lookup's step, `.loadedRelease` from `codeLoadSuccess`, nor does
+it show the frame before the host's state is `Running` (so under `parallel` the frame appears when the screen composes, not while the lookup runs).
+Until those are set `startMode` is null and no frame is ever drawn (fail closed); a frame is still recorded.
+
+**What `Shell` does not hide (I2).** A frame's level is the guest's choice per screen: `Whole` keeps everything the screen showed, `Shell` keeps
+the structure with the texts replaced by placeholders of the same line count (an allowlist: only `cached()` texts survive). **`Shell` removes
+strings; the structure and every non-text value remain**: which nodes exist and how many, numbers, booleans, colours and style tokens. Where
+those are sensitive (a balance's bar length, a flag that says an account is overdue), mark the subtree `notCached()` or do not cache the
+screen. The generated review list (`KeliverComposeFrameRules.review.txt`) names every property whose value a frame keeps; reading it is how
+you decide. A frame is deleted when the session changes, when the app's build changes, when the release differs, at its `maxAge` (24 h at most,
+whatever the guest asks), and with `KeliverCachedFrames.clear(route)` for data your native screens change. Frames live in the app's
+no-backup storage, are never logged, and never leave the device.
+
+**A screen with a search field records no frame yet** (the text field is not replayable until NF5 decision 14 lands in the product groups'
+rules, MS4-36 slice 2): the recorder says `skipped:notReplayable…` and the live screen draws as before. A screen whose guest sends an event
+(a tap, a TalkBack action, a tap in a dialog) before its `ready` also records nothing (`input`).
+
 ## 3. Your own production iOS host
 
 `keliver-new-ios-host.sh` (run from the app root; scaffolding needs bash and
