@@ -54,6 +54,7 @@ public class ShapeReference internal constructor(public val name: String) : Shap
 
   override fun equals(other: Any?): Boolean = other is ShapeReference && other.name == name
   override fun hashCode(): Int = name.hashCode()
+
   /**
    * A shape prints as the one it is: a theme shape the host's snapshot holds (docs/COMPOSE_GENERATOR_DESIGN.md §44) prints as
    * Compose prints it (`RoundedCornerShape(topStart = CornerSize(size = 8.0.dp), ...)`), a state read like the colour reads.

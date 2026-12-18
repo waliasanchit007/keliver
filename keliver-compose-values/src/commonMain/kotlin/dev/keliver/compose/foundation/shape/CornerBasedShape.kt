@@ -33,6 +33,7 @@ public class CornerSize internal constructor(internal val dp: Dp?, internal val 
   public fun percentOrNull(): Int? = percent
   override fun equals(other: Any?): Boolean = other is CornerSize && other.dp == dp && other.percent == percent
   override fun hashCode(): Int = 31 * (dp?.hashCode() ?: 0) + (percent ?: 0)
+
   // As Compose's: `CornerSize(size = 8.0.dp)`, `CornerSize(size = 50.0%)` (its percent is a Float).
   override fun toString(): String = if (percent != null) "CornerSize(size = ${percent.toFloat().toComposeString()}%)" else "CornerSize(size = $dp)"
 }
