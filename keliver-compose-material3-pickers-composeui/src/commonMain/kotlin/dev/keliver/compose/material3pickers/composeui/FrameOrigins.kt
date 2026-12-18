@@ -33,29 +33,28 @@ import kotlinx.serialization.json.JsonPrimitive
  * user changed is not a preset, but a user's input before the recording ends it already (`input`).
  */
 
-private fun RemoteObjectWire.hasNoPreset(vararg initKeys: String): Boolean =
-  commands.isEmpty() &&
+/** No command on the wire, and each of [initKeys] absent, null or [noPreset] ("0" for an hour). A null wire is a defaulted handle. */
+private fun RemoteObjectWire?.hasNoPreset(vararg initKeys: String, noPreset: String? = null): Boolean =
+  this == null || commands.isEmpty() &&
     initKeys.all { key ->
       val value = init[key]
-      value == null || value is JsonNull || (value is JsonPrimitive && value.content == "0")
+      value == null || value is JsonNull || (value is JsonPrimitive && value.content == noPreset)
     }
 
 /** A date picker with no date selected, in its picker mode. */
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun DatePickerState.atFrameOrigin(wire: RemoteObjectWire): Boolean =
-  selectedDateMillis == null && displayMode == DisplayMode.Picker && wire.commands.isEmpty() && wire.init["initialSelectedDateMillis"].let { it == null || it is JsonNull }
+internal fun DatePickerState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
+  selectedDateMillis == null && displayMode == DisplayMode.Picker && wire.hasNoPreset("initialSelectedDateMillis")
 
 /** A range picker with neither end selected, in its picker mode. */
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun DateRangePickerState.atFrameOrigin(wire: RemoteObjectWire): Boolean =
+internal fun DateRangePickerState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
   selectedStartDateMillis == null &&
     selectedEndDateMillis == null &&
     displayMode == DisplayMode.Picker &&
-    wire.commands.isEmpty() &&
-    wire.init["initialSelectedStartDateMillis"].let { it == null || it is JsonNull } &&
-    wire.init["initialSelectedEndDateMillis"].let { it == null || it is JsonNull }
+    wire.hasNoPreset("initialSelectedStartDateMillis", "initialSelectedEndDateMillis")
 
 /** A time picker at 00:00 (its defaults), that the guest did not preset to another time. */
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun TimePickerState.atFrameOrigin(wire: RemoteObjectWire): Boolean =
-  hour == 0 && minute == 0 && wire.hasNoPreset("initialHour", "initialMinute")
+internal fun TimePickerState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
+  hour == 0 && minute == 0 && wire.hasNoPreset("initialHour", "initialMinute", noPreset = "0")

@@ -895,7 +895,8 @@ class Emitter(
         body.append("  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true)")
         for (c in originStates) {
           val n = c.param.name
-          body.append(" &&\n    ((p_$n as? ${TypeMap.REMOTE_WIRE})?.let { wire -> (h_$n as? ${c.param.type.fq})?.atFrameOrigin(wire) } == true)")
+          // A handle the guest did not send (a defaulted `state`) is the host's own fresh default state: no wire to check.
+          body.append(" &&\n    (p_$n == null || p_$n is ${TypeMap.REMOTE_WIRE}) &&\n    (h_$n as? ${c.param.type.fq})?.atFrameOrigin(p_$n as? ${TypeMap.REMOTE_WIRE}) == true")
         }
         body.append("\n")
       }

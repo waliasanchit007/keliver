@@ -31,9 +31,6 @@ internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> 
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var h_state: Any? = null
-  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.TimePickerState)?.atFrameOrigin(wire) } == true)
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -46,7 +43,6 @@ internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> 
     if (p_state !== Unset) {
       val state = GeneratedRemoteObjects.hostTimePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TimePickerState
       val colors = (p_colors as dev.keliver.compose.material3.TimePickerColors?)?.toCompose() ?: TimePickerDefaults.colors()
-      h_state = state
       androidx.compose.material3.TimeInput(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTimeInput1),
@@ -65,7 +61,8 @@ internal class ComposeUiGenTimePicker1 : GenTimePicker1<@Composable (Modifier) -
   override var frameHooks: FrameHooks? = null
   private var h_state: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.TimePickerState)?.atFrameOrigin(wire) } == true)
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.TimePickerState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -101,7 +98,8 @@ internal class ComposeUiGenDatePicker1 : GenDatePicker1<@Composable (Modifier) -
   override var frameHooks: FrameHooks? = null
   private var h_state: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.DatePickerState)?.atFrameOrigin(wire) } == true)
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.DatePickerState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -141,7 +139,8 @@ internal class ComposeUiGenDateRangePicker1 : GenDateRangePicker1<@Composable (M
   override var frameHooks: FrameHooks? = null
   private var h_state: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.DateRangePickerState)?.atFrameOrigin(wire) } == true)
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.DateRangePickerState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null

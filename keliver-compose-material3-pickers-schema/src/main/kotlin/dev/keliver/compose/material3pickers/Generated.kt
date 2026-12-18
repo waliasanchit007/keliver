@@ -36,11 +36,9 @@ public interface KeliverComposeMaterial3Pickers
 public object GenColumnScope
 
 /** `androidx.compose.material3.TimeInput`: Time pickers help users select and set a specific time. */
-@Replayable
-@Scrolls
 @Widget(1)
 public data class GenTimeInput1(
-  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(4) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val colors: dev.keliver.compose.material3.TimePickerColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,

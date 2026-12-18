@@ -37,23 +37,26 @@ import kotlinx.serialization.json.JsonPrimitive
  * (a replay would run it again). Anything else is not an origin, and the frame is not recorded.
  */
 
-/** [RemoteObjectWire.commands] is empty and every argument in [initKeys] is absent, null or [default]. */
-internal fun RemoteObjectWire.isFresh(initKeys: Set<String> = emptySet(), default: (String) -> String? = { null }): Boolean =
-  commands.isEmpty() &&
+/**
+ * [RemoteObjectWire.commands] is empty and every argument in [initKeys] is absent, null or [default]. A null wire is a handle
+ * the guest did not send (a defaulted `state`): the host's own fresh state, with nothing to check.
+ */
+internal fun RemoteObjectWire?.isFresh(initKeys: Set<String> = emptySet(), default: (String) -> String? = { null }): Boolean =
+  this == null || commands.isEmpty() &&
     initKeys.all { key ->
       val value = init[key]
       value == null || value is JsonNull || (value is JsonPrimitive && value.content == default(key))
     }
 
 /** A closed drawer, at rest, that the guest did not ask to start open. Shell keeps nothing of it but its name and codes. */
-internal fun DrawerState.atFrameOrigin(wire: RemoteObjectWire): Boolean =
+internal fun DrawerState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
   currentValue == DrawerValue.Closed &&
     targetValue == DrawerValue.Closed &&
     !isAnimationRunning &&
     wire.isFresh(setOf("initialValue")) { DrawerValue.Closed.name }
 
 /** A row at rest, not swiped, that the guest did not ask to start dismissed. */
-internal fun SwipeToDismissBoxState.atFrameOrigin(wire: RemoteObjectWire): Boolean =
+internal fun SwipeToDismissBoxState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
   currentValue == SwipeToDismissBoxValue.Settled &&
     targetValue == SwipeToDismissBoxValue.Settled &&
     dismissDirection == SwipeToDismissBoxValue.Settled &&
@@ -61,11 +64,11 @@ internal fun SwipeToDismissBoxState.atFrameOrigin(wire: RemoteObjectWire): Boole
 
 /** A box not pulled and not animating back. (Whether it is refreshing is the box's `isRefreshing`, `@BlocksFrameWhenTrue`.) */
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun PullToRefreshState.atFrameOrigin(wire: RemoteObjectWire): Boolean =
+internal fun PullToRefreshState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
   distanceFraction == 0f && !isAnimating && wire.isFresh()
 
 /** A rail at rest, collapsed, that the guest did not ask to start expanded. */
-internal fun WideNavigationRailState.atFrameOrigin(wire: RemoteObjectWire): Boolean =
+internal fun WideNavigationRailState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
   currentValue == WideNavigationRailValue.Collapsed &&
     targetValue == WideNavigationRailValue.Collapsed &&
     wire.isFresh(setOf("initialValue")) { WideNavigationRailValue.Collapsed.name }

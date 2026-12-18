@@ -4615,7 +4615,8 @@ internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composa
   override var frameHooks: FrameHooks? = null
   private var h_state: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.WideNavigationRailState)?.atFrameOrigin(wire) } == true)
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.WideNavigationRailState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_state: Any? = null
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5076,7 +5077,8 @@ internal class ComposeUiGenModalNavigationDrawer1 : GenModalNavigationDrawer1<@C
   override var frameHooks: FrameHooks? = null
   private var h_drawerState: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
   override val drawerContent: ScopedChildren = ScopedChildren()
   private var p_drawerState: Any? = null
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
@@ -5116,7 +5118,8 @@ internal class ComposeUiGenDismissibleNavigationDrawer1 : GenDismissibleNavigati
   override var frameHooks: FrameHooks? = null
   private var h_drawerState: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
   override val drawerContent: ScopedChildren = ScopedChildren()
   private var p_drawerState: Any? = null
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
@@ -5210,7 +5213,8 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
   override var frameHooks: FrameHooks? = null
   private var h_drawerState: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_drawerState: Any? = Unset
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
   private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5292,7 +5296,8 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
   override var frameHooks: FrameHooks? = null
   private var h_drawerState: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_drawerState: Any? = Unset
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
   private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5494,7 +5499,8 @@ internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composabl
   override var frameHooks: FrameHooks? = null
   private var h_state: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.SwipeToDismissBoxState)?.atFrameOrigin(wire) } == true)
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.SwipeToDismissBoxState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5542,7 +5548,8 @@ internal class ComposeUiGenPullToRefreshBox1 : GenPullToRefreshBox1<@Composable 
   override var frameHooks: FrameHooks? = null
   private var h_state: Any? = null
   override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
-    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.pulltorefresh.PullToRefreshState)?.atFrameOrigin(wire) } == true)
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.pulltorefresh.PullToRefreshState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_isRefreshing: Any? = Unset
   override fun isRefreshing(isRefreshing: kotlin.Boolean) { if (p_isRefreshing != isRefreshing) { p_isRefreshing = isRefreshing; version++ } }
   private var p_onRefresh: Any? = null
