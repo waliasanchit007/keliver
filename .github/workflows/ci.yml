@@ -259,16 +259,27 @@ jobs:
       # U69: before the generation checks, the locks' levels (every group's and the extras lock) are compared with the base
       # branch's tip, which this pull request's merge ref already contains: an entry, member or wire field the base does not
       # have must carry a level ABOVE the base's, so two pull requests that each wrote the next level cannot both land
-      # (scripts/keliver-lock-levels-check.py; its self-test runs first). Pull requests only: a push to main has no base.
+      # (scripts/keliver-lock-levels-check.py; its self-test runs first). A push to main runs it too, against
+      # `github.event.before` (the previous main tip; skipped when that is the all-zero sha or cannot be fetched):
+      # main has no branch protection, so a pull request can merge on its old green check after another one moved
+      # the same lock, and the push run then fails at once (it detects the collision after the merge; it does not prevent it).
       - name: Compose-generated group is fresh
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           bash scripts/keliver-lock-levels-check-selftest.sh "$RUNNER_TEMP"
           if [ "$EVENT" = pull_request ]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             python3 -I scripts/keliver-lock-levels-check.py --base "$BASE_SHA"
+          elif [ "$EVENT" = push ]; then
+            if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ] \
+              && git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
+              python3 -I scripts/keliver-lock-levels-check.py --base "$BEFORE_SHA"
+            else
+              echo "keliver-lock-levels-check: no previous main sha to compare with; skipped"
+            fi
           fi
           ./gradlew \
           :keliver-compose-generator:checkComposeApi \
