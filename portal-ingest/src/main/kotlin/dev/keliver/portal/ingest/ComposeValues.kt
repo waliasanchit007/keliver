@@ -1022,7 +1022,8 @@ internal object ComposeValues {
     val index = c.arg(0, "index")?.let(::intLit) ?: return null
     val count = c.arg(1, "count")?.let(::intLit) ?: return null
     val base = c.arg(2, "baseShape")?.let { shape(it) ?: return null } ?: CircleShape
-    if (base !is CornerBasedShape) return null
+    // A theme shape is a ShapeReference (a CornerBasedShape with no corners until the host answers): refuse it.
+    if (base !is CornerBasedShape || base is ShapeReference) return null
     if (count == 1) return base
     fun corners(ts: CornerSize, te: CornerSize, be: CornerSize, bs: CornerSize): Shape =
       if (base is CutCornerShape) CutCornerShape(ts, te, be, bs) else RoundedCornerShape(ts, te, be, bs)
