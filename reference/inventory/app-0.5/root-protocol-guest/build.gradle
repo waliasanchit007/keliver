@@ -1,0 +1,24 @@
+// The guest's protocol for the app's root (core and the app components): device/Main.kt's protocol factory.
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'dev.keliver.generator.protocol.guest'
+}
+
+kotlin {
+  js {
+    browser()
+  }
+  sourceSets {
+    commonMain {
+      dependencies {
+        api project(':root-widget')
+        implementation 'dev.keliver:keliver-protocol-guest:0.3.3'
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = project(':root-schema')
+  type = 'inventory.app.root.InventoryRoot'
+}

@@ -12,7 +12,6 @@ import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.material3.Text
-import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.ui.unit.sp
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
@@ -24,6 +23,7 @@ import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
 import dev.keliver.treehouse.asZiplineTreehouseUi
 import dev.keliver.hostkit.KeliverScreenHost
+import inventory.app.root.protocol.guest.InventoryRootProtocolWidgetSystemFactory
 import inventory.logic.InventoryApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationStrategy
@@ -150,18 +150,18 @@ private fun MismatchProbe() {
 
 /** The app's protocol (the generated root's), except that it sends [UnknownToHost] with a tag no schema has. */
 @OptIn(RedwoodCodegenApi::class)
-private object ProbeProtocol : ProtocolWidgetSystemFactory by KeliverComposeProtocolWidgetSystemFactory {
+private object ProbeProtocol : ProtocolWidgetSystemFactory by InventoryRootProtocolWidgetSystemFactory {
   override fun <T : Modifier.Element> modifierTagAndSerializationStrategy(element: T): Pair<ModifierTag, SerializationStrategy<T>?> =
     if (element === UnknownToHost) {
       ModifierTag(UNKNOWN_MODIFIER_TAG) to null
     } else {
-      KeliverComposeProtocolWidgetSystemFactory.modifierTagAndSerializationStrategy(element)
+      InventoryRootProtocolWidgetSystemFactory.modifierTagAndSerializationStrategy(element)
     }
 }
 
 private class AppPresenter(json: kotlinx.serialization.json.Json) : PortalPresenter {
   override val appLifecycle = StandardAppLifecycle(
-    protocolWidgetSystemFactory = if (SCHEMA_MISMATCH_PROBE) ProbeProtocol else KeliverComposeProtocolWidgetSystemFactory,
+    protocolWidgetSystemFactory = if (SCHEMA_MISMATCH_PROBE) ProbeProtocol else InventoryRootProtocolWidgetSystemFactory,
     json = json,
     widgetVersion = 1U,
   )

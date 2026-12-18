@@ -130,8 +130,8 @@ if [ "$LIBRARIES" = local-maven ]; then
   # portal-migrate writes them, device/Main.kt, build.gradle), laid over the legacy app before it moves.
   # local-maven-port.diff is that, the move's own diff (local-maven-app.diff) comes after.
   if lm_apply_port "$APP"; then
-    ( cd "$APP" && git diff > "$EV/local-maven-port.diff" \
-        && git add build.gradle src \
+    # MS4-32 slice 3b: the port also ADDS the app's component modules (new files: staged first, so the diff names them).
+    ( cd "$APP" && git add -A && git diff --cached > "$EV/local-maven-port.diff" \
         && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "local-maven: the port onto the generated API (app-0.5)" ) \
       && ok "local-maven: the app is the port onto the generated API ($(lm_port_files | tr '\n' ' ')); local-maven-port.diff" \
       || { bad "local-maven: the port's diff could not be written"; exit 1; }
@@ -140,7 +140,7 @@ if [ "$LIBRARIES" = local-maven ]; then
   fi
   if lm_move_app "$APP"; then
     ( cd "$APP" && git diff > "$EV/local-maven-app.diff" \
-        && git add keliver.portal.json settings.gradle build.gradle gradle/wrapper/gradle-wrapper.properties \
+        && git add -A \
         && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "local-maven: Keliver $KELIVER_LOCAL_VERSION" ) \
       && ok "local-maven: the app is on Keliver $KELIVER_LOCAL_VERSION (the $KELIVER_LINE line: Kotlin $TOOLCHAIN_KOTLIN, $ZIPLINE_GROUP $TOOLCHAIN_ZIPLINE, Gradle $TOOLCHAIN_GRADLE), dev.keliver only from $KELIVER_LOCAL_MAVEN (local-maven-app.diff)" \
       || { bad "local-maven: the moved app could not be committed"; exit 1; }

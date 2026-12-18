@@ -1,0 +1,9 @@
+{
+  "group": "inventory",
+  "widgets": [
+    {"name": "StyledText", "compose": "legacy.recipes.StyledText", "guest": "dev.keliver.legacy.recipes.StyledText", "palette": "legacy.recipes", "tag": 1, "schemaClass": "GenStyledText1", "doc": "Legacy `StyledText` (MS4-31's recipe): the same name and parameters, so a converted screen's call site is unchanged.", "params": [{"name": "text", "kind": "string", "type": "kotlin.String"}, {"name": "modifier", "kind": "modifier"}, {"name": "fontSize", "kind": "int", "type": "kotlin.Int", "default": "14", "defaultCase": "literal"}, {"name": "bold", "kind": "boolean", "type": "kotlin.Boolean", "default": "false", "defaultCase": "literal"}, {"name": "colorArgb", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}, {"name": "align", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}, {"name": "maxLines", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}, {"name": "overflow", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}, {"name": "lineHeightSp", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}, {"name": "letterSpacingX100", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}, {"name": "italic", "kind": "boolean", "type": "kotlin.Boolean", "default": "false", "defaultCase": "literal"}, {"name": "underline", "kind": "boolean", "type": "kotlin.Boolean", "default": "false", "defaultCase": "literal"}, {"name": "strikethrough", "kind": "boolean", "type": "kotlin.Boolean", "default": "false", "defaultCase": "literal"}, {"name": "weight", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}, {"name": "colorRole", "kind": "int", "type": "kotlin.Int", "default": "0", "defaultCase": "literal"}]}
+  ],
+  "modifiers": [
+
+  ]
+}

@@ -43,6 +43,14 @@ e["manifestSha256"]=hashlib.sha256(open(mp,"rb").read()).hexdigest(); json.dump(
     "$W3/site/bundles/index.json" "$W3/site/bundles/v7/manifest.zipline.json" "$1"
 }
 
+# R2b's edit of v7's manifest (a python block over m, for w3_r2_manifest): key 100's level plus one, every other item as it
+# was. compose-levels-test.sh runs this very text.
+W3_R2B_EDIT='v=m["metadata"]["keliver.compose"]; assert any(x.split("@")[0]=="100" for x in v.split(",")), "no key 100 in keliver.compose"; m["metadata"]["keliver.compose"]=",".join((x.split("@")[0]+"@"+str(int(x.split("@")[1])+1)) if x.split("@")[0]=="100" else x for x in v.split(","))'
+# Key 100's level in a manifest file (empty when the manifest names no key 100).
+w3_r2_level_of_100(){
+  python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))["metadata"]["keliver.compose"]; k=[x.split("@")[1] for x in v.split(",") if x.split("@")[0]=="100"]; print(k[0] if k else "")' "$1"
+}
+
 w3_r2_compose(){
   local V7="" n0 req C
   w3_title Attic Cellar && w3_publish v7-r2 && grep -q "published v7 (sequence 7, channel stable" "$EV/w3-publish-v7-r2.log" \
@@ -87,6 +95,31 @@ w3_r2_compose(){
     && grep -q "codeLoadSuccess modules=[0-9]* sequence=6 source=cache" "$C" && ! grep "codeLoadSuccess" "$C" | grep -qv "sequence=6 source=cache" \
     && ok "R2a2: the host fell back to the cached last good bundle (v6, from the cache), and loaded nothing else" || bad "R2a2: no fall-back after the refusal: $(grep -E 'codeLoad|falling|not load' "$C" | tail -3 | tr '\n' ' ')"
   w3_r2_screen r2a2 Attic && ok "R2a2: the screen reads Attic, not Cellar" || bad "R2a2: the screen does not read Attic"
+
+  # R2b (MS4-32 slice 3b): the app component's level. The host declares 100@N (HostFeatures.kt, from the app's own generated
+  # composeui ComposeApi); the index stays honest (the lookup picks v7) and v7's manifest, edited after signing, asks for
+  # 100@N+1 and nothing else raised. N is what v7's honest manifest says about key 100: the app lock's level, which the bundle
+  # was compiled against and the host declares from the same generated constant.
+  N100="$(w3_r2_level_of_100 "$W3/v7-manifest.honest")"
+  cp "$W3/index.r2-honest" "$W3/site/bundles/index.json" && cp "$W3/v7-manifest.honest" "$W3/site/bundles/v7/manifest.zipline.json" && w3_caps HostSqlDriver@1 \
+    && [ -n "$N100" ] \
+    && w3_r2_manifest "$W3_R2B_EDIT" \
+    && cp "$W3/site/bundles/index.json" "$EV/w3-index-r2b.json" && cp "$W3/site/bundles/v7/manifest.zipline.json" "$EV/w3-v7-manifest-r2b.json" \
+    && ok "R2b: v7's entry is honest (the lookup picks it), and v7's manifest asks for 100@$((N100 + 1)), the app component's level plus one, in no other group (sha follows)" \
+    || bad "R2b: could not edit the manifest (does v7's keliver.compose name key 100? '${N100:-none}')"
+  n0="$(wc -l < "$EV/w3-server.log")"
+  w3_r2_launch r2b
+  grep -q "loading $W3_URL/bundles/v7/manifest.zipline.json (index sequence 7," "$C" \
+    && grep -qF "compose refused: the bundle needs 100@$((N100 + 1)); this host has level $N100" "$C" \
+    && ok "R2b: the host read v7's requirement from its manifest and refused it: the bundle needs 100@$((N100 + 1)); this host has level $N100" \
+    || bad "R2b: no refusal naming key 100: $(grep -E 'loading|codeLoad|refused|falling' "$C" | head -4 | tr '\n' ' ')"
+  req="$(w3_r2_v7_requests "$n0")"
+  { echo "$req" | grep -q "^GET /bundles/v7/manifest.zipline.json " && ! echo "$req" | grep -qv "^GET /bundles/v7/manifest.zipline.json "; } \
+    && ok "R2b: only v7's manifest was fetched, none of its modules" || bad "R2b: under bundles/v7/ the server served: $(echo "$req" | head -3 | tr '\n' ' ')"
+  grep -q "${W3_TAGP}the bundle did not load; falling back to the cached last good bundle (last loaded from $W3_URL/bundles/v6/" "$C" \
+    && grep -q "codeLoadSuccess modules=[0-9]* sequence=6 source=cache" "$C" && ! grep "codeLoadSuccess" "$C" | grep -qv "sequence=6 source=cache" \
+    && ok "R2b: the host fell back to the cached last good bundle (v6, from the cache), and loaded nothing else" || bad "R2b: no fall-back after the refusal: $(grep -E 'codeLoad|falling|not load' "$C" | tail -3 | tr '\n' ' ')"
+  w3_r2_screen r2b Attic && ok "R2b: the screen reads Attic, not Cellar" || bad "R2b: the screen does not read Attic"
 
   # R2c: the honest v7 again, then forged: one metadata entry added after signing; the sha follows.
   cp "$W3/index.r2-honest" "$W3/site/bundles/index.json" && cp "$W3/v7-manifest.honest" "$W3/site/bundles/v7/manifest.zipline.json" && w3_caps HostSqlDriver@1 \
