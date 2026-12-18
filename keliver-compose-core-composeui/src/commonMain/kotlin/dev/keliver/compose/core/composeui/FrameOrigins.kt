@@ -76,4 +76,5 @@ internal fun SnackbarHostState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
 internal fun WideNavigationRailState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
   currentValue == WideNavigationRailValue.Collapsed &&
     targetValue == WideNavigationRailValue.Collapsed &&
+    !isAnimating &&
     wire.isFresh(setOf("initialValue")) { WideNavigationRailValue.Collapsed.name }

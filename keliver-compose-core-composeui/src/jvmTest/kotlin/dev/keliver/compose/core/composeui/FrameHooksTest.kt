@@ -57,6 +57,7 @@ import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.DatePicker as GuestDatePicker
+import dev.keliver.compose.material3.DateRangePicker as GuestDateRangePicker
 import dev.keliver.compose.material3.DismissibleDrawerSheet
 import dev.keliver.compose.material3.DismissibleNavigationDrawer
 import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
@@ -74,6 +75,7 @@ import dev.keliver.compose.material3.carousel.rememberCarouselState
 import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullState
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
+import dev.keliver.compose.material3.rememberDateRangePickerState as guestDateRangePickerState
 import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
 import dev.keliver.compose.material3.rememberSnackbarHostState as guestSnackbarState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwipeState
@@ -642,6 +644,42 @@ class FrameHooksTest {
     assertTrue(collapsed.rootWidget().atOrigin, "collapsed")
     val expanded = show { WideNavigationRail(state = guestRailState(GuestRailValue.Expanded)) { GuestText("item") } }
     assertFalse(expanded.rootWidget().atOrigin, "a rail the guest started expanded")
+  }
+
+  @Test fun aWideRailThatIsAnimatingIsNotAtItsOriginAndIsAgainOnceCollapsedAtRest() = runComposeUiTest {
+    var expand by mutableStateOf(false)
+    val host = show {
+      val state = guestRailState()
+      androidx.compose.runtime.LaunchedEffect(expand) { if (expand) state.expand() else state.collapse() }
+      WideNavigationRail(state = state) { GuestText("item") }
+    }
+    settle(host)
+    assertTrue(host.rootWidget().atOrigin, "collapsed, at rest")
+    mainClock.autoAdvance = false
+    expand = true
+    Snapshot.sendApplyNotifications()
+    var blockedWhileMoving = false
+    repeat(8) {
+      host.pump()
+      mainClock.advanceTimeByFrame()
+      if (!host.rootWidget().atOrigin) blockedWhileMoving = true
+    }
+    assertTrue(blockedWhileMoving, "expanding (animating, target expanded)")
+    mainClock.autoAdvance = true
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "expanded")
+    expand = false
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertTrue(host.rootWidget().atOrigin, "collapsed again, at rest")
+  }
+
+  @Test fun aRangePickerWithNoPresetIsAtItsOriginAPresetStartDateIsNot() = runComposeUiTest {
+    assertTrue(show { GuestDateRangePicker(guestDateRangePickerState()) }.rootWidget().atOrigin, "no range selected")
+    assertFalse(
+      show { GuestDateRangePicker(guestDateRangePickerState(initialSelectedStartDateMillis = 1_700_000_000_000L)) }.rootWidget().atOrigin,
+      "a preset start date",
+    )
   }
 
   @Test fun aPickerWithNoPresetIsAtItsOriginAPresetOneIsNot() = runComposeUiTest {
