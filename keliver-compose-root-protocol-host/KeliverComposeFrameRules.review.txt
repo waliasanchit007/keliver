@@ -65,7 +65,11 @@ KeliverComposeCore: widget FloatingActionButton
 KeliverComposeCore: widget FlowColumn
 KeliverComposeCore: widget FlowColumn.maxItemsInEachColumn: kotlin.Int
 KeliverComposeCore: widget FlowRow
+KeliverComposeCore: widget HorizontalCenteredHeroCarousel
 KeliverComposeCore: widget HorizontalDivider
+KeliverComposeCore: widget HorizontalMultiBrowseCarousel
+KeliverComposeCore: widget HorizontalPager
+KeliverComposeCore: widget HorizontalUncontainedCarousel
 KeliverComposeCore: widget Icon x2
 KeliverComposeCore: widget IconButton
 KeliverComposeCore: widget IconButton.enabled: kotlin.Boolean
@@ -79,7 +83,11 @@ KeliverComposeCore: widget InputChip.selected: kotlin.Boolean
 KeliverComposeCore: widget LargeFloatingActionButton
 KeliverComposeCore: widget LargeTopAppBar
 KeliverComposeCore: widget LazyColumn
+KeliverComposeCore: widget LazyHorizontalGrid
+KeliverComposeCore: widget LazyHorizontalStaggeredGrid
 KeliverComposeCore: widget LazyRow
+KeliverComposeCore: widget LazyVerticalGrid
+KeliverComposeCore: widget LazyVerticalStaggeredGrid
 KeliverComposeCore: widget LeadingIconTab
 KeliverComposeCore: widget LeadingIconTab.enabled: kotlin.Boolean
 KeliverComposeCore: widget LeadingIconTab.selected: kotlin.Boolean
@@ -163,6 +171,7 @@ KeliverComposeCore: widget TriStateCheckbox
 KeliverComposeCore: widget TriStateCheckbox.enabled: kotlin.Boolean
 KeliverComposeCore: widget TriStateCheckbox.state: dev.keliver.compose.ui.state.ToggleableState
 KeliverComposeCore: widget VerticalDivider
+KeliverComposeCore: widget VerticalPager
 KeliverComposeCore: widget WideNavigationRailItem
 KeliverComposeCore: widget WideNavigationRailItem.enabled: kotlin.Boolean
 KeliverComposeCore: widget WideNavigationRailItem.railExpanded: kotlin.Boolean

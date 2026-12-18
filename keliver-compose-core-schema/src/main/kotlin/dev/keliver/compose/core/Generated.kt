@@ -508,11 +508,12 @@ public data class GenLazyRow1(
 )
 
 /** `androidx.compose.foundation.lazy.grid.LazyVerticalGrid`: A lazy vertical grid layout. */
+@Replayable
 @Scrolls
 @Widget(35)
 public data class GenLazyVerticalGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -527,11 +528,12 @@ public data class GenLazyVerticalGrid1(
 )
 
 /** `androidx.compose.foundation.lazy.grid.LazyHorizontalGrid`: A lazy horizontal grid layout. */
+@Replayable
 @Scrolls
 @Widget(36)
 public data class GenLazyHorizontalGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -546,11 +548,12 @@ public data class GenLazyHorizontalGrid1(
 )
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid`: Vertical staggered grid layout that composes and lays out only items currently visible on screen. */
+@Replayable
 @Scrolls
 @Widget(37)
 public data class GenLazyVerticalStaggeredGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -565,11 +568,12 @@ public data class GenLazyVerticalStaggeredGrid1(
 )
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid`: Horizontal staggered grid layout that composes and lays out only items currently visible on screen. */
+@Replayable
 @Scrolls
 @Widget(38)
 public data class GenLazyHorizontalStaggeredGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -584,10 +588,11 @@ public data class GenLazyHorizontalStaggeredGrid1(
 )
 
 /** `androidx.compose.foundation.pager.HorizontalPager`: A Pager that scrolls horizontally. */
+@Replayable
 @Scrolls
 @Widget(39)
 public data class GenHorizontalPager1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
@@ -603,10 +608,11 @@ public data class GenHorizontalPager1(
 )
 
 /** `androidx.compose.foundation.pager.VerticalPager`: A Pager that scrolls vertically. */
+@Replayable
 @Scrolls
 @Widget(40)
 public data class GenVerticalPager1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
@@ -1702,10 +1708,11 @@ public data class GenWideNavigationRailItem1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
+@Replayable
 @Scrolls
 @Widget(117)
 public data class GenHorizontalMultiBrowseCarousel1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(14) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(2) @NotData val preferredItemWidth: dev.keliver.compose.ui.unit.Dp,
   @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
@@ -1721,10 +1728,11 @@ public data class GenHorizontalMultiBrowseCarousel1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
+@Replayable
 @Scrolls
 @Widget(118)
 public data class GenHorizontalUncontainedCarousel1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(12) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(2) @NotData val itemWidth: dev.keliver.compose.ui.unit.Dp,
   @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
@@ -1738,10 +1746,11 @@ public data class GenHorizontalUncontainedCarousel1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
+@Replayable
 @Scrolls
 @Widget(119)
 public data class GenHorizontalCenteredHeroCarousel1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(14) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @NotData val maxItemWidth: dev.keliver.compose.ui.unit.Dp,
   @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,

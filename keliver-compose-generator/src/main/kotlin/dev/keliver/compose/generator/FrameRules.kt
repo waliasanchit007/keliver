@@ -227,6 +227,11 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       // MS4-36 slice 2, the host-state handle's first hook: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the
       // frame only while it is present, so the common case, a bar without one, replays.
       t.fq in TypeMap.remoteState && t.nullable -> "BlocksFrameWhenPresent"
+      // MS4-36 slice 2 (ScrollOrigin): the `state` handle of a scroller (a grid, a pager, a carousel: a `scrollContainers`
+      // declaration) is replayed fresh from its wire, and the host's `ScrollOrigin` hook records the scroller only while it
+      // is at its first item or page and not moving, so a fresh state is the state that was drawn. Its wire holds
+      // numbers (indices, offsets) and scroll commands, never text: style, kept by `Shell`.
+      t.fq in TypeMap.remoteState && p.decl.spec in config.scrollContainers && c.param.name == "state" -> "StyleToken"
       // A non-null handle (a drawer's, a snackbar host's, a picker's state) and structured text (`AnnotatedString`) have
       // no category yet: the member stays off `@Replayable` (fail closed) until the handle's own hook and a text-path
       // rule for the span codec exist.

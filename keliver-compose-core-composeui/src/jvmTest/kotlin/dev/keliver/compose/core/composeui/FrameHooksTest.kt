@@ -42,6 +42,11 @@ import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Text as GuestText
@@ -148,6 +153,23 @@ class FrameHooksTest {
       }
     }
     assertOneStep(host, this, 1f, 0f, "horizontalScroll")
+  }
+
+  /** MS4-36 slice 2: ScrollOrigin on the grids and the pagers (a pixel off the first item or page blocks the write). */
+  @Test fun aLazyGridScrolledByAPixel() = runComposeUiTest {
+    val host = show {
+      LazyVerticalGrid(GridCells.Fixed(2), GuestModifier.size(200.guestDp, 100.guestDp), state = rememberLazyGridState()) {
+        items(40) { GuestText("cell $it") }
+      }
+    }
+    assertOneStep(host, this, 0f, 1f, "LazyVerticalGrid")
+  }
+
+  @Test fun aPagerDraggedAwayFromItsFirstPage() = runComposeUiTest {
+    val host = show {
+      HorizontalPager(rememberPagerState { 3 }, GuestModifier.size(200.guestDp, 100.guestDp)) { page -> GuestText("page $page") }
+    }
+    assertOneStep(host, this, 50f, 0f, "HorizontalPager")
   }
 
   @Test fun aPositionTheGuestSetIsNotTheOrigin() = runComposeUiTest {
