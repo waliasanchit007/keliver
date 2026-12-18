@@ -15,14 +15,14 @@
  */
 package dev.keliver.compose.core.composeui
 
-import androidx.compose.ui.unit.dp
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import androidx.compose.foundation.shape.CornerSize as NativeCornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape as NativeRoundedCornerShape
+import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.shape.CornerSize as GuestCornerSize
 import dev.keliver.compose.foundation.shape.RoundedCornerShape as GuestRoundedCornerShape
 import dev.keliver.compose.ui.unit.dp as guestDp
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * MS4-05c: the text of the shape values a sample can print (`"$shape"`) is Compose's, in the guest mirror. A theme shape's
