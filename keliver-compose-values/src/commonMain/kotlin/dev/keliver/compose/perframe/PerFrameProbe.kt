@@ -542,7 +542,11 @@ internal object PerFrameCache {
     }
     // The budget's key is the lambda's class: one per lambda literal, so one per call site (not per instance, not per
     // parameter text). Only a RE-probe of a remembered entry counts: a new instance (a list item composing) is a miss.
-    val site0 = lambda::class
+    // Plus the generator's own site text (one per stub parameter: `LinearProgressIndicator(progress = { … })`,
+    // `Modifier.offset { … }`), because Kotlin/JS gives every function one class: without it every stub's lambdas pooled
+    // into one budget there (design §37.3). Two literals passed to the SAME stub still pool on Kotlin/JS: the generator
+    // cannot see the user's literal, and nothing else tells them apart.
+    val site0 = lambda::class to site
     var computed = false
     val state = derivedStateOf(structuralEqualityPolicy()) {
       if (computed) PerFrameBudget.count(site0, site)

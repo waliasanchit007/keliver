@@ -213,6 +213,25 @@ class PerFrameSampledCheckTest {
     assertEquals(listOf(1, 1, 1, 1, 2, 2, 2, 2, 3, 3), seen)
   }
 
+  /** Design §37.3: a listed per-frame field read outside a per-frame lambda is reported once; inside one it is not. */
+  @Test fun aListedFieldReadOutsideAPerFrameLambdaIsReportedOnce() {
+    val s = RemoteObject(RemoteObject.nextId(), 9, name = "SwipeToDismissBoxState").apply {
+      perFrame(1, PerFrameField("SwipeToDismissBoxState.progress", 0f, 1f, 0f, 1f))
+      perFrame(2, PerFrameField("SwipeToDismissBoxState.requireOffset()", -100f, 100f, -100f, 100f))
+    }
+    perFrameFloat("LinearProgressIndicator(progress = { … })", { s.read(1)?.jsonPrimitive?.floatOrNull ?: 0f }, true)
+    assertEquals(emptyList(), reports, "a read inside the lambda is the binding's own")
+    s.read(1)
+    s.read(1)
+    assertEquals(1, reports.size, reports.toString())
+    assertTrue("SwipeToDismissBoxState.progress" in reports.single() && "outside a per-frame lambda" in reports.single(), reports.single())
+    s.read(2)
+    assertEquals(2, reports.size, "each listed field is said once")
+    // A member that is not listed is an ordinary read.
+    s.read(5)
+    assertEquals(2, reports.size)
+  }
+
   @Test fun aHostThatIsNotADebugBuildNeverSamples() {
     val a = anim(0.5f)
     var plain = 0f

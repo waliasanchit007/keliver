@@ -407,6 +407,38 @@ class PerFrameProbeTest {
   private fun siteLambdaB(a: LoggedState<Float>, drag: androidx.compose.runtime.State<Float>): () -> Float = { drag.value - a.value }
 
   /**
+   * Design §37.3: the budget's key also carries the stub's site text, so on EVERY platform (Kotlin/JS gives every function one
+   * class) lambdas passed to two different stubs do not share a budget. Here both lambdas come from one literal (one class
+   * everywhere), 20 re-probes a second each.
+   */
+  @Test fun twoStubsDoNotPoolTheirReprobesWhateverTheLambdaClass() {
+    val reports = collectReports()
+    var now = 0L
+    val oldClock = PerFrameBudget.clock
+    PerFrameBudget.reset()
+    PerFrameBudget.clock = { now }
+    try {
+      val a = anim(0f)
+      val drag = mutableStateOf(0f)
+      val first = siteLambdaA(a, drag)
+      val second = siteLambdaA(a, drag)
+      assertEquals(first::class, second::class)
+      perFrameFloat("LinearProgressIndicator(progress = { … })", first)
+      perFrameFloat("Modifier.offset { … }", second)
+      repeat(20) {
+        write { drag.value = it.toFloat() }
+        perFrameFloat("LinearProgressIndicator(progress = { … })", first)
+        perFrameFloat("Modifier.offset { … }", second)
+        now += 16
+      }
+      assertEquals(0, reports.size, reports.toString())
+    } finally {
+      PerFrameBudget.clock = oldClock
+      PerFrameBudget.reset()
+    }
+  }
+
+  /**
    * The budget's key is the call site (the lambda's class), and only a re-probe of a remembered entry counts (review of
    * #451, M2): many NEW instances of one literal (a list composing its items) are first probes, and two call sites do not
    * pool their re-probes.
