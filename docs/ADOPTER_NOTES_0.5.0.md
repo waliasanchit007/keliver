@@ -80,8 +80,11 @@ How a 0.4 app moves (by hand today, in this order; the reference app's port is t
    (the fork's Zipline plugin and `-Xes-long-as-bigint` come from the device target, the rest from init), diffed against the app.
 3. **`device/Main.kt`:** replace the legacy protocol factory with the generated root's
    (`dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory`, from
-   `keliver-compose-root-protocol-guest`, as in the reference app's port) and drop `StyledText`. **Gap:**
-   `keliver-new-device-target.sh` still writes the 0.4 `device/Main.kt` on both lines (costed in the MS4-32 row of `MS4_PLAN.md`: it blocks C8).
+   `keliver-compose-root-protocol-guest`, as in the reference app's port) and drop `StyledText`. On a new app,
+   `keliver-new-device-target.sh` does this for you: on the 0.5 line it writes `device/Main.kt` on the generated root's
+   protocol and the `keliver-compose-root-protocol-guest` dependency (on the 0.4 line, the legacy material protocol, as before);
+   `keliver-new-screen.sh` likewise writes the Bindings-form screen on the generated core widgets on the 0.5 line.
+   The line is the app's `appRuntime.keliverVersion`.
 4. **Hosts:** re-run the host scaffolders (`keliver-new-production-host.sh`, `keliver-new-ios-host.sh`)
    for the new version, then publish to a new channel and move users over host by host.
 
