@@ -718,7 +718,7 @@ private fun FirContext.parseModifier(
     hostReport = firClass.annotations.hasHostReport(firSession).also { report ->
       if (report) {
         require(properties.count { it.type.toString() == "kotlin.Int" } == 1) {
-          "@HostReport ${memberType} needs exactly one Int property (the callback's handle)"
+          "@HostReport $memberType needs exactly one Int property (the callback's handle)"
         }
       }
     },
