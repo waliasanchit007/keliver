@@ -456,6 +456,11 @@ public data class ExtraSharedElement(
   val layout: Int,
   val visibility: Int,
   val visible: Boolean = true,
+  /**
+   * U68: locked as text (`core-extras.lock.json`'s `jsonShapes`). It carries no JSON today (always empty); slice 2's spec
+   * must come as a new member, which the empty shape below forces.
+   * @jsonShape ""
+   */
   val boundsTransform: String = "",
   val placeholderSize: Int = 0,
   val renderInOverlayDuringTransition: Boolean = true,

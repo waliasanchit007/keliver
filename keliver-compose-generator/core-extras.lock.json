@@ -764,6 +764,7 @@
   },
   "jsonShapes": {
     "modifier:511:property:actions": "[{\"k\":kind,\"l\":label,\"n\":true,\"t\":text}]",
+    "modifier:518:property:boundsTransform": "\"\"",
     "widget:505:property:2": "{\"enter\":EnterTransitionCodec,\"exit\":ExitTransitionCodec,\"size\":{\"spec\":AnimationSpecWire,\"clip\":Boolean}|null,\"z\":Float}"
   }
 }
