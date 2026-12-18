@@ -172,7 +172,9 @@ class CorpusGoldenAndroidTest {
     var outcome: PairOutcome? = null
     runAndroidComposeUiTest<ComponentActivity> {
       mainClock.autoAdvance = false
-      val host = guestOnHost(fault = fault) { guest.content() }
+      // The host's events to the guest are recorded (U66: a differing pager's viewport reports say which pages the host asked for).
+      val tap = EventTap()
+      val host = guestOnHost(tap = tap, fault = fault) { guest.content() }
       try {
         // MS4-05c: an infinite animation (pausedClockSample) is drawn from an empty slot on both sides, as CorpusHarness.kt does.
         val pausedClock = pausedClockSample(native.id)
@@ -239,6 +241,9 @@ class CorpusGoldenAndroidTest {
         if (pixels != 0 && fault == null) {
           savePng("$index-native.png", nativeImage)
           savePng("$index-guest.png", guestImage)
+          // U66's evidence: what the host sent the guest and what the guest sent the host, for the sample that differs.
+          writeText("$index-events.txt", tap.sent.joinToString("\n"))
+          writeText("$index-wire.txt", host.wire.joinToString("\n"))
         }
       } finally {
         host.close()
