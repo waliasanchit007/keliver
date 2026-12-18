@@ -1956,9 +1956,11 @@ public data class GenNavigationDrawerItem1(
 )
 
 /** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
+@Replayable
+@Scrolls
 @Widget(109)
 public data class GenSnackbarHost1(
-  @Property(1) val hostState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(4) @Report val hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -2013,11 +2015,13 @@ public data class GenPullToRefreshBox1(
 )
 
 /** `androidx.compose.material3.pulltorefresh.Indicator`: The default indicator for [PullToRefreshBox]. */
+@Replayable
+@Scrolls
 @Widget(113)
 public data class GenPullToRefreshDefaultsIndicator1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(7) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(2) val isRefreshing: kotlin.Boolean,
+  @Property(2) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
   @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) @NotData val maxDistance: dev.keliver.compose.ui.unit.Dp?,

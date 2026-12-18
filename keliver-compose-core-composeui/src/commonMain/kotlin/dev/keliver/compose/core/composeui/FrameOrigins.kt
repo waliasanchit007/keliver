@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.WideNavigationRailState
@@ -66,6 +67,10 @@ internal fun SwipeToDismissBoxState.atFrameOrigin(wire: RemoteObjectWire?): Bool
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun PullToRefreshState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
   distanceFraction == 0f && !isAnimating && wire.isFresh()
+
+/** A host with no snackbar showing and no `showSnackbar` command on the wire (a message is data, and a replay would show it again). */
+internal fun SnackbarHostState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =
+  currentSnackbarData == null && wire.isFresh()
 
 /** A rail at rest, collapsed, that the guest did not ask to start expanded. */
 internal fun WideNavigationRailState.atFrameOrigin(wire: RemoteObjectWire?): Boolean =

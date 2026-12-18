@@ -5421,6 +5421,10 @@ internal class ComposeUiGenSnackbarHost1 : GenSnackbarHost1<@Composable (Modifie
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_hostState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_hostState == null || p_hostState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_hostState as? androidx.compose.material3.SnackbarHostState)?.atFrameOrigin(p_hostState as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_hostState: Any? = Unset
   override fun hostState(hostState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_hostState != hostState) { p_hostState = hostState; version++ } }
   private var p_hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5430,6 +5434,7 @@ internal class ComposeUiGenSnackbarHost1 : GenSnackbarHost1<@Composable (Modifie
     version
     if (p_hostState !== Unset) {
       val hostState = GeneratedRemoteObjects.hostSnackbarHostState(p_hostState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_hostStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.SnackbarHostState
+      h_hostState = hostState
       androidx.compose.material3.SnackbarHost(
         hostState = hostState,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSnackbarHost1),
@@ -5591,6 +5596,10 @@ internal class ComposeUiGenPullToRefreshDefaultsIndicator1 : GenPullToRefreshDef
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.pulltorefresh.PullToRefreshState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5612,6 +5621,7 @@ internal class ComposeUiGenPullToRefreshDefaultsIndicator1 : GenPullToRefreshDef
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorContainerColor
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorColor
       val maxDistance = (p_maxDistance as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: PullToRefreshDefaults.IndicatorMaxDistance
+      h_state = state
       androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
         state = state,
         isRefreshing = isRefreshing,

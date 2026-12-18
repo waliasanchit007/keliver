@@ -62,6 +62,7 @@ import dev.keliver.compose.material3.DismissibleNavigationDrawer
 import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
 import dev.keliver.compose.material3.ModalDrawerSheet
 import dev.keliver.compose.material3.ModalNavigationDrawer
+import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.SwipeToDismissBox
 import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
 import dev.keliver.compose.material3.Text as GuestText
@@ -74,6 +75,7 @@ import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullState
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
 import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
+import dev.keliver.compose.material3.rememberSnackbarHostState as guestSnackbarState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwipeState
 import dev.keliver.compose.material3.rememberTimePickerState as guestTimePickerState
 import dev.keliver.compose.material3.rememberWideNavigationRailState as guestRailState
@@ -619,6 +621,20 @@ class FrameHooksTest {
     Snapshot.sendApplyNotifications()
     settle(host)
     assertFalse(host.rootWidget().atOrigin, "pulled to its threshold by the guest")
+  }
+
+  @Test fun aSnackbarHostWithNoSnackbarIsAtItsOriginOneShowingAMessageIsNot() = runComposeUiTest {
+    var show by mutableStateOf(false)
+    val host = show {
+      val state = guestSnackbarState()
+      androidx.compose.runtime.LaunchedEffect(show) { if (show) state.showSnackbar("Saved") }
+      SnackbarHost(hostState = state)
+    }
+    assertTrue(host.rootWidget().atOrigin, "nothing showing")
+    show = true
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "a message (data) is showing")
   }
 
   @Test fun aCollapsedWideRailIsAtItsOriginAnExpandedOneIsNot() = runComposeUiTest {
