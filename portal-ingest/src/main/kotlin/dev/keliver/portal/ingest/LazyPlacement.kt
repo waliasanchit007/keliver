@@ -21,18 +21,38 @@ import dev.keliver.portal.document.PropValue
 /** The generated `LazyColumn` / `LazyRow` (a widget type `…foundation.lazy.LazyColumn#<tag>`): the only parents of `lazy:*` blocks. */
 internal fun isLazyListType(type: String?): Boolean =
   type?.substringBefore('/')?.substringBefore('#')
-    ?.let { it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") || isLazyGridName(it) || isPagerName(it) } == true
+    ?.let {
+      it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") || isLazyGridName(it) || isStaggeredGridName(it) ||
+        isPagerName(it) || isCarouselName(it)
+    } == true
 
 private fun isPagerName(name: String): Boolean = name.endsWith(".foundation.pager.HorizontalPager") || name.endsWith(".foundation.pager.VerticalPager")
 
 /** MS4-29d: the generated `HorizontalPager` / `VerticalPager`, whose one content lambda is a `lazy:page` node. */
 internal fun isPagerType(type: String?): Boolean = type?.substringBefore('/')?.substringBefore('#')?.let(::isPagerName) == true
 
+private fun isCarouselName(name: String): Boolean =
+  name.endsWith(".material3.carousel.HorizontalMultiBrowseCarousel") ||
+    name.endsWith(".material3.carousel.HorizontalUncontainedCarousel") ||
+    name.endsWith(".material3.carousel.HorizontalCenteredHeroCarousel")
+
+/** MS4-29e: the generated carousels, whose one `CarouselItemScope.(Int) -> Unit` content lambda is a `lazy:page` node, as a pager's is. */
+internal fun isCarouselType(type: String?): Boolean = type?.substringBefore('/')?.substringBefore('#')?.let(::isCarouselName) == true
+
+/** MS4-29e: a widget whose content is one lambda over an Int index (a pager's page, a carousel's item): one `lazy:page` child. */
+internal fun isPageLambdaType(type: String?): Boolean = isPagerType(type) || isCarouselType(type)
+
 private fun isLazyGridName(name: String): Boolean =
   name.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || name.endsWith(".foundation.lazy.grid.LazyHorizontalGrid")
 
 /** MS4-29d: the generated `LazyVerticalGrid` / `LazyHorizontalGrid`, whose item blocks are in `LazyGridItemScope`. */
 internal fun isLazyGridType(type: String?): Boolean = type?.substringBefore('/')?.substringBefore('#')?.let(::isLazyGridName) == true
+
+private fun isStaggeredGridName(name: String): Boolean =
+  name.endsWith(".foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid") || name.endsWith(".foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid")
+
+/** MS4-29e: the generated staggered grids, whose item blocks are in `LazyStaggeredGridItemScope`. */
+internal fun isStaggeredGridType(type: String?): Boolean = type?.substringBefore('/')?.substringBefore('#')?.let(::isStaggeredGridName) == true
 
 /**
  * MS4-29c: where a document may put lazy-list nodes, checked before write-back writes anything. A `lazy:*` block belongs directly in a
@@ -56,12 +76,20 @@ internal object LazyPlacement {
   private enum class Parent(val describes: String, val scope: String?) {
     List("a LazyColumn/LazyRow", LAZY_ITEM_SCOPE),
     Grid("a lazy grid", LAZY_GRID_ITEM_SCOPE),
+    StaggeredGrid("a staggered grid", LAZY_STAGGERED_GRID_ITEM_SCOPE),
     Pager("a pager", null),
+    Carousel("a carousel", CAROUSEL_ITEM_SCOPE),
+    ;
+
+    /** Whether this parent holds one `lazy:page` block (a pager, a carousel) rather than item blocks. */
+    val pages: Boolean get() = this == Pager || this == Carousel
   }
 
   private fun parentKind(type: String?): Parent? = when {
     isPagerType(type) -> Parent.Pager
+    isCarouselType(type) -> Parent.Carousel
     isLazyGridType(type) -> Parent.Grid
+    isStaggeredGridType(type) -> Parent.StaggeredGrid
     isLazyListType(type) -> Parent.List
     else -> null
   }
@@ -71,13 +99,13 @@ internal object LazyPlacement {
     val lazy = n.type.startsWith("lazy:")
     if (lazy) {
       val shown = n.type.removePrefix("lazy:")
-      if (parent == null) return "a `$shown` block is outside a LazyColumn/LazyRow's content, a lazy grid's or a pager's: it cannot be written there"
-      if (n.type == "lazy:page" && parent != Parent.Pager) return "a `page` block belongs in a pager's content, not in ${parent.describes}"
-      if (n.type != "lazy:page" && parent == Parent.Pager) return "a pager holds one `page` block only (`$shown` is a list or grid block)"
+      if (parent == null) return "a `$shown` block is outside a LazyColumn/LazyRow's content, a lazy grid's, a pager's or a carousel's: it cannot be written there"
+      if (n.type == "lazy:page" && !parent.pages) return "a `page` block belongs in a pager's or a carousel's content, not in ${parent.describes}"
+      if (n.type != "lazy:page" && parent.pages) return "${parent.describes} holds one `page` block only (`$shown` is a list or grid block)"
     }
     if (parent != null && !lazy) {
-      return if (parent == Parent.Pager) {
-        "a pager holds its one page block only (${n.type} is not one)"
+      return if (parent.pages) {
+        "${parent.describes} holds its one page block only (${n.type} is not one)"
       } else {
         "${parent.describes} holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only (${n.type} is not one)"
       }
@@ -112,9 +140,11 @@ internal object LazyPlacement {
     }
   }
 
-  /** The item scope (`LazyItemScope`, `LazyGridItemScope`) a modifier-map key (`3:fillParentMaxWidth#41`, `3:…#41.arg`) belongs to, or null. */
+  private val ITEM_SCOPES = setOf(LAZY_ITEM_SCOPE, LAZY_GRID_ITEM_SCOPE, LAZY_STAGGERED_GRID_ITEM_SCOPE, CAROUSEL_ITEM_SCOPE)
+
+  /** The item scope (`LazyItemScope`, `LazyGridItemScope`, `LazyStaggeredGridItemScope`, `CarouselItemScope`) a modifier-map key (`3:fillParentMaxWidth#41`, `3:…#41.arg`) belongs to, or null. */
   private fun itemScopeOf(key: String): String? {
     if (!ComposeSyntax.isElementKey(key)) return null
-    return ComposeIngest.catalog().modifier(key.substringAfter(':').substringBefore('.'))?.scope?.takeIf { it == LAZY_ITEM_SCOPE || it == LAZY_GRID_ITEM_SCOPE }
+    return ComposeIngest.catalog().modifier(key.substringAfter(':').substringBefore('.'))?.scope?.takeIf { it in ITEM_SCOPES }
   }
 }

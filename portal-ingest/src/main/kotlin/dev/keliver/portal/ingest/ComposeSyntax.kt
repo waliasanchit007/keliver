@@ -181,6 +181,10 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
     parentType ?: return null
     // MS4-29c: an `item { }` / `items { }` block's content is a `LazyItemScope` (`fillParentMaxWidth`, `animateItem`).
     if (parentType == "lazy:page") return null
+    // MS4-29e: a carousel's item lambda (`lazy:page` in the document, `lazy:carousel` only as the recognizer's parent type) and a
+    // staggered grid's item blocks have their own scopes.
+    if (parentType == "lazy:carousel") return CAROUSEL_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
+    if (parentType.startsWith("lazy:sgrid:")) return LAZY_STAGGERED_GRID_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     if (parentType.startsWith("lazy:grid:")) return LAZY_GRID_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     if (parentType.startsWith("lazy:")) return LAZY_ITEM_SCOPE.takeIf { scope -> catalog.modifiers.any { it.scope == scope } }
     val slot = parentType.substringAfter('/', "")
@@ -192,10 +196,19 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
 /** MS4-29c: a lazy list's content parameter's kind in the editor metadata (`LazyColumn(content: LazyListScope.() -> Unit)`). */
 internal const val LAZY_CONTENT = "lazy-content"
 
+/** MS4-29c: a lazy list's `item { }` block, as a document node's type. */
+internal const val LAZY_ITEM = "lazy:item"
+
 internal const val LAZY_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.LazyItemScope"
 
 /** MS4-29d: the grids' item scope (`LazyGridItemScope.animateItem`): a distinct scope with its own modifier tags. */
 internal const val LAZY_GRID_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope"
+
+/** MS4-29e: the staggered grids' item scope (`LazyStaggeredGridItemScope.animateItem`, its own modifier tag). */
+internal const val LAZY_STAGGERED_GRID_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope"
+
+/** MS4-29e: a carousel item's scope (`maskClip`, `maskBorder`). */
+internal const val CAROUSEL_ITEM_SCOPE = "dev.keliver.compose.material3.carousel.CarouselItemScope"
 
 /** The `LazyListScope` calls a lazy list's content may hold; each is a `lazy:<name>` node. */
 internal val LAZY_BLOCKS = setOf("item", "items", "itemsIndexed")
@@ -208,7 +221,7 @@ internal object ComposeSyntax {
   }
 
   private fun notALazyListReason(p: ComposeCatalog.Param, e: ComposeCatalog.Entry): String =
-    "`${p.name}` is ${e.name}'s content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only"
+    "`${p.name}` is ${e.name}'s content block (`item`/`page` calls), which the editor reads for lazy lists, grids, pagers and carousels only"
 
   /** A binding, or why the call does not bind. */
   sealed interface Bound {

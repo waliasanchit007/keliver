@@ -1,0 +1,31 @@
+// CI only. Resolve Zipline's Gradle plugin from Maven Central instead of the Plugin Portal.
+//
+// Why: a plugin requested as `id 'app.cash.zipline' version 'X'` is looked up as the marker module
+// `app.cash.zipline:app.cash.zipline.gradle.plugin:X`, and the marker is published only to the Plugin
+// Portal, which answered HTTP 429 on all three attempts of ci-retry-on-resolution-flake.sh (2026-12-18,
+// run 50146735840). The plugin ITSELF, `app.cash.zipline:zipline-gradle-plugin:X`, is on Maven Central.
+// This script maps the request to that module, so Gradle never asks the Portal for the marker.
+//
+// It changes only HOW the same artifact is found: no version, no artifact and no template differs, and it
+// is installed by CI into a job's Gradle user home (init.d). Adopters' builds never see it. Plugins that
+// are not on Central (com.gradle.develocity 4.1) still resolve from the Portal, so the retry stays.
+//
+// Only a request WITH a version is mapped: the repository's own build applies the fork's plugin from the
+// classpath without one and is untouched.
+beforeSettings { settings ->
+  settings.pluginManagement {
+    repositories {
+      maven {
+        url = 'https://repo.maven.apache.org/maven2'
+        content { includeGroup 'app.cash.zipline' }
+      }
+    }
+    resolutionStrategy {
+      eachPlugin {
+        if (requested.id.id == 'app.cash.zipline' && requested.version != null) {
+          useModule("app.cash.zipline:zipline-gradle-plugin:${requested.version}")
+        }
+      }
+    }
+  }
+}

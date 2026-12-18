@@ -10,6 +10,8 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.BlocksFrameWhenPresent
+import dev.keliver.schema.HostReport
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
@@ -151,6 +153,7 @@ import dev.keliver.schema.StyleToken
     ExtraAnimatedContent::class,
     ExtraCrossfade::class,
     ExtraInlineContent::class,
+    ExtraSharedTransitionLayout::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -241,6 +244,7 @@ import dev.keliver.schema.StyleToken
     ExtraTransformable::class,
     ExtraAnchoredDraggable::class,
     ExtraScrollable::class,
+    ExtraSharedElement::class,
   ],
   dependencies = [
   ],
@@ -504,11 +508,12 @@ public data class GenLazyRow1(
 )
 
 /** `androidx.compose.foundation.lazy.grid.LazyVerticalGrid`: A lazy vertical grid layout. */
+@Replayable
 @Scrolls
 @Widget(35)
 public data class GenLazyVerticalGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -523,11 +528,12 @@ public data class GenLazyVerticalGrid1(
 )
 
 /** `androidx.compose.foundation.lazy.grid.LazyHorizontalGrid`: A lazy horizontal grid layout. */
+@Replayable
 @Scrolls
 @Widget(36)
 public data class GenLazyHorizontalGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -542,11 +548,12 @@ public data class GenLazyHorizontalGrid1(
 )
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid`: Vertical staggered grid layout that composes and lays out only items currently visible on screen. */
+@Replayable
 @Scrolls
 @Widget(37)
 public data class GenLazyVerticalStaggeredGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -561,11 +568,12 @@ public data class GenLazyVerticalStaggeredGrid1(
 )
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid`: Horizontal staggered grid layout that composes and lays out only items currently visible on screen. */
+@Replayable
 @Scrolls
 @Widget(38)
 public data class GenLazyHorizontalStaggeredGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(5) @NotData val reverseLayout: kotlin.Boolean,
@@ -580,10 +588,11 @@ public data class GenLazyHorizontalStaggeredGrid1(
 )
 
 /** `androidx.compose.foundation.pager.HorizontalPager`: A Pager that scrolls horizontally. */
+@Replayable
 @Scrolls
 @Widget(39)
 public data class GenHorizontalPager1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
@@ -599,10 +608,11 @@ public data class GenHorizontalPager1(
 )
 
 /** `androidx.compose.foundation.pager.VerticalPager`: A Pager that scrolls vertically. */
+@Replayable
 @Scrolls
 @Widget(40)
 public data class GenVerticalPager1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
@@ -750,6 +760,7 @@ public data class GenHorizontalDivider1(
 )
 
 /** `androidx.compose.material3.TopAppBar`: [Material Design small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(23)
 public data class GenTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -757,7 +768,7 @@ public data class GenTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(8) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1560,6 +1571,7 @@ public data class GenRowScopeAnimatedVisibility1(
 )
 
 /** `androidx.compose.material3.CenterAlignedTopAppBar`: [Material Design center-aligned small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(82)
 public data class GenCenterAlignedTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1567,12 +1579,13 @@ public data class GenCenterAlignedTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(8) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.MediumTopAppBar`: [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(83)
 public data class GenMediumTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1581,12 +1594,13 @@ public data class GenMediumTopAppBar1(
   @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(9) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.LargeTopAppBar`: [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(84)
 public data class GenLargeTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1595,7 +1609,7 @@ public data class GenLargeTopAppBar1(
   @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(9) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1694,10 +1708,11 @@ public data class GenWideNavigationRailItem1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
+@Replayable
 @Scrolls
 @Widget(117)
 public data class GenHorizontalMultiBrowseCarousel1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(14) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(2) @NotData val preferredItemWidth: dev.keliver.compose.ui.unit.Dp,
   @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
@@ -1713,10 +1728,11 @@ public data class GenHorizontalMultiBrowseCarousel1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
+@Replayable
 @Scrolls
 @Widget(118)
 public data class GenHorizontalUncontainedCarousel1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(12) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(2) @NotData val itemWidth: dev.keliver.compose.ui.unit.Dp,
   @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
@@ -1730,10 +1746,11 @@ public data class GenHorizontalUncontainedCarousel1(
 )
 
 /** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
+@Replayable
 @Scrolls
 @Widget(119)
 public data class GenHorizontalCenteredHeroCarousel1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(14) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @NotData val maxItemWidth: dev.keliver.compose.ui.unit.Dp,
   @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
@@ -2553,6 +2570,7 @@ public object GenFocusGroup1
 
 /** `androidx.compose.ui.layout.onSizeChanged`: Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes. */
 @Replayable
+@HostReport
 @Modifier(64)
 public data class GenOnSizeChanged1(
   @NotData val onSizeChanged: kotlin.Int,
@@ -2560,6 +2578,7 @@ public data class GenOnSizeChanged1(
 
 /** `androidx.compose.ui.layout.onGloballyPositioned`: Invoke [onGloballyPositioned] with the [LayoutCoordinates] of the element when the global position of the content may have changed. */
 @Replayable
+@HostReport
 @Modifier(65)
 public data class GenOnGloballyPositioned1(
   @NotData val onGloballyPositioned: kotlin.Int,
@@ -2567,6 +2586,7 @@ public data class GenOnGloballyPositioned1(
 
 /** `androidx.compose.ui.layout.onPlaced`: Invoke [onPlaced] after the parent [LayoutModifier] and parent layout has been placed and before child [LayoutModifier] is placed. */
 @Replayable
+@HostReport
 @Modifier(66)
 public data class GenOnPlaced1(
   @NotData val onPlaced: kotlin.Int,
@@ -2574,6 +2594,7 @@ public data class GenOnPlaced1(
 
 /** `androidx.compose.ui.layout.onVisibilityChanged`: Registers a callback to monitor whether or not the node is inside of the viewport of the window or not. */
 @Replayable
+@HostReport
 @Modifier(67)
 public data class GenOnVisibilityChanged1(
   val minDurationMs: kotlin.Long,
@@ -2583,6 +2604,7 @@ public data class GenOnVisibilityChanged1(
 
 /** `androidx.compose.ui.layout.onFirstVisible`: Registers a callback to monitor when the node is first inside of the viewport of the window or not. */
 @Replayable
+@HostReport
 @Modifier(68)
 public data class GenOnFirstVisible1(
   val minDurationMs: kotlin.Long,

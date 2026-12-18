@@ -215,6 +215,9 @@ public class ChangeFolder(
   /** The widget tag of the node [id], or null when the fold has no such node. */
   public fun widgetTagOf(id: Id): WidgetTag? = nodes[id.value]?.widgetTag
 
+  /** The modifier elements the guest last sent for the node [id], or null when the fold has no such node. */
+  public fun modifierElementsOf(id: Id): List<ModifierElement>? = nodes[id.value]?.modifier
+
   private fun collectMarks(node: Node, shown: Boolean, into: MutableList<MarkedNode>) {
     for ((tag, list) in node.children) {
       for ((index, child) in list.withIndex()) {

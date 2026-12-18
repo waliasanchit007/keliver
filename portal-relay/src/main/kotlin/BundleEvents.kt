@@ -73,7 +73,8 @@ internal class BundleEvents(
 
   /**
    * Adds [out] and sends it the store's newest version; [close] closes its connection when it goes away.
-   * When there is no room after all ([hasRoom] and this are not one step) it closes [out] and returns false.
+   * When there is no room after all ([hasRoom] and this are not one step) it runs [refused], or [close] when
+   * none is given (the default closes [out]), and returns false; that runs outside the lock.
    */
   fun subscribe(
     out: OutputStream,
@@ -90,17 +91,19 @@ internal class BundleEvents(
     close: () -> Unit = { out.close() },
   ): Boolean {
     val listener = Listener(out, key, close)
-    synchronized(this) {
-      if (!hasRoom(key)) {
-        runCatching { (refused ?: close)() }
-        return false
-      }
-      listeners += listener // counted at once, so hasRoom() holds the limit
+    val admitted = synchronized(this) {
+      (hasRoom(key)).also { if (it) listeners += listener } // counted at once, so hasRoom() holds the limit
+    }
+    if (!admitted) {
+      // Outside the lock: the callback does socket I/O (an HTTP 503), which must not hold other subscribers up.
+      runCatching { (refused ?: close)() }
+      return false
     }
     try {
       start()
-    } catch (_: Exception) {
-      drop(listener)
+    } catch (t: Throwable) {
+      drop(listener) // an Error from start() must not leak the slot either
+      if (t !is Exception) throw t
       return false
     }
     try {

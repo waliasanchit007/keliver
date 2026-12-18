@@ -10,6 +10,7 @@ public final class dev/keliver/treehouse/ChangeFolder {
 	public final fun fold ()Ldev/keliver/treehouse/FoldResult;
 	public final fun isInconsistent ()Z
 	public final fun marks ()Ljava/util/List;
+	public final fun modifierElementsOf-bJ_u3iY (I)Ljava/util/List;
 	public final fun shownSubtree-bJ_u3iY (I)Ljava/util/List;
 	public final fun widgetTagOf-jqTA6_Q (I)Ldev/keliver/protocol/WidgetTag;
 }
@@ -449,7 +450,7 @@ public final class dev/keliver/treehouse/RecordingFrameTap : dev/keliver/treehou
 }
 
 public final class dev/keliver/treehouse/RecordingRules {
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
 	public final fun foldRules ()Ldev/keliver/treehouse/FrameFoldRules;
 	public final fun getBlockingModifierProperties ()Ljava/util/Map;
 	public final fun getBlockingWidgetProperties ()Ljava/util/Map;
@@ -462,6 +463,7 @@ public final class dev/keliver/treehouse/RecordingRules {
 	public final fun getReplayableModifiers ()Ljava/util/Set;
 	public final fun getReplayableWidgets ()Ljava/util/Set;
 	public final fun getReportEvents ()Ljava/util/Map;
+	public final fun getReportModifierHandles ()Ljava/util/Map;
 	public final fun getScrollingModifiers ()Ljava/util/Set;
 	public final fun getScrollingWidgets ()Ljava/util/Set;
 	public final fun getTextModifierProperties ()Ljava/util/Map;

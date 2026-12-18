@@ -146,6 +146,9 @@ public interface Modifier {
   /** `@Scrolls`: this modifier makes its node scroll, so a frame is recorded only at its origin (NF5). */
   public val scrolls: Boolean get() = false
 
+  /** `@HostReport`: the host answers this modifier's callback on its own, so its events are not input to a recording. */
+  public val hostReport: Boolean get() = false
+
   public interface Property {
     public val name: String
     public val documentation: String?
@@ -183,6 +186,9 @@ public enum class FramePropertyRule {
 
   /** `@BlocksFrameWhenTrue` (a `Boolean`): nothing is recorded while it is true. */
   BlocksFrameWhenTrue,
+
+  /** `@BlocksFrameWhenPresent` (a nullable host-state handle): nothing is recorded while it is not null. */
+  BlocksFrameWhenPresent,
 
   /** `@StyleToken` (a String-bearing type): its strings are style or asset codes, kept by `Shell`. */
   StyleToken,

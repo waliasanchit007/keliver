@@ -38,10 +38,11 @@ class ExtrasLockTest {
     val (now, problems) = update(checkedIn)
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn, now, "core-extras.lock.json is stale: run :keliver-compose-generator:generateComposeApiCore")
-    // Every extra of the schema is in it, by tag, and nothing else: core's widgets 500-507 and modifiers 500 and up.
+    // Every extra of the schema is in it, by tag, and nothing else: core's widgets 500-508 (508: MS4-46's
+    // ExtraSharedTransitionLayout, #473) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..507).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..508).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)

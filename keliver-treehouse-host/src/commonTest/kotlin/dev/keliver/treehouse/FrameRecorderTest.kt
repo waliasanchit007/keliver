@@ -21,6 +21,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import dev.keliver.Modifier
@@ -32,6 +33,8 @@ import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.KeliverFrameMarksApi
+import dev.keliver.protocol.ModifierElement
+import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.PropertyChange
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
@@ -43,6 +46,9 @@ import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okio.FileSystem
 
@@ -82,8 +88,8 @@ private class PlainWidget : Widget<Any> {
   override var modifier: Modifier = Modifier
 }
 
-private class FakeEvent(val id: Int, val tag: Int) : UiEvent {
-  override fun toProtocol() = Event(Id(id), EventTag(tag), emptyList())
+private class FakeEvent(val id: Int, val tag: Int, val args: List<JsonElement> = emptyList()) : UiEvent {
+  override fun toProtocol() = Event(Id(id), EventTag(tag), args)
 }
 
 /** The string property 1 the frame holds for [nodeId]. */
@@ -335,6 +341,46 @@ class FrameRecorderTest {
     assertThat(recorder.skippedFor()).isEqualTo("input")
   }
 
+  private val hostReportRules = testRecordingRules(
+    replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+    replayableModifiers = setOf(7, 8),
+    knownWidgetProperties = TestSchema.knownWidgetProperties,
+    knownModifierProperties = TestSchema.knownModifierProperties,
+    reportModifierHandles = mapOf(7 to setOf("w")),
+  )
+
+  private fun withHostReportModifier() = screen(ready = false) +
+    modifier(2, ModifierElement(ModifierTag(7), JsonObject(mapOf("w" to JsonPrimitive(41)))))
+
+  /** MS4-36 slice 2: a `@HostReport` modifier's payload words and its handle are the host reporting, not input. */
+  @Test fun condition4AHostReportOfAModifierIsNotInput() {
+    val recorder = recorder(rules = hostReportRules)
+    val sink = recorder.eventSink(UiEventSink { })
+    recorder.feed(withHostReportModifier())
+    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(-1 - 640)))) // a payload word (-1 - w)
+    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(41)))) // the handle
+    recorder.feed(ready(true))
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  @Test fun condition4TheHandleOfAnotherModifierOnTheNodeIsInput() {
+    val recorder = recorder(rules = hostReportRules)
+    val sink = recorder.eventSink(UiEventSink { })
+    recorder.feed(withHostReportModifier())
+    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(42)))) // a click's handle, not the report's
+    recorder.feed(ready(true))
+    assertThat(recorder.skippedFor()).isEqualTo("input")
+  }
+
+  @Test fun condition4AModifierEventOnANodeWithoutAHostReportModifierIsInput() {
+    val recorder = recorder(rules = hostReportRules)
+    val sink = recorder.eventSink(UiEventSink { })
+    recorder.feed(screen(ready = false))
+    sink.sendEvent(FakeEvent(2, 1000, listOf(JsonPrimitive(-5))))
+    recorder.feed(ready(true))
+    assertThat(recorder.skippedFor()).isEqualTo("input")
+  }
+
   @Test fun inputAfterTheDecisionChangesNothing() {
     val recorder = recorder()
     recorder.feed(screen(ready = true))
@@ -413,6 +459,23 @@ class FrameRecorderTest {
     recorder.feed(listOf(prop(2, TestSchema.TEXT, 7, JsonPrimitive(true))))
     recorder.feed(ready(true))
     assertThat(recorder.skippedFor()).isEqualTo("refreshing")
+  }
+
+  /** MS4-36 slice 2: a `@BlocksFrameWhenPresent` handle (a JSON object on the wire) blocks while present, and not when absent. */
+  @Test fun condition7APresentHandleBlocksAndAnAbsentOneDoesNot() {
+    val present = recorder()
+    present.feed(screen(ready = false))
+    present.feed(listOf(prop(2, TestSchema.TEXT, 7, JsonObject(mapOf("id" to JsonPrimitive("r1"))))))
+    present.feed(ready(true))
+    assertThat(present.skippedFor()).isEqualTo("refreshing")
+  }
+
+  @Test fun condition7AnAbsentHandleDoesNotBlock() {
+    val absent = recorder()
+    absent.feed(screen(ready = false))
+    absent.feed(listOf(prop(2, TestSchema.TEXT, 7, JsonNull)))
+    absent.feed(ready(true))
+    assertThat((absent.recording as? FrameRecording.Skipped)?.reason ?: "stored").isNotEqualTo("refreshing")
   }
 
   @Test fun condition7AFalseBlockingPropertyDoesNot() {

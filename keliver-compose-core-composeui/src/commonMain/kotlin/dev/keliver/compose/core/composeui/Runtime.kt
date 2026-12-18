@@ -20,6 +20,10 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -165,6 +169,25 @@ public fun nearestScope(scope: Any?, type: KClass<*>): Any? {
   var node = LocalScopeChain.current
   while (node != null) {
     if (type.isInstance(node.scope)) return node.scope
+    node = node.parent
+  }
+  return null
+}
+
+/**
+ * MS4-48 (design §42.2): the [index]-th enclosing scope of [type], counting from the nearest (0). A shared-element modifier names
+ * its `SharedTransitionScope` and `AnimatedVisibilityScope` this way: the guest computed the distance where the widget carrying the
+ * modifier is emitted, one link per scope of that type it enclosed. Null when the chain has fewer.
+ */
+@Composable
+internal fun nthScope(type: KClass<*>, index: Int): Any? {
+  var node = LocalScopeChain.current
+  var remaining = index
+  while (node != null) {
+    if (type.isInstance(node.scope)) {
+      if (remaining == 0) return node.scope
+      remaining--
+    }
     node = node.parent
   }
   return null
@@ -318,10 +341,17 @@ public class FrameHooks {
 public fun plainTextLines(text: String?): List<List<TextLine>> =
   if (text == null) emptyList() else listOf(text.split('\n').map { TextLine(0f, it.length, it.length) })
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress &&
   when (this) {
     is ScrollState -> value == 0
     is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    // MS4-36 slice 2 (ScrollOrigin): the grids, the pagers and the carousels, at their first item or page, exactly.
+    is LazyGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    is LazyStaggeredGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    is PagerState -> currentPage == 0 && currentPageOffsetFraction == 0f
+    // A carousel exposes no offset: it snaps, so one that is not scrolling (checked above) is at an item.
+    is CarouselState -> currentItem == 0
     else -> false
   }
 
@@ -407,23 +437,26 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   }
 
   @Composable
-  private fun RenderScoped(scope: Any?) {
+  private fun RenderScoped(scope: Any?, widgets: List<Widget<@Composable (Modifier) -> Unit>> = _widgets) {
     // §31: a scope some scope-receiving renderer needs is also given to the widgets nested below this slot's own children.
     if (scope != null && ScopeChain.isNeeded(scope)) {
       val parent = LocalScopeChain.current
       val node = remember(scope, parent) { ScopeNode(scope, parent) }
-      CompositionLocalProvider(LocalScopeChain provides node) { RenderChildren(scope) }
+      CompositionLocalProvider(LocalScopeChain provides node) { RenderChildren(scope, widgets) }
     } else {
-      RenderChildren(scope)
+      RenderChildren(scope, widgets)
     }
   }
 
   /** The widgets now, as a plain list: AnimatedContent keeps what each target's content was (MS4-20c, design §36). */
   internal fun snapshot(): List<Widget<@Composable (Modifier) -> Unit>> = _widgets.toList()
 
-  /** Renders [widgets] (a [snapshot]) as this slot renders its own: they are widgets the guest has since removed. */
+  /**
+   * Renders [widgets] (a [snapshot]) as this slot renders its own: they are widgets the guest has since removed. [scope] (MS4-48,
+   * `AnimatedContent`'s real scope of that target) goes down the scope chain as a live slot's does.
+   */
   @Composable
-  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderChildren(scope, widgets)
+  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderScoped(scope, widgets)
 
   @OptIn(KeliverWidgetDecoratorApi::class)
   @Composable

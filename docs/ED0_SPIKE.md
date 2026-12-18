@@ -152,7 +152,7 @@ legacy module and is published (public API: `ComposeCanvas`, `CanvasEnv`). Its t
 protocol and core's samples, and `CanvasCorpusTest` checks protocol equality for every corpus sample the
 canvas can draw (totals pinned per cause in the test). The limits below still stand unless marked.
 
-- **Wired into `portal-editor`'s shell (MS4-30 slice 2); the inspector is not (slice 3).** The seam is
+- **Wired into `portal-editor`'s shell (MS4-30 slice 2); the inspector too (slice 3, below).** The seam is
   `portal-editor`'s `EditorCanvasSeam.kt`, all internal (the editor's published API is unchanged):
   - *One kind per screen* (owner decision 7). The shell reads the kind from the document the relay
     serves: a widget node typed `<guest fq>#<tag>` is generated, any other widget is legacy; logic nodes
@@ -183,11 +183,58 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     outer bounds to the same `SelectionRegistry` the legacy canvas fills, so click-to-select, hover and the
     outline's reveal work on both canvases. A Repeat's rows carry their template's handle, as on the
     legacy canvas.
-  - *Not yet*: the inspector and outline on the metadata's kinds (slice 3, after MS4-53 slice 2), the
-    typed-value preview before a commit (E9; the generated canvas redraws on the relay's document), the
+  - *Not yet*: the typed-value preview before a commit (E9; the generated canvas redraws on the relay's document), the
     app's guest screen wrapper (K5; it is the legacy guest's), app components drawn as placeholders
     (decision 8: reported and not drawn until their row), and widgets inside a retained navigation entry
     (`ExtraRetained` draws its own children, undecorated).
+- **The inspector and outline on the generated metadata (MS4-30 slice 3).** `portal-editor`'s
+  `EditorComposeInspector.kt` and `EditorComposeValues.kt`, internal (the published API is unchanged). The shell
+  loads `GET /compose-catalog` once with the workspace and reads it with `ComposeWidgetCatalog.parseCatalog`
+  (MS4-53 slice 2's reader; no second reader). A node is inspected on the metadata when the document has it as
+  a generated widget (`<fq>#<tag>`), a `slot:<name>` node, a `lazy:` block or the made-up root; every other node
+  keeps the legacy inspector.
+  - *What it shows*: the widget's simple name, group and tag, its KDoc and opt-ins; one row per value parameter
+    with the parameter's KDoc, type and default (source text) as the row's tooltip, "default: …" when not passed,
+    and ↺ (remove the argument) when it is passed and has a default or is nullable; its slots (passed or not);
+    its events (read-only: wired in code); its unsupported parameters by name; its modifier chain, one element
+    per `<i>:<name>#<tag>` with that modifier's own parameters and a ✕ that removes the element (later
+    elements re-numbered, one batch).
+  - *A control per kind*, committing a `c` literal written with the guest's own codecs (so the JSON is
+    exactly what ingest reads back; a bias written as `1` instead of `1.0` would be refused by the safety net):
+    colour (ARGB picker, or the theme's `colorScheme` roles as references), dp, text unit (sp/em), shape
+    (rectangle, circle, the theme's shapes, equal rounded or cut corners), alignment, horizontal and vertical
+    alignment, arrangement (named, or `spacedBy` with its dp), icon (`Theme.Name`), padding (four sides; write-back
+    spells one size, `horizontal`/`vertical` or all four), float range `a..b`, the enum kinds (text align,
+    overflow, decoration, font weight (named weights only), style and family, content scale, filter quality),
+    and strings, ints and floats as before. A value the controls cannot show (a binding, a `*Defaults` call, a
+    state, a text style, a percent shape) is shown as its code and edited in code. Every kind is written and
+    undone byte for byte in `portal-ingest`'s `InspectorWriteBackTest`; the editor's encoders are checked
+    against the same bytes on wasm (`EditorComposeInspectorTest`).
+  - *The outline*: generated nodes by their simple name (the full type in the tooltip), lazy blocks as
+    `item` / `items` with their list and names (`b.messages { m -> }`), the made-up root as "Screen body".
+    Generated widgets take drops when their metadata has one content slot or lazy content; slot nodes and lazy
+    blocks take drops.
+  - *Lazy blocks*: an `item { }` / `items(…) { }` block of a lazy list or grid shows its list, key, content
+    type and names as code (write-back refuses changing them), moves up or down among its list's blocks, and
+    adds an empty `item { }` after it (a lazy list or grid adds one at its end). A pager's one `page` block
+    (MS4-29d) is shown with its name and neither moved nor added. Write-back inserts a whole `item { }` block (empty, or holding
+    statements moved into it in the same batch) and moves whole blocks; a new block with a key or content type
+    is refused (added in the source).
+  - *U70* (MoveNode write-back): a move into a one-line block (`item { Text("a") }`) opened the block on the
+    statement's line at column 0. Write-back now opens a one-line block first (its statements on their own
+    lines, indented one step inside the call), whitespace only; the undo restores the document, not the
+    layout (the block stays opened). Moving the only statement out of an `item { }` block deletes the emptied
+    block in the same batch (the editor sends `MoveNode` + `DeleteNode`), so no `item { }` is left behind, and
+    its undo puts the block back byte for byte.
+  - *U71* (the made-up root): the recognizer now tracks the made-up root to the body itself, so a screen whose
+    body has several statements takes edits (they were all refused: the root had no source) and reorders its
+    statements; the root itself takes no arguments (refused, "not in the source") and the inspector offers it no
+    control.
+  - *Not yet*: inserting a NEW generated widget (the palette's drops still go through legacy's exporter, so a
+    new `Text` cannot be written into a generated screen: about 1 day, a Compose node emitter from the metadata);
+    adding a modifier element or an event handler from the inspector (about 0.5 each); a slot that is not
+    passed cannot be added (write-back refuses adding a slot); the relay's documents stay under
+    `LegacyCatalog` (MS4-53's precondition (b)), so the relay validates no generated value against its kind.
 - **Pixels on wasm are not captured**: this repository's wasm test runner cannot capture Compose
   pixels (skiko, U41). The wasm evidence is the protocol equality. The host renderers are common
   code and compile for wasmJs, but their pixels are checked on the JVM.

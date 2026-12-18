@@ -72,6 +72,17 @@ public annotation class Replayable
 public annotation class Scrolls
 
 /**
+ * Only on a [Modifier] with exactly one `Int` property, the guest's handle for a callback the host runs and answers on
+ * its own (`onSizeChanged`, `onGloballyPositioned`, `onPlaced`, `onFirstVisible`, `onVisibilityChanged`): the host reports
+ * a measurement to the guest, which the user did not cause. An event on the node's modifier channel that carries this
+ * handle (or one of the payload words before it) is not input to a recording, as a [Report] event is not. A handle of any
+ * other modifier on the node (a click) still is. Emitted as `reportModifierHandles`.
+ */
+@Retention(RUNTIME)
+@Target(CLASS)
+public annotation class HostReport
+
+/**
  * The property's value is never stored, at either content level: the fold leaves it out, so a
  * replayed widget draws with the property's default. Use it for a value that must not reach the disk
  * (a secret, an input's current value) or that is wrong to draw again (a one-shot request).
@@ -89,6 +100,18 @@ public annotation class NeverCached
 @Retention(RUNTIME)
 @Target(PROPERTY)
 public annotation class BlocksFrameWhenTrue
+
+/**
+ * Only on a nullable host-state handle (a `RemoteObjectWire?`, such as a top bar's `scrollBehavior`): while the
+ * handle is present, nothing is recorded (the recorder reports `refreshing`), because a handle names a state the host
+ * creates and the guest drives (commands, reports) and a replayed frame has no guest. Absent, the widget is a plain
+ * one and replays: this is the common case. A recorded value is therefore always absent, so the property needs no
+ * other classification. A non-null handle has no such case: its member stays off `@Replayable` until it has a hook of
+ * its own.
+ */
+@Retention(RUNTIME)
+@Target(PROPERTY)
+public annotation class BlocksFrameWhenPresent
 
 /**
  * The property's strings name a style or an asset from a fixed set (an icon's name, a font family,

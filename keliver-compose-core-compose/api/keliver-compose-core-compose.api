@@ -3,12 +3,14 @@ public final class dev/keliver/compose/animation/AnimatedContentKt {
 	public static final fun Crossfade (Ljava/lang/Object;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
+public abstract interface class dev/keliver/compose/animation/AnimatedContentScope : dev/keliver/compose/animation/AnimatedVisibilityScope {
+}
+
 public abstract interface class dev/keliver/compose/animation/AnimatedVisibilityScope {
 }
 
-public final class dev/keliver/compose/animation/AnimatedVisibilityScopeInstance : dev/keliver/compose/animation/AnimatedVisibilityScope {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/animation/AnimatedVisibilityScopeInstance;
+public abstract interface class dev/keliver/compose/animation/BoundsTransform {
+	public abstract fun createAnimationSpec (Landroidx/compose/ui/geometry/Rect;Landroidx/compose/ui/geometry/Rect;)Ldev/keliver/compose/animation/core/FiniteAnimationSpec;
 }
 
 public final class dev/keliver/compose/animation/GeneratedKt {
@@ -23,6 +25,46 @@ public final class dev/keliver/compose/animation/GeneratedKt {
 	public static synthetic fun animateContentSize$default (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/ui/Alignment;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static synthetic fun animateContentSize$default (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static synthetic fun animateContentSize$default (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public abstract interface annotation class dev/keliver/compose/animation/KeliverGuestSharedTransitionImplementation : java/lang/annotation/Annotation {
+}
+
+public final class dev/keliver/compose/animation/SharedTransitionDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/animation/SharedTransitionDefaults;
+	public final fun getBoundsTransform ()Ldev/keliver/compose/animation/BoundsTransform;
+}
+
+public final class dev/keliver/compose/animation/SharedTransitionKt {
+	public static final fun SharedTransitionLayout (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class dev/keliver/compose/animation/SharedTransitionScope {
+	public fun rememberSharedContentState (Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/animation/SharedTransitionScope$SharedContentState;
+	public abstract fun sharedElement (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/SharedTransitionScope$SharedContentState;Ldev/keliver/compose/animation/AnimatedVisibilityScope;Ldev/keliver/compose/animation/BoundsTransform;Ldev/keliver/compose/animation/SharedTransitionScope$PlaceholderSize;ZFLdev/keliver/compose/animation/SharedTransitionScope$OverlayClip;)Ldev/keliver/Modifier;
+	public static synthetic fun sharedElement$default (Ldev/keliver/compose/animation/SharedTransitionScope;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/SharedTransitionScope$SharedContentState;Ldev/keliver/compose/animation/AnimatedVisibilityScope;Ldev/keliver/compose/animation/BoundsTransform;Ldev/keliver/compose/animation/SharedTransitionScope$PlaceholderSize;ZFLdev/keliver/compose/animation/SharedTransitionScope$OverlayClip;ILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public abstract interface class dev/keliver/compose/animation/SharedTransitionScope$OverlayClip {
+}
+
+public abstract interface class dev/keliver/compose/animation/SharedTransitionScope$PlaceholderSize {
+	public static final field Companion Ldev/keliver/compose/animation/SharedTransitionScope$PlaceholderSize$Companion;
+	public abstract fun calculateSize (Ldev/keliver/compose/ui/unit/IntSize;Ldev/keliver/compose/ui/unit/IntSize;)Ldev/keliver/compose/ui/unit/IntSize;
+}
+
+public final class dev/keliver/compose/animation/SharedTransitionScope$PlaceholderSize$Companion {
+	public final fun getAnimatedSize ()Ldev/keliver/compose/animation/SharedTransitionScope$PlaceholderSize;
+	public final fun getContentSize ()Ldev/keliver/compose/animation/SharedTransitionScope$PlaceholderSize;
+}
+
+public abstract interface class dev/keliver/compose/animation/SharedTransitionScope$SharedContentConfig {
+}
+
+public final class dev/keliver/compose/animation/SharedTransitionScope$SharedContentState {
+	public static final field $stable I
+	public final fun getKey ()Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/core/api/ComposeApi {
@@ -63,6 +105,10 @@ public final class dev/keliver/compose/core/compose/ExtraRetainedEntryKt {
 
 public final class dev/keliver/compose/core/compose/ExtraRetainedKt {
 	public static final fun ExtraRetained (ILkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/ExtraSharedTransitionLayoutKt {
+	public static final fun ExtraSharedTransitionLayout (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/ExtraShimmerKt {
@@ -622,7 +668,8 @@ public final class dev/keliver/compose/core/compose/GenWideNavigationRailItem1Kt
 
 public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraAnchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;IZII)Ldev/keliver/Modifier;
-	public static final fun extraAnimated (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;)Ldev/keliver/Modifier;
+	public static final fun extraAnimated (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;)Ldev/keliver/Modifier;
+	public static synthetic fun extraAnimated$default (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun extraDraggable (Ldev/keliver/Modifier;IZZZZZI)Ldev/keliver/Modifier;
 	public static final fun extraDrawBehind (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
 	public static final fun extraDrawWithContent (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
@@ -639,6 +686,8 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraScrollable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;IZZ)Ldev/keliver/Modifier;
 	public static final fun extraSemantics (Ldev/keliver/Modifier;Ljava/lang/String;ZZLjava/lang/String;IZFFZZFFZ)Ldev/keliver/Modifier;
 	public static synthetic fun extraSemantics$default (Ldev/keliver/Modifier;Ljava/lang/String;ZZLjava/lang/String;IZFFZZFFZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun extraSharedElement (Ldev/keliver/Modifier;ILjava/lang/String;IIZLjava/lang/String;IZF)Ldev/keliver/Modifier;
+	public static synthetic fun extraSharedElement$default (Ldev/keliver/Modifier;ILjava/lang/String;IIZLjava/lang/String;IZFILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun extraTransformable (Ldev/keliver/Modifier;ZZI)Ldev/keliver/Modifier;
 	public static final fun genAbsoluteOffset1 (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/PerFrameForm;)Ldev/keliver/Modifier;
 	public static final fun genAlpha1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -1562,6 +1611,16 @@ public final class dev/keliver/compose/internal/ModifierRemoteElement : dev/keli
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
 	public final fun getSettings ()Ljava/lang/Object;
 	public fun getWhat ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
+public final class dev/keliver/compose/internal/ModifierSharedElement : dev/keliver/Modifier$UnscopedElement {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFactory ()Lkotlin/jvm/functions/Function2;
+	public final fun getLayout ()Ljava/lang/Object;
+	public final fun getVisibility ()Ljava/lang/Object;
 	public fun hashCode ()I
 }
 

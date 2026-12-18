@@ -6,10 +6,6 @@ BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,key
 BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#explicit	not recorded: notReplayable:widget:10000081
 BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)#defaults	not recorded: notReplayable:widget:10000034
 BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)#explicit	not recorded: notReplayable:widget:10000034
-CarouselItemScope.maskBorder(border,shape)#defaults	not recorded: notAtOrigin
-CarouselItemScope.maskClip(shape)#defaults	not recorded: notAtOrigin
-CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#defaults	not recorded: notReplayable:widget:10000082
-CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#explicit	not recorded: notReplayable:widget:10000082
 CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults	differs
 CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit	differs
 DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#defaults	not recorded: notReplayable:widget:18000003
@@ -37,30 +33,8 @@ ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)#defaults	not r
 ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)#explicit	not recorded: notReplayable:widget:19000012
 ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)#defaults	not recorded: notReplayable:widget:19000012
 ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)#explicit	not recorded: notReplayable:widget:19000012
-HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#defaults	not recorded: notAtOrigin
-HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#explicit	not recorded: notAtOrigin
-HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#defaults	not recorded: notAtOrigin
-HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#explicit	not recorded: notAtOrigin
-HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#defaults	not recorded: notAtOrigin
-HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit	not recorded: notAtOrigin
-HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)#defaults	not recorded: notAtOrigin
-HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)#explicit	not recorded: notAtOrigin
-LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#defaults	not recorded: notReplayable:widget:10000084
-LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#explicit	not recorded: notReplayable:widget:10000084
-LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#defaults	not recorded: notAtOrigin
-LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults	not recorded: notAtOrigin
-LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit	not recorded: notAtOrigin
-LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults	not recorded: notAtOrigin
-LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit	not recorded: notAtOrigin
-LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#defaults	not recorded: notAtOrigin
-LazyVerticalGrid(columns,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults	not recorded: notAtOrigin
-LazyVerticalGrid(columns,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit	not recorded: notAtOrigin
-LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults	not recorded: notAtOrigin
-LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit	not recorded: notAtOrigin
 LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#defaults	differs
 LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#explicit	differs
-MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#defaults	not recorded: notReplayable:widget:10000083
-MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#explicit	not recorded: notReplayable:widget:10000083
 ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#defaults	not recorded: notReplayable:widget:19000001
 ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#explicit	not recorded: notReplayable:widget:19000001
 ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults	not recorded: notReplayable:widget:10000104
@@ -107,19 +81,6 @@ TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,
 TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit	not recorded: notReplayable:widget:19000009
 TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#factory TooltipDefaults.richTooltipColors()	not recorded: notReplayable:widget:19000009
 TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#factory TooltipDefaults.richTooltipColors(containerColor,contentColor,titleContentColor,actionContentColor)	not recorded: notReplayable:widget:19000009
-TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#defaults	not recorded: notReplayable:widget:10000023
-TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#explicit	not recorded: notReplayable:widget:10000023
-TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors()	not recorded: notReplayable:widget:10000023
-TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)	not recorded: notReplayable:widget:10000023
-VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#defaults	not recorded: notAtOrigin
-VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit	not recorded: notAtOrigin
 WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#defaults	not recorded: notReplayable:widget:10000114
 WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#explicit	not recorded: notReplayable:widget:10000114
 WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#factory WideNavigationRailDefaults.colors()	not recorded: notReplayable:widget:10000114
-onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults	not recorded: input
-onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit	not recorded: input
-onGloballyPositioned(onGloballyPositioned)#defaults	not recorded: input
-onPlaced(onPlaced)#defaults	not recorded: input
-onSizeChanged(onSizeChanged)#defaults	not recorded: input
-onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults	not recorded: input
-onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit	not recorded: input

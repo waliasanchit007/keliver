@@ -214,11 +214,11 @@ class GeneratorTest {
     assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet() - core.declarations.toSet())
     // The product also carries the remote-object runtime (MS4-43, G2); the prototype has none.
     // (and the slot placeholder a slot that places a composable needs, MS4-09)
-    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder" - "AnimatedContent" - "Crossfade" - "InlineContent")
+    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder" - "AnimatedContent" - "Crossfade" - "InlineContent" - "SharedTransitionLayout")
     // ...and the recorded draw scopes (MS4-22, G3) and focus (MS4-44), which the prototype never had.
     assertEquals(
       gatea.extraModifiers,
-      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable"),
+      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement"),
     )
     // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")

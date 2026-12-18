@@ -13,11 +13,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.animation.*`
 
 - `Animatable` — function
-- `AnimatedContentScope` — interface
 - `AnimatedContentTransitionScope` — class
 - `ContentTransform` — class
 - `EnterTransition` — class
 - `ExitTransition` — class
+- `SharedTransitionDefaults` — object
 - `SizeTransform` — function; interface
 - `Transition` — function
 - `VectorConverter` — extension property on `Color.Companion`

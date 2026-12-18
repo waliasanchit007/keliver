@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 1,
+  "level": 2,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -165,6 +165,17 @@
           "since": 1
         }
       }
+    },
+    "508": {
+      "name": "ExtraSharedTransitionLayout",
+      "since": 2,
+      "members": {
+        "children:1": {
+          "name": "content",
+          "type": "",
+          "since": 2
+        }
+      }
     }
   },
   "modifiers": {
@@ -172,6 +183,11 @@
       "name": "ExtraAnimated",
       "since": 1,
       "members": {
+        "property:label": {
+          "name": "label",
+          "type": "kotlin.String",
+          "since": 2
+        },
         "property:param": {
           "name": "param",
           "type": "kotlin.String",
@@ -593,6 +609,57 @@
           "name": "state",
           "type": "dev.keliver.compose.foundation.ScrollStateWire",
           "since": 1
+        }
+      }
+    },
+    "518": {
+      "name": "ExtraSharedElement",
+      "since": 2,
+      "members": {
+        "property:boundsTransform": {
+          "name": "boundsTransform",
+          "type": "kotlin.String",
+          "since": 2
+        },
+        "property:key": {
+          "name": "key",
+          "type": "kotlin.String",
+          "since": 2
+        },
+        "property:kind": {
+          "name": "kind",
+          "type": "kotlin.Int",
+          "since": 2
+        },
+        "property:layout": {
+          "name": "layout",
+          "type": "kotlin.Int",
+          "since": 2
+        },
+        "property:placeholderSize": {
+          "name": "placeholderSize",
+          "type": "kotlin.Int",
+          "since": 2
+        },
+        "property:renderInOverlayDuringTransition": {
+          "name": "renderInOverlayDuringTransition",
+          "type": "kotlin.Boolean",
+          "since": 2
+        },
+        "property:visibility": {
+          "name": "visibility",
+          "type": "kotlin.Int",
+          "since": 2
+        },
+        "property:visible": {
+          "name": "visible",
+          "type": "kotlin.Boolean",
+          "since": 2
+        },
+        "property:zIndexInOverlay": {
+          "name": "zIndexInOverlay",
+          "type": "kotlin.Float",
+          "since": 2
         }
       }
     }

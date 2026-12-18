@@ -187,5 +187,5 @@ private val defaultSlideSpring: FiniteAnimationSpec<IntOffset> = spring(visibili
 public fun <S> animatedContentTransitionScope(initialState: S, targetState: S): AnimatedContentTransitionScope<S> =
   AnimatedContentTransitionScope(initialState, targetState)
 
-/** As `androidx.compose.animation.AnimatedContentScope`: what `AnimatedContent`'s `content` is called on. */
-public interface AnimatedContentScope
+// MS4-48 slice 1 (design §42.2): `AnimatedContentScope` moved to keliver-compose-core-compose (the same package), because it
+// extends the generated `AnimatedVisibilityScope`, as Compose's does, and that interface is core's.

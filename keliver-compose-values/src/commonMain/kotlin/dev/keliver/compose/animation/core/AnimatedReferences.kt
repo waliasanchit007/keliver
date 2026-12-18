@@ -78,7 +78,10 @@ import kotlinx.serialization.json.put
  * `ExtraAnimated` and ignores it: it renders the target with no animation.
  */
 
-/** What travels for one animated value: `{"id":3,"spec":…,"vt":0.01,"label":"…"}`. */
+/**
+ * What travels for one animated value: `{"id":3,"spec":…,"vt":0.01}`. [label] is the guest's own (audit messages, re-probe
+ * on a change) and does not cross in this value (MS4-36 slice 2): the host reads it as null.
+ */
 @Immutable
 @Serializable(with = AnimatedRefCodec::class)
 public class AnimatedRef(
@@ -128,7 +131,9 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
     put("id", value.id)
     value.spec?.let { put("spec", it.json) }
     value.visibilityThreshold?.let { put("vt", JsonPrimitive(it.toCompact())) }
-    value.label?.let { put("label", it) }
+    // MS4-36 slice 2: the debug label does NOT cross inside the value (it is guest-chosen text that is never drawn, and
+    // a `Shell` frame keeps whatever `@StyleToken` carries). `ExtraAnimated` sends it as its own `@NeverCached` property;
+    // a per-frame form drops it (the host's inspector name is then the default).
     value.infiniteTo?.let { put("to", it) }
     if (value.transition != 0) put("tr", value.transition)
     if (value.segment != 0) put("seg", value.segment)
@@ -140,7 +145,6 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
       id = o["id"]!!.jsonPrimitive.int,
       spec = o["spec"]?.let { AnimationSpecWire(it) },
       visibilityThreshold = o["vt"]?.jsonPrimitive?.float,
-      label = o["label"]?.jsonPrimitive?.content,
       infiniteTo = o["to"],
       transition = o["tr"]?.jsonPrimitive?.int ?: 0,
       segment = o["seg"]?.jsonPrimitive?.int ?: 0,

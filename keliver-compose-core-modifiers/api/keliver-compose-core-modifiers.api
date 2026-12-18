@@ -7,6 +7,7 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraAnchoredD
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraAnimated : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getLabel ()Ljava/lang/String;
 	public abstract fun getParam ()Ljava/lang/String;
 	public abstract fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
 }
@@ -108,6 +109,18 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics
 	public abstract fun getVerticalMaxValue ()F
 	public abstract fun getVerticalReverse ()Z
 	public abstract fun getVerticalValue ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraSharedElement : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBoundsTransform ()Ljava/lang/String;
+	public abstract fun getKey ()Ljava/lang/String;
+	public abstract fun getKind ()I
+	public abstract fun getLayout ()I
+	public abstract fun getPlaceholderSize ()I
+	public abstract fun getRenderInOverlayDuringTransition ()Z
+	public abstract fun getVisibility ()I
+	public abstract fun getVisible ()Z
+	public abstract fun getZIndexInOverlay ()F
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraTransformable : dev/keliver/Modifier$UnscopedElement {

@@ -304,6 +304,11 @@ jobs:
       - name: Scaffolders write into the app
         run: scripts/keliver-new-scaffolders-selftest.sh "$RUNNER_TEMP/scaffolders"
 
+      # keliver-init on both lines (MS4-32): the 0.4 template byte for byte, the 0.5 template generated-only and
+      # in Style B. Shell only; seconds. Its --compile leg (publish, compile, ingest) is run by hand.
+      - name: keliver-init writes each line's template
+        run: bash scripts/keliver-init-selftest.sh "$RUNNER_TEMP/keliver-init"
+
       # keliver-runtime-line.sh's one table of versions per line (Zipline, Kotlin,
       # AGP, compileSdk, Gradle): each Keliver version gets its line, and the
       # 0.4 line's wrapper is still templates/app-wrapper's. Shell only; seconds.
@@ -701,8 +706,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # The check overrides user.home for its scaffolder step, so the Gradle home is named (it is the
+      # default one), before setup-gradle reads it.
+      - run: echo "GRADLE_USER_HOME=$HOME/.gradle" >> "$GITHUB_ENV"
+      # A Gradle cache, as Build has (read-only except on main), for the wrapper distribution and the
+      # older app's dependencies (#442's review, F3); a hung restore falls back to a cold build.
+      - uses: gradle/actions/setup-gradle@v4
+        timeout-minutes: 15
+        continue-on-error: true
+      # Zipline's plugin from Maven Central, not the Plugin Portal (429 on 2026-12-18).
+      - name: Resolve Zipline's plugin from Maven Central
+        run: |
+          mkdir -p "$GRADLE_USER_HOME/init.d"
+          cp .github/ci/zipline-plugin-from-central.init.gradle "$GRADLE_USER_HOME/init.d/"
       - name: Floor, report and consumer build
-        # One retry, only for a Plugin Portal resolution failure (2026-12-05, #393/#403).
+        # Retries (60 s, 180 s), only for a Plugin Portal / repository resolution failure (2026-12-05, #393/#403).
         run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-embed-floor-check.sh "$RUNNER_TEMP/embed-floor"
 
   # The scaffolded production Android host, built from Maven Central with its
@@ -719,8 +737,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # A pull request runs it when the host's templates, its scaffolder or
-      # this workflow changed (the build starts from a cold Gradle home);
+      # A pull request runs it when the host's templates, its scaffolder,
+      # this workflow or its CI init scripts (.github/ci/) changed (the build starts from a cold Gradle home);
       # pushes to main and manual runs always do.
       - id: paths
         env:
@@ -730,7 +748,7 @@ jobs:
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           changed="$(git diff --name-only "$BASE" HEAD)"
-          if grep -Eq '^scripts/(templates/production-host[^/]*/|templates/app-wrapper/|keliver-app-wrapper\.sh$|keliver-new-production-host(-selftest)?\.sh$|keliver-test-isolation-guard\.sh$|keliver-store-path\.sh$|keliver-runtime-line\.sh$|fixtures/host-0\.4\.1/)|^(gradlew|gradle/wrapper/.*|\.github/workflows/ci\.yml)$' <<<"$changed"; then
+          if grep -Eq '^scripts/(templates/production-host[^/]*/|templates/app-wrapper/|keliver-app-wrapper\.sh$|keliver-new-production-host(-selftest)?\.sh$|keliver-test-isolation-guard\.sh$|keliver-store-path\.sh$|keliver-runtime-line\.sh$|fixtures/host-0\.4\.1/)|^(gradlew|gradle/wrapper/.*|\.github/workflows/ci\.yml|\.github/ci/.*)$' <<<"$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -742,7 +760,10 @@ jobs:
           java-version: 17
       - name: Scaffold, build and test the production host
         if: steps.paths.outputs.run == 'true'
-        # One retry, only for a Plugin Portal resolution failure (2026-12-05, #393/#403).
+        # Retries, only for a Plugin Portal / repository resolution failure (2026-12-05, #393/#403).
+        # The selftest copies the init script into its own Gradle home (Zipline's plugin from Maven Central).
+        env:
+          KELIVER_CI_INIT_SCRIPT: ${{ github.workspace }}/.github/ci/zipline-plugin-from-central.init.gradle
         run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-new-production-host-selftest.sh "$RUNNER_TEMP/prod-host" --build
 
   # Which parts of the tree a pull request touches: the editor end-to-end suite
@@ -779,8 +800,7 @@ jobs:
   # panels, undo/redo, palette drops, component editing, and byte-exact
   # write-back of every edit and its undo. editor-e2e/README.md says how to run
   # and extend it. Linux, like portal-tools.yml's editor build: ubuntu-latest has
-  # Chrome, JDK and Node; no Gradle cache (the restore step hung Linux runs, see
-  # linux-build's setup-gradle note), so the editor and relay build from scratch.
+  # Chrome, JDK and Node; a Gradle cache through setup-gradle (#442; read-only except on main).
   editor-e2e:
     name: Editor E2E (real input, headless Chrome)
     needs: editor-e2e-changes

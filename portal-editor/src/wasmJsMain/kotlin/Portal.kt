@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.portal.Action
 import dev.keliver.portal.Bind
+import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.CondTest
 import dev.keliver.portal.Conditional
 import dev.keliver.portal.ELSE_TYPE
@@ -32,6 +33,7 @@ import dev.keliver.portal.collectPreviewBindingKeys
 import dev.keliver.portal.condOf
 import dev.keliver.portal.document.Contract
 import dev.keliver.portal.document.DocJson
+import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.Handle
 import dev.keliver.portal.document.OpBatch
@@ -2881,6 +2883,7 @@ private fun loadWorkspace() {
     // P3-12: a post-rebuild reload restores the exact editing context.
     restoreSnapshotIfAny()
     loadHttpFixtureCatalog()
+    loadComposeCatalog()
     reloadProjectList()
     reloadScreenList()
     fetchComponents { loadDraft() } // C3: components before the doc so instances render
@@ -2904,6 +2907,26 @@ private fun loadHttpFixtureCatalog(then: (() -> Unit)? = null) {
   })
   xhr.send()
 }
+
+/** MS4-30 slice 3: the app's generated groups' editor metadata (`GET /compose-catalog`), or null (an older relay). */
+internal var composeCatalog: ComposeWidgetCatalog? = null
+
+private fun loadComposeCatalog() {
+  val xhr = XMLHttpRequest()
+  xhr.open("GET", "$SERVER/compose-catalog")
+  xhr.addEventListener("load", { _ ->
+    if (xhr.status.toInt() in 200..299) {
+      composeCatalog = runCatching { ComposeWidgetCatalog.parseCatalog(xhr.responseText) }.getOrNull()
+      renderOutline()
+      renderProps()
+    }
+  })
+  xhr.send()
+}
+
+/** The selected node as the document has it, when the generated inspector inspects it (MS4-30 slice 3). */
+private fun selectedComposeNode(): DocNode.Widget? =
+  selectedId?.let { findDocNode(portalDoc.value, it.toLong()) }?.takeIf(::usesComposeInspector) as? DocNode.Widget
 
 private fun loadRuntimeMetadata() {
   val xhr = XMLHttpRequest()
@@ -3273,7 +3296,9 @@ private fun acceptsChildrenNode(node: WidgetNode): Boolean =
     node.type == ELSE_TYPE ||
     node.type == "Condition" ||
     node.type == "Repeat" ||
-    editorComponents.spec(node.type)?.slots?.size == 1
+    editorComponents.spec(node.type)?.slots?.size == 1 ||
+    composeAcceptsChildren(node.type, composeCatalog) ||
+    findDocNode(portalDoc.value, node.id.toLong()).let { it is DocNode.Widget && it.synthetic }
 
 private fun renderOutline() {
   // E41: keyboard focus stays on the outline when it is re-rendered (arrow keys move the selection).
@@ -3283,7 +3308,12 @@ private fun renderOutline() {
   val keptScroll = outlineEl.scrollTop
   Ui.clear(outlineEl)
   val focusable = selectedId?.takeIf { portalTree.value.findNode(it) != null } ?: portalTree.value.id
+  val docWidgets = docWidgetsByHandle(portalDoc.value)
   fun row(node: WidgetNode, depth: Int) {
+    // MS4-30 slice 3: a generated node reads by its name (`Text`, not `…material3.Text#12`), a lazy block by its call.
+    val docNode = docWidgets[node.id.toLong()]
+    val label = if (docNode != null && usesComposeInspector(docNode)) outlineLabel(docNode.type, docNode.synthetic) else node.type
+    val hint = if (docNode != null && usesComposeInspector(docNode)) lazyHint(docNode.props, docNode.type) else outlineHint(node)
     val r = Ui.el("div", "tree-row" + if (node.id == selectedId) " selected" else "")
     r.setAttribute("data-id", "${node.id}")
     // E41: a tree of treeitems, reachable with Tab (one stop: the selected row) and the arrow keys.
@@ -3291,7 +3321,7 @@ private fun renderOutline() {
     r.setAttribute("aria-level", "${depth + 1}")
     r.setAttribute("aria-selected", "${node.id == selectedId}")
     if (node.children.isNotEmpty()) r.setAttribute("aria-expanded", "${node.id !in collapsedRows}")
-    r.setAttribute("aria-label", listOfNotNull(node.type, outlineHint(node)).joinToString(" "))
+    r.setAttribute("aria-label", listOfNotNull(label, hint).joinToString(" "))
     r.tabIndex = if (node.id == focusable) 0 else -1
     r.setAttribute("style", "padding-left:${4 + depth * 14}px;")
     val twisty = Ui.el(
@@ -3313,8 +3343,8 @@ private fun renderOutline() {
       renderOutline()
     })
     r.appendChild(twisty)
-    r.appendChild(Ui.el("span", "t", node.type))
-    outlineHint(node)?.let { r.appendChild(Ui.el("span", "hint", it)) }
+    r.appendChild(Ui.el("span", "t", label).also { el -> if (label != node.type) el.setAttribute("title", docNode?.type ?: node.type) })
+    hint?.let { r.appendChild(Ui.el("span", "hint", it)) }
     r.addEventListener("click", { _ ->
       pressedRow = null
       selectRow(node.id)
@@ -3418,7 +3448,8 @@ private fun handleDrop(payload: String?, targetId: Int, zone: DropZone = DropZon
     }
     payload.startsWith("move:") -> {
       val id = payload.removePrefix("move:").toIntOrNull() ?: return
-      moveOp(tree, id, place)?.let { sendOps(listOf(it)) }
+      // U70: moving the only statement out of an `item { }` block takes the emptied block with it (one undo step).
+      moveOp(tree, id, place)?.let { sendOps(withEmptiedItemBlock(portalDoc.value, id.toLong(), place.first.toLong(), it)) }
     }
   }
 }
@@ -3429,6 +3460,11 @@ private fun renderProps() {
   val node = selectedId?.let { portalTree.value.findNode(it) }
   if (node == null) {
     propsEl.appendChild(Ui.el("div", "muted", "Select a node in the outline"))
+    return
+  }
+  // MS4-30 slice 3: a generated node, a slot, a lazy block or the made-up root is inspected on the generated metadata.
+  selectedComposeNode()?.let { doc ->
+    renderComposeInspector(propsEl, doc, ComposeInspectorEnv(composeCatalog, portalDoc.value) { ops -> sendOps(ops) })
     return
   }
   // C3: a component instance uses its SIGNATURE spec; internals are not shown.

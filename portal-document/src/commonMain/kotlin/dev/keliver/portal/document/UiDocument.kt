@@ -300,7 +300,7 @@ public data class UiDocument(
         // K6 review: an equality on a field whose type the document cannot read follows a comparison it has.
         val previous = if (condKey == null) w.conditionTerms() else (old as? PropValue.Conditional)?.docTerms().orEmpty()
         unreadableEqualityMisfit(set.root, op.target, condKey, previous, contract)?.let { return err(it) }
-        itemRefMisfitAt(set.root, op.target, op.name)?.let { return err(it) }
+        itemRefMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
         refBooleanMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
         repeatListMisfitAt(catalog, set.root, op.target, op.name)?.let { return err(it) }
         arithUseMisfitAt(catalog, set.root, op.target, op.name, old, contract)?.let { return err(it) }
@@ -336,7 +336,7 @@ public data class UiDocument(
         val set = replaced(w.copy(modifiers = w.modifiers + (op.name to value)))
         conditionMisfitAt(catalog, set.root, op.target, "mod.${op.name}", contract.fields)?.let { return err(it) }
         unreadableEqualityMisfit(set.root, op.target, "mod.${op.name}", (old as? PropValue.Conditional)?.docTerms().orEmpty(), contract)?.let { return err(it) }
-        itemRefMisfitAt(set.root, op.target, "mod.${op.name}")?.let { return err(it) }
+        itemRefMisfitAt(set.root, op.target, "mod.${op.name}", contract.fields)?.let { return err(it) }
         repeatListMisfitAt(catalog, set.root, op.target, "mod.${op.name}")?.let { return err(it) }
         TryResult(ApplyResult(set, inv), null)
       }
@@ -630,7 +630,7 @@ private fun conditionsMisfit(catalog: WidgetCatalog, root: DocNode, h: Handle, f
     }
     (n.props.keys + n.modifiers.keys.map { "mod.$it" }).forEach { k ->
       conditionMisfitAt(catalog, root, n.handle, k, fields)?.let { return it }
-      itemRefMisfitAt(root, n.handle, k)?.let { return it }
+      itemRefMisfitAt(root, n.handle, k, fields)?.let { return it }
       refBooleanMisfitAt(root, n.handle, k, fields)?.let { return it }
       repeatListMisfitAt(catalog, root, n.handle, k)?.let { return it }
     }
@@ -685,25 +685,98 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
   return out
 }
 
+/**
+ * MS4-29e: the Int index names in scope at node [h]: the parameter of an enclosing `items(count) { index -> }` (its `item`), the index
+ * of an `itemsIndexed` block and a pager's page parameter.
+ */
+private fun indexNamesAt(root: DocNode, h: Handle, fields: Map<String, String>): Set<String> {
+  val out = HashSet<String>()
+  var p = parentOf(root, h)
+  while (p != null) {
+    out += indexNameOf(p, fields)?.let { listOf(it) }.orEmpty()
+    p = parentOf(root, p.handle)
+  }
+  return out
+}
+
+/** MS4-29e: the Int index a lazy node [p] declares: a count `items`'s parameter, an `itemsIndexed` index, a pager's page; else null. */
+private fun indexNameOf(p: DocNode.Widget, fields: Map<String, String>): String? = when (p.type) {
+  // Only a COUNT source makes `items`'s parameter an index (`items(list) { m -> }`'s is an item: K7).
+  LAZY_ITEMS -> if (isCountSource((p.props["items"] as? PropValue.Lit)?.s.orEmpty(), fields)) (p.props["item"] as? PropValue.Lit)?.s else null
+  LAZY_PAGE -> (p.props["item"] as? PropValue.Lit)?.s
+  LAZY_ITEMS_INDEXED -> (p.props["index"] as? PropValue.Lit)?.s?.takeIf { it != "_" }
+  else -> null
+}?.takeIf { it.isNotBlank() }
+
+/** MS4-29e: whether `items(`[source]`)` counts, as the recognizer reads it: an Int literal, `.size`/`.count()`, or a field the contract declares Int. */
+private fun isCountSource(source: String, fields: Map<String, String>): Boolean = when {
+  Regex("^\\d+$").matches(source) -> true
+  Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> true
+  else -> Regex("^(?:[A-Za-z_][A-Za-z0-9_]*\\.)?([A-Za-z_][A-Za-z0-9_]*)$").find(source)?.groupValues?.get(1)
+    ?.let { fields[it] }?.replace(" ", "")?.removePrefix("kotlin.") == "Int"
+}
+
+/** Every index name any lazy block of [n] declares. */
+private fun allIndexNames(n: DocNode, fields: Map<String, String>): Set<String> {
+  if (n !is DocNode.Widget) return emptySet()
+  return n.children.flatMapTo(HashSet<String>()) { allIndexNames(it, fields) } + listOfNotNull(indexNameOf(n, fields))
+}
+
+/** MS4-29e: why a template's arithmetic part in [v] (also in a conditional's branch) reads a name that is no index in scope at [h]. */
+private fun indexArithMisfit(root: DocNode, h: Handle, v: PropValue, fields: Map<String, String>): String? {
+  if (v is PropValue.Conditional) return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { indexArithMisfit(root, h, it, fields) }
+  if (v !is PropValue.Template) return null
+  val inScope = indexNamesAt(root, h, fields)
+  val arith = v.parts.filterIsInstance<PropValue.Arith>()
+  val bad = arith.flatMap { it.operandValues() }.filterIsInstance<PropValue.Bind>().firstOrNull { it.field !in inScope }
+  if (bad != null) {
+    return "a template's arithmetic reads `${bad.field}`, which is no index in scope (an `items(count) { index -> }`, `itemsIndexed` or pager block's parameter)"
+  }
+  // A BARE name: a screen field is fine, an unlisted name is a new field; but a name this document declares as an index elsewhere
+  // and the contract does not list reads an index that is not in scope here (the code would not compile).
+  val indexes = allIndexNames(root, fields)
+  val stale = v.parts.filterIsInstance<PropValue.Bind>().firstOrNull { '.' !in it.field && it.field !in inScope && it.field !in fields && it.field in indexes }
+    ?: return null
+  return "a template reads `${stale.field}`, an index of another block, which is no index in scope here and no screen field"
+}
+
 private const val LAZY_PREFIX = "lazy:"
 private const val LAZY_ITEMS = "lazy:items"
 private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
 private const val LAZY_PAGE = "lazy:page"
 
 /** Which kind of lazy parent a widget type is: a list, a grid or a pager (their content blocks are different things). */
-private enum class LazyKind { List, Grid, Pager }
+private enum class LazyKind {
+  List,
+  Grid,
+  StaggeredGrid,
+  Pager,
+  Carousel,
+  ;
+
+  /** MS4-29e: a pager and a carousel hold one `page` block (a lambda over the index); the others hold item blocks. */
+  val pages: Boolean get() = this == Pager || this == Carousel
+}
 
 private fun lazyKindOf(type: String?): LazyKind? = type?.substringBefore('#')?.let {
   when {
     it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") -> LazyKind.List
     it.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || it.endsWith(".foundation.lazy.grid.LazyHorizontalGrid") -> LazyKind.Grid
+    it.endsWith(".foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid") || it.endsWith(".foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid") ->
+      LazyKind.StaggeredGrid
     it.endsWith(".foundation.pager.HorizontalPager") || it.endsWith(".foundation.pager.VerticalPager") -> LazyKind.Pager
+    it.endsWith(".material3.carousel.HorizontalMultiBrowseCarousel") ||
+      it.endsWith(".material3.carousel.HorizontalUncontainedCarousel") ||
+      it.endsWith(".material3.carousel.HorizontalCenteredHeroCarousel") -> LazyKind.Carousel
     else -> null
   }
 }
 
-/** The item-scope modifiers (`Modifier.fillParentMaxWidth()`, `animateItem()`) only an `item { }` block's content may use. */
-private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem")
+/**
+ * The item-scope modifiers (`Modifier.fillParentMaxWidth()`, `animateItem()`; MS4-29e: a carousel item's `maskClip()`/`maskBorder()`)
+ * only an item block's content may use.
+ */
+private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem", "maskClip", "maskBorder")
 
 /**
  * The catalog tags (the `#N` of a modifier key) of the item-scope modifiers of each lazy kind: the list scope has `fillParentMax*` and
@@ -713,6 +786,8 @@ private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeig
  */
 private val LIST_ITEM_MODIFIER_TAGS = setOf(27, 28, 29, 30)
 private val GRID_ITEM_MODIFIER_TAGS = setOf(60)
+private val STAGGERED_GRID_ITEM_MODIFIER_TAGS = setOf(61)
+private val CAROUSEL_ITEM_MODIFIER_TAGS = setOf(69, 70)
 
 /**
  * MS4-29c/d: what a move into [newParent] would write that does not compile. By the parent's kind: `item`/`items` blocks only in a
@@ -723,14 +798,14 @@ private val GRID_ITEM_MODIFIER_TAGS = setOf(60)
 private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Widget): String? {
   val parentKind = lazyKindOf(newParent.type)
   if (node is DocNode.Widget && node.type == LAZY_PAGE) {
-    if (parentKind != LazyKind.Pager) return "a `page` block belongs directly in a HorizontalPager or VerticalPager, not in ${newParent.type}"
+    if (parentKind?.pages != true) return "a `page` block belongs directly in a HorizontalPager, VerticalPager or carousel, not in ${newParent.type}"
   } else if (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) {
-    if (parentKind != LazyKind.List && parentKind != LazyKind.Grid) {
+    if (parentKind == null || parentKind.pages) {
       return "a `${node.type.removePrefix(LAZY_PREFIX)}` block belongs directly in a LazyColumn, LazyRow or lazy grid, not in ${newParent.type}"
     }
   } else if (node is DocNode.Widget && parentKind != null) {
-    return if (parentKind == LazyKind.Pager) {
-      "a pager holds its one page block only: put ${node.type} inside it"
+    return if (parentKind.pages) {
+      "a pager or carousel holds its one page block only: put ${node.type} inside it"
     } else {
       "a lazy list or grid holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only: put ${node.type} inside one of them"
     }
@@ -750,7 +825,12 @@ private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Wid
         block == null || kind == null -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which only an item block's content may"
         kind == LazyKind.Pager -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which a pager's page content has not"
         else -> {
-          val (here, name) = if (kind == LazyKind.Grid) GRID_ITEM_MODIFIER_TAGS to "a grid item's" else LIST_ITEM_MODIFIER_TAGS to "a list item's"
+          val (here, name) = when (kind) {
+            LazyKind.Grid -> GRID_ITEM_MODIFIER_TAGS to "a grid item's"
+            LazyKind.StaggeredGrid -> STAGGERED_GRID_ITEM_MODIFIER_TAGS to "a staggered grid item's"
+            LazyKind.Carousel -> CAROUSEL_ITEM_MODIFIER_TAGS to "a carousel item's"
+            else -> LIST_ITEM_MODIFIER_TAGS to "a list item's"
+          }
           used.firstOrNull { tagOf(it).let { t -> t != null && t !in here } }?.let {
             return "${n.type} uses `${it.substringBefore('#')}` of another item scope, which $name has not"
           }
@@ -1252,7 +1332,9 @@ private fun refValueMisfit(catalog: WidgetCatalog, nodeType: String, key: String
             "template $where: token ${p.ref} is not a String, Int or Boolean"
           }
         }
-        else -> return "template $where: a part is text, a binding or a design token"
+        // MS4-29e: Int arithmetic over a lazy block's index (`page + 1`): operators and operands as K7's, no token and no screen field.
+        is PropValue.Arith -> templateArithWhy(p)?.let { return "template $where: $it" }
+        else -> return "template $where: a part is text, a binding, a design token or Int arithmetic over an index"
       }
     }
     return null
@@ -1372,9 +1454,10 @@ private fun repeatListMisfitAt(catalog: WidgetCatalog, root: DocNode, h: Handle,
  * key [key] of node [h] reads outside a Repeat over that item — null when
  * every such reference is in scope.
  */
-private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String): String? {
+private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String, fields: Map<String, String>): String? {
   val w = findIn(root, h) as? DocNode.Widget ?: return null
   val v = (if (key.startsWith("mod.")) w.modifiers[key.removePrefix("mod.")] else w.props[key]) ?: return null
+  indexArithMisfit(root, h, v, fields)?.let { return "${w.type}.$key: $it" }
   fun refs(x: PropValue?): List<String> = when (x) {
     is PropValue.Conditional -> refs(x.whenTrue) + refs(x.whenFalse)
     is PropValue.Template -> x.parts.filterIsInstance<PropValue.Bind>().map { it.field }
@@ -1464,6 +1547,20 @@ private fun arithMisfit(catalog: WidgetCatalog, nodeType: String, key: String, v
     else -> "$where: an operand is an Int literal, an Int design token, an Int binding or an expression"
   }
   return operand(expr, divisor = false)
+}
+
+/** MS4-29e: why [a], a template's arithmetic part, is not an Int expression over Int literals and bare index names (null = it is). */
+private fun templateArithWhy(a: PropValue.Arith): String? {
+  val op = dev.keliver.portal.ArithOp.fromSymbol(a.op) ?: return "unknown operator '${a.op}' (+, -, *, / or %)"
+  fun operand(x: PropValue, divisor: Boolean): String? = when {
+    divisor -> if (x is PropValue.Lit && x.tag == "i" && x.i != null && x.i != 0 && x.i != Int.MIN_VALUE) null else "`/` and `%` divide only by a non-zero Int literal"
+    x is PropValue.Arith -> templateArithWhy(x)
+    x is PropValue.Lit -> if (x.tag == "i" && x.i != null && x.i != Int.MIN_VALUE) null else "a literal operand is an Int"
+    // Which name is an index in scope is [indexArithMisfit]'s check (it knows the node's place); a screen field is none, so it fails there.
+    x is PropValue.Bind -> if ('.' !in x.field && CONDITION_FIELD.matches(x.field)) null else "'${x.field}' is not an index name"
+    else -> "an operand of a template's arithmetic is an Int literal or an index"
+  }
+  return operand(a.left, divisor = false) ?: operand(a.right, divisor = op.divides)
 }
 
 /** K7: why a screen field [field] the contract declares is not an Int operand (null = it is, or the contract does not declare it). */

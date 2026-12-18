@@ -90,8 +90,13 @@ class AnimationCodecTest {
   @Test fun animatedRefRoundTrips() {
     val ref = AnimatedRef(7, tween<Float>(400).wire, 0.02f, "alpha")
     val json = Json.encodeToString(AnimatedRefCodec, ref)
-    assertEquals("""{"id":7,"spec":{"tween":[400,0,[0.4,0,0.2,1]]},"vt":0.02,"label":"alpha"}""", json)
-    assertEquals(ref, Json.decodeFromString(AnimatedRefCodec, json))
+    // MS4-36 slice 2: the debug label never crosses inside the value (ExtraAnimated sends it as its own property).
+    assertEquals("""{"id":7,"spec":{"tween":[400,0,[0.4,0,0.2,1]]},"vt":0.02}""", json)
+    val decoded = Json.decodeFromString(AnimatedRefCodec, json)
+    assertEquals(AnimatedRef(7, tween<Float>(400).wire, 0.02f), decoded)
+    assertEquals(null, decoded.label)
+    // A value an earlier guest wrote with a label still decodes; the host drops the label.
+    assertEquals(null, Json.decodeFromString(AnimatedRefCodec, """{"id":7,"label":"alpha"}""").label)
     assertEquals("""{"id":1}""", Json.encodeToString(AnimatedRefCodec, AnimatedRef(1, null)))
   }
 
@@ -99,8 +104,8 @@ class AnimationCodecTest {
   @Test fun theTransitionMarkIsAnOptionalKey() {
     val marked = AnimatedRef(2, tween<Float>(400).wire, label = "alpha", transition = 5)
     val json = Json.encodeToString(AnimatedRefCodec, marked)
-    assertEquals("""{"id":2,"spec":{"tween":[400,0,[0.4,0,0.2,1]]},"label":"alpha","tr":5}""", json)
-    assertEquals(marked, Json.decodeFromString(AnimatedRefCodec, json))
+    assertEquals("""{"id":2,"spec":{"tween":[400,0,[0.4,0,0.2,1]]},"tr":5}""", json)
+    assertEquals(AnimatedRef(2, tween<Float>(400).wire, transition = 5), Json.decodeFromString(AnimatedRefCodec, json))
     assertEquals(0, Json.decodeFromString(AnimatedRefCodec, """{"id":2,"label":"alpha"}""").transition)
     assertNotEquals(marked, AnimatedRef(2, tween<Float>(400).wire, label = "alpha"))
   }
@@ -109,8 +114,8 @@ class AnimationCodecTest {
   @Test fun theSegmentCounterIsAnOptionalKeyBesideTheTransitionMark() {
     val marked = AnimatedRef(2, null, label = "alpha", transition = 5, segment = 3)
     val json = Json.encodeToString(AnimatedRefCodec, marked)
-    assertEquals("""{"id":2,"label":"alpha","tr":5,"seg":3}""", json)
-    assertEquals(marked, Json.decodeFromString(AnimatedRefCodec, json))
+    assertEquals("""{"id":2,"tr":5,"seg":3}""", json)
+    assertEquals(AnimatedRef(2, null, transition = 5, segment = 3), Json.decodeFromString(AnimatedRefCodec, json))
     assertEquals("""{"id":2,"tr":5}""", Json.encodeToString(AnimatedRefCodec, AnimatedRef(2, null, transition = 5)))
     assertEquals(0, Json.decodeFromString(AnimatedRefCodec, """{"id":2,"tr":5}""").segment)
     assertNotEquals(marked, AnimatedRef(2, null, label = "alpha", transition = 5, segment = 4))
