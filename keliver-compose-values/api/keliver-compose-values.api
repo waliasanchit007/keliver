@@ -2296,6 +2296,14 @@ public final class dev/keliver/compose/perframe/PerFrameLayerKt {
 	public static final fun perFrameLayer (Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/wire/PerFrameForm;
 }
 
+public final class dev/keliver/compose/perframe/PerFrameLayerSampler {
+	public static final field $stable I
+	public static final field NOTE Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun check (Ljava/lang/Boolean;Lkotlin/jvm/functions/Function2;)V
+	public final fun held (Ldev/keliver/compose/wire/PerFrameForm;FF)V
+}
+
 public final class dev/keliver/compose/perframe/PerFrameProbeKt {
 	public static final fun perFrameDebugHost (Landroidx/compose/runtime/Composer;I)Z
 	public static final fun perFrameFloat (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/wire/PerFrameForm;
