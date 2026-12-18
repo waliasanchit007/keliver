@@ -56,6 +56,11 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraRetaine
     abstract fun key(kotlin/String) // dev.keliver.compose.core.widget/ExtraRetainedEntry.key|key(kotlin.String){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraSharedTransitionLayout : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/ExtraSharedTransitionLayout|null[0]
+    abstract val content // dev.keliver.compose.core.widget/ExtraSharedTransitionLayout.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/ExtraSharedTransitionLayout.content.<get-content>|<get-content>(){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraShimmer : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/ExtraShimmer|null[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/ExtraShimmer.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/ExtraShimmer.shape|shape(dev.keliver.compose.ui.graphics.Shape){}[0]
@@ -1783,6 +1788,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun ExtraRetainedEntry(): dev.keliver.compose.core.widget/ExtraRetainedEntry<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraRetainedEntry|ExtraRetainedEntry(){}[0]
     abstract fun ExtraScrollable(#A, dev.keliver.compose.core.modifier/ExtraScrollable) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraScrollable|ExtraScrollable(1:0;dev.keliver.compose.core.modifier.ExtraScrollable){}[0]
     abstract fun ExtraSemantics(#A, dev.keliver.compose.core.modifier/ExtraSemantics) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSemantics|ExtraSemantics(1:0;dev.keliver.compose.core.modifier.ExtraSemantics){}[0]
+    abstract fun ExtraSharedElement(#A, dev.keliver.compose.core.modifier/ExtraSharedElement) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSharedElement|ExtraSharedElement(1:0;dev.keliver.compose.core.modifier.ExtraSharedElement){}[0]
+    abstract fun ExtraSharedTransitionLayout(): dev.keliver.compose.core.widget/ExtraSharedTransitionLayout<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSharedTransitionLayout|ExtraSharedTransitionLayout(){}[0]
     abstract fun ExtraShimmer(): dev.keliver.compose.core.widget/ExtraShimmer<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraShimmer|ExtraShimmer(){}[0]
     abstract fun ExtraSlotPlaceholder(): dev.keliver.compose.core.widget/ExtraSlotPlaceholder<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSlotPlaceholder|ExtraSlotPlaceholder(){}[0]
     abstract fun ExtraTransformable(#A, dev.keliver.compose.core.modifier/ExtraTransformable) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraTransformable|ExtraTransformable(1:0;dev.keliver.compose.core.modifier.ExtraTransformable){}[0]

@@ -3250,13 +3250,35 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
 - **Object keys (review M5).** Google's `SharedBoundsSample` uses `remember { Any() }` as its key, and object keys are common in
   Compose code. On Kotlin/JS every `Any()` prints as `"[object Object]"`, so printing a key would make two distinct keys equal (a
   wrong match) or, under a "refuse keys that print alike" rule, refuse every such screen. **Decision: a key that is not a
-  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, by identity, to
-  a small integer, kept in a `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two
-  distinct objects never match and the same object always does, as in Compose. Primitives, strings and enums cross as their value
-  (as §36's content keys). A `data class` key crosses as its `toString()` unless it holds an object, in which case it is refused
-  with a message naming the alternative (a stable id). Owner question 5 poses it with this recommendation; if the owner prefers the
-  smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote `SharedBoundsSample`
-  only after its key is rewritten.
+  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, **by `equals`, as
+  Compose does** (owner to confirm; as built, replacing "by identity" in the first draft), to a small integer, kept in a
+  `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two keys that are not equal
+  never match and equal ones always do. Compose's `SharedTransitionScopeImpl` keeps its elements in a `MutableScatterMap<Any,
+  SharedElement>` and `rememberSharedContentState` is `remember(key)`, so two equal data-class keys match natively and identity
+  would break parity. Two hazards, both Compose's own: a key mutated after its first use is looked up under its old hash, and two
+  equal keys visible on one side at once count as ONE element (the review of PR #473 confirmed Compose does the same).
+  Strings, booleans and enums cross as their value, tagged by kind (`s:`, `b:`, `e:<simple name>:<constant>`); numbers cross by
+  numeric value (below). Every other key, a `data class` included, takes the id table above (`x:<id>`, by `equals`): nothing
+  is printed, so nothing is refused for holding an object. Owner question 5 poses it with this recommendation; if the owner
+  prefers the smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote
+  `SharedBoundsSample` only after its key is rewritten.
+  **Known limits of the wire key (as built):**
+  - *Numbers key by their numeric value on every guest* (owner to confirm; the review of PR #473 recommended it). Every number
+    key (`Int`, `Long`, `Short`, `Byte`, `Float`, `Double`) crosses as `n:<canonical value>`, so `2`, `2L`, `2.0` and `2f` are one
+    key, and `2.5` and `2.5f` are one key. In the guest's JavaScript runtime a whole number is an `Int`, a `Double` and a `Float`
+    at once, so its type cannot be put on the wire; one rule on the JVM and JS guests beats a refusal that could only be enforced
+    on one of them. This differs from JVM Compose, where `2` and `2.0` are two keys, only for code that uses both in one layout.
+    The canonical text, as built: a whole value up to the Long range (`abs < 9.2e18`) prints by integer text (`2.0` is `2`, `-0.0`
+    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its shortest text (its own `toString()`),
+    so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). Everything else is refused, on
+    both platforms (the element is left out and the guest is told why): NaN and the infinities (no numeric value), a fractional
+    value with `abs >= 1e7` or `abs < 1e-3`, and a whole value past the Long range. The reason is that the JVM writes those
+    in exponent form (`5.0E-4`, `1.23456785E7`) from `1e-3` and `1e7`, and JS only from `1e-6` and `1e21`, so the two
+    guests would key one value differently. A `Long` takes its own text first, so it keys exactly beyond 2^53.
+  - *Enum keys are told apart by simple class name and constant name.* Two enums of the same simple name in different packages
+    with a constant of the same name collide (the JS runtime has no `qualifiedName`).
+  - *The id table is never pruned.* It grows by one entry (a key object and an Int) per distinct object key a layout has seen;
+    Compose drops a key once nothing uses it. The table lives and dies with the layout's scope object.
 - **Applied at their place in the chain.** A shared-element modifier is order-sensitive (what is left of it is its parent, what is right
   of it its content: sample `:373-375`). Today `applyScoped` applies scoped modifiers at the FRONT of the chain (U62), except in-place
   scopes (`TypeMap.inPlaceScopes`, `CarouselItemScope`, §35). `SharedTransitionScope` and `AnimatedVisibilityScope` join the in-place
@@ -3430,6 +3452,15 @@ now about 12.5.
    `remember { Any() }` keys (as in `SharedBoundsSample`) work; the alternative is to refuse them (a §42.3 limitation).
 6. **NF5's "in that frame" wording** (Track A): *Recommendation:* accept "the transition toward X starts in that frame" as an addendum
    that applies only when a spec is set; B-8's layout-shift measure and I4b's 1 dp bound explicitly leave out transition frames.
+
+Accepted as recommended by the owner, 2026-12-16; S1 started early.
+
+**S1 as built (2026-12-17).** Deviations from the text above, found against the 1.12.2 sources: `clipInOverlayDuringTransition` is an
+`OverlayClip` (an interface, not a lambda), `skipToLookaheadSize`/`Position` do take `enabled: () -> Boolean`, and `PlaceholderSize` is
+spelled `placeholderSize`. `AnimatedContentScope` moved from keliver-compose-values to keliver-compose-core-compose (same package),
+because it must extend the generated, core-owned `AnimatedVisibilityScope`. Per-call scopes come from a new generator key
+`scopeWrappers` (core.json). Object keys get ids by `equals` (not identity), which matches Compose's own map. Wire: widget 508,
+modifier 518, host feature `keliver.sharedTransition@1` (requires `keliver.animatedContent@1`). S2 stubs are error stubs naming slice 2.
 
 ## 44. MS4-14: the theme snapshot for guest reads (§7's second half)
 
