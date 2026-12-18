@@ -557,7 +557,14 @@ fun runGroup(args: List<String>): List<String> {
   val extras = if ("--extras-lock" in args) {
     val extrasLockFile = File(arg("--extras-lock"))
     val oldExtras = if (extrasLockFile.exists()) lockJson.decodeFromString(ExtrasLock.serializer(), extrasLockFile.readText()) else null
-    val (lock, problems) = updateExtrasLock(oldExtras, readApiExtras(File(arg("--extras-api"))), config.extras, config.extraModifiers)
+    // U67: defaults are read from the schema SOURCES (`--extras-source`, a directory), as keliver-api.xml carries none.
+    val (lock, problems) = updateExtrasLock(
+      oldExtras,
+      readApiExtras(File(arg("--extras-api"))),
+      config.extras,
+      config.extraModifiers,
+      readExtraDefaults(File(arg("--extras-source"))),
+    )
     Triple(extrasLockFile, lock, problems)
   } else {
     null
