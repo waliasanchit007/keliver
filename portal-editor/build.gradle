@@ -18,8 +18,9 @@ kotlin {
     wasmJsMain {
       dependencies {
         // Host side: protocol-host + ComposeUi renderers (canvas).
-        api project(':keliver-material-composeui')
-        api project(':keliver-material-protocol-host-web')
+        // MS4-53 slice 3: no legacy dependency here (keliver-material-*, portal-render, portal-legacy-catalog,
+        // keliver-layout-compose, which only legacy's canvas used): legacy's canvas is the unpublished
+        // `portal-editor-legacy`, which plugs in through LegacyEditorSupport (EditorLegacySeam.kt).
         api project(':keliver-protocol')
         api project(':keliver-protocol-host')
         api project(':keliver-widget-composeui')
@@ -27,13 +28,9 @@ kotlin {
         api project(':keliver-runtime')
         // Browser-side guest (fat client).
         api project(':keliver-protocol-guest')
-        api project(':keliver-material-protocol-guest-web')
-        api project(':keliver-material-compose')
-        api project(':keliver-layout-compose')
-        // Portal engine + the generated RenderNode interpreter + document/ops.
+        // Portal engine + the preview contracts (AppPreviewEntry …) + document/ops.
         api project(':portal-core')
-        api project(':portal-legacy-catalog') // MS4-53: for now (slice 3 gates it): the legacy canvas/palette read LegacyCatalog
-        api project(':portal-render')
+        api project(':portal-preview')
         api project(':portal-document')
         // MS4-30 slice 2: the generated canvas (a Compose-shaped document), its product-root guest and host
         // protocols, and every product group's renderers (owner decision 6). Implementation: the editor's
@@ -63,13 +60,9 @@ kotlin {
       }
     }
     wasmJsTest {
-      // Compiled component preview: the opaque fixture components and their
-      // generated adapters (portal-ingest CompiledAdapterGeneratorTest keeps
-      // ParityCompiledComponents.kt current) run through the editor's hook.
-      kotlin.srcDir(rootProject.file('portal-parity-fixtures/kotlin'))
+      // (The compiled component preview's tests, with the parity fixtures, moved to portal-editor-legacy.)
       dependencies {
         implementation libs.kotlin.test
-        implementation projects.keliverMaterialTesting
         // U19 regression drives a real composition on a controlled clock.
         implementation libs.kotlinx.coroutines.test
       }

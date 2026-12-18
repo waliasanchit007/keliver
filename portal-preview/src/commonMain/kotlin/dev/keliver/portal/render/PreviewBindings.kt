@@ -69,12 +69,6 @@ public fun PreviewBindings.holds(cond: Cond): Boolean = cond.holdsIn(mocks)
 /** K3: [v] with a conditional value replaced by the branch the mocks choose. */
 public fun PreviewBindings.chosen(v: Any?): Any? = chooseBranch(v, ::holds)
 
-/** K3: the children a `Condition` node renders — its then-branch, or its `else` branch's children. */
-internal fun WidgetNode.previewBranch(): List<WidgetNode> {
-  val cond = condOf(this) ?: return thenChildren()
-  return if (PreviewBindings.holds(cond)) thenChildren() else elseNode()?.children.orEmpty()
-}
-
 /** The Action wired to an event prop (K3: a conditional one's chosen branch), or null. */
 public fun WidgetNode.actionOf(key: String): Action? = PreviewBindings.chosen(props[key]) as? Action
 

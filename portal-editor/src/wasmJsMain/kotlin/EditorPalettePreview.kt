@@ -13,20 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.render.AppPreviewEntry
-import dev.keliver.portal.render.RenderNode
-import dev.keliver.widget.compose.ComposeWidgetChildren
 
 /*
  * The palette's preview (owner, 25 Oct): hovering a palette row shows what it adds, drawn by the
@@ -58,21 +48,10 @@ internal fun previewOf(node: WidgetNode, acceptsChildren: Boolean, samples: Int 
 
 /** Mounts the preview canvas into [PALETTE_PREVIEW_HOST_ID] (once, after the editor's own canvas). */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-internal fun mountPalettePreview(entry: AppPreviewEntry) {
+internal fun mountPalettePreview(entry: AppPreviewEntry, legacy: LegacyEditorSupport) {
   val host = kotlinx.browser.document.getElementById(PALETTE_PREVIEW_HOST_ID) ?: return
   ComposeViewport(viewportContainer = host) {
-    val widgetSystem = remember { editorWidgetSystem() }
-    val root = remember { ComposeWidgetChildren() }
-    LaunchedEffect(Unit) {
-      runGuest(root, widgetSystem, onError = { _: Throwable -> palettePreview.value = null }) {
-        dev.keliver.portal.render.AppScreenFrame(entry) { palettePreview.value?.let { RenderNode(it) } }
-      }
-    }
-    // Centred: a small widget alone in a corner of the card read as missing.
-    val content: @Composable () -> Unit = {
-      Box(Modifier.fillMaxSize().padding(12.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { root.Render() }
-    }
-    val wrapper = entry.hostWrapper
-    if (wrapper != null) wrapper.Wrap { content() } else content()
+    // The legacy renderer draws it (MS4-53 slice 3: portal-editor-legacy); a failure clears the preview.
+    legacy.PalettePreview(EditorLegacyHost(entry), palettePreview.value) { palettePreview.value = null }
   }
 }

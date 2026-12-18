@@ -16,8 +16,10 @@
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,17 +30,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import coil3.ImageLoader
 import coil3.PlatformContext
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
-import dev.keliver.material.protocol.guest.KeliverMaterialProtocolWidgetSystemFactory
-import dev.keliver.material.protocol.host.KeliverMaterialHostProtocol
-import dev.keliver.portal.COMPONENT_SOURCE_HANDLE_PROP
-import dev.keliver.portal.onDependencyCycle
+import dev.keliver.portal.ComponentRegistry
+import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.render.AppPreviewEntry
-import dev.keliver.portal.render.RenderNode
 import dev.keliver.portal.render.resolvePersona
 import dev.keliver.portal.render.validatePersonaCatalog
 import dev.keliver.protocol.Change
@@ -49,7 +48,6 @@ import dev.keliver.protocol.guest.ProtocolWidgetSystemFactory
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocol
 import dev.keliver.protocol.host.HostProtocolAdapter
-import dev.keliver.protocol.host.ProtocolMismatchHandler
 import dev.keliver.protocol.host.UiChange
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.ui.Cancellable
@@ -58,14 +56,12 @@ import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.widget.Widget
 import dev.keliver.widget.WidgetSystem
-import dev.keliver.widget.compose.ComposeWidgetChildren
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /*
  * portal-editor — the REUSABLE editor shell entry (item ②). Extracted verbatim
@@ -73,143 +69,38 @@ import kotlinx.serialization.json.Json
  * consumer app depends on this module and ships a thin executable whose main()
  * calls runPortalEditor(itsAppPreviewEntry). See docs/ROADMAP.md item ②.
  *
- *   tree (MutableState) --RenderNode--> guest composition --protocol--> host (canvas)
+ *   tree (MutableState) --ComposeCanvas--> guest composition --protocol--> host (canvas)
  *   edit the tree --recompose--> minimal changes --> live preview update
+ *
+ * MS4-53 slice 3: this module draws the GENERATED canvas. Legacy's (keliver-material, RenderNode) lives in the
+ * unpublished `portal-editor-legacy` and plugs in through [LegacyEditorSupport] (EditorLegacySeam.kt).
  */
-
-private val JSON = Json { ignoreUnknownKeys = true }
-
-/**
- * P3-11 click-to-select: every RENDERED node carries the portal-internal
- * SelectionTag modifier with its document handle (WidgetNode.id == handle in
- * editor mode). The ComposeUi host reports tagged bounds into
- * SelectionRegistry; the DOM chrome hit-tests taps against it. Logic nodes
- * aren't rendered directly — a Repeat's mock rows inherit the template's
- * handle, so clicking any row selects the template (the editable thing).
- */
-private val UNRENDERED_TYPES = setOf("Repeat", "Condition", dev.keliver.portal.ELSE_TYPE, "RawCode")
-
-/** Widgets that scroll vertically on their own; the canvas must not wrap them in another scroller. */
-private val VERTICAL_SCROLLERS = setOf("ScrollableColumn", "LazyVerticalGrid", "VerticalPager")
-
-/**
- * Whether [n] (with the bodies of the project components it uses) scrolls
- * vertically by itself: a vertical scroller, or a Column with overflow Scroll.
- */
-internal fun screenScrollsItself(
-  n: dev.keliver.portal.WidgetNode,
-  seen: MutableSet<String> = mutableSetOf(),
-): Boolean {
-  if (n.type in VERTICAL_SCROLLERS) return true
-  if (n.type == "Column" && (n.props["overflow"] as? Number)?.toInt() == 1) return true
-  val body = editorComponents.spec(n.type)?.body
-  if (body != null && seen.add(n.type) && screenScrollsItself(body, seen)) return true
-  return n.children.any { screenScrollsItself(it, seen) }
-}
-
-/** The selectable handle of a component instance being expanded on the canvas (see installComponentPreview). */
-internal fun instanceHandle(node: dev.keliver.portal.WidgetNode): Int =
-  (node.props["mod.SelectionTag.handle"] as? Int) ?: node.id
-
-/**
- * K2: an opened component sits inset on the canvas, as it does inside a screen, not flush with the
- * frame's edges. The stage is no node of the document: it has no selection tag, so nothing selects it.
- */
-internal fun componentStage(root: dev.keliver.portal.WidgetNode): dev.keliver.portal.WidgetNode =
-  dev.keliver.portal.WidgetNode(
-    "Column",
-    mapOf("width" to 1, "margin.start" to 16.0, "margin.end" to 16.0, "margin.top" to 24.0, "margin.bottom" to 24.0),
-    listOf(root),
-    id = -1,
-  )
-
-internal fun selectionTagged(n: dev.keliver.portal.WidgetNode): dev.keliver.portal.WidgetNode {
-  val tagged = if (n.type in UNRENDERED_TYPES) {
-    n
-  } else {
-    n.copy(props = n.props + ("mod.SelectionTag.handle" to n.id))
-  }
-  return tagged.copy(children = tagged.children.map { selectionTagged(it) })
-}
-
-/**
- * Tag private component internals with the instance handle while preserving the
- * real document handles carried by slotted content. Nested slotted components
- * reset the inherited handle at their expansion root.
- */
-internal fun tagWith(n: dev.keliver.portal.WidgetNode, handle: Int): dev.keliver.portal.WidgetNode {
-  val sourceHandle = (n.props[COMPONENT_SOURCE_HANDLE_PROP] as? Int) ?: handle
-  val cleanProps = n.props - COMPONENT_SOURCE_HANDLE_PROP
-  val tagged = if (n.type in UNRENDERED_TYPES) {
-    n
-  } else {
-    n.copy(props = cleanProps + ("mod.SelectionTag.handle" to sourceHandle))
-  }
-  return tagged.copy(
-    props = if (tagged.type in UNRENDERED_TYPES) cleanProps else tagged.props,
-    children = tagged.children.map { tagWith(it, sourceHandle) },
-  )
-}
-
-/**
- * C3/K1 + compiled component preview: how the canvas draws a component
- * instance. Transparent expansion stays primary (the grammar view is the
- * editable one); an opaque component the [entry] has a compiled adapter for is
- * drawn by the app's own compiled composable; anything else is a placeholder
- * or a cycle chip. Whatever is drawn carries the INSTANCE handle, so
- * click-to-select picks the instance (one selectable unit).
- */
-internal fun installComponentPreview(entry: AppPreviewEntry?) {
-  val adapters = entry?.compiledComponents.orEmpty()
-  dev.keliver.portal.render.compiledComponentProbe = if (adapters.isEmpty()) null else DiscardingCompiledProbe
-  dev.keliver.portal.render.componentPreviewInScope = { node, scope ->
-    // A component the relay flagged as on a dependency cycle is never drawn
-    // compiled: the canvas keeps its placeholder rather than risk recursing.
-    val registry = editorComponents
-    val compiled = adapters.filterKeys { name -> registry.spec(name)?.onDependencyCycle != true }
-    // The handle the canvas selects for this instance: the one it was tagged
-    // with (its screen handle, or, nested inside another component's
-    // definition, the outer instance's). [node.id] is only right at screen
-    // level: inside a definition it is the definition's own id, which can
-    // equal an unrelated screen node's handle.
-    val handle = instanceHandle(node)
-    when (val e = dev.keliver.portal.expandForPreview(node, registry, compiled.keys)) {
-      is dev.keliver.portal.Expansion.Transparent -> RenderNode(tagWith(e.tree, handle), scope)
-      is dev.keliver.portal.Expansion.Opaque -> {
-        val adapter = compiled[e.name]
-        if (adapter == null) {
-          RenderNode(tagWith(dev.keliver.portal.placeholder(e.name, e.reason), handle), scope)
-        } else {
-          // [node] is already tagged (selectionTagged / tagWith): the tag rides
-          // on the compiled root through the component's `modifier` parameter.
-          dev.keliver.portal.render.RenderCompiledComponent(node, scope, adapter) { reason ->
-            RenderNode(tagWith(dev.keliver.portal.placeholder(e.name, reason), handle), scope)
-          }
-        }
-      }
-      is dev.keliver.portal.Expansion.Cycle -> RenderNode(tagWith(dev.keliver.portal.cycleChip(e.path), handle), scope)
-    }
-  }
-}
-
-/** The web has no hardware back button; a guest that never adds a callback needs nothing here. */
-private val NoBackPressedDispatcher = object : OnBackPressedDispatcher {
-  override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable =
-    object : Cancellable {
-      override fun cancel() {}
-    }
-}
 
 /**
  * Separability seam (item ②): the reusable portal-editor SHELL entry. Everything
  * below is app-agnostic — it wires the DOM chrome, the wasm canvas guest/host,
- * component preview, and the live-preview host. A consumer app owns exactly ONE
+ * and the live-preview host. A consumer app owns exactly ONE
  * thing: its [AppPreviewEntry] (its real presenters + capability impls compiled
  * in, since wasm has no dynamic linking). To ship a per-app editor, a consumer
  * builds a thin wasmJs executable whose `main()` calls `runPortalEditor(itsEntry)`.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 public fun runPortalEditor(entry: AppPreviewEntry, flows: dev.keliver.portal.render.AppFlowEntry? = null) {
+  runPortalEditor(entry, flows, legacy = null)
+}
+
+/**
+ * [runPortalEditor] with legacy's canvas plugged in ([legacy], from `portal-editor-legacy`, which Keliver's own
+ * dogfood uses until MS6). Without it a legacy screen is not drawn and the canvas says so.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+public fun runPortalEditor(
+  entry: AppPreviewEntry,
+  flows: dev.keliver.portal.render.AppFlowEntry? = null,
+  legacy: LegacyEditorSupport?,
+) {
+  // The legacy half first: the chrome decodes documents and hit-tests against it from its first frame.
+  legacySupport = legacy
+  if (legacy != null) editorSelection = legacy.selection
   // #16: validate and register the app entry BEFORE mounting the DOM chrome;
   // the top bar needs its persona catalog synchronously.
   entry.validatePersonaCatalog()
@@ -240,49 +131,82 @@ public fun runPortalEditor(entry: AppPreviewEntry, flows: dev.keliver.portal.ren
     val kind = canvasKindOf(portalDoc.value)
     androidx.compose.runtime.key(kind) {
       when (kind) {
-        CanvasKind.Legacy -> LegacyCanvas(entry)
+        CanvasKind.Legacy -> {
+          val support = legacy
+          if (support != null) support.Canvas(EditorLegacyHost(entry)) else LegacyUnavailableNotice()
+        }
         CanvasKind.Generated -> GeneratedCanvas(entry)
         CanvasKind.Mixed -> MixedKindNotice()
       }
     }
   }
-  // Owner, 25 Oct: the palette's preview, drawn by this same renderer in a second canvas.
-  mountPalettePreview(entry)
+  // Owner, 25 Oct: the palette's preview, drawn by the legacy renderer in a second canvas (legacy screens only).
+  if (legacy != null) mountPalettePreview(entry, legacy)
 }
 
-/** The legacy canvas: keliver-material's protocol and renderers, drawing [portalTree] with RenderNode. */
-@Composable
-private fun LegacyCanvas(entry: AppPreviewEntry) {
-  val widgetSystem = remember { editorWidgetSystem() }
-  val root = remember { ComposeWidgetChildren() }
+/** What the shell gives legacy's canvas (see [LegacyCanvasHost]). */
+internal class EditorLegacyHost(override val entry: AppPreviewEntry) : LegacyCanvasHost {
+  override val tree: WidgetNode get() = portalTree.value
+  override val canvasGeneration: Int get() = currentCanvasGeneration()
+  override val showsComponent: Boolean get() = canvasShowsComponent.value
+  override val components: ComponentRegistry get() = editorComponents
+  override val widgetVersion: UInt = EDITOR_WIDGET_VERSION.toUInt()
 
-  // Stand up the fat client: a guest composition + a host renderer, talking via
-  // the in-memory protocol. Runs while the shown document is of the legacy kind.
-  LaunchedEffect(Unit) {
-    // C3: component instances render via transparent expansion; the whole
-    // expansion carries the INSTANCE handle so click-to-select picks the
-    // instance (one selectable unit), never an internal expanded primitive.
-    // K1: the instance's parent scope (RowScope/…) rides along, so the expanded
-    // root sits in its parent exactly as the compiled component call does.
-    // Compiled component preview: an OPAQUE instance the app's editor has an
-    // adapter for draws the app's own compiled component instead of a
-    // placeholder (docs/COMPILED_COMPONENT_PREVIEW.md).
-    installComponentPreview(entry)
-    runGuest(root, widgetSystem, onError = { LiveEngine.compositionFailed("live preview", it) }) {
-      // P3-12: the per-app preview entry (the app's REAL presenters are compiled in) hosts the
-      // live presenter INSIDE the guest composition, before RenderNode reads the mocks it feeds.
-      LivePresenterHost()
-      // K5: inside the app's own screen wrapper (its Theme), as on a device.
-      dev.keliver.portal.render.AppScreenFrame(entry) {
-        androidx.compose.runtime.key(canvasGeneration.value) {
-          val tree = selectionTagged(portalTree.value)
-          RenderNode(if (canvasShowsComponent.value) componentStage(tree) else tree)
-        }
-      }
-    }
+  override fun imageLoader(): ImageLoader = editorImageLoader()
+
+  override fun compositionFailed(error: Throwable) {
+    LiveEngine.compositionFailed("live preview", error)
   }
 
-  CanvasViewport(entry, scrollsItself = screenScrollsItself(portalTree.value)) { root.Render() }
+  @Composable
+  override fun LivePresenterHost() {
+    runLivePresenterHost()
+  }
+
+  @Composable
+  override fun Viewport(scrollsItself: Boolean, render: @Composable () -> Unit) {
+    CanvasViewport(entry, scrollsItself, render)
+  }
+
+  override suspend fun <W : Any> runGuest(
+    root: Widget.Children<W>,
+    hostProtocol: HostProtocol,
+    guestFactory: ProtocolWidgetSystemFactory,
+    widgetSystem: WidgetSystem<W>,
+    onError: (Throwable) -> Unit,
+    content: @Composable () -> Unit,
+  ) {
+    kotlinx.coroutines.coroutineScope {
+      runGuest(root, hostProtocol, guestFactory, widgetSystem, onError, widgetVersion, content)
+    }
+  }
+}
+
+/** A legacy (keliver-material) screen in an editor with no legacy canvas: not drawn, and the canvas says why. */
+@Composable
+internal fun LegacyUnavailableNotice() {
+  Box(Modifier.fillMaxSize().padding(24.dp)) {
+    Text(LEGACY_UNAVAILABLE_NOTICE)
+  }
+}
+
+private fun currentCanvasGeneration(): Int = canvasGeneration.value
+
+@Composable
+private fun runLivePresenterHost() {
+  LivePresenterHost()
+}
+
+internal const val LEGACY_UNAVAILABLE_NOTICE: String =
+  "This screen uses Keliver's legacy widgets, which this editor does not draw (legacy is not published at 0.5.0). " +
+    "Move it to Compose-generated widgets to see it here; its code is unchanged."
+
+/** The web has no hardware back button; a guest that never adds a callback needs nothing here. */
+private val NoBackPressedDispatcher = object : OnBackPressedDispatcher {
+  override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable =
+    object : Cancellable {
+      override fun cancel() {}
+    }
 }
 
 /**
@@ -309,30 +233,11 @@ internal fun CanvasViewport(entry: AppPreviewEntry, scrollsItself: Boolean, rend
 }
 
 /**
- * A guest composition of [content] rendered into [root] (host widgets of [widgetSystem]) through
- * the in-memory protocol, ticked by the host's frames — until the calling scope is cancelled.
- * [onError]: a failure inside the composition (it never cancels the editor). The legacy canvas's
- * protocols (keliver-material).
- */
-internal suspend fun CoroutineScope.runGuest(
-  root: ComposeWidgetChildren,
-  widgetSystem: EditorWidgetSystem,
-  onError: (Throwable) -> Unit,
-  content: @Composable () -> Unit,
-) = runGuest(
-  root = root,
-  hostProtocol = KeliverMaterialHostProtocol.Factory.create(JSON, ProtocolMismatchHandler.Throwing),
-  guestFactory = KeliverMaterialProtocolWidgetSystemFactory,
-  widgetSystem = widgetSystem,
-  onError = onError,
-  widgetVersion = EDITOR_WIDGET_VERSION.toUInt(),
-  content = content,
-)
-
-/**
  * MS4-30: [runGuest] on any protocol pair: [guestFactory]'s guest widgets, sent to [hostProtocol]'s
- * host widgets of [widgetSystem] under [root]. [widgetVersion] is the host's widget version the guest
- * is told (the generated canvas's host is this build's, the newest: [UInt.MAX_VALUE]).
+ * host widgets of [widgetSystem] under [root], through the in-memory protocol, ticked by the host's frames, until
+ * the calling scope is cancelled. [onError]: a failure inside the composition (it never cancels the editor).
+ * [widgetVersion] is the host's widget version the guest is told (the generated canvas's host is this build's, the
+ * newest: [UInt.MAX_VALUE]).
  */
 internal suspend fun <W : Any> CoroutineScope.runGuest(
   root: Widget.Children<W>,
@@ -395,12 +300,6 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
     guestAdapter.emitChanges() // flush whatever the recomposition produced
   }
 }
-
-/** The canvas's host widgets. */
-internal typealias EditorWidgetSystem = dev.keliver.material.widget.KeliverMaterialWidgetSystem<@Composable (Modifier) -> Unit>
-
-/** The canvas's host widgets: Keliver material, with the browser's fetch for images. */
-internal fun editorWidgetSystem(): EditorWidgetSystem = ComposeUiKeliverMaterialWidgetSystem(editorImageLoader())
 
 /** The canvas's image loader: the browser's fetch, and a broken image drawn as one. */
 internal fun editorImageLoader(): ImageLoader =

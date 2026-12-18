@@ -2,7 +2,8 @@ import static dev.keliver.buildsupport.TargetGroup.Tooling
 
 redwoodBuild {
   targets(Tooling)
-  publishing()
+  // MS4-53 slice 3 (Q17): legacy publishes only with -PkeliverLegacy (the Central workflows pass neither flag).
+  if (rootProject.hasProperty('keliverLegacy')) publishing()
 }
 
 apply plugin: 'dev.keliver.schema'

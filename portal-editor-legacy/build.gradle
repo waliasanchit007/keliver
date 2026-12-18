@@ -1,0 +1,54 @@
+// MS4-53 slice 3: legacy's canvas for the editor shell. portal-editor (published) draws the GENERATED canvas only
+// and exposes a seam (LegacyEditorSupport, EditorLegacySeam.kt); this module supplies the keliver-material
+// half of it: RenderNode drawing through keliver-material's protocol and renderers, the legacy grammar
+// (LegacyCatalog), the palette preview and the compiled-component preview. Keliver's own dogfood (web-spike, the
+// generic editor the tools bundle ships) passes `LegacyEditor` to runPortalEditor until MS6's ED3; one PR then
+// deletes this module with the rest of legacy.
+//
+// NOT published by default: publishes only with -PkeliverLegacy (the Central workflows pass neither flag).
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'org.jetbrains.compose'
+
+redwoodBuild {
+  if (rootProject.hasProperty('keliverLegacy')) publishing()
+}
+
+kotlin {
+  wasmJs { browser() }
+  sourceSets {
+    wasmJsMain {
+      dependencies {
+        api project(':portal-editor')
+        api project(':portal-render')
+        api project(':portal-legacy-catalog')
+        api project(':keliver-material-composeui')
+        api project(':keliver-material-protocol-host-web')
+        api project(':keliver-material-protocol-guest-web')
+        api project(':keliver-material-compose')
+        api project(':keliver-layout-compose')
+        implementation project(':keliver-widget-composeui')
+        implementation libs.kotlinx.serialization.json
+        implementation libs.jetbrains.compose.runtime
+        implementation libs.jetbrains.compose.foundation
+        implementation libs.jetbrains.compose.ui
+      }
+    }
+    wasmJsTest {
+      // Compiled component preview: the opaque fixture components and their generated adapters
+      // (portal-ingest CompiledAdapterGeneratorTest keeps ParityCompiledComponents.kt current) run through
+      // the legacy canvas's hook.
+      kotlin.srcDir(rootProject.file('portal-parity-fixtures/kotlin'))
+      dependencies {
+        implementation libs.kotlin.test
+        implementation projects.keliverMaterialTesting
+        implementation libs.kotlinx.coroutines.test
+      }
+    }
+  }
+}
+
+// Same as portal-editor: its tests do not render through Skiko, so no webpack executable for them.
+tasks.named { it == 'checkComposeUiTestConfigurationForWasmJs' }.configureEach {
+  enabled = false
+}

@@ -26,4 +26,4 @@
  * The flavour (web-spike/build.gradle) picks the entry: this repo's sample app,
  * or none for the tools bundle's generic editor.
  */
-fun main() = runPortalEditor(flavorEntry, flows = flavorFlows)
+fun main() = runPortalEditor(flavorEntry, flows = flavorFlows, legacy = LegacyEditor)

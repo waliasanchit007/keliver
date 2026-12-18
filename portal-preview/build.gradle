@@ -1,0 +1,32 @@
+// MS4-53 slice 3: the preview CONTRACTS a per-app editor is written against (AppPreviewEntry, ScreenPreview,
+// PreviewBindings, personas, flows, the compiled-component adapter contract), split out of portal-render so the
+// published editor's API names no legacy module. Package dev.keliver.portal.render is unchanged. Nothing here
+// draws: legacy's RenderNode stays in portal-render, which publishes only with -PkeliverLegacy.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'org.jetbrains.compose'
+
+// Published: the editor's preview contracts.
+redwoodBuild {
+  publishing()
+}
+
+kotlin {
+  js { browser() }
+  wasmJs { browser() }
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.portalCore
+        api projects.keliverCapabilities
+        api projects.keliverRuntime
+        implementation libs.jetbrains.compose.runtime
+      }
+    }
+    commonTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
+  }
+}
