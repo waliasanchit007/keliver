@@ -143,9 +143,11 @@ class ExtrasLockTest {
   /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
   @Test fun aChangeOfAJsonInStringMembersShapeIsRefused() {
     assertEquals(
-      setOf("modifier:511:property:actions", "widget:505:property:2"),
+      setOf("modifier:511:property:actions", "modifier:518:property:boundsTransform", "widget:505:property:2"),
       checkedIn.jsonShapes.keys,
     )
+    // 518's boundsTransform holds no JSON today: its empty shape means a later spec in it is refused and needs a new member.
+    assertEquals("\"\"", checkedIn.jsonShapes.getValue("modifier:518:property:boundsTransform"))
     assertEquals("""[{"k":kind,"l":label,"n":true,"t":text}]""", checkedIn.jsonShapes.getValue("modifier:511:property:actions"))
     // A new action kind is a new key in the entry: the line changes, the type (a String) does not, and the lock refuses it.
     val edited = sourceShapes + ("ExtraSemantics" to mapOf("actions" to """[{"k":kind,"l":label,"n":true,"t":text,"x":extra}]"""))
