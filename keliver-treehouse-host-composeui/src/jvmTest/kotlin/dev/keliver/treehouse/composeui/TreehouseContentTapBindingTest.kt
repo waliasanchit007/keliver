@@ -198,7 +198,9 @@ class TreehouseContentTapBindingTest {
   }
 
   /** What a ScrollOrigin widget of a host lazy list answers: whether its state is at the start. */
-  private class ListWidget(private val state: () -> LazyListState?) : Widget<Any>, ScrollOrigin {
+  private class ListWidget(private val state: () -> LazyListState?) :
+    Widget<Any>,
+    ScrollOrigin {
     override val value: Any get() = this
     override var modifier: RedwoodModifier = RedwoodModifier
     override val atOrigin: Boolean get() = state()?.let { it.firstVisibleItemIndex == 0 && it.firstVisibleItemScrollOffset == 0 } ?: true
