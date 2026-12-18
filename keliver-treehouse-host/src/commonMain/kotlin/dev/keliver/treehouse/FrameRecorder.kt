@@ -99,6 +99,9 @@ public interface FrameRecorderListener {
   }
 }
 
+/** The tag of a widget's `modifierEvent` property in every Keliver schema (`@Property(1000)`): modifiers' callbacks come back on it. */
+private const val MODIFIER_EVENT_TAG = 1000
+
 /**
  * The generated `<Schema>FrameRules` (docs/SHOW_BEFORE_COMPUTE.md 2.4) in one value. The generated
  * object carries the lists under these names, so wiring is one call:
@@ -121,9 +124,6 @@ public interface FrameRecorderListener {
  * `scrollingModifiers` mean nothing counts as scrolling. `textWidgetProperties` empty keeps every string. So pass
  * the generated object's lists whole, and never a subset.
  */
-/** The tag of a widget's `modifierEvent` property in every Keliver schema (`@Property(1000)`): modifiers' callbacks come back on it. */
-private const val MODIFIER_EVENT_TAG = 1000
-
 @KeliverFrameFoldApi
 public class RecordingRules(
   public val replayableWidgets: Set<Int>,

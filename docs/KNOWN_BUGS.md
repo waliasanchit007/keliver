@@ -3788,3 +3788,13 @@ Found in the same run (PR #460's screens). The first is fixed in MS4-30 slice 3;
 - **A local `val` followed by a `Column` body ingests as 2 RawCode.** The statements before the root composable and the composable
   itself are each recognized as RawCode.
 - **A component with a multi-statement body overlaps in component editing.** The statements' boxes overlap on the canvas.
+
+### U72. A carousel left part of an item off its first item records as if it were at item 0 — OPEN (found 2026-12-18, MS4-36 slice 2, PR #478)
+
+NF5's frame recorder records a scroller only at its origin (docs/SHOW_BEFORE_COMPUTE.md, ScrollOrigin). Material 3's
+`CarouselState` exposes no scroll offset (its pager state is internal, and it does not override `canScrollBackward`), so a
+carousel's origin is `currentItem == 0` while it is not scrolling. A carousel the user flung and stopped with a tap less than
+half an item off item 0 reads as at its origin: the frame is recorded with item 0 exactly placed, and the next open's replayed
+frame shows it so until the guest runs, then the carousel moves by that part of an item. A held drag counts as scrolling and
+blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
+(Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.

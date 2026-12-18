@@ -2039,10 +2039,12 @@ What slice 2's first PR does, in the plan row's numbering:
   hooks (`pressScrollContainer`); `atOrigin()` now knows `LazyGridState`, `LazyStaggeredGridState`
   (`firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0`), `PagerState` (`currentPage == 0 &&
   currentPageOffsetFraction == 0f`) and `CarouselState` (`currentItem == 0`: it exposes no offset and snaps, so a
-  carousel that is not scrolling is at an item; **not exact for a carousel dragged and held at item 0**). Their non-null
+  carousel that is not scrolling is at an item; **not exact for a carousel left part of an item off item 0**, KNOWN_BUGS U72). Their non-null
   `state` handle is `@StyleToken` for a `scrollContainers` declaration (its wire holds indices, offsets and scroll
   commands, never text): replayed fresh, which is the drawn state because the recorder records a scroller only at its
-  origin. A `FrameHooksTest` per kind shows that a pixel (a drag, for the pager) blocks the write.
+  origin. `FrameHooksTest` has a case per kind (`LazyVerticalGrid`, `LazyVerticalStaggeredGrid`, `HorizontalPager`,
+  `HorizontalUncontainedCarousel`): a pixel off the origin blocks the write (a drag for the pager; whole items for the
+  carousel, whose check cannot see a pixel), and a carousel the guest started at item 1 is not at its origin.
 
 **The ratchet, at this PR.** 454 equal, 4 differ, 82 not recorded, 0 failed (415, 4 and 121 before): the 10 top-bar
 samples (`TopAppBar` x4 with factory samples), the 7 report-modifier samples and the 22 scroller samples (the 4 grids,
