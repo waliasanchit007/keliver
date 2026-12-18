@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 class CompiledArithArgumentTest {
   @AfterTest fun reset() = PreviewBindings.mocks.clear()
 
-  private fun call(v: Any?) = CompiledCall(WidgetNode("Disc", mapOf("size" to v)), Modifier)
+  private fun call(v: Any?) = CompiledCall(WidgetNode("Disc", mapOf("size" to v)), Modifier) {}
 
   @Test fun anArithmeticArgumentDecodesToItsValue() {
     assertEquals(16, call(Arith(ArithOp.Times, Token("C.Gap", 8), 2)).int("size", 5))

@@ -20,6 +20,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ModifierScopeTest {
+  @kotlin.test.BeforeTest fun legacyGrammar() = TestLegacySupport.install()
+
+  @kotlin.test.AfterTest fun noLegacyGrammar() = TestLegacySupport.remove()
+
   private val tree = WidgetNode(
     "StyledBox",
     emptyMap(),
