@@ -209,9 +209,12 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       TypeMap.perFrameOf(t) != null -> "StyleToken"
       // A control's own state (a tri-state checkbox's): a value Shell keeps, so it is on the review list, as `checked`.
       TypeMap.isPrimitive(t) || TypeMap.isFloatRange(t) || t.fq == TOGGLEABLE_STATE -> ""
-      // Host-state handles (`TypeMap.remoteState`: a drawer's, a snackbar host's, a picker's state) and structured
-      // text (`AnnotatedString`) have no category yet: the member stays off `@Replayable` (fail closed) until the
-      // handle's hook (MS4-36 slice 2) and a text-path rule for the span codec exist.
+      // MS4-36 slice 2, the host-state handle's first hook: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the
+      // frame only while it is present, so the common case, a bar without one, replays.
+      t.fq in TypeMap.remoteState && t.nullable -> "BlocksFrameWhenPresent"
+      // A non-null handle (a drawer's, a snackbar host's, a picker's state) and structured text (`AnnotatedString`) have
+      // no category yet: the member stays off `@Replayable` (fail closed) until the handle's own hook and a text-path
+      // rule for the span codec exist.
       else -> null
     }
   }

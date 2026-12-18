@@ -10,6 +10,7 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.BlocksFrameWhenPresent
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
@@ -752,6 +753,7 @@ public data class GenHorizontalDivider1(
 )
 
 /** `androidx.compose.material3.TopAppBar`: [Material Design small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(23)
 public data class GenTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -759,7 +761,7 @@ public data class GenTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(8) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1562,6 +1564,7 @@ public data class GenRowScopeAnimatedVisibility1(
 )
 
 /** `androidx.compose.material3.CenterAlignedTopAppBar`: [Material Design center-aligned small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(82)
 public data class GenCenterAlignedTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1569,12 +1572,13 @@ public data class GenCenterAlignedTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(8) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.MediumTopAppBar`: [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(83)
 public data class GenMediumTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1583,12 +1587,13 @@ public data class GenMediumTopAppBar1(
   @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(9) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.LargeTopAppBar`: [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(84)
 public data class GenLargeTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1597,7 +1602,7 @@ public data class GenLargeTopAppBar1(
   @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
-  @Property(9) val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

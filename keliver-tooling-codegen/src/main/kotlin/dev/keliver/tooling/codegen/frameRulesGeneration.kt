@@ -164,10 +164,10 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
   val scrollingModifiers: List<Int> = modifiers.filter { it.scrolls }.map { it.tag }
 
   val blockingWidgetProperties: Map<Int, List<Int>> = widgets.associateNonEmpty { w ->
-    w.traits.filterIsInstance<ProtocolProperty>().filter { it.frameRule == FramePropertyRule.BlocksFrameWhenTrue }.map { it.tag }
+    w.traits.filterIsInstance<ProtocolProperty>().filter { it.frameRule in BLOCKING }.map { it.tag }
   }
   val blockingModifierProperties: Map<Int, List<String>> = modifiers.associateNonEmpty { m ->
-    m.properties.filter { it.frameRule == FramePropertyRule.BlocksFrameWhenTrue }.map { it.name }
+    m.properties.filter { it.frameRule in BLOCKING }.map { it.name }
   }
   val textWidgetProperties: Map<Int, List<Int>> = replayable.associateNonEmpty { w ->
     w.traits.filterIsInstance<ProtocolProperty>().filter { it.isText }.map { it.tag }
@@ -219,6 +219,13 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
 
 /** A style token is kept as it is; a never-cached value is dropped: neither is replaced. */
 private val KEPT_OR_DROPPED = setOf(StyleToken, NeverCached)
+
+/**
+ * The properties that block a frame, in one list: a `Boolean` while it is true (`@BlocksFrameWhenTrue`), a nullable
+ * handle while it is present (`@BlocksFrameWhenPresent`). The recorder tells them apart by the value (a handle is a
+ * JSON object, a Boolean a primitive), so the generated lists keep one shape.
+ */
+private val BLOCKING = setOf(FramePropertyRule.BlocksFrameWhenTrue, FramePropertyRule.BlocksFrameWhenPresent)
 
 /** Text: a String-bearing value that is none of the above, nor a URL or a key (listed apart). */
 private val ProtocolProperty.isText: Boolean

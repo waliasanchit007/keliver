@@ -25,6 +25,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.message
+import dev.keliver.schema.BlocksFrameWhenPresent
 import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
@@ -178,7 +179,7 @@ class FrameRulesParserTest {
       .isInstanceOf<IllegalArgumentException>()
       .message().isEqualTo(
         "dev.keliver.tooling.schema.FrameRulesParserTest.TwoRules#size has @NeverCached and @NotData: a property " +
-          "carries at most one of @NeverCached, @BlocksFrameWhenTrue, @StyleToken and @NotData",
+          "carries at most one of @NeverCached, @BlocksFrameWhenTrue, @BlocksFrameWhenPresent, @StyleToken and @NotData",
       )
   }
 
@@ -220,6 +221,32 @@ class FrameRulesParserTest {
       .message().isEqualTo(
         "@BlocksFrameWhenTrue dev.keliver.tooling.schema.FrameRulesParserTest.BlocksInt#count must be a non-null Boolean. Found: kotlin.Int",
       )
+  }
+
+  @Schema(members = [PresentNonNull::class])
+  interface PresentNonNullSchema
+
+  @Widget(1)
+  data class PresentNonNull(@Property(1) @BlocksFrameWhenPresent val handle: String)
+
+  @Test fun blocksFrameWhenPresentNeedsANullableValue() {
+    assertFailure { parseTestSchema(PresentNonNullSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains(
+        "@BlocksFrameWhenPresent dev.keliver.tooling.schema.FrameRulesParserTest.PresentNonNull#handle must be nullable",
+      )
+  }
+
+  @Schema(members = [PresentNullable::class])
+  interface PresentNullableSchema
+
+  @Widget(1)
+  data class PresentNullable(@Property(1) @BlocksFrameWhenPresent val handle: Int?)
+
+  @Test fun aNullableValueMayBlockWhenPresent() {
+    val widget = parseTestSchema(PresentNullableSchema::class).schema.widgets.single()
+    assertThat(widget.traits.filterIsInstance<ProtocolProperty>().single().frameRule)
+      .isEqualTo(FramePropertyRule.BlocksFrameWhenPresent)
   }
 
   @Schema(members = [TokenInt::class])

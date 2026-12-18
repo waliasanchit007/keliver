@@ -21,6 +21,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import dev.keliver.Modifier
@@ -43,6 +44,8 @@ import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okio.FileSystem
 
@@ -413,6 +416,23 @@ class FrameRecorderTest {
     recorder.feed(listOf(prop(2, TestSchema.TEXT, 7, JsonPrimitive(true))))
     recorder.feed(ready(true))
     assertThat(recorder.skippedFor()).isEqualTo("refreshing")
+  }
+
+  /** MS4-36 slice 2: a `@BlocksFrameWhenPresent` handle (a JSON object on the wire) blocks while present, and not when absent. */
+  @Test fun condition7APresentHandleBlocksAndAnAbsentOneDoesNot() {
+    val present = recorder()
+    present.feed(screen(ready = false))
+    present.feed(listOf(prop(2, TestSchema.TEXT, 7, JsonObject(mapOf("id" to JsonPrimitive("r1"))))))
+    present.feed(ready(true))
+    assertThat(present.skippedFor()).isEqualTo("refreshing")
+  }
+
+  @Test fun condition7AnAbsentHandleDoesNotBlock() {
+    val absent = recorder()
+    absent.feed(screen(ready = false))
+    absent.feed(listOf(prop(2, TestSchema.TEXT, 7, JsonNull)))
+    absent.feed(ready(true))
+    assertThat((absent.recording as? FrameRecording.Skipped)?.reason ?: "stored").isNotEqualTo("refreshing")
   }
 
   @Test fun condition7AFalseBlockingPropertyDoesNot() {

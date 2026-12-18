@@ -1,3 +1,6 @@
+public abstract interface annotation class dev/keliver/schema/BlocksFrameWhenPresent : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/schema/BlocksFrameWhenTrue : java/lang/annotation/Annotation {
 }
 

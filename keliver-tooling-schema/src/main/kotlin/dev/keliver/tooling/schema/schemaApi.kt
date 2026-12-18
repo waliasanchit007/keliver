@@ -184,6 +184,9 @@ public enum class FramePropertyRule {
   /** `@BlocksFrameWhenTrue` (a `Boolean`): nothing is recorded while it is true. */
   BlocksFrameWhenTrue,
 
+  /** `@BlocksFrameWhenPresent` (a nullable host-state handle): nothing is recorded while it is not null. */
+  BlocksFrameWhenPresent,
+
   /** `@StyleToken` (a String-bearing type): its strings are style or asset codes, kept by `Shell`. */
   StyleToken,
 

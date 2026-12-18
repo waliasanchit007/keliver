@@ -214,13 +214,29 @@ class FrameRuleEmitterTest {
     }
   }
 
-  @Test fun aHostStateHandleFailsClosedUntilItsHookExists() {
+  @Test fun aNonNullHostStateHandleFailsClosedUntilItsOwnHookExists() {
     val handle = "androidx.compose.material3.SomeState"
     TypeMap.remoteState += handle
     try {
       val state = Classified(ParamInfo("state", TypeRef(handle), false), ParamKind.VALUE, DefaultCase.NONE)
       val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(state))
-      assertEquals("", FrameRuleEmitter(config(rules()), listOf(p)).memberAnnotations(p), "MS4-36 slice 2 builds the hook")
+      assertEquals("", FrameRuleEmitter(config(rules()), listOf(p)).memberAnnotations(p), "a drawer's state: per-widget hooks are costed")
+    } finally {
+      TypeMap.remoteState -= handle
+    }
+  }
+
+  /** MS4-36 slice 2: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the frame only while present: a bar without one replays. */
+  @Test fun aNullableHostStateHandleBlocksTheFrameOnlyWhenPresent() {
+    val handle = "androidx.compose.material3.SomeBehavior"
+    TypeMap.remoteState += handle
+    try {
+      val behavior = Classified(ParamInfo("scrollBehavior", TypeRef(handle, nullable = true), true), ParamKind.VALUE, DefaultCase.NONE)
+      val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("scrollBehavior" to 1), 1), listOf(behavior))
+      val emitter = FrameRuleEmitter(config(rules()), listOf(p))
+      assertEquals("@BlocksFrameWhenPresent ", emitter.valueAnnotation(p, behavior))
+      assertEquals("@Replayable\n", emitter.memberAnnotations(p), "the member replays when the handle is absent")
+      assertTrue("import dev.keliver.schema.BlocksFrameWhenPresent\n" in emitter.imports())
     } finally {
       TypeMap.remoteState -= handle
     }
@@ -245,9 +261,6 @@ class FrameRuleEmitterTest {
         "GenLazyVerticalGrid1", "GenLazyHorizontalGrid1", "GenLazyVerticalStaggeredGrid1", "GenLazyHorizontalStaggeredGrid1",
         "GenHorizontalPager1", "GenVerticalPager1", "GenHorizontalMultiBrowseCarousel1", "GenHorizontalUncontainedCarousel1",
         "GenHorizontalCenteredHeroCarousel1",
-        // #433's nullable `scrollBehavior` handle: the four top bars, accepted off for now (nothing in the product consumes
-        // the rules yet); slice 2's hook blocks the frame only when the handle is present, so a bar without one replays.
-        "GenTopAppBar1", "GenCenterAlignedTopAppBar1", "GenMediumTopAppBar1", "GenLargeTopAppBar1",
         // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
         "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
         "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",

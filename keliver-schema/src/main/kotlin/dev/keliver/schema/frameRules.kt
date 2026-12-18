@@ -91,6 +91,18 @@ public annotation class NeverCached
 public annotation class BlocksFrameWhenTrue
 
 /**
+ * Only on a nullable host-state handle (a `RemoteObjectWire?`, such as a top bar's `scrollBehavior`): while the
+ * handle is present, nothing is recorded (the recorder reports `refreshing`), because a handle names a state the host
+ * creates and the guest drives (commands, reports) and a replayed frame has no guest. Absent, the widget is a plain
+ * one and replays: this is the common case. A recorded value is therefore always absent, so the property needs no
+ * other classification. A non-null handle has no such case: its member stays off `@Replayable` until it has a hook of
+ * its own.
+ */
+@Retention(RUNTIME)
+@Target(PROPERTY)
+public annotation class BlocksFrameWhenPresent
+
+/**
  * The property's strings name a style or an asset from a fixed set (an icon's name, a font family,
  * a shape or an arrangement written as a code), not text, so `Shell` keeps the value as it is. Only
  * on a property whose type is or contains a String.

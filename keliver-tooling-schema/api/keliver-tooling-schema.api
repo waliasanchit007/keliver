@@ -69,6 +69,7 @@ public final class dev/keliver/tooling/schema/FqType$Variance : java/lang/Enum {
 }
 
 public final class dev/keliver/tooling/schema/FramePropertyRule : java/lang/Enum {
+	public static final field BlocksFrameWhenPresent Ldev/keliver/tooling/schema/FramePropertyRule;
 	public static final field BlocksFrameWhenTrue Ldev/keliver/tooling/schema/FramePropertyRule;
 	public static final field NeverCached Ldev/keliver/tooling/schema/FramePropertyRule;
 	public static final field NotData Ldev/keliver/tooling/schema/FramePropertyRule;

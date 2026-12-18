@@ -29,6 +29,7 @@ import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import kotlin.concurrent.Volatile
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -207,7 +208,7 @@ public class RecordingRules(
  *   [ScrollOrigin] (fail closed); `notAtOrigin`: one is not at its origin;
  * - `notReplayable:widget:<tag>` or `notReplayable:modifier:<tag>`: the fold's, a widget or modifier
  *   the rules do not list (a dialog, a sheet, a skeleton), `notCachedRoot`;
- * - `refreshing`: a `@BlocksFrameWhenTrue` property is true;
+ * - `refreshing`: a `@BlocksFrameWhenTrue` property is true, or a `@BlocksFrameWhenPresent` one (a host-state handle) is present;
  * - `notMeasured:<tag>`: in `Shell`, a widget with a text to replace is not [TextLines], or returns
  *   null (or too few strings) for a text property (fail closed); `notMeasured:height:<tag>`: the
  *   widget did lay the text out, but no placeholder of its lines would come out as tall (a script
@@ -489,18 +490,24 @@ public class FrameRecorder(
     node.widgetTag.value in rules.scrollingWidgets ||
       node.modifierElements.any { it.tag.value in rules.scrollingModifiers }
 
-  /** A `@BlocksFrameWhenTrue` property of the node (or of one of its modifiers) is true. */
+  /**
+   * A `@BlocksFrameWhenTrue` property of the node (or of one of its modifiers) is true, or a `@BlocksFrameWhenPresent`
+   * one (a nullable host-state handle) is present. One list holds both: a Boolean is a JSON primitive and a handle a
+   * JSON object, so the value tells which rule it was.
+   */
   private fun blocksFrame(node: FoldNode): Boolean {
     for (propertyTag in rules.blockingWidgetProperties[node.widgetTag.value].orEmpty()) {
-      if (node.property(propertyTag) == JsonPrimitive(true)) return true
+      if (blocks(node.property(propertyTag))) return true
     }
     for (element in node.modifierElements) {
       val names = rules.blockingModifierProperties[element.tag.value] ?: continue
       val value = element.value as? JsonObject ?: continue
-      if (names.any { value[it] == JsonPrimitive(true) }) return true
+      if (names.any { blocks(value[it]) }) return true
     }
     return false
   }
+
+  private fun blocks(value: JsonElement?): Boolean = value == JsonPrimitive(true) || value is JsonObject
 
   /** The fold's window onto the widgets' `TextLines`, and which widget could not say. */
   private inner class MeasuredText :
