@@ -12,7 +12,33 @@ tap_build(){
   xcodebuild build-for-testing -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
     -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" > "$EV/ios-tap-build.log" 2>&1 && TAP_BUILT=1
 }
+# tap_launch_failed LOG: 0 only if xcodebuild reports the SIMULATOR failing to launch (the
+# test runner never started: nothing was tapped). Deliberately narrow: any other failure,
+# including a test that ran and failed, is a result and is never retried.
+tap_launch_failed(){ grep -q 'Simulator device failed to launch' "$1" 2>/dev/null; }
+# tap_retry_note LABEL LOG: a retry is never silent: the evidence (ios.results, retries.txt,
+# the failed attempt's log kept beside the retry's) and the job summary say so.
+tap_retry_note(){
+  local label="$1" log="$2" msg
+  msg="$label: retried once: simulator launch failure"
+  echo "==> $msg"
+  echo "RETRY $msg" >> "$EV/ios.results"
+  echo "$msg" >> "$EV/retries.txt"
+  cp "$log" "${log%.log}-attempt1.log" 2>/dev/null || true
+  [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "- ios.sh $msg (xcodebuild: \"Simulator device failed to launch\"; first attempt's log kept as ${log##*/}'s -attempt1 sibling in the evidence)" >> "$GITHUB_STEP_SUMMARY"
+}
+# tap_run L N [F]: one attempt (tap_run_once), plus ONE more only when the first failed
+# because the simulator did not launch the runner.
 tap_run(){
+  local rc
+  tap_run_once "$@"; rc=$?
+  if [ "$rc" -ne 0 ] && tap_launch_failed "$EV/$1-tap.log"; then
+    tap_retry_note "$1" "$EV/$1-tap.log"
+    tap_run_once "$@"; rc=$?
+  fi
+  return "$rc"
+}
+tap_run_once(){
   local label="$1" count="$2" from="${3:-}" tpid t=0 stopped="" rc
   [ -n "$TAP_BUILT" ] || return 1
   rm -rf "$EV/$label-tap.xcresult"   # xcodebuild refuses an existing result bundle
@@ -37,6 +63,15 @@ tap_run(){
 # tap_dump L: the strings the running host's accessibility tree shows (DumpStrings in AddOne.swift),
 # one IOSDUMP line each, into $EV/L.ax.tsv; log $EV/L-ax.log. 0 only if the test passed and wrote some.
 tap_dump(){
+  local rc
+  tap_dump_once "$@"; rc=$?
+  if [ "$rc" -ne 0 ] && tap_launch_failed "$EV/$1-ax.log"; then
+    tap_retry_note "$1 (dump)" "$EV/$1-ax.log"
+    tap_dump_once "$@"; rc=$?
+  fi
+  return "$rc"
+}
+tap_dump_once(){
   local label="$1" dpid t=0 rc
   [ -n "$TAP_BUILT" ] || return 1
   rm -rf "$EV/$label-ax.xcresult"
