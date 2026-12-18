@@ -452,14 +452,14 @@ abstract class dev.keliver.compose.foundation.layout/PaddingValues { // dev.keli
 }
 
 abstract class dev.keliver.compose.foundation.shape/CornerBasedShape : dev.keliver.compose.ui.graphics/Shape { // dev.keliver.compose.foundation.shape/CornerBasedShape|null[0]
-    final val bottomEnd // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomEnd|{}bottomEnd[0]
-        final fun <get-bottomEnd>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomEnd.<get-bottomEnd>|<get-bottomEnd>(){}[0]
-    final val bottomStart // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomStart|{}bottomStart[0]
-        final fun <get-bottomStart>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomStart.<get-bottomStart>|<get-bottomStart>(){}[0]
-    final val topEnd // dev.keliver.compose.foundation.shape/CornerBasedShape.topEnd|{}topEnd[0]
-        final fun <get-topEnd>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.topEnd.<get-topEnd>|<get-topEnd>(){}[0]
-    final val topStart // dev.keliver.compose.foundation.shape/CornerBasedShape.topStart|{}topStart[0]
-        final fun <get-topStart>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.topStart.<get-topStart>|<get-topStart>(){}[0]
+    open val bottomEnd // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomEnd|{}bottomEnd[0]
+        open fun <get-bottomEnd>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomEnd.<get-bottomEnd>|<get-bottomEnd>(){}[0]
+    open val bottomStart // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomStart|{}bottomStart[0]
+        open fun <get-bottomStart>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.bottomStart.<get-bottomStart>|<get-bottomStart>(){}[0]
+    open val topEnd // dev.keliver.compose.foundation.shape/CornerBasedShape.topEnd|{}topEnd[0]
+        open fun <get-topEnd>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.topEnd.<get-topEnd>|<get-topEnd>(){}[0]
+    open val topStart // dev.keliver.compose.foundation.shape/CornerBasedShape.topStart|{}topStart[0]
+        open fun <get-topStart>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerBasedShape.topStart.<get-topStart>|<get-topStart>(){}[0]
 
     open fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.shape/CornerBasedShape.equals|equals(kotlin.Any?){}[0]
     open fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.shape/CornerBasedShape.hashCode|hashCode(){}[0]
@@ -1762,9 +1762,17 @@ final class dev.keliver.compose.ui.graphics/Shadow { // dev.keliver.compose.ui.g
     }
 }
 
-final class dev.keliver.compose.ui.graphics/ShapeReference : dev.keliver.compose.ui.graphics/Shape { // dev.keliver.compose.ui.graphics/ShapeReference|null[0]
+final class dev.keliver.compose.ui.graphics/ShapeReference : dev.keliver.compose.foundation.shape/CornerBasedShape { // dev.keliver.compose.ui.graphics/ShapeReference|null[0]
+    final val bottomEnd // dev.keliver.compose.ui.graphics/ShapeReference.bottomEnd|{}bottomEnd[0]
+        final fun <get-bottomEnd>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.ui.graphics/ShapeReference.bottomEnd.<get-bottomEnd>|<get-bottomEnd>(){}[0]
+    final val bottomStart // dev.keliver.compose.ui.graphics/ShapeReference.bottomStart|{}bottomStart[0]
+        final fun <get-bottomStart>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.ui.graphics/ShapeReference.bottomStart.<get-bottomStart>|<get-bottomStart>(){}[0]
     final val name // dev.keliver.compose.ui.graphics/ShapeReference.name|{}name[0]
         final fun <get-name>(): kotlin/String // dev.keliver.compose.ui.graphics/ShapeReference.name.<get-name>|<get-name>(){}[0]
+    final val topEnd // dev.keliver.compose.ui.graphics/ShapeReference.topEnd|{}topEnd[0]
+        final fun <get-topEnd>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.ui.graphics/ShapeReference.topEnd.<get-topEnd>|<get-topEnd>(){}[0]
+    final val topStart // dev.keliver.compose.ui.graphics/ShapeReference.topStart|{}topStart[0]
+        final fun <get-topStart>(): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.ui.graphics/ShapeReference.topStart.<get-topStart>|<get-topStart>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics/ShapeReference.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics/ShapeReference.hashCode|hashCode(){}[0]
@@ -3995,15 +4003,15 @@ final object dev.keliver.compose.material3/SegmentedButtonDefaults { // dev.keli
 
 final object dev.keliver.compose.material3/Shapes { // dev.keliver.compose.material3/Shapes|null[0]
     final val extraLarge // dev.keliver.compose.material3/Shapes.extraLarge|{}extraLarge[0]
-        final fun <get-extraLarge>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/Shapes.extraLarge.<get-extraLarge>|<get-extraLarge>(){}[0]
+        final fun <get-extraLarge>(): dev.keliver.compose.foundation.shape/CornerBasedShape // dev.keliver.compose.material3/Shapes.extraLarge.<get-extraLarge>|<get-extraLarge>(){}[0]
     final val extraSmall // dev.keliver.compose.material3/Shapes.extraSmall|{}extraSmall[0]
-        final fun <get-extraSmall>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/Shapes.extraSmall.<get-extraSmall>|<get-extraSmall>(){}[0]
+        final fun <get-extraSmall>(): dev.keliver.compose.foundation.shape/CornerBasedShape // dev.keliver.compose.material3/Shapes.extraSmall.<get-extraSmall>|<get-extraSmall>(){}[0]
     final val large // dev.keliver.compose.material3/Shapes.large|{}large[0]
-        final fun <get-large>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/Shapes.large.<get-large>|<get-large>(){}[0]
+        final fun <get-large>(): dev.keliver.compose.foundation.shape/CornerBasedShape // dev.keliver.compose.material3/Shapes.large.<get-large>|<get-large>(){}[0]
     final val medium // dev.keliver.compose.material3/Shapes.medium|{}medium[0]
-        final fun <get-medium>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/Shapes.medium.<get-medium>|<get-medium>(){}[0]
+        final fun <get-medium>(): dev.keliver.compose.foundation.shape/CornerBasedShape // dev.keliver.compose.material3/Shapes.medium.<get-medium>|<get-medium>(){}[0]
     final val small // dev.keliver.compose.material3/Shapes.small|{}small[0]
-        final fun <get-small>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/Shapes.small.<get-small>|<get-small>(){}[0]
+        final fun <get-small>(): dev.keliver.compose.foundation.shape/CornerBasedShape // dev.keliver.compose.material3/Shapes.small.<get-small>|<get-small>(){}[0]
 }
 
 final object dev.keliver.compose.material3/SliderDefaults { // dev.keliver.compose.material3/SliderDefaults|null[0]
