@@ -123,19 +123,19 @@ class GeneratedCorpusIngestTest {
       // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
       // MS4-17h2 on top: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too).
       functions = 436,
-      widgets = 973,
+      // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
+      // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
+      // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
+      // (a BorderStroke from a defaults call is not in the value table), "matches no generated overload" 70 -> 71.
+      // MS4-29e in all, measured on main after #444: widgets 973 -> 1018.
+      widgets = 1018,
       raws = mapOf(
-        "is not a String literal, template or binding" to 5,
+        "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 148,
         "is not in the ED0 value table" to 7,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 70,
-        "other: `HorizontalCenteredHeroCarousel(…)`: `content` is HorizontalCenteredHeroCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
-        "other: `HorizontalMultiBrowseCarousel(…)`: `content` is HorizontalMultiBrowseCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
-        "other: `HorizontalUncontainedCarousel(…)`: `content` is HorizontalUncontainedCarousel's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 4,
-        "other: `LazyHorizontalStaggeredGrid(…)`: `content` is LazyHorizontalStaggeredGrid's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 2,
-        "other: `LazyVerticalStaggeredGrid(…)`: `content` is LazyVerticalStaggeredGrid's content block (`item`/`page` calls), which the editor reads for LazyColumn and LazyRow only" to 3,
+        "matches no generated overload" to 71,
       ),
     ),
     // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
