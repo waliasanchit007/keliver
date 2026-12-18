@@ -56,6 +56,8 @@ import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissInitial
 import dev.keliver.compose.core.composeui.samples.guest.NavigationPanel
 import dev.keliver.compose.core.composeui.samples.guest.NestedScopesPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameDensityPanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameLayerPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
@@ -187,6 +189,8 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
     hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
+    hand("PerFrameLayerPanel.kt", "PerFrameLayerPanel", mapOf("moved" to false)) { PerFrameLayerPanel(false) },
+    hand("PerFrameLayerPanel.kt", "PerFrameDensityPanel", mapOf("moved" to false)) { PerFrameDensityPanel(false) },
   )
 
   /** A new composable in a hand sample file must be listed above (as `generated()` counts the generated files' entries). */
@@ -315,8 +319,8 @@ class CanvasCorpusTest {
     // Merge of #444 (MS4-17h2) onto main's #449: the branch's four samples add RawCode 323 -> 326 (+3) and remote state 43 -> 44 (+1).
     // Merge of #461 (MS4-30 slice 4) onto main's #444: #444's four samples (RawCode 326, remote state 44) with slice 4's
     // drawing of the 16 parked lazy-list samples (drawn and equal 221, exempt or unequal 1, lazy grid, pager or carousel 5).
-    // MS4-29e: 14 samples read now (2 with a template over a lazy block's index, 12 carousels and staggered grids; S141 stays
-    // RawCode for its BorderStroke): RawCode 326 -> 312, and they wait on the canvas's lazy grids, pagers and carousels: 5 -> 19.
-    const val EXPECTED_TOTALS = "603 samples: {K11 event=1, RawCode=312, drawn and equal=221, drawn, exempt or unequal=1, lazy grid, pager or carousel=19, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    // Merge of main (605: slice 2b's two RawCode samples, PerFrameLayerPanel and PerFrameDensityPanel) into MS4-29e (14 samples
+    // read now: 2 templates over a lazy block's index, 12 carousels and staggered grids): RawCode 328 -> 314, lazy 5 -> 19.
+    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=314, drawn and equal=221, drawn, exempt or unequal=1, lazy grid, pager or carousel=19, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

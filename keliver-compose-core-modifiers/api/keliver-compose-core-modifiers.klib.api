@@ -179,6 +179,27 @@ abstract interface dev.keliver.compose.core.modifier/ExtraSemantics : dev.kelive
         abstract fun <get-verticalValue>(): kotlin/Float // dev.keliver.compose.core.modifier/ExtraSemantics.verticalValue.<get-verticalValue>|<get-verticalValue>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraSharedElement : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraSharedElement|null[0]
+    abstract val boundsTransform // dev.keliver.compose.core.modifier/ExtraSharedElement.boundsTransform|{}boundsTransform[0]
+        abstract fun <get-boundsTransform>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraSharedElement.boundsTransform.<get-boundsTransform>|<get-boundsTransform>(){}[0]
+    abstract val key // dev.keliver.compose.core.modifier/ExtraSharedElement.key|{}key[0]
+        abstract fun <get-key>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraSharedElement.key.<get-key>|<get-key>(){}[0]
+    abstract val kind // dev.keliver.compose.core.modifier/ExtraSharedElement.kind|{}kind[0]
+        abstract fun <get-kind>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraSharedElement.kind.<get-kind>|<get-kind>(){}[0]
+    abstract val layout // dev.keliver.compose.core.modifier/ExtraSharedElement.layout|{}layout[0]
+        abstract fun <get-layout>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraSharedElement.layout.<get-layout>|<get-layout>(){}[0]
+    abstract val placeholderSize // dev.keliver.compose.core.modifier/ExtraSharedElement.placeholderSize|{}placeholderSize[0]
+        abstract fun <get-placeholderSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraSharedElement.placeholderSize.<get-placeholderSize>|<get-placeholderSize>(){}[0]
+    abstract val renderInOverlayDuringTransition // dev.keliver.compose.core.modifier/ExtraSharedElement.renderInOverlayDuringTransition|{}renderInOverlayDuringTransition[0]
+        abstract fun <get-renderInOverlayDuringTransition>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraSharedElement.renderInOverlayDuringTransition.<get-renderInOverlayDuringTransition>|<get-renderInOverlayDuringTransition>(){}[0]
+    abstract val visibility // dev.keliver.compose.core.modifier/ExtraSharedElement.visibility|{}visibility[0]
+        abstract fun <get-visibility>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraSharedElement.visibility.<get-visibility>|<get-visibility>(){}[0]
+    abstract val visible // dev.keliver.compose.core.modifier/ExtraSharedElement.visible|{}visible[0]
+        abstract fun <get-visible>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraSharedElement.visible.<get-visible>|<get-visible>(){}[0]
+    abstract val zIndexInOverlay // dev.keliver.compose.core.modifier/ExtraSharedElement.zIndexInOverlay|{}zIndexInOverlay[0]
+        abstract fun <get-zIndexInOverlay>(): kotlin/Float // dev.keliver.compose.core.modifier/ExtraSharedElement.zIndexInOverlay.<get-zIndexInOverlay>|<get-zIndexInOverlay>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraTransformable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraTransformable|null[0]
     abstract val enabled // dev.keliver.compose.core.modifier/ExtraTransformable.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraTransformable.enabled.<get-enabled>|<get-enabled>(){}[0]

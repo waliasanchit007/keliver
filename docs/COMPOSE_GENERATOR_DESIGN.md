@@ -289,7 +289,7 @@ a group by its dependency tag, not its name, and also carries the values lock's 
 - **What a bundle needs** is written by its build into the signed manifest metadata,
   `keliver.compose = "foundation-layout@1,material3@1"`: each generated group the guest depends
   on, at the level it was compiled against. Gradle reads it from the generated `ComposeApi`
-  constants of the guest's dependencies, so nobody writes it by hand (unlike `keliver.bridges`).
+  constants of the guest's dependencies, so nobody writes it by hand (nor `keliver.bridges`, which the same plugin writes from the generated bridge contracts' `MANIFEST_ITEM`s: MS4-26).
 - **The index entry is derived from the manifest**, on the same paths B4 derives `bridges`
   (`publishStatic`, republish and promotion, the relay's per-request index):
   `constraints.compose = {"foundation-layout": 1, "material3": 1}`.
@@ -2479,6 +2479,50 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
 - A per-lambda-site key from the generator (its call-site position), so Kotlin/JS reports per site instead of pooled: 0.25 day.
 - The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
 
+### 37.2 MS4-51b slice 2b: `graphicsLayer {}` setters, `Density`, the sampled check, the QuickJS check
+
+- **`graphicsLayer {}` by perturbation.** The hand-written `Modifier.graphicsLayer(block)` runs the block under `perFrameLayer`
+  (values module): a scope that records as G3 does and also keeps each layer-phase setter's number. The first run is the
+  recording at rest (reads return the target and nothing enters the read log, so the audit does not flag them); the probe runs
+  the block at the input's probe values, one block run per input, memoised across the setters. The setters that follow the
+  input are one form, `ctor` `"Layer:alpha,translationX"` (names in `PerFrameLayerForm.SETTERS`), **written as version 2**
+  (the version rule of §37.1: the output kind is new). The form travels inside the block's command array as one command with
+  tag −51 (no scope command is negative), so no schema property or lock level changes and an older host skips it with G3's
+  unknown-command report. The host splits it off, replays the recorded commands, then sets the named setters from the form
+  inside the same `graphicsLayer {}` block, so Compose reads the input in the layer phase. Decoder: a layer ctor in a
+  version-1 form, an unknown or repeated setter, or a count that does not match the list is a `PerFrameFormException`.
+  **Gate** (`PerFrameLayerGateTest`, native and guest each in its own session): three boxes, 61 frames, 0 differing pixels, 0
+  batches while animating, on the JVM and the iOS simulator. Side by side in one window 40 of the 61 frames differed at the
+  rotated box's antialiased edges (the arcs' window-position effect of §37).
+- **`Density`.** The guest's `Density` has `density`, `Dp.toPx()`, `Dp.roundToPx()`, `Int.toDp()`, `Float.toDp()`. The probe
+  receiver's density is `hostDensity` (keliver-compose; snapshot state the composition sets from `UiConfiguration.density`,
+  which the host sets from `LocalDensity`), so a conversion is a constant of the form and a density change re-probes. No wire
+  change. Gate: `densityMembersInAnOffsetFollowTheHostsDensityFrameByFrame` at density 1.5625 (8 dp = 12.5 px, a tie): 31
+  frames, 0 differing, JVM and iOS simulator.
+  `fontScale`, `TextUnit.toPx()`, `TextUnit.roundToPx()` and `Dp.toSp()` are `@Deprecated(level = ERROR)` members with Keliver's
+  message (the guest has no font scale), as `GraphicsLayerScope`'s unreadable members are; `Dp.Unspecified.roundToPx()` is 0 as in
+  Compose (review of #471).
+- **The sampled check** (`PerFrameCache.sample`): see KNOWN_BUGS U57. Debug hosts only; `PerFrameProbes.sampleEvery` (16). A
+  remote per-frame input compares `in`, `out` and `ctor` only: its value at rest (`fb`) is the newest value the host reported,
+  which nothing observes. `Modifier.offset { … }` passes no build, so the widget stub it is passed to settles the entry's
+  flag together with the refusals (`PerFrameProbes.awaitingBuild`). It does not cover `graphicsLayer {}` (0.1 day, below).
+- **What a layer block costs, and its commonest limit** (review of #471; numbers in U57). One probe is 62 ms in QuickJS here
+  (three followed setters), about 0.75 s on the A12 (Mac ≈ A12/12). A block is probed once at its first composition, once more
+  at the host's size report only if it read `size` (`RecordedBlock` records a block that did not read `size` once), and once per
+  caller recomposition that makes a new block instance. The layer form is not kept in `PerFrameCache` and `PerFrameBudget` does
+  not count it: 0.25 day to do both. **Two animated values in one block** (a fade plus a slide; two values of one
+  `updateTransition`) are `TWO_INPUTS`: a debug host throws at the composition, a release host draws the layer at rest and
+  reports once. One form command per input fixes it (the probe perturbs one input at a time, the setters are grouped by the input
+  they follow, a setter following two is refused): about 1 day with a gate. Until then: one `graphicsLayer {}` per animated value.
+- **The QuickJS check** (`profileQuickJs`, `-Pkeliver.guestProfile=true`, `-PprofileArgs=perframe=1`): the probe and the forms run
+  in Zipline's QuickJS (2026-06-04); each case's form is verified against the lambda's arithmetic inside the engine (all within
+  1 ULP; the rounded offset exact) and its probe timed. Numbers in U57.
+- **`absoluteOffset()`**: `ErrorStubs.functionStub` no longer requires the first parameter of a MODIFIER stub when its only
+  same-named declaration is a generated one that needs an argument.
+- **Remainder, costed:** a host-reported sampled check (the host sends the form's value at a sampled input through a new event,
+  the guest compares): 0.5 day; the sampled check for `graphicsLayer {}`: 0.1 day; an early exit in the fit's snap (QuickJS
+  time above): 0.25 day; a phone's probe time: with the A12 run.
+
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
 What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the
@@ -3083,6 +3127,47 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
   never reads it is U64 (17), a decision.
 
+### 41.3 Event handle generations (U64 (6))
+
+A modifier event names its element by a handle, and a handle was the element's position in the widget's chain of event elements.
+The host sends an event on its own thread, and the guest may have replaced the chain since (a `draggable` dropped while its deltas are
+on their way), so an event could reach whichever element had that index by the time it arrived: `onSizeChanged` would read a drag's
+words as a size. The fix is a generation in the handle, checked by the sink.
+
+- **Where it lives.** In the guest, per widget stub: `rememberModifierEvents` keeps a `ChainGenerations` (a `remember`ed object, taken
+  by every stub that takes a modifier; its tables are allocated on the first event element) with a *kind* and a *generation* per slot.
+  The kind of a slot is what the element is: the wire element's class (for a plain event, a pair and a recorded block, which the
+  split builds once with the slot's current handle and rebuilds only when the handle changes), the modifier's name for a words event
+  (`Modifier.draggable`, `Modifier.onSizeChanged`), the remote object itself (by identity) for a remote element. When the element at an index changes kind, or the
+  slot is vacated (the chain got shorter, or has no event element left) and later used again, the slot gets a new generation from a
+  per-widget counter. The same kind keeps its generation, so a recomposed callback does not change the wire (equal wire element,
+  nothing resent). A slot never used has generation 0: an unchanging chain has the handles 0, 1, 2… as before.
+- **How it is echoed.** The handle is `generation shl 16 or index` (non-negative: 15 bits of generation, 16 of index; a chain with
+  more than 65535 event elements is refused with an error). The host never looks inside a handle: it stores the Int in the wire
+  element (`onEvent`, `onSizeChanged`, …) and sends it back after the payload words (it only checks `handle >= 0`, as before), so the
+  generation the host echoes is the one of the element it knew when it sent the event. The sink (`SplitModifier.events`) decodes the
+  handle, compares the generation with the one of that slot in ITS table, and on a mismatch (or an index past the table) clears
+  the payload words received for it and drops the event; `StaleModifierEvents.dropped` counts them (internal, for tests and a
+  debugger; a drop is normal under load, not an error, so nothing is logged).
+- **Wire versioning: compatible, no refusal.** The wire's shape does not change: the handle was already an `Int` the guest assigns
+  and the host echoes. Old host + new guest: the host echoes a larger Int, which it never interpreted. New host + old guest: the
+  guest's handles are positions, which the host echoes as before (and no stale check happens: the old behaviour). Cost on the wire:
+  event arguments are JSON (`protocol.kt:48`), so a handle is a decimal number of up to 10 digits instead of 1 (the largest is
+  `0x7FFFFFFF`), sent once with the element and echoed on each event; of a burst of sink calls (a delta's four) only the call that
+  carries the handle grows, the payload words do not. No protocol version, no host feature, nothing for the owner's Q5
+  "refuse, not limit" rule to refuse: an old peer is not limited, it simply keeps the old (racy) behaviour.
+- **Cost per event.** One mask, one shift, one list read and one compare in the sink. Per split: a `ChainGenerations.claim` per event
+  element (a list read and an equality test of the kind); a plain event element's wire element is built once more only when its
+  generation changed.
+- **Not covered.** `splitModifierEvents` (outside a composition) keeps nothing between calls: every slot is generation 0, as before.
+  The prototype `keliver-compose-gatea-compose` has its own copy of the split without any of this (it is not a product module). An
+  event for an element that is *replaced by the same kind at the same index* (a new `draggable` for the old one) is delivered to the
+  new one. For a changed callback that is right: it is the same modifier, and Compose keeps a node across a change of its
+  parameters. For a `draggable` given a DIFFERENT state it is not what Compose does: `DraggableNode.update` resets the pointer
+  input, so Compose CANCELS the gesture in progress, while Keliver delivers the rest of the gesture to the new state (the
+  host's gesture is not told). A remaining gap, recorded in KNOWN_BUGS U64 (6). A new remote object at an index IS a new
+  element (its identity is in the kind), so a late acknowledgement or report of the old object is dropped.
+
 ## 42. MS4-48: shared elements (design note and estimate)
 
 (A design note only: nothing here is built. It turns MS4-48's provisional 6 days (4–8) into a costed slice plan. §42 was the
@@ -3165,13 +3250,35 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
 - **Object keys (review M5).** Google's `SharedBoundsSample` uses `remember { Any() }` as its key, and object keys are common in
   Compose code. On Kotlin/JS every `Any()` prints as `"[object Object]"`, so printing a key would make two distinct keys equal (a
   wrong match) or, under a "refuse keys that print alike" rule, refuse every such screen. **Decision: a key that is not a
-  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, by identity, to
-  a small integer, kept in a `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two
-  distinct objects never match and the same object always does, as in Compose. Primitives, strings and enums cross as their value
-  (as §36's content keys). A `data class` key crosses as its `toString()` unless it holds an object, in which case it is refused
-  with a message naming the alternative (a stable id). Owner question 5 poses it with this recommendation; if the owner prefers the
-  smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote `SharedBoundsSample`
-  only after its key is rewritten.
+  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, **by `equals`, as
+  Compose does** (owner to confirm; as built, replacing "by identity" in the first draft), to a small integer, kept in a
+  `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two keys that are not equal
+  never match and equal ones always do. Compose's `SharedTransitionScopeImpl` keeps its elements in a `MutableScatterMap<Any,
+  SharedElement>` and `rememberSharedContentState` is `remember(key)`, so two equal data-class keys match natively and identity
+  would break parity. Two hazards, both Compose's own: a key mutated after its first use is looked up under its old hash, and two
+  equal keys visible on one side at once count as ONE element (the review of PR #473 confirmed Compose does the same).
+  Strings, booleans and enums cross as their value, tagged by kind (`s:`, `b:`, `e:<simple name>:<constant>`); numbers cross by
+  numeric value (below). Every other key, a `data class` included, takes the id table above (`x:<id>`, by `equals`): nothing
+  is printed, so nothing is refused for holding an object. Owner question 5 poses it with this recommendation; if the owner
+  prefers the smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote
+  `SharedBoundsSample` only after its key is rewritten.
+  **Known limits of the wire key (as built):**
+  - *Numbers key by their numeric value on every guest* (owner to confirm; the review of PR #473 recommended it). Every number
+    key (`Int`, `Long`, `Short`, `Byte`, `Float`, `Double`) crosses as `n:<canonical value>`, so `2`, `2L`, `2.0` and `2f` are one
+    key, and `2.5` and `2.5f` are one key. In the guest's JavaScript runtime a whole number is an `Int`, a `Double` and a `Float`
+    at once, so its type cannot be put on the wire; one rule on the JVM and JS guests beats a refusal that could only be enforced
+    on one of them. This differs from JVM Compose, where `2` and `2.0` are two keys, only for code that uses both in one layout.
+    The canonical text, as built: a whole value up to the Long range (`abs < 9.2e18`) prints by integer text (`2.0` is `2`, `-0.0`
+    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its shortest text (its own `toString()`),
+    so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). Everything else is refused, on
+    both platforms (the element is left out and the guest is told why): NaN and the infinities (no numeric value), a fractional
+    value with `abs >= 1e7` or `abs < 1e-3`, and a whole value past the Long range. The reason is that the JVM writes those
+    in exponent form (`5.0E-4`, `1.23456785E7`) from `1e-3` and `1e7`, and JS only from `1e-6` and `1e21`, so the two
+    guests would key one value differently. A `Long` takes its own text first, so it keys exactly beyond 2^53.
+  - *Enum keys are told apart by simple class name and constant name.* Two enums of the same simple name in different packages
+    with a constant of the same name collide (the JS runtime has no `qualifiedName`).
+  - *The id table is never pruned.* It grows by one entry (a key object and an Int) per distinct object key a layout has seen;
+    Compose drops a key once nothing uses it. The table lives and dies with the layout's scope object.
 - **Applied at their place in the chain.** A shared-element modifier is order-sensitive (what is left of it is its parent, what is right
   of it its content: sample `:373-375`). Today `applyScoped` applies scoped modifiers at the FRONT of the chain (U62), except in-place
   scopes (`TypeMap.inPlaceScopes`, `CarouselItemScope`, §35). `SharedTransitionScope` and `AnimatedVisibilityScope` join the in-place
@@ -3345,6 +3452,15 @@ now about 12.5.
    `remember { Any() }` keys (as in `SharedBoundsSample`) work; the alternative is to refuse them (a §42.3 limitation).
 6. **NF5's "in that frame" wording** (Track A): *Recommendation:* accept "the transition toward X starts in that frame" as an addendum
    that applies only when a spec is set; B-8's layout-shift measure and I4b's 1 dp bound explicitly leave out transition frames.
+
+Accepted as recommended by the owner, 2026-12-16; S1 started early.
+
+**S1 as built (2026-12-17).** Deviations from the text above, found against the 1.12.2 sources: `clipInOverlayDuringTransition` is an
+`OverlayClip` (an interface, not a lambda), `skipToLookaheadSize`/`Position` do take `enabled: () -> Boolean`, and `PlaceholderSize` is
+spelled `placeholderSize`. `AnimatedContentScope` moved from keliver-compose-values to keliver-compose-core-compose (same package),
+because it must extend the generated, core-owned `AnimatedVisibilityScope`. Per-call scopes come from a new generator key
+`scopeWrappers` (core.json). Object keys get ids by `equals` (not identity), which matches Compose's own map. Wire: widget 508,
+modifier 518, host feature `keliver.sharedTransition@1` (requires `keliver.animatedContent@1`). S2 stubs are error stubs naming slice 2.
 
 ## 44. MS4-14: the theme snapshot for guest reads (§7's second half)
 

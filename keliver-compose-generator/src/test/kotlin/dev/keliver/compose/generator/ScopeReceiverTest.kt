@@ -79,7 +79,7 @@ class ScopeReceiverTest {
     assertEquals(3, Regex(""", ScopeReceiving \{""").findAll(host).count())
     // The factory registers the scopes its widgets need, so their slots provide them to nested widgets.
     assertTrue(
-      "ScopeChain.need(androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, " +
+      "ScopeChain.need(androidx.compose.animation.AnimatedVisibilityScope::class, androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, " +
         // MS4-50b: and the carousel's scope, whose in-place masks resolve it through the chain (§35).
         "androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)" in host,
     )

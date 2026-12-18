@@ -256,6 +256,8 @@ class FrameRuleEmitterTest {
         "ExtraTransformable", "ExtraAnimatedContent", "ExtraCrossfade",
         // #455's anchoredDraggable and scrollable: hand-written, kept off like ExtraDraggable.
         "ExtraAnchoredDraggable", "ExtraScrollable",
+        // MS4-48: shared elements are presentation, never replayable (design §42.1).
+        "ExtraSharedTransitionLayout", "ExtraSharedElement",
       ),
       "coil" to emptySet(),
       "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),

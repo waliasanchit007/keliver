@@ -98,6 +98,16 @@ internal class BridgeEmitter(private val bridge: Bridge) {
           .initializer("%S", bridge.shape.hash)
           .build(),
       )
+      .addProperty(
+        PropertySpec.builder("MANIFEST_ITEM", STRING, KModifier.CONST)
+          .addKdoc(
+            "What a bundle built against this contract needs of its host (MS4-26): `keliver.bridges[<NAME>@<VERSION>#<SHAPE>]`. " +
+              "keliver-gradle-plugin's `dev.keliver.compose-manifest` reads it from this module's klib and writes the guest's " +
+              "signed `keliver.bridges`. Do not reference it from other code.",
+          )
+          .initializer("%S", "keliver.bridges[${bridge.name}@${bridge.version}#${bridge.shape.hash}]")
+          .build(),
+      )
       .addFunction(
         FunSpec.builder("bind")
           .addKdoc("Host side: serves the guest's calls with [impl], each on [context] and through the guard.")

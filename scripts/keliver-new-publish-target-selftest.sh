@@ -88,6 +88,14 @@ printf '\ntasks.withType(app.cash.zipline.gradle.ZiplineCompileTask).configureEa
 refuses "an app that already configures signingKeys" "already configures signingKeys" "$DISP/signed"
 # NF2: an app on Keliver 0.5.0 applies Keliver's Zipline fork's plugin id, dev.keliver.zipline.
 KELIVER_VERSION=0.5.0 make_app forkline device
+# keliver-init's 0.5 template applies dev.keliver.compose-manifest itself (MS4-32): take it out, as in an app
+# scaffolded before that, which the publish target must still wire.
+strip_manifest() {
+  for f in build.gradle settings.gradle; do
+    grep -v "dev.keliver.compose-manifest" "$1/$f" > "$1/$f.tmp" && mv "$1/$f.tmp" "$1/$f"
+  done
+}
+strip_manifest "$DISP/forkline"
 out="$( cd "$DISP/forkline" && "$SCAFFOLD" 2>&1 )"; rc=$?
 [ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline'$" "$DISP/forkline/build.gradle" \
   && grep -q 'keliver: PUBLISH SIGNING' "$DISP/forkline/build.gradle" \
@@ -105,6 +113,7 @@ grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/forkline/build.gradle" \
 # Only an id line declares the plugin in settings.gradle: a repository filter that names its group (the local-maven
 # route's pluginManagement, includeGroup('dev.keliver.compose-manifest')) does not, so the version line is still written.
 KELIVER_VERSION=0.5.0 make_app filtered device
+strip_manifest "$DISP/filtered"
 printf "\n// pluginManagement filter: includeGroup('dev.keliver.compose-manifest')\n" >> "$DISP/filtered/settings.gradle"
 ( cd "$DISP/filtered" && "$SCAFFOLD" > /dev/null 2>&1 )
 grep -q "id 'dev.keliver.compose-manifest' version '0.5.0'" "$DISP/filtered/settings.gradle" \
@@ -131,12 +140,21 @@ grep -q "requiredKeys.add('100')" "$DISP/withplugin/build.gradle" \
   && ok "MS4-32 R1: an app whose module applies dev.keliver.app-components names key 100 (no lock yet)" \
   || bad "MS4-32 R1: an app that applies the app components plugin: key 100 not written"
 KELIVER_VERSION=0.5.0 make_app firstline device
+strip_manifest "$DISP/firstline"
 PL="$(grep -n '^plugins {' "$DISP/firstline/build.gradle" | head -1 | cut -d: -f1)"
 tail -n +"$PL" "$DISP/firstline/build.gradle" > "$DISP/firstline/build.gradle.new" && mv "$DISP/firstline/build.gradle.new" "$DISP/firstline/build.gradle"
 ( cd "$DISP/firstline" && "$SCAFFOLD" > /dev/null 2>&1 )
 grep -q "^  id 'dev.keliver.compose-manifest'$" "$DISP/firstline/build.gradle" \
   && ok "MS4-32 R1: a build.gradle whose plugins { is its first line gets the plugin too" \
   || bad "MS4-32 R1: plugins { on the first line: the plugin was not applied"
+# keliver-init's 0.5 app already applies the plugin: kept as written, the scaffolder must not add it a second time.
+KELIVER_VERSION=0.5.0 make_app asinit device
+out="$( cd "$DISP/asinit" && "$SCAFFOLD" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q 'keliver: PUBLISH SIGNING' "$DISP/asinit/build.gradle" \
+  && [ "$(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/build.gradle")" = 1 ] \
+  && [ "$(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/settings.gradle")" = 1 ] \
+  && ok "MS4-32 R1: an init'ed 0.5 app that already applies the plugin gets it exactly once in build.gradle and settings.gradle" \
+  || bad "MS4-32 R1: rc=$rc $(printf '%s' "$out" | tail -1 | tr '\n' ' '); the plugin appears $(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/build.gradle")x in build.gradle, $(grep -c "id 'dev.keliver.compose-manifest'" "$DISP/asinit/settings.gradle")x in settings.gradle (want 1 each)"
 make_app old04 device
 ( cd "$DISP/old04" && "$SCAFFOLD" > /dev/null 2>&1 )
 ! grep -q 'compose-manifest' "$DISP/old04/build.gradle" "$DISP/old04/settings.gradle" \

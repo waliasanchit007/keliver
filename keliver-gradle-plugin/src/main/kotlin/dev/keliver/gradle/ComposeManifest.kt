@@ -37,8 +37,25 @@ internal object ComposeManifest {
   /** A klib (file or directory) on the classpath, and the `unique_name` its manifest declares (null: none read). */
   class Klib(val path: String, val uniqueName: String?)
 
-  /** What a scan found: the highest level of each key, and every klib whose manifest was read. */
-  class Scanned(val levels: Map<String, Int>, val klibs: List<Klib>)
+  /** One bridge a guest was built against (MS4-26): the contract's `NAME`, `VERSION` and `SHAPE`. */
+  data class Bridge(val name: String, val version: Int, val shape: String)
+
+  /**
+   * What a scan found: the highest level of each key, every klib whose manifest was read, and the bridge contracts
+   * (by name) whose `keliver.bridges[...]` item was found.
+   */
+  class Scanned(val levels: Map<String, Int>, val klibs: List<Klib>, val bridges: Map<String, Bridge> = emptyMap())
+
+  const val BRIDGES_METADATA_KEY = "keliver.bridges"
+  private const val BRIDGE_PREFIX = "keliver.bridges["
+  private val BRIDGE_ITEM = Regex("""keliver\.bridges\[([A-Za-z_][A-Za-z0-9_.]*)@([1-9][0-9]{0,8})#([0-9a-f]{16})]""")
+
+  /**
+   * The `keliver.bridges` value for [bridges] (design BRIDGE_CODEGEN_DESIGN.md, B4): `name@min#shape` sorted by name,
+   * joined by `,`; empty when the guest uses no bridge.
+   */
+  fun formatBridges(bridges: Map<String, Bridge>): String =
+    bridges.values.sortedBy { it.name }.joinToString(",") { "${it.name}@${it.version}#${it.shape}" }
 
   /**
    * A generated group Keliver ships, known by its klib's `unique_name` (`<Gradle group>:<project name>`, with an
@@ -129,9 +146,28 @@ internal object ComposeManifest {
   fun inspect(files: Iterable<File>): Scanned {
     val klibs = mutableListOf<Klib>()
     val levels = sortedMapOf<String, Int>()
+    val bridges = sortedMapOf<String, Bridge>()
+    fun readBridges(text: String, where: String) {
+      var at = text.indexOf(BRIDGE_PREFIX)
+      while (at >= 0) {
+        val m = BRIDGE_ITEM.find(text, at)?.takeIf { it.range.first == at }
+          ?: throw Malformed("$where holds a malformed keliver.bridges item: '${text.substring(at, minOf(text.length, at + 60)).filter { it in ' '..'~' }}'")
+        val found = Bridge(m.groupValues[1], m.groupValues[2].toInt(), m.groupValues[3])
+        val have = bridges[found.name]
+        when {
+          have == null || found.version > have.version -> bridges[found.name] = found
+          // Two contracts of one name and version that differ in shape: the guest was built against one of them,
+          // and nothing here can say which. (A lower version is a stale copy of an older contract: the highest wins.)
+          found.version == have.version && found.shape != have.shape ->
+            throw Malformed("$where and an earlier klib hold two ${found.name}@${found.version} contracts of different shapes (${have.shape} and ${found.shape})")
+        }
+        at = text.indexOf(BRIDGE_PREFIX, m.range.last + 1)
+      }
+    }
     fun read(bytes: ByteArray, where: String) {
       // ISO-8859-1 maps each byte to one char, so the regex sees the UTF-8 bytes of an ASCII item as they are.
       val text = String(bytes, Charsets.ISO_8859_1)
+      readBridges(text, where)
       var at = text.indexOf(ITEM_PREFIX)
       while (at >= 0) {
         val m = ITEM.find(text, at)?.takeIf { it.range.first == at }
@@ -176,7 +212,7 @@ internal object ComposeManifest {
         else -> read(f.readBytes(), f.path)
       }
     }
-    return Scanned(levels, klibs)
+    return Scanned(levels, klibs, bridges)
   }
 
   private fun isZip(f: File): Boolean = f.inputStream().use { s ->
@@ -198,4 +234,9 @@ internal object ComposeManifest {
 
   /** The `keliver.compose` a written manifest carries (its JSON text), or null when none. */
   fun manifestValue(manifestJson: String): String? = MANIFEST_VALUE.find(manifestJson)?.groupValues?.get(1)
+
+  private val BRIDGES_VALUE = Regex(""""keliver\.bridges"\s*:\s*"([^"\\]*)"""")
+
+  /** The `keliver.bridges` a written manifest carries (its JSON text), or null when none. */
+  fun manifestBridges(manifestJson: String): String? = BRIDGES_VALUE.find(manifestJson)?.groupValues?.get(1)
 }

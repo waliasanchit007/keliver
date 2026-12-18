@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-core-compose>
+open annotation class dev.keliver.compose.animation/KeliverGuestSharedTransitionImplementation : kotlin/Annotation { // dev.keliver.compose.animation/KeliverGuestSharedTransitionImplementation|null[0]
+    constructor <init>() // dev.keliver.compose.animation/KeliverGuestSharedTransitionImplementation.<init>|<init>(){}[0]
+}
+
 open annotation class dev.keliver.compose.foundation.layout/LayoutScopeMarker : kotlin/Annotation { // dev.keliver.compose.foundation.layout/LayoutScopeMarker|null[0]
     constructor <init>() // dev.keliver.compose.foundation.layout/LayoutScopeMarker.<init>|<init>(){}[0]
 }
@@ -82,6 +86,10 @@ final enum class dev.keliver.compose.material3/WideNavigationRailValue : kotlin/
     final fun values(): kotlin/Array<dev.keliver.compose.material3/WideNavigationRailValue> // dev.keliver.compose.material3/WideNavigationRailValue.values|values#static(){}[0]
 }
 
+abstract fun interface dev.keliver.compose.animation/BoundsTransform { // dev.keliver.compose.animation/BoundsTransform|null[0]
+    abstract fun createAnimationSpec(androidx.compose.ui.geometry/Rect, androidx.compose.ui.geometry/Rect): dev.keliver.compose.animation.core/FiniteAnimationSpec<androidx.compose.ui.geometry/Rect> // dev.keliver.compose.animation/BoundsTransform.createAnimationSpec|createAnimationSpec(androidx.compose.ui.geometry.Rect;androidx.compose.ui.geometry.Rect){}[0]
+}
+
 abstract fun interface dev.keliver.compose.foundation.text.input/KeyboardActionHandler { // dev.keliver.compose.foundation.text.input/KeyboardActionHandler|null[0]
     abstract fun onKeyboardAction(kotlin/Function0<kotlin/Unit>) // dev.keliver.compose.foundation.text.input/KeyboardActionHandler.onKeyboardAction|onKeyboardAction(kotlin.Function0<kotlin.Unit>){}[0]
 }
@@ -104,7 +112,34 @@ abstract interface <#A: kotlin/Any?> dev.keliver.compose.foundation.gestures/Dra
     abstract fun positionOf(#A): kotlin/Float // dev.keliver.compose.foundation.gestures/DraggableAnchors.positionOf|positionOf(1:0){}[0]
 }
 
+abstract interface dev.keliver.compose.animation/AnimatedContentScope : dev.keliver.compose.animation/AnimatedVisibilityScope // dev.keliver.compose.animation/AnimatedContentScope|null[0]
+
 abstract interface dev.keliver.compose.animation/AnimatedVisibilityScope // dev.keliver.compose.animation/AnimatedVisibilityScope|null[0]
+
+abstract interface dev.keliver.compose.animation/SharedTransitionScope { // dev.keliver.compose.animation/SharedTransitionScope|null[0]
+    abstract fun (dev.keliver/Modifier).sharedElement(dev.keliver.compose.animation/SharedTransitionScope.SharedContentState, dev.keliver.compose.animation/AnimatedVisibilityScope, dev.keliver.compose.animation/BoundsTransform = ..., dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize = ..., kotlin/Boolean = ..., kotlin/Float = ..., dev.keliver.compose.animation/SharedTransitionScope.OverlayClip = ...): dev.keliver/Modifier // dev.keliver.compose.animation/SharedTransitionScope.sharedElement|sharedElement@dev.keliver.Modifier(dev.keliver.compose.animation.SharedTransitionScope.SharedContentState;dev.keliver.compose.animation.AnimatedVisibilityScope;dev.keliver.compose.animation.BoundsTransform;dev.keliver.compose.animation.SharedTransitionScope.PlaceholderSize;kotlin.Boolean;kotlin.Float;dev.keliver.compose.animation.SharedTransitionScope.OverlayClip){}[0]
+    open fun rememberSharedContentState(kotlin/Any, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.animation/SharedTransitionScope.SharedContentState // dev.keliver.compose.animation/SharedTransitionScope.rememberSharedContentState|rememberSharedContentState(kotlin.Any;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    abstract interface OverlayClip // dev.keliver.compose.animation/SharedTransitionScope.OverlayClip|null[0]
+
+    abstract interface PlaceholderSize { // dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize|null[0]
+        abstract fun calculateSize(dev.keliver.compose.ui.unit/IntSize, dev.keliver.compose.ui.unit/IntSize): dev.keliver.compose.ui.unit/IntSize // dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize.calculateSize|calculateSize(dev.keliver.compose.ui.unit.IntSize;dev.keliver.compose.ui.unit.IntSize){}[0]
+
+        final object Companion { // dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize.Companion|null[0]
+            final val AnimatedSize // dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize.Companion.AnimatedSize|{}AnimatedSize[0]
+                final fun <get-AnimatedSize>(): dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize // dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize.Companion.AnimatedSize.<get-AnimatedSize>|<get-AnimatedSize>(){}[0]
+            final val ContentSize // dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize.Companion.ContentSize|{}ContentSize[0]
+                final fun <get-ContentSize>(): dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize // dev.keliver.compose.animation/SharedTransitionScope.PlaceholderSize.Companion.ContentSize.<get-ContentSize>|<get-ContentSize>(){}[0]
+        }
+    }
+
+    abstract interface SharedContentConfig // dev.keliver.compose.animation/SharedTransitionScope.SharedContentConfig|null[0]
+
+    final class SharedContentState { // dev.keliver.compose.animation/SharedTransitionScope.SharedContentState|null[0]
+        final val key // dev.keliver.compose.animation/SharedTransitionScope.SharedContentState.key|{}key[0]
+            final fun <get-key>(): kotlin/Any // dev.keliver.compose.animation/SharedTransitionScope.SharedContentState.key.<get-key>|<get-key>(){}[0]
+    }
+}
 
 abstract interface dev.keliver.compose.core.compose/GenAnimatedVisibilityScope // dev.keliver.compose.core.compose/GenAnimatedVisibilityScope|null[0]
 
@@ -654,6 +689,20 @@ final class dev.keliver.compose.internal/ModifierRemoteElement : dev.keliver.com
     final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierRemoteElement.hashCode|hashCode(){}[0]
 }
 
+final class dev.keliver.compose.internal/ModifierSharedElement : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierSharedElement|null[0]
+    constructor <init>(kotlin/Any, kotlin/Any?, kotlin/Function2<kotlin/Int, kotlin/Int, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierSharedElement.<init>|<init>(kotlin.Any;kotlin.Any?;kotlin.Function2<kotlin.Int,kotlin.Int,dev.keliver.Modifier.Element>){}[0]
+
+    final val factory // dev.keliver.compose.internal/ModifierSharedElement.factory|{}factory[0]
+        final fun <get-factory>(): kotlin/Function2<kotlin/Int, kotlin/Int, dev.keliver/Modifier.Element> // dev.keliver.compose.internal/ModifierSharedElement.factory.<get-factory>|<get-factory>(){}[0]
+    final val layout // dev.keliver.compose.internal/ModifierSharedElement.layout|{}layout[0]
+        final fun <get-layout>(): kotlin/Any // dev.keliver.compose.internal/ModifierSharedElement.layout.<get-layout>|<get-layout>(){}[0]
+    final val visibility // dev.keliver.compose.internal/ModifierSharedElement.visibility|{}visibility[0]
+        final fun <get-visibility>(): kotlin/Any? // dev.keliver.compose.internal/ModifierSharedElement.visibility.<get-visibility>|<get-visibility>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.internal/ModifierSharedElement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierSharedElement.hashCode|hashCode(){}[0]
+}
+
 final class dev.keliver.compose.internal/ModifierWordsEventElement : dev.keliver.compose.internal/ModifierNeedsFeature, dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierWordsEventElement|null[0]
     constructor <init>(kotlin/String?, kotlin/String, kotlin/Function1<kotlin/IntArray, kotlin/Unit>, kotlin/Any? = ..., kotlin/Function2<kotlin/IntArray, kotlinx.coroutines/CoroutineScope, kotlin/Unit>? = ..., kotlin/Function1<kotlin/Int, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierWordsEventElement.<init>|<init>(kotlin.String?;kotlin.String;kotlin.Function1<kotlin.IntArray,kotlin.Unit>;kotlin.Any?;kotlin.Function2<kotlin.IntArray,kotlinx.coroutines.CoroutineScope,kotlin.Unit>?;kotlin.Function1<kotlin.Int,dev.keliver.Modifier.Element>){}[0]
 
@@ -1181,7 +1230,10 @@ sealed class dev.keliver.compose.ui.text/LinkAnnotation { // dev.keliver.compose
     }
 }
 
-final object dev.keliver.compose.animation/AnimatedVisibilityScopeInstance : dev.keliver.compose.animation/AnimatedVisibilityScope // dev.keliver.compose.animation/AnimatedVisibilityScopeInstance|null[0]
+final object dev.keliver.compose.animation/SharedTransitionDefaults { // dev.keliver.compose.animation/SharedTransitionDefaults|null[0]
+    final val BoundsTransform // dev.keliver.compose.animation/SharedTransitionDefaults.BoundsTransform|{}BoundsTransform[0]
+        final fun <get-BoundsTransform>(): dev.keliver.compose.animation/BoundsTransform // dev.keliver.compose.animation/SharedTransitionDefaults.BoundsTransform.<get-BoundsTransform>|<get-BoundsTransform>(){}[0]
+}
 
 final object dev.keliver.compose.core.api/ComposeApi { // dev.keliver.compose.core.api/ComposeApi|null[0]
     final const val KEY // dev.keliver.compose.core.api/ComposeApi.KEY|{}KEY[0]
@@ -1386,6 +1438,7 @@ final val dev.keliver.compose.animation/dev_keliver_compose_animation_EnterExitS
 final val dev.keliver.compose.animation/dev_keliver_compose_animation_MutableContentTransform$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_MutableContentTransform$stableprop|#static{}dev_keliver_compose_animation_MutableContentTransform$stableprop[0]
 final val dev.keliver.compose.animation/dev_keliver_compose_animation_MutableTransform$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_MutableTransform$stableprop|#static{}dev_keliver_compose_animation_MutableTransform$stableprop[0]
 final val dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionDefaults$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionDefaults$stableprop|#static{}dev_keliver_compose_animation_SharedTransitionDefaults$stableprop[0]
+final val dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionScope_SharedContentState$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionScope_SharedContentState$stableprop|#static{}dev_keliver_compose_animation_SharedTransitionScope_SharedContentState$stableprop[0]
 final val dev.keliver.compose.animation/dev_keliver_compose_animation_SplineBasedFloatDecayAnimationSpec$stableprop // dev.keliver.compose.animation/dev_keliver_compose_animation_SplineBasedFloatDecayAnimationSpec$stableprop|#static{}dev_keliver_compose_animation_SplineBasedFloatDecayAnimationSpec$stableprop[0]
 final val dev.keliver.compose.core.api/dev_keliver_compose_core_api_ComposeApi$stableprop // dev.keliver.compose.core.api/dev_keliver_compose_core_api_ComposeApi$stableprop|#static{}dev_keliver_compose_core_api_ComposeApi$stableprop[0]
 final val dev.keliver.compose.foundation.gestures.snapping/dev_keliver_compose_foundation_gestures_snapping_SnapPosition$stableprop // dev.keliver.compose.foundation.gestures.snapping/dev_keliver_compose_foundation_gestures_snapping_SnapPosition$stableprop|#static{}dev_keliver_compose_foundation_gestures_snapping_SnapPosition$stableprop[0]
@@ -1464,6 +1517,7 @@ final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeat
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop|#static{}dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop|#static{}dev_keliver_compose_internal_ModifierRecordedElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop|#static{}dev_keliver_compose_internal_ModifierRemoteElement$stableprop[0]
+final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierSharedElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierSharedElement$stableprop|#static{}dev_keliver_compose_internal_ModifierSharedElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop|#static{}dev_keliver_compose_internal_ModifierWordsEventElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop|#static{}dev_keliver_compose_internal_RecordedBlock$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop|#static{}dev_keliver_compose_internal_SplitModifier$stableprop[0]
@@ -1739,6 +1793,7 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraPress(kot
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraProgressSemantics(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraProgressSemantics|extraProgressSemantics@dev.keliver.Modifier(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraScrollable(dev.keliver.compose.foundation/ScrollStateWire, kotlin/Int, kotlin/Boolean, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraScrollable|extraScrollable@dev.keliver.Modifier(dev.keliver.compose.foundation.ScrollStateWire;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraSemantics(kotlin/String, kotlin/Boolean, kotlin/Boolean, kotlin/String = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraSemantics|extraSemantics@dev.keliver.Modifier(kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.Boolean;kotlin.Float;kotlin.Float;kotlin.Boolean){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraSharedElement(kotlin/Int, kotlin/String, kotlin/Int, kotlin/Int, kotlin/Boolean = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Float = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraSharedElement|extraSharedElement@dev.keliver.Modifier(kotlin.Int;kotlin.String;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.String;kotlin.Int;kotlin.Boolean;kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraTransformable(kotlin/Boolean, kotlin/Boolean, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraTransformable|extraTransformable@dev.keliver.Modifier(kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genAbsoluteOffset1(dev.keliver.compose.wire/PerFrameForm): dev.keliver/Modifier // dev.keliver.compose.core.compose/genAbsoluteOffset1|genAbsoluteOffset1@dev.keliver.Modifier(dev.keliver.compose.wire.PerFrameForm){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genAlpha1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/genAlpha1|genAlpha1@dev.keliver.Modifier(kotlin.Float){}[0]
@@ -1930,10 +1985,12 @@ final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_VectorizedSpringSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_VectorizedSpringSpec$stableprop_getter|dev_keliver_compose_animation_core_VectorizedSpringSpec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_VectorizedTweenSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_VectorizedTweenSpec$stableprop_getter|dev_keliver_compose_animation_core_VectorizedTweenSpec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/AnimatedVisibility(kotlin/Boolean, dev.keliver/Modifier?, dev.keliver.compose.animation/EnterTransition?, dev.keliver.compose.animation/ExitTransition?, kotlin/String?, kotlin/Function3<dev.keliver.compose.animation/AnimatedVisibilityScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.animation/AnimatedVisibility|AnimatedVisibility(kotlin.Boolean;dev.keliver.Modifier?;dev.keliver.compose.animation.EnterTransition?;dev.keliver.compose.animation.ExitTransition?;kotlin.String?;kotlin.Function3<dev.keliver.compose.animation.AnimatedVisibilityScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.keliver.compose.animation/SharedTransitionLayout(dev.keliver/Modifier?, kotlin/Function3<dev.keliver.compose.animation/SharedTransitionScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.animation/SharedTransitionLayout|SharedTransitionLayout(dev.keliver.Modifier?;kotlin.Function3<dev.keliver.compose.animation.SharedTransitionScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_EnterExitState$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_EnterExitState$stableprop_getter|dev_keliver_compose_animation_EnterExitState$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_MutableContentTransform$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_MutableContentTransform$stableprop_getter|dev_keliver_compose_animation_MutableContentTransform$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_MutableTransform$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_MutableTransform$stableprop_getter|dev_keliver_compose_animation_MutableTransform$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionDefaults$stableprop_getter|dev_keliver_compose_animation_SharedTransitionDefaults$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionScope_SharedContentState$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_SharedTransitionScope_SharedContentState$stableprop_getter|dev_keliver_compose_animation_SharedTransitionScope_SharedContentState$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation/dev_keliver_compose_animation_SplineBasedFloatDecayAnimationSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation/dev_keliver_compose_animation_SplineBasedFloatDecayAnimationSpec$stableprop_getter|dev_keliver_compose_animation_SplineBasedFloatDecayAnimationSpec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.core.api/dev_keliver_compose_core_api_ComposeApi$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.api/dev_keliver_compose_core_api_ComposeApi$stableprop_getter|dev_keliver_compose_core_api_ComposeApi$stableprop_getter(){}[0]
 final fun dev.keliver.compose.core.compose/ExtraAnimatedContent(kotlin/String, kotlin/String, dev.keliver.compose.ui/Alignment, dev.keliver/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/ExtraAnimatedContent|ExtraAnimatedContent(kotlin.String;kotlin.String;dev.keliver.compose.ui.Alignment;dev.keliver.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -1942,6 +1999,7 @@ final fun dev.keliver.compose.core.compose/ExtraInlineContent(kotlin/String, dev
 final fun dev.keliver.compose.core.compose/ExtraLazyItem(kotlin/String?, dev.keliver/Modifier?, kotlin/Function3<dev.keliver.compose.core.compose/GenLazyItemScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/ExtraLazyItem|ExtraLazyItem(kotlin.String?;dev.keliver.Modifier?;kotlin.Function3<dev.keliver.compose.core.compose.GenLazyItemScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.core.compose/ExtraRetained(kotlin/Int, kotlin/Function1<kotlin/String, kotlin/Unit>, dev.keliver/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/ExtraRetained|ExtraRetained(kotlin.Int;kotlin.Function1<kotlin.String,kotlin.Unit>;dev.keliver.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.core.compose/ExtraRetainedEntry(kotlin/String, kotlin/Boolean, dev.keliver/Modifier?, kotlin/Function3<dev.keliver.compose.core.compose/GenBoxScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/ExtraRetainedEntry|ExtraRetainedEntry(kotlin.String;kotlin.Boolean;dev.keliver.Modifier?;kotlin.Function3<dev.keliver.compose.core.compose.GenBoxScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.keliver.compose.core.compose/ExtraSharedTransitionLayout(dev.keliver/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/ExtraSharedTransitionLayout|ExtraSharedTransitionLayout(dev.keliver.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.core.compose/ExtraShimmer(dev.keliver.compose.ui.graphics/Shape, kotlin/Function1<kotlin/Int, kotlin/Unit>?, dev.keliver/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/ExtraShimmer|ExtraShimmer(dev.keliver.compose.ui.graphics.Shape;kotlin.Function1<kotlin.Int,kotlin.Unit>?;dev.keliver.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.core.compose/ExtraSlotPlaceholder(kotlin/String, dev.keliver/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/ExtraSlotPlaceholder|ExtraSlotPlaceholder(kotlin.String;dev.keliver.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.core.compose/GenAnimatedVisibility1(kotlin/Boolean, dev.keliver.compose.animation/EnterTransition?, dev.keliver.compose.animation/ExitTransition?, kotlin/String?, kotlin/Function3<dev.keliver.compose.core.compose/GenAnimatedVisibilityScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, kotlin/Function1<kotlin/Int, kotlin/Unit>?, dev.keliver/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.compose/GenAnimatedVisibility1|GenAnimatedVisibility1(kotlin.Boolean;dev.keliver.compose.animation.EnterTransition?;dev.keliver.compose.animation.ExitTransition?;kotlin.String?;kotlin.Function3<dev.keliver.compose.core.compose.GenAnimatedVisibilityScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;kotlin.Function1<kotlin.Int,kotlin.Unit>?;dev.keliver.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -2204,6 +2262,7 @@ final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeat
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop_getter|dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter|dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter|dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter(){}[0]
+final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierSharedElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierSharedElement$stableprop_getter|dev_keliver_compose_internal_ModifierSharedElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop_getter|dev_keliver_compose_internal_ModifierWordsEventElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop_getter|dev_keliver_compose_internal_RecordedBlock$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop_getter|dev_keliver_compose_internal_SplitModifier$stableprop_getter(){}[0]

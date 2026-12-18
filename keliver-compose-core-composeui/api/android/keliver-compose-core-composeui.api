@@ -45,6 +45,9 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraScrollable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public synthetic fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
+	public synthetic fun ExtraSharedElement (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSharedElement;)V
+	public fun ExtraSharedElement (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraSharedElement;)V
+	public fun ExtraSharedTransitionLayout ()Ldev/keliver/compose/core/widget/ExtraSharedTransitionLayout;
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
 	public synthetic fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V

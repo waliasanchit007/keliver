@@ -94,6 +94,15 @@ public object KeliverHostFeatures {
   public const val ANIMATED_CONTENT_1: String = "keliver.animatedContent@1"
 
   /**
+   * Shared elements within a screen (MS4-48, docs/COMPOSE_GENERATOR_DESIGN.md §42): the host renders the widget with tag 508 and
+   * the modifier with tag 518, which call Compose's real `SharedTransitionLayout` and `sharedElement`, and passes the real scope of
+   * each `AnimatedVisibility` and `AnimatedContent` content down the scope chain. Requires `keliver.animatedContent@1` (a shared
+   * element is usually shared between two contents of an `AnimatedContent`). A host without it would not know the tags, so a guest
+   * does not send them: it lays `SharedTransitionLayout`'s content out in a `Box` with no shared elements, and says so once.
+   */
+  public const val SHARED_TRANSITION_1: String = "keliver.sharedTransition@1"
+
+  /**
    * The untracked animated-value audit (MS4-21), a diagnostic for DEBUG builds: when a composition pass
    * ends (and a frame after each new target of an `animate*AsState` call), the guest checks that every
    * read of its value in the pass reached a parameter the host animates (its read log, MS4-20a), and
@@ -129,6 +138,7 @@ public object KeliverHostFeatures {
     RECORDED_DRAW_1 to emptySet(),
     FOCUS_1 to emptySet(),
     ANIMATED_CONTENT_1 to emptySet(),
+    SHARED_TRANSITION_1 to setOf(ANIMATED_CONTENT_1),
     ANIMATION_AUDIT_1 to emptySet(),
     THEME_SNAPSHOT_1 to emptySet(),
   )

@@ -48,6 +48,15 @@ run 1 "$SIG"
 run 1 "Could not GET 'https://plugins.gradle.org/m2/x.pom'. Read timed out"
 { [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "a Plugin Portal timeout is retried" || bad "timeout: rc=$RC runs=$RUNS"
 
+run 1 "Gradle could not resolve the embed's classpath (log: /tmp/x/gradle.log)."
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "the embed-floor check's classpath failure is retried (#467)" || bad "embed classpath: rc=$RC runs=$RUNS"
+
+run 1 "Caused by: java.lang.RuntimeException: Failed to fetch maven artifact org.robolectric:android-all-instrumented:14-robolectric-10818077-i7"
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "Robolectric's android-all download failure is retried (#457)" || bad "robolectric: rc=$RC runs=$RUNS"
+
+run 1 "Failed to fetch maven artifact org.example:other:1"
+{ [ $RC = 1 ] && [ "$RUNS" = 1 ]; } && ok "another artifact's fetch failure is not retried" || bad "other fetch: rc=$RC runs=$RUNS"
+
 run 5 "$SIG"
 { [ $RC = 1 ] && [ "$RUNS" = 2 ]; } && ok "the signature twice: exactly one retry, then fails" || bad "flake twice: rc=$RC runs=$RUNS"
 
@@ -82,6 +91,58 @@ rm -f "$W/curl-args"
 PATH="$W/bin:$PATH" run 1 "Plugin [id: 'com.gradle.develocity', version: '4.1'] was not found in any of the following sources:"
 { [ $RC = 0 ] && grep -q 'HTTP status 404 for .*com.gradle.develocity.gradle.plugin-4.1.pom' <<<"$OUT"; } \
   && ok "the coordinate is derived from the Plugin [id, version] line when no artifact is named" || bad "derived coordinate: rc=$RC out=$OUT"
+
+echo "=== two waits (RETRY_DELAYS)"
+RETRY_DELAYS="0 0" run 2 "$SIG"
+{ [ $RC = 0 ] && [ "$RUNS" = 3 ]; } && ok "two failures then a pass: the second retry passes" || bad "two waits, pass: rc=$RC runs=$RUNS"
+
+RETRY_DELAYS="0 0" run 9 "$SIG"
+{ [ $RC = 1 ] && [ "$RUNS" = 3 ]; } && ok "the signature three times: two retries, then fails" || bad "two waits, fail: rc=$RC runs=$RUNS"
+
+# The first retry fails on the signature, the second on something else: no further retry, its own status.
+rm -f "$W/count"
+cat > "$W/mixed.sh" <<'EOF'
+#!/usr/bin/env bash
+n=$(( $(cat "$W/count" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "$W/count"
+if [ "$n" -le 2 ]; then echo "Plugin [id: 'x', version: '1'] was not found in any of the following sources:"; exit 1; fi
+echo "e: Unresolved reference"; exit 9
+EOF
+chmod +x "$W/mixed.sh"
+OUT="$(RETRY_DELAYS="0 0 0" bash "$RETRY" "$W/mixed.sh" 2>&1)"; RC=$?; RUNS="$(cat "$W/count")"
+{ [ $RC = 9 ] && [ "$RUNS" = 3 ]; } && ok "a different failure on a retry stops the retrying with its own status" || bad "mixed: rc=$RC runs=$RUNS"
+
+echo "=== default schedule (sleep shim)"
+# A sleep shim records its arguments and returns at once; neither RETRY_DELAYS nor RETRY_DELAY is set.
+cat > "$W/bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+echo "$1" >> "$W/sleeps"
+EOF
+chmod +x "$W/bin/sleep"
+rm -f "$W/sleeps" "$W/count"
+OUT="$(env -u RETRY_DELAY -u RETRY_DELAYS PATH="$W/bin:$PATH" FAILS=9 MSG="$SIG" STATUS=1 bash "$RETRY" "$W/fake.sh" 2>&1)"; RC=$?
+RUNS="$(cat "$W/count")"
+{ [ $RC = 1 ] && [ "$RUNS" = 3 ] && [ "$(tr '\n' ' ' < "$W/sleeps")" = "60 180 " ]; } \
+  && ok "the default schedule waits 60 s then 180 s: three runs, then fails" || bad "default schedule: rc=$RC runs=$RUNS sleeps=$(tr '\n' ' ' < "$W/sleeps")"
+
+rm -f "$W/sleeps" "$W/count"
+OUT="$(env -u RETRY_DELAYS RETRY_DELAY=5 PATH="$W/bin:$PATH" FAILS=9 MSG="$SIG" STATUS=1 bash "$RETRY" "$W/fake.sh" 2>&1)"; RC=$?
+RUNS="$(cat "$W/count")"
+{ [ $RC = 1 ] && [ "$RUNS" = 2 ] && [ "$(tr '\n' ' ' < "$W/sleeps")" = "5 " ]; } \
+  && ok "RETRY_DELAY alone means one retry with that wait" || bad "RETRY_DELAY: rc=$RC runs=$RUNS"
+
+echo "=== budget"
+# With RETRY_BUDGET=0 the first retry's wait already passes the budget: no retry, the first status.
+rm -f "$W/sleeps" "$W/count"
+OUT="$(env -u RETRY_DELAY RETRY_DELAYS="60 180" RETRY_BUDGET=0 PATH="$W/bin:$PATH" FAILS=9 MSG="$SIG" STATUS=3 bash "$RETRY" "$W/fake.sh" 2>&1)"; RC=$?
+RUNS="$(cat "$W/count")"
+{ [ $RC = 3 ] && [ "$RUNS" = 1 ] && [ ! -e "$W/sleeps" ] && grep -q 'budget' <<<"$OUT"; } \
+  && ok "a retry that would pass RETRY_BUDGET is skipped" || bad "budget skip: rc=$RC runs=$RUNS out=$OUT"
+
+rm -f "$W/sleeps" "$W/count"
+OUT="$(env -u RETRY_DELAY RETRY_DELAYS="60" RETRY_BUDGET=1000 PATH="$W/bin:$PATH" FAILS=1 MSG="$SIG" bash "$RETRY" "$W/fake.sh" 2>&1)"; RC=$?
+RUNS="$(cat "$W/count")"
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "a retry inside RETRY_BUDGET runs" || bad "budget ok: rc=$RC runs=$RUNS"
 
 echo "=== $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
