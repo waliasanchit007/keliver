@@ -507,7 +507,7 @@ internal object PerFrameCache {
    * (a correct `progress = { state.progress }` must not be reported once the host reports a new value). `in`, `out`
    * and `ctor` still must match.
    */
-  private fun sameForm(fresh: PerFrameForm, remembered: PerFrameForm): Boolean {
+  internal fun sameForm(fresh: PerFrameForm, remembered: PerFrameForm): Boolean {
     if (fresh == remembered) return true
     val a = fresh.json as? JsonObject ?: return false
     val b = remembered.json as? JsonObject ?: return false
