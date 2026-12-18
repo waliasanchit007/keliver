@@ -46,14 +46,18 @@ internal fun renderPair(
   artifacts: String = "corpus",
   /** MS4-05c: draw both sides at the same frame of an infinite animation, see [pausedClockSample]. */
   pausedClock: Boolean = pausedClockSample(native.id),
+  /** The window's density, which the guest is told too (`UiConfiguration.density`), as a device's host does (MS4-05c: U66 is at density 2). */
+  density: Float = 1f,
+  /** The density the guest is told; a device's host tells it the window's. A test that passes another one shows what the guest does with it. */
+  guestDensity: Float = density,
 ): PairOutcome {
   var outcome: PairOutcome? = null
   // MS4-18: the window is the slot (360 x 640 at density 1) and the whole scene is captured, so an overlay a sample opens
   // (a dialog, a sheet, a menu: a layer of the scene, placed in the window, not inside the slot's node) is compared too.
   // For a sample without one the picture is the slot's, as before.
-  runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+  runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH * density, CORPUS_SLOT_HEIGHT * density), density = Density(density)) {
     mainClock.autoAdvance = false
-    val host = guestOnHost(fault = fault) { guest.content() }
+    val host = guestOnHost(fault = fault, density = guestDensity.toDouble()) { guest.content() }
     try {
       // 0: nothing (only in the paused-clock mode, before and between the two sides), 1: native, 2: the guest.
       var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
