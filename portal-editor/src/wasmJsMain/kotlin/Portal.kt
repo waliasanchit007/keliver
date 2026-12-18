@@ -2278,7 +2278,7 @@ private fun renderInspector() {
     inspectorEl.appendChild(Ui.el("div", "", "$k = \"$v\""))
   }
   // Fire wired actions from here too (DOM-reliable; complements canvas taps).
-  val contract = collectContract(editorCatalog,portalTree.value, editorComponents)
+  val contract = collectContract(editorCatalog, portalTree.value, editorComponents)
   if (contract.actions.isNotEmpty()) {
     val row = Ui.el("div", "row")
     row.setAttribute("style", "margin-top:6px; flex-wrap:wrap; gap:4px;")
@@ -3592,7 +3592,7 @@ private fun conditionOps(id: Int, cur: dev.keliver.portal.Cond?, field: String, 
  */
 private fun renderBindings() {
   Ui.clear(bindingsEl)
-  val contract = collectContract(editorCatalog,portalTree.value, editorComponents)
+  val contract = collectContract(editorCatalog, portalTree.value, editorComponents)
   val fields = stateFields(portalTree.value, contract)
   val key = "portal.state.${editTarget().key}"
   var state = decodeScreenState(runCatching { localStorage.getItem(key) }.getOrNull())

@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -160,7 +159,7 @@ internal class EditorLegacyHost(override val entry: AppPreviewEntry) : LegacyCan
 
   @Composable
   override fun LivePresenterHost() {
-    runLivePresenterHost()
+    HostLivePresenter()
   }
 
   @Composable
@@ -193,7 +192,7 @@ internal fun LegacyUnavailableNotice() {
 private fun currentCanvasGeneration(): Int = canvasGeneration.value
 
 @Composable
-private fun runLivePresenterHost() {
+private fun HostLivePresenter() {
   LivePresenterHost()
 }
 

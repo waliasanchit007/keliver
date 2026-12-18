@@ -128,9 +128,12 @@ run_gradle "test + apiCheck" \
 run_gradle "portal multiplatform tests (incl. K1 parity)" \
   :portal-render:wasmJsTest \
   :portal-render:jsTest \
+  :portal-preview:wasmJsTest \
+  :portal-preview:jsTest \
   :portal-document:jvmTest \
   :portal-document:jsTest \
   :portal-editor:wasmJsTest \
+  :portal-editor-legacy:wasmJsTest \
   :portal-app-lib:wasmJsTest \
   :portal-sql:jvmTest
 

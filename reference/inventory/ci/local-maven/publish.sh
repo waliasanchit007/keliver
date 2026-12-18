@@ -55,6 +55,9 @@ echo "==> local-maven: publishing this checkout's libraries ($PLATFORM) as $VERS
 echo "    roots: $MODULES"
 t0=$(date +%s)
 set +e
+# -PkeliverLegacy (MS4-53 slice 3): keliver-material-* publish only with it, and the reference app's LEGACY
+# screens (reference/inventory/app) and the 0.4 line's host dependencies name them. Only into this disposable
+# local repository; neither Central workflow passes it. Goes when the legacy reference app does (MS6).
 # No daemon and the Kotlin compiler in-process: nothing of this build stays in memory for the
 # emulator or the simulator that follows it.
 # One retry, with a back-off, only for a Plugin Portal resolution failure (com.gradle.develocity
@@ -62,6 +65,7 @@ set +e
 ( cd "$REPO" && bash "$REPO/scripts/ci-retry-on-resolution-flake.sh" ./gradlew --console=plain --no-configuration-cache --no-daemon \
     -Pkotlin.compiler.execution.strategy=in-process \
     -I "$HERE/publish.init.gradle" \
+    -PkeliverLegacy \
     -PkeliverVersion="$VERSION" -PkeliverRefMavenDir="$DIR" \
     -PkeliverRefModules="$MODULES" -PkeliverRefPublications="$PUBLICATIONS" \
     -DRELEASE_SIGNING_ENABLED=false \
