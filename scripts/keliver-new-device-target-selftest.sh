@@ -16,7 +16,10 @@ INIT="$ROOT/scripts/keliver-init"
 DEV="$ROOT/scripts/keliver-new-device-target.sh"
 KELIVER_VERSION="${KELIVER_VERSION:-0.4.1}"
 DO_COMPILE=0
-[ "${1:-}" = "--compile" ] && DO_COMPILE=1
+WRITE_FIXTURE=0
+for arg in "$@"; do
+  case "$arg" in --compile) DO_COMPILE=1 ;; --write-fixture) WRITE_FIXTURE=1 ;; esac
+done
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/devtarget-selftest-XXXXXX")"
 pass=0; fail=0
@@ -87,6 +90,20 @@ T="$A/src/jsMain/kotlin/device/KeliverTiming.kt"
 [ -f "$T" ] && grep -q '^package single\.device$' "$T" && grep -q 'take<KeliverTrace>("KeliverTrace")' "$T" && grep -q 'unavailable = true' "$T" \
   && ok "M0: device/KeliverTiming.kt marks through KeliverTrace, and stops when the host does not bind it" || bad "M0: device/KeliverTiming.kt"
 grep -q '@@' "$T" && bad "M0: a template placeholder is left in KeliverTiming.kt" || ok "M0: no template placeholder left in KeliverTiming.kt"
+
+# --- 1a. MS4-32: the 0.4 line is BYTE FOR BYTE the checked-in fixture --------
+# What the device target changes in a keliver-init app (both build files and device/), on 0.4.1 with the
+# app "Single". WRITE_FIXTURE=1 rewrites the fixture from this run: only for a deliberate 0.4 change.
+FX04="$ROOT/scripts/fixtures/keliver-device-target-0.4"
+fx_collect() { # app dir, destination
+  rm -rf "$2"; mkdir -p "$2/src/jsMain/kotlin"
+  cp "$1/build.gradle" "$1/settings.gradle" "$2/"; cp -R "$1/src/jsMain/kotlin/device" "$2/src/jsMain/kotlin/device"
+}
+if [ "$WRITE_FIXTURE" = 1 ]; then fx_collect "$A" "$FX04"; echo "  (fixture rewritten: $FX04)"; fi
+fx_collect "$A" "$WORK/fx04-now"
+diff -r "$FX04" "$WORK/fx04-now" > "$WORK/fx04.diff" 2>&1 \
+  && ok "MS4-32: the 0.4.1 device target is byte for byte scripts/fixtures/keliver-device-target-0.4" \
+  || bad "MS4-32: the 0.4.1 output differs from its fixture: $(head -5 "$WORK/fx04.diff" | tr '\n' ' ')"
 
 # --- 2. two screens, explicit selection --------------------------------------
 B="$(scaffold Twin)"; add_second_screen "$B" twin
