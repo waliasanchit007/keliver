@@ -105,6 +105,32 @@ diff -r "$FX04" "$WORK/fx04-now" > "$WORK/fx04.diff" 2>&1 \
   && ok "MS4-32: the 0.4.1 device target is byte for byte scripts/fixtures/keliver-device-target-0.4" \
   || bad "MS4-32: the 0.4.1 output differs from its fixture: $(head -5 "$WORK/fx04.diff" | tr '\n' ' ')"
 
+# --- 1b. MS4-32: the 0.5 line binds the generated root --------------------------
+# A keliver-init app on 0.5 (the Bindings-form HomeScreen, Compose's own API) gets a device/Main.kt for the
+# generated root: its protocol factory, no 0.4 material protocol, the same screen call, on the fork's Zipline.
+for v in 0.5.0 0.5.3; do
+  G="$(KELIVER_VERSION=$v scaffold "Gen${v//./}")"
+  ( cd "$G" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+  M="$G/src/jsMain/kotlin/device/Main.kt"
+  if [ "$rc" = 0 ] && [ -f "$M" ] \
+    && grep -q '^import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory$' "$M" \
+    && grep -q 'protocolWidgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory,' "$M" \
+    && ! grep -qE 'KeliverMaterial|StyledText|keliver\.material' "$M" \
+    && grep -q '^    HomeScreen(HomePresenter())$' "$M" \
+    && grep -q "implementation 'dev.keliver:keliver-compose-root-protocol-guest:$v'" "$G/build.gradle" \
+    && ! grep -qE "keliver-material|keliver-layout" "$G/build.gradle" \
+    && [ "$(grep -c "keliver-compose-root-protocol-guest" "$G/build.gradle")" = 1 ] \
+    && [ -f "$G/src/jsMain/kotlin/device/KeliverTiming.kt" ] && [ -f "$G/src/jsMain/kotlin/device/KeliverScreenHost.kt" ]; then
+    ok "MS4-32: an app on $v gets device/Main.kt on the generated root's protocol, and the root's guest protocol library (no material)"
+  else
+    bad "MS4-32: an app on $v (exit $rc): $(grep -hE 'import dev.keliver|Factory' "$M" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+  fi
+done
+# Running it twice is refused, as on 0.4; nothing is written the second time.
+before="$(fingerprint "$G")"
+( cd "$G" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+[ "$rc" != 0 ] && [ "$(fingerprint "$G")" = "$before" ] && ok "MS4-32: a second run on the 0.5 line is refused, app unchanged" || bad "MS4-32: a second run on the 0.5 line (exit $rc)"
+
 # --- 2. two screens, explicit selection --------------------------------------
 B="$(scaffold Twin)"; add_second_screen "$B" twin
 ( cd "$B" && "$DEV" --screen DetailScreen --presenter DetailPresenter >/dev/null 2>&1 ); rc=$?
