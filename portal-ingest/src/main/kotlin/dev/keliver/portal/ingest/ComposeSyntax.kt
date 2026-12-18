@@ -196,6 +196,9 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
 /** MS4-29c: a lazy list's content parameter's kind in the editor metadata (`LazyColumn(content: LazyListScope.() -> Unit)`). */
 internal const val LAZY_CONTENT = "lazy-content"
 
+/** MS4-29c: a lazy list's `item { }` block, as a document node's type. */
+internal const val LAZY_ITEM = "lazy:item"
+
 internal const val LAZY_ITEM_SCOPE = "dev.keliver.compose.foundation.lazy.LazyItemScope"
 
 /** MS4-29d: the grids' item scope (`LazyGridItemScope.animateItem`): a distinct scope with its own modifier tags. */

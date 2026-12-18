@@ -612,8 +612,9 @@ object Recognizer {
       val statements = body.statements.mapNotNull { st ->
         if (isLocal(st)) localWhy(st)?.let { raw(st, it) } else statementToNode(st, emptySet(), null, isRoot = single)
       }
+      // MS4-30 slice 3 (U71): the made-up root's handle names the body itself, so write-back merges its children there.
       return statements.singleOrNull() as? DocNode.Widget
-        ?: DocNode.Widget(nextTemp(), "Column", children = statements, synthetic = true)
+        ?: DocNode.Widget(track(nextTemp(), body), "Column", children = statements, synthetic = true)
     }
 
     /**
