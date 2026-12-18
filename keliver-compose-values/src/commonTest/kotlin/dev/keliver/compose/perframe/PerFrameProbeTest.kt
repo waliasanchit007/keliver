@@ -202,6 +202,32 @@ class PerFrameProbeTest {
     assertWithin(compile(perFrameFloat("p") { lerp(a.value) }), 0f..1f, "lerp(0.5f, 1.25f, p)", lerp)
   }
 
+  /**
+   * The snap's early exit (MS4-51b remainder): a segment whose unsnapped fit already reproduces every probe and check point
+   * bit for bit skips the candidate search. The result is the same either way (the existing affine tests hold the bits);
+   * here, that the exit is taken for some forms and the search for others, and every segment is one or the other.
+   */
+  @Test fun theSnapExitsEarlyWhenTheFitIsAlreadyExact() {
+    val a = anim(0f)
+    SnapStats.earlyExits = 0
+    SnapStats.searches = 0
+    // Pass-through and a constant have no sloped segment: neither counts.
+    compile(perFrameFloat("pass") { a.value })
+    assertEquals(0, SnapStats.earlyExits + SnapStats.searches)
+    // A power-of-two slope and intercept are exact in the fit: no search.
+    val exact = compile(perFrameFloat("exact") { a.value * 0.5f + 0.25f })
+    // (The fit runs twice per segment: once to place the check points, with none, and once against them.)
+    assertTrue(SnapStats.earlyExits >= 1, "the exact fit exits early (searches ${SnapStats.searches})")
+    assertEquals(0, SnapStats.searches)
+    val m = measure(exact, 0f..1f) { it * 0.5f + 0.25f }
+    assertEquals(0, m.notBitwise, "${exact.components[0]}")
+    // A `lerp` is two products, which no single line reproduces in `Float`: the fit is not exact, so the search runs.
+    SnapStats.earlyExits = 0
+    SnapStats.searches = 0
+    compile(perFrameFloat("lerp") { (1f - a.value) * 0.5f + a.value * 1.25f })
+    assertTrue(SnapStats.searches >= 1, "a fit no line reproduces searches (exits ${SnapStats.earlyExits})")
+  }
+
   /** A release build (the maintainer's ruling 2026-12-09): the value at rest as a constant form, and one report. */
   @Test fun anUnrecognisedFormInAReleaseBuildDrawsItsValueAtRestAndReportsOnce() {
     PerFrameProbes.strictOverride = false
