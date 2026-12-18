@@ -222,6 +222,24 @@ done
 grep -q "wanted.contains('pluginMarkers')" "$HERE/publish.init.gradle" && grep -q "endsWith('PluginMarkerMaven')" "$HERE/publish.init.gradle" && case_ok \
   || case_bad "publish.init.gradle does not expand pluginMarkers to the plugins' marker publications"
 
+# MS4-32 slice 3b: manifest-key100.sh (the bundle's signed manifest names key 100 at the app lock's level).
+printf '{"level": 3, "widgets": {}}' > "$T/app.lock.json"
+printf '{"metadata":{"keliver.compose":"10@19,100@3,values@1"}}' > "$T/m-ok.json"
+out="$(bash "$HERE/manifest-key100.sh" "$T/m-ok.json" "$T/app.lock.json" 2>&1)" && [ "$out" = "keliver.compose 100@3 (the app lock's level 3)" ] \
+  && case_ok || case_bad "manifest-key100.sh refused a manifest at the lock's level: $out"
+printf '{"metadata":{"keliver.compose":"10@19,100@2,values@1"}}' > "$T/m-low.json"
+out="$(bash "$HERE/manifest-key100.sh" "$T/m-low.json" "$T/app.lock.json" 2>&1)" && case_bad "manifest-key100.sh took 100@2 against a lock at level 3" \
+  || { case "$out" in *"names 100@2, the app lock's level is 3"*) case_ok ;; *) case_bad "manifest-key100.sh: $out" ;; esac; }
+printf '{"metadata":{"keliver.compose":"10@19,values@1"}}' > "$T/m-none.json"
+out="$(bash "$HERE/manifest-key100.sh" "$T/m-none.json" "$T/app.lock.json" 2>&1)" && case_bad "manifest-key100.sh took a manifest with no key 100" \
+  || { case "$out" in *"does not name key 100"*) case_ok ;; *) case_bad "manifest-key100.sh: $out" ;; esac; }
+printf '{"metadata":{}}' > "$T/m-bare.json"
+bash "$HERE/manifest-key100.sh" "$T/m-bare.json" "$T/app.lock.json" >/dev/null 2>&1 && case_bad "manifest-key100.sh took a manifest with no keliver.compose" || case_ok
+printf '{"metadata":{"keliver.compose":"100@3,100@3"}}' > "$T/m-dup.json"
+bash "$HERE/manifest-key100.sh" "$T/m-dup.json" "$T/app.lock.json" >/dev/null 2>&1 && case_bad "manifest-key100.sh took key 100 twice" || case_ok
+# The checked-in lock: level 1 today, which R2b's N (the host declares 100@N, v7's manifest asks for 100@N+1) reads from the bundle.
+grep -q '"level": [0-9]' "$REF/app-0.5/components/keliver-app.lock.json" && case_ok || case_bad "app-0.5's app lock has no level"
+
 # Every script of the route parses (slice 1 shipped one that did not).
 for f in "$HERE"/*.sh; do
   /bin/bash -n "$f" 2>/dev/null && case_ok || case_bad "bash -n $(basename "$f")"

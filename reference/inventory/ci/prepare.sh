@@ -177,6 +177,11 @@ if [ "$LIBRARIES" = local-maven ]; then
   lm_check_artifacts "$EV/guest-dependencies.txt" "$EV/guest-keliver-artifacts.txt" \
     && ok "local-maven: all $(grep -c . "$EV/guest-keliver-artifacts.txt") dev.keliver artifacts of the guest (jsRuntimeClasspath) are $KELIVER_LOCAL_VERSION" \
     || bad "local-maven: the guest's dev.keliver artifacts (jsRuntimeClasspath): $LM_ERROR"
+  # MS4-32 slice 3b: the app's ONE component (StyledText, key 100): the checked-in group (generated files, both locks, the
+  # app root) is what the PUBLISHED generator (tool mode, from the local repository) writes from the app's sources.
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain :components:checkKeliverAppComponents ) > "$EV/app-components-check.log" 2>&1 \
+    && ok "local-maven: the app's component group is fresh against the generator published to the local repository (:components:checkKeliverAppComponents)" \
+    || { bad "local-maven: :components:checkKeliverAppComponents failed (a stale generated file, or the generator did not resolve from the local repository)"; tail -30 "$EV/app-components-check.log"; }
 fi
 
 # publishTask/publishOutput and the signing block. The bootstrap no longer
@@ -261,6 +266,11 @@ KEYNAME="keliver-ed25519-$(printf %s "$PUB" | tr 'A-F' 'a-f' | cut -c1-16)"
 grep -qxE "signed by \[('$KEYNAME', )?'portal-ed25519'\]" "$EV/manifest-v1.summary" \
   && ok "v1's manifest is signed with this app's key, portal-ed25519 last ($(grep '^signed by' "$EV/manifest-v1.summary"))" \
   || bad "v1's manifest is not signed as expected (portal-ed25519 last, by this app's key; $KEYNAME)"
+# MS4-32 slice 3b: the signed manifest names the app component's key 100, at the app lock's level.
+if [ "$LIBRARIES" = local-maven ]; then
+  out="$(bash "$HERE/local-maven/manifest-key100.sh" "$M1" "$APP/components/keliver-app.lock.json" 2>&1)" \
+    && ok "local-maven: v1's signed manifest carries $out" || bad "local-maven: v1's manifest: $out"
+fi
 portal_down "$APP"
 
 # --- 5. P1: the production host, scaffolded, with THIS app's key ------------

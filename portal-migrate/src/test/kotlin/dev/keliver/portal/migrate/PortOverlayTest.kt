@@ -63,8 +63,9 @@ class PortOverlayTest {
     val widgets = Regex("""@Widget\(""").findAll(File(overlay, "schema/src/main/kotlin/inventory/app/schema/Generated.kt").readText()).count()
     assertEquals(1, widgets, "the port's app group holds exactly one component")
     val lock = File(overlay, "components/keliver-app.lock.json").readText()
-    assertTrue("\"StyledText\"" in lock || "StyledText" in lock, "the app lock does not name StyledText")
-    assertEquals(1, Regex("""@KeliverAppComponent\b""").findAll(File(overlay, "components/src/commonMain/kotlin/$recipe").readText().substringAfter("package legacy.recipes")).count())
+    assertEquals(1, Regex(""""legacy\.recipes/(\w+)\(""").findAll(lock).count(), "the app lock holds exactly one component")
+    assertTrue("\"legacy.recipes/StyledText(" in lock, "the app lock does not name StyledText")
+    assertTrue("\"level\": 1," in lock, "the app lock is at level 1 (the host declares 100@1; MS4-23's R2b raises it to 100@2)")
     // jvm() (the generator reads the JVM classes) and the iOS targets (the iOS host builds the module), on the host's module.
     for (module in listOf("components", "composeui")) {
       val build = File(overlay, "$module/build.gradle").readText()
