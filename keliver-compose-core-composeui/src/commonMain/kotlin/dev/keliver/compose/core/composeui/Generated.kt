@@ -704,6 +704,12 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    1 -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
+    else -> null
+  }
+  override fun unmeasuredReason(propertyTag: Int): String? =
+    if (propertyTag == 1) frameHooks?.unmeasuredReason else null
   private var p_text: Any? = Unset
   override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
   private var p_textEvent: ((kotlin.Int) -> Unit)? = null
@@ -756,6 +762,8 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
       val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText2.frameHooks?.dispose() } }
       androidx.compose.material3.Text(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText2),
@@ -774,6 +782,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
         minLines = minLines,
         inlineContent = rememberHostInlineContent(this@ComposeUiGenText2.inlineContent),
         style = style,
+        onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenText2.hooks().textLayoutListener(frameListening) else ({ _ -> }),
       )
     }
   }
@@ -786,6 +795,12 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    1 -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
+    else -> null
+  }
+  override fun unmeasuredReason(propertyTag: Int): String? =
+    if (propertyTag == 1) frameHooks?.unmeasuredReason else null
   private var p_text: Any? = Unset
   override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
   private var p_textEvent: ((kotlin.Int) -> Unit)? = null
@@ -811,6 +826,8 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText2.frameHooks?.dispose() } }
       androidx.compose.foundation.text.BasicText(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText2),
@@ -820,6 +837,7 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
         maxLines = maxLines,
         minLines = minLines,
         inlineContent = rememberHostInlineContent(this@ComposeUiGenBasicText2.inlineContent),
+        onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenBasicText2.hooks().textLayoutListener(frameListening) else null,
       )
     }
   }
@@ -4595,6 +4613,9 @@ internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composa
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.WideNavigationRailState)?.atFrameOrigin(wire) } == true)
   private var p_state: Any? = null
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -4614,6 +4635,7 @@ internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composa
       val state = GeneratedRemoteObjects.hostWideNavigationRailState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.WideNavigationRailState
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: WideNavigationRailDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.WideNavigationRailColors?)?.toCompose() ?: WideNavigationRailDefaults.colors()
+      h_state = state
       androidx.compose.material3.WideNavigationRail(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenWideNavigationRail1),
         state = state,
@@ -5052,6 +5074,9 @@ internal class ComposeUiGenModalNavigationDrawer1 : GenModalNavigationDrawer1<@C
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
   override val drawerContent: ScopedChildren = ScopedChildren()
   private var p_drawerState: Any? = null
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
@@ -5069,6 +5094,7 @@ internal class ComposeUiGenModalNavigationDrawer1 : GenModalNavigationDrawer1<@C
       val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
       val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.scrimColor
+      h_drawerState = drawerState
       androidx.compose.material3.ModalNavigationDrawer(
         drawerContent = { this@ComposeUiGenModalNavigationDrawer1.drawerContent.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalNavigationDrawer1),
@@ -5088,6 +5114,9 @@ internal class ComposeUiGenDismissibleNavigationDrawer1 : GenDismissibleNavigati
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
   override val drawerContent: ScopedChildren = ScopedChildren()
   private var p_drawerState: Any? = null
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
@@ -5102,6 +5131,7 @@ internal class ComposeUiGenDismissibleNavigationDrawer1 : GenDismissibleNavigati
     run {
       val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
       val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
+      h_drawerState = drawerState
       androidx.compose.material3.DismissibleNavigationDrawer(
         drawerContent = { this@ComposeUiGenDismissibleNavigationDrawer1.drawerContent.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDismissibleNavigationDrawer1),
@@ -5178,6 +5208,9 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
   private var p_drawerState: Any? = Unset
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
   private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5200,6 +5233,7 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.modalContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
       val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.ModalDrawerElevation
+      h_drawerState = drawerState
       androidx.compose.material3.ModalDrawerSheet(
         drawerState = drawerState,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalDrawerSheet2),
@@ -5256,6 +5290,9 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    ((p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(wire) } == true)
   private var p_drawerState: Any? = Unset
   override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
   private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5278,6 +5315,7 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
       val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.DismissibleDrawerElevation
+      h_drawerState = drawerState
       androidx.compose.material3.DismissibleDrawerSheet(
         drawerState = drawerState,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDismissibleDrawerSheet2),
@@ -5454,6 +5492,9 @@ internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composabl
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.SwipeToDismissBoxState)?.atFrameOrigin(wire) } == true)
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -5477,6 +5518,7 @@ internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composabl
       val enableDismissFromEndToStart = (p_enableDismissFromEndToStart as kotlin.Boolean?) ?: true
       val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
       val onDismiss = (p_onDismiss as ((kotlin.String) -> Unit)?)?.let { send -> { a: androidx.compose.material3.SwipeToDismissBoxValue -> send(a.name) } } ?: { _ -> }
+      h_state = state
       androidx.compose.material3.SwipeToDismissBox(
         state = state,
         backgroundContent = { this@ComposeUiGenSwipeToDismissBox1.backgroundContent.Render(this) },
@@ -5498,6 +5540,9 @@ internal class ComposeUiGenPullToRefreshBox1 : GenPullToRefreshBox1<@Composable 
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    ((p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { wire -> (h_state as? androidx.compose.material3.pulltorefresh.PullToRefreshState)?.atFrameOrigin(wire) } == true)
   private var p_isRefreshing: Any? = Unset
   override fun isRefreshing(isRefreshing: kotlin.Boolean) { if (p_isRefreshing != isRefreshing) { p_isRefreshing = isRefreshing; version++ } }
   private var p_onRefresh: Any? = null
@@ -5518,6 +5563,7 @@ internal class ComposeUiGenPullToRefreshBox1 : GenPullToRefreshBox1<@Composable 
       val onRefresh = (p_onRefresh as (() -> Unit)?) ?: {}
       val state = GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
       val contentAlignment = (p_contentAlignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.TopStart
+      h_state = state
       androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,

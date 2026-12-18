@@ -13,6 +13,12 @@
     "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)"
   ],
   "frameRules": {
+    "origins": [
+      {"spec": "androidx.compose.material3.TimeInput(state,modifier,colors)", "param": "state", "why": "no preset time (00:00, the factory's defaults): a preset hour or minute is the guest's data, which Shell would keep in the handle's wire (TimePickerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.TimePicker(state,modifier,colors,layoutType)", "param": "state", "why": "no preset time (00:00, the factory's defaults): a preset hour or minute is the guest's data, which Shell would keep in the handle's wire (TimePickerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)", "param": "state", "why": "no date selected, in picker mode: a preset date is the guest's data, which Shell would keep in the handle's wire (DatePickerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)", "param": "state", "why": "no range selected, in picker mode: a preset date is the guest's data, which Shell would keep in the handle's wire (DateRangePickerState.atFrameOrigin)"}
+    ],
     "exceptions": [
       {"spec": "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)", "notReplayable": true, "why": "a dialog opens its own window, which a frame's inert container cannot cover: never replayed"},
       {"spec": "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)", "notReplayable": true, "why": "a dialog opens its own window, which a frame's inert container cannot cover: never replayed"}

@@ -886,16 +886,36 @@ class Emitter(
       // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines, LaidOutItems); allocated only when
       // something reports.
       body.append("  override var frameHooks: FrameHooks? = null\n")
+      // MS4-36 slice 2b: a non-null host-state handle the config records at its origin: the renderer keeps the host state it
+      // resolved, and its `ScrollOrigin` asks `atFrameOrigin` (hand-written beside the group's host runtime, FrameOrigins.kt) of
+      // it and the wire. A state not resolved yet is not at its origin (fail closed).
+      val originStates = frameRules.originParams(d.spec).mapNotNull { n -> w.wire.firstOrNull { it.param.name == n && it.kind == ParamKind.VALUE } }
+      for (c in originStates) body.append("  private var h_${c.param.name}: Any? = null\n")
+      if (originStates.isNotEmpty()) {
+        body.append("  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true)")
+        for (c in originStates) {
+          val n = c.param.name
+          body.append(" &&\n    ((p_$n as? ${TypeMap.REMOTE_WIRE})?.let { wire -> (h_$n as? ${c.param.type.fq})?.atFrameOrigin(wire) } == true)")
+        }
+        body.append("\n")
+      }
+      // MS4-36 slice 2b: the text is a String, or an AnnotatedString (spans, links) whose wire is `[text, [annotation…]]`.
+      val annotatedText = w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.ANNOTATED_STRING }
       val drawsText = d.params.any { it.name == "onTextLayout" } &&
-        w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
+        (annotatedText || w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" })
       val stringProperties = w.wire.filter { it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
       // The widget's answer to `TextLines.lines(tag)`: the text it draws reports its layout; a string the
       // config lists as never drawn (`notDrawnStrings`: a description) its own line lengths. Every other
       // String property answers null, which blocks the write (A3c's ruling 2: a member that draws a
       // `title` must be listed, not get placeholders from its character count).
       val answered = stringProperties.filter { (drawsText && it.param.name == "text") || frameRules.isNotDrawnString(it.param.name) }
-      if (answered.isNotEmpty()) {
+      if (answered.isNotEmpty() || (annotatedText && drawsText)) {
         body.append("  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {\n")
+        // The AnnotatedString's `Shell` replaces every string of its wire (the text, and each annotation's kind, url and tag), in
+        // document order: the text answers from its layout, the rest with their own line lengths (`frameHooks.drawnAnnotatedLines`).
+        if (annotatedText && drawsText) {
+          body.append("    ${w.entry.params.getValue("text")} -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)\n")
+        }
         for (c in answered) {
           val tag = w.entry.params.getValue(c.param.name)
           val value = "(p_${c.param.name} as? kotlin.String)"
@@ -998,6 +1018,7 @@ class Emitter(
         }
         body.append("      $line\n")
       }
+      for (c in originStates) body.append("      h_${c.param.name} = ${c.param.name}\n")
       // A lazy list's host state (LazyRuntime.kt): its fling predicts where the list comes to rest,
       // so the guest is asked only for that window (NF1). Compose's own fling, unless the guest sets one.
       val lazyParams = w.called.filter { it.kind == ParamKind.LAZY }
@@ -1076,7 +1097,11 @@ class Emitter(
         }
       }
       if (lazyFling) body.append("        flingBehavior = lazyHost_${lazyParams.first().param.name}.fling,\n")
-      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else null,\n")
+      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) {
+        // Compose's AnnotatedString `Text` takes a non-null callback (its default is `{}`): not listening passes that default.
+        val notListening = if (d.params.first { it.name == "onTextLayout" }.type.nullable) "null" else "({ _ -> })"
+        body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else $notListening,\n")
+      }
       body.append("      )\n")
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
       if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
