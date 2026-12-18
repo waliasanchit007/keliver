@@ -174,14 +174,19 @@ class CorpusGoldenAndroidTest {
       mainClock.autoAdvance = false
       val host = guestOnHost(fault = fault) { guest.content() }
       try {
-        var showGuest by mutableStateOf(false)
+        // MS4-05c: an infinite animation (pausedClockSample) is drawn from an empty slot on both sides, as CorpusHarness.kt does.
+        val pausedClock = pausedClockSample(native.id)
+        var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
         setContent {
           CorpusTheme {
             // The same slot and wrapper as the Skiko harness (CorpusHarness.kt), in the activity's window: the native sample is
             // drawn first and the guest's in the same box at the same position.
             Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
               Box(Modifier.fillMaxSize().testTag(SemanticsOracle.CONTENT_TAG)) {
-                if (showGuest) host.root.Render(null) else native.content()
+                when (side) {
+                  SIDE_NATIVE -> native.content()
+                  SIDE_GUEST -> host.root.Render(null)
+                }
               }
             }
           }
@@ -211,8 +216,16 @@ class CorpusGoldenAndroidTest {
           }
           return last
         }
+        if (pausedClock) {
+          frame(pumpGuest = false)
+          side = SIDE_NATIVE
+        }
         val (nativeImage, nativeSemantics) = settled(pumpGuest = false)
-        showGuest = true
+        if (pausedClock) {
+          side = SIDE_NONE
+          frame(pumpGuest = false)
+        }
+        side = SIDE_GUEST
         val (guestImage, guestSemantics) = settled(pumpGuest = true)
         val pixels = differing(nativeImage, guestImage)
         outcome = PairOutcome(
@@ -289,7 +302,8 @@ class CorpusGoldenAndroidTest {
      */
     val EXPECTED_DIFFERENCES: Map<String, Pair<Int, String>> = run {
       val animation = "an infinite animation (a spinning arc, a sliding bar): native and guest are drawn in different clock phases (the guest's host widget " +
-        "appears a frame or two after the switch); the same five samples are CorpusTest's known differences on the JVM and the iOS simulator, pinned equal with the clock paused by M3Progress and ContainersTest"
+        "appears a frame or two after the switch). MS4-05c: the JVM and the iOS simulator now draw both sides from an empty slot (pausedClockSample) and these five are equal there; this harness " +
+        "does the same, but no emulator has run it yet: the first corpus-golden run says whether they are now equal (then the ratchet asks for their removal from this list)"
       listOf(
         "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults",
         "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults",
