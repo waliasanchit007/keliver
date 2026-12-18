@@ -12,10 +12,14 @@ tap_build(){
   xcodebuild build-for-testing -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
     -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" > "$EV/ios-tap-build.log" 2>&1 && TAP_BUILT=1
 }
-# tap_launch_failed LOG: 0 only if xcodebuild reports the SIMULATOR failing to launch (the
-# test runner never started: nothing was tapped). Deliberately narrow: any other failure,
+# tap_launch_failed LOG: 0 only if xcodebuild reports the SIMULATOR failing to launch AND no
+# test case started (the runner never ran: nothing was tapped). A runner that crashed after a
+# test case started can be relaunched by xcodebuild and fail with the same text after taps
+# happened; that is a result, not a launch failure. Deliberately narrow: any other failure,
 # including a test that ran and failed, is a result and is never retried.
-tap_launch_failed(){ grep -q 'Simulator device failed to launch' "$1" 2>/dev/null; }
+tap_launch_failed(){
+  grep -q 'Simulator device failed to launch' "$1" 2>/dev/null && ! grep -q "Test Case '.*' started" "$1" 2>/dev/null
+}
 # tap_retry_note LABEL LOG: a retry is never silent: the evidence (ios.results, retries.txt,
 # the failed attempt's log kept beside the retry's) and the job summary say so.
 tap_retry_note(){
