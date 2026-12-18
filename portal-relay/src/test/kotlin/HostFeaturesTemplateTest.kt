@@ -80,7 +80,9 @@ class HostFeaturesTemplateTest {
   /** The levels the generated groups' own constants give (what a host that ships them declares; MS4-23, design 33). */
   private fun level(key: String, level: Int) = KeliverHostFeatures.compose(key, level)
 
-  private val coreLevels = level(dev.keliver.compose.core.composeui.api.ComposeApi.KEY, dev.keliver.compose.core.composeui.api.ComposeApi.LEVEL)
+  /** Core's level and its hand-written extras' level (design 33.2): core's renderers implement both, so a host declares both. */
+  private val coreLevels = level(dev.keliver.compose.core.composeui.api.ComposeApi.KEY, dev.keliver.compose.core.composeui.api.ComposeApi.LEVEL) +
+    level(dev.keliver.compose.core.composeui.api.ExtrasApi.KEY, dev.keliver.compose.core.composeui.api.ExtrasApi.LEVEL)
   private val coilLevels = level(dev.keliver.compose.coil.composeui.api.ComposeApi.KEY, dev.keliver.compose.coil.composeui.api.ComposeApi.LEVEL)
   private val valuesLevels = level(dev.keliver.calls.composeui.api.ComposeApi.KEY, dev.keliver.calls.composeui.api.ComposeApi.LEVEL)
   private val pickersLevels =
@@ -133,6 +135,13 @@ class HostFeaturesTemplateTest {
     assertTrue("material3Pickers = pickersFactory()" in current && "pickersLevels()" in declaration)
     assertTrue("material3Overlays = overlaysFactory()" in current && "overlaysLevels()" in declaration)
     assertTrue("KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL)" in declaration)
+    // MS4-23 (design 33.2): core's extras level comes from core's own host constants, beside core's level.
+    assertTrue("KeliverHostFeatures.compose(CoreExtrasApi.KEY, CoreExtrasApi.LEVEL)" in declaration)
+    assertTrue("import dev.keliver.compose.core.composeui.api.ExtrasApi as CoreExtrasApi" in declaration)
+    for ((line, names) in declared + ("0.5 groups" to hostline_0_5_groups.HostFeatures.implemented)) {
+      val keys = names.filter { KeliverHostFeatures.isComposeLevel(it) }.map { it.removePrefix(KeliverHostFeatures.COMPOSE_PREFIX).substringBefore('@') }.toSet()
+      assertEquals("10" in keys, "extras" in keys, "the $line line declares core's level without its extras level, or the other way round")
+    }
     assertTrue("KeliverHostFeatures.compose(ValuesApi.KEY, ValuesApi.LEVEL)" in declaration)
     // D1: the 0.4 line renders the legacy schema, the 0.5 line the generated API only; the host code reads this checkout's line.
     assertTrue(hostline_0_4.HostFeatures.servesLegacySchema)

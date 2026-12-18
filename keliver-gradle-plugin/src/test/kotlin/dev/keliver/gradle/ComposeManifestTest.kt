@@ -59,11 +59,22 @@ class ComposeManifestTest {
       .isEqualTo(mapOf("10" to 19, "18" to 2, "values" to 1))
   }
 
-  @Test fun theValueListsTagsAscendingThenValues() {
+  @Test fun theValueListsTagsAscendingThenExtrasThenValues() {
     assertThat(ComposeManifest.format(mapOf("values" to 4, "100" to 2, "18" to 3, "10" to 19))).isEqualTo("10@19,18@3,100@2,values@4")
+    assertThat(ComposeManifest.format(mapOf("values" to 4, "extras" to 2, "10" to 27))).isEqualTo("10@27,extras@2,values@4")
     assertThat(ComposeManifest.format(emptyMap())).isEqualTo("")
-    // The values lock alone needs nothing of a host: the guest uses no generated group.
+    // The named locks alone need nothing of a host: the guest uses no generated group.
     assertThat(ComposeManifest.format(mapOf("values" to 1))).isEqualTo("")
+    assertThat(ComposeManifest.format(mapOf("extras" to 1, "values" to 1))).isEqualTo("")
+  }
+
+  /** MS4-23 (design §33.2): core's klib carries core's item and the extras item; the scan reads both. */
+  @Test fun readsTheExtrasItemBesideCores() {
+    val core = klibFile("core-compose-js.klib", "keliver.compose[10@27]", "keliver.compose[extras@3]")
+    val stale = klibDir("stale-extras", "keliver.compose[extras@2]")
+    assertThat(ComposeManifest.format(ComposeManifest.scan(listOf(stale, core)))).isEqualTo("10@27,extras@3")
+    assertFailure { ComposeManifest.scan(listOf(klibDir("bad-extras", "keliver.compose[extra@1]"))) }
+      .messageContains("malformed keliver.compose item")
   }
 
   @Test fun aGuestWithoutGeneratedGroupsNeedsNothing() {
@@ -131,44 +142,58 @@ class ComposeManifestTest {
     assertThat(ComposeManifest.knownGroup("dev.keliver:keliver-compose-core-composeui")).isNull()
   }
 
-  /** The key each module's checked-in generated guest constants carry, found by walking the modules (not listed here). */
-  private fun generatedItemsByModule(): Map<String, String> {
-    val items = Regex("MANIFEST_ITEM: String = \"keliver\\.compose\\[(values|[0-9]+)@[0-9]+]\"")
-    val byModule = sortedMapOf<String, String>()
+  /** The keys each module's checked-in generated guest constants carry, found by walking the modules (not listed here). */
+  private fun generatedItemsByModule(): Map<String, Set<String>> {
+    val items = Regex("MANIFEST_ITEM: String = \"keliver\\.compose\\[(values|extras|[0-9]+)@[0-9]+]\"")
+    val byModule = sortedMapOf<String, Set<String>>()
     for (module in File("..").listFiles()!!.filter { it.isDirectory && it.name.startsWith("keliver-") }) {
       // The generator names every constants file Generated<suffix>.kt in an api package (design §33).
       val files = File(module, "src/commonMain/kotlin").walkTopDown()
         .filter { it.isFile && it.name.startsWith("Generated") && it.extension == "kt" && it.parentFile.name == "api" }
       for (file in files) {
-        val key = items.find(file.readText())?.groupValues?.get(1) ?: continue
-        check(byModule.put(module.name, key) in listOf(null, key)) { "${module.name} carries two different keys" }
+        val keys = items.findAll(file.readText()).map { it.groupValues[1] }.toSet()
+        if (keys.isEmpty()) continue
+        check(byModule.put(module.name, keys) in listOf(null, keys)) { "${module.name} carries two different key sets" }
       }
     }
     return byModule
   }
 
-  /** The names and keys the cross-check hard-codes are the ones the checked-in generated constants carry, and no others. */
+  /**
+   * The names and keys the cross-check hard-codes are the ones the checked-in generated constants carry, and no others
+   * (core's module carries two: its tag and the extras lock's, design §33.2).
+   */
   @Test fun theKnownGroupsAreExactlyTheModulesCarryingAGeneratedItem() {
-    val known = ComposeManifest.KNOWN_GROUPS.associate { it.artifact to it.key }
+    val known = ComposeManifest.KNOWN_GROUPS.groupBy { it.artifact }.mapValues { (_, g) -> g.map { it.key }.toSet() }
     assertThat(generatedItemsByModule()).isEqualTo(known.toSortedMap())
+    assertThat(known.getValue("keliver-compose-core-compose")).isEqualTo(setOf("10", "extras"))
   }
 
   /** ...and the tags are the ones the root lists (a group added to the root without a KnownGroup line fails here). */
   @Test fun theKnownGroupsTagsAreTheRootsDependencyTags() {
     val root = File("../keliver-compose-generator/root.json").readText()
     val tags = Regex("\"tag\"\\s*:\\s*([0-9]+)").findAll(root).map { it.groupValues[1] }.toSortedSet(compareBy { it.toInt() })
-    val numericKeys = ComposeManifest.KNOWN_GROUPS.map { it.key }.filter { it != ComposeManifest.VALUES_KEY }.toSortedSet(compareBy { it.toInt() })
+    val numericKeys = ComposeManifest.KNOWN_GROUPS.map { it.key }
+      .filter { it != ComposeManifest.VALUES_KEY && it != ComposeManifest.EXTRAS_KEY }.toSortedSet(compareBy { it.toInt() })
     assertThat(numericKeys.toList()).isEqualTo(tags.toList())
   }
 
   @Test fun theCrossCheckFailsClosedForAKnownGroupWhoseItemIsMissing() {
     val core = klibWithManifest("core", "dev.keliver:keliver-compose-core-compose", "no item here")
-    val withItem = klibWithManifest("core2", "dev.keliver:keliver-compose-core-compose", "keliver.compose[10@20]")
+    val withItem = klibWithManifest("core2", "dev.keliver:keliver-compose-core-compose", "keliver.compose[10@20]", "keliver.compose[extras@1]")
     val unknown = klibWithManifest("other", "example:thing", "no item")
+    // Core's klib must carry both its own item and the extras item (design §33.2): one message each.
     val problems = ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, unknown)), emptySet())
+    assertThat(problems.size).isEqualTo(2)
     for (part in listOf("dev.keliver:keliver-compose-core-compose", "core group", "keliver.compose[10@<level>]")) {
-      assertThat(problems.single()).contains(part)
+      assertThat(problems[0]).contains(part)
     }
+    for (part in listOf("dev.keliver:keliver-compose-core-compose", "core-extras", "keliver.compose[extras@<level>]")) {
+      assertThat(problems[1]).contains(part)
+    }
+    // A core klib from before the extras key (core's item only) is refused for the extras item alone.
+    val oldCore = klibWithManifest("core-old", "dev.keliver:keliver-compose-core-compose", "keliver.compose[10@20]")
+    assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(oldCore)), emptySet()).single()).contains("keliver.compose[extras@<level>]")
     // Found in any klib of the classpath: fine (the highest level wins; the check asks that the key was found).
     assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, withItem)), emptySet())).isEmpty()
     // The calls klib needs the values lock's item.
@@ -191,9 +216,9 @@ class ComposeManifestTest {
     assertThat(ComposeManifest.crossCheck(none, emptySet())).isEmpty()
   }
 
-  @Test fun aRequiredKeyIsATagOrValues() {
-    for (ok in listOf("1", "10", "100", "2000", "values")) assertThat(ComposeManifest.isValidKey(ok)).isEqualTo(true)
-    for (bad in listOf("", "0", "010", "2001", "core", "10x", "Values")) assertThat(ComposeManifest.isValidKey(bad)).isEqualTo(false)
+  @Test fun aRequiredKeyIsATagExtrasOrValues() {
+    for (ok in listOf("1", "10", "100", "2000", "values", "extras")) assertThat(ComposeManifest.isValidKey(ok)).isEqualTo(true)
+    for (bad in listOf("", "0", "010", "2001", "core", "10x", "Values", "Extras", "extra")) assertThat(ComposeManifest.isValidKey(bad)).isEqualTo(false)
   }
 
   @Test fun readsTheValueAWrittenManifestCarries() {

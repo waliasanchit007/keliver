@@ -34,13 +34,64 @@ object ComposeApiEmit {
   /** The key of the values lock in `keliver.compose` (design §30, §33); every other key is a dependency tag. */
   const val VALUES_KEY = "values"
 
+  /** The key of core's hand-written extras' lock (`core-extras.lock.json`, design §33.2). */
+  const val EXTRAS_KEY = "extras"
+
   /** The string the plugin reads from a klib: brackets delimit it, since a klib's string tables concatenate strings. */
   fun manifestItem(key: String, level: Int): String = "keliver.compose[$key@$level]"
 
-  /** A key as `keliver.compose` carries it: a dependency tag (1 to 2000) or [VALUES_KEY]. */
+  /** A key as `keliver.compose` carries it: a dependency tag (1 to 2000), [EXTRAS_KEY] or [VALUES_KEY]. */
   fun checkKey(key: String) {
-    require(key == VALUES_KEY || key.toIntOrNull()?.let { it in 1..2000 && it.toString() == key } == true) {
-      "a keliver.compose key is a dependency tag (1 to 2000) or '$VALUES_KEY', not '$key'"
+    require(key == VALUES_KEY || key == EXTRAS_KEY || key.toIntOrNull()?.let { it in 1..2000 && it.toString() == key } == true) {
+      "a keliver.compose key is a dependency tag (1 to 2000), '$EXTRAS_KEY' or '$VALUES_KEY', not '$key'"
+    }
+  }
+
+  /** What a key is, for the constants' KDoc. */
+  private fun keyWhat(key: String) = when (key) {
+    VALUES_KEY -> "the values lock"
+    EXTRAS_KEY -> "the hand-written extras' lock (core-extras.lock.json)"
+    else -> "the group's dependency tag on the root"
+  }
+
+  /**
+   * The guest's `ExtrasApi` (design §33.2): appended to core's guest `ComposeApi` file, so every klib that carries core's
+   * item carries the extras item too.
+   */
+  fun guestExtras(level: Int): String {
+    require(level >= 1) { "extras level $level" }
+    return buildString {
+      append("\n/**\n")
+      append(" * What a bundle built against core's hand-written extras (core-extras.lock.json) needs of its host (MS4-23, design\n")
+      append(" * §33.2): `dev.keliver.compose-manifest` writes `$EXTRAS_KEY@$level` into the bundle's signed `keliver.compose`, and a\n")
+      append(" * host whose declared extras level is below [LEVEL] refuses the bundle. Do not reference [MANIFEST_ITEM] from other code.\n")
+      append(" */\n")
+      append("public object ExtrasApi {\n")
+      append("  /** This lock's key in `keliver.compose`: ${keyWhat(EXTRAS_KEY)}. */\n")
+      append("  public const val KEY: String = \"$EXTRAS_KEY\"\n\n")
+      append("  /** The level of the extras lock these stubs were generated at. */\n")
+      append("  public const val LEVEL: Int = $level\n\n")
+      append("  /** The item the manifest step reads. */\n")
+      append("  public const val MANIFEST_ITEM: String = \"${manifestItem(EXTRAS_KEY, level)}\"\n")
+      append("}\n")
+    }
+  }
+
+  /** The host's `ExtrasApi` (design §33.2), appended to core's host `ComposeApi` file. */
+  fun hostExtras(level: Int): String {
+    require(level >= 1) { "extras level $level" }
+    return buildString {
+      append("\n/**\n")
+      append(" * The level of core's hand-written extras (core-extras.lock.json) these renderers implement (MS4-23, design §33.2). A\n")
+      append(" * host that installs core's renderers declares it beside core's own level, with\n")
+      append(" * `KeliverHostFeatures.compose(ExtrasApi.KEY, ExtrasApi.LEVEL)`.\n")
+      append(" */\n")
+      append("public object ExtrasApi {\n")
+      append("  /** This lock's key in `keliver.compose`: ${keyWhat(EXTRAS_KEY)}. */\n")
+      append("  public const val KEY: String = \"$EXTRAS_KEY\"\n\n")
+      append("  /** The level of the extras lock these renderers implement. */\n")
+      append("  public const val LEVEL: Int = $level\n")
+      append("}\n")
     }
   }
 

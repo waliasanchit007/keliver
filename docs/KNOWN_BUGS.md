@@ -3752,6 +3752,25 @@ its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports 
 in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
 with their bounds until then.
 
+### U67. A new non-optional member of an extra modifier breaks a newer host on an older bundle: the extras lock does not record defaults — OPEN, RECORDED (found 2026-12-16, MS4-23 review L1)
+
+`keliver-api.xml` carries no `default=` for a modifier member, and the extras lock (design §33.2) reads only that file. Suppose a modifier gains a member
+without a default. A newer host admits an older bundle (`extras@1 ≤ 2`), then throws `MissingFieldException` in `decodeFromJsonElement` when the
+bundle's modifier omits the field. Neither the lock nor `ApiMerger` refuses it. The hole predates the extras key. The append-only lock is the natural place to
+require a default, which means reading defaults from the schema sources instead of the XML.
+
+### U68. A change inside a JSON-in-string member of an extra is invisible to the extras lock — OPEN, RECORDED (found 2026-12-16, MS4-23 review L2)
+
+511's `actions` entries and 505's `transition` are strings that carry JSON. The lock sees the member and its type, not the shape of the string, so a new
+action kind cannot move the level, and the KDoc says nobody edits the member by hand. Until the lock reads such shapes, a change of that kind needs a new
+member (so a new level), and §33.2 says so.
+
+### U69. Two PRs that each add an extra both write extras level 2, and a merge that keeps both passes every check — OPEN, RECORDED (found 2026-12-16, MS4-23 review L3, plausible)
+
+The check recomputes from the merged lock, so a resolution that keeps both PRs' `since: 2` passes. After the freeze, a host built between the two merges could
+declare `extras@2` without the second extra, and the gate would admit a bundle that needs it. A possible guard: CI compares the lock with the base branch's, and
+refuses a level that two entries share across a merge. (The pre-freeze reset in MS4-23 regenerates at level 1 and does not meet this.)
+
 ### U70. Three editor findings from the 2026-12-16 D14 round-trip — the column-0 move FIXED in MS4-30 slice 3 (PR #474), its undo's layout and the other two OPEN (found 2026-12-16)
 
 Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. The first is fixed in MS4-30 slice 3; the other two are open.

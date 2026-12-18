@@ -26,8 +26,14 @@ import java.util.zip.ZipFile
 internal object ComposeManifest {
   const val METADATA_KEY = "keliver.compose"
   const val VALUES_KEY = "values"
+
+  /** The key of core's hand-written extras' lock (design §33.2), carried by core's klib beside core's own key. */
+  const val EXTRAS_KEY = "extras"
   private const val ITEM_PREFIX = "keliver.compose["
-  private val ITEM = Regex("""keliver\.compose\[(values|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})]""")
+  private val ITEM = Regex("""keliver\.compose\[(values|extras|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})]""")
+
+  /** Whether [key] is a named lock's key (not a dependency tag). */
+  private fun isNamedKey(key: String) = key == VALUES_KEY || key == EXTRAS_KEY
 
   /** A klib's or jar's zip magic: a file of the classpath that starts with it is read entry by entry. */
   private val ZIP_MAGIC = byteArrayOf(0x50, 0x4b, 0x03, 0x04)
@@ -60,12 +66,14 @@ internal object ComposeManifest {
   /**
    * A generated group Keliver ships, known by its klib's `unique_name` (`<Gradle group>:<project name>`, with an
    * optional `-js` suffix). A klib of one of these on a guest's JS classpath MUST carry its `ComposeApi` item
-   * ([key]: a dependency tag, or `values` for the values lock), or the guest's bundle would go ungated.
+   * ([key]: a dependency tag, `values` for the values lock, or `extras` for core's hand-written extras), or the
+   * guest's bundle would go ungated. Core's klib is listed twice: it carries core's key and the extras key.
    */
   class KnownGroup(val artifact: String, val key: String, val label: String)
 
   val KNOWN_GROUPS = listOf(
     KnownGroup("keliver-compose-core-compose", "10", "core"),
+    KnownGroup("keliver-compose-core-compose", EXTRAS_KEY, "core-extras (core's hand-written extras, ExtrasApi)"),
     KnownGroup("keliver-compose-coil-compose", "17", "coil"),
     KnownGroup("keliver-compose-material3-pickers-compose", "18", "material3-pickers"),
     KnownGroup("keliver-compose-material3-overlays-compose", "19", "material3-overlays"),
@@ -75,15 +83,18 @@ internal object ComposeManifest {
   /** The key the app components' group has (design §27: the app's one group, tags from 100). */
   const val APP_COMPONENTS_KEY = "100"
 
-  /** The known group [uniqueName] names, or null. */
-  fun knownGroup(uniqueName: String?): KnownGroup? {
-    val artifact = uniqueName?.substringAfterLast(':')?.removeSuffix("-js") ?: return null
-    return KNOWN_GROUPS.firstOrNull { it.artifact == artifact }
+  /** The known group [uniqueName] names (its first key: a group's own tag), or null. */
+  fun knownGroup(uniqueName: String?): KnownGroup? = knownGroups(uniqueName).firstOrNull()
+
+  /** Every key the klib [uniqueName] names must carry (core's: its tag and `extras`); empty for a klib Keliver does not ship. */
+  fun knownGroups(uniqueName: String?): List<KnownGroup> {
+    val artifact = uniqueName?.substringAfterLast(':')?.removeSuffix("-js") ?: return emptyList()
+    return KNOWN_GROUPS.filter { it.artifact == artifact }
   }
 
-  /** Whether [key] is one a `requiredKeys` entry may name: a dependency tag (1 to 2000) or `values`. */
+  /** Whether [key] is one a `requiredKeys` entry may name: a dependency tag (1 to 2000), `extras` or `values`. */
   fun isValidKey(key: String): Boolean =
-    key == VALUES_KEY || (Regex("[1-9][0-9]{0,3}").matches(key) && key.toInt() <= 2000)
+    isNamedKey(key) || (Regex("[1-9][0-9]{0,3}").matches(key) && key.toInt() <= 2000)
 
   /**
    * The messages of a cross-check (design §33, MS4-23 R3): one per known group klib in [scanned] whose key no item
@@ -95,13 +106,14 @@ internal object ComposeManifest {
   fun crossCheck(scanned: Scanned, requiredKeys: Set<String>): List<String> {
     val problems = mutableListOf<String>()
     for (klib in scanned.klibs) {
-      val group = knownGroup(klib.uniqueName) ?: continue
-      if (group.key in scanned.levels) continue
-      problems += "the JS classpath holds ${klib.uniqueName} (${klib.path}), Keliver's ${group.label} group, but no " +
-        "$ITEM_PREFIX${group.key}@<level>] item was found in it or in any other klib of the classpath. Without the " +
-        "item this bundle would carry no gate for the group, and a host built without it would load the bundle. " +
-        "Use a ${group.artifact} release that carries the group's ComposeApi (0.5.0 or later); if it does, the " +
-        "klib is one this plugin cannot read (its strings.knt is not where the scan looks): report it."
+      for (group in knownGroups(klib.uniqueName)) {
+        if (group.key in scanned.levels) continue
+        problems += "the JS classpath holds ${klib.uniqueName} (${klib.path}), Keliver's ${group.label} group, but no " +
+          "$ITEM_PREFIX${group.key}@<level>] item was found in it or in any other klib of the classpath. Without the " +
+          "item this bundle would carry no gate for the group, and a host built without it would load the bundle. " +
+          "Use a ${group.artifact} release that carries the group's ComposeApi (0.5.0 or later); if it does, the " +
+          "klib is one this plugin cannot read (its strings.knt is not where the scan looks): report it."
+      }
     }
     for (key in requiredKeys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }) {
       if (key in scanned.levels) continue
@@ -109,6 +121,9 @@ internal object ComposeManifest {
         "the app components' group (design §27), which holds the app's ComposeApi: run generateKeliverAppComponents in " +
           "the module that applies dev.keliver.app-components, and make sure this module depends on the sibling module " +
           "that holds the generated guest group (its guestDir)"
+      } else if (isNamedKey(key)) {
+        "the module that carries the $key lock's constants (keliver-compose-core-compose for extras, keliver-compose-calls " +
+          "for values): make sure this module depends on it"
       } else {
         "the generated group with dependency tag $key: make sure this module depends on the module that holds that " +
           "group's guest code (its ComposeApi)"
@@ -173,7 +188,7 @@ internal object ComposeManifest {
         val m = ITEM.find(text, at)?.takeIf { it.range.first == at }
           ?: throw Malformed("$where holds a malformed keliver.compose item: '${text.substring(at, minOf(text.length, at + 40)).filter { it in ' '..'~' }}'")
         val key = m.groupValues[1]
-        if (key != VALUES_KEY && key.toInt() > 2000) throw Malformed("$where names dependency tag $key, above Redwood's 2000")
+        if (!isNamedKey(key) && key.toInt() > 2000) throw Malformed("$where names dependency tag $key, above Redwood's 2000")
         val level = m.groupValues[2].toInt()
         levels[key] = maxOf(levels[key] ?: 0, level)
         at = text.indexOf(ITEM_PREFIX, m.range.last + 1)
@@ -221,13 +236,14 @@ internal object ComposeManifest {
   }
 
   /**
-   * The manifest value for [levels]: tags ascending, then `values`; empty when no group (a numeric key) is among
-   * them, since the values lock alone needs nothing of a host.
+   * The manifest value for [levels]: tags ascending, then `extras`, then `values` (design §33, §33.2); empty when no
+   * group (a numeric key) is among them, since the named locks alone need nothing of a host.
    */
   fun format(levels: Map<String, Int>): String {
-    val tags = levels.keys.filter { it != VALUES_KEY }.sortedBy { it.toInt() }
+    val tags = levels.keys.filter { !isNamedKey(it) }.sortedBy { it.toInt() }
     if (tags.isEmpty()) return ""
-    return (tags + listOfNotNull(VALUES_KEY.takeIf { it in levels })).joinToString(",") { "$it@${levels.getValue(it)}" }
+    val named = listOf(EXTRAS_KEY, VALUES_KEY).filter { it in levels }
+    return (tags + named).joinToString(",") { "$it@${levels.getValue(it)}" }
   }
 
   private val MANIFEST_VALUE = Regex(""""keliver\.compose"\s*:\s*"([^"\\]*)"""")

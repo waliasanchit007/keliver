@@ -33,7 +33,12 @@ class ComposeApiTest {
 
   private val constant = Regex("""const val (\w+): \w+ = "?([^"\n]+)"?""")
 
-  private fun constants(file: String) = constant.findAll(File(file).readText()).associate { it.groupValues[1] to it.groupValues[2] }
+  /** The constants of [file]'s `ComposeApi` (core's file also holds `ExtrasApi`, read by [extrasConstants]). */
+  private fun constants(file: String) = constantsIn(File(file).readText().substringBefore("public object ExtrasApi"))
+
+  private fun extrasConstants(file: String) = constantsIn(File(file).readText().substringAfter("public object ExtrasApi", ""))
+
+  private fun constantsIn(text: String) = constant.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
 
   @Test fun aProductGroupIsKeyedByItsTagInTheRootAndThePrototypeGetsNone() {
     val tags = listOf("core", "coil", "material3-pickers", "material3-overlays", "gatea").associateWith { group ->
@@ -80,9 +85,36 @@ class ComposeApiTest {
     assertEquals(app, constants("../app-components-fixture/composeui/src/commonMain/kotlin/example/app/schema/composeui/api/Generated.kt")["LEVEL"])
   }
 
-  @Test fun aKeyIsATagOrValues() {
-    for (ok in listOf("1", "10", "100", "2000", "values")) ComposeApiEmit.checkKey(ok)
-    for (bad in listOf("0", "010", "2001", "core", "", "-1")) assertFailsWith<IllegalArgumentException>(bad) { ComposeApiEmit.checkKey(bad) }
+  @Test fun aKeyIsATagExtrasOrValues() {
+    for (ok in listOf("1", "10", "100", "2000", "values", "extras")) ComposeApiEmit.checkKey(ok)
+    for (bad in listOf("0", "010", "2001", "core", "", "-1", "extra", "Extras")) assertFailsWith<IllegalArgumentException>(bad) { ComposeApiEmit.checkKey(bad) }
     assertFailsWith<IllegalArgumentException> { ComposeApiEmit.guest("", "p", "p", "w", "10", 0) }
+    assertFailsWith<IllegalArgumentException> { ComposeApiEmit.guestExtras(0) }
+  }
+
+  /** MS4-23 (design §33.2): core's run (and only core's) writes `ExtrasApi` beside `ComposeApi`, in the same two files. */
+  @Test fun coresFilesCarryTheExtrasLevel() {
+    val core = composeApiFiles(loadConfig(File("core.json")), 27, root, extrasLevel = 3)
+    val guest = core.guest.values.single()
+    assertTrue("public object ComposeApi {" in guest && "public object ExtrasApi {" in guest, guest)
+    assertEquals(mapOf("KEY" to "extras", "LEVEL" to "3", "MANIFEST_ITEM" to "keliver.compose[extras@3]"), constantsIn(guest.substringAfter("public object ExtrasApi")))
+    assertEquals("keliver.compose[10@27]", constantsIn(guest.substringBefore("public object ExtrasApi"))["MANIFEST_ITEM"])
+    val host = core.host.values.single()
+    assertEquals(mapOf("KEY" to "extras", "LEVEL" to "3"), constantsIn(host.substringAfter("public object ExtrasApi")))
+    // Without an extras level (every other group) the files are as before.
+    assertTrue("ExtrasApi" !in composeApiFiles(loadConfig(File("core.json")), 27, root).guest.values.single())
+    assertTrue("ExtrasApi" !in composeApiFiles(loadConfig(File("coil.json")), 2, root).guest.values.single())
+  }
+
+  @Test fun theCheckedInExtrasConstantsCarryTheExtrasLocksLevel() {
+    val level = "${lockLevel("core-extras.lock.json")}"
+    assertEquals(
+      mapOf("KEY" to "extras", "LEVEL" to level, "MANIFEST_ITEM" to "keliver.compose[extras@$level]"),
+      extrasConstants("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/core/api/Generated.kt"),
+    )
+    assertEquals(
+      mapOf("KEY" to "extras", "LEVEL" to level),
+      extrasConstants("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/api/Generated.kt"),
+    )
   }
 }

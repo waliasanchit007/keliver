@@ -59,10 +59,12 @@ class KeliverHostFeaturesTest {
   fun aGeneratedGroupDeclaresEveryLevelUpToItsOwn() {
     assertThat(KeliverHostFeatures.compose("10", 3)).isEqualTo(setOf("keliver.compose.10@1", "keliver.compose.10@2", "keliver.compose.10@3"))
     assertThat(KeliverHostFeatures.compose("values", 1)).isEqualTo(setOf("keliver.compose.values@1"))
-    for (name in KeliverHostFeatures.compose("100", 2) + KeliverHostFeatures.compose("values", 4)) {
+    // MS4-23 (design §33.2): core's hand-written extras have a level of their own.
+    assertThat(KeliverHostFeatures.compose("extras", 2)).isEqualTo(setOf("keliver.compose.extras@1", "keliver.compose.extras@2"))
+    for (name in KeliverHostFeatures.compose("100", 2) + KeliverHostFeatures.compose("values", 4) + KeliverHostFeatures.compose("extras", 1)) {
       assertThat(KeliverHostFeatures.isComposeLevel(name), name).isTrue()
     }
-    for (bad in listOf("keliver.compose.core@1", "keliver.compose.10@0", "keliver.compose.010@1", "keliver.compose.2001@1", "keliver.compose.10", "keliver.compose.10@", "keliver.focus@1")) {
+    for (bad in listOf("keliver.compose.core@1", "keliver.compose.10@0", "keliver.compose.010@1", "keliver.compose.2001@1", "keliver.compose.10", "keliver.compose.10@", "keliver.focus@1", "keliver.compose.extra@1", "keliver.compose.extras@0")) {
       assertThat(KeliverHostFeatures.isComposeLevel(bad), bad).isEqualTo(false)
     }
     // Not a feature Keliver lists: the levels come from each group's generated constants.

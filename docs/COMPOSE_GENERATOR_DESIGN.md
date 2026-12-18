@@ -1999,11 +1999,12 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   - `<key>` is a group's dependency tag on the root, in decimal: core 10, coil 17, material3-pickers 18,
     material3-overlays 19 (`root.lock.json`), and an app's components group 100 (§27; the app's root gives it the tag).
     Tags, not names, because a tag is the group's identity on the wire and its root lock keeps it for ever. The
-    one other key is `values`: the values lock's level (§30). A call record names producer tags of
-    `values.lock.json`, which no group's level captures.
+    other keys are `values`, the values lock's level (§30): a call record names producer tags of
+    `values.lock.json`, which no group's level captures; and `extras`, the level of core's hand-written extras
+    (§33.2), which no lock captured before it.
   - `<level>` is the level of that lock the guest was compiled against, 1 to 999,999,999.
-  - Order: tags ascending, then `values`. Each key at most once. `values` is written only beside at least one
-    group (a guest that uses no generated group needs nothing of the values either).
+  - Order: tags ascending, then `extras`, then `values`. Each key at most once. `values` (and `extras`) is written
+    only beside at least one group (a guest that uses no generated group needs nothing of the values either).
   - No `keliver.compose` (a legacy bundle, or a guest that uses no generated group): the bundle needs no
     generated group, and the gate admits it on every host.
 - **Where the levels come from: generated constants.** Every generation writes, beside the group's other files, an
@@ -2225,6 +2226,88 @@ persistent channel. The 0.5 line is generated-only (`servesLegacySchema = false`
 declares none.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+### 33.2 Hand-written extras: the `extras` key (MS4-23, from the review of PR #405)
+
+- **The gap.** Core's extras are the hand-written widgets and modifiers of core's schema, tags from 500 (`Extras.kt`,
+  `ExtraSlotPlaceholder.kt`; §14). On main: widgets 500–507, modifiers 500–515 (515 is MS4-47b's `ExtraTransformable`,
+  #433); MS4-47c adds modifiers 516–517 and regenerates the lock. They are outside `core.lock.json`, so adding one, or adding a field to one (511 gained its actions in
+  MS4-45 slice 2 and its scroll ranges in MS4-45d), does not move core's level. A host built before the change admits
+  the bundle and then:
+  - drops an unknown extra modifier (it reports the tag once, MS4-04). Semantics (511, 512) are then simply missing,
+    and nobody sees it;
+  - throws on an unknown extra widget (502, 503, 505–507) while it applies the batch that creates it, which takes
+    down the whole content (`Extras.kt`'s note on 502);
+  - ignores a field it does not know on a modifier it does know (`Extras.kt`'s note on 511: no range).
+- **Three routes, and the one taken.**
+  - *(a) A host feature per extra* (D2's `keliver.press@1`, `keliver.focus@1`, `keliver.animatedContent@1`): every host
+    admits the bundle, and the guest asks `LocalHostFeatures` where it uses the extra and falls back. This is not a
+    gate. A guest that does not ask fails silently (511 and 512 ask nothing), a new field needs a new feature version
+    that the guest must also ask about, and a second mechanism decides whether a bundle works on a host. The
+    features stay for what they are good at: a guest choosing a fallback (press → click) on a host the gate has
+    already admitted.
+  - *(b) Count the extras in core's level*: no new key, but `core.lock.json` belongs to the generator (derived from
+    Compose's API and checked by `checkAppendOnly`). The generator knows the extras only by name (`core.json`'s
+    `extras` and `extraModifiers`), not by tag or field, so the lock would hold entries whose source it does not
+    read, and an extras change would move core's level when nothing generated changed.
+  - **(c) Chosen: an `extras` key in `keliver.compose`, with its own lock**, as the values lock has `values` (§33: a
+    lock that no group's level covers). There is still one field, one `admits` and one rule, and an extra changes the
+    number the gate compares.
+- **The lock: `keliver-compose-generator/core-extras.lock.json`**, checked in. The core run writes it; nobody edits it
+  by hand. Its source is core's schema API file `keliver-compose-core-schema/keliver-api.xml`, which
+  `redwoodApiCheck` holds equal to the schema sources: every `<widget>` and `<modifier>` with tag 500 or above, with
+  its members (a widget's properties, events and children by kind and tag; a modifier's properties by name, which is
+  how its JSON names them) and each member's type. The names must also be exactly `core.json`'s `extras` and
+  `extraModifiers`, with the `Extra` prefix.
+  - `level` (1 when first written; a pre-freeze reset is a deleted lock, as for the product locks, Q2), and per entry
+    `since` and per member `since`.
+  - **What moves the level** (by one per run, however much changed): a new extra, or a new member of an existing
+    one. Both get the new level as their `since`. Nothing else moves it: a host renderer's change with the same wire,
+    or a KDoc change, does not.
+  - **Refused at every run, before and after the freeze**: a removed extra or member, a changed tag, kind or member
+    type. Each of these changes the wire that bundles carry: add a new member or tag instead. A run whose
+    `keliver-api.xml` is older than the schema (an extra in `core.json` that the XML lacks) fails and says to run
+    `redwoodApiGenerate` first.
+  - **Consequence, stated outright (accepted by the owner 2026-12-16, with "refuse, not limit" for the new key and
+    the `extras` key added before the freeze).** Adding a property to an EXISTING extra
+    modifier moves the extras level, so it REFUSES every older host, though such a host would in fact ignore the new
+    field and still apply the modifier (`SemanticsWireJsonTest` decodes 511 with an unknown key through
+    `zipline.json`, as `RealTreehouseApp` does). That is "refuse, not limit" (Q5) applied to the new key: the host
+    would silently drop the new semantics. It changes the freeze policy written in that test ("a property may be added
+    to a modifier"): after the freeze, adding one refuses every older host. Changes inside a JSON-in-string member
+    (511's `actions`, 505's `transition`) are invisible to the lock (U68): such a change needs a new member. Defaults
+    are not recorded either (U67), and two PRs that each add an extra both write the next level (U69).
+- **Pre-freeze reset (2026-12-16).** Level 1 never shipped, so the lock was deleted and regenerated at level 1 when
+  main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2, and again when main's 516
+  (`ExtraAnchoredDraggable`, MS4-47c, PR #455) arrived.
+- **The constants.** Core's run writes a second object, `ExtrasApi` (`KEY = "extras"`, `LEVEL`, and in the guest
+  `MANIFEST_ITEM = "keliver.compose[extras@N]"`), beside `ComposeApi` in the same two files (core's guest
+  `api/Generated.kt` and host `composeui/api/Generated.kt`). So the files keep their owner and spotless exclusion,
+  and every klib that carries core's item also carries the extras item.
+- **The field.** The grammar becomes `<tag>@<level>`, `extras@<level>` or `values@<level>`. The order is tags
+  ascending, then `extras`, then `values`, for example `10@27,extras@1,values@4`. `extras` is written only beside a group (it
+  comes with core's klib). The plugin reads the item as it reads the others, and its cross-check requires
+  both `10` and `extras` from a classpath that holds core's klib. The publisher and the relay (`signedCompose`), the
+  hosts (`BundleIndex.kt`, Android and iOS) and `KeliverHostFeatures.compose` accept the key.
+- **The host.** The 0.5 line's `HostFeatures.kt` declares `KeliverHostFeatures.compose(ExtrasApi.KEY, ExtrasApi.LEVEL)`
+  from core's host constants, beside core's own level. `HostFeaturesTemplateTest` fails if a line declares core
+  without the extras level.
+- **A host one extras level older refuses the bundle.** It does not limit it and report. This is the group rule (Q5,
+  the whole level), and the detail is `compose refused: the bundle needs extras@N; this host has level N-1`
+  (`compose-missing`). At lookup the entry is skipped, so the host keeps the bundle it has, or takes an older entry
+  that it meets. Limit-and-report is what happens today without the gate, and it cannot be made safe: an unknown
+  extra widget throws in the batch, and the report would arrive after the user had seen the screen without its
+  semantics. A host from before this key exists reads `extras@N` as a malformed `keliver.compose` and refuses too.
+  That fails closed, and no such host exists outside C3a's channels (D2's conditions).
+- **Over-claiming, as for a group.** The level comes with core's klib, not with the extras a guest uses. Every
+  bundle built on a core whose extras level moved is refused by hosts below that level, even if the bundle uses no
+  new extra. This is the same today for core's own level. The finer reading (only what a bundle uses) stays open
+  question 4.
+- **At the freeze.** The extras lock is append-only, with no `frozen` flag (as the values lock). It is copied with
+  the others to `keliver-compose-generator/src/test/resources/product-0.5.0/` (MS4_PLAN section 3), and a test then
+  holds every later lock append-only against that copy (it passes vacuously until the copy exists). Its pre-freeze
+  levels may be reset (by deleting the lock), so a pre-freeze bundle carrying `extras@N` is on C3a's reset list with
+  the rest of `keliver.compose`.
 
 ## 37. MS4-51b slice 1: per-frame value lambdas, the binding
 

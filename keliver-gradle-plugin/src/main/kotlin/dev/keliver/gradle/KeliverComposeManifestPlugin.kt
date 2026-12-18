@@ -48,8 +48,8 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
  *
  * `keliverComposeManifest` reads the generated `ComposeApi` constants (`keliver.compose[<key>@<level>]`) from the
  * guest's JS main compilation output and its JS runtime classpath, and the plugin puts the value
- * (`10@19,18@2,100@2,values@1`: each generated group's dependency tag and the level the guest compiled against, and
- * the values lock's) into `zipline { metadata }` as `keliver.compose`. The manifest the compile writes then
+ * (`10@19,18@2,100@2,extras@1,values@1`: each generated group's dependency tag and the level the guest compiled against,
+ * and the extras' and values locks') into `zipline { metadata }` as `keliver.compose`. The manifest the compile writes then
  * carries it, and the signing block signs it with the rest. Hosts admit the bundle only when they declare those
  * levels. Nobody writes the value by hand: a compile whose manifest says anything other than the derived value
  * (a hand-written `keliver.compose`) fails.
@@ -144,7 +144,7 @@ private const val TASK_NAME = "keliverComposeManifest"
  * group is where it comes from); applying `dev.keliver.app-components` to this module adds it too.
  */
 public abstract class KeliverComposeManifestExtension {
-  /** Dependency tags (`10`, `100`, ...) or `values`. */
+  /** Dependency tags (`10`, `100`, ...), `extras` or `values`. */
   public abstract val requiredKeys: SetProperty<String>
 }
 
@@ -177,7 +177,7 @@ public abstract class KeliverComposeManifestTask : DefaultTask() {
     // Fail closed (MS4-23 R3): a group that is on the classpath, or the app's, but whose item was not found.
     val invalid = requiredKeys.get().filterNot { ComposeManifest.isValidKey(it) }
     if (invalid.isNotEmpty()) {
-      throw GradleException("keliver: keliverComposeManifest { requiredKeys } names $invalid: a key is a dependency tag (1 to 2000) or 'values'")
+      throw GradleException("keliver: keliverComposeManifest { requiredKeys } names $invalid: a key is a dependency tag (1 to 2000), 'extras' or 'values'")
     }
     val problems = ComposeManifest.crossCheck(scanned, requiredKeys.get())
     if (problems.isNotEmpty()) {

@@ -13,6 +13,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.coil.composeui.api.ComposeApi as CoilApi
 import dev.keliver.compose.core.composeui.api.ComposeApi as CoreApi
+import dev.keliver.compose.core.composeui.api.ExtrasApi as CoreExtrasApi
 
 /**
  * What this host implements of the optional host features, by name: the set its Treehouse hands
@@ -50,7 +51,8 @@ internal object HostFeatures {
    * --overlays shipped them (groups/pickers.kt, groups/overlays.kt: each says its own level, or none); the app's own
    * components, key 100, come from its own composeui module's `ComposeApi` (slice 3). Add one only when the group's
    * module is a dependency AND the widget system renders it (KeliverLine.kt): a declared level admits the bundles that
-   * need it. icons-core has no level (it installs with the root).
+   * need it. icons-core has no level (it installs with the root). Core's renderers also implement core's hand-written
+   * extras (tags from 500), whose level is the `extras` key (design 33.2): it is declared with core's, never alone.
    *
    * These land BEFORE the freeze under conditions (owner, 2026-12-12; design 33.1 "At the freeze"): no 0.5 artifact or
    * tools release ships before 0.5.0, and no 0.5 host is pointed at a persistent channel (the C3a row of
@@ -59,6 +61,7 @@ internal object HostFeatures {
    */
   private fun generatedLevels(): Set<String> =
     KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL) +
+      KeliverHostFeatures.compose(CoreExtrasApi.KEY, CoreExtrasApi.LEVEL) +
       KeliverHostFeatures.compose(CoilApi.KEY, CoilApi.LEVEL) +
       KeliverHostFeatures.compose(ValuesApi.KEY, ValuesApi.LEVEL) +
       pickersLevels() +

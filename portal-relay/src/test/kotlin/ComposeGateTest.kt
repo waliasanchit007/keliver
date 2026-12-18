@@ -169,10 +169,11 @@ class ComposeGateTest {
     val core = dev.keliver.compose.core.composeui.api.ComposeApi
     val coil = dev.keliver.compose.coil.composeui.api.ComposeApi
     val values = dev.keliver.calls.composeui.api.ComposeApi
+    val extras = dev.keliver.compose.core.composeui.api.ExtrasApi
     // The 0.5 line's declaration (the shared host code under test reads the 0.4 line's, the neutral one: portal-relay's build.gradle).
     val declared = hostline_0_5.HostFeatures
     val levels = composeLevelsOf(declared.implemented)
-    assertEquals(mapOf(core.KEY to core.LEVEL, coil.KEY to coil.LEVEL, values.KEY to values.LEVEL), levels)
+    assertEquals(mapOf(core.KEY to core.LEVEL, extras.KEY to extras.LEVEL, coil.KEY to coil.LEVEL, values.KEY to values.LEVEL), levels)
     assertEquals(false, declared.servesLegacySchema)
     val facts = HostFacts(installId = "", hostVersion = null, floor = 0, compose = levels, legacy = declared.servesLegacySchema)
     // The lookup (a generated-only host) takes the entry that names what the host renders, and skips one that needs a group it lacks.
@@ -298,6 +299,56 @@ class ComposeGateTest {
     assertNull(manifestComposeProblem("", levels, legacy = false), "an empty field is a generated guest that uses no group")
   }
 
+  /**
+   * MS4-23 (design §33.2): core's hand-written extras have a level of their own, `extras`, in the same field and the same
+   * gate. A host one extras level older than a bundle refuses it (at lookup, at load and at the cache start) as
+   * `compose-missing`, whatever core's own level says; a host at the same level admits it; a host that declares core but
+   * no extras level is level 0 for it.
+   */
+  @Test
+  fun aHostOneExtrasLevelOlderRefusesAndEqualLevelsAdmit() = runBlocking {
+    val newer = mapOf("10" to 19, "extras" to 3, "values" to 1)
+    val older = newer + ("extras" to 2)
+    val value = "10@19,extras@3,values@1"
+    assertEquals(newer, parseCompose(value))
+    // Equal levels admit; one extras level less refuses, with core's level met.
+    assertNull(manifestComposeProblem(value, newer, legacy = false))
+    assertEquals("compose refused: the bundle needs extras@3; this host has level 2", manifestComposeProblem(value, older, legacy = false))
+    assertEquals("compose refused: the bundle needs extras@3; this host has level 0", manifestComposeProblem(value, newer - "extras", legacy = false))
+    assertEquals("compose-missing", reportReason("not-loaded", manifestComposeProblem(value, older, legacy = false)!!))
+    // A bundle at a lower extras level runs on a newer host (the lock only appends).
+    assertNull(manifestComposeProblem("10@19,extras@1", newer, legacy = false))
+    // The lookup: the older host keeps the entry it meets and skips the newer one; the equal host takes the newer one.
+    val base = entry(1, """{"10":19,"extras":2}""")
+    val next = entry(2, """{"10":19,"extras":3,"values":1}""")
+    fun pickOn(levels: Map<String, Int>) = pickFromIndex(index(base, next), emptyList(), facts = HostFacts(installId = "", hostVersion = null, floor = 0, compose = levels, legacy = false)).getOrThrow().sequence
+    assertEquals(1L, pickOn(older))
+    assertEquals(2L, pickOn(newer))
+    // The manifest at load (network) and the cache start take the same check.
+    val url = "https://cdn.example/bundles/v2/manifest.zipline.json"
+    val m = """{"modules":{},"metadata":{"keliver.compose":"$value"}}""".encodeUtf8()
+    val e = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex(), compose = older, legacy = false).download(url, emptyList()) }
+    assertEquals("compose refused: the bundle needs extras@3; this host has level 2", e.message)
+    assertEquals(m, ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex(), compose = newer, legacy = false).download(url, emptyList()))
+    val cached = mapOf("keliver.sequence" to "4", COMPOSE_METADATA_KEY to value)
+    assertEquals(
+      "compose refused: the bundle needs extras@3; this host has level 2",
+      cachedManifestProblem(cached, 0, null, emptyMap(), "quickjs-2021", older, false),
+    )
+    assertNull(cachedManifestProblem(cached, 0, null, emptyMap(), "quickjs-2021", newer, false))
+    // A host declares the level by the constants' form, as for a group.
+    assertEquals(mapOf("extras" to 2), composeLevelsOf(KeliverHostFeatures.compose("extras", 2)))
+    // The templates' own declaration admits a bundle built against this checkout's core and extras, and refuses one extras level above.
+    val core = dev.keliver.compose.core.composeui.api.ComposeApi
+    val extras = dev.keliver.compose.core.composeui.api.ExtrasApi
+    val levels = composeLevelsOf(hostline_0_5.HostFeatures.implemented)
+    assertNull(manifestComposeProblem("${core.KEY}@${core.LEVEL},${extras.KEY}@${extras.LEVEL}", levels, legacy = false))
+    assertEquals(
+      "compose refused: the bundle needs extras@${extras.LEVEL + 1}; this host has level ${extras.LEVEL}",
+      manifestComposeProblem("${core.KEY}@${core.LEVEL},${extras.KEY}@${extras.LEVEL + 1}", levels, legacy = false),
+    )
+  }
+
   @Test
   fun refusalsAreReportedAsComposeMissing() {
     assertEquals("compose-missing", reportReason("not-loaded", "compose refused: the bundle needs 18@2; this host has level 0"))
@@ -306,7 +357,10 @@ class ComposeGateTest {
 
   @Test
   fun thePublisherReadsTheValueAsTheHostsDo() {
-    for (value in listOf("10@19,18@2,values@1", "100@3", "", "10", "10@0", "core@1", "010@1", "2001@1", "10@1,10@2", "values@1,values@1")) {
+    val cases = listOf("10@19,18@2,values@1", "100@3", "", "10", "10@0", "core@1", "010@1", "2001@1", "10@1,10@2", "values@1,values@1") +
+      // MS4-23 (design §33.2): the extras key.
+      listOf("10@27,extras@2,values@1", "extras@1,extras@2", "extra@1", "Extras@1", "extras@0")
+    for (value in cases) {
       val manifest = """{"modules":{},"metadata":{"keliver.compose":"$value"}}"""
       val publisher = signedCompose(manifest)
       val hostReading = parseCompose(value)

@@ -32,10 +32,13 @@ import kotlinx.serialization.json.put
 
 /**
  * MS4-45 slice 2 (review M2): how the host decodes the semantics modifier (tag 511) with the Json Treehouse really uses
- * (`zipline.json`). The freeze policy "a property may be added to a modifier" depends on it:
+ * (`zipline.json`). The wire allows a property to be added to a modifier:
  * - a bundle from before `actions` and `onAction` (the keys absent) decodes on a new host, the defaults filling in;
  * - a host from before the fields is a host that decodes the same element with an unknown key: pinned here with an
  *   element carrying a key no version of 511 has, which Zipline's Json ignores, so the modifier still applies.
+ * The freeze policy is stricter than the wire (MS4-23's extras lock, design §33.2; owner, 2026-12-16): after the freeze, a
+ * property added to an existing extra moves the extras level, so every older host REFUSES the bundle rather than apply
+ * the modifier without the new semantics ("refuse, not limit", Q5).
  */
 class SemanticsWireJsonTest {
   private val tag = ModifierTag(CORE_WIRE_OFFSET + 511)

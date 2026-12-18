@@ -552,8 +552,18 @@ fun runGroup(args: List<String>): List<String> {
   // another group's run); the editor-render root is shared by every group, so a group owns only its
   // `GeneratedEditorRender_<Group>.kt` there (the dispatcher `Generated.kt` is the dispatcher's).
   // A group's remote objects (G2) are `GeneratedRemote.kt` beside `Generated.kt` in its guest and host roots.
+  // MS4-23 (design §33.2): core's hand-written extras have a lock of their own, kept here from the schema's API file
+  // (`--extras-api`, keliver-api.xml), whose level is the `extras` key; its constants go beside core's ComposeApi.
+  val extras = if ("--extras-lock" in args) {
+    val extrasLockFile = File(arg("--extras-lock"))
+    val oldExtras = if (extrasLockFile.exists()) lockJson.decodeFromString(ExtrasLock.serializer(), extrasLockFile.readText()) else null
+    val (lock, problems) = updateExtrasLock(oldExtras, readApiExtras(File(arg("--extras-api"))), config.extras, config.extraModifiers)
+    Triple(extrasLockFile, lock, problems)
+  } else {
+    null
+  }
   // MS4-23 (design §33): a group the root lists (`--root-config`) gets its ComposeApi constants, at its tag there.
-  val composeApi = composeApiFiles(config, out.lock.level, if ("--root-config" in args) File(arg("--root-config")) else null)
+  val composeApi = composeApiFiles(config, out.lock.level, if ("--root-config" in args) File(arg("--root-config")) else null, extras?.second?.level)
   class GroupRoot(val root: File, val files: Map<String, String>, val ownFileNames: Set<String>)
   val roots = listOf(
     GroupRoot(File(arg("--out-schema")), out.schema, setOf("Generated.kt")),
@@ -573,12 +583,13 @@ fun runGroup(args: List<String>): List<String> {
       if ("--out-corpus-report" in args) put(File(arg("--out-corpus-report")), c.report)
     }
     put(lockFile, lockJson.encodeToString(Lock.serializer(), out.lock) + "\n")
+    extras?.let { (file, lock, _) -> put(file, lockJson.encodeToString(ExtrasLock.serializer(), lock) + "\n") }
   }
   // One of this group's own files the generator no longer writes is stale; nothing else is looked at.
   val stale = roots.flatMap { r -> r.root.walk().filter { it.name in r.ownFileNames }.toList() }
     .filter { it !in expected }
 
-  val problems = checkAppendOnly(oldLock, out.lock).toMutableList()
+  val problems = (checkAppendOnly(oldLock, out.lock) + extras?.third.orEmpty()).toMutableList()
   if (check) {
     for ((file, text) in expected) if (!file.exists() || file.readText() != text) problems += "$file is out of date"
     stale.forEach { problems += "$it is stale" }
@@ -602,16 +613,19 @@ class ComposeApiFiles(val guest: Map<String, String>, val host: Map<String, Stri
 
 /**
  * The ComposeApi constants of [config]'s group at [level] (design §33): keyed by the group's tag in [rootConfig] (the
- * product's `root.json`). None without a root config, or when the root does not list the group (the prototype).
+ * product's `root.json`). None without a root config, or when the root does not list the group (the prototype). With
+ * [extrasLevel] (core's run, design §33.2) each file also holds the extras lock's `ExtrasApi`.
  */
-fun composeApiFiles(config: Config, level: Int, rootConfig: File?): ComposeApiFiles {
+fun composeApiFiles(config: Config, level: Int, rootConfig: File?, extrasLevel: Int? = null): ComposeApiFiles {
   val tag = rootConfig?.let { ComposeApiEmit.tagIn(it, "${config.schemaPackage}.${config.schemaName}") }
     ?: return ComposeApiFiles(emptyMap(), emptyMap())
   val what = "group ${config.group} (${config.group}.lock.json)"
   val pkg = config.schemaPackage
+  val guest = ComposeApiEmit.guest(header(config.group), "${ComposeApiEmit.dir(pkg)}/api/Generated${config.guestFileSuffix}.kt", "$pkg.api", what, "$tag", level)
+  val host = ComposeApiEmit.host(header(config.group), "${ComposeApiEmit.dir(pkg)}/composeui/api/Generated.kt", "$pkg.composeui.api", what, "$tag", level)
   return ComposeApiFiles(
-    mapOf(ComposeApiEmit.guest(header(config.group), "${ComposeApiEmit.dir(pkg)}/api/Generated${config.guestFileSuffix}.kt", "$pkg.api", what, "$tag", level)),
-    mapOf(ComposeApiEmit.host(header(config.group), "${ComposeApiEmit.dir(pkg)}/composeui/api/Generated.kt", "$pkg.composeui.api", what, "$tag", level)),
+    mapOf(guest.first to guest.second + extrasLevel?.let(ComposeApiEmit::guestExtras).orEmpty()),
+    mapOf(host.first to host.second + extrasLevel?.let(ComposeApiEmit::hostExtras).orEmpty()),
   )
 }
 
