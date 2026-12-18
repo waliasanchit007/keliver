@@ -56,6 +56,33 @@ grep -qx 'package acme.screens' "$S" 2>/dev/null && grep -qx 'package acme.logic
   && grep -q 'import acme.screens.ProfileScreenBindings' "$L" \
   && ok "they take the app's packages (acme.screens, acme.logic), not Keliver's own" \
   || bad "wrong packages: $(grep -h '^package' "$S" "$L" 2>/dev/null | tr '\n' ' ')"
+# MS4-32: an app that names no version (or a 0.4 one) gets the 0.4 widget-grammar screen, byte for byte.
+FX="$ROOT/scripts/fixtures/keliver-new-screen-0.4"
+cmp -s "$S" "$FX/screens/profile.kt" && cmp -s "$L" "$FX/logic/ProfilePresenter.kt" \
+  && ok "MS4-32: an app with no keliverVersion gets the 0.4 screen and presenter, byte for byte (scripts/fixtures/keliver-new-screen-0.4)" \
+  || bad "MS4-32: the 0.4 output differs from its fixture"
+for kv in 0.4.1 0.5.0 0.5.3; do
+  VA="$RUN/ver-${kv//./}"
+  mkdir -p "$VA/src/jsMain/kotlin/screens"
+  printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "%s" } }\n' "$kv" > "$VA/keliver.portal.json"
+  printf 'package acme.screens\n\nfun placeholder() = Unit\n' > "$VA/src/jsMain/kotlin/screens/home.kt"
+  ( cd "$VA" && bash "$BIN/keliver-new-screen.sh" Profile ) > "$RUN/ver-$kv.log" 2>&1; rc=$?
+  VS="$VA/src/jsMain/kotlin/screens/profile.kt"; VL="$VA/src/jsMain/kotlin/logic/ProfilePresenter.kt"
+  case "$kv" in
+    0.4.1)
+      [ "$rc" = 0 ] && cmp -s "$VS" "$FX/screens/profile.kt" && cmp -s "$VL" "$FX/logic/ProfilePresenter.kt" \
+        && ok "MS4-32: an app on $kv gets the 0.4 screen, byte for byte" || bad "MS4-32: an app on $kv (rc=$rc)" ;;
+    *)
+      if [ "$rc" = 0 ] && grep -q '^import dev.keliver.compose.material3.Text$' "$VS" && grep -q 'onClick = { b.onPrimary() }' "$VS" \
+         && grep -q '^interface ProfileScreenBindings' "$VS" && grep -q 'fun onPrimary()' "$VL" \
+         && ! grep -qE 'StyledText|dev\.keliver\.(layout|material)\.compose' "$VS" "$VL" \
+         && ! grep -q '[$]' "$VS" "$VL"; then
+        ok "MS4-32: an app on $kv gets the Bindings-form screen on the generated core widgets (no StyledText), and a presenter for it"
+      else
+        bad "MS4-32: an app on $kv (rc=$rc)"; cat "$RUN/ver-$kv.log"
+      fi ;;
+  esac
+done
 before_again="$(cat "$S" 2>/dev/null)"
 ( cd "$APP" && bash "$BIN/keliver-new-screen.sh" Profile ) > "$RUN/screen-again.log" 2>&1
 [ $? -ne 0 ] && [ -n "$before_again" ] && grep -q "refusing to overwrite $S" "$RUN/screen-again.log" \
