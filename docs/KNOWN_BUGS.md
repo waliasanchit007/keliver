@@ -3752,24 +3752,37 @@ its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports 
 in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
 with their bounds until then.
 
-### U70. Three editor findings from the 2026-12-16 D14 round-trip, waiting on PR #449 — OPEN, RECORDED (found 2026-12-16)
+### U70. Three editor findings from the 2026-12-16 D14 round-trip — the column-0 move FIXED in MS4-30 slice 3 (PR #474), its undo's layout and the other two OPEN (found 2026-12-16)
 
-Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. Each waits on that PR; none is fixed here.
+Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. The first is fixed in MS4-30 slice 3; the other two are open.
 
 - **`MoveNode` write-back lands at column 0 and leaves an empty `item { }`.** Moving a node into a container writes it at the start of the
   line (no indentation of the container's body) and the source container keeps an empty `item { }` block behind. The file compiles; the
   diff is noisy and the formatter must run.
+  **FIXED in MS4-30 slice 3 (PR #474), with one remainder:** Moving a statement into or out of a one-line lazy block (`item { Text("Header") }`) used to write it at column 0. Write-back now opens the
+  block first (its statements on their own lines, one step in), whitespace only. The undo gives the DOCUMENT back, not every byte: the block it
+  opened stays opened. `InspectorWriteBackTest` (`aTextMovedAfterAOneLineItemsTextLandsAtTheBlocksDepth`, `…Before…`) checks the file after the undo reads
+  back as the same tree, with no statement at column 0 and the original once whitespace is collapsed, and that it is NOT byte-equal. What
+  `git diff` shows after the undo of a move in `LazyColumn { item { Text("Header") } item { Text("Footer") } }`: both blocks changed from
+  `item { Text("Header") }` to `item {` / `Text("Header")` / `}` (the same for the footer), and nothing else. Why not fixed: write-back is stateless per
+  write, so at the undo it cannot tell a block it opened from one the author wrote on several lines (collapsing every single-statement block would
+  rewrite source nobody touched). Follow-up (about 1 agent-day): the relay remembers, per file, the blocks it opened (by handle, cleared on a
+  re-ingest that changes the file) and write-back closes those when the block's statements are back to the one it had, with a byte-for-byte test.
+  Also fixed there: moving the only statement out of an `item { }` block deletes the emptied block in the same batch, and its undo restores the file
+  byte for byte (that case is exact). U71 (the made-up root of a multi-statement body took no edit) is fixed; its edits, reorders and inserts are
+  undone byte for byte, on generated and on legacy screens.
 - **`{ }` handlers without Bindings ingest as RawCode.** A lambda handler (`onClick = { }` and its kin) on a screen that declares no
   Bindings is recognized as RawCode instead of a handler, so the node cannot be edited visually.
 - **`AsyncImage` drew blank on the emulator in the D14 run; the cause is UNKNOWN.** Not yet reproduced apart from that run (network,
   Coil on the host, the URL and the guest's call record are all unchecked).
 
-### U71. Four editor findings from the 2026-12-16 D14 round-trip, waiting on PR #460 — OPEN, RECORDED (found 2026-12-16)
+### U71. Four editor findings from the 2026-12-16 D14 round-trip — the made-up root's refused edits FIXED in MS4-30 slice 3 (PR #474), the other three OPEN (found 2026-12-16)
 
-Found in the same run; each waits on PR #460 and none is fixed here.
+Found in the same run (PR #460's screens). The first is fixed in MS4-30 slice 3; the other three are open.
 
 - **Write-back refuses every edit on a screen or component with a made-up root.** When the recognizer cannot name the file's root
-  composable it invents one; every edit to such a file is then refused by write-back.
+  composable it invents one; every edit to such a file is then refused by write-back. **FIXED in MS4-30 slice 3 (PR #474):** edits, reorders and inserts are written and undone byte for
+  byte, on generated and legacy screens; a statement placed first goes after the component's `val` locals.
 - **The made-up root is selectable and shows the legacy inspector with inert controls.** Selecting it opens the old inspector, whose
   controls do nothing.
 - **A local `val` followed by a `Column` body ingests as 2 RawCode.** The statements before the root composable and the composable
