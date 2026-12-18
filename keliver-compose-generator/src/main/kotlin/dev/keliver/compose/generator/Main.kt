@@ -564,6 +564,7 @@ fun runGroup(args: List<String>): List<String> {
       config.extras,
       config.extraModifiers,
       readExtraDefaults(File(arg("--extras-source"))),
+      readExtraShapes(File(arg("--extras-source"))),
     )
     Triple(extrasLockFile, lock, problems)
   } else {

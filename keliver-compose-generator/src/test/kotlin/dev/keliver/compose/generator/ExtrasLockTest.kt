@@ -40,7 +40,11 @@ class ExtrasLockTest {
     widgets: List<String> = core.extras,
     modifiers: List<String> = core.extraModifiers,
     defaults: Map<String, Map<String, Boolean>> = sourceDefaults,
-  ) = updateExtrasLock(old, api, widgets, modifiers, defaults)
+    shapes: Map<String, Map<String, String>> = sourceShapes,
+  ) = updateExtrasLock(old, api, widgets, modifiers, defaults, shapes)
+
+  /** U68: the JSON shapes the sources declare with `@jsonShape`. */
+  private val sourceShapes = readExtraShapes(File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core"))
 
   /** An API with one more extra modifier (tag [tag]) or member, as a schema change would give. */
   private fun withModifier(tag: Int, name: String, members: Map<String, Pair<String, String>>) =
@@ -136,6 +140,54 @@ class ExtrasLockTest {
     assertEquals(listOf("extra modifier 511 (ExtraSemantics) member property:actions (actions) lost its default: add a new member instead"), lost)
   }
 
+  /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
+  @Test fun aChangeOfAJsonInStringMembersShapeIsRefused() {
+    assertEquals(
+      setOf("modifier:511:property:actions", "widget:505:property:2"),
+      checkedIn.jsonShapes.keys,
+    )
+    assertEquals("""[{"k":kind,"l":label,"n":true,"t":text}]""", checkedIn.jsonShapes.getValue("modifier:511:property:actions"))
+    // A new action kind is a new key in the entry: the line changes, the type (a String) does not, and the lock refuses it.
+    val edited = sourceShapes + ("ExtraSemantics" to mapOf("actions" to """[{"k":kind,"l":label,"n":true,"t":text,"x":extra}]"""))
+    val problems = update(checkedIn, shapes = edited).second
+    assertEquals(1, problems.size, "$problems")
+    assertTrue("modifier:511:property:actions" in problems.single() && "changed its JSON shape" in problems.single() && "add a new member" in problems.single(), problems.single())
+    // Deleting the marker is refused too, and so is a marker on a member that does not exist.
+    val removed = update(checkedIn, shapes = sourceShapes - "ExtraSemantics").second
+    assertEquals(1, removed.size, "$removed")
+    assertTrue("lost its @jsonShape" in removed.single(), removed.single())
+    val stray = update(checkedIn, shapes = sourceShapes + ("ExtraPress" to mapOf("nope" to "{}"))).second
+    assertTrue(stray.any { "ExtraPress" in it && "nope" in it }, "$stray")
+    // The same shape with a NEW member is how the change is made: the level moves and the old line stays.
+    val semantics = api.modifiers.getValue(511)
+    val grown = withModifier(511, semantics.name, semantics.members + ("property:actions2" to ("actions2" to "kotlin.String")))
+    val defaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("actions2" to true)))
+    val shapes = sourceShapes + ("ExtraSemantics" to (sourceShapes.getValue("ExtraSemantics") + ("actions2" to """[{"k":kind,"x":extra}]""")))
+    val (next, none) = update(checkedIn, grown, defaults = defaults, shapes = shapes)
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn.level + 1, next.level)
+    assertEquals(checkedIn.jsonShapes.getValue("modifier:511:property:actions"), next.jsonShapes.getValue("modifier:511:property:actions"))
+  }
+
+  @Test fun theShapeReaderTakesTheMarkerAboveAParameter() {
+    val parsed = parseExtraShapes(
+      """
+      @Modifier(520)
+      public data class ExtraFixture(
+        val plain: String,
+        /**
+         * Prose.
+         * @jsonShape {"a":1,"b":[x]}
+         */
+        val json: String = "",
+        /** @jsonShape [1]  */
+        val other: String,
+      )
+      """.trimIndent(),
+    )
+    assertEquals(mapOf("ExtraFixture" to mapOf("json" to """{"a":1,"b":[x]}""", "other" to "[1]")), parsed)
+  }
+
   @Test fun theSourceReaderSeesDefaultsThroughCommentsStringsAndLambdaTypes() {
     val parsed = parseExtraDefaults(
       """
@@ -163,7 +215,9 @@ class ExtrasLockTest {
   @Test fun aRemovalOrATypeChangeIsRefused() {
     val semantics = api.modifiers.getValue(511)
     val lost = update(checkedIn, withModifier(511, semantics.name, semantics.members - "property:actions")).second
-    assertEquals(listOf("extra modifier 511 (ExtraSemantics) lost its member property:actions (actions): add a new member instead"), lost)
+    // (The member's JSON shape goes with it, and the sources still declare it: both say so too.)
+    assertTrue("extra modifier 511 (ExtraSemantics) lost its member property:actions (actions): add a new member instead" in lost, "$lost")
+    assertTrue(lost.any { "lost its @jsonShape" in it }, "$lost")
     val retyped = update(checkedIn, withModifier(511, semantics.name, semantics.members + ("property:actions" to ("actions" to "kotlin.Int")))).second
     assertEquals(listOf("extra modifier 511 (ExtraSemantics) changed member property:actions (actions) from kotlin.String to kotlin.Int: add a new member instead"), retyped)
     val removed = update(checkedIn, ApiExtras(api.widgets, api.modifiers - 512), modifiers = core.extraModifiers - "ProgressSemantics").second

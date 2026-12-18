@@ -36,6 +36,12 @@ data class ExtrasLock(
   val level: Int,
   val widgets: Map<String, ExtraEntry> = emptyMap(),
   val modifiers: Map<String, ExtraEntry> = emptyMap(),
+  /**
+   * U68: the JSON shape of each member whose string carries JSON, as the schema source's `@jsonShape` line says it, keyed
+   * `<widget|modifier>:<tag>:<member key>`. The member's type (a string) cannot show a change of the shape, so the shape is
+   * locked as text: a change is refused (the wire a bundle carries changed): add a new member instead.
+   */
+  val jsonShapes: Map<String, String> = emptyMap(),
 ) {
   companion object {
     const val GROUP = "core-extras"
@@ -115,13 +121,44 @@ fun parseExtraDefaults(source: String): Map<String, Map<String, Boolean>> {
   for (m in header.findAll(text)) {
     if (m.groupValues[1].toInt() < ExtrasLock.FIRST_TAG) continue
     val params = mutableMapOf<String, Boolean>()
-    for (p in splitTopLevel(text, m.range.last + 1)) {
+    for (r in splitTopLevel(text, m.range.last + 1)) {
+      val p = text.substring(r)
       val name = Regex("""\bval\s+(\w+)\s*:""").find(p)?.groupValues?.get(1) ?: continue
       params[name] = hasTopLevelEquals(p.substring(p.indexOf(':', p.indexOf("val $name")) + 1))
     }
     result[m.groupValues[2]] = params
   }
   return result
+}
+
+/**
+ * U68: the JSON shape a member of an extra declares, by class simple name then parameter name. A member whose string carries JSON
+ * (511's `actions`, 505's `transition`) says its shape in a comment above its parameter: `@jsonShape <one line>`. The lock records
+ * it, so a change of the line, which is a change of the wire the string carries, is refused unless it comes with a new member.
+ */
+fun parseExtraShapes(source: String): Map<String, Map<String, String>> {
+  val text = stripComments(source)
+  val result = linkedMapOf<String, Map<String, String>>()
+  val header = Regex("""@(?:Widget|Modifier)\((\d+)\)\s*(?:public\s+)?data\s+class\s+(\w+)\s*\(""")
+  for (m in header.findAll(text)) {
+    if (m.groupValues[1].toInt() < ExtrasLock.FIRST_TAG) continue
+    val shapes = mutableMapOf<String, String>()
+    for (r in splitTopLevel(text, m.range.last + 1)) {
+      val name = Regex("""\bval\s+(\w+)\s*:""").find(text.substring(r))?.groupValues?.get(1) ?: continue
+      // The comments are blanked in `text`, so the marker is read from the same range of the original.
+      val marker = Regex("""@jsonShape[ \t]+([^\n]*?)[ \t]*(?:\*/)?[ \t]*(?:\n|$)""").find(source.substring(r))?.groupValues?.get(1)
+      if (marker != null) shapes[name] = marker
+    }
+    if (shapes.isNotEmpty()) result[m.groupValues[2]] = shapes
+  }
+  return result
+}
+
+/** The extras' JSON shapes from every `*.kt` file under [dir]. */
+fun readExtraShapes(dir: File): Map<String, Map<String, String>> {
+  val all = linkedMapOf<String, Map<String, String>>()
+  for (f in dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }) all += parseExtraShapes(f.readText())
+  return all
 }
 
 /** The extras' defaults from every `*.kt` file under [dir] (core's schema sources). */
@@ -169,8 +206,8 @@ private fun stripComments(source: String): String {
 }
 
 /** The comma-separated parts of the parenthesised list that starts at [start] (just after its `(`), up to its `)`. */
-private fun splitTopLevel(text: String, start: Int): List<String> {
-  val parts = mutableListOf<String>()
+private fun splitTopLevel(text: String, start: Int): List<IntRange> {
+  val parts = mutableListOf<IntRange>()
   var depth = 0
   var from = start
   var i = start
@@ -184,12 +221,12 @@ private fun splitTopLevel(text: String, start: Int): List<String> {
       c == '-' && text.getOrNull(i + 1) == '>' -> i++
       c == '(' || c == '[' || c == '{' || c == '<' -> depth++
       c == ')' && depth == 0 -> {
-        parts += text.substring(from, i)
+        parts += from until i
         return parts
       }
       c == ')' || c == ']' || c == '}' || c == '>' -> depth--
       c == ',' && depth == 0 -> {
-        parts += text.substring(from, i)
+        parts += from until i
         from = i + 1
       }
     }
@@ -233,6 +270,7 @@ fun updateExtrasLock(
   widgetNames: List<String>,
   modifierNames: List<String>,
   defaults: Map<String, Map<String, Boolean>>,
+  shapes: Map<String, Map<String, String>> = emptyMap(),
 ): Pair<ExtrasLock, List<String>> {
   val problems = mutableListOf<String>()
   fun names(kind: String, configKey: String, listed: List<String>, found: Map<Int, ApiExtra>) {
@@ -287,7 +325,20 @@ fun updateExtrasLock(
       members = e.members.mapValues { (_, mem) -> if (mem.since < 0) mem.copy(since = level) else mem },
     )
   }
-  val new = ExtrasLock(level = level, widgets = stamp(widgets), modifiers = stamp(modifiers))
+  // U68: the declared JSON shapes, by extra kind, tag and member key (a shape on a name the API file lacks is a mistake).
+  val jsonShapes = sortedMapOf<String, String>()
+  fun shapesOf(kind: String, found: Map<Int, ApiExtra>) {
+    for ((tag, extra) in found) {
+      val declared = shapes[extra.name].orEmpty()
+      for ((k, v) in extra.members) if (v.first in declared) jsonShapes["$kind:$tag:$k"] = declared.getValue(v.first)
+      for (name in declared.keys) {
+        if (extra.members.values.none { it.first == name }) problems += "extra $kind $tag (${extra.name}) declares a @jsonShape on $name, which keliver-api.xml does not have as a member"
+      }
+    }
+  }
+  shapesOf("widget", api.widgets)
+  shapesOf("modifier", api.modifiers)
+  val new = ExtrasLock(level = level, widgets = stamp(widgets), modifiers = stamp(modifiers), jsonShapes = jsonShapes)
   if (old != null) problems += checkExtrasAppendOnly(old, new)
   return new to problems
 }
@@ -321,4 +372,12 @@ fun checkExtrasAppendOnly(old: ExtrasLock, new: ExtrasLock): List<String> = buil
   }
   compare("widget", old.widgets, new.widgets)
   compare("modifier", old.modifiers, new.modifiers)
+  // U68: a member's JSON shape is part of the wire its string carries; a changed or removed line is a changed wire.
+  for ((key, was) in old.jsonShapes) {
+    val now = new.jsonShapes[key]
+    when {
+      now == null -> add("extra $key lost its @jsonShape ($was): the shape is part of the wire: add a new member instead")
+      now != was -> add("extra $key changed its JSON shape from $was to $now: add a new member (a new extras level) instead of changing what an older bundle or host reads")
+    }
+  }
 }
