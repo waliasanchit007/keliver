@@ -266,6 +266,8 @@ internal class CachedFrameWiring(
   /** The telemetry hook: a fixed word per event (`hit`, `miss:<reason>`, `handOff:<reason>`, `written:<bytes>`, `skipped:<reason>`), never content. */
   val report: (String) -> Unit = {},
   val rules: RecordingRules = lineRecordingRules(),
+  /** Where the encode and the store write run: off the main thread (a tests' host passes `FrameWriteExecutor.Inline`). */
+  val writer: FrameWriteExecutor = BackgroundWriter,
 ) {
   /** This start's mode and what its lookup said; set by the host as they happen (main thread). */
   var startMode: FrameStartMode? by mutableStateOf(null)
@@ -274,8 +276,10 @@ internal class CachedFrameWiring(
   /** What `codeLoadSuccess` loaded (the manifest it verified, not preferences): the recorder's key, and the frame's last check (2.8). */
   var loadedRelease: FrameRelease? by mutableStateOf(null)
 
-  private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-  val writer: FrameWriteExecutor = FrameWriteExecutor { task -> io.launch { task() } }
+  private companion object {
+    val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val BackgroundWriter = FrameWriteExecutor { task -> io.launch { task() } }
+  }
 }
 
 /**
@@ -313,7 +317,7 @@ internal object KeliverCachedFrames {
  * another release under `parallel` (option (c)) and when `codeLoadSuccess` loaded another release than the frame's.
  */
 @Composable
-private fun CachedFirstFrame(
+internal fun CachedFirstFrame(
   wiring: CachedFrameWiring,
   widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
   modifier: Modifier,
