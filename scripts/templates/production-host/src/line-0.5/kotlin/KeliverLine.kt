@@ -66,6 +66,7 @@ import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.treehouse.composeui.readCachedFrameResult
 import dev.keliver.widget.WidgetSystem
+import kotlin.concurrent.Volatile
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
