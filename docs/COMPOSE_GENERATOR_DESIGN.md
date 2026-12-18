@@ -3581,9 +3581,10 @@ reference, the wire, the host feature and what an old host does.
   lookup is a Compose snapshot-state read (`ThemeSnapshotState`, a `mutableStateOf` written by `RedwoodComposition` when a
   configuration arrives), which is the whole recomposition story: a scope that only passes references reads no state, so a
   theme switch invalidates nothing in it; a scope that reads `luminance()` is invalidated and is the only one. Arithmetic on a
-  read value is a literal, as §7 says. `TextStyle.fontSize` and the other fields of a style reference stay as the guest set
-  them (they are the *override* the host merges over the reference, §6, so a read that returned the theme's value would
-  become an override when copied); a guest reads a theme style through `ThemeSnapshotState.current` (`textStyles`, `shapes`).
+  read value is a literal, as §7 says. `TextStyle.fontSize` and the other fields of a style reference were first left as the guest set
+  them (they are the *override* the host merges over the reference, §6); §44.1 (MS4-14d) now answers the host's value from the
+  snapshot in the getter while the stored field stays the override, for `fontSize`, `lineHeight`, `letterSpacing`,
+  `fontWeight` and a shape reference's corners.
 - **One holder per guest runtime, shared by its compositions, tracked per composition.** A runtime can hold several compositions
   (one per bound content; the iOS template keeps hidden contents alive beside the shown one) and a read is a plain function
   that cannot ask which composition it is in, so the holder is shared; each composition is a source that records its
@@ -3612,6 +3613,38 @@ reference, the wire, the host feature and what an old host does.
   checks the rules reach the merged profile and the AAR.
 - **A name the snapshot lacks.** A `*Defaults` colour reference (`DividerDefaults.color`) is evaluated by the host only; a read
   of it answers with the baseline's value if the name is there, else transparent black (0), so its `luminance()` is 0.
+
+### 44.1 MS4-14d: a style or shape reference reads the host's numbers, and a read is never an override (KNOWN_BUGS U65)
+
+§44 left `typography.titleMedium.fontSize` unspecified, because a getter that answered the theme's value would turn into an
+override as soon as the style is copied. 14d separates what is **stored** from what is **read**.
+
+- **Stored.** A `TextStyle` keeps the fields the guest set in its span and paragraph styles (`toSpanStyle()`, `toParagraphStyle()`),
+  as before. `copy`, `merge`, `equals`, `hashCode`, `toString` and `TextStyleCodec.toJson` use the stored fields only. `copy`'s
+  default arguments for the four themed fields read the stored field (`fontSize = this.spanStyle.fontSize`, not `this.fontSize`),
+  so `style.copy(color = c)` of a reference carries no `fontSize` and the host keeps merging the reference's own.
+  An argument the guest passes explicitly, `copy(fontSize = style.fontSize)`, is an override, as in Compose.
+- **Read.** The public getters `fontSize`, `lineHeight`, `letterSpacing` and `fontWeight` answer the stored field when it is set,
+  else, for a style that has a `reference`, the host's number from `ThemeSnapshotState.current.textStyles[reference]` (a Compose
+  state read, as for `Color`: only the reading scope recomposes on a theme switch), else unspecified. No other field is in the
+  snapshot, so none changes. `LocalTextStyle` has no snapshot entry (it differs per container) and still reads unspecified.
+- **Shape.** `Shapes.medium` and the others are now typed `CornerBasedShape`, as Compose's are. `ShapeReference` is a
+  `CornerBasedShape` whose `topStart`, `topEnd`, `bottomEnd` and `bottomStart` (now `open` on `CornerBasedShape`) read
+  `ThemeSnapshotState.current.shapes[name]` as dp corners, and zero where the host sent no entry. Its stored corners are zero and
+  `equals`/`hashCode` are the name's, as before; `CornerBasedShape.equals` compares the stored corners. A rounded or cut shape of the
+  guest's own is unchanged.
+- **Before the snapshot arrives.** The baseline holds colours only, so a read of a style or shape before the first snapshot answers
+  unspecified / zero (a null `fontWeight`); a guest that branches on it should read after the host's first configuration
+  (`LocalHostFeatures` for `keliver.themeSnapshot@1`, D2). A baseline for typography and shapes is not added: it would have to be
+  Material 3's default and would be wrong for any host with its own.
+- **Wire: unchanged.** A style's wire is `{"ref":…,"set":{…the stored fields…}}` and a shape's `{"ref":…}`; no byte changes, no host
+  feature, no lock entry. Only the guest library's API changes (the API dump: the four corner getters are `open`, `ShapeReference`
+  extends `CornerBasedShape`, `Shapes.*` return it), which is source-compatible for a caller.
+- **Evidence.** `ThemeStyleReadsTest` (core-composeui same-source; JVM and iOS simulator) under a host theme that is not Material
+  3's default (title medium 30 sp, medium shape 20 dp): the guest's `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight` and
+  corner read the host's numbers, equal to native's; a `copy(color = …)` of a reference still reads (and draws at) the host's own
+  size; and a guest column of copies of references draws 0 differing pixels against the same native column. `ThemeReadsTest`
+  (values; JVM, JS, wasm, iOS) pins the wire and equality of a read-then-copied style.
 
 ## 43. MS4-33 slice 1: golden screens for the corpus, native in place on the emulator and the simulator
 

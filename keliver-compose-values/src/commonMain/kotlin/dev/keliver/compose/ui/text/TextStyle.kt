@@ -60,8 +60,8 @@ import dev.keliver.compose.ui.text.style.isUnspecified
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import dev.keliver.compose.ui.unit.sp
-import dev.keliver.ui.TextStyleSnapshot
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.ui.TextStyleSnapshot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -190,6 +190,7 @@ public class TextStyle private constructor(
   public val color: Color get() = spanStyle.color
   public val brush: Brush? get() = spanStyle.brush
   public val alpha: Float get() = spanStyle.alpha
+
   // MS4-14d (design §44.1, KNOWN_BUGS U65): these four are what the host's theme sends in its snapshot. The getter answers the
   // guest's own field, else (for a style that is a theme reference) the host's value; the stored field in [spanStyle] and
   // [paragraphStyle] stays unset, and `copy`, `merge`, `equals` and the codec use the stored one, so a read is never an override.

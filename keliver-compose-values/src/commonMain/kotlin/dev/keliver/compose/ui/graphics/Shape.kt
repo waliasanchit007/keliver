@@ -54,8 +54,7 @@ public abstract class Shape internal constructor()
  * docs/COMPOSE_GENERATOR_DESIGN.md §44.1), and zero where the host sent none. The wire is the name only; a read is never part of it.
  */
 @Immutable
-public class ShapeReference internal constructor(public val name: String) :
-  CornerBasedShape(ZeroCornerSize, ZeroCornerSize, ZeroCornerSize, ZeroCornerSize) {
+public class ShapeReference internal constructor(public val name: String) : CornerBasedShape(ZeroCornerSize, ZeroCornerSize, ZeroCornerSize, ZeroCornerSize) {
   public companion object {
     public fun of(name: String): ShapeReference = ShapeReference(name)
   }

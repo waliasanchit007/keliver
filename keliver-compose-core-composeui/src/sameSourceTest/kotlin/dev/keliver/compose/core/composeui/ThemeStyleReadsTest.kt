@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -33,26 +34,28 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
-import dev.keliver.compose.material3.MaterialTheme as GuestTheme
+import dev.keliver.compose.foundation.layout.size as guestSize
 import dev.keliver.compose.material3.Shapes as GuestShapes
+import dev.keliver.compose.material3.Surface as GuestSurface
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.material3.Typography as GuestTypography
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.graphics.Color as GuestColor
 import dev.keliver.compose.ui.platform.testTag as guestTestTag
+import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.ui.unit.sp as guestSp
 import dev.keliver.ui.UiConfiguration
 import kotlin.test.AfterTest
@@ -112,7 +115,7 @@ class ThemeStyleReadsTest {
     }
     settle(host)
 
-    val t =hostTypography.titleMedium
+    val t = hostTypography.titleMedium
     val native = readout(t.fontSize.value, t.lineHeight.value, t.letterSpacing.value, t.fontWeight!!.weight, hostShapes.medium.topStart.toPx(Size(100f, 100f), Density(1f)))
     assertEquals(native, textOf("reads"), "the guest's reads against native Compose's")
     val b = hostTypography.bodyMedium
@@ -156,6 +159,32 @@ class ThemeStyleReadsTest {
     assertEquals(0, differingPixels(native, guest, "ms4-14d/style-copy-diff.png"), "pixels that differ between native Compose and the guest")
     // The picture is not blank: 30 sp red text was drawn.
     assertNotEquals(0, nonWhite(native))
+  }
+
+  /** A shape reference is a `CornerBasedShape` since 14d; the host must still resolve it by name, not build it from its (read) corners. */
+  @Test fun aShapeReferenceStillDrawsTheHostsCorners() = runComposeUiTest {
+    val flow = MutableStateFlow(UiConfiguration())
+    val host = guestOnHost(uiConfigurations = flow) {
+      GuestSurface(shape = GuestShapes.medium, color = GuestColor.Red, modifier = GuestModifier.guestSize(100.guestDp, 100.guestDp)) {}
+    }.also { hosts += it }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      HostTheme {
+        val snapshot = themeSnapshot()
+        SideEffect { flow.value = UiConfiguration(theme = snapshot) }
+        Box(Modifier.size(120.dp, 120.dp).testTag("slot")) {
+          if (showGuest) host.root.Render(null) else Surface(shape = MaterialTheme.shapes.medium, color = Color.Red, modifier = Modifier.size(100.dp, 100.dp)) {}
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    settle(host)
+    val guest = onNodeWithTag("slot").captureToImage()
+    assertEquals(0, differingPixels(native, guest, "ms4-14d/shape-ref-diff.png"), "pixels that differ between native Compose and the guest")
+    // The 20 dp corner is really drawn (a square would have no transparent corner pixel).
+    assertNotEquals(Color.Red, native.toPixelMap()[0, 0])
   }
 
   private fun nonWhite(image: ImageBitmap): Int {
