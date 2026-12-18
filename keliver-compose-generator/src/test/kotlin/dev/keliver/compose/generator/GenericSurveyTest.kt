@@ -174,6 +174,58 @@ class GenericSurveyTest {
     assertEquals(setOf(SlotKind.K3), kindsOf("SwipeToDismissBox", "backgroundContent"))
   }
 
+  /**
+   * MS4-51b remainder, C3's K12 sweep (docs/MS4_PLAN.md section 3): every K12 per-frame value parameter on the surface of
+   * every package `core.json` includes either BINDS (a `perFrameBindings` entry serves its shape in a group that sets the
+   * flag, core does) or FAILS WITH ITS MESSAGE (K12's own: the shape, the alternative in the parameter's own type, and the
+   * pointer to the binding), as the stub the generator emits at compile time where the overload shows it, else at the first
+   * call. A new K12 parameter with neither fails here. Counts go to `build/k12-sweep.md`.
+   */
+  @Test fun everyK12ParameterBindsOrFailsWithItsMessage() {
+    class Hit(val owner: String, val param: String, val type: TypeRef)
+    val hits = mutableListOf<Hit>()
+    for (item in surfaceItems(corePackages)) {
+      for (p in item.params) {
+        val t = p.type.toRef()
+        if (t.isFunction && slotKind(t) == SlotKind.K12) hits += Hit(item.owner.removePrefix("androidx.compose."), p.name, t)
+      }
+    }
+    assertTrue(hits.isNotEmpty(), "the surface has K12 parameters")
+    val bound = mutableListOf<Hit>()
+    val message = mutableListOf<Hit>()
+    val neither = mutableListOf<Hit>()
+    TypeMap.perFrameEnabled = true
+    try {
+      for (h in hits) {
+        val msg = slotMessage(h.param, h.type).orEmpty()
+        val whole = "K12" in msg && h.type.canonical() in msg && "MS4-51b" in msg
+        when {
+          TypeMap.perFrameOf(h.type) != null -> bound += h
+          whole -> message += h
+          else -> neither += h
+        }
+      }
+    } finally {
+      TypeMap.perFrameEnabled = false
+    }
+    fun names(l: List<Hit>) = l.joinToString { "${it.owner}.${it.param}: ${it.type.canonical()}" }
+    val report = buildString {
+      appendLine("# K12 sweep (MS4-51b remainder, C3)")
+      appendLine()
+      appendLine("${hits.size} K12 parameters: ${bound.size} bind, ${message.size} fail with their message, ${neither.size} neither.")
+      appendLine()
+      appendLine("## Bind (${bound.size})")
+      for ((type, ms) in bound.groupBy { it.type.canonical() }.toSortedMap()) appendLine("- `$type` ×${ms.size}: " + ms.joinToString { "${it.owner.substringAfterLast('.')}.${it.param}" })
+      appendLine()
+      appendLine("## Fail with the message (${message.size})")
+      for ((type, ms) in message.groupBy { it.type.canonical() }.toSortedMap()) appendLine("- `$type` ×${ms.size}: " + ms.joinToString { "${it.owner.substringAfterLast('.')}.${it.param}" })
+    }
+    File("build/k12-sweep.md").also { it.parentFile.mkdirs() }.writeText(report)
+    println(report)
+    assertTrue(neither.isEmpty(), "a K12 parameter that neither binds nor fails with its message: ${names(neither)}")
+    assertTrue(bound.isNotEmpty(), "the binding serves at least the progress and offset lambdas")
+  }
+
   @Test fun coverageReport() {
     val report = StringBuilder()
     fun line(s: String = "") = report.appendLine(s)
