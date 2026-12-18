@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,6 +32,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.ui.UiConfiguration
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Renders [native] and then [guest] (MS4-05a's CorpusTest harness, shared by the generated corpus and
@@ -57,12 +60,17 @@ internal fun renderPair(
   // For a sample without one the picture is the slot's, as before.
   runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH * density, CORPUS_SLOT_HEIGHT * density), density = Density(density)) {
     mainClock.autoAdvance = false
-    val host = guestOnHost(fault = fault, density = guestDensity.toDouble()) { guest.content() }
+    // The host tells the guest its theme, as a real host does (`keliver.themeSnapshot@1`): a guest read of a theme value (a theme
+    // shape printed in a string, `luminance()`) is then the host's, not the baseline's. It is sent from the content's first frame.
+    val configurations = MutableStateFlow(UiConfiguration(density = guestDensity.toDouble()))
+    val host = guestOnHost(fault = fault, uiConfigurations = configurations) { guest.content() }
     try {
       // 0: nothing (only in the paused-clock mode, before and between the two sides), 1: native, 2: the guest.
       var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
       setContent {
         CorpusTheme {
+          val theme = themeSnapshot()
+          SideEffect { configurations.value = UiConfiguration(density = guestDensity.toDouble(), theme = theme) }
           Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
             // The same wrapper on both sides: the root of what the semantics oracle compares. The guest's box fills the slot
             // as the slot itself does for the native sample: a popup (DropdownMenu) is placed against the layout it is

@@ -21,6 +21,7 @@ import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.toCompact
+import dev.keliver.compose.wire.toComposeString
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -32,7 +33,8 @@ public class CornerSize internal constructor(internal val dp: Dp?, internal val 
   public fun percentOrNull(): Int? = percent
   override fun equals(other: Any?): Boolean = other is CornerSize && other.dp == dp && other.percent == percent
   override fun hashCode(): Int = 31 * (dp?.hashCode() ?: 0) + (percent ?: 0)
-  override fun toString(): String = if (percent != null) "CornerSize($percent%)" else "CornerSize($dp)"
+  // As Compose's: `CornerSize(size = 8.0.dp)`, `CornerSize(size = 50.0%)` (its percent is a Float).
+  override fun toString(): String = if (percent != null) "CornerSize(size = ${percent.toFloat().toComposeString()}%)" else "CornerSize(size = $dp)"
 }
 
 @Stable public fun CornerSize(size: Dp): CornerSize = CornerSize(size, null)
@@ -63,7 +65,7 @@ public class RoundedCornerShape(
   bottomEnd: CornerSize,
   bottomStart: CornerSize,
 ) : CornerBasedShape(topStart, topEnd, bottomEnd, bottomStart) {
-  override fun toString(): String = "RoundedCornerShape($topStart, $topEnd, $bottomEnd, $bottomStart)"
+  override fun toString(): String = "RoundedCornerShape(topStart = $topStart, topEnd = $topEnd, bottomEnd = $bottomEnd, bottomStart = $bottomStart)"
 }
 
 @Stable public fun RoundedCornerShape(corner: CornerSize): RoundedCornerShape = RoundedCornerShape(corner, corner, corner, corner)

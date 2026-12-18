@@ -17,9 +17,11 @@ package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.foundation.shape.CornerSize
 import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.JsonCodec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -52,7 +54,15 @@ public class ShapeReference internal constructor(public val name: String) : Shap
 
   override fun equals(other: Any?): Boolean = other is ShapeReference && other.name == name
   override fun hashCode(): Int = name.hashCode()
-  override fun toString(): String = "Shape(ref=$name)"
+  /**
+   * A shape prints as the one it is: a theme shape the host's snapshot holds (docs/COMPOSE_GENERATOR_DESIGN.md §44) prints as
+   * Compose prints it (`RoundedCornerShape(topStart = CornerSize(size = 8.0.dp), ...)`), a state read like the colour reads.
+   * With no snapshot (an old host) or a shape the snapshot lacks, the reference's own name: `Shape(ref=shapes.small)`.
+   */
+  override fun toString(): String {
+    val shape = ThemeSnapshotState.current.shapes[name] ?: return "Shape(ref=$name)"
+    return RoundedCornerShape(shape.topStart.dp, shape.topEnd.dp, shape.bottomEnd.dp, shape.bottomStart.dp).toString()
+  }
 }
 
 private object Rectangle : Shape() {
