@@ -39,6 +39,12 @@ longest=0
 DEFAULT_SIGNATURE='was not found in any of the following sources'
 DEFAULT_SIGNATURE+='|(Could not (resolve|GET|HEAD)|Read timed out|Connect timed out|Connection (reset|timed out)|Connect to [^ ]+ failed|SocketTimeoutException).*(plugins\.gradle\.org|repo[0-9]*\.maven\.org)'
 DEFAULT_SIGNATURE+='|(plugins\.gradle\.org|repo[0-9]*\.maven\.org).*(Read timed out|Connect timed out|Connection (reset|timed out)|SocketTimeoutException)'
+# Two download flakes whose own message names neither host (2026-12-16): the embed-floor check's wrapper
+# around a Gradle resolution that died on a TLS read timeout (#467), and Robolectric fetching its android-all
+# jar (#457). A genuinely unresolvable dependency prints the first too, so a persistent failure costs the
+# two bounded retries, then fails with its own status.
+DEFAULT_SIGNATURE+="|Gradle could not resolve the embed's classpath"
+DEFAULT_SIGNATURE+='|Failed to fetch maven artifact org\.robolectric:android-all-instrumented'
 SIGNATURE="${RETRY_SIGNATURE:-$DEFAULT_SIGNATURE}"
 DIR="${RETRY_LOG:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}}"
 LOG="$(mktemp "${DIR%/}/ci-retry.XXXXXX")" || exit 2

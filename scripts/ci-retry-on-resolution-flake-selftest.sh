@@ -48,6 +48,15 @@ run 1 "$SIG"
 run 1 "Could not GET 'https://plugins.gradle.org/m2/x.pom'. Read timed out"
 { [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "a Plugin Portal timeout is retried" || bad "timeout: rc=$RC runs=$RUNS"
 
+run 1 "Gradle could not resolve the embed's classpath (log: /tmp/x/gradle.log)."
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "the embed-floor check's classpath failure is retried (#467)" || bad "embed classpath: rc=$RC runs=$RUNS"
+
+run 1 "Caused by: java.lang.RuntimeException: Failed to fetch maven artifact org.robolectric:android-all-instrumented:14-robolectric-10818077-i7"
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "Robolectric's android-all download failure is retried (#457)" || bad "robolectric: rc=$RC runs=$RUNS"
+
+run 1 "Failed to fetch maven artifact org.example:other:1"
+{ [ $RC = 1 ] && [ "$RUNS" = 1 ]; } && ok "another artifact's fetch failure is not retried" || bad "other fetch: rc=$RC runs=$RUNS"
+
 run 5 "$SIG"
 { [ $RC = 1 ] && [ "$RUNS" = 2 ]; } && ok "the signature twice: exactly one retry, then fails" || bad "flake twice: rc=$RC runs=$RUNS"
 

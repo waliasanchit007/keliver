@@ -125,6 +125,30 @@ class BundleEventsTest {
     }
   }
 
+  @Test fun anErrorFromStartFreesTheSlotAndIsRethrown() {
+    val e = BundleEvents({ 1 }, heartbeatSeconds = 3600, maxListeners = 1)
+    try {
+      val thrown = runCatching { e.subscribe(ByteArrayOutputStream(), start = { throw AssertionError("boom") }) }.exceptionOrNull()
+      assertTrue(thrown is AssertionError, "an Error is not swallowed: $thrown")
+      assertEquals(0, e.listening, "the slot is freed")
+      assertTrue(e.hasRoom())
+    } finally {
+      e.close()
+    }
+  }
+
+  @Test fun aRefusalRunsOutsideTheLock() {
+    val e = BundleEvents({ 1 }, heartbeatSeconds = 3600, maxListeners = 1)
+    try {
+      e.subscribe(ByteArrayOutputStream())
+      var heldWhileRefusing: Boolean? = null
+      assertFalse(e.subscribe(ByteArrayOutputStream(), refused = { heldWhileRefusing = Thread.holdsLock(e) }))
+      assertEquals(false, heldWhileRefusing, "the refusal's socket I/O must not hold the lock")
+    } finally {
+      e.close()
+    }
+  }
+
   @Test fun moreDevicesThanTheLimitAreRefused() {
     repeat(3) { events.subscribe(ByteArrayOutputStream()) }
     assertFalse(events.hasRoom())
