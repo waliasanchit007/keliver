@@ -66,12 +66,17 @@ clone without it fails checkout partway.
 `UiDocument` carries and `collectContract` takes; neither holds a catalog of its own),
 `portal-legacy-catalog` (legacy's generated `GeneratedCatalog.kt`/`GeneratedExporter.kt`
 and `LegacyCatalog : WidgetCatalog`, package `dev.keliver.portal`; MS4-53 slice 1),
-`portal-render` (shared RenderNode), `portal-compose-render` (published editor canvas for
-Compose-shaped screens, `ComposeCanvas`; product groups only; not yet called by the shell, MS4-30),
+`portal-render` (legacy's RenderNode only), `portal-preview` (the preview contracts:
+`AppPreviewEntry`, `PreviewBindings`, personas, flows, `CompiledComponent`; published),
+`portal-compose-render` (published editor canvas for
+Compose-shaped screens, `ComposeCanvas`; product groups only),
 `portal-editor` (the
-REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; a consumer
+REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; draws the generated
+canvas only; a consumer
 app ships a per-app editor by depending on it + supplying its own AppPreviewEntry),
-`web-spike` (Keliver's OWN thin editor executable = shell + AppLibPreview → :8096),
+`portal-editor-legacy` (legacy's canvas for the shell, plugged in through
+`LegacyEditorSupport`: `runPortalEditor(entry, flows, legacy = LegacyEditor)`; MS4-53 slice 3a),
+`web-spike` (Keliver's OWN thin editor executable = shell + legacy canvas + AppLibPreview → :8096),
 `portal-schema-codegen` (schemas → catalog/exporter into `portal-legacy-catalog`, RenderNode
 into `portal-render`; `portal-core` holds no generated file — regenerate when
 schemas change, CI has a staleness guard).
@@ -123,6 +128,8 @@ RedwoodBuildPlugin.kt, tag `vX.Y.Z`, `gh workflow run
 publish-maven-central.yml -f ref=vX.Y.Z` (guards tag==const). `v*` also fires
 publish.yml. Pre-gate locally: `publishToMavenLocal -PkeliverVersion=X.Y.Z
 -DRELEASE_SIGNING_ENABLED=false` + `apiCheck`.
+`keliver-material-*`, `portal-render`, `portal-legacy-catalog` and `portal-editor-legacy` publish only with
+`-PkeliverLegacy` (Q17; neither Central workflow passes it; the local-maven reference route does).
 
 *Tools bundle* (`keliver-portal-tools-X.Y.Z.zip`, a GitHub release asset): bump
 `build-support/portal-tools.version`, tag **`portal-tools-vX.Y.Z`**. That tag
