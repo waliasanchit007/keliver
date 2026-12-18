@@ -20,6 +20,10 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -337,10 +341,17 @@ public class FrameHooks {
 public fun plainTextLines(text: String?): List<List<TextLine>> =
   if (text == null) emptyList() else listOf(text.split('\n').map { TextLine(0f, it.length, it.length) })
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress &&
   when (this) {
     is ScrollState -> value == 0
     is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    // MS4-36 slice 2 (ScrollOrigin): the grids, the pagers and the carousels, at their first item or page, exactly.
+    is LazyGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    is LazyStaggeredGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    is PagerState -> currentPage == 0 && currentPageOffsetFraction == 0f
+    // A carousel exposes no offset: it snaps, so one that is not scrolling (checked above) is at an item.
+    is CarouselState -> currentItem == 0
     else -> false
   }
 

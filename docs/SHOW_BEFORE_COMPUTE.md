@@ -2011,6 +2011,57 @@ prototype's.
   record is `@StyleToken`" classify future parameters of that name or type without a review line. The pixel pass
   covers the `Whole` level only, not `Shell`, which the strict list exists for.
 
+### The product groups' rules (MS4-36 slice 2, first part)
+
+What slice 2's first PR does, in the plan row's numbering:
+
+- **(6) The debug label leaves the wire's values (before the 0.5.0 freeze).** `AnimatedRefCodec` no longer writes
+  (or reads) `"label"`: `{"id":7,"spec":…,"vt":0.02}` is the whole value. `ExtraAnimated` gains
+  `@NeverCached val label: String = ""` (a modifier property cannot be a nullable `String`: the protocol codegen's
+  serializer for one does not compile), which the guest fills from the reference's label and the host reads for the
+  `animate*AsState` label (empty: the default name). So a `Shell` frame no longer keeps guest text inside a
+  `@StyleToken` value. A `PerFrameForm`'s `in.anim` carries no label either (the form's version-1 grammar is unchanged:
+  the closed key set never had one; the nested `AnimatedRef` had), so a form's input animation has the host's default
+  inspector name. An older guest's `"label"` still decodes (ignored). `Shimmer` stays excluded.
+- **(1) The host-state handle's first hook: `@BlocksFrameWhenPresent`.** On a nullable `RemoteObjectWire?`
+  property: while the handle is present nothing is recorded (`refreshing`), absent the widget replays. The four top bars'
+  `scrollBehavior` carry it, so a bar without one is `@Replayable` again (10 samples). The recorder reads it from the
+  same `blockingWidgetProperties` list as `@BlocksFrameWhenTrue`: a Boolean is a JSON primitive, a handle an object.
+- **(7) The five report modifiers are host reports: `@HostReport`.** `onSizeChanged`, `onGloballyPositioned`,
+  `onPlaced`, `onFirstVisible` and `onVisibilityChanged` are listed under `frameRules.hostReports` in `core.json`; the
+  generated `reportModifierHandles` (a new `RecordingRules` parameter) names each one's `Int` handle property. An event
+  on a node's modifier channel (tag 1000) is not input when it carries that handle, or is one of the payload words sent
+  before it (negative: `-1 - w`) on a node with such a modifier. A click's handle on the same node still is input.
+  **A gap to know:** a screen that lays itself out from the reported size has the guest's answer one message later
+  than the recorded edge, so its frame can show the pre-report layout. The corpus samples draw the modifier only; the
+  gate cannot see that. A screen that does this should be checked on a device before C14 counts it.
+- **(2) `ScrollOrigin` on the grids, pagers and carousels.** The renderers already registered their states with the
+  hooks (`pressScrollContainer`); `atOrigin()` now knows `LazyGridState`, `LazyStaggeredGridState`
+  (`firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0`), `PagerState` (`currentPage == 0 &&
+  currentPageOffsetFraction == 0f`) and `CarouselState` (`currentItem == 0`: it exposes no offset and snaps, so a
+  carousel that is not scrolling is at an item; **not exact for a carousel left part of an item off item 0**, KNOWN_BUGS U72). Their non-null
+  `state` handle is `@StyleToken` for a `scrollContainers` declaration (its wire holds indices, offsets and scroll
+  commands, never text): replayed fresh, which is the drawn state because the recorder records a scroller only at its
+  origin. `FrameHooksTest` has a case per kind (`LazyVerticalGrid`, `LazyVerticalStaggeredGrid`, `HorizontalPager`,
+  `HorizontalUncontainedCarousel`): a pixel off the origin blocks the write (a drag for the pager; whole items for the
+  carousel, whose check cannot see a pixel), and a carousel the guest started at item 1 is not at its origin.
+
+**The ratchet, at this PR.** 454 equal, 4 differ, 82 not recorded, 0 failed (415, 4 and 121 before): the 10 top-bar
+samples (`TopAppBar` x4 with factory samples), the 7 report-modifier samples and the 22 scroller samples (the 4 grids,
+both pagers, the 3 carousels, `animateItem` in a grid, `maskClip` and `maskBorder` in a carousel) are equal. Each moved
+because of exactly the hook above and shows 0 differing pixels replayed against live. What stays not recorded, by
+reason: windows, popups and live input off `@Replayable` by config (about 53), a non-null host-state handle without a
+hook (the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`,
+the four pickers, about 25) and `AnnotatedString` text (`Text`, `BasicText`).
+
+**Costed, not done in this PR** (agent-days, by the plan row's numbering): (1) the non-null handles, one hook per widget
+(a drawer's state is `Closed` at the first frame, a picker's selection is data), about 1.5; (3) `TextLines` and text
+paths for `AnnotatedString` on `Text`, `BasicText` and the Material 3 text widgets, with I4's height test (the
+generator's host emitter, then the gate on `Shell`), about 1.5; (4) text fields replayed empty (decision 14), about 0.5;
+(5) the pager's auto-advance held for `LocalContentShown`, about 0.5; (8) `Semantics` and the draw scopes, about 1;
+(9) the timer-driven widgets (the 4 differing indicator samples: exclude, snap or accept as an expected difference),
+about 0.5; (10) I4's height-equality test and the gate's iOS run, about 0.5.
+
 ## 8. Alternatives considered and rejected
 
 | Alternative | Why not |

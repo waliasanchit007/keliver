@@ -18,6 +18,7 @@ package dev.keliver.compose.generator
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -130,6 +131,20 @@ class FrameRuleEmitterTest {
     assertTrue("  @NotData val onClick: kotlin.Int,\n" in schema, "an event's handle")
   }
 
+  /** MS4-36 slice 2: a modifier the config lists under `hostReports` is `@HostReport` (its events are the host's own reports). */
+  @Test fun aHostReportModifierIsAnnotatedAndAnUnknownSpecFailsGeneration() {
+    val reporting = FrameRulesConfig(emptyList(), hostReports = setOf(tap.spec))
+    val schema = schemaOf(config(reporting))
+    assertTrue("@Replayable\n@HostReport\n@Modifier(1)\npublic data class GenTap1(" in schema, schema)
+    assertTrue("import dev.keliver.schema.HostReport\n" in schema)
+    assertFalse("@HostReport\n@Widget" in schema)
+
+    val c = config(FrameRulesConfig(emptyList(), hostReports = setOf("androidx.compose.foundation.nothing()")))
+    val p = plan(c, listOf(label, tap), LockBuilder(Lock("g")))
+    val failure = assertFailsWith<IllegalArgumentException> { FrameRuleEmitter(c, p.filterIsInstance<Plan.Generated>()).checkExceptions() }
+    assertTrue("hostReports names no generated modifier" in failure.message.orEmpty(), failure.message)
+  }
+
   @Test fun exceptionsClassifyByParameterOrByDeclaration() {
     val schema = schemaOf(
       config(
@@ -214,13 +229,29 @@ class FrameRuleEmitterTest {
     }
   }
 
-  @Test fun aHostStateHandleFailsClosedUntilItsHookExists() {
+  @Test fun aNonNullHostStateHandleFailsClosedUntilItsOwnHookExists() {
     val handle = "androidx.compose.material3.SomeState"
     TypeMap.remoteState += handle
     try {
       val state = Classified(ParamInfo("state", TypeRef(handle), false), ParamKind.VALUE, DefaultCase.NONE)
       val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(state))
-      assertEquals("", FrameRuleEmitter(config(rules()), listOf(p)).memberAnnotations(p), "MS4-36 slice 2 builds the hook")
+      assertEquals("", FrameRuleEmitter(config(rules()), listOf(p)).memberAnnotations(p), "a drawer's state: per-widget hooks are costed")
+    } finally {
+      TypeMap.remoteState -= handle
+    }
+  }
+
+  /** MS4-36 slice 2: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the frame only while present: a bar without one replays. */
+  @Test fun aNullableHostStateHandleBlocksTheFrameOnlyWhenPresent() {
+    val handle = "androidx.compose.material3.SomeBehavior"
+    TypeMap.remoteState += handle
+    try {
+      val behavior = Classified(ParamInfo("scrollBehavior", TypeRef(handle, nullable = true), true), ParamKind.VALUE, DefaultCase.NONE)
+      val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("scrollBehavior" to 1), 1), listOf(behavior))
+      val emitter = FrameRuleEmitter(config(rules()), listOf(p))
+      assertEquals("@BlocksFrameWhenPresent ", emitter.valueAnnotation(p, behavior))
+      assertEquals("@Replayable\n", emitter.memberAnnotations(p), "the member replays when the handle is absent")
+      assertTrue("import dev.keliver.schema.BlocksFrameWhenPresent\n" in emitter.imports())
     } finally {
       TypeMap.remoteState -= handle
     }
@@ -241,13 +272,6 @@ class FrameRuleEmitterTest {
         "GenText2", "GenBasicText2", "GenWideNavigationRail1", "GenModalNavigationDrawer1", "GenDismissibleNavigationDrawer1",
         "GenModalDrawerSheet2", "GenDismissibleDrawerSheet2", "GenSnackbarHost1", "GenSwipeToDismissBox1", "GenPullToRefreshBox1",
         "GenPullToRefreshDefaultsIndicator1",
-        // The grids, pagers and carousels take a host-owned state handle (ScrollOrigin: slice 2).
-        "GenLazyVerticalGrid1", "GenLazyHorizontalGrid1", "GenLazyVerticalStaggeredGrid1", "GenLazyHorizontalStaggeredGrid1",
-        "GenHorizontalPager1", "GenVerticalPager1", "GenHorizontalMultiBrowseCarousel1", "GenHorizontalUncontainedCarousel1",
-        "GenHorizontalCenteredHeroCarousel1",
-        // #433's nullable `scrollBehavior` handle: the four top bars, accepted off for now (nothing in the product consumes
-        // the rules yet); slice 2's hook blocks the frame only when the handle is present, so a bar without one replays.
-        "GenTopAppBar1", "GenCenterAlignedTopAppBar1", "GenMediumTopAppBar1", "GenLargeTopAppBar1",
         // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
         "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
         "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
@@ -268,8 +292,8 @@ class FrameRuleEmitterTest {
       // (`@Modifier(n, Scope::class)`) is a member too.
       val extras = File(path).resolveSibling("Extras.kt").takeIf { it.exists() }?.readText().orEmpty()
       val schema = File(path).readText() + "\n" + extras
-      val off = Regex("""^(@Replayable\n(@Scrolls\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
-        .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[4] }.toSet()
+      val off = Regex("""^(@Replayable\n(@Scrolls\n)?(@HostReport\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
+        .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[5] }.toSet()
       val takenOff = loadConfig(File("$group.json")).frameRules!!.exceptions.count { it.notReplayable }
       assertEquals(takenOff + unclassified.getValue(group).size, off.size, "$group: $off")
       assertTrue(off.containsAll(unclassified.getValue(group)), "$group: $off")

@@ -547,6 +547,13 @@
   },
   "frameRules": {
     "notDrawnStrings": ["contentDescription"],
+    "hostReports": [
+      "androidx.compose.ui.layout.onSizeChanged(onSizeChanged)",
+      "androidx.compose.ui.layout.onGloballyPositioned(onGloballyPositioned)",
+      "androidx.compose.ui.layout.onPlaced(onPlaced)",
+      "androidx.compose.ui.layout.onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)",
+      "androidx.compose.ui.layout.onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)"
+    ],
     "exceptions": [
       {"param": "maxLines", "rule": "NotData", "why": "a line limit: layout"},
       {"param": "minLines", "rule": "NotData", "why": "a line minimum: layout"},

@@ -29,6 +29,7 @@ import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import kotlin.concurrent.Volatile
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -98,6 +99,9 @@ public interface FrameRecorderListener {
   }
 }
 
+/** The tag of a widget's `modifierEvent` property in every Keliver schema (`@Property(1000)`): modifiers' callbacks come back on it. */
+private const val MODIFIER_EVENT_TAG = 1000
+
 /**
  * The generated `<Schema>FrameRules` (docs/SHOW_BEFORE_COMPUTE.md 2.4) in one value. The generated
  * object carries the lists under these names, so wiring is one call:
@@ -146,6 +150,12 @@ public class RecordingRules(
    * as input, so a screen with a lazy list never records (fail closed, but no frame).
    */
   public val reportEvents: Map<Int, Set<Int>>,
+  /**
+   * Per `@HostReport` modifier tag, the name of its callback-handle property (the generated `reportModifierHandles`):
+   * an event on a node's modifier channel that carries one of those handles, or the payload words sent before it, is
+   * the host reporting a measurement and is not input. Empty counts every modifier event as input.
+   */
+  public val reportModifierHandles: Map<Int, Set<String>>,
 ) {
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
@@ -207,7 +217,7 @@ public class RecordingRules(
  *   [ScrollOrigin] (fail closed); `notAtOrigin`: one is not at its origin;
  * - `notReplayable:widget:<tag>` or `notReplayable:modifier:<tag>`: the fold's, a widget or modifier
  *   the rules do not list (a dialog, a sheet, a skeleton), `notCachedRoot`;
- * - `refreshing`: a `@BlocksFrameWhenTrue` property is true;
+ * - `refreshing`: a `@BlocksFrameWhenTrue` property is true, or a `@BlocksFrameWhenPresent` one (a host-state handle) is present;
  * - `notMeasured:<tag>`: in `Shell`, a widget with a text to replace is not [TextLines], or returns
  *   null (or too few strings) for a text property (fail closed); `notMeasured:height:<tag>`: the
  *   widget did lay the text out, but no placeholder of its lines would come out as tall (a script
@@ -375,11 +385,31 @@ public class FrameRecorder(
   }
 
   private fun isReport(event: UiEvent): Boolean {
-    if (reportEvents.isEmpty()) return false
+    if (reportEvents.isEmpty() && rules.reportModifierHandles.isEmpty()) return false
     val folder = folder ?: return false
     val protocol = event.toProtocol()
     val widgetTag = folder.widgetTagOf(protocol.id) ?: return false
-    return protocol.tag.value in reportEvents[widgetTag.value].orEmpty()
+    if (protocol.tag.value in reportEvents[widgetTag.value].orEmpty()) return true
+    return protocol.tag.value == MODIFIER_EVENT_TAG && isModifierReport(folder, protocol.id, protocol.args)
+  }
+
+  /**
+   * MS4-36 slice 2: an event on a widget's modifier channel (`modifierEvent`, tag 1000 in every schema) is the host
+   * reporting a measurement when the node has a `@HostReport` modifier and the event is that modifier's handle, or one of
+   * the payload words the host sends before it (a word is sent as `-1 - w`, so it is negative; a handle is not). The
+   * handle of any other modifier on the node (a click) is input.
+   */
+  private fun isModifierReport(folder: ChangeFolder, id: Id, args: List<JsonElement>): Boolean {
+    val value = (args.singleOrNull() as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
+    val reporters = folder.modifierElementsOf(id).orEmpty().filter { it.tag.value in rules.reportModifierHandles }
+    if (reporters.isEmpty()) return false
+    if (value < 0) return true
+    return reporters.any { reporter ->
+      val fields = reporter.value as? JsonObject ?: return@any false
+      rules.reportModifierHandles.getValue(reporter.tag.value).any { name ->
+        (fields[name] as? JsonPrimitive)?.content?.toLongOrNull() == value
+      }
+    }
   }
 
   /** Ends the recording with a skip. [silent]: only [recording] says it, the listener is not called. */
@@ -489,18 +519,24 @@ public class FrameRecorder(
     node.widgetTag.value in rules.scrollingWidgets ||
       node.modifierElements.any { it.tag.value in rules.scrollingModifiers }
 
-  /** A `@BlocksFrameWhenTrue` property of the node (or of one of its modifiers) is true. */
+  /**
+   * A `@BlocksFrameWhenTrue` property of the node (or of one of its modifiers) is true, or a `@BlocksFrameWhenPresent`
+   * one (a nullable host-state handle) is present. One list holds both: a Boolean is a JSON primitive and a handle a
+   * JSON object, so the value tells which rule it was.
+   */
   private fun blocksFrame(node: FoldNode): Boolean {
     for (propertyTag in rules.blockingWidgetProperties[node.widgetTag.value].orEmpty()) {
-      if (node.property(propertyTag) == JsonPrimitive(true)) return true
+      if (blocks(node.property(propertyTag))) return true
     }
     for (element in node.modifierElements) {
       val names = rules.blockingModifierProperties[element.tag.value] ?: continue
       val value = element.value as? JsonObject ?: continue
-      if (names.any { value[it] == JsonPrimitive(true) }) return true
+      if (names.any { blocks(value[it]) }) return true
     }
     return false
   }
+
+  private fun blocks(value: JsonElement?): Boolean = value == JsonPrimitive(true) || value is JsonObject
 
   /** The fold's window onto the widgets' `TextLines`, and which widget could not say. */
   private inner class MeasuredText :

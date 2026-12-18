@@ -19,6 +19,7 @@ KeliverComposeCore: widget Button
 KeliverComposeCore: widget Button.enabled: kotlin.Boolean
 KeliverComposeCore: widget Card x2
 KeliverComposeCore: widget Card.enabled: kotlin.Boolean
+KeliverComposeCore: widget CenterAlignedTopAppBar
 KeliverComposeCore: widget Checkbox
 KeliverComposeCore: widget Checkbox.checked: kotlin.Boolean
 KeliverComposeCore: widget Checkbox.enabled: kotlin.Boolean
@@ -64,7 +65,11 @@ KeliverComposeCore: widget FloatingActionButton
 KeliverComposeCore: widget FlowColumn
 KeliverComposeCore: widget FlowColumn.maxItemsInEachColumn: kotlin.Int
 KeliverComposeCore: widget FlowRow
+KeliverComposeCore: widget HorizontalCenteredHeroCarousel
 KeliverComposeCore: widget HorizontalDivider
+KeliverComposeCore: widget HorizontalMultiBrowseCarousel
+KeliverComposeCore: widget HorizontalPager
+KeliverComposeCore: widget HorizontalUncontainedCarousel
 KeliverComposeCore: widget Icon x2
 KeliverComposeCore: widget IconButton
 KeliverComposeCore: widget IconButton.enabled: kotlin.Boolean
@@ -76,13 +81,19 @@ KeliverComposeCore: widget InputChip
 KeliverComposeCore: widget InputChip.enabled: kotlin.Boolean
 KeliverComposeCore: widget InputChip.selected: kotlin.Boolean
 KeliverComposeCore: widget LargeFloatingActionButton
+KeliverComposeCore: widget LargeTopAppBar
 KeliverComposeCore: widget LazyColumn
+KeliverComposeCore: widget LazyHorizontalGrid
+KeliverComposeCore: widget LazyHorizontalStaggeredGrid
 KeliverComposeCore: widget LazyRow
+KeliverComposeCore: widget LazyVerticalGrid
+KeliverComposeCore: widget LazyVerticalStaggeredGrid
 KeliverComposeCore: widget LeadingIconTab
 KeliverComposeCore: widget LeadingIconTab.enabled: kotlin.Boolean
 KeliverComposeCore: widget LeadingIconTab.selected: kotlin.Boolean
 KeliverComposeCore: widget LinearProgressIndicator x2
 KeliverComposeCore: widget ListItem
+KeliverComposeCore: widget MediumTopAppBar
 KeliverComposeCore: widget ModalDrawerSheet
 KeliverComposeCore: widget MultiChoiceSegmentedButtonRow
 KeliverComposeCore: widget MultiChoiceSegmentedButtonRowScopeSegmentedButton
@@ -155,10 +166,12 @@ KeliverComposeCore: widget Tab.selected: kotlin.Boolean
 KeliverComposeCore: widget Text
 KeliverComposeCore: widget TextButton
 KeliverComposeCore: widget TextButton.enabled: kotlin.Boolean
+KeliverComposeCore: widget TopAppBar
 KeliverComposeCore: widget TriStateCheckbox
 KeliverComposeCore: widget TriStateCheckbox.enabled: kotlin.Boolean
 KeliverComposeCore: widget TriStateCheckbox.state: dev.keliver.compose.ui.state.ToggleableState
 KeliverComposeCore: widget VerticalDivider
+KeliverComposeCore: widget VerticalPager
 KeliverComposeCore: widget WideNavigationRailItem
 KeliverComposeCore: widget WideNavigationRailItem.enabled: kotlin.Boolean
 KeliverComposeCore: widget WideNavigationRailItem.railExpanded: kotlin.Boolean

@@ -1,8 +1,14 @@
+public abstract interface annotation class dev/keliver/schema/BlocksFrameWhenPresent : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/schema/BlocksFrameWhenTrue : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/schema/Children : java/lang/annotation/Annotation {
 	public abstract fun tag ()I
+}
+
+public abstract interface annotation class dev/keliver/schema/HostReport : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/schema/Modifier : java/lang/annotation/Annotation {

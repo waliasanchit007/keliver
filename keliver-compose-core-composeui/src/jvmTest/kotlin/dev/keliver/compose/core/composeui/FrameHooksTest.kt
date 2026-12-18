@@ -42,9 +42,19 @@ import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState
+import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import dev.keliver.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel
+import dev.keliver.compose.material3.carousel.rememberCarouselState
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.widget.KeliverFrameWidgetApi
@@ -148,6 +158,55 @@ class FrameHooksTest {
       }
     }
     assertOneStep(host, this, 1f, 0f, "horizontalScroll")
+  }
+
+  /** MS4-36 slice 2: ScrollOrigin on the grids and the pagers (a pixel off the first item or page blocks the write). */
+  @Test fun aLazyGridScrolledByAPixel() = runComposeUiTest {
+    val host = show {
+      LazyVerticalGrid(GridCells.Fixed(2), GuestModifier.size(200.guestDp, 100.guestDp), state = rememberLazyGridState()) {
+        items(40) { GuestText("cell $it") }
+      }
+    }
+    assertOneStep(host, this, 0f, 1f, "LazyVerticalGrid")
+  }
+
+  @Test fun aPagerDraggedAwayFromItsFirstPage() = runComposeUiTest {
+    val host = show {
+      HorizontalPager(rememberPagerState { 3 }, GuestModifier.size(200.guestDp, 100.guestDp)) { page -> GuestText("page $page") }
+    }
+    assertOneStep(host, this, 50f, 0f, "HorizontalPager")
+  }
+
+  @Test fun aStaggeredGridScrolledByAPixel() = runComposeUiTest {
+    val host = show {
+      LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(2), GuestModifier.size(200.guestDp, 100.guestDp), state = rememberLazyStaggeredGridState()) {
+        items(40) { GuestText("cell $it") }
+      }
+    }
+    assertOneStep(host, this, 0f, 1f, "LazyVerticalStaggeredGrid")
+  }
+
+  /**
+   * A carousel exposes no offset (its pager state is internal), so its origin is `currentItem == 0` when it is not
+   * scrolling: moved items away blocks the write, and back at item 0 replays. A carousel left a part of an item off
+   * item 0 (a fling stopped by a tap) still reads as at its origin: docs/KNOWN_BUGS.md, U72.
+   */
+  @Test fun aCarouselMovedAwayFromItsFirstItem() = runComposeUiTest {
+    val host = show {
+      HorizontalUncontainedCarousel(rememberCarouselState { 20 }, itemWidth = 120.guestDp, modifier = GuestModifier.size(200.guestDp, 100.guestDp)) { i ->
+        GuestText("item $i")
+      }
+    }
+    assertOneStep(host, this, 500f, 0f, "HorizontalUncontainedCarousel")
+  }
+
+  @Test fun aCarouselTheGuestStartedAtItemOneIsNotTheOrigin() = runComposeUiTest {
+    val host = show {
+      HorizontalUncontainedCarousel(rememberCarouselState(initialItem = 1) { 20 }, itemWidth = 120.guestDp, modifier = GuestModifier.size(200.guestDp, 100.guestDp)) { i ->
+        GuestText("item $i")
+      }
+    }
+    assertFalse(host.rootWidget().atOrigin, "a carousel the guest started at item 1")
   }
 
   @Test fun aPositionTheGuestSetIsNotTheOrigin() = runComposeUiTest {

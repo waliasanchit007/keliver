@@ -32,7 +32,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
  * a read of an `animate*AsState` value in this composition pass, which it consumes.
  */
 
-private fun element(param: String, ref: AnimatedRef?): Modifier = if (ref == null) Modifier else ExtraAnimatedImpl(param, ref)
+private fun element(param: String, ref: AnimatedRef?): Modifier = if (ref == null) Modifier else ExtraAnimatedImpl(param, ref, ref.label.orEmpty())
 
 public fun animated(param: String, value: Float): Modifier = element(param, AnimatedReadLog.consume(value))
 public fun animated(param: String, value: Dp): Modifier = element(param, AnimatedReadLog.consume(value))

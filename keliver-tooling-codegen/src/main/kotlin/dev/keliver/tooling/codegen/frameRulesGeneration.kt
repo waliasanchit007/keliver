@@ -71,6 +71,7 @@ internal fun ProtocolSchemaSet.declaresFrameRules(): Boolean = all.any { schema 
     schema.modifiers.any { m ->
       m.replayable ||
         m.scrolls ||
+        m.hostReport ||
         m.properties.any { it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty() }
     }
 }
@@ -114,6 +115,7 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
         .addProperty(property("textPathWidgetProperties", textPathWidgetProperties, textPathMap(rules.textPathWidgetProperties), "Per replayable widget, of a structured text property, the paths of its text strings (`@TextPaths`): `Shell` replaces and counts only those."))
         .addProperty(property("textPathModifierProperties", textPathModifierProperties, textPathMap(rules.textPathModifierProperties), "Per replayable modifier, of a structured text property, the paths of its text strings."))
         .addProperty(property("reportEvents", widgetProperties, intMap(rules.reportEvents), "Per widget, its `@Report` event tags: events the host widget sends about its own state (a lazy list's window), which a recording does not count as input."))
+        .addProperty(property("reportModifierHandles", modifierProperties, nameMap(rules.reportModifierHandles), "Per `@HostReport` modifier, its callback handle's property: an event on the node's modifier channel carrying that handle is the host reporting a measurement, not input."))
         .build(),
     )
   }
@@ -164,10 +166,10 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
   val scrollingModifiers: List<Int> = modifiers.filter { it.scrolls }.map { it.tag }
 
   val blockingWidgetProperties: Map<Int, List<Int>> = widgets.associateNonEmpty { w ->
-    w.traits.filterIsInstance<ProtocolProperty>().filter { it.frameRule == FramePropertyRule.BlocksFrameWhenTrue }.map { it.tag }
+    w.traits.filterIsInstance<ProtocolProperty>().filter { it.frameRule in BLOCKING }.map { it.tag }
   }
   val blockingModifierProperties: Map<Int, List<String>> = modifiers.associateNonEmpty { m ->
-    m.properties.filter { it.frameRule == FramePropertyRule.BlocksFrameWhenTrue }.map { it.name }
+    m.properties.filter { it.frameRule in BLOCKING }.map { it.name }
   }
   val textWidgetProperties: Map<Int, List<Int>> = replayable.associateNonEmpty { w ->
     w.traits.filterIsInstance<ProtocolProperty>().filter { it.isText }.map { it.tag }
@@ -215,10 +217,22 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
   val reportEvents: Map<Int, List<Int>> = widgets.associateNonEmpty { w ->
     w.traits.filterIsInstance<ProtocolEvent>().filter { it.isReport }.map { it.tag }.sorted()
   }
+
+  /** Every `@HostReport` modifier's handle property (its one `Int`), replayable or not. */
+  val reportModifierHandles: Map<Int, List<String>> = modifiers.associateNonEmpty { m ->
+    if (m.hostReport) m.properties.filter { it.type.toString() == "kotlin.Int" }.map { it.name } else emptyList()
+  }
 }
 
 /** A style token is kept as it is; a never-cached value is dropped: neither is replaced. */
 private val KEPT_OR_DROPPED = setOf(StyleToken, NeverCached)
+
+/**
+ * The properties that block a frame, in one list: a `Boolean` while it is true (`@BlocksFrameWhenTrue`), a nullable
+ * handle while it is present (`@BlocksFrameWhenPresent`). The recorder tells them apart by the value (a handle is a
+ * JSON object, a Boolean a primitive), so the generated lists keep one shape.
+ */
+private val BLOCKING = setOf(FramePropertyRule.BlocksFrameWhenTrue, FramePropertyRule.BlocksFrameWhenPresent)
 
 /** Text: a String-bearing value that is none of the above, nor a URL or a key (listed apart). */
 private val ProtocolProperty.isText: Boolean

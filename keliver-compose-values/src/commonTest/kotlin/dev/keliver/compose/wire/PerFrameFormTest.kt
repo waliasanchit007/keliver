@@ -34,7 +34,7 @@ class PerFrameFormTest {
 
   /** A clamped inverted progress over an animated Float: the shape a guest writes and a host reads. */
   private val goldenClamp =
-    """{"v":1,"in":{"anim":{"id":3,"label":"fade"},"t":"f","to":1},"out":[{"lines":[[1],[-1,1],[0]],"cuts":[0,1]}],"fb":[0]}"""
+    """{"v":1,"in":{"anim":{"id":3},"t":"f","to":1},"out":[{"lines":[[1],[-1,1],[0]],"cuts":[0,1]}],"fb":[0]}"""
 
   /** An IntOffset following an animated Dp: x a rounded line, y a constant. */
   private val goldenOffset =
@@ -64,7 +64,10 @@ class PerFrameFormTest {
   @Test fun theHostReadsTheGoldenShapesAndEvaluatesThem() {
     val clamp = Json.decodeFromString(PerFrameForm.Codec, goldenClamp).compile()
     assertEquals(3, clamp.input!!.ref.id)
-    assertEquals("fade", clamp.input!!.ref.label)
+    // The label is not part of the form's wire (MS4-36 slice 2): a form an earlier guest wrote with one reads without it.
+    assertEquals(null, clamp.input!!.ref.label)
+    val labelled = Json.decodeFromString(PerFrameForm.Codec, goldenClamp.replace("\"id\":3", "\"id\":3,\"label\":\"fade\"")).compile()
+    assertEquals(null, labelled.input!!.ref.label)
     assertEquals(1f, clamp.input!!.target)
     for ((x, y) in listOf(-0.5f to 1f, 0f to 1f, 0.25f to 0.75f, 1f to 0f, 2f to 0f)) assertEquals(y, clamp.eval(0, x), "at $x")
     val offset = Json.decodeFromString(PerFrameForm.Codec, goldenOffset).compile()

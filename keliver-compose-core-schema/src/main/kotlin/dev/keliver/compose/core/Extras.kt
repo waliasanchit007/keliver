@@ -17,6 +17,7 @@ package dev.keliver.compose.core
 
 import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
+import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
 import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
@@ -69,11 +70,14 @@ public data class ExtraLazyItem(
 public data class ExtraAnimated(
   /** A parameter's name: a code. */
   @StyleToken val param: String,
-  /**
-   * An id, a spec and a debug label: codes. The label travels inside this one value, so a `Shell` frame keeps it;
-   * splitting it out as `@NeverCached` is a wire change (MS4-36 slice 2).
-   */
+  /** An id and a spec: codes. The debug label is not part of the value any more ([label]). */
   @StyleToken val ref: dev.keliver.compose.animation.core.AnimatedRef,
+  /**
+   * The guest's debug label for the animation (inspector name only; never drawn). Split out of [ref] in MS4-36 slice 2,
+   * so a `Shell` frame does not keep guest text: `@NeverCached`. Empty: the host's default name (a modifier property
+   * cannot be a nullable String: the protocol codegen's serializer for it does not compile).
+   */
+  @NeverCached val label: String = "",
 )
 
 /**

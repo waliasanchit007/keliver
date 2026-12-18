@@ -11,6 +11,7 @@ public final class dev/keliver/compose/root/protocol/host/KeliverComposeFrameRul
 	public final fun getReplayableModifiers ()Ljava/util/Set;
 	public final fun getReplayableWidgets ()Ljava/util/Set;
 	public final fun getReportEvents ()Ljava/util/Map;
+	public final fun getReportModifierHandles ()Ljava/util/Map;
 	public final fun getScrollingModifiers ()Ljava/util/Set;
 	public final fun getScrollingWidgets ()Ljava/util/Set;
 	public final fun getTextModifierProperties ()Ljava/util/Map;

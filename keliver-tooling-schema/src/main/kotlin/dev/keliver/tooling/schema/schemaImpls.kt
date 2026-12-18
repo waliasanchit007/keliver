@@ -179,6 +179,7 @@ internal data class ParsedProtocolModifier(
   override val properties: List<ParsedProtocolModifierProperty> = emptyList(),
   override val replayable: Boolean = false,
   override val scrolls: Boolean = false,
+  override val hostReport: Boolean = false,
 ) : ProtocolModifier
 
 @Serializable
