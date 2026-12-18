@@ -2335,7 +2335,7 @@ stays at level 2; it gains two kinds of text).
   write level 3; the second to meet main's tip finds its additions at a level the base already holds and fails, whether git
   merged the locks without a conflict or someone resolved one by keeping both. The fix is the ordinary one: merge the base,
   regenerate (the lock moves to the next level), commit. It runs in the `Compose-generated group is fresh` step (pull requests
-  and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
+  and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched, and on a force-push, whose previous tip need not be an ancestor; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
   (eight cases on a throwaway repository: next level passes; the base's level refused for an entry, a wire field and an extras
   member; a changed `since` refused; a clean reset, a new lock and a frozen lock at its own level pass; a lower level that is
   not a clean reset and a reset of a frozen base are refused). **A lower `level` than the base's is passed only as the pre-freeze

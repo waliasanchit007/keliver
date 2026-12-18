@@ -3782,7 +3782,7 @@ member (so a new level), and §33.2 says so.
 member or wire field in any group's lock (or the extras lock) whose level is not above the base branch's level; its self-test
 (`scripts/keliver-lock-levels-check-selftest.sh`) runs first. A lowered level is passed only as the pre-freeze reset (level 1, every `since` 1, base lock not
 frozen); any other lower level is refused. **What is caught where:** on a pull request, against the base tip (the merge ref); on a push to main, against the
-previous main tip (`github.event.before`), which catches two pull requests that merged on old green checks (main has no branch protection). **What is not:** the
+previous main tip (`github.event.before`; a force-push is skipped, since its previous tip need not be an ancestor), which catches two pull requests that merged on old green checks (main has no branch protection). **What is not:** the
 push run detects the collision after the merge, it does not prevent it; the fix is then the ordinary one (regenerate on main, commit). The original report follows.
 
 The check recomputes from the merged lock, so a resolution that keeps both PRs' `since: 2` passes. After the freeze, a host built between the two merges could
