@@ -219,6 +219,17 @@ internal fun frameMayShow(mode: FrameStartMode, lookup: FrameLookup, frame: Fram
 }
 
 /**
+ * Whether the start table (2.8) can still allow the frame recorded for [cached] in this start: false once it has ruled the frame out
+ * for good, so no hand-off (which hides the live content) is begun for a frame that will never show. `cache-first` and `parallel` can
+ * (until `parallel`'s lookup names another release); `network-first` only while the lookup is pending or names the frame's own manifest.
+ */
+internal fun frameCanShow(mode: FrameStartMode, lookup: FrameLookup, cached: FrameRelease?): Boolean = cached != null && when (mode) {
+  FrameStartMode.CacheFirst -> true
+  FrameStartMode.Parallel -> lookup !is FrameLookup.Named
+  FrameStartMode.NetworkFirst -> lookup is FrameLookup.Pending || (lookup is FrameLookup.Named && lookup.manifestSha256 == cached.manifestSha256)
+}
+
+/**
  * The recorder's rules from the generated root's `KeliverComposeFrameRules` (docs/SHOW_BEFORE_COMPUTE.md, "The product
  * groups' rules"): core, coil, the values lock and icons-core, and the pickers and overlays groups the root includes.
  * A host that did not ship a group (the scaffolder's --pickers / --overlays) never receives its tags: it declares no level
@@ -314,7 +325,8 @@ internal object KeliverCachedFrames {
  * The content on show under a cached frame (NF5 A5): the A6 arm's wiring, as the template builds it. The stored frame is read
  * once; [FrameHandOff] draws it with [CachedFrameContent] over the live content, composed beneath, hidden; the live content's
  * [FrameRecorder] (the generated rules) stores the next start's frame at its `ready` edge. A launch with no stored frame composes
- * the live content alone (A4b's 2c), still recording. The frame goes at `ready`, at a limit, on a crash, when the lookup names
+ * the live content alone (A4b's 2c), still recording; so does a start whose [CachedFrameWiring.startMode] is not set or whose table has ruled the
+ * frame out ([frameCanShow]), and nothing is recorded until [CachedFrameWiring.loadedRelease] is set. The frame goes at `ready`, at a limit, on a crash, when the lookup names
  * another release under `parallel` (option (c)) and when `codeLoadSuccess` loaded another release than the frame's.
  */
 @Composable
@@ -330,12 +342,13 @@ internal fun CachedFirstFrame(
       rules = wiring.rules,
       store = wiring.store,
       cacheName = wiring.cacheName,
-      // The release of the code that drew the frame (2.8), else the recorded one; the store checks the whole key on a read.
-      key = { wiring.keyFor(wiring.loadedRelease ?: wiring.cachedRelease() ?: FrameRelease(0, "", "")) },
+      // The release of the code that drew the frame (2.8): what `codeLoadSuccess` loaded. Never the cached one's (a newer release's
+      // frame filed under the older identity): until `loadedRelease` is set nothing is recorded (the gate below), so the fallback is unreachable.
+      key = { wiring.keyFor(wiring.loadedRelease ?: FrameRelease(0, "", "")) },
       widgets = late,
       entryPolicy = HiddenEntryPolicy.NothingHidden,
       navigation = RetainedNavigation.NeverNavigated,
-      contentVisible = wiring.contentVisible,
+      contentVisible = { wiring.loadedRelease != null && wiring.contentVisible() },
       writer = wiring.writer,
       listener = object : FrameRecorderListener {
         override fun written(bytes: Int) = wiring.report("written:$bytes")
@@ -354,8 +367,13 @@ internal fun CachedFirstFrame(
       null -> null
     }
   }
-  if (stored == null) {
-    // No frame, no hand-off (A4b's 2c): the live content alone, recording.
+  // Decided once per start (a hand-off that began later would recompose the live content): no frame, or the start table cannot allow
+  // the frame (no mode yet: every start until the host sets `startMode`; or a table that has already ruled it out) is no hand-off.
+  val handOff = remember(wiring, stored) {
+    stored != null && wiring.startMode != null && frameCanShow(wiring.startMode!!, wiring.lookup, wiring.cachedRelease())
+  }
+  if (!handOff || stored == null) {
+    // The live content alone (A4b's 2c), recording: nothing is hidden and every tap reaches it.
     live(true, recorder, recordingTap)
     return
   }

@@ -1270,7 +1270,9 @@ before `session()` returns.
 every line ships byte for byte, so adding them moves the 0.4 line's recorded output: the decision is in the A5 PR): the host does not yet
 set `CachedFrameWiring.startMode` and `.lookup` from `StartChoice.mode` and the lookup's step, `.loadedRelease` from `codeLoadSuccess`, nor does
 it show the frame before the host's state is `Running` (so under `parallel` the frame appears when the screen composes, not while the lookup runs).
-Until those are set `startMode` is null and no frame is ever drawn (fail closed); a frame is still recorded.
+Until those are set `startMode` is null and no frame is ever drawn: the content then composes **live alone** (no hand-off, so nothing is hidden and
+every tap reaches it), as it does when the start table has already ruled the frame out. And **until `loadedRelease` is set nothing is recorded**
+(a frame is filed under the release that drew it, never under the cached one, 2.8): so an app that does not set it gets live content and no frames.
 
 **What `Shell` does not hide (I2).** A frame's level is the guest's choice per screen: `Whole` keeps everything the screen showed, `Shell` keeps
 the structure with the texts replaced by placeholders of the same line count (an allowlist: only `cached()` texts survive). **`Shell` removes

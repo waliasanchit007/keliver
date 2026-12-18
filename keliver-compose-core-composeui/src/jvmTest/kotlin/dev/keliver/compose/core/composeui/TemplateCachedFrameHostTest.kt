@@ -134,20 +134,24 @@ class TemplateCachedFrameHostTest {
     return FrameStore(FileSystem.SYSTEM, dir, "build-1", clock, randomBytes = { random.nextBytes(it) })
   }
 
-  private fun wiringOver(store: FrameStore, mode: FrameStartMode?, lookup: FrameLookup = FrameLookup.Pending) =
-    CachedFrameWiring(
-      store = store,
-      cacheName = "app",
-      keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
-      cachedRelease = { release },
-      report = { event += it },
-      writer = FrameWriteExecutor.Inline,
-    ).also {
-      KeliverCachedFrames.install(it, FrameAccounts.NONE)
-      it.startMode = mode
-      it.lookup = lookup
-      it.loadedRelease = release
-    }
+  private fun newWiring(store: FrameStore) = CachedFrameWiring(
+    store = store,
+    cacheName = "app",
+    keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+    cachedRelease = { release },
+    report = { event += it },
+    writer = FrameWriteExecutor.Inline,
+  )
+
+  /** This start's state, as the host sets it: the mode, the lookup's step and (when [loaded] is not null) what `codeLoadSuccess` loaded. */
+  private fun CachedFrameWiring.primed(mode: FrameStartMode?, lookup: FrameLookup = FrameLookup.Pending, loaded: FrameRelease? = release) = also {
+    it.startMode = mode
+    it.lookup = lookup
+    it.loadedRelease = loaded
+  }
+
+  private fun wiringOver(store: FrameStore, mode: FrameStartMode?, lookup: FrameLookup = FrameLookup.Pending, loaded: FrameRelease? = release) =
+    newWiring(store).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }.primed(mode, lookup, loaded)
 
   private val itemBindings = object : ItemScreenBindings {
     override val name = "Hex bolt M8"
@@ -270,16 +274,21 @@ class TemplateCachedFrameHostTest {
     return observer
   }
 
-  private fun readStored(store: FrameStore) =
-    (store.read("app", FrameKey(release, "engine", "1", "schema", "route", "configuration", "variant")) as? FrameRead.Hit)?.frame
+  private fun readStored(store: FrameStore, of: FrameRelease = release) =
+    (store.read("app", FrameKey(of, "engine", "1", "schema", "route", "configuration", "variant")) as? FrameRead.Hit)?.frame
 
   /** Start 1 of a screen: nothing stored; records at ready. Returns the live screen's pixels. */
-  private fun recordStart(store: FrameStore, batches: List<List<Change>>): androidx.compose.ui.graphics.ImageBitmap? {
+  private fun recordStart(
+    store: FrameStore,
+    batches: List<List<Change>>,
+    loaded: FrameRelease? = release,
+    mode: FrameStartMode? = FrameStartMode.CacheFirst,
+  ): androidx.compose.ui.graphics.ImageBitmap? {
     var image: androidx.compose.ui.graphics.ImageBitmap? = null
     runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       mainClock.autoAdvance = false
       val feed = LiveFeed()
-      val observer = startHost(wiringOver(store, FrameStartMode.CacheFirst), feed)
+      val observer = startHost(wiringOver(store, mode, loaded = loaded), feed)
       feed(feed, batches)
       runOnUiThread { observer.laidOut() }
       image = captureToImage()
@@ -390,6 +399,43 @@ class TemplateCachedFrameHostTest {
     assertTrue("handOff:ReleaseMismatch" in event, "codeLoadSuccess named another release: $event")
   }
 
+  @Test fun withNoStartModeTheLiveContentDrawsAloneAndStillRecords() {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    val live1 = recordStart(store, batches)!!
+    assertNotNull(readStored(store))
+    event.clear()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      // A frame is stored, but the host has not set this start's mode: the table cannot allow it, so there is no hand-off to hide the live content.
+      val observer = startHost(wiringOver(store, null), feed)
+      // Live content alone: its first batches show at once (no hand-off to wait for), and it records.
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      assertFalse(event.any { it.startsWith("handOff:") }, "no hand-off was started: $event")
+      assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/null-mode-live.png"), "the live content is on screen and equals the first start's")
+      assertTrue(event.any { it.startsWith("written:") }, "the next frame is still recorded: $event")
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  @Test fun noFrameIsRecordedUntilTheLoadedReleaseIsKnownAndItIsFiledUnderIt() {
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    // codeLoadSuccess has not said which release is running: the frame is not filed under the cached one.
+    val unknown = newStore()
+    recordStart(unknown, batches, loaded = null)
+    assertFalse(event.any { it.startsWith("written:") }, "nothing was written: $event")
+    assertNull(readStored(unknown), "nothing stored under the cached release")
+    // A newer release loaded: the frame is that release's, never the cached (older) one's.
+    event.clear()
+    val newer = FrameRelease(8, "newer-manifest", "newer-modules")
+    val store = newStore()
+    recordStart(store, batches, loaded = newer)
+    assertNotNull(readStored(store, newer), "filed under the release that drew it")
+    assertNull(readStored(store, release), "not under the older cached release")
+  }
+
   @Test fun theStartTableIsOneFunctionOverModeLookupAndIdentity() {
     val other = FrameRelease(8, "m2", "d2")
     val named = FrameLookup.Named("manifest-sha")
@@ -424,10 +470,9 @@ class TemplateCachedFrameHostTest {
     assertEquals(emptyMap(), KeliverHostFeatures.missingRequirements(HostFeatures.implementedWith(true)))
     // A store nobody opened refuses everything (fail closed, 2.9); `accounts = HOST` waits for the app's `session()`.
     val store = newStore()
-    KeliverCachedFrames.install(
-      CachedFrameWiring(store, "app", { FrameKey(it, "e", "1", "s", "r", "c", "v") }, { release }, writer = FrameWriteExecutor.Inline),
-      FrameAccounts.HOST,
-    )
+    // The one wiring, installed once with HOST (the store stays shut until the app says who is signed in).
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
     assertNull(readStored(store))
     KeliverCachedFrames.session("user-1")
     assertNull(readStored(store), "opened, still nothing stored")
@@ -436,7 +481,7 @@ class TemplateCachedFrameHostTest {
     runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       mainClock.autoAdvance = false
       val feed = LiveFeed()
-      val observer = startHost(wiringOver(store, FrameStartMode.CacheFirst), feed)
+      val observer = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
       feed(feed, batches)
       runOnUiThread { observer.laidOut() }
       runOnUiThread { feed.close() }

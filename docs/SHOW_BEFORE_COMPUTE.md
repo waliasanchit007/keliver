@@ -765,7 +765,8 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   and the same gates (A-3, A-4, A-7, A-8) are NOT MET today.
 - *Not wired, for the reason above* (each is a call in a shared file, which moves the 0.4 manifests, or a scaffolder change): the host does not
   set `startMode`/`lookup` from `StartChoice.mode` and the lookup's step, nor `loadedRelease` from `codeLoadSuccess` (so until it does, `startMode`
-  is null and **no frame is drawn**; fail closed), the frame is not shown before the host state is `Running` (so under `parallel` it appears when
+  is null and **no frame is drawn**: the content composes live alone, with no hand-off to hide it, and nothing is recorded until `loadedRelease` is
+  set, so no frame is filed under the cached release's identity), the frame is not shown before the host state is `Running` (so under `parallel` it appears when
   the screen composes, which is after the lookup's decision; option (c)'s "at once" is therefore not yet earlier than strict), `discardPrefetched()`
   is not deprecated or folded into `session()`, the `HOST`/`GUEST` accounts' `keliver.frameScope@1` is not declared, `contentVisible` defaults to
   true, and the iOS host's `MainViewController.kt` has no install (its `KeliverLine.kt` is this one, so the wrapping is shared).
