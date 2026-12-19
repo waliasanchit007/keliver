@@ -251,7 +251,15 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
 - **The value table is fixed**: `Color(red =, …)`, `dimensionResource`, arithmetic on `Dp`, and
   app-defined theme extensions are RawCode (`Color.copy(alpha =)` is read). Extending it is a
   table entry per value form. Values are matched **by their spelling, not their resolved type or
-  import**.
+  import**. MS4-29f added the entries the corpus shows most (a solid `BorderStroke` and the `*Defaults` borders, `IntrinsicSize`,
+  `ToggleableState`, `PageSize`, a `Long`, `Painter`, `ColorFilter.tint(color)`, `fadeIn()`/`fadeOut()` with no arguments, `tween(literals)`):
+  each is a hand mirror in `keliver-compose-values` with its own wire, so each is a hand entry in `ComposeValues.kt`
+  (`CommonValueTypesIngestTest`), not a call record from the generated table. What the table still lacks, by sample count in the corpus:
+  per-frame lambdas (`progress = { fill }`), state handles held in a local, the other transitions and specs.
+- **A template part over an item** (MS4-29f): the item of an `items(list) { name -> }` / `itemsIndexed` block is a bare-name binding when
+  the list is a declared `List<String|Int|Long|Boolean>`; the canvas does not substitute it per row yet (as it does not an index).
+- **A `val` before the root** (MS4-29f, U71): a plain `val x = <expression>` on a Compose-shaped component is code the editor does not touch
+  (no node, no RawCode); a `var`, a delegated local and a read of the local by a widget stay RawCode.
 - **Resolution is by the file's imports only.** A same-package declaration in *another* file, and
   a legacy star import that also gives a generated name, are not seen.
 - **Conditions on the canvas** read single-term Boolean and emptiness tests only (ingest reads
