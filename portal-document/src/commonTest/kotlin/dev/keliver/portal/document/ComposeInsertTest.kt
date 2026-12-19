@@ -66,6 +66,8 @@ class ComposeInsertTest {
       {"name": "AnimatedVisibility", "guest": "$m3.AnimatedVisibility", "tag": 71, "receiverScope": "$layout.ColumnScope", "params": [
         {"name": "visible", "kind": "boolean", "type": "kotlin.Boolean"},
         {"name": "content", "kind": "slot"}]},
+      {"name": "Icon", "guest": "$m3.Icon", "tag": 62, "params": [
+        {"name": "imageVector", "kind": "imageVector", "type": "$ui.graphics.vector.ImageVector"}]},
       {"name": "Image", "guest": "$m3.Image", "tag": 60, "params": [
         {"name": "alignment", "kind": "alignment", "type": "$ui.Alignment"}]},
       {"name": "VerticalPager", "guest": "$m3.VerticalPager", "tag": 61, "params": [
@@ -83,11 +85,12 @@ class ComposeInsertTest {
 
   private fun entry(name: String) = catalog.widgetEntries.first { it.name == name }
 
-  private fun built(name: String, actions: List<String> = listOf("moved")) =
-    (ComposeNodes.newNode(entry(name), actions) as ComposeNodes.NewNode.Built).node
+  /** [chosen]: the action the user picked for a required event (the helper picks `moved` unless told otherwise). */
+  private fun built(name: String, actions: List<String> = listOf("moved"), chosen: String? = actions.firstOrNull()) =
+    (ComposeNodes.newNode(entry(name), actions, chosenAction = chosen) as ComposeNodes.NewNode.Built).node
 
-  private fun refused(name: String, actions: List<String> = listOf("moved")) =
-    (ComposeNodes.newNode(entry(name), actions) as ComposeNodes.NewNode.Refused).why
+  private fun refused(name: String, actions: List<String> = listOf("moved"), chosen: String? = null, icons: Boolean = true) =
+    (ComposeNodes.newNode(entry(name), actions, chosenAction = chosen, iconsAvailable = icons) as ComposeNodes.NewNode.Refused).why
 
   // ── The node a palette row inserts ──────────────────────────────────────────────────────────
 
@@ -98,12 +101,30 @@ class ComposeInsertTest {
     assertTrue(text.modifiers.isEmpty() && text.children.isEmpty())
   }
 
-  @Test fun aRequiredEventIsWiredToTheFirstArgumentFreeAction() {
-    assertEquals(PropValue.Action("moved"), built("Button").props["onClick"])
+  @Test fun aRequiredEventIsWiredToTheActionTheUserChose() {
+    assertEquals(PropValue.Action("picked"), built("Button", listOf("moved", "picked"), chosen = "picked").props["onClick"])
+  }
+
+  @Test fun aRequiredEventWithNoChosenActionIsRefusedNotWiredSilently() {
+    // Actions exist, but none was chosen: the first one is NOT taken.
+    val why = refused("Button", listOf("moved", "picked"), chosen = null)
+    assertTrue("choose" in why && "moved, picked" in why, why)
+  }
+
+  @Test fun aChosenActionThatIsNotArgumentFreeIsRefused() {
+    assertTrue("takes no argument" in refused("Button", listOf("moved"), chosen = "other"))
   }
 
   @Test fun aRequiredEventWithNoActionIsRefusedNotWrittenEmpty() {
     assertTrue("no action to call" in refused("Button", actions = emptyList()), refused("Button", emptyList()))
+  }
+
+  @Test fun anIconPlaceholderNeedsTheIconsCoreGroup() {
+    assertEquals(PropValue.Lit("c", s = "\"Filled.Add\""), built("Icon").props["imageVector"])
+    val why = refused("Icon", icons = false)
+    assertTrue("icons-core" in why, why)
+    val modIcon = ComposeNodes.addModifierElement(textNode(), catalog.modifierEntries.first { it.name == "padding" }, emptyList(), iconsAvailable = false)
+    assertTrue(modIcon is ComposeNodes.NewOps.Ops)
   }
 
   @Test fun severalSlotsAreEmptySlotNodesAndOnlyTheRequiredOnesAreWritten() {
@@ -144,8 +165,13 @@ class ComposeInsertTest {
   @Test fun theNextElementTakesTheNextIndex() {
     val chain = mapOf<String, PropValue>("0:padding#2" to PropValue.Lit("b", b = true), "0:padding#2.all" to PropValue.Lit("c", s = "8"))
     assertEquals(1, ComposeNodes.nextElementIndex(textNode(chain)))
-    val ops = (ComposeNodes.addModifierElement(textNode(chain), catalog.modifierEntries.first { it.name == "clickable" }, listOf("moved")) as ComposeNodes.NewOps.Ops).ops
+    val ops = (ComposeNodes.addModifierElement(textNode(chain), catalog.modifierEntries.first { it.name == "clickable" }, listOf("moved"), chosenAction = "moved") as ComposeNodes.NewOps.Ops).ops
     assertEquals(DocOp.SetModifier(Handle(7), "1:clickable#9.onClick", PropValue.Action("moved")), ops.last())
+  }
+
+  @Test fun aModifierWithARequiredEventAndNoChosenActionIsRefusedNotWiredToTheFirst() {
+    val r = ComposeNodes.addModifierElement(textNode(), catalog.modifierEntries.first { it.name == "clickable" }, listOf("moved"))
+    assertTrue(r is ComposeNodes.NewOps.Refused && "choose" in r.why, (r as? ComposeNodes.NewOps.Refused)?.why)
   }
 
   @Test fun aModifierWithARequiredEventAndNoActionIsRefused() {
@@ -225,6 +251,14 @@ class ComposeInsertTest {
     val empty = DocNode.Widget(Handle(1), "Condition")
     assertSame(catalog, UiDocument("s", empty, Contract(), 0, 5, WidgetCatalog.Empty).typedByItsKind(catalog, l, DocumentKind.Generated).catalog)
     assertSame(WidgetCatalog.Empty, UiDocument("s", generated, Contract(), 0, 5, WidgetCatalog.Empty).typedByItsKind(null, l, DocumentKind.Legacy).catalog)
+  }
+
+  @Test fun aScreenOfOnlyAppComponentsIsGeneratedNotLegacy() {
+    // An app component's node type is its guest `<fq>#<tag>` (`dev.keliver.legacy.recipes.StyledText#100`), a tagged generated type.
+    val appOnly = DocNode.Widget(Handle(1), "dev.keliver.legacy.recipes.StyledText#100")
+    assertEquals(DocumentKind.Generated, documentKindOf(appOnly))
+    val l = object : WidgetCatalog by WidgetCatalog.Empty {}
+    assertSame(catalog, UiDocument("s", appOnly, Contract(), 0, 5, WidgetCatalog.Empty).typedByItsKind(catalog, l, DocumentKind.Legacy).catalog)
   }
 
   @Test fun noGroupsHeaderMeansEveryGroup() {

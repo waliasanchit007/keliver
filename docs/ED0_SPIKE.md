@@ -236,10 +236,11 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     stopping at an inner scope with the same DSL marker; a plain overload is not offered where the extension overload fits, since
     ingest would read it back as the extension). The node is built from the metadata (`ComposeNodes.newNode`): each REQUIRED
     value parameter at a placeholder of its kind (the parameter's name as text, `0`, `false`, `0f`, black, `0.dp`,
-    `14.sp`, `Icons.Filled.Add`), each required slot empty (one content slot = the node's own children, several = `slot:<name>` nodes), a required
-    event on the first argument-free action of the screen's Bindings; no optional parameter. What would need a guess is
+    `14.sp`, `Icons.Filled.Add` only when the app has the icons-core group), each required slot empty (one content slot = the node's own children, several = `slot:<name>` nodes), a required
+    event on the argument-free Bindings action the USER chose (never the first one silently: it would fire a real action nobody
+    picked; the engine takes `chosenAction`, the editor has no picker yet and refuses such a widget); no optional parameter. What would need a guess is
     refused with the reason, never written: a required value with no placeholder (a state, a painter, a shape, a range, an
-    alignment), a required event with no action to call (an empty `{ }` is not written: owner question (a)), a pager.
+    alignment), a required event with no chosen action (an empty `{ }` is not written: owner question (a)), a pager.
     `ComposeEmitter` writes `Name(first, second = …) { children }` at the target's depth, the leading required parameters
     positional (until a slot or skipped parameter), the rest named, an event as `onClick = { b.x() }`, the last parameter's slot
     as the trailing lambda; `InsertNode` write-back uses it for every `<fq>#<tag>` node (legacy nodes keep the exporter).

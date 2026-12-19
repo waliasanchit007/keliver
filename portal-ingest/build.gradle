@@ -1,7 +1,30 @@
 // V2 M3 — Kotlin ingest: headless PSI recognizer (spike S1 recipe) + the
 // identity-preserving Reconciler. The .kt screen file becomes the source of
 // truth; this module turns file text into live-Document updates.
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+
 apply plugin: 'org.jetbrains.kotlin.jvm'
+
+// MS4-30: InsertWriteBackTest compiles the Kotlin an editor insert writes against the product groups' guest API (the same
+// classpath and compiler flags as keliver-compose-google-samples' probe), so "it reads back" is also "it compiles".
+configurations {
+  insertGuestClasspath {
+    canBeConsumed = false
+    attributes {
+      attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+      attribute(KotlinPlatformType.attribute, KotlinPlatformType.jvm)
+    }
+  }
+  insertComposePlugin { canBeConsumed = false; transitive = false }
+}
+dependencies {
+  insertGuestClasspath projects.keliverComposeCoreCompose
+  insertGuestClasspath projects.keliverComposeMaterial3PickersCompose
+  insertGuestClasspath projects.keliverComposeMaterial3OverlaysCompose
+  insertGuestClasspath projects.keliverComposeIconsCoreCompose
+  insertGuestClasspath projects.keliverComposeIconsExtendedCompose
+  insertComposePlugin "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable:${libs.versions.kotlin.get()}"
+}
 
 // Generated from the values producer index and compared byte-for-byte by checkComposeApi.
 afterEvaluate {
@@ -100,6 +123,14 @@ dependencies {
 }
 
 tasks.named('test').configure {
+  inputs.files(configurations.insertGuestClasspath, configurations.insertComposePlugin).withNormalizer(ClasspathNormalizer)
+  jvmArgumentProviders.add({
+    [
+      "-Ddev.keliver.portal.insertCompile.classpath=${configurations.insertGuestClasspath.files.join(File.pathSeparator)}",
+      "-Ddev.keliver.portal.insertCompile.plugin=${configurations.insertComposePlugin.singleFile.absolutePath}",
+    ]
+  } as CommandLineArgumentProvider)
+  maxHeapSize = '3g'
   systemProperty(
     'dev.keliver.portal.parityFixtures',
     rootProject.file('portal-parity-fixtures').absolutePath,

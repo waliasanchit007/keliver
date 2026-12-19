@@ -85,6 +85,12 @@ class EditorComposeInsertTest {
     assertEquals(listOf("moved"), argumentFreeActions(Contract(actions = listOf("moved", "picked"), actionParams = mapOf("picked" to "Int"))))
   }
 
+  @Test fun theIconPlaceholderNeedsIconsCoreInTheAppsGroups() {
+    assertTrue(composeIconsAvailable(null)) // no header: every group
+    assertTrue(composeIconsAvailable(listOf("core", "icons-core")))
+    assertFalse(composeIconsAvailable(listOf("core", "coil")))
+  }
+
   // ── The palette ──
 
   private fun rows(ancestors: List<String>, query: String = "", groups: List<String>? = null) =

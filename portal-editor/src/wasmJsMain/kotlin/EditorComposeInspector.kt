@@ -179,6 +179,9 @@ internal class ComposeInspectorEnv(
    * action and written as the lambda). Empty: no handler can be added from here.
    */
   var actions: List<String> = emptyList()
+
+  /** Whether the app has the icons-core group (an icon placeholder in a new modifier element needs it). */
+  var iconsAvailable: Boolean = true
 }
 
 /** Renders [node]'s inspector into [panel]. */
@@ -365,7 +368,7 @@ private fun addModifierControl(panel: HTMLElement, node: DocNode.Widget, env: Co
     val entry = offered.firstOrNull { it.key == sel.value }
     sel.value = ""
     if (entry != null) {
-      when (val r = ComposeNodes.addModifierElement(node, entry, env.actions)) {
+      when (val r = ComposeNodes.addModifierElement(node, entry, env.actions, iconsAvailable = env.iconsAvailable)) {
         is ComposeNodes.NewOps.Ops -> env.send(r.ops)
         is ComposeNodes.NewOps.Refused -> Ui.toast(r.why)
       }

@@ -21,11 +21,12 @@ import dev.keliver.portal.ComposeWidgetCatalog
  * MS4-30 slice 3 (remainder): what the editor inserts for a NEW generated widget, built from the editor metadata alone.
  * The node carries exactly what the call must pass to compile: each REQUIRED value parameter with a placeholder literal
  * of its kind, each required slot (a single content slot as the node's own empty children, several as empty `slot:<name>`
- * nodes), and a required event wired to an action the screen's Bindings already has. No optional parameter is written.
+ * nodes), and a required event wired to an action the caller CHOSE among the screen's argument-free Bindings actions (never
+ * picked silently). No optional parameter is written.
  *
  * What it will not guess is [NewNode.Refused] with the reason: a required parameter of a kind with no placeholder
- * literal (it needs code), a required event on a screen with no action to wire it to (owner question (a): an empty
- * `{ }` handler is not written), a pager (its page block names its page parameter).
+ * literal (it needs code; an icon when the app has no icons-core group), a required event with no chosen action (owner
+ * question (a): an empty `{ }` handler is not written, and no action is picked for the user), a pager (its page block names its page parameter).
  */
 public object ComposeNodes {
   public sealed interface NewNode {
@@ -34,7 +35,7 @@ public object ComposeNodes {
   }
 
   /** The `i`/`s`/`b`/`d`/`c` placeholder a required parameter of [kind] starts with, or null (no safe literal). */
-  private fun placeholder(p: ComposeWidgetCatalog.Param): PropValue? = when (p.kind) {
+  private fun placeholder(p: ComposeWidgetCatalog.Param, iconsAvailable: Boolean = true): PropValue? = when (p.kind) {
     "string" -> PropValue.Lit("s", s = p.name.replaceFirstChar { it.uppercase() }.let(::words))
     "int" -> PropValue.Lit("i", i = 0)
     "boolean" -> PropValue.Lit("b", b = false)
@@ -43,8 +44,8 @@ public object ComposeNodes {
     "color" -> PropValue.Lit("c", s = "4278190080") // Color(0xFF000000)
     "dp" -> PropValue.Lit("c", s = "0")
     "textUnit" -> PropValue.Lit("c", s = "\"14sp\"")
-    // `Icons.Filled.Add`: the icons-core group's own name (an app's default group set has it).
-    "imageVector" -> PropValue.Lit("c", s = "\"Filled.Add\"")
+    // `Icons.Filled.Add` is the icons-core group's: without that group in the app the call would not compile, so no placeholder.
+    "imageVector" -> if (iconsAvailable) PropValue.Lit("c", s = "\"Filled.Add\"") else null
     else -> null
   }
 
@@ -72,22 +73,44 @@ public object ComposeNodes {
   /**
    * The ops that append modifier [entry] to the end of [node]'s chain (`.name(…)` after the last element): the element's own key
    * and each REQUIRED parameter at its placeholder, so the call compiles. An optional parameter is not written; a required
-   * event is wired to the first of [actions] (the screen's argument-free Bindings actions), never an empty `{ }`.
+   * event is wired to [chosenAction] (one of [actions], the screen's argument-free Bindings actions), never to an action nobody
+   * chose and never an empty `{ }`.
    */
-  public fun addModifierElement(node: DocNode.Widget, entry: ComposeWidgetCatalog.Entry, actions: List<String>): NewOps {
+  public fun addModifierElement(
+    node: DocNode.Widget,
+    entry: ComposeWidgetCatalog.Entry,
+    actions: List<String>,
+    chosenAction: String? = null,
+    iconsAvailable: Boolean = true,
+  ): NewOps {
     val head = "${nextElementIndex(node)}:${entry.key}"
     val ops = mutableListOf<DocOp>(DocOp.SetModifier(node.handle, head, PropValue.Lit("b", b = true)))
     for (p in entry.params) {
       if (p.default != null || p.kind == "modifier" || p.kind == "slot" || p.kind == "lazy-content") continue
       if (p.kind == "event") {
-        val action = actions.firstOrNull() ?: return NewOps.Refused(".${entry.name} needs `${p.name}`, and this screen's Bindings has no action to call: add one in code first")
+        val action = eventAction(actions, chosenAction) ?: return NewOps.Refused(eventRefusal(".${entry.name}", p.name, actions, chosenAction))
         ops += DocOp.SetModifier(node.handle, "$head.${p.name}", PropValue.Action(action))
       } else {
-        val v = placeholder(p) ?: return NewOps.Refused(".${entry.name} needs `${p.name}` (${p.kind}), which has no placeholder to start from: add it in the source")
+        val v = placeholder(p, iconsAvailable) ?: return NewOps.Refused(
+          ".${entry.name} needs `${p.name}` (${p.kind}), which has no placeholder to start from${if (p.kind == "imageVector") " (the app has no icons-core group)" else ""}: add it in the source",
+        )
         ops += DocOp.SetModifier(node.handle, "$head.${p.name}", v)
       }
     }
     return NewOps.Ops(ops)
+  }
+
+  /**
+   * A required event is wired only to an action the user CHOSE ([chosen], one of [actions]): never to the first action silently,
+   * since on a device the widget would fire a real action nobody picked. Null = not chosen / not one of the argument-free actions.
+   */
+  private fun eventAction(actions: List<String>, chosen: String?): String? =
+    chosen?.takeIf { it in actions }
+
+  private fun eventRefusal(owner: String, event: String, actions: List<String>, chosen: String?): String = when {
+    actions.isEmpty() -> "$owner needs `$event`, and this screen's Bindings has no action to call: add one in code first"
+    chosen != null -> "$owner needs `$event`, and `$chosen` is not an action of this screen that takes no argument"
+    else -> "$owner needs `$event`, which must be wired to an action you choose (${actions.joinToString()}); the editor does not pick one for you yet: add it in the source or wire it after inserting the rest"
   }
 
   /** The op wiring [node]'s event [event] to the screen's Bindings action [action]: written `{ b.action() }`. */
@@ -98,7 +121,13 @@ public object ComposeNodes {
    * The node for a new [entry] widget. [actions] are the screen's Bindings actions that take no argument (the only ones a
    * handler without a value can call); [handle] is a placeholder the engine renumbers.
    */
-  public fun newNode(entry: ComposeWidgetCatalog.Entry, actions: List<String>, handle: Handle = Handle(0)): NewNode {
+  public fun newNode(
+    entry: ComposeWidgetCatalog.Entry,
+    actions: List<String>,
+    handle: Handle = Handle(0),
+    chosenAction: String? = null,
+    iconsAvailable: Boolean = true,
+  ): NewNode {
     val props = LinkedHashMap<String, PropValue>()
     val slots = mutableListOf<ComposeWidgetCatalog.Param>()
     for (p in entry.params) {
@@ -109,13 +138,13 @@ public object ComposeNodes {
           return NewNode.Refused("${entry.name}'s page block names its page parameter: add it in the source")
         }
         "event" -> if (p.default == null) {
-          val action = actions.firstOrNull()
-            ?: return NewNode.Refused("${entry.name} needs `${p.name}`, and this screen's Bindings has no action to call: add one in code first")
+          val action = eventAction(actions, chosenAction) ?: return NewNode.Refused(eventRefusal(entry.name, p.name, actions, chosenAction))
           props[p.name] = PropValue.Action(action)
         }
         else -> if (p.default == null) {
-          props[p.name] = placeholder(p) ?: return NewNode.Refused(
-            "${entry.name} needs `${p.name}` (${p.kind}), which has no placeholder to start from: insert it in the source",
+          props[p.name] = placeholder(p, iconsAvailable) ?: return NewNode.Refused(
+            "${entry.name} needs `${p.name}` (${p.kind}), which has no placeholder to start from" +
+              (if (p.kind == "imageVector") " (the app has no icons-core group)" else "") + ": insert it in the source",
           )
         }
       }

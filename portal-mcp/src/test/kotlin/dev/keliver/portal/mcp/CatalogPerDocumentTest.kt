@@ -51,7 +51,20 @@ class CatalogPerDocumentTest {
     assertSame(WidgetCatalog.Empty, Tools.decodeDocument(json(root), null).catalog)
   }
 
-  @Test fun anEmptyScreenKeepsTheLegacyDefault() {
-    assertSame(LegacyCatalog, Tools.decodeDocument(json(DocNode.Widget(Handle(1), "Column")), generated).catalog)
+  /** No widget of either kind (a logic root alone): generated when the relay serves `/compose-catalog`, legacy when it does not. */
+  private val emptyRoot = DocNode.Widget(Handle(1), "Condition")
+
+  @Test fun anEmptyScreenIsGeneratedWhenTheRelayServesTheGeneratedCatalog() {
+    assertSame(generated, Tools.decodeDocument(json(emptyRoot), generated).catalog)
+  }
+
+  @Test fun anEmptyScreenKeepsTheLegacyDefaultWithoutAServedCatalog() {
+    assertSame(LegacyCatalog, Tools.decodeDocument(json(emptyRoot), null).catalog)
+  }
+
+  /** An app component's node type is `<guest fq>#<tag>` (a tagged generated guest), so a screen of only those is generated. */
+  @Test fun aScreenOfOnlyAppComponentsIsGenerated() {
+    val root = DocNode.Widget(Handle(1), "dev.keliver.legacy.recipes.StyledText#100")
+    assertSame(generated, Tools.decodeDocument(json(root), generated).catalog)
   }
 }

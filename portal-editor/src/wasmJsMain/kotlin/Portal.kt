@@ -1058,15 +1058,16 @@ private fun insertPlaceForSelection(): Pair<Int, Int?>? {
 
 /**
  * MS4-30: the node a palette row of a generated widget inserts, built from the editor metadata (required parameters at their
- * placeholders, required slots empty, a required event on one of the screen's argument-free actions); null, with the reason
- * toasted, when it cannot be built without guessing (a required value with no placeholder, no action to wire an event to).
+ * placeholders, required slots empty); null, with the reason toasted, when it cannot be built without guessing (a required value
+ * with no placeholder, an icon in an app without icons-core, and ANY required event: the editor has no picker yet for which
+ * Bindings action to wire, and it never wires one nobody chose).
  */
 private fun newComposeNode(type: String): DocNode? {
   val entry = composeCatalog?.entry(type) ?: run {
     Ui.toast("The relay has not served the generated catalog, so $type cannot be added from the palette")
     return null
   }
-  return when (val built = ComposeNodes.newNode(entry, argumentFreeActions(docContract))) {
+  return when (val built = ComposeNodes.newNode(entry, argumentFreeActions(docContract), iconsAvailable = composeIconsAvailable(composeAppGroups))) {
     is ComposeNodes.NewNode.Built -> built.node
     is ComposeNodes.NewNode.Refused -> {
       Ui.toast(built.why)
@@ -3537,7 +3538,10 @@ private fun renderProps() {
     renderComposeInspector(
       propsEl,
       doc,
-      ComposeInspectorEnv(composeCatalog, portalDoc.value) { ops -> sendOps(ops) }.also { it.actions = argumentFreeActions(docContract) },
+      ComposeInspectorEnv(composeCatalog, portalDoc.value) { ops -> sendOps(ops) }.also {
+        it.actions = argumentFreeActions(docContract)
+        it.iconsAvailable = composeIconsAvailable(composeAppGroups)
+      },
     )
     return
   }

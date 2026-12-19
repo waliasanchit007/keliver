@@ -101,8 +101,11 @@ class InsertWriteBackTest {
   private fun node(d: UiDocument, simple: String, i: Int = 0): DocNode.Widget =
     widgets(d.root).filter { it.type.substringBefore('#').substringAfterLast('.') == simple }[i]
 
+  private fun argumentFree(d: UiDocument) = d.contract.actions.filter { it !in d.contract.actionParams }
+
+  /** A node the way the editor builds it once the user has chosen the screen's first argument-free action for a required event. */
   private fun built(e: ComposeWidgetCatalog.Entry, d: UiDocument): DocNode.Widget =
-    (ComposeNodes.newNode(e, d.contract.actions.filter { it !in d.contract.actionParams }) as ComposeNodes.NewNode.Built).node
+    (ComposeNodes.newNode(e, argumentFree(d), chosenAction = argumentFree(d).firstOrNull()) as ComposeNodes.NewNode.Built).node
 
   private fun splice(text: String, old: String, new: String): String {
     assertEquals(1, text.split(old).size - 1, "occurs once: $old")
@@ -157,6 +160,45 @@ class InsertWriteBackTest {
 
   @Test fun aWidgetIsInsertedIntoALazyItem() =
     insert("lazy:item", null, entry("Text", "text"), "      item {\n", "        Text(\"Text\")\n")
+
+  /**
+   * Item 2 of #491's review: one insert of each kind, written into one file, which must COMPILE against the generated guest API
+   * (a plain widget, a required slot, a scope extension with a slot then positional arguments, an icon, a widget in a lazy item),
+   * and the undo of the whole batch gives the file back byte for byte.
+   */
+  @Test fun oneInsertOfEachKindCompilesAgainstTheGeneratedApi() {
+    val extension = reader.widgetEntries.first { it.name == "AnimatedVisibility" && it.receiverScope?.endsWith("ColumnScope") == true }
+    val (mid, end) = roundTrip(screen) { d ->
+      listOf(
+        DocOp.InsertNode(node(d, "Column").handle, null, built(entry("Text", "text"), d)), // plain
+        DocOp.InsertNode(node(d, "Column").handle, null, built(entry("Button"), d)), // required slot + event
+        DocOp.InsertNode(node(d, "Column").handle, null, built(entry("Icon", "imageVector"), d)), // icon
+        DocOp.InsertNode(node(d, "Column").handle, null, built(extension, d)), // scope extension (ColumnScope)
+        DocOp.InsertNode(node(d, "Row").handle, null, built(entry("NavigationBarItem"), d)), // slot, scoped (RowScope)
+        DocOp.InsertNode(node(d, "lazy:item").handle, null, built(entry("Text", "text"), d)), // lazy item
+      )
+    }
+    val errors = InsertCompile.errors(mid)
+    assertEquals(null, errors, "the written file does not compile:\n$errors\n$mid")
+    assertEquals(screen, end)
+  }
+
+  /** The harness is not vacuous: a call with a missing import and a wrong argument is refused. */
+  @Test fun theCompileHarnessRejectsBrokenCode() {
+    assertTrue(InsertCompile.errors(screen.replace("Text(\"Title\")", "Text(42, Icons.Filled.Add)")) != null)
+    assertEquals(null, InsertCompile.errors(screen))
+  }
+
+  @Test fun aSlotThenPositionalInsertCompiles() {
+    // Parameters after a slot are named, never positional after it (NavigationDrawerItem, SearchBar): compile each one.
+    for (name in listOf("NavigationDrawerItem", "SearchBar")) {
+      val e = reader.widgetEntries.firstOrNull { it.name == name } ?: continue
+      val (mid, end) = roundTrip(screen) { d -> listOf(DocOp.InsertNode(node(d, "Column").handle, null, built(e, d))) }
+      val errors = InsertCompile.errors(mid)
+      assertEquals(null, errors, "$name does not compile:\n$errors\n$mid")
+      assertEquals(screen, end)
+    }
+  }
 
   private fun modifier(name: String, vararg required: String): ComposeWidgetCatalog.Entry =
     reader.modifierEntries.first { it.name == name && it.scope == null && it.params.filter { p -> p.default == null }.map { p -> p.name } == required.toList() }
@@ -222,6 +264,7 @@ class InsertWriteBackTest {
 
   @Test fun everyInsertableWidgetIsWrittenAndReadsBack() {
     val refused = sortedMapOf<String, String>()
+    val notUndone = sortedMapOf<String, String>()
     var written = 0
     for (e in reader.widgetEntries) {
       val d0 = ingest(screen)
@@ -234,7 +277,7 @@ class InsertWriteBackTest {
           continue
         }
       }
-      val n = ComposeNodes.newNode(e, d0.contract.actions.filter { it !in d0.contract.actionParams })
+      val n = ComposeNodes.newNode(e, argumentFree(d0), chosenAction = argumentFree(d0).firstOrNull())
       if (n is ComposeNodes.NewNode.Refused) {
         refused[e.type] = n.why
         continue
@@ -245,8 +288,17 @@ class InsertWriteBackTest {
         continue
       }
       val o = WriteBack.attempt(screen, target, fileName = "S.kt", base = d0)
-      if (o is WriteBack.Outcome.Merged) written++ else refused[e.type] = "write-back: " + (o as WriteBack.Outcome.NotSurgical).reason
+      if (o is WriteBack.Outcome.Merged) {
+        written++
+        // The undo of every insert gives the file back byte for byte.
+        val undone = target.replay(listOfNotNull(applied.result!!.inverse))
+        val back = WriteBack.attempt(o.text, undone, fileName = "S.kt", base = target)
+        if (back !is WriteBack.Outcome.Merged || back.text != screen) notUndone[e.type] = (back as? WriteBack.Outcome.Merged)?.text ?: "not surgical"
+      } else {
+        refused[e.type] = "write-back: " + (o as WriteBack.Outcome.NotSurgical).reason
+      }
     }
+    assertTrue(notUndone.isEmpty(), "inserts whose undo is not byte for byte: ${notUndone.keys}")
     println("INSERT: written=$written of ${reader.widgetEntries.size}")
     refused.forEach { (t, why) -> println("INSERT refused $t: $why") }
     assertTrue(written > 100, "written=$written")

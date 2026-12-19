@@ -42,6 +42,9 @@ internal fun documentIsGenerated(root: DocNode?, legacyPlugged: Boolean): Boolea
 /** The kind a document with no widget takes: generated unless legacy is plugged in. */
 internal fun neutralKind(legacyPlugged: Boolean): DocumentKind = if (legacyPlugged) DocumentKind.Legacy else DocumentKind.Generated
 
+/** Whether the app has the icons-core group (the `Icons.Filled.Add` placeholder needs it); no header = every group. */
+internal fun composeIconsAvailable(appGroups: List<String>?): Boolean = appGroups == null || "icons-core" in appGroups
+
 /** The Bindings actions a handler can call without a value: the screen's actions that take no parameter. */
 internal fun argumentFreeActions(contract: Contract): List<String> = contract.actions.filter { it !in contract.actionParams }
 

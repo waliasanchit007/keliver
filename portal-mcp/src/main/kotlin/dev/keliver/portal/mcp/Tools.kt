@@ -59,9 +59,14 @@ object Tools {
     runCatching { ComposeWidgetCatalog.parseCatalog(get("/compose-catalog")) }.getOrNull()
   }
 
-  /** The relay's document [json] typed against the catalog of its own kind: generated screens by the generated metadata, legacy ones by legacy's. */
+  /**
+   * The relay's document [json] typed against the catalog of its own kind: generated screens by the generated metadata, legacy ones
+   * by legacy's. A screen with no widget (empty, only app components) is generated when the relay serves `/compose-catalog` (an app
+   * on the generated line), legacy when it does not (a relay older than MS4-53).
+   */
   internal fun decodeDocument(json: String, generated: ComposeWidgetCatalog? = composeCatalog): UiDocument =
-    UiDocument.decode(json, WidgetCatalog.Empty).typedByItsKind(generated, LegacyCatalog, neutral = DocumentKind.Legacy)
+    UiDocument.decode(json, WidgetCatalog.Empty)
+      .typedByItsKind(generated, LegacyCatalog, neutral = if (generated != null) DocumentKind.Generated else DocumentKind.Legacy)
 
   private fun post(path: String, body: String, session: String): Pair<Int, String> {
     val r = http.send(
