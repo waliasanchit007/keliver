@@ -3840,3 +3840,15 @@ half an item off item 0 reads as at its origin: the frame is recorded with item 
 frame shows it so until the guest runs, then the carousel moves by that part of an item. A held drag counts as scrolling and
 blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
 (Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.
+
+### U82. A Text that Material does not lay out blocks the Shell frame of its screen — OPEN (found 2026-12-19, MS4-36 slice 2c)
+
+NF5's `Shell` level replaces every text with a placeholder of the same lines, so the recorder asks each text widget for the lines its
+layout reported (`TextLines`) and writes no frame when a widget has none (`not recorded: notMeasured:<tag>`, fail closed). A `Text`
+that Material composes but never lays out in the state it was recorded in has no lines: a `TextField`'s placeholder, prefix or suffix
+under a floating label, a collapsed `ExtendedFloatingActionButton`'s text, an `InputChip`'s, and the content of an
+`AnimatedVisibility` that is not visible. `ProductCorpusFrameGateTest.theProductCorpusAtShellKeepsEveryHeight` lists the 9 corpus
+samples (`frame-gate-shell.expected.txt`: all `#explicit`, all `notMeasured:10000007`, the `Text` widget). A screen with a labelled
+text field that also has a placeholder or a prefix therefore gets no `Shell` frame (`Whole` is unaffected). No height ever moves: the
+write is refused. Fix: the host answers an unlaid text with the line lengths of its own text (the way `notDrawnStrings` do) when its
+widget says it is not drawn (it knows `visible` and the label state), or the corpus's states are split so only drawn texts are measured.
