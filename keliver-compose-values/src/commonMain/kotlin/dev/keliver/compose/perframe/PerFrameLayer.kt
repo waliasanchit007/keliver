@@ -126,8 +126,6 @@ public class PerFrameLayerSampler(private val site: String) {
         "drawing the old form. Keep the value in `mutableStateOf`, or pass the value itself." + NOTE,
     )
   }
-
-  private companion object {
-    const val NOTE = " (Found by the debug build's sampled check, which probes a graphicsLayer block again every few compositions.)"
-  }
 }
+
+private const val NOTE = " (Found by the debug build's sampled check, which probes a graphicsLayer block again every few compositions.)"

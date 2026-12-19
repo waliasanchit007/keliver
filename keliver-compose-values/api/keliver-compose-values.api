@@ -2298,7 +2298,6 @@ public final class dev/keliver/compose/perframe/PerFrameLayerKt {
 
 public final class dev/keliver/compose/perframe/PerFrameLayerSampler {
 	public static final field $stable I
-	public static final field NOTE Ljava/lang/String;
 	public fun <init> (Ljava/lang/String;)V
 	public final fun check (Ljava/lang/Boolean;Lkotlin/jvm/functions/Function2;)V
 	public final fun held (Ldev/keliver/compose/wire/PerFrameForm;FF)V

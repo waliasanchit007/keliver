@@ -2611,11 +2611,16 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
 
 - **C3's K12 sweep** (`GenericSurveyTest.everyK12ParameterBindsOrFailsWithItsMessage`). It reads every K12 parameter (a function
   type the slot classifier calls K12: a value lambda `() -> T` or `Density.() -> T`) on the surface of every package
-  `core.json` includes, and asserts that each one EITHER binds (the checked-in guest sources hold a generated `perFrame…("<label>`
-  call site for the declaration: the progress lambdas and `offset`/`absoluteOffset`) OR fails with K12's message (the shape, the
-  alternative in the parameter's own type and the pointer to the binding; a compile-time stub where the overload shows it, else
-  the first-call message). A K12 parameter with neither fails the test, so a new one cannot arrive silent. Today: 24 parameters,
-  4 bind, 20 fail with their message, 0 neither (the counts go to `build/k12-sweep.md`). A shape the binding serves
+  `core.json` includes, and asserts that each one is accounted for BY WHAT THE GENERATOR EMITTED in the checked-in guest sources
+  (not by the message function, which answers K12 for any K12 type), per parameter: it BINDS (a generated
+  `<param> = …perFrame…("<label>` call site names this parameter: the progress lambdas and `offset`/`absoluteOffset`), is SAMPLED by a
+  remote object's factory (`rememberPagerState`/`rememberCarouselState`), FAILS WITH K12's MESSAGE (an emitted `@Deprecated` text that
+  names this parameter and its type), fails through its DECLARATION (a stub whose message names the declaration's first K12
+  parameter), or is NOT IN THE GUEST API (no declaration, or an ERROR-level "not in the generated API" one: a compile error). A K12
+  parameter in none of these fails the test, so a new one cannot arrive silent. Today: 24 parameters, 4 bind, 4 sampled by a factory,
+  5 fail with their message, 6 through their declaration's stub, 5 not in the guest API, 0 neither (the counts go to
+  `build/k12-sweep.md`). The check reads text, so it is as strong as the emitted wording: reword the message and the test says so.
+  A shape the binding serves
   (`() -> Float`) binds only where a call site exists: `AnchoredDraggableState.velocityThreshold` and `SheetState`'s thresholds have
   the same shape and are constructor or state lambdas, so they fail with the message. (They are what MS4-47's `anchoredDraggable`
   and a later row's state objects take on, with one `perFrameFields` line each.)

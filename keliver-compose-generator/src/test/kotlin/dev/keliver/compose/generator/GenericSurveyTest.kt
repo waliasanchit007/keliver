@@ -177,17 +177,21 @@ class GenericSurveyTest {
   /**
    * MS4-51b remainder, C3's K12 sweep (docs/MS4_PLAN.md section 3): every K12 per-frame value parameter on the surface of
    * every package `core.json` includes either BINDS (a `perFrameBindings` entry serves its shape in a group that sets the
-   * flag, core does) or FAILS WITH ITS MESSAGE (K12's own: the shape, the alternative in the parameter's own type, and the
-   * pointer to the binding), as the stub the generator emits at compile time where the overload shows it, else at the first
-   * call. A new K12 parameter with neither fails here. Counts go to `build/k12-sweep.md`.
+   * flag, core does) or FAILS WITH ITS MESSAGE (K12's own, found in the checked-in guest sources the generator emitted:
+   * the stub's or overload's `@Deprecated` text naming the parameter and its type), or fails through its DECLARATION (a stub
+   * of the declaration whose message names its first K12 parameter, or no declaration in the guest API at all, a compile
+   * error). All are read from what the generator EMITTED, per parameter (not from the message function, which answers for
+   * any K12 type). A K12 parameter with none of these fails here. Counts go to `build/k12-sweep.md`.
    */
   @Test fun everyK12ParameterBindsOrFailsWithItsMessage() {
     class Hit(val source: String, val owner: String, val param: String, val type: TypeRef)
     val hits = mutableListOf<Hit>()
     // The per-frame call sites of core's checked-in guest module (declared as a test input: guestSources_core).
-    val generatedSites = File("../keliver-compose-core-compose/src/commonMain/kotlin").walkTopDown().filter { it.name.startsWith("Generated") && it.extension == "kt" }
-      .flatMap { f -> Regex("""perFrame(?:Float|IntOffset)\("[^"]{0,60}""").findAll(f.readText()).map { it.value.substringAfter('(') } }.toSet()
-      .joinToString("\n")
+    val generated = File("../keliver-compose-core-compose/src/commonMain/kotlin").walkTopDown().filter { it.name.startsWith("Generated") && it.extension == "kt" }
+      .joinToString("\n") { it.readText() }
+    // A call site names its parameter and its label: `offset = …perFrameIntOffset("Modifier.offset { … }", …` or
+    // `progress = …perFrameFloat("LinearProgressIndicator(progress = { … })", …`.
+    val generatedSites = Regex("""(\w+) = dev\.keliver\.compose\.perframe\.perFrame\w+\("([^"]{0,80})""").findAll(generated).map { it.groupValues[1] to it.groupValues[2] }.toSet()
     assertTrue(generatedSites.isNotEmpty(), "the checked-in guest sources have per-frame call sites")
     for (item in surfaceItems(corePackages)) {
       for (p in item.params) {
@@ -198,21 +202,39 @@ class GenericSurveyTest {
     assertTrue(hits.isNotEmpty(), "the surface has K12 parameters")
     val bound = mutableListOf<Hit>()
     val message = mutableListOf<Hit>()
+    val remoteSampled = mutableListOf<Hit>()
+    val declaration = mutableListOf<Hit>()
+    val notGenerated = mutableListOf<Hit>()
     val neither = mutableListOf<Hit>()
     TypeMap.perFrameEnabled = true
     try {
       for (h in hits) {
-        val msg = slotMessage(h.param, h.type).orEmpty()
-        val whole = "K12" in msg && h.type.canonical() in msg && "MS4-51b" in msg
-        // A shape the binding serves is BOUND only where the generator emitted a call site for this declaration: a
-        // `perFrame…("<label>…` in the checked-in guest sources (a constructor's or a state's lambda of the same shape is
-        // a stub or hand-written, and then the message is what it owes).
+        // What the generator EMITTED for this parameter: a message in the checked-in guest sources (a stub's or an overload's
+        // `@Deprecated`) that names this parameter and its type, with K12's own text.
+        val emitted = "'${h.param}': `${h.type.canonical()}` is a value Compose re-reads every frame"
+        val whole = emitted in generated
+        // A shape the binding serves is BOUND only where the generator emitted a call site for THIS parameter of this
+        // declaration (the label names the declaration, the assignment the parameter; an overload's other parameters do
+        // not match).
         val name = h.owner.substringAfterLast('.')
         val site = h.source == "function" && TypeMap.perFrameOf(h.type) != null &&
-          (generatedSites.contains("\"$name(") || generatedSites.contains("\"Modifier.$name {"))
+          generatedSites.any { (param, label) -> param == h.param && (label.startsWith("$name(") || label.startsWith("Modifier.$name {")) }
+        // Another parameter of a declaration the generator emitted as a stub (its message names the declaration's first K12
+        // parameter), or a declaration the guest API does not generate at all (the guest cannot call it: unresolved at compile time).
+        val stubbed = Regex("""@dev\.keliver\.compose\.KeliverErrorStub\s+public fun (?:[\w.]+\.)?${Regex.escape(name)}\(""").containsMatchIn(generated)
+        // Out of the guest API by an ERROR-level deprecation (`MutableTransform`, a class "not in the generated API"), or absent.
+        val absent = !Regex("""\b${Regex.escape(name)}\b""").containsMatchIn(generated) ||
+          Regex("""`${Regex.escape(name)}` \((?:class|function) in `[\w.]+`\) is not in the generated API""").containsMatchIn(generated)
+        // A remote object's factory (`rememberCarouselState(itemCount: () -> Int)`) samples the lambda itself, and its proxy
+        // class cannot be constructed by a guest (an ERROR constructor).
+        val sampled = Regex("""fun ${Regex.escape(name)}\([^)]*\b${Regex.escape(h.param)}: \(\) -> """).containsMatchIn(generated) ||
+          Regex("""class ${Regex.escape(name)}\(public val remote: RemoteObject\)""").containsMatchIn(generated)
         when {
           site -> bound += h
+          sampled -> remoteSampled += h
           whole -> message += h
+          stubbed -> declaration += h
+          absent -> notGenerated += h
           else -> neither += h
         }
       }
@@ -223,13 +245,27 @@ class GenericSurveyTest {
     val report = buildString {
       appendLine("# K12 sweep (MS4-51b remainder, C3)")
       appendLine()
-      appendLine("${hits.size} K12 parameters: ${bound.size} bind, ${message.size} fail with their message, ${neither.size} neither.")
+      appendLine("${hits.size} K12 parameters: ${bound.size} bind, ${remoteSampled.size} are sampled by a remote object's factory, ${message.size} fail with their message, ${declaration.size} fail through their declaration's stub, ${notGenerated.size} are not in the guest API (a compile error), ${neither.size} neither.")
       appendLine()
       appendLine("## Bind (${bound.size})")
       for ((type, ms) in bound.groupBy { it.type.canonical() }.toSortedMap()) appendLine("- `$type` ×${ms.size}: " + ms.joinToString { "${it.owner.substringAfterLast('.')}.${it.param}" })
       appendLine()
       appendLine("## Fail with the message (${message.size})")
       for ((type, ms) in message.groupBy { it.type.canonical() }.toSortedMap()) appendLine("- `$type` ×${ms.size}: " + ms.joinToString { "${it.owner.substringAfterLast('.')}.${it.param}" })
+      appendLine()
+      appendLine("## Sampled by a remote object's factory (${remoteSampled.size})")
+      for (h in remoteSampled) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
+      appendLine()
+      appendLine("## Fail through the declaration's stub (${declaration.size})")
+      for (h in declaration) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
+      appendLine()
+      appendLine("## Not in the guest API (${notGenerated.size})")
+      for (h in notGenerated) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
+      if (neither.isNotEmpty()) {
+        appendLine()
+        appendLine("## Neither (${neither.size})")
+        for (h in neither) appendLine("- ${h.source} ${h.owner}.${h.param}: `${h.type.canonical()}`")
+      }
     }
     File("build/k12-sweep.md").also { it.parentFile.mkdirs() }.writeText(report)
     println(report)
