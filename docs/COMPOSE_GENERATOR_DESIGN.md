@@ -2275,8 +2275,8 @@ declares none.
     `zipline.json`, as `RealTreehouseApp` does). That is "refuse, not limit" (Q5) applied to the new key: the host
     would silently drop the new semantics. It changes the freeze policy written in that test ("a property may be added
     to a modifier"): after the freeze, adding one refuses every older host. Changes inside a JSON-in-string member
-    (511's `actions`, 505's `transition`) are invisible to the lock (U68): such a change needs a new member. Defaults
-    are not recorded either (U67), and two PRs that each add an extra both write the next level (U69).
+    (511's `actions`, 505's `transition`) need a new member (U68: their declared shape is locked as text, §33.3). Defaults
+    are recorded (U67) and two PRs that each add an extra cannot share a level (U69): both in §33.3.
 - **Pre-freeze reset (2026-12-16).** Level 1 never shipped, so the lock was deleted and regenerated at level 1 when
   main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2, and again when main's 516
   (`ExtraAnchoredDraggable`, MS4-47c, PR #455) arrived.
@@ -2308,6 +2308,58 @@ declares none.
   holds every later lock append-only against that copy (it passes vacuously until the copy exists). Its pre-freeze
   levels may be reset (by deleting the lock), so a pre-freeze bundle carrying `extras@N` is on C3a's reset list with
   the rest of `keliver.compose`.
+
+### 33.3 Hardening the extras lock before the freeze: defaults, JSON shapes, a shared level (MS4-23; KNOWN_BUGS U67, U68, U69)
+
+Three holes the review of #457 found in §33.2's lock, closed before the freeze. None moves the level (the checked-in lock
+stays at level 2; it gains two kinds of text).
+
+- **U67: defaults are recorded, from the sources.** `keliver-api.xml` carries no `default=` for a modifier member, so the lock
+  could not say whether a bundle built before a member existed still decodes on a newer host (`MissingFieldException` in
+  `decodeFromJsonElement` when the bundle's modifier omits a required field). Core's run now also reads the schema SOURCES
+  (`--extras-source`, `keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core`): for every `@Widget(n)` /
+  `@Modifier(n)` data class with a tag of 500 or more it reads each constructor parameter and whether an `=` follows its type
+  (comments, strings and lambda types are skipped: `ExtrasLockTest.theSourceReaderSeesDefaultsThroughCommentsStringsAndLambdaTypes`).
+  The lock's member gets `default`. Rules at every run:
+  - a NEW property (modifier or widget) of an EXISTING extra needs a default, else generation fails naming the extra and the
+    member (`extra modifier 511 (ExtraSemantics) gained the member property:zNew (zNew) without a default …`). A new extra, and
+    events and children, are exempt: a host that does not know the extra refuses the bundle on the level, and events and
+    children carry no value an older bundle must supply;
+  - a default may be added later, and may not be lost (`lost its default: add a new member instead`);
+  - a class or member the sources do not declare (the XML and the sources disagree) fails too.
+  Existing members that have no default stay as they are: the level they sit at never shipped.
+- **U69: CI refuses a level that two pull requests share.** `scripts/keliver-lock-levels-check.py` compares every
+  `keliver-compose-generator/*.lock.json` (each group's and the extras lock) with the base branch's tip, which a pull request's
+  merge ref already contains: every `since` that the head has and the base does not (an entry, a member, a wire field) must be
+  GREATER than the base's `level`, and a `since` that exists on both must be equal. Two pull requests that each add an extra both
+  write level 3; the second to meet main's tip finds its additions at a level the base already holds and fails, whether git
+  merged the locks without a conflict or someone resolved one by keeping both. The fix is the ordinary one: merge the base,
+  regenerate (the lock moves to the next level), commit. It runs in the `Compose-generated group is fresh` step (pull requests
+  and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched, and on a force-push, whose previous tip need not be an ancestor; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
+  (eight cases on a throwaway repository: next level passes; the base's level refused for an entry, a wire field and an extras
+  member; a changed `since` refused; a clean reset, a new lock and a frozen lock at its own level pass; a lower level that is
+  not a clean reset and a reset of a frozen base are refused). **A lower `level` than the base's is passed only as the pre-freeze
+  reset** (C3a), a release step that regenerates every lock at level 1: the head must be at level 1 with every `since` and wire
+  field 1, and the base lock must not be `"frozen": true`. A frozen lock refuses any lower level, so deleting and regenerating
+  it cannot slip through. The guard compares `since` stamps only, and a push to main runs it against the previous main tip, so a
+  collision that two pull requests merged on old green checks fails main at once (it detects after the merge; it does not prevent it).
+- **U68: a JSON shape is locked as text, by the line the schema declares.** A string member that carries JSON (511's `actions`,
+  505's `transition`) is `kotlin.String` to the lock, so a new action kind or key moved nothing. Two routes were costed:
+  - *Read the shape.* The shapes live in the guest's encoder (`SemanticsActions.toJson`, the animation codecs) and the host's
+    decoder (`parseActions`, `decodeContentTransform`): hand-written code in two modules the generator does not read, so
+    reading them means a parser for each, or moving the shapes into schema types (a wire change, before the freeze, for two
+    members). Not cheap.
+  - **Chosen: a declared line, locked.** The member carries a `@jsonShape <one line>` marker in the comment above its
+    constructor parameter (`Extras.kt`); the lock records it as `jsonShapes` (`<kind>:<tag>:<member key>`), and a changed or
+    removed line is refused (`changed its JSON shape from … to …: add a new member`). A marker on a name that is not a member
+    fails too. Today 511's `actions` and 505's `transition` carry one. **What it does not do:** it cannot see the encoder, so an
+    author who changes the code and does not touch the line changes nothing the lock can see. The line is the contract (the
+    KDoc already said it in prose, and now an edit to it is refused rather than silently accepted); the encoder and decoder
+    tests are what hold the code to it. Members added later that carry JSON take a marker in the same change. `boundsTransform`
+    (518) has none yet: its spec is slice 2's, and it gets the marker with it. The recorded-block members (`block`) are covered by
+    the values lock's `scopes` tags, and the focus members' strings are names, not JSON.
+- **For the freeze procedure.** The pre-freeze reset still deletes the lock and regenerates it at level 1; the regenerated lock
+  carries `default` and `jsonShapes`, and the guard passes the lowered level as a reset. Nothing else in the steps changes.
 
 ## 37. MS4-51b slice 1: per-frame value lambdas, the binding
 
