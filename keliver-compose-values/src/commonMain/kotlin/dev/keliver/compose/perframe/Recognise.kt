@@ -217,6 +217,14 @@ private fun snap(run: List<Pt>, s: Double, b: Double, checks: List<Pt>): Pair<Fl
   }
   fun hits(points: List<Pt>, cs: Float, cb: Float): Int = points.count { p -> fr(fr(cs * p.x) + cb).toRawBits() == fr(p.y).toRawBits() }
   var best = fr(s) to fr(b)
+  // Early exit (MS4-51b remainder): when the unsnapped fit already reproduces every probe and every check point bit for
+  // bit, no candidate can beat it (the search keeps the first of equals, and the fit is its first candidate), so the 24
+  // others, each checked against every point in emulated `Float`, are skipped. Same result, a fraction of the time.
+  if (hits(run, best.first, best.second) == run.size && hits(checks, best.first, best.second) == checks.size) {
+    SnapStats.earlyExits++
+    return best
+  }
+  SnapStats.searches++
   var bestHits = -1
   var bestCheckHits = -1
   var bestError = Double.POSITIVE_INFINITY
@@ -243,6 +251,12 @@ private fun snap(run: List<Pt>, s: Double, b: Double, checks: List<Pt>): Pair<Fl
 }
 
 private const val SNAP_ULPS = 2
+
+/** How the snap ended, for tests: segments whose fit was already exact (the early exit) and segments that searched. */
+internal object SnapStats {
+  var earlyExits = 0
+  var searches = 0
+}
 
 /** Step 5's fit: the slope from each segment's outermost probes, the intercept from the probe at 0 (rule (4)). */
 private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyList()): List<Segment> {
