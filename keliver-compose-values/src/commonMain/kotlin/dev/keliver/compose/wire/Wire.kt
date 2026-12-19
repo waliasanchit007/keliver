@@ -61,6 +61,16 @@ internal fun JsonElement.floatOrUnspecified(): Float {
 internal fun floatOrUnspecified(value: Float): JsonElement =
   if (value.isNaN()) JsonPrimitive("u") else JsonPrimitive(value.toCompact())
 
+/**
+ * A float as the JVM prints it (`8.0`, not Kotlin/JS's `8`), for the `toString()` of values Compose prints with floats
+ * (`Dp`, `CornerSize`): an integral value keeps its `.0`. The digits of a non-integral float are the platform's own:
+ * Kotlin/JS can print more of them than the JVM, so a guest in QuickJS matches Compose's text for integral values only.
+ */
+internal fun Float.toComposeString(): String {
+  val s = toString()
+  return if (s.any { it == '.' || it == 'E' || it == 'e' || it == 'N' || it == 'I' }) s else "$s.0"
+}
+
 /** 16.0f writes as 16, 1.5f as 1.5: shorter traces, the same value. */
 internal fun Float.toCompact(): Number {
   val i = toInt()

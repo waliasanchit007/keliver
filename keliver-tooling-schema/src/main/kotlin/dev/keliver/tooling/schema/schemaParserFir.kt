@@ -600,7 +600,7 @@ private fun FirContext.parseWidget(
     traits = traits,
     internalComposable = annotation.internalComposable,
     replayable = replayable,
-    scrolls = firClass.annotations.hasScrolls(firSession),
+    atOrigin = firClass.annotations.hasAtOrigin(firSession),
   )
 }
 
@@ -714,7 +714,7 @@ private fun FirContext.parseModifier(
     deprecation = deprecation,
     properties = properties,
     replayable = replayable,
-    scrolls = firClass.annotations.hasScrolls(firSession),
+    atOrigin = firClass.annotations.hasAtOrigin(firSession),
     hostReport = firClass.annotations.hasHostReport(firSession).also { report ->
       if (report) {
         require(properties.count { it.type.toString() == "kotlin.Int" } == 1) {
