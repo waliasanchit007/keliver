@@ -2612,14 +2612,22 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
 - **C3's K12 sweep** (`GenericSurveyTest.everyK12ParameterBindsOrFailsWithItsMessage`). It reads every K12 parameter (a function
   type the slot classifier calls K12: a value lambda `() -> T` or `Density.() -> T`) on the surface of every package
   `core.json` includes, and asserts that each one is accounted for BY WHAT THE GENERATOR EMITTED in the checked-in guest sources
-  (not by the message function, which answers K12 for any K12 type), per parameter: it BINDS (a generated
+  (not by the message function, which answers K12 for any K12 type), per parameter and per declaration (every match is tied to
+  the declaration's package and name): it BINDS (a generated
   `<param> = …perFrame…("<label>` call site names this parameter: the progress lambdas and `offset`/`absoluteOffset`), is SAMPLED by a
-  remote object's factory (`rememberPagerState`/`rememberCarouselState`), FAILS WITH K12's MESSAGE (an emitted `@Deprecated` text that
-  names this parameter and its type), fails through its DECLARATION (a stub whose message names the declaration's first K12
-  parameter), or is NOT IN THE GUEST API (no declaration, or an ERROR-level "not in the generated API" one: a compile error). A K12
-  parameter in none of these fails the test, so a new one cannot arrive silent. Today: 24 parameters, 4 bind, 4 sampled by a factory,
-  5 fail with their message, 6 through their declaration's stub, 5 not in the guest API, 0 neither (the counts go to
-  `build/k12-sweep.md`). The check reads text, so it is as strong as the emitted wording: reword the message and the test says so.
+  remote object's factory (an emitted `<name>(…, <param>: () -> …)` that RETURNS a class declared `(public val remote: RemoteObject)`:
+  `rememberPagerState`/`rememberCarouselState`; a plain wrapper that keeps the lambda is not this), FAILS WITH K12's MESSAGE (an emitted
+  `@Deprecated` text naming this parameter and its type, directly above the next declaration, which must be `<name>` with this
+  parameter), fails through its DECLARATION (an error stub of `<name>` in that package holding the parameter as `<param>: Any?`, whose
+  message names a parameter of the same stub: the declaration's first PROBLEM parameter, a K12 or a K13 one, e.g.
+  `AnchoredDraggableState`'s names `positionalThreshold`, not its K12 `velocityThreshold`), is a CONSTRUCTOR the remote object's class
+  refuses (`CarouselState()`, an ERROR: the guest cannot call it, and its factory is the sampled one), or is NOT IN THE GUEST API (no
+  declaration, or an ERROR-level "not in the generated API" one: a compile error). A K12
+  parameter in none of these fails the test, so a new one cannot arrive silent. Today: 24 parameters, 4 bind, 2 sampled by a factory,
+  6 fail with their message, 6 through their declaration's stub, 1 constructor refused, 5 not in the guest API, 0 neither (the counts go to
+  `build/k12-sweep.md`). `k12MatchersRefuseNearMisses` calls the matchers on synthetic text: a wrapper that keeps the lambda, a
+  normally emitted overload beside a stub, a message for another declaration (and in another package) each land in `neither`. The check
+  reads text, so it is as strong as the emitted wording: reword the message and the test says so.
   A shape the binding serves
   (`() -> Float`) binds only where a call site exists: `AnchoredDraggableState.velocityThreshold` and `SheetState`'s thresholds have
   the same shape and are constructor or state lambdas, so they fail with the message. (They are what MS4-47's `anchoredDraggable`

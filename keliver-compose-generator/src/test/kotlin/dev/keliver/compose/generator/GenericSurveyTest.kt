@@ -29,6 +29,111 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+/** How the checked-in guest API answers one K12 parameter (the sweep's outcomes, in the order they are tried). */
+internal enum class K12Outcome { BOUND, SAMPLED, MESSAGE, DECLARATION, CONSTRUCTOR_REFUSED, NOT_GENERATED, NEITHER }
+
+/** One guest source file the generator emitted: its package and text. */
+internal class GuestFile(val text: String) {
+  val pkg: String = Regex("""(?m)^package ([\w.]+)""").find(text)?.groupValues?.get(1) ?: ""
+}
+
+/**
+ * Classifies a K12 parameter BY WHAT THE GENERATOR EMITTED, as text, so the matchers can be called on synthetic text and
+ * shown to refuse the near misses (GenericSurveyTest's negative cases). Every match is tied to the declaration: its
+ * package (the files with that `package` line) and its name.
+ */
+internal object K12Emitted {
+  fun message(param: String, canonicalType: String) = "'$param': `$canonicalType` is a value Compose re-reads every frame"
+
+  /** The guest package a survey item's declarations are emitted in (`owner` has `androidx.compose.` removed). */
+  fun packageOf(source: String, owner: String): String {
+    val segments = owner.split('.')
+    // A function or a constructor is `pkg.name`; a member is `pkg.Class.name`.
+    return "dev.keliver.compose." + segments.dropLast(if (source == "member") 2 else 1).joinToString(".")
+  }
+
+  /**
+   * SAMPLED: a remote object's factory. The emitted function `<name>(…, <param>: () -> …): T` RETURNS a class declared
+   * `T(public val remote: RemoteObject)` in the same package. A function that keeps the lambda and returns anything else is
+   * not this (the silent once-only sampling K12 exists to stop).
+   */
+  fun sampled(files: List<GuestFile>, pkg: String, name: String, param: String): Boolean {
+    val inPkg = files.filter { it.pkg == pkg }
+    val signature = Regex("""(?m)^\s*(?:public )?fun ${Regex.escape(name)}\(([^\n]*)\): ([\w.]+) \{""")
+    return inPkg.any { f ->
+      signature.findAll(f.text).any { m ->
+        Regex("""\b${Regex.escape(param)}: \(\) -> """).containsMatchIn(m.groupValues[1]) &&
+          inPkg.any { Regex("""class ${Regex.escape(m.groupValues[2].substringAfterLast('.'))}\(public val remote: RemoteObject\)""").containsMatchIn(it.text) }
+      }
+    }
+  }
+
+  /**
+   * MESSAGE: K12's own text for this parameter and type, and the NEXT declaration after it is `<name>` (the `@Deprecated`
+   * precedes its stub or overload) with this parameter in its parentheses.
+   */
+  fun whole(files: List<GuestFile>, pkg: String, name: String, param: String, canonicalType: String): Boolean {
+    val emitted = message(param, canonicalType)
+    val next = Regex("""\bfun\s+(?:[\w.]+\.)?(\w+)\(([^\n]*)""")
+    return files.filter { it.pkg == pkg }.any { f ->
+      generateSequence(f.text.indexOf(emitted).takeIf { it >= 0 }) { i -> f.text.indexOf(emitted, i + 1).takeIf { it >= 0 } }.any { at ->
+        val m = next.find(f.text, at)
+        m != null && m.groupValues[1] == name && Regex("""\b${Regex.escape(param)}\b""").containsMatchIn(m.groupValues[2])
+      }
+    }
+  }
+
+  /**
+   * DECLARATION: an error stub of `<name>` in the same package (the `@Deprecated` message, the `@KeliverErrorStub` line,
+   * `fun <name>(…)`) whose parentheses hold this parameter as `<param>: Any?` and whose message names a parameter of the same
+   * stub. (The message names the declaration's first PROBLEM parameter, a K12 or a K13 one: AnchoredDraggableState's names
+   * `positionalThreshold`, a K13 answer, not its K12 `velocityThreshold`.)
+   */
+  fun stubbed(files: List<GuestFile>, pkg: String, name: String, param: String): Boolean {
+    val stub = Regex(
+      """@Deprecated\("((?:[^"\\]|\\.)*)"[^\n]*\n@dev\.keliver\.compose\.KeliverErrorStub\s+(?:public )?fun (?:[\w.]+\.)?${Regex.escape(name)}\(([^\n]*)\): Nothing""",
+    )
+    return files.filter { it.pkg == pkg }.any { f ->
+      stub.findAll(f.text).any { m ->
+        val parens = m.groupValues[2]
+        val named = Regex("""'(\w+)': `""").find(m.groupValues[1])?.groupValues?.get(1)
+        Regex("""\b${Regex.escape(param)}: Any\?""").containsMatchIn(parens) &&
+          named != null && Regex("""\b${Regex.escape(named)}: Any\?""").containsMatchIn(parens)
+      }
+    }
+  }
+
+  /**
+   * CONSTRUCTOR_REFUSED: the parameter is a constructor's, and the remote object's class declares that constructor as an ERROR
+   * (`class <name>(public val remote: RemoteObject) {` then `@Deprecated("Keliver: `<name>()` cannot be constructed in a
+   * guest …", level = DeprecationLevel.ERROR)`): the guest cannot call it (a compile error); its factory is the sampled one.
+   */
+  fun constructorRefused(files: List<GuestFile>, pkg: String, name: String): Boolean {
+    val refused = Regex(
+      """class ${Regex.escape(name)}\(public val remote: RemoteObject\) \{\s*@Deprecated\("Keliver: `${Regex.escape(name)}\(\)` cannot be constructed in a guest[^"]*", level = DeprecationLevel\.ERROR\)""",
+    )
+    return files.filter { it.pkg == pkg }.any { refused.containsMatchIn(it.text) }
+  }
+
+  fun classify(files: List<GuestFile>, source: String, owner: String, param: String, canonicalType: String, bound: Boolean): K12Outcome {
+    val pkg = packageOf(source, owner)
+    val name = owner.substringAfterLast('.')
+    val all = files.joinToString("\n") { it.text }
+    // Out of the guest API by an ERROR-level deprecation (`MutableTransform`, a class "not in the generated API"), or absent.
+    val absent = !Regex("""\b${Regex.escape(name)}\b""").containsMatchIn(all) ||
+      Regex("""`${Regex.escape(name)}` \((?:class|function) in `[\w.]+`\) is not in the generated API""").containsMatchIn(all)
+    return when {
+      bound -> K12Outcome.BOUND
+      sampled(files, pkg, name, param) -> K12Outcome.SAMPLED
+      whole(files, pkg, name, param, canonicalType) -> K12Outcome.MESSAGE
+      stubbed(files, pkg, name, param) -> K12Outcome.DECLARATION
+      source == "constructor" && constructorRefused(files, pkg, name) -> K12Outcome.CONSTRUCTOR_REFUSED
+      absent -> K12Outcome.NOT_GENERATED
+      else -> K12Outcome.NEITHER
+    }
+  }
+}
+
 /**
  * Spike (docs/COMPOSE_GENERIC_MECHANISMS.md, part a): the three generic mechanisms against the real
  * metadata of the Compose the generator reads. Writes the coverage report the doc quotes to
@@ -178,17 +283,23 @@ class GenericSurveyTest {
    * MS4-51b remainder, C3's K12 sweep (docs/MS4_PLAN.md section 3): every K12 per-frame value parameter on the surface of
    * every package `core.json` includes either BINDS (a `perFrameBindings` entry serves its shape in a group that sets the
    * flag, core does) or FAILS WITH ITS MESSAGE (K12's own, found in the checked-in guest sources the generator emitted:
-   * the stub's or overload's `@Deprecated` text naming the parameter and its type), or fails through its DECLARATION (a stub
-   * of the declaration whose message names its first K12 parameter, or no declaration in the guest API at all, a compile
-   * error). All are read from what the generator EMITTED, per parameter (not from the message function, which answers for
-   * any K12 type). A K12 parameter with none of these fails here. Counts go to `build/k12-sweep.md`.
+   * the `@Deprecated` text naming the parameter and its type, directly above the declaration of that name, in its package),
+   * or is SAMPLED by a remote object's factory (an emitted function taking `() -> T` that returns a class declared
+   * `(public val remote: RemoteObject)`), or fails through its DECLARATION (an error stub of that name in that package with
+   * the parameter as `Any?` and a message naming one of its parameters, or no declaration in the guest API at all, a compile
+   * error). All are read from what the generator EMITTED, per parameter, per declaration (not from the message function,
+   * which answers for any K12 type; matchers: [K12Emitted], their near misses: [k12MatchersRefuseNearMisses]). A K12 parameter
+   * with none of these fails here. Counts go to `build/k12-sweep.md`. A remote object's class that refuses its own constructor
+   * (`CarouselState()`, an ERROR) is a sixth outcome. Today (24): 4 bind, 2 sampled, 6 message, 6 declaration, 1 constructor
+   * refused, 5 not generated, 0 neither.
    */
   @Test fun everyK12ParameterBindsOrFailsWithItsMessage() {
     class Hit(val source: String, val owner: String, val param: String, val type: TypeRef)
     val hits = mutableListOf<Hit>()
     // The per-frame call sites of core's checked-in guest module (declared as a test input: guestSources_core).
-    val generated = File("../keliver-compose-core-compose/src/commonMain/kotlin").walkTopDown().filter { it.name.startsWith("Generated") && it.extension == "kt" }
-      .joinToString("\n") { it.readText() }
+    val files = File("../keliver-compose-core-compose/src/commonMain/kotlin").walkTopDown().filter { it.name.startsWith("Generated") && it.extension == "kt" }
+      .map { GuestFile(it.readText()) }.toList()
+    val generated = files.joinToString("\n") { it.text }
     // A call site names its parameter and its label: `offset = …perFrameIntOffset("Modifier.offset { … }", …` or
     // `progress = …perFrameFloat("LinearProgressIndicator(progress = { … })", …`.
     val generatedSites = Regex("""(\w+) = dev\.keliver\.compose\.perframe\.perFrame\w+\("([^"]{0,80})""").findAll(generated).map { it.groupValues[1] to it.groupValues[2] }.toSet()
@@ -204,38 +315,27 @@ class GenericSurveyTest {
     val message = mutableListOf<Hit>()
     val remoteSampled = mutableListOf<Hit>()
     val declaration = mutableListOf<Hit>()
+    val refused = mutableListOf<Hit>()
     val notGenerated = mutableListOf<Hit>()
     val neither = mutableListOf<Hit>()
     TypeMap.perFrameEnabled = true
     try {
       for (h in hits) {
-        // What the generator EMITTED for this parameter: a message in the checked-in guest sources (a stub's or an overload's
-        // `@Deprecated`) that names this parameter and its type, with K12's own text.
-        val emitted = "'${h.param}': `${h.type.canonical()}` is a value Compose re-reads every frame"
-        val whole = emitted in generated
         // A shape the binding serves is BOUND only where the generator emitted a call site for THIS parameter of this
         // declaration (the label names the declaration, the assignment the parameter; an overload's other parameters do
         // not match).
         val name = h.owner.substringAfterLast('.')
         val site = h.source == "function" && TypeMap.perFrameOf(h.type) != null &&
           generatedSites.any { (param, label) -> param == h.param && (label.startsWith("$name(") || label.startsWith("Modifier.$name {")) }
-        // Another parameter of a declaration the generator emitted as a stub (its message names the declaration's first K12
-        // parameter), or a declaration the guest API does not generate at all (the guest cannot call it: unresolved at compile time).
-        val stubbed = Regex("""@dev\.keliver\.compose\.KeliverErrorStub\s+public fun (?:[\w.]+\.)?${Regex.escape(name)}\(""").containsMatchIn(generated)
-        // Out of the guest API by an ERROR-level deprecation (`MutableTransform`, a class "not in the generated API"), or absent.
-        val absent = !Regex("""\b${Regex.escape(name)}\b""").containsMatchIn(generated) ||
-          Regex("""`${Regex.escape(name)}` \((?:class|function) in `[\w.]+`\) is not in the generated API""").containsMatchIn(generated)
-        // A remote object's factory (`rememberCarouselState(itemCount: () -> Int)`) samples the lambda itself, and its proxy
-        // class cannot be constructed by a guest (an ERROR constructor).
-        val sampled = Regex("""fun ${Regex.escape(name)}\([^)]*\b${Regex.escape(h.param)}: \(\) -> """).containsMatchIn(generated) ||
-          Regex("""class ${Regex.escape(name)}\(public val remote: RemoteObject\)""").containsMatchIn(generated)
-        when {
-          site -> bound += h
-          sampled -> remoteSampled += h
-          whole -> message += h
-          stubbed -> declaration += h
-          absent -> notGenerated += h
-          else -> neither += h
+        // Every other outcome is read from what the generator EMITTED, tied to the declaration (K12Emitted).
+        when (K12Emitted.classify(files, h.source, h.owner, h.param, h.type.canonical(), site)) {
+          K12Outcome.BOUND -> bound += h
+          K12Outcome.SAMPLED -> remoteSampled += h
+          K12Outcome.MESSAGE -> message += h
+          K12Outcome.DECLARATION -> declaration += h
+          K12Outcome.CONSTRUCTOR_REFUSED -> refused += h
+          K12Outcome.NOT_GENERATED -> notGenerated += h
+          K12Outcome.NEITHER -> neither += h
         }
       }
     } finally {
@@ -245,7 +345,7 @@ class GenericSurveyTest {
     val report = buildString {
       appendLine("# K12 sweep (MS4-51b remainder, C3)")
       appendLine()
-      appendLine("${hits.size} K12 parameters: ${bound.size} bind, ${remoteSampled.size} are sampled by a remote object's factory, ${message.size} fail with their message, ${declaration.size} fail through their declaration's stub, ${notGenerated.size} are not in the guest API (a compile error), ${neither.size} neither.")
+      appendLine("${hits.size} K12 parameters: ${bound.size} bind, ${remoteSampled.size} are sampled by a remote object's factory, ${message.size} fail with their message, ${declaration.size} fail through their declaration's stub, ${refused.size} are constructors a remote object's class refuses (a compile error), ${notGenerated.size} are not in the guest API (a compile error), ${neither.size} neither.")
       appendLine()
       appendLine("## Bind (${bound.size})")
       for ((type, ms) in bound.groupBy { it.type.canonical() }.toSortedMap()) appendLine("- `$type` ×${ms.size}: " + ms.joinToString { "${it.owner.substringAfterLast('.')}.${it.param}" })
@@ -259,6 +359,9 @@ class GenericSurveyTest {
       appendLine("## Fail through the declaration's stub (${declaration.size})")
       for (h in declaration) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
       appendLine()
+      appendLine("## Constructor refused by the remote object's class (${refused.size})")
+      for (h in refused) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
+      appendLine()
       appendLine("## Not in the guest API (${notGenerated.size})")
       for (h in notGenerated) appendLine("- ${h.owner}.${h.param}: `${h.type.canonical()}`")
       if (neither.isNotEmpty()) {
@@ -271,6 +374,52 @@ class GenericSurveyTest {
     println(report)
     assertTrue(neither.isEmpty(), "a K12 parameter that neither binds nor fails with its message: ${names(neither)}")
     assertTrue(bound.isNotEmpty(), "the binding serves at least the progress and offset lambdas")
+  }
+
+  /**
+   * The sweep's matchers on synthetic text: each real shape counts under its outcome (positive control), and each near miss
+   * the review found lands in NEITHER (the sweep would then fail).
+   */
+  @Test fun k12MatchersRefuseNearMisses() {
+    val pkg = "foundation.pager"
+    fun files(vararg texts: String) = texts.map { GuestFile("package dev.keliver.compose.$pkg\n\n$it\n") }
+    fun outcome(f: List<GuestFile>, owner: String, param: String, type: String = "()->kotlin.Int", source: String = "function") =
+      K12Emitted.classify(f, source, "$pkg.$owner", param, type, bound = false)
+    val remoteClass = "public class Pager(public val remote: RemoteObject) {\n}"
+    val stubOf = { named: String, sig: String ->
+      "@Deprecated(\"Keliver: '$named': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13).\", level = DeprecationLevel.ERROR)\n" +
+        "@dev.keliver.compose.KeliverErrorStub\npublic fun $sig: Nothing = throw UnsupportedOperationException()"
+    }
+
+    // Hole 1, sampled: a factory that returns a remote object's class is sampled; a plain wrapper that keeps the lambda is not,
+    // and neither is a function that merely shares its name with a remote class.
+    assertEquals(K12Outcome.SAMPLED, outcome(files(remoteClass, "public fun rememberPager(count: () -> kotlin.Int): Pager {\n}"), "rememberPager", "count"))
+    assertEquals(K12Outcome.NEITHER, outcome(files(remoteClass, "public fun rememberPager(count: () -> kotlin.Int): kotlin.Unit {\n}"), "rememberPager", "count"), "a wrapper that keeps the lambda")
+    assertEquals(K12Outcome.NEITHER, outcome(files(remoteClass, "public fun rememberPager(count: () -> kotlin.Int): Other {\n}"), "rememberPager", "count"), "returns a class that is not a remote object's")
+    assertEquals(K12Outcome.NEITHER, outcome(files(remoteClass, "public fun Pager(count: () -> kotlin.Int, y: Int) = 1"), "Pager", "count", source = "constructor"), "the class alone is not the factory")
+
+    // A remote class's refused constructor counts only when the class says so.
+    val refusing = "public class Pager(public val remote: RemoteObject) {\n  @Deprecated(\"Keliver: `Pager()` cannot be constructed in a guest: x.\", level = DeprecationLevel.ERROR)\n  public constructor()\n}"
+    assertEquals(K12Outcome.CONSTRUCTOR_REFUSED, outcome(files(refusing), "Pager", "count", source = "constructor"))
+    assertEquals(K12Outcome.NEITHER, outcome(files(remoteClass), "Pager", "count", source = "constructor"), "a remote class that does not refuse its constructor")
+
+    // Hole 2, stubbed: the stub must hold this parameter as Any? and its message must name a parameter of the same stub, in this package.
+    val stub = stubOf("positionalThreshold", "Drag(positionalThreshold: Any?, velocityThreshold: Any?)")
+    assertEquals(K12Outcome.DECLARATION, outcome(files(stub), "Drag", "velocityThreshold", "()->kotlin.Float", "constructor"))
+    assertEquals(K12Outcome.NEITHER, outcome(files(stub, "public fun Drag(positionalThreshold: Any?, newOne: () -> kotlin.Float): Drag"), "Drag", "newOne", "()->kotlin.Float", "constructor"), "a third overload emitted normally beside a stub")
+    assertEquals(K12Outcome.NEITHER, outcome(files(stubOf("gone", "Drag(positionalThreshold: Any?, velocityThreshold: Any?)")), "Drag", "velocityThreshold", "()->kotlin.Float", "constructor"), "the message names no parameter of the stub")
+    assertEquals(
+      K12Outcome.NEITHER,
+      outcome(listOf(GuestFile("package dev.keliver.compose.elsewhere\n\n$stub\n"), GuestFile("package dev.keliver.compose.$pkg\n\npublic fun Drag(velocityThreshold: () -> kotlin.Float): Drag\n")), "Drag", "velocityThreshold", "()->kotlin.Float", "constructor"),
+      "a stub of the same name in another package",
+    )
+
+    // Hole 3, whole: the message counts for the declaration directly below it, not for any other that takes the same type.
+    val message = "@Deprecated(\"Keliver: 'block': `()->kotlin.Int` is a value Compose re-reads every frame, and so on.\", level = DeprecationLevel.ERROR)"
+    val mine = "$message\n@dev.keliver.compose.KeliverErrorStub\npublic fun takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()"
+    assertEquals(K12Outcome.MESSAGE, outcome(files(mine), "takeOrElse", "block"))
+    assertEquals(K12Outcome.NEITHER, outcome(files(mine, "public fun other(block: () -> kotlin.Int): Unit {\n}"), "other", "block"), "a message for another declaration")
+    assertEquals(K12Outcome.NEITHER, outcome(listOf(GuestFile("package dev.keliver.compose.elsewhere\n\n$mine\n"), GuestFile("package dev.keliver.compose.$pkg\n\npublic fun takeOrElse(block: () -> kotlin.Int): Unit {\n}\n")), "takeOrElse", "block"), "a message in another package")
   }
 
   @Test fun coverageReport() {
