@@ -91,7 +91,7 @@ internal object K12Emitted {
    */
   fun stubbed(files: List<GuestFile>, pkg: String, name: String, param: String): Boolean {
     val stub = Regex(
-      """@Deprecated\("((?:[^"\\]|\\.)*)"[^\n]*\n@dev\.keliver\.compose\.KeliverErrorStub\s+(?:public )?fun (?:[\w.]+\.)?${Regex.escape(name)}\(([^\n]*)\): Nothing""",
+      """@Deprecated\("([^"\\]*+(?:\\.[^"\\]*+)*+)"[^\n]*\n@dev\.keliver\.compose\.KeliverErrorStub\s+(?:public )?fun (?:[\w.]+\.)?${Regex.escape(name)}\(([^\n]*)\): Nothing""",
     )
     return files.filter { it.pkg == pkg }.any { f ->
       stub.findAll(f.text).any { m ->
