@@ -2417,16 +2417,16 @@ private fun S437() {
 @Composable
 private fun S438() {
   AnimatedContent(
-      targetState = 12,
-      modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
-      transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
-      contentAlignment = Alignment.BottomEnd,
-      label = "corpus",
-      contentKey = { it / 10 },
-    ) { state ->
-      Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))
-      Text("State $state")
-    }
+    targetState = 12,
+    modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
+    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+    contentAlignment = Alignment.BottomEnd,
+    label = "corpus",
+    contentKey = { it / 10 },
+  ) { state ->
+    Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))
+    Text("State $state")
+  }
 }
 
 @Composable
@@ -2437,14 +2437,14 @@ private fun S439() {
 @Composable
 private fun S440() {
   Crossfade(
-      targetState = 12,
-      modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
-      animationSpec = tween(200),
-      label = "corpus",
-    ) { state ->
-      Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))
-      Text("State $state")
-    }
+    targetState = 12,
+    modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
+    animationSpec = tween(200),
+    label = "corpus",
+  ) { state ->
+    Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))
+    Text("State $state")
+  }
 }
 
 internal val generatedCorpus: List<CorpusEntry> = listOf(

@@ -3680,13 +3680,15 @@ What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
   click never reaches a guest node that no longer exists; native would deliver it.
 - A batch that changes A's children and is followed by one that switches to B before the host recomposes leaves the leaving
   copy without that change (it is snapshotted when the host recomposes; at most one frame of A's state is lost).
-- **Native's semantics tree has one more (empty) top-level node** than the guest's for `AnimatedContent` and `Crossfade`
-  (pixels equal; found when #415 made Google's `SimpleAnimatedContentSample` and `CrossfadeSample` compile, listed in
-  `keliver-compose-google-samples/expected-differences.txt`, #422's review L2). It is a node of native's own that the guest's
-  host widget does not repeat; its source is NOT identified. Not caused by #422 and predates it. An accessibility service
-  sees one more empty node under native; the follow-up is MS4-20c's: find the node's source (native's `AnimatedContent`
-  layout), then either repeat it on the host or accept it with its cause. `GoogleSamplesTest` compares the semantics text
-  exactly, so any other change to these two trees still fails.
+- **On a host that does not declare `keliver.animatedContent@1`, native's semantics tree has one more (empty) top-level
+  node** than the guest's for `AnimatedContent` and `Crossfade` (pixels equal; found when #415 made Google's
+  `SimpleAnimatedContentSample` and `CrossfadeSample` compile; #422's review L2). Cause, confirmed 2026-12-19 (MS4-20c review
+  fix): without the feature the guest draws the content in a plain `Box` (D2), which has no semantics node, where Compose's
+  `AnimatedContent`/`Crossfade` has one; with the feature declared both samples render equal trees (`GoogleSamplesTest` now
+  declares it, as the 0.5 production-host template does, and the two expected differences are gone). An adopter host that
+  does not declare the feature shows this accessibility difference (one empty node fewer). Fix: declare the feature (the
+  `keliver-init` 0.5 host template already does); the fallback does not emit the node, because the host without the feature
+  is the one that cannot draw `AnimatedContent`.
 - Nothing enforces that a node under these widgets is never pooled for reuse (`Modifier.reuse` is not in the generated API
   today); an exit longer than the host's leak-detector threshold would be reported as a leak (unlikely at normal durations).
 

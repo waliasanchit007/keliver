@@ -2767,7 +2767,9 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   sizes, and a spec that differs between them is an error with a message (U53).
 - **D2.** A host without tags 505/506 would throw on the unknown widget. The guest sends them only to a host that declares
   `keliver.animatedContent@1` (`KeliverHostFeatures.ANIMATED_CONTENT_1`, declared by the 0.5 production-host template); on any
-  other host the target's content is shown with no transition, and the guest says so once.
+  other host the target's content is shown with no transition, and the guest says so once. That fallback is a plain `Box`
+  with no semantics node, where Compose's own `AnimatedContent`/`Crossfade` has one: an adopter-visible accessibility
+  difference (one empty node fewer) on a host without the feature (U53), fixed by declaring the feature.
 - **Stubs.** The generator's K5 stubs for `AnimatedContent`, `Crossfade`, `togetherWith` and `SizeTransform` are gone
   (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
   stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
@@ -2801,8 +2803,11 @@ C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfad
 - **The harness declares the feature.** Without `keliver.animatedContent@1` the guest draws the content in a plain `Box` (D2,
   above), which has no semantics node where Compose's `AnimatedContent`/`Crossfade` has one: the first run of the oracle found
   exactly that (pixels equal, trees different). `CorpusTest` now passes `ANIMATED_CONTENT_1` to the guest host (`renderPair`'s
-  `features`, empty by default, so Google's samples are unchanged), and the semantics oracle finds the four samples equal on the
-  host's real path: 544 of 544 samples equal. `ProductCorpusFrameGateTest` declares it too.
+  `features`, empty by default), and the semantics oracle finds the four samples equal on the
+  host's real path: 544 of 544 samples equal. `ProductCorpusFrameGateTest` declares it too. So does `GoogleSamplesTest`
+  (review fix): Google's `SimpleAnimatedContentSample` and `CrossfadeSample` had listed an unexplained extra node under
+  native; it was this same fallback `Box`, and with the feature declared (as the production-host template does) both are
+  equal, so their two expected differences are removed.
 - **The frame gate.** The recorder refuses these four screens (`not recorded: notReplayable:widget:10000505` and `…506`, the
   same class as `BasicTextField`: a time-driven widget the recorder never replays), so `frame-gate.expected.txt` gains those
   four lines and no existing line moves.
