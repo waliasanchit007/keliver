@@ -116,7 +116,8 @@ class PerFrameLayerTest {
     val branch = assertFailsWith<PerFrameLambdaException> { form(a) { v, p -> v[LayerSlots.ALPHA] = if (p > 0.5f) 1f else 0.2f } }
     assertTrue("Modifier.graphicsLayer { … }" in branch.message!!, branch.message)
     assertTrue("a branch" in branch.message!!, branch.message)
-    val two = assertFailsWith<PerFrameLambdaException> { form(a) { v, p -> v[LayerSlots.ALPHA] = p * b.value } }
+    // Two host values in a product is a form (PerFrameTwoInputTest); mixing them is refused.
+    val two = assertFailsWith<PerFrameLambdaException> { form(a) { v, p -> v[LayerSlots.ALPHA] = p * b.value + p + b.value } }
     assertTrue("two host values" in two.message!!, two.message)
   }
 
