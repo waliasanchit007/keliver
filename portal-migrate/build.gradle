@@ -145,6 +145,9 @@ tasks.named('test').configure {
   inputs.dir(convertedDir).withPropertyName('converted').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.dir(layout.buildDirectory.dir('legacy-screens')).withPropertyName('legacyScreens').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.file(recipesEditor).withPropertyName('recipesEditor')
+  // PortOverlayTest holds the overlay's app component to this recipe byte for byte (read through File()): an input, or a
+  // recipe change leaves the test UP-TO-DATE and the copy drifts unseen (rv-481).
+  inputs.file(rootProject.file('migration-recipes/src/commonMain/kotlin/legacy/recipes/StyledText.kt')).withPropertyName('styledTextRecipe')
 }
 
 afterEvaluate {

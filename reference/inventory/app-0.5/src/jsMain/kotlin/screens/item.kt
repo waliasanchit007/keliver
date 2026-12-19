@@ -8,35 +8,34 @@ import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.unit.dp
-import dev.keliver.compose.ui.unit.sp
+import dev.keliver.legacy.recipes.StyledText
 
 /** One item: its stock level, a low-stock warning, and quantity adjustments. */
 @Composable
 fun ItemScreen(b: ItemScreenBindings) {
   Column {
     Button(onClick = { b.back() }) { Text("Back to inventory") }
-    Text(
+    StyledText(
       text = b.name,
-      fontSize = 24.sp,
-      fontWeight = FontWeight.Bold,
+      fontSize = 24,
+      bold = true,
     )
-    Text(
+    StyledText(
       text = b.details,
-      fontSize = 14.sp,
+      fontSize = 14,
     )
     Spacer(modifier = Modifier.height(12.dp))
-    Text(
+    StyledText(
       text = b.quantityLabel,
-      fontSize = 20.sp,
-      fontWeight = FontWeight.Bold,
+      fontSize = 20,
+      bold = true,
     )
     if (b.isLowStock) {
-      Text(
+      StyledText(
         text = b.lowStockWarning,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = 14,
+        bold = true,
       )
     }
     Row {
@@ -44,9 +43,9 @@ fun ItemScreen(b: ItemScreenBindings) {
       Button(onClick = { b.increment() }) { Text("Add 1") }
     }
     Button(onClick = { b.receive(10) }) { Text("Receive 10") }
-    Text(
+    StyledText(
       text = b.historyLabel,
-      fontSize = 12.sp,
+      fontSize = 12,
     )
   }
 }
