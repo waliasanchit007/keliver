@@ -13,11 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.EmptyComponentRegistry
+import dev.keliver.portal.MapComponentRegistry
 import dev.keliver.portal.WidgetNode
-import dev.keliver.portal.serializeTree
-import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -26,12 +27,10 @@ import kotlin.test.assertTrue
  * the screen scrolls itself (a vertical scroller measured inside another one fails).
  */
 class CanvasScrollTest {
-  @AfterTest fun reset() {
-    setEditorComponents(EmptyComponentRegistry)
-  }
-
   private fun n(type: String, vararg children: WidgetNode, props: Map<String, Any?> = emptyMap()) =
     WidgetNode(type, props, children.toList())
+
+  private fun screenScrollsItself(node: WidgetNode) = screenScrollsItself(node, EmptyComponentRegistry)
 
   @Test fun aPlainScreenIsScrolledByTheCanvas() {
     assertFalse(screenScrollsItself(n("StyledBox", n("Column", n("StyledText"), n("Row")))))
@@ -47,19 +46,23 @@ class CanvasScrollTest {
   }
 
   @Test fun aComponentWhoseBodyScrollsCounts() {
-    val feedBody = serializeTree(n("ScrollableColumn"))
-    val loopBody = serializeTree(n("Loop"))
-    setEditorComponents(
-      parseComponents(
-        """
-        [{"name":"Feed","props":[],"events":[],"slots":[],"defaults":{},"paramTypes":{},"transparent":true,
-          "dependencies":[],"body":$feedBody},
-         {"name":"Loop","props":[],"events":[],"slots":[],"defaults":{},"paramTypes":{},"transparent":true,
-          "dependencies":["Loop"],"body":$loopBody}]
-        """.trimIndent(),
+    val registry = MapComponentRegistry(
+      listOf(
+        ComponentSpec("Feed", emptyList(), emptyList(), emptyMap(), body = n("ScrollableColumn")),
+        ComponentSpec("Loop", emptyList(), emptyList(), emptyMap(), body = n("Loop"), dependencies = setOf("Loop")),
       ),
     )
-    assertTrue(screenScrollsItself(n("Column", n("Feed"))))
-    assertFalse(screenScrollsItself(n("Column", n("Loop"))), "a self-referencing component terminates")
+    assertTrue(screenScrollsItself(n("Column", n("Feed")), registry))
+    assertFalse(screenScrollsItself(n("Column", n("Loop")), registry), "a self-referencing component terminates")
+  }
+
+  @Test fun anOpenedComponentSitsInsetOnAStageNothingSelects() {
+    val body = selectionTagged(WidgetNode("Column", id = 7))
+    val stage = componentStage(body)
+    assertEquals(listOf(body), stage.children, "the component's body is drawn whole, inside the stage")
+    assertEquals(16.0, stage.props["margin.start"])
+    assertEquals(24.0, stage.props["margin.top"], "not flush with the frame's top edge")
+    assertTrue("mod.SelectionTag.handle" !in stage.props, "a click on the stage selects nothing")
+    assertTrue(stage.id < 0, "the stage's id is no document handle")
   }
 }

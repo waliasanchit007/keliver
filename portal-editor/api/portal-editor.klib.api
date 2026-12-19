@@ -6,6 +6,49 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:portal-editor>
+abstract interface /EditorSelection { // /EditorSelection|null[0]
+    abstract val bounds // /EditorSelection.bounds|{}bounds[0]
+        abstract fun <get-bounds>(): kotlin.collections/Map<kotlin/Int, androidx.compose.ui.geometry/Rect> // /EditorSelection.bounds.<get-bounds>|<get-bounds>(){}[0]
+
+    abstract fun clear() // /EditorSelection.clear|clear(){}[0]
+    abstract fun hitTest(kotlin/Float, kotlin/Float, kotlin/Function1<kotlin/Int, kotlin/Boolean>): kotlin/Int? // /EditorSelection.hitTest|hitTest(kotlin.Float;kotlin.Float;kotlin.Function1<kotlin.Int,kotlin.Boolean>){}[0]
+    abstract fun rectsOf(kotlin/Int): kotlin.collections/List<androidx.compose.ui.geometry/Rect> // /EditorSelection.rectsOf|rectsOf(kotlin.Int){}[0]
+    abstract fun remove(kotlin/Any) // /EditorSelection.remove|remove(kotlin.Any){}[0]
+    abstract fun report(kotlin/Int, kotlin/Any, androidx.compose.ui.geometry/Rect, androidx.compose.ui.geometry/Rect = ...) // /EditorSelection.report|report(kotlin.Int;kotlin.Any;androidx.compose.ui.geometry.Rect;androidx.compose.ui.geometry.Rect){}[0]
+}
+
+abstract interface /LegacyCanvasHost { // /LegacyCanvasHost|null[0]
+    abstract val canvasGeneration // /LegacyCanvasHost.canvasGeneration|{}canvasGeneration[0]
+        abstract fun <get-canvasGeneration>(): kotlin/Int // /LegacyCanvasHost.canvasGeneration.<get-canvasGeneration>|<get-canvasGeneration>(){}[0]
+    abstract val components // /LegacyCanvasHost.components|{}components[0]
+        abstract fun <get-components>(): dev.keliver.portal/ComponentRegistry // /LegacyCanvasHost.components.<get-components>|<get-components>(){}[0]
+    abstract val entry // /LegacyCanvasHost.entry|{}entry[0]
+        abstract fun <get-entry>(): dev.keliver.portal.render/AppPreviewEntry // /LegacyCanvasHost.entry.<get-entry>|<get-entry>(){}[0]
+    abstract val showsComponent // /LegacyCanvasHost.showsComponent|{}showsComponent[0]
+        abstract fun <get-showsComponent>(): kotlin/Boolean // /LegacyCanvasHost.showsComponent.<get-showsComponent>|<get-showsComponent>(){}[0]
+    abstract val tree // /LegacyCanvasHost.tree|{}tree[0]
+        abstract fun <get-tree>(): dev.keliver.portal/WidgetNode // /LegacyCanvasHost.tree.<get-tree>|<get-tree>(){}[0]
+    abstract val widgetVersion // /LegacyCanvasHost.widgetVersion|{}widgetVersion[0]
+        abstract fun <get-widgetVersion>(): kotlin/UInt // /LegacyCanvasHost.widgetVersion.<get-widgetVersion>|<get-widgetVersion>(){}[0]
+
+    abstract fun LivePresenterHost(androidx.compose.runtime/Composer?, kotlin/Int) // /LegacyCanvasHost.LivePresenterHost|LivePresenterHost(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun Viewport(kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // /LegacyCanvasHost.Viewport|Viewport(kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun compositionFailed(kotlin/Throwable) // /LegacyCanvasHost.compositionFailed|compositionFailed(kotlin.Throwable){}[0]
+    abstract fun imageLoader(): coil3/ImageLoader // /LegacyCanvasHost.imageLoader|imageLoader(){}[0]
+    abstract suspend fun <#A1: kotlin/Any> runGuest(dev.keliver.widget/Widget.Children<#A1>, dev.keliver.protocol.host/HostProtocol, dev.keliver.protocol.guest/ProtocolWidgetSystemFactory, dev.keliver.widget/WidgetSystem<#A1>, kotlin/Function1<kotlin/Throwable, kotlin/Unit>, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // /LegacyCanvasHost.runGuest|runGuest(dev.keliver.widget.Widget.Children<0:0>;dev.keliver.protocol.host.HostProtocol;dev.keliver.protocol.guest.ProtocolWidgetSystemFactory;dev.keliver.widget.WidgetSystem<0:0>;kotlin.Function1<kotlin.Throwable,kotlin.Unit>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any>}[0]
+}
+
+abstract interface /LegacyEditorSupport { // /LegacyEditorSupport|null[0]
+    abstract val catalog // /LegacyEditorSupport.catalog|{}catalog[0]
+        abstract fun <get-catalog>(): dev.keliver.portal/WidgetCatalog // /LegacyEditorSupport.catalog.<get-catalog>|<get-catalog>(){}[0]
+    abstract val selection // /LegacyEditorSupport.selection|{}selection[0]
+        abstract fun <get-selection>(): /EditorSelection // /LegacyEditorSupport.selection.<get-selection>|<get-selection>(){}[0]
+
+    abstract fun Canvas(/LegacyCanvasHost, androidx.compose.runtime/Composer?, kotlin/Int) // /LegacyEditorSupport.Canvas|Canvas(LegacyCanvasHost;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun PalettePreview(/LegacyCanvasHost, dev.keliver.portal/WidgetNode?, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // /LegacyEditorSupport.PalettePreview|PalettePreview(LegacyCanvasHost;dev.keliver.portal.WidgetNode?;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun exportKotlin(dev.keliver.portal/WidgetNode): kotlin/String // /LegacyEditorSupport.exportKotlin|exportKotlin(dev.keliver.portal.WidgetNode){}[0]
+}
+
 final class /CapStatus { // /CapStatus|null[0]
     constructor <init>(kotlin/String, kotlin/Boolean, kotlin/String) // /CapStatus.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.String){}[0]
 
@@ -23,6 +66,19 @@ final class /CapStatus { // /CapStatus|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // /CapStatus.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // /CapStatus.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // /CapStatus.toString|toString(){}[0]
+}
+
+final class /DefaultEditorSelection : /EditorSelection { // /DefaultEditorSelection|null[0]
+    constructor <init>() // /DefaultEditorSelection.<init>|<init>(){}[0]
+
+    final val bounds // /DefaultEditorSelection.bounds|{}bounds[0]
+        final fun <get-bounds>(): kotlin.collections/Map<kotlin/Int, androidx.compose.ui.geometry/Rect> // /DefaultEditorSelection.bounds.<get-bounds>|<get-bounds>(){}[0]
+
+    final fun clear() // /DefaultEditorSelection.clear|clear(){}[0]
+    final fun hitTest(kotlin/Float, kotlin/Float, kotlin/Function1<kotlin/Int, kotlin/Boolean>): kotlin/Int? // /DefaultEditorSelection.hitTest|hitTest(kotlin.Float;kotlin.Float;kotlin.Function1<kotlin.Int,kotlin.Boolean>){}[0]
+    final fun rectsOf(kotlin/Int): kotlin.collections/List<androidx.compose.ui.geometry/Rect> // /DefaultEditorSelection.rectsOf|rectsOf(kotlin.Int){}[0]
+    final fun remove(kotlin/Any) // /DefaultEditorSelection.remove|remove(kotlin.Any){}[0]
+    final fun report(kotlin/Int, kotlin/Any, androidx.compose.ui.geometry/Rect, androidx.compose.ui.geometry/Rect) // /DefaultEditorSelection.report|report(kotlin.Int;kotlin.Any;androidx.compose.ui.geometry.Rect;androidx.compose.ui.geometry.Rect){}[0]
 }
 
 final class /PreviewSqlDriver : app.cash.sqldelight.db/SqlDriver { // /PreviewSqlDriver|null[0]
@@ -58,6 +114,7 @@ final object /PreviewCapabilities { // /PreviewCapabilities|null[0]
 
 final val /BrowserFetchFetcher_Factory$stableprop // /BrowserFetchFetcher_Factory$stableprop|#static{}BrowserFetchFetcher_Factory$stableprop[0]
 final val /CapStatus$stableprop // /CapStatus$stableprop|#static{}CapStatus$stableprop[0]
+final val /DefaultEditorSelection$stableprop // /DefaultEditorSelection$stableprop|#static{}DefaultEditorSelection$stableprop[0]
 final val /OpsReply_Accepted$stableprop // /OpsReply_Accepted$stableprop|#static{}OpsReply_Accepted$stableprop[0]
 final val /OpsReply_NetworkError$stableprop // /OpsReply_NetworkError$stableprop|#static{}OpsReply_NetworkError$stableprop[0]
 final val /OpsReply_Rebase$stableprop // /OpsReply_Rebase$stableprop|#static{}OpsReply_Rebase$stableprop[0]
@@ -77,6 +134,7 @@ final val /StepReply_Stepped$stableprop // /StepReply_Stepped$stableprop|#static
 
 final fun /BrowserFetchFetcher_Factory$stableprop_getter(): kotlin/Int // /BrowserFetchFetcher_Factory$stableprop_getter|BrowserFetchFetcher_Factory$stableprop_getter(){}[0]
 final fun /CapStatus$stableprop_getter(): kotlin/Int // /CapStatus$stableprop_getter|CapStatus$stableprop_getter(){}[0]
+final fun /DefaultEditorSelection$stableprop_getter(): kotlin/Int // /DefaultEditorSelection$stableprop_getter|DefaultEditorSelection$stableprop_getter(){}[0]
 final fun /OpsReply_Accepted$stableprop_getter(): kotlin/Int // /OpsReply_Accepted$stableprop_getter|OpsReply_Accepted$stableprop_getter(){}[0]
 final fun /OpsReply_NetworkError$stableprop_getter(): kotlin/Int // /OpsReply_NetworkError$stableprop_getter|OpsReply_NetworkError$stableprop_getter(){}[0]
 final fun /OpsReply_Rebase$stableprop_getter(): kotlin/Int // /OpsReply_Rebase$stableprop_getter|OpsReply_Rebase$stableprop_getter(){}[0]
@@ -94,3 +152,4 @@ final fun /StepReply_Gone$stableprop_getter(): kotlin/Int // /StepReply_Gone$sta
 final fun /StepReply_Kept$stableprop_getter(): kotlin/Int // /StepReply_Kept$stableprop_getter|StepReply_Kept$stableprop_getter(){}[0]
 final fun /StepReply_Stepped$stableprop_getter(): kotlin/Int // /StepReply_Stepped$stableprop_getter|StepReply_Stepped$stableprop_getter(){}[0]
 final fun /runPortalEditor(dev.keliver.portal.render/AppPreviewEntry, dev.keliver.portal.render/AppFlowEntry? = ...) // /runPortalEditor|runPortalEditor(dev.keliver.portal.render.AppPreviewEntry;dev.keliver.portal.render.AppFlowEntry?){}[0]
+final fun /runPortalEditor(dev.keliver.portal.render/AppPreviewEntry, dev.keliver.portal.render/AppFlowEntry? = ..., /LegacyEditorSupport?) // /runPortalEditor|runPortalEditor(dev.keliver.portal.render.AppPreviewEntry;dev.keliver.portal.render.AppFlowEntry?;LegacyEditorSupport?){}[0]

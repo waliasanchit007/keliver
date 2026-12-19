@@ -47,7 +47,6 @@ import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMat
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
-import dev.keliver.material.composeui.SelectionRegistry
 import dev.keliver.portal.compose.render.CanvasEnv
 import dev.keliver.portal.compose.render.ComposeCanvas
 import dev.keliver.portal.compose.render.EDITOR_NODE_TAG
@@ -283,7 +282,7 @@ internal fun editorHandleOf(modifier: KeliverModifier): Int? {
 
 /**
  * The host hook (keliver-compose-core-composeui's [WidgetDecorator]): a widget the generated canvas tagged reports its
- * bounds for its node to [SelectionRegistry], as the legacy canvas's `SelectionTag` does, so click-to-select, hover and
+ * bounds for its node to [editorSelection], as the legacy canvas's `SelectionTag` does, so click-to-select, hover and
  * the outline's reveal work on both canvases alike.
  */
 internal object EditorSelectionDecorator : WidgetDecorator {
@@ -304,16 +303,16 @@ private class SelectionBoundsNode(private var handle: Int) :
   GlobalPositionAwareModifierNode {
   override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
     val full = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
-    SelectionRegistry.report(handle, this, full, coordinates.boundsInRoot())
+    editorSelection.report(handle, this, full, coordinates.boundsInRoot())
   }
 
   override fun onDetach() {
-    SelectionRegistry.remove(this)
+    editorSelection.remove(this)
   }
 
   fun retag(newHandle: Int) {
     if (newHandle != handle) {
-      SelectionRegistry.remove(this)
+      editorSelection.remove(this)
       handle = newHandle
     }
   }

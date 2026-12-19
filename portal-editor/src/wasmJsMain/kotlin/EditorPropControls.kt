@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropChoice
 import dev.keliver.portal.PropKind
 import kotlinx.browser.document
@@ -489,7 +488,7 @@ internal data class NumberRule(
 internal fun numberRule(nodeType: String, key: String, kind: PropKind): NumberRule {
   val whole = kind == PropKind.Int
   return when {
-    LegacyCatalog.isDpProp(nodeType, key) -> NumberRule(whole, 0.0, "A size can't be negative")
+    editorCatalog.isDpProp(nodeType, key) -> NumberRule(whole, 0.0, "A size can't be negative")
     // G10: a typo (2428 for 24) is caught, not written; no screen text is that large.
     key.substringAfterLast('.') == "fontSize" -> NumberRule(whole, 1.0, "Font size must be at least 1", 400.0, "Font size must be at most 400")
     else -> NumberRule(whole)

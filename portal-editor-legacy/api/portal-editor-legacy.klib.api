@@ -1,0 +1,22 @@
+// Klib ABI Dump
+// Targets: [wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:portal-editor-legacy>
+final object /LegacyEditor : /LegacyEditorSupport { // /LegacyEditor|null[0]
+    final val catalog // /LegacyEditor.catalog|{}catalog[0]
+        final fun <get-catalog>(): dev.keliver.portal/WidgetCatalog // /LegacyEditor.catalog.<get-catalog>|<get-catalog>(){}[0]
+    final val selection // /LegacyEditor.selection|{}selection[0]
+        final fun <get-selection>(): /EditorSelection // /LegacyEditor.selection.<get-selection>|<get-selection>(){}[0]
+
+    final fun Canvas(/LegacyCanvasHost, androidx.compose.runtime/Composer?, kotlin/Int) // /LegacyEditor.Canvas|Canvas(LegacyCanvasHost;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun PalettePreview(/LegacyCanvasHost, dev.keliver.portal/WidgetNode?, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // /LegacyEditor.PalettePreview|PalettePreview(LegacyCanvasHost;dev.keliver.portal.WidgetNode?;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun exportKotlin(dev.keliver.portal/WidgetNode): kotlin/String // /LegacyEditor.exportKotlin|exportKotlin(dev.keliver.portal.WidgetNode){}[0]
+}
+
+final val /LegacyEditor$stableprop // /LegacyEditor$stableprop|#static{}LegacyEditor$stableprop[0]
+
+final fun /LegacyEditor$stableprop_getter(): kotlin/Int // /LegacyEditor$stableprop_getter|LegacyEditor$stableprop_getter(){}[0]
