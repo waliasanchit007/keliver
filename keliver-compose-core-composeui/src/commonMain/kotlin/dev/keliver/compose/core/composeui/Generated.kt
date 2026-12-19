@@ -572,7 +572,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
   override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    1 -> frameHooks?.drawnLines((p_text as? kotlin.String))
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnLines((p_text as? kotlin.String))
     else -> null
   }
   override fun unmeasuredReason(propertyTag: Int): String? =
@@ -601,6 +601,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText1.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText1.hooks().composed(text.toString()) }
       androidx.compose.foundation.text.BasicText(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText1),
@@ -623,7 +624,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
   override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    1 -> frameHooks?.drawnLines((p_text as? kotlin.String))
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnLines((p_text as? kotlin.String))
     else -> null
   }
   override fun unmeasuredReason(propertyTag: Int): String? =
@@ -679,6 +680,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText1.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenText1.hooks().composed(text.toString()) }
       androidx.compose.material3.Text(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText1),
@@ -710,7 +712,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
   override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    1 -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
     else -> null
   }
   override fun unmeasuredReason(propertyTag: Int): String? =
@@ -769,6 +771,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText2.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenText2.hooks().composed(text.toString()) }
       androidx.compose.material3.Text(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText2),
@@ -801,7 +804,7 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
   override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    1 -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
     else -> null
   }
   override fun unmeasuredReason(propertyTag: Int): String? =
@@ -833,6 +836,7 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText2.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText2.hooks().composed(text.toString()) }
       androidx.compose.foundation.text.BasicText(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText2),

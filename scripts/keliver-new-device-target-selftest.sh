@@ -285,9 +285,9 @@ out="$( cd "$WORK/notanapp" && env -u KELIVER_VERSION "$ED" Bare 2>&1 )"; rc=$?
 grep -q 'kotlin("multiplatform") version "2.2.0"' "$K1/editor/build.gradle.kts" && grep -q 'kotlin("plugin.compose") version "2.2.0"' "$K1/editor/build.gradle.kts" \
   && grep -q 'id("org.jetbrains.compose") version "1.8.2"' "$K1/editor/build.gradle.kts" \
   && ok "editor: a 0.4.1 app's editor builds on Kotlin 2.2.0 and Compose 1.8.2" || bad "editor: the 0.4.1 editor's toolchain: $(grep -E 'version "' "$K1/editor/build.gradle.kts" | tr -s ' ' | tr '\n' '|')"
-# M1 (review of #299): the editor still writes the 0.4 line's Kotlin and Compose, so it refuses an app
-# on any other line of keliver-runtime-line.sh's table (until the 0.5 editor ships), and a version
-# past the newest line as the other scaffolders do; message checked, nothing written.
+# M1 (review of #299): a version past the newest line of keliver-runtime-line.sh's table is refused, as the
+# other scaffolders do; message checked, nothing written. (The 0.5 line's editor, MS4-53 slice 3b, is
+# keliver-new-editor-selftest.sh's.)
 editor_refused() { # <label> <app version, or "env:<KELIVER_VERSION>"> <message fragment>
   local label="$1" v="$2" want="$3" app out rc
   app="$(KELIVER_VERSION=0.5.0 scaffold "Edref$((pass + fail))")"
@@ -300,9 +300,6 @@ editor_refused() { # <label> <app version, or "env:<KELIVER_VERSION>"> <message 
   [ "$rc" = 1 ] && [[ "$out" == *"$want"* ]] && [ ! -e "$app/editor" ] \
     && ok "editor: $label is refused, no editor/ written" || bad "editor: $label (exit $rc): $(printf '%s' "$out" | tail -1)"
 }
-editor_refused "an app on 0.5.0" 0.5.0 "Keliver 0.5.0 is on the 0.5 line; the editor supports 0.4 apps until the 0.5 editor ships"
-editor_refused "an app on 0.5.0-SNAPSHOT" 0.5.0-SNAPSHOT "Keliver 0.5.0-SNAPSHOT is on the 0.5 line; the editor supports 0.4 apps until the 0.5 editor ships"
-editor_refused "KELIVER_VERSION=0.5.3 over a 0.5.0 app" env:0.5.3 "the editor supports 0.4 apps until the 0.5 editor ships"
 editor_refused "an app on 1.0.0 (past the newest line)" 1.0.0 "knows Keliver lines up to 0.5; Keliver 1.0.0 needs a newer tools bundle"
 editor_refused "KELIVER_VERSION=1.0.0" env:1.0.0 "knows Keliver lines up to 0.5; Keliver 1.0.0 needs a newer tools bundle"
 

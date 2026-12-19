@@ -48,6 +48,21 @@ kotlin {
   }
 }
 
+// The shell's legacy-grammar tests (EditorPropControlsTest, EditorTokensTest, ModifierScopeTest; MS4-53 slice 3b)
+// test portal-editor's `internal` functions against legacy's catalog. They live here because this module may link
+// the catalog, and portal-editor's tests may not: the test compilation is a friend of portal-editor's klib, which
+// is what lets it see those internals.
+kotlin.targets.named('wasmJs').configure { target ->
+  target.compilations.named('test') { compilation ->
+    compilation.compileTaskProvider.configure { task ->
+      task.dependsOn(':portal-editor:compileKotlinWasmJs')
+      // friendPaths keeps the module's own main compilation a friend too (a bare -Xfriend-modules replaces it).
+      // The entry is whatever the compilation resolves for the project dependency (a klib file or its directory).
+      task.friendPaths.from(task.libraries.filter { it.path.contains('/portal-editor/build/') })
+    }
+  }
+}
+
 // Same as portal-editor: its tests do not render through Skiko, so no webpack executable for them.
 tasks.named { it == 'checkComposeUiTestConfigurationForWasmJs' }.configureEach {
   enabled = false

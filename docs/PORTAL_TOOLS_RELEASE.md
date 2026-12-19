@@ -24,14 +24,15 @@ engine (the catalog's Zipline group) and scaffold default
 `scripts/build-portal-tools-selftest.sh <parent>` checks the refusal without
 Gradle (`KELIVER_TOOLS_PREFLIGHT_ONLY=1`). The order is:
 
-0. **The editor.** `keliver-new-editor.sh` still writes the 0.4 line's Kotlin
-   and Compose and refuses an app on any other line (`docs/DEVICE_HOST.md`,
-   "Toolchain per line"). Make it take its versions from
-   `keliver-runtime-line.sh`'s table and drop the refusal. This comes first
-   because the library release preflight (`keliver-release-preflight.sh`, run
-   by `publish-maven-central.yml`) scaffolds and builds an editor at the
-   release version against the staged candidate: that run is the 0.5 editor's
-   check, and it fails until the editor is on the 0.5 line.
+0. **The editor (done, MS4-53 slice 3b).** `keliver-new-editor.sh` takes its
+   versions from `keliver-runtime-line.sh`'s table and writes a generated-only
+   editor on the 0.5 line (`docs/DEVICE_HOST.md`, "Toolchain per line"). The
+   library release preflight (`keliver-release-preflight.sh`, run by
+   `publish-maven-central.yml`) scaffolds and builds that editor at the
+   release version against the staged candidate, and checks its dependency
+   graph names `portal-core`, `portal-document`, `portal-preview`,
+   `portal-flow`, `portal-editor` and `portal-compose-render` and no legacy
+   artifact: that run is the 0.5 editor's check.
 1. Release the 0.5.0 libraries (on the fork) to Maven Central.
 2. In the next tools release, move `keliver-init`'s default to that 0.5.x, and
    the pinned `mavenDependencyVersion` check in `portal-tools.yml` with it. The
