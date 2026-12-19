@@ -34,6 +34,7 @@ import dev.keliver.compose.core.composeui.samples.native.StaggeredDots as Native
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * MS4-05c (KNOWN_BUGS U73): three dots scaled by three `animateFloat`s of ONE `rememberInfiniteTransition`, the 2nd and 3rd with a
@@ -49,12 +50,10 @@ class StaggeredDotsTest {
     guests.clear()
   }
 
-  private fun shots(frames: Int, guest: Boolean, fastForward: Boolean): List<ImageBitmap> {
+  private fun shots(frames: Int, guest: Boolean, fastForward: Boolean, features: Set<String>): List<ImageBitmap> {
     val shots = mutableListOf<ImageBitmap>()
     runComposeUiTest {
       mainClock.autoAdvance = false
-      // A host that renders recorded draw scopes (`graphicsLayer {}`), as every real host does.
-      val features = setOf(KeliverHostFeatures.RECORDED_DRAW_1)
       val host = if (guest) {
         guestOnHost { CompositionLocalProvider(LocalHostFeatures provides features) { GuestStaggeredDots(fastForward) } }.also(guests::add)
       } else {
@@ -74,10 +73,13 @@ class StaggeredDotsTest {
     return shots
   }
 
-  private fun differing(fastForward: Boolean): List<Pair<Int, Int>> {
+  /** A host that renders recorded draw scopes (`graphicsLayer {}`), as every real host does. */
+  private val withRecordedDraw = setOf(KeliverHostFeatures.RECORDED_DRAW_1)
+
+  private fun differing(fastForward: Boolean, features: Set<String> = withRecordedDraw): List<Pair<Int, Int>> {
     val frames = 80
-    val native = shots(frames, guest = false, fastForward = fastForward)
-    val guest = shots(frames, guest = true, fastForward = fastForward)
+    val native = shots(frames, guest = false, fastForward = fastForward, features = features)
+    val guest = shots(frames, guest = true, fastForward = fastForward, features = features)
     return (0 until frames).map { it to differingPixels(native[it], guest[it], "u73/ff$fastForward-$it-diff.png") }
   }
 
@@ -85,6 +87,14 @@ class StaggeredDotsTest {
   @Test fun dotsThroughTheCorpusHarnessAreEqual() {
     val o = renderPair(900, CorpusEntry("dots") { NativeStaggeredDots(true) }, CorpusEntry("dots") { GuestStaggeredDots(true) }, artifacts = "u73", pausedClock = true)
     assertEquals(0, o.pixels, "differing pixels")
+  }
+
+  /** U73's cause, proven: a host that does not declare `recordedDraw@1` drops `graphicsLayer {}`, so the guest's dots are not scaled. */
+  @Test fun withoutRecordedDrawTheGuestDiffers() {
+    val result = differing(fastForward = true, features = emptySet())
+    val most = result.maxOf { it.second }
+    println("U73 without recordedDraw@1: most differing pixels in a frame = $most")
+    assertTrue(most > 0, "a guest without recordedDraw@1 must differ from native Compose (the graphicsLayer scale is dropped)")
   }
 
   @Test fun fastForwardOffsetsStaggerTheDotsAsComposeDoes() {

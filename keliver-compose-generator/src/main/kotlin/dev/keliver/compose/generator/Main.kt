@@ -108,6 +108,16 @@ fun loadConfig(file: File): Config {
         e.getValue("samples").jsonArray.map { s -> s.jsonPrimitive.content },
       )
     }.orEmpty(),
+    corpusHandSamples = o["corpus"]?.jsonObject?.get("handSamples")?.jsonArray?.map {
+      val e = it.jsonObject
+      CorpusHandSample(
+        e.getValue("id").jsonPrimitive.content,
+        e.getValue("api").jsonPrimitive.content,
+        e.getValue("imports").jsonArray.map { s -> s.jsonPrimitive.content },
+        e.getValue("body").jsonArray.joinToString("\n  ") { s -> s.jsonPrimitive.content },
+        e.getValue("notes").jsonPrimitive.content,
+      )
+    }.orEmpty(),
   ).also { c ->
     val notDefaults = c.extraFactories.filterNot { Regex("""[\w.]+\.\w+Defaults\.\w+""").matches(it) }
     require(notDefaults.isEmpty()) { "extraFactories: each entry is <package>.<Owner>Defaults.<function>: $notDefaults" }

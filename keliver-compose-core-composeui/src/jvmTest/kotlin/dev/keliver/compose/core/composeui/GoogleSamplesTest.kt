@@ -15,6 +15,8 @@
  */
 package dev.keliver.compose.core.composeui
 
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.core.composeui.googlesamples.googleSampleExpectedDifferences
 import dev.keliver.compose.core.composeui.googlesamples.guestGoogleSamples
 import dev.keliver.compose.core.composeui.googlesamples.nativeGoogleSamples
@@ -33,12 +35,22 @@ import kotlin.test.assertTrue
 class GoogleSamplesTest {
   private class Result(val id: String, val pixels: String, val semantics: SemanticsResult?, val pixelCount: Int? = null)
 
-  @Test fun everyCompilingGoogleSampleMatchesNativeCompose() {
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  @Test
+  fun everyCompilingGoogleSampleMatchesNativeCompose() {
     assertEquals(nativeGoogleSamples.map { it.id }, guestGoogleSamples.map { it.id }, "the two copies list the same samples")
     val results = nativeGoogleSamples.indices.map { i ->
       val id = nativeGoogleSamples[i].id
       try {
-        val o = renderPair(i, nativeGoogleSamples[i], guestGoogleSamples[i], artifacts = "google-samples")
+        // The host declares keliver.animatedContent@1, as the 0.5 production-host template does: without it the guest draws a
+        // plain Box with no semantics node where Compose's AnimatedContent/Crossfade has one (KNOWN_BUGS U53).
+        val o = renderPair(
+          i,
+          nativeGoogleSamples[i],
+          guestGoogleSamples[i],
+          artifacts = "google-samples",
+          features = setOf(KeliverHostFeatures.ANIMATED_CONTENT_1),
+        )
         Result(id, if (o.pixels == 0) "equal" else "${o.pixels} differing pixels", SemanticsResult(o.nativeSemantics, o.guestSemantics), o.pixels)
       } catch (e: Throwable) {
         Result(id, "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}", null)

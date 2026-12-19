@@ -18,11 +18,9 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
-import dev.keliver.compose.LocalHostFeatures
 
 /*
  * The pieces of the corpus harness every platform shares: the Skiko runs (the JVM and the iOS simulator,
@@ -50,10 +48,7 @@ internal class PairOutcome(
  * layer-scaled sample (Google's `InfiniteProgressIndicator`: three dots scaled in `graphicsLayer { scaleX = … }`) with no scale at all.
  */
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
-@Composable
-internal fun CorpusHostFeatures(content: @Composable () -> Unit) {
-  CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.RECORDED_DRAW_1), content = content)
-}
+internal val CORPUS_HOST_FEATURES: Set<String> = setOf(KeliverHostFeatures.RECORDED_DRAW_1)
 
 /** Each side runs this many frames, so a finite animation (a focus border, a ripple) has ended when it is captured. */
 internal const val CORPUS_SETTLE = 40

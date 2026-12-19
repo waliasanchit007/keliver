@@ -20,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +35,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
@@ -68,7 +71,7 @@ import org.junit.Test
  *
  * Per-PR CI never compiles this test (no new per-PR gate): a corpus or generator change can break it and only the nightly shows it.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class CorpusGoldenAndroidTest {
   private val native = nativeCorpus + nativeCorpusPickers + nativeCorpusOverlays + nativeIconCorpus
   private val guest = guestCorpus + guestCorpusPickers + guestCorpusOverlays + guestIconCorpus
@@ -174,7 +177,9 @@ class CorpusGoldenAndroidTest {
       mainClock.autoAdvance = false
       // The host's events to the guest are recorded (U66: a differing pager's viewport reports say which pages the host asked for).
       val tap = EventTap()
-      val host = guestOnHost(tap = tap, fault = fault) { CorpusHostFeatures { guest.content() } }
+      val host = guestOnHost(tap = tap, fault = fault) {
+        CompositionLocalProvider(LocalHostFeatures provides CORPUS_HOST_FEATURES) { guest.content() }
+      }
       try {
         // MS4-05c: an infinite animation (pausedClockSample) is drawn from an empty slot on both sides, as CorpusHarness.kt does.
         val pausedClock = pausedClockSample(native.id)

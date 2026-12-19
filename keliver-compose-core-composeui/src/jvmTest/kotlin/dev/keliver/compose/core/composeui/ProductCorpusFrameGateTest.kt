@@ -150,7 +150,7 @@ class ProductCorpusFrameGateTest {
     runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       mainClock.autoAdvance = false
       val host = guestOnHost {
-        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1)) {
+        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1, KeliverHostFeatures.ANIMATED_CONTENT_1)) {
           GuestBox(GuestModifier.guestFillMaxSize().cachedFrame(FrameCachePolicy(level, 12.hours), ready, "Screen")) {
             sample.content()
           }

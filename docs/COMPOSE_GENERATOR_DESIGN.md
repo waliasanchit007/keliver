@@ -2767,16 +2767,51 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   sizes, and a spec that differs between them is an error with a message (U53).
 - **D2.** A host without tags 505/506 would throw on the unknown widget. The guest sends them only to a host that declares
   `keliver.animatedContent@1` (`KeliverHostFeatures.ANIMATED_CONTENT_1`, declared by the 0.5 production-host template); on any
-  other host the target's content is shown with no transition, and the guest says so once.
+  other host the target's content is shown with no transition, and the guest says so once. That fallback is a plain `Box`
+  with no semantics node, where Compose's own `AnimatedContent`/`Crossfade` has one: an adopter-visible accessibility
+  difference (one empty node fewer) on a host without the feature (U53), fixed by declaring the feature.
 - **Stubs.** The generator's K5 stubs for `AnimatedContent`, `Crossfade`, `togetherWith` and `SizeTransform` are gone
   (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
   stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
   `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
   style offset lambdas (those functions take no lambda), and `animateItem`'s spec overload.
 - **Not built: `animateItem`'s spec overload.** It needs the §5 wire marker for a nullable parameter with a non-null default,
-  a generator change of its own; left for a follow-up row.
+  a generator change of its own; left for a follow-up row. (2026-12-19: that wire change is MS4-08's nullable-modifier half
+  (`animateItem` is a scoped modifier, whose serializer cannot carry a nullable property, which `Classify` drops), so the marker
+  and the three specs are folded into MS4-08, which lands after MS4-40; about 1 agent-day of its 1.5.)
 - **Known difference (U53).** The outgoing content is the host's copy of what the guest last composed for that key: it stops
   following the guest's state while it leaves.
+
+### 36.1 K5 samples in the generated corpus (MS4-20c step 3)
+
+C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfade` have no lock entry (extras 505 and 506,
+§33.2: outside the lock, no lock level of its own), so the generator never sampled them, and the hand-written same-source tests
+(`AnimatedContentSameSourceTest`) stood in. They now have samples in the generated corpus too:
+
+- **Where they are written.** In `core.json`'s `corpus.handSamples`: an id (`AnimatedContent#defaults`), the API the row names,
+  the imports (Compose's; the guest copy's are rewritten as for any sample) and the body. `CorpusEmitter` appends them to its
+  sample list after the generated ones and adds one report row per API (kind `hand-written`, support `full`, 2 samples), so the
+  report's count goes from 309 to 311 entries (the lock's 309 plus these two). No generator wire change and no lock change.
+- **Two samples each**, as for a lock entry: the defaults (the first composition, default transition or spec) and every
+  parameter given (`transitionSpec` or `animationSpec`, `contentAlignment` in a box larger than the content, `label`,
+  `contentKey`). Crossfade's explicit sample has no `contentKey`: Compose's top-level `Crossfade` takes none (only
+  `Transition<T>.Crossfade` does), so the guest's `contentKey` has no native twin to compare against; the native copy would not
+  compile. It is a guest-only parameter, noted here.
+- **What they check.** The corpus draws one composition, so no transition runs: `CorpusTest` compares the guest and the native
+  copy's first composition, and `ProductCorpusFrameGateTest` replays them through the frame recorder. The animation itself stays
+  checked by the frame-by-frame same-source tests, which these samples do not replace.
+- **The harness declares the feature.** Without `keliver.animatedContent@1` the guest draws the content in a plain `Box` (D2,
+  above), which has no semantics node where Compose's `AnimatedContent`/`Crossfade` has one: the first run of the oracle found
+  exactly that (pixels equal, trees different). `CorpusTest` now passes `ANIMATED_CONTENT_1` to the guest host (`renderPair`'s
+  `features`, empty by default), and the semantics oracle finds the four samples equal on the
+  host's real path: 544 of 544 samples equal. `ProductCorpusFrameGateTest` declares it too. So does `GoogleSamplesTest`
+  (review fix): Google's `SimpleAnimatedContentSample` and `CrossfadeSample` had listed an unexplained extra node under
+  native; it was this same fallback `Box`, and with the feature declared (as the production-host template does) both are
+  equal, so their two expected differences are removed.
+- **The frame gate.** The recorder refuses these four screens (`not recorded: notReplayable:widget:10000505` and `…506`, the
+  same class as `BasicTextField`: a time-driven widget the recorder never replays), so `frame-gate.expected.txt` gains those
+  four lines and no existing line moves.
+- **Not covered.** `Transition<S>.AnimatedContent`/`Crossfade` stay error stubs (above); no sample, and no row.
 
 ## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
 
