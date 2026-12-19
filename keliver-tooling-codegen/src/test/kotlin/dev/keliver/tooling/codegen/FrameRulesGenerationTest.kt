@@ -25,6 +25,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import dev.keliver.layout.RedwoodLayout
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
@@ -36,7 +37,6 @@ import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
-import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Url
