@@ -394,6 +394,7 @@ fun runAppComponents(args: AppArgs): AppRun {
       icons = emptyList(),
       extras = emptyList(),
       base = AppComponents.BASE,
+      composeGroupMarker = false,
     ).also { it.input = "the app's compiled JVM classes and its commonMain sources" }
 
     // The plan first, on a throwaway lock: an app component may not lose a parameter, as a Compose overload

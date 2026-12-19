@@ -123,6 +123,46 @@ class PerFrameSampledCheckTest {
     assertTrue("Modifier.offset { … }" in reports.single() && "gave a different form when probed again" in reports.single(), reports.single())
   }
 
+  /** Review of #471, low 1: a re-probe of a remembered entry (its reference changed) keeps the build its stub already settled. */
+  @Test fun aReprobedOffsetLambdaKeepsItsSettledBuild() {
+    val a = anim(0.5f)
+    var plain = 0
+    val lambda: Density.() -> IntOffset = { IntOffset((a.value * 100f).roundToInt() + plain, 0) }
+    perFrameIntOffset("Modifier.offset { … }", lambda)
+    settlePerFrameRefusals(debug = true)
+    assertTrue(!perFrameRefusalsPending())
+    // The input's reference changed without its target: the entry is probed again and made anew.
+    a.handle.ref = AnimatedRef(a.handle.id, null, label = "other")
+    perFrameIntOffset("Modifier.offset { … }", lambda)
+    assertTrue(!perFrameRefusalsPending(), "the new entry does not wait for another stub: it has the build")
+    plain = 7
+    perFrameIntOffset("Modifier.offset { … }", lambda)
+    assertEquals(1, reports.size, reports.toString())
+  }
+
+  /** Review of #471, low 2: past the queue's size the oldest waiting entry is not left unsampled for good. */
+  @Test fun anOffsetLambdaDroppedFromTheBuildQueueQueuesAgainAtItsNextReuse() {
+    val a = anim(0.5f)
+    var plain = 0
+    val first: Density.() -> IntOffset = { IntOffset((a.value * 100f).roundToInt() + plain, 0) }
+    perFrameIntOffset("Modifier.offset { … } first", first)
+    val others = List(PerFrameCache.SIZE) { i ->
+      val f: Density.() -> IntOffset = { IntOffset(i, 0) }
+      f
+    }
+    others.take(PerFrameCache.SIZE - 1).forEachIndexed { i, f -> perFrameIntOffset("Modifier.offset { … } $i", f) }
+    // A reuse keeps `first` the most recent entry, so one more waiter pushes the queue past its size and drops the OLDEST
+    // waiter, `first`'s, while `first` itself stays in the cache.
+    perFrameIntOffset("Modifier.offset { … } first", first)
+    perFrameIntOffset("Modifier.offset { … } last", others.last())
+    // Reusing it queues it again, so the next stub settles it.
+    perFrameIntOffset("Modifier.offset { … } first", first)
+    settlePerFrameRefusals(debug = true)
+    plain = 7
+    perFrameIntOffset("Modifier.offset { … } first", first)
+    assertTrue(reports.any { "Modifier.offset { … } first" in it }, reports.toString())
+  }
+
   @Test fun anOffsetLambdaInAReleaseHostIsNeverSampled() {
     val a = anim(0.5f)
     var plain = 0

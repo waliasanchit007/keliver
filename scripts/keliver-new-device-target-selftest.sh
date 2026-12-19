@@ -299,6 +299,16 @@ for v in 0.5.0 0.5.0-SNAPSHOT 0.5.3; do
     bad "NF2: an app on $v (exit $rc): $(grep -hE "zipline|bigint|kotlin.multiplatform" "$P/settings.gradle" "$P/build.gradle" | tr -s ' ' | tr '\n' '|')"
   fi
 done
+# review-340: a plugin line pinned to another version than the libraries get is left alone and warned about.
+W1="$(KELIVER_VERSION=0.5.0 scaffold StalePin)"
+python3 -c 'import re,sys
+p=sys.argv[1]; s=open(p).read()
+s=re.sub(r"(\n(\s*)id .org\.jetbrains\.compose. version .[^\x27]+.)", "\\1\n\\2id \x27dev.keliver.zipline\x27 version \x271.28.0-keliver.1\x27", s, count=1)
+open(p,"w").write(s)' "$W1/settings.gradle"
+out="$( cd "$W1" && env -u KELIVER_VERSION "$DEV" 2>&1 )"
+printf '%s' "$out" | grep -q "pins dev.keliver.zipline at 1.28.0-keliver.1, and the libraries this adds build on 1.28.0-keliver.2" \
+  && grep -q "id 'dev.keliver.zipline' version '1.28.0-keliver.1'" "$W1/settings.gradle" \
+  && ok "review-340: an existing plugin line on another version is warned about and left as it was" || bad "review-340: no warning for a stale plugin pin: $(printf '%s' "$out" | tail -2)"
 # An app already on the other line's Zipline is refused, byte-identical.
 M1="$(KELIVER_VERSION=0.5.0 scaffold MixUp)"
 python3 -c 'import re,sys

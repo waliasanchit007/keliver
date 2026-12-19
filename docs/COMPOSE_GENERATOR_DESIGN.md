@@ -2345,7 +2345,7 @@ stays at level 2; it gains two kinds of text).
   merged the locks without a conflict or someone resolved one by keeping both. The fix is the ordinary one: merge the base,
   regenerate (the lock moves to the next level), commit. It runs in the `Compose-generated group is fresh` step (pull requests
   and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched, and on a force-push, whose previous tip need not be an ancestor; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
-  (eight cases on a throwaway repository: next level passes; the base's level refused for an entry, a wire field and an extras
+  (its cases on a throwaway repository, run by `scripts/keliver-lock-levels-check-selftest.sh`: next level passes; the base's level refused for an entry, a wire field and an extras
   member; a changed `since` refused; a clean reset, a new lock and a frozen lock at its own level pass; a lower level that is
   not a clean reset and a reset of a frozen base are refused). **A lower `level` than the base's is passed only as the pre-freeze
   reset** (C3a), a release step that regenerates every lock at level 1: the head must be at level 1 with every `since` and wire
@@ -3464,7 +3464,12 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
     at once, so its type cannot be put on the wire; one rule on the JVM and JS guests beats a refusal that could only be enforced
     on one of them. This differs from JVM Compose, where `2` and `2.0` are two keys, only for code that uses both in one layout.
     The canonical text, as built: a whole value up to the Long range (`abs < 9.2e18`) prints by integer text (`2.0` is `2`, `-0.0`
-    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its shortest text (its own `toString()`),
+    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its own `toString()`, which JS
+    defines as the shortest text that reads back as the same value and the JDK does not always (JDK-4511638: its anomalies,
+    such as `2.0E23` and `8.41E21`, lie outside this range, where every platform refuses; inside it a test samples over 200 000 values on the
+    JVM and finds the shortest text each time (the whole text is compared, so `0.0020` for `0.002` would fail; a list of named values
+    runs beside the sample), a sample and not a proof, so a rare in-range value could still print one digit longer
+    on a JVM guest than on JS and key as two elements),
     so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). Everything else is refused, on
     both platforms (the element is left out and the guest is told why): NaN and the infinities (no numeric value), a fractional
     value with `abs >= 1e7` or `abs < 1e-3`, and a whole value past the Long range. The reason is that the JVM writes those

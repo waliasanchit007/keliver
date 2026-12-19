@@ -5,6 +5,7 @@
 package dev.keliver.compose.core
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -21,6 +22,7 @@ import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `core` (lock level in keliver-compose-generator/core.lock.json). */
+@ComposeGroup("core")
 @Schema(
   members = [
     GenBox1::class,

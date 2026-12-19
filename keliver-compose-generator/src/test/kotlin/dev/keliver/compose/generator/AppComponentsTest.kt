@@ -172,6 +172,9 @@ class AppComponentsTest {
     assertTrue("@Children(3) val content" in schema, schema)
     assertTrue("plugin dev.keliver.app-components" in schema, "the header names the app's task: " + schema.take(300))
     assertTrue("keliver-compose-generator/fixture.json" !in schema)
+    // MS4-14c: an app's group is not a generated Compose group, so its schema carries no @ComposeGroup marker (the baseline-profile
+    // rule would otherwise count its composeui package as generated).
+    assertTrue("ComposeGroup" !in schema, schema)
 
     // The guest stub has the function's signature in dev.keliver.<package>; the renderer calls the app's function.
     val stub = app.generated(app.guest, "dev.keliver.example.app")
