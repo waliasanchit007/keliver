@@ -54,6 +54,7 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
   val hosted = hostDrawsRecordings("Modifier.graphicsLayer")
   val debug = perFrameDebugHost()
   val sampler = remember { PerFrameLayerSampler("Modifier.graphicsLayer { … }") }
+
   // MS4-51b slice 2b (design §37.2): the block runs under the per-frame probe. Its first run is the recording at rest (an
   // animated value reads its target, nothing is logged for the stubs' audit); the runs at the probe values give the form of
   // each setter that follows a host value (alpha, translation, scale, rotation), which the host drives every frame.
