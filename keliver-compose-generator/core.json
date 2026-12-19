@@ -554,7 +554,20 @@
       "androidx.compose.ui.layout.onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)",
       "androidx.compose.ui.layout.onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)"
     ],
+    "origins": [
+      {"spec": "androidx.compose.material3.ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)", "param": "drawerState", "why": "a closed drawer at rest is what the first frame draws; an open or moving one blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)", "param": "drawerState", "why": "a closed drawer at rest is what the first frame draws; an open or moving one blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)", "param": "drawerState", "why": "a sheet of a closed drawer at rest; an open or moving drawer blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)", "param": "drawerState", "why": "a sheet of a closed drawer at rest; an open or moving drawer blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)", "param": "state", "why": "a row at rest, not swiped and not dismissed, is what the first frame draws (SwipeToDismissBoxState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)", "param": "state", "why": "a box that is not pulled and not animating back; a refreshing box blocks through isRefreshing (PullToRefreshState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)", "param": "state", "why": "the box's indicator, on the box's own state: drawn only while the box is not pulled; a refreshing indicator blocks through isRefreshing (PullToRefreshState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)", "param": "hostState", "why": "a host with no snackbar showing and none queued on the wire's commands: a snackbar is a message, which is data (SnackbarHostState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)", "param": "state", "why": "a collapsed rail at rest is what the first frame draws; an expanded or moving one blocks (WideNavigationRailState.atFrameOrigin)"}
+    ],
     "exceptions": [
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing indicator is a spinner that restarts at the replay and waits for data the frame does not hold"},
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing box draws a spinner that restarts at the replay and waits for data the frame does not hold"},
       {"param": "maxLines", "rule": "NotData", "why": "a line limit: layout"},
       {"param": "minLines", "rule": "NotData", "why": "a line minimum: layout"},
       {"param": "softWrap", "rule": "NotData", "why": "whether a text wraps: layout"},

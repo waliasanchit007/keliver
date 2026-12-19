@@ -122,6 +122,24 @@ if [ -n "$MAVEN" ]; then
   else
     bad "compileKotlinJs failed (rc=$rc)"; grep -E "^e: |What went wrong" -A6 "$RUN/compile.log" | head -40
   fi
+  # MS4-32: what C8 needs of a NEW app: the device target (device/Main.kt on the generated root's protocol, the
+  # fork's Zipline) and a second screen from keliver-new-screen, the same guest compiling, and the editor's
+  # check below reading both screens with 0 RawCode.
+  if ( cd "$E2E" && bash "$ROOT/scripts/keliver-new-device-target.sh" && bash "$ROOT/scripts/keliver-new-screen.sh" Profile ) > "$RUN/device-target.log" 2>&1; then
+    ok "keliver-new-device-target.sh and keliver-new-screen.sh Profile run on the init'ed app"
+  else
+    bad "the device target or the new screen failed"; tail -8 "$RUN/device-target.log"
+  fi
+  grep -q 'KeliverComposeProtocolWidgetSystemFactory' "$E2E/src/jsMain/kotlin/device/Main.kt" 2>/dev/null \
+    && ! grep -q 'KeliverMaterial\|StyledText' "$E2E/src/jsMain/kotlin/device/Main.kt" "$E2E/src/jsMain/kotlin/screens/profile.kt" 2>/dev/null \
+    && ok "device/Main.kt binds the generated root's protocol; neither it nor the new screen names a 0.4 widget" \
+    || bad "device/Main.kt or the new screen names the 0.4 line"
+  ( cd "$E2E" && ./gradlew --console=plain --no-daemon -Dmaven.repo.local="$MAVEN" compileKotlinJs ) > "$RUN/compile-device.log" 2>&1; rc=$?
+  if [ "$rc" = 0 ] && grep -q "BUILD SUCCESSFUL" "$RUN/compile-device.log"; then
+    ok "the guest with its device target and a second screen compiles (compileKotlinJs) against this checkout's libraries"
+  else
+    bad "compileKotlinJs with the device target failed (rc=$rc)"; grep -E "^e: |What went wrong" -A6 "$RUN/compile-device.log" | head -40
+  fi
   # shellcheck source=../reference/inventory/ci/local-maven/route.sh
   . "$ROOT/reference/inventory/ci/local-maven/route.sh"
   if lm_relay_kit "$RUN/kit" "$RUN/relay-kit.log"; then
