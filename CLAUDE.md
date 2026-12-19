@@ -127,7 +127,7 @@ screenshot → surgical write-back round-trip.
 RedwoodBuildPlugin.kt, tag `vX.Y.Z`, `gh workflow run
 publish-maven-central.yml -f ref=vX.Y.Z` (guards tag==const). `v*` also fires
 publish.yml. Pre-gate locally: `publishToMavenLocal -PkeliverVersion=X.Y.Z
--DRELEASE_SIGNING_ENABLED=false` + `apiCheck`.
+-DRELEASE_SIGNING_ENABLED=false` + `apiCheck` (and `apiCheck -PkeliverLegacy` for the legacy dumps).
 `keliver-material-*`, `portal-render`, `portal-legacy-catalog` and `portal-editor-legacy` publish only with
 `-PkeliverLegacy` (Q17; neither Central workflow passes it; the local-maven reference route does).
 
