@@ -94,9 +94,11 @@ class IndexTemplatesIngestTest {
       }
       """,
     )
-    // The item is not an index: a template over it stays what it is today (a String item is not read as a template reference).
-    val rec = recognize(src, raw = true)
-    assertTrue(rec.rawReasons.isNotEmpty(), "a template over the item stays RawCode")
+    // MS4-29f: the item is not an index, but a String item of a declared `List<String>` is a template reference of its own.
+    val rec = recognize(src)
+    val itemParts = (textOf(rec) as PropValue.Template).parts
+    assertTrue(itemParts[0] is PropValue.Arith)
+    assertEquals(listOf<PropValue>(lit(". "), PropValue.Bind("name")), itemParts.drop(1))
     val indexOnly = source(
       """
       LazyColumn {
@@ -129,7 +131,9 @@ class IndexTemplatesIngestTest {
   @Test fun aTemplateOverAnotherLocalOrAnItemStaysRawCode() {
     for (body in listOf(
       "LazyColumn { items(b.count) { index -> val n = index * 2\n Text(\"Row \$n\") } }",
-      "LazyColumn { items(b.names) { name -> Text(\"Hi \$name\") } }",
+      // MS4-29f: `Text("Hi $name")` over a String item reads now; a member or a call on the item still does not.
+      "LazyColumn { items(b.names) { name -> Text(\"Hi \${name.length}\") } }",
+      "LazyColumn { items(b.names) { name -> Text(\"Hi \${name.uppercase()}\") } }",
       "LazyColumn { items(b.count) { index -> Text(\"Row \${index * b.count}\") } }",
       "LazyColumn { items(b.count) { index -> Text(\"Row \${index.toString()}\") } }",
     )) {
@@ -313,6 +317,53 @@ class IndexTemplatesIngestTest {
     val literal = recognize(source("LazyColumn { items(5) { i -> Text(\"x\") } }"))
     val literalDoc = UiDocument("s", literal.root, literal.contract, version = 0, nextHandle = 1000)
     assertEquals(null, literalDoc.tryApply(DocOp.SetProp(widgets(literal.root).first { it.type.contains(".Text#") }.handle, "text", plusOne("i"))).error)
+  }
+
+  @Test fun aStringItemAndItsIndexReadTogetherAndWriteBackByteForByte() {
+    val src = source(
+      """
+      LazyColumn {
+        itemsIndexed(b.names) { i, name -> Text("${'$'}i: ${'$'}name") }
+        items(b.names) { Text("Hi ${'$'}it") }
+        items(b.names) { name -> Text("Hello, ${'$'}{name}!") }
+      }
+      """,
+    )
+    val rec = recognize(src)
+    val texts = widgets(rec.root).filter { it.type.contains(".Text#") }
+    assertEquals(PropValue.Template(listOf(PropValue.Bind("i"), lit(": "), PropValue.Bind("name"))), texts[0].props["text"])
+    assertEquals(PropValue.Template(listOf(lit("Hi "), PropValue.Bind("it"))), texts[1].props["text"])
+    assertEquals(PropValue.Template(listOf(lit("Hello, "), PropValue.Bind("name"), lit("!"))), texts[2].props["text"])
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    assertEquals(src, (WriteBack.attempt(src, doc, fileName = "S.kt", base = doc) as? WriteBack.Outcome.Merged)?.text ?: src)
+    // An edit of the text parts keeps the author's `${name}` braces and changes only those bytes.
+    val edited = doc.apply(DocOp.SetProp(texts[2].handle, "text", PropValue.Template(listOf(lit("Hey, "), PropValue.Bind("name"), lit("!"))))).doc
+    val out = WriteBack.attempt(src, edited, fileName = "S.kt", base = doc) as WriteBack.Outcome.Merged
+    assertEquals(src.replace("Hello, ", "Hey, "), out.text)
+    assertEquals(emptyList(), recognize(out.text).rawReasons)
+  }
+
+  @Test fun aScalarItemIsNotReadWhereTheListIsNotDeclaredAScalarList() {
+    // An item of a list of a class this file does not declare, a call on the item, and an item shadowed by an inner block's name.
+    for (body in listOf(
+      "LazyColumn { items(listOf(\"a\", \"b\")) { name -> Text(\"Hi \$name\") } }",
+      "LazyColumn { items(b.names) { name -> LazyColumn { items(b.names) { name -> Text(\"x \${name.length}\") } } } }",
+    )) {
+      assertTrue(recognize(source(body), raw = true).rawReasons.isNotEmpty(), body)
+    }
+    // An item name outside its block is no item there.
+    val outside = source("LazyColumn { items(b.names) { name -> Text(\"in\") } }\nText(\"Out \$name\")")
+    assertTrue(recognize(outside, raw = true).rawReasons.isNotEmpty())
+  }
+
+  @Test fun anItemNameIsRefusedWhereItIsNoItemInScope() {
+    val rec = recognize(source("LazyColumn { items(b.names) { name -> Text(\"x\") } }\nText(\"y\")"))
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    val texts = widgets(rec.root).filter { it.type.contains(".Text#") }
+    val template = PropValue.Template(listOf(lit("v "), PropValue.Bind("name")))
+    assertEquals(null, doc.tryApply(DocOp.SetProp(texts[0].handle, "text", template)).error)
+    val refused = doc.tryApply(DocOp.SetProp(texts[1].handle, "text", template)).error
+    assertTrue(refused?.contains("no item in scope") == true, refused.toString())
   }
 
   @Test fun aTemplateEditedToPlainTextDropsTheIndex() {
