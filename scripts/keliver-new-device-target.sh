@@ -241,6 +241,11 @@ if not names(s, zid):
     s = re.sub(r"(\n(\s*)id 'org\.jetbrains\.compose' version '[^']+')",
                r"\1\n\2id '" + zid + "' version '" + zv + "'", s, count=1)
     open(sp, 'w', encoding='utf-8').write(s)
+else:
+    # review-340: an existing plugin line is left alone, but one pinned to another version than the libraries get is said.
+    pinned = re.search(re.escape(zid) + r"[\x22\x27]?\s+version\s+[\x22\x27]([^\x22\x27]+)[\x22\x27]", s)
+    if pinned and pinned.group(1) != zv:
+        print(f"warning: settings.gradle pins {zid} at {pinned.group(1)}, and the libraries this adds build on {zv}: the two must match (the scaffolder leaves your plugin line as it is; update it).", file=sys.stderr)
 
 bp = os.path.join(app, 'build.gradle'); b = open(bp, encoding='utf-8').read()
 if not names(b, zid):

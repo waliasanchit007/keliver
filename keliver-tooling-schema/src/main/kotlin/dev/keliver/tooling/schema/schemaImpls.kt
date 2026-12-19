@@ -50,6 +50,7 @@ internal data class ParsedProtocolSchema(
   override val modifiers: List<ParsedProtocolModifier> = emptyList(),
   @SerialName("dependencies")
   override val taggedDependencies: Map<Int, FqType> = emptyMap(),
+  override val composeGroup: String? = null,
 ) : ProtocolSchema {
   init {
     require(version == 1) {

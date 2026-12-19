@@ -5,6 +5,7 @@
 package dev.keliver.compose.material3pickers
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -18,6 +19,7 @@ import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `material3-pickers` (lock level in keliver-compose-generator/material3-pickers.lock.json). */
+@ComposeGroup("material3-pickers")
 @Schema(
   members = [
     GenTimeInput1::class,

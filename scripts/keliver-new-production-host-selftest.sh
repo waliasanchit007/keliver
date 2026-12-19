@@ -1103,6 +1103,15 @@ LF="$EXF/keliver-host/build.gradle"
   && grep -qx "  implementation 'com.squareup.okhttp3:okhttp:5.5.1'" "$LF" \
   && ok "0.5 line: --embed applies no Kotlin plugin (the app's AGP 9 compiles Kotlin), compileSdk 37, says the app needs AGP 9.1.0+, keliver-image and OkHttp 5.5.1" \
   || bad "0.5 line: --embed's toolchain: $(grep -hE "kotlin.android|Kotlin:|compileSdk" "$LF" | tr -s ' ' | tr '\n' '|') $(printf '%s' "$out" | grep note: | head -1)"
+# review-340: an existing app that pins the fork's plugin at another version than the library gets is warned, and left as it is.
+EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
+printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXS/settings.gradle"
+printf "plugins {\n  id 'com.android.application' version '9.3.3' apply false\n  id 'dev.keliver.zipline' version '1.28.0-keliver.1' apply false\n}\n" > "$EXS/build.gradle"
+out2="$( cd "$DISP/fork-0-5-0" && "$SCAFFOLD" --embed --into "$EXS" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1 )"; rc2=$?
+[ "$rc2" = 0 ] && printf '%s' "$out2" | grep -q "pins the dev.keliver.zipline plugin at 1.28.0-keliver.1, and the library builds on 1.28.0-keliver.2" \
+  && grep -q "version '1.28.0-keliver.1'" "$EXS/build.gradle" \
+  && ok "review-340: --embed warns about an existing plugin pin on another version and leaves it" \
+  || bad "review-340: --embed's stale plugin pin (rc=$rc2): $(printf '%s' "$out2" | grep warning | tr '\n' ' ')"
 # M1 (the slice 2 review): an embedded host never replaces the app's own Coil singleton; the standalone host owns it.
 grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_COIL_SINGLETON: Boolean = true' "$EXF/keliver-host/src/main" \
   && grep -q 'OWNS_COIL_SINGLETON: Boolean = true$' "$KF" \
