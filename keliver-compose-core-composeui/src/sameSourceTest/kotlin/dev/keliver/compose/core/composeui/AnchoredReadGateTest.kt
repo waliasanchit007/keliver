@@ -151,8 +151,9 @@ class AnchoredReadGateTest {
   }
 
   /**
-   * (4) A state first read while the finger is still MOVING (frame 5 of 10): the first reading the guest presents must not be an anchor
-   * position far from the finger. The printed lines show each frame's native and guest readings.
+   * (4) A state first read while the finger is still MOVING (frame 5 of 10): until the host's first report the guest presents the
+   * current value's anchor (KNOWN_BUGS U64 (17)); the first report arrives within 4 frames and carries the host's offset, not an anchor.
+   * The printed lines show each frame's native and guest readings.
    */
   @Test fun aStateFirstReadWhileTheFingerMovesPresentsTheHostsOffsetOnTheFirstReport() {
     val readAt = 5
