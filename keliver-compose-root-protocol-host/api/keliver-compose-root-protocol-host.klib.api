@@ -21,6 +21,10 @@ final class dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol : 
 }
 
 final object dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules { // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules|null[0]
+    final val atOriginModifiers // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.atOriginModifiers|{}atOriginModifiers[0]
+        final fun <get-atOriginModifiers>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.atOriginModifiers.<get-atOriginModifiers>|<get-atOriginModifiers>(){}[0]
+    final val atOriginWidgets // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.atOriginWidgets|{}atOriginWidgets[0]
+        final fun <get-atOriginWidgets>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.atOriginWidgets.<get-atOriginWidgets>|<get-atOriginWidgets>(){}[0]
     final val blockingModifierProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.blockingModifierProperties|{}blockingModifierProperties[0]
         final fun <get-blockingModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.blockingModifierProperties.<get-blockingModifierProperties>|<get-blockingModifierProperties>(){}[0]
     final val blockingWidgetProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.blockingWidgetProperties|{}blockingWidgetProperties[0]
@@ -45,10 +49,6 @@ final object dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules { /
         final fun <get-reportEvents>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.reportEvents.<get-reportEvents>|<get-reportEvents>(){}[0]
     final val reportModifierHandles // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.reportModifierHandles|{}reportModifierHandles[0]
         final fun <get-reportModifierHandles>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.reportModifierHandles.<get-reportModifierHandles>|<get-reportModifierHandles>(){}[0]
-    final val scrollingModifiers // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.scrollingModifiers|{}scrollingModifiers[0]
-        final fun <get-scrollingModifiers>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.scrollingModifiers.<get-scrollingModifiers>|<get-scrollingModifiers>(){}[0]
-    final val scrollingWidgets // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.scrollingWidgets|{}scrollingWidgets[0]
-        final fun <get-scrollingWidgets>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.scrollingWidgets.<get-scrollingWidgets>|<get-scrollingWidgets>(){}[0]
     final val textModifierProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.textModifierProperties|{}textModifierProperties[0]
         final fun <get-textModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.textModifierProperties.<get-textModifierProperties>|<get-textModifierProperties>(){}[0]
     final val textPathModifierProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.textPathModifierProperties|{}textPathModifierProperties[0]

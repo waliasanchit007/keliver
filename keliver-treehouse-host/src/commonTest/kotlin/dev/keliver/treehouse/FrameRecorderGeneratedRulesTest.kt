@@ -87,7 +87,7 @@ class FrameRecorderGeneratedRulesTest {
 
   @Test fun theGeneratedListsReachTheFoldRules() {
     assertThat(Generated.replayableWidgets).isNotEmpty()
-    assertThat(Generated.scrollingWidgets).isNotEmpty()
+    assertThat(Generated.atOriginWidgets).isNotEmpty()
     val fold = rules.foldRules()
     assertThat(fold.replayableWidgets).isEqualTo(Generated.replayableWidgets)
     assertThat(fold.replayableModifiers).isEqualTo(Generated.replayableModifiers)
@@ -122,7 +122,7 @@ class FrameRecorderGeneratedRulesTest {
   }
 
   @Test fun aReplayableTagOfTheSchemaIsRecorded() {
-    val tag = Generated.replayableWidgets.first { it !in Generated.scrollingWidgets }
+    val tag = Generated.replayableWidgets.first { it !in Generated.atOriginWidgets }
     val recorder = recorder(emptyMap())
     feed(recorder, *markedRoot(tag))
     assertThat(recorder.recording is FrameRecording.Written).isTrue()
@@ -136,7 +136,7 @@ class FrameRecorderGeneratedRulesTest {
   }
 
   @Test fun aScrollingTagOfTheSchemaNeedsFrameOrigin() {
-    val tag = Generated.scrollingWidgets.first { it in Generated.replayableWidgets }
+    val tag = Generated.atOriginWidgets.first { it in Generated.replayableWidgets }
 
     val without = recorder(emptyMap())
     feed(without, *markedRoot(tag))
@@ -157,7 +157,7 @@ class FrameRecorderGeneratedRulesTest {
    * same widget (its modifiers' events, tag 1000) still is.
    */
   @Test fun aListsGeneratedViewportReportIsNotInput() {
-    val list = Generated.reportEvents.keys.first { it in Generated.scrollingWidgets && it in Generated.replayableWidgets }
+    val list = Generated.reportEvents.keys.first { it in Generated.atOriginWidgets && it in Generated.replayableWidgets }
     val viewport = Generated.reportEvents.getValue(list).single()
     for ((event, written) in listOf(viewport to true, MODIFIER_EVENT to false)) {
       val recorder = recorder(mapOf(1 to OriginWidget(atOrigin = true)))

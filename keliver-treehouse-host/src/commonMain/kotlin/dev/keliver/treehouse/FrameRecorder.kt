@@ -109,7 +109,7 @@ private const val MODIFIER_EVENT_TAG = 1000
  * ```
  * RecordingRules(
  *   replayableWidgets = MyFrameRules.replayableWidgets,
- *   scrollingWidgets = MyFrameRules.scrollingWidgets,
+ *   atOriginWidgets = MyFrameRules.atOriginWidgets,
  *   …
  * )
  * ```
@@ -120,16 +120,16 @@ private const val MODIFIER_EVENT_TAG = 1000
  * allowlist); but an empty `urlWidgetProperties`, `positionKeyWidgetProperties` or
  * `neverCachedWidgetProperties` (and the modifier forms) is OPEN: a URL or a key is then stored as
  * it is, and a never-cached property too. An empty `blockingWidgetProperties` (and the modifier form)
- * means a `@BlocksFrameWhenTrue` property never blocks, and empty `scrollingWidgets` /
- * `scrollingModifiers` mean nothing counts as scrolling. `textWidgetProperties` empty keeps every string. So pass
+ * means a `@BlocksFrameWhenTrue` property never blocks, and empty `atOriginWidgets` /
+ * `atOriginModifiers` mean nothing has a recorded position. `textWidgetProperties` empty keeps every string. So pass
  * the generated object's lists whole, and never a subset.
  */
 @KeliverFrameFoldApi
 public class RecordingRules(
   public val replayableWidgets: Set<Int>,
   public val replayableModifiers: Set<Int>,
-  public val scrollingWidgets: Set<Int>,
-  public val scrollingModifiers: Set<Int>,
+  public val atOriginWidgets: Set<Int>,
+  public val atOriginModifiers: Set<Int>,
   public val blockingWidgetProperties: Map<Int, Set<Int>>,
   public val blockingModifierProperties: Map<Int, Set<String>>,
   public val textWidgetProperties: Map<Int, Set<Int>>,
@@ -498,7 +498,7 @@ public class FrameRecorder(
     if (input) return Decision.Skip("input")
 
     for (node in subtree) {
-      if (!scrolls(node)) continue
+      if (!hasRecordedPosition(node)) continue
       val origin = hosted[node.id.value] as? FrameOrigin
         ?: return Decision.Skip("noFrameOrigin:${node.widgetTag.value}")
       if (!origin.atOrigin) return Decision.Skip("notAtOrigin")
@@ -515,9 +515,9 @@ public class FrameRecorder(
     return Decision.Store(key(), result.snapshot, result.content, result.maxAgeMillis)
   }
 
-  private fun scrolls(node: FoldNode): Boolean =
-    node.widgetTag.value in rules.scrollingWidgets ||
-      node.modifierElements.any { it.tag.value in rules.scrollingModifiers }
+  private fun hasRecordedPosition(node: FoldNode): Boolean =
+    node.widgetTag.value in rules.atOriginWidgets ||
+      node.modifierElements.any { it.tag.value in rules.atOriginModifiers }
 
   /**
    * A `@BlocksFrameWhenTrue` property of the node (or of one of its modifiers) is true, or a `@BlocksFrameWhenPresent`
