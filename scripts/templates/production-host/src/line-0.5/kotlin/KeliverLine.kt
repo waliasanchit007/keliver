@@ -15,7 +15,11 @@
 
 package @@PACKAGE@@
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -148,13 +152,37 @@ internal fun <A : AppService> KeliverTreehouseContent(
   backEnabled: Boolean,
 ) {
   val frames = if (HostFeatures.cachedFrames && backEnabled) KeliverCachedFrames.installed else null
-  if (frames == null) {
-    LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
-  } else {
-    CachedFirstFrame(frames, widgetSystem, modifier) { gate, observer, tap ->
-      LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+  // MS4-14b: the Material 3 theme is around both the live content and the cached first frame, so each draws, and the guest
+  // reads, the same light or dark scheme. It adds no layout; the cached-frame hand-off inside is as it was.
+  KeliverTheme {
+    if (frames == null) {
+      LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
+    } else {
+      CachedFirstFrame(frames, widgetSystem, modifier) { gate, observer, tap ->
+        LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+      }
     }
   }
+}
+
+/**
+ * Dynamic colour (the palette Android 12+ derives from the wallpaper): OFF by default. The one-line switch: set this
+ * to true. It has no effect on iOS or before Android 12 (the light or dark scheme below applies there).
+ */
+private const val DYNAMIC_COLOR: Boolean = false
+
+/**
+ * The host's Material 3 theme (MS4-14b): Material 3's light or dark colour scheme by the system's setting
+ * (`isSystemInDarkTheme()`: Android's night mode, iOS's appearance), or the platform's dynamic scheme when [DYNAMIC_COLOR]
+ * is on. [themeSnapshot] (MS4-14) reads this theme, so a guest's theme reads and every rendered reference follow the
+ * switch together. An app that wants its own colours edits this function (the scheme, a typography or shapes).
+ */
+@Composable
+internal fun KeliverTheme(content: @Composable () -> Unit) {
+  val dark = isSystemInDarkTheme()
+  val colorScheme = (if (DYNAMIC_COLOR) platformDynamicColorScheme(dark) else null)
+    ?: if (dark) darkColorScheme() else lightColorScheme()
+  MaterialTheme(colorScheme = colorScheme, content = content)
 }
 
 @Composable

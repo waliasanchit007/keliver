@@ -785,6 +785,15 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "${KF%/*}/HostFeatures.kt" \
     && ok "NF5 H0: an app on $v gets the 0.5 line's KeliverLine.kt and HostFeatures.kt (host features handed over, the back gate passed through)" \
     || bad "NF5 H0: the KeliverLine.kt or HostFeatures.kt of an app on $v"
+  # MS4-14b: the 0.5 line's Material 3 theme (system light/dark, dynamic colour a one-line opt-in, off) around the content, its
+  # Android platform file, and the material3 dependency it compiles against.
+  [ -n "$PHL" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \
+    && grep -q '^private const val DYNAMIC_COLOR: Boolean = false$' "$KF" && grep -q '^  KeliverTheme {$' "$KF" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/android/KeliverPlatformTheme.kt" | cmp -s - "${KF%/*}/KeliverPlatformTheme.kt" \
+    && grep -q 'dynamicDarkColorScheme' "${KF%/*}/KeliverPlatformTheme.kt" \
+    && grep -q "implementation 'org.jetbrains.compose.material3:material3:" "$HF" \
+    && ok "MS4-14b: an app on $v gets the Material 3 theme around its content (light/dark from the system, dynamic colour off), the Android platform file and material3" \
+    || bad "MS4-14b: the Material 3 theme, KeliverPlatformTheme.kt or the material3 dependency of an app on $v"
   # MS4-04: the line declares schema-mismatch reports, and its own test file (not the shared
   # HostFeaturesTest.kt, which the 0.4.1 manifests hold) checks what the feature does.
   TF="$APPF/host-android/src/test/kotlin/com/example/demo/host/SchemaMismatchReportsTest.kt"

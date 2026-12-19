@@ -55,9 +55,9 @@ internal object HostFeatures {
     "keliver.animatedContent@1",
     // MS4-48: shared elements within a screen (widget tag 508, modifier tag 518; requires keliver.animatedContent@1).
     "keliver.sharedTransition@1",
-    // MS4-14: the theme snapshot (KeliverLine.kt provides LocalThemeSnapshot from the Material 3 theme around the content). This
-    // template has no Material 3 theme yet (MS4-14b), so the snapshot is Material 3's default light scheme here and does not
-    // switch with dark mode; an app that wraps the content in its own Material 3 MaterialTheme gets the switch.
+    // MS4-14: the theme snapshot (KeliverLine.kt provides LocalThemeSnapshot from the Material 3 theme around the content).
+    // MS4-14b: that theme (KeliverTheme) is Material 3's light or dark scheme by the system's setting, so what a guest reads
+    // changes with it.
     "keliver.themeSnapshot@1",
   )
 
