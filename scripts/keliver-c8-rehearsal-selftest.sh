@@ -38,7 +38,13 @@ refused "a non-numeric port" "must be a number" "$RUN/w4" --port abc
 refused "--reuse without an earlier publish" "holds no earlier publish" "$RUN/w5" --maven "$RUN" --reuse
 refused "a Maven directory under ~/.m2" "never ~/.m2" "$RUN/w6" --maven "$HOME/.m2/x"
 refused "a non-fresh Maven directory without --reuse" "pass --reuse" "$RUN/w7" --maven "$RUN"
-for d in w1 w2 w3 w4 w5 w6 w7; do [ ! -e "$RUN/$d" ] || bad "a refused run created $RUN/$d"; done
+refused "--candidate with --no-device" "requires both devices" "$RUN/w8" --candidate --no-device
+refused "--no-device before --candidate" "requires both devices" "$RUN/w9" --no-device --candidate
+usage="$(bash "$C8" 2>&1)"; printf '%s' "$usage" | grep -q -- '--candidate' && ok "the usage names --candidate" || bad "the usage does not name --candidate"
+# The device policy, read from the script (a real run needs Gradle): a missing device fails, SKIP fails under --candidate.
+grep -q 'no emulator is up and no --avd was given' "$C8" && grep -q 'CANDIDATE" = 1 \]; then bad' "$C8" \
+  && ok "a missing emulator is a failure and --candidate turns SKIP into a failure (policy present)" || bad "the device policy is missing from the script"
+for d in w1 w2 w3 w4 w5 w6 w7 w8 w9; do [ ! -e "$RUN/$d" ] || bad "a refused run created $RUN/$d"; done
 ok "no refused run created its work directory"
 
 echo "=== --check-manifest"
