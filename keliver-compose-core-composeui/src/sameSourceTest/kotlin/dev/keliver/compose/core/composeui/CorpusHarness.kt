@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.ui.UiConfiguration
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -40,13 +43,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * Google's samples, MS4-05b). The test's clock drives every frame, so an infinite animation cannot keep it
  * from idling. Differing pictures are written under `<artifacts>/<index>-*.png`.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 internal fun renderPair(
   index: Int,
   native: CorpusEntry,
   guest: CorpusEntry,
   fault: HostFault? = null,
   artifacts: String = "corpus",
+  features: Set<String> = emptySet(),
   /** MS4-05c: draw both sides at the same frame of an infinite animation, see [pausedClockSample]. */
   pausedClock: Boolean = pausedClockSample(native.id),
   /** The window's density, which the guest is told too (`UiConfiguration.density`), as a device's host does (MS4-05c: U66 is at density 2). */
@@ -63,7 +67,12 @@ internal fun renderPair(
     // The host tells the guest its theme, as a real host does (`keliver.themeSnapshot@1`): a guest read of a theme value (a theme
     // shape printed in a string, `luminance()`) is then the host's, not the baseline's. It is sent from the content's first frame.
     val configurations = MutableStateFlow(UiConfiguration(density = guestDensity.toDouble()))
-    val host = guestOnHost(fault = fault, uiConfigurations = configurations) { guest.content() }
+    val host = guestOnHost(fault = fault, uiConfigurations = configurations) {
+      // The host features the product host declares for the sample: CORPUS_HOST_FEATURES (keliver.recordedDraw@1, which every real host
+      // declares; MS4-05c, U73) PLUS the sample's extras (MS4-20c, §36.1: AnimatedContent and Crossfade take the host's animated path only
+      // on a host that declares keliver.animatedContent@1). ONE provider, so an extra can never replace the base set.
+      CompositionLocalProvider(LocalHostFeatures provides CORPUS_HOST_FEATURES + features) { guest.content() }
+    }
     try {
       // 0: nothing (only in the paused-clock mode, before and between the two sides), 1: native, 2: the guest.
       var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)

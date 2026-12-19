@@ -3680,13 +3680,15 @@ What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
   click never reaches a guest node that no longer exists; native would deliver it.
 - A batch that changes A's children and is followed by one that switches to B before the host recomposes leaves the leaving
   copy without that change (it is snapshotted when the host recomposes; at most one frame of A's state is lost).
-- **Native's semantics tree has one more (empty) top-level node** than the guest's for `AnimatedContent` and `Crossfade`
-  (pixels equal; found when #415 made Google's `SimpleAnimatedContentSample` and `CrossfadeSample` compile, listed in
-  `keliver-compose-google-samples/expected-differences.txt`, #422's review L2). It is a node of native's own that the guest's
-  host widget does not repeat; its source is NOT identified. Not caused by #422 and predates it. An accessibility service
-  sees one more empty node under native; the follow-up is MS4-20c's: find the node's source (native's `AnimatedContent`
-  layout), then either repeat it on the host or accept it with its cause. `GoogleSamplesTest` compares the semantics text
-  exactly, so any other change to these two trees still fails.
+- **On a host that does not declare `keliver.animatedContent@1`, native's semantics tree has one more (empty) top-level
+  node** than the guest's for `AnimatedContent` and `Crossfade` (pixels equal; found when #415 made Google's
+  `SimpleAnimatedContentSample` and `CrossfadeSample` compile; #422's review L2). Cause, confirmed 2026-12-19 (MS4-20c review
+  fix): without the feature the guest draws the content in a plain `Box` (D2), which has no semantics node, where Compose's
+  `AnimatedContent`/`Crossfade` has one; with the feature declared both samples render equal trees (`GoogleSamplesTest` now
+  declares it, as the 0.5 production-host template does, and the two expected differences are gone). An adopter host that
+  does not declare the feature shows this accessibility difference (one empty node fewer). Fix: declare the feature (the
+  `keliver-init` 0.5 host template already does); the fallback does not emit the node, because the host without the feature
+  is the one that cannot draw `AnimatedContent`.
 - Nothing enforces that a node under these widgets is never pooled for reuse (`Modifier.reuse` is not in the generated API
   today); an exit longer than the host's leak-detector threshold would be reported as a leak (unlikely at normal durations).
 
@@ -3863,14 +3865,15 @@ frame shows it so until the guest runs, then the carousel moves by that part of 
 blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
 (Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.
 
-### U73. `InfiniteProgressIndicator` (animation-core's sample) draws its three dots in one phase where native staggers them — OPEN (found 2026-12-19, MS4-05c)
+### U73. `InfiniteProgressIndicator` (animation-core's sample) draws its three dots in one phase where native staggers them — FIXED (found 2026-12-19, MS4-05c; fixed 2026-12-19)
 
 Google's `InfiniteProgressIndicator` sample has three dots, each scaled by an infinite transition (`infiniteRepeatable(tween(600), Reverse)`), the second and
-third with `initialStartOffset = StartOffset(150 / 300, FastForward)`. With the paused clock (both sides drawn from an empty slot, the same frame count) it still
-differs by 238 to 274 pixels. It is not a clock phase: shifting the native side by up to 6 frames either way moves the count only between 220 and 274 and never
-to 0, and the guest picture shows the three dots at nearly one size where native's are staggered (the third dot smaller, as its 300 ms offset makes it). The offsets
-are encoded (`AnimationSpec.kt`, `startOffsetJson`) and decoded (`DecodedSpec.Infinite`, `composeDecoded`), so the suspicion is the host's side: three
-`rememberInfiniteTransition()`s, one per animated parameter, against native's one shared transition, or how the per-frame `graphicsLayer` lambda reads
-the animated values; unconfirmed. Not the same samples as the four indeterminate progress indicators, which the paused clock fixed. Listed in
-`expected-differences.txt` with a bound of 500 pixels. Follow-up (about 0.5 day): a same-source test of one `rememberInfiniteTransition` with three
-offset `animateFloat`s against the guest's, at one frame count, then the fix.
+third with `initialStartOffset = StartOffset(150 / 300, FastForward)`; the corpus guest drew them at nearly one size, 238 to 274 pixels from native's.
+**Cause: the test harness, not the host.** The corpus guest declared no host features, so it never sent `graphicsLayer { scaleX = …; scaleY = … }` (a guest sends
+a recorded draw scope only to a host that declares `keliver.recordedDraw@1`, and prints that it did not) and drew three unscaled dots. The offsets, their
+wire form (`startOffsetJson`/`DecodedSpec.Infinite`), the host's three infinite transitions and the per-frame `graphicsLayer` form were right: a same-source
+test (`StaggeredDotsTest`: one `rememberInfiniteTransition`, three offset `animateFloat`s, FastForward and Delay) differs by 795 to 1002 pixels without the
+feature and by 0 at all of 80 frames with it. A real host declares the feature, so a device was never affected. **Fix:** `CorpusHostFeatures` declares
+`recordedDraw@1` for the guest of `renderPair` (JVM, iOS simulator) and of the Android corpus run; the sample joined `PAUSED_CLOCK_SAMPLES` (it was never in it:
+the 149 pixels left after the feature were its clock phase); its line left `expected-differences.txt`. All 540 corpus samples and Google's other samples keep
+their results.

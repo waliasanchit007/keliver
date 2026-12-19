@@ -1989,13 +1989,13 @@ the checked-in `frame-gate.expected.txt` lists every sample that is not equal to
 `not recorded: <reason>`), and the test fails on a failed sample, on a differing one that is not listed as differing
 (only the progress indicators are), and on one refused for a reason it was not listed with; a listed sample that is
 now equal passes and the test prints how to shrink the list: copy `build/frame-gate/expected.new.txt` over it).
-Each sample of the generated corpus (540: core, pickers, overlays, icons) runs as a guest
+Each sample of the generated corpus (544: core, pickers, overlays, icons) runs as a guest
 under a root with the real `Modifier.cachedFrame`; its protocol batches go through the real recorder, and the stored
 frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **415 equal, 4 differ,
-121 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
+125 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
 top bars off `@Replayable`, which refuses their 10 samples; #444's three samples, `exposedDropdownSize` inside
 `ExposedDropdownMenuBox` and the `ExposedDropdownMenuDefaults.textFieldColors` factory on a `TextField`, are refused
-and listed in the expected file). The 121 are the recorder refusing the screen (fail
+and listed in the expected file). The 125 are the recorder refusing the screen (fail
 closed), by reason. Which hand-written extras are deliberately NOT `@Replayable` is not in the review list: it is
 the off-list in `FrameRuleEmitterTest` (a new unannotated extra fails that test until it is named there):
 
