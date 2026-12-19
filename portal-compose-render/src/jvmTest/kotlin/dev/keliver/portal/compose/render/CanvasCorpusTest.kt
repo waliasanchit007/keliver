@@ -363,6 +363,7 @@ class CanvasCorpusTest {
     // MS4-29f slice 2 (Painter and ColorFilter.tint, a String item in a template): RawCode 298 -> 293, drawn and equal 234 -> 239.
     // MS4-29f slice 3 (fadeIn()/fadeOut(), tween(…), the val before the root): RawCode 293 -> 288, drawn and equal 239 -> 242, and two samples
     // draw with a named exemption (S008, S010: the canvas takes the default for an animation spec): exempt 1 -> 3.
-    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=288, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    // MS4-20c (#495): + four K5 samples (AnimatedContent, Crossfade: hand-written, not in the generated catalog): RawCode 288 -> 292.
+    const val EXPECTED_TOTALS = "609 samples: {K11 event=1, RawCode=292, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }
