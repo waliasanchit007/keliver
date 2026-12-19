@@ -10,13 +10,13 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.BlocksFrameWhenPresent
 import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.HostReport
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
-import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
@@ -476,7 +476,7 @@ public data class GenImage2(
 
 /** `androidx.compose.foundation.lazy.LazyColumn`: The vertically scrolling list that only composes and lays out the currently visible items. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(11)
 public data class GenLazyColumn1(
   @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
@@ -494,7 +494,7 @@ public data class GenLazyColumn1(
 
 /** `androidx.compose.foundation.lazy.LazyRow`: The horizontally scrolling list that only composes and lays out the currently visible items. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(12)
 public data class GenLazyRow1(
   @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
@@ -512,7 +512,7 @@ public data class GenLazyRow1(
 
 /** `androidx.compose.foundation.lazy.grid.LazyVerticalGrid`: A lazy vertical grid layout. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(35)
 public data class GenLazyVerticalGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
@@ -532,7 +532,7 @@ public data class GenLazyVerticalGrid1(
 
 /** `androidx.compose.foundation.lazy.grid.LazyHorizontalGrid`: A lazy horizontal grid layout. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(36)
 public data class GenLazyHorizontalGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
@@ -552,7 +552,7 @@ public data class GenLazyHorizontalGrid1(
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid`: Vertical staggered grid layout that composes and lays out only items currently visible on screen. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(37)
 public data class GenLazyVerticalStaggeredGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
@@ -572,7 +572,7 @@ public data class GenLazyVerticalStaggeredGrid1(
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid`: Horizontal staggered grid layout that composes and lays out only items currently visible on screen. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(38)
 public data class GenLazyHorizontalStaggeredGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
@@ -592,7 +592,7 @@ public data class GenLazyHorizontalStaggeredGrid1(
 
 /** `androidx.compose.foundation.pager.HorizontalPager`: A Pager that scrolls horizontally. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(39)
 public data class GenHorizontalPager1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -612,7 +612,7 @@ public data class GenHorizontalPager1(
 
 /** `androidx.compose.foundation.pager.VerticalPager`: A Pager that scrolls vertically. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(40)
 public data class GenVerticalPager1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1683,7 +1683,7 @@ public data class GenNavigationRailItem1(
 
 /** `androidx.compose.material3.WideNavigationRail`: Material design wide navigation rail. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(114)
 public data class GenWideNavigationRail1(
   @Property(2) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1714,7 +1714,7 @@ public data class GenWideNavigationRailItem1(
 
 /** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(117)
 public data class GenHorizontalMultiBrowseCarousel1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1734,7 +1734,7 @@ public data class GenHorizontalMultiBrowseCarousel1(
 
 /** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(118)
 public data class GenHorizontalUncontainedCarousel1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1752,7 +1752,7 @@ public data class GenHorizontalUncontainedCarousel1(
 
 /** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(119)
 public data class GenHorizontalCenteredHeroCarousel1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1839,7 +1839,7 @@ public data class GenLeadingIconTab1(
 
 /** `androidx.compose.material3.ModalNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(100)
 public data class GenModalNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
@@ -1853,7 +1853,7 @@ public data class GenModalNavigationDrawer1(
 
 /** `androidx.compose.material3.DismissibleNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(101)
 public data class GenDismissibleNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
@@ -1887,7 +1887,7 @@ public data class GenModalDrawerSheet1(
 
 /** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(104)
 public data class GenModalDrawerSheet2(
   @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1914,7 +1914,7 @@ public data class GenDismissibleDrawerSheet1(
 
 /** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(106)
 public data class GenDismissibleDrawerSheet2(
   @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1957,7 +1957,7 @@ public data class GenNavigationDrawerItem1(
 
 /** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(109)
 public data class GenSnackbarHost1(
   @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1985,7 +1985,7 @@ public data class GenSnackbar1(
 
 /** `androidx.compose.material3.SwipeToDismissBox`: A composable that can be dismissed by swiping left or right. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(111)
 public data class GenSwipeToDismissBox1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2001,7 +2001,7 @@ public data class GenSwipeToDismissBox1(
 
 /** `androidx.compose.material3.pulltorefresh.PullToRefreshBox`: [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(112)
 public data class GenPullToRefreshBox1(
   @Property(1) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
@@ -2016,7 +2016,7 @@ public data class GenPullToRefreshBox1(
 
 /** `androidx.compose.material3.pulltorefresh.Indicator`: The default indicator for [PullToRefreshBox]. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(113)
 public data class GenPullToRefreshDefaultsIndicator1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2444,7 +2444,7 @@ public data class GenClickable1(
 
 /** `androidx.compose.foundation.horizontalScroll`: Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Modifier(22)
 public data class GenHorizontalScroll1(
   @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
@@ -2454,7 +2454,7 @@ public data class GenHorizontalScroll1(
 
 /** `androidx.compose.foundation.verticalScroll`: Modify element to allow to scroll vertically when height of the content is bigger than max constraints allow. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Modifier(23)
 public data class GenVerticalScroll1(
   @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,

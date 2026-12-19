@@ -24,7 +24,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * NF5 A1 (docs/SHOW_BEFORE_COMPUTE.md 2.4, retargeted to the generated groups by docs/MS4_PLAN.md
  * 2.2): a group's frame rules. When a group's config has them, the [FrameRuleEmitter] writes the
- * frame-rule annotations (`dev.keliver.schema`'s `@Replayable`, `@Scrolls`, `@NotData`,
+ * frame-rule annotations (`dev.keliver.schema`'s `@Replayable`, `@AtOrigin`, `@NotData`,
  * `@StyleToken`, `@NeverCached`, `@BlocksFrameWhenTrue`) onto the group's generated schema, from each
  * parameter's category, with these [exceptions]. A group without them (the product's groups until
  * MS4-36) gets no annotation, so a host replays nothing of it (fail closed).
@@ -48,7 +48,7 @@ class FrameRulesConfig(
    * MS4-36 slice 2b: the non-null host-state handles the recorder may record, each at an origin its renderer reads
    * (`atFrameOrigin`, hand-written beside the group's host runtime: a closed drawer, a settled swipe, an unrefreshed box, a
    * collapsed rail, a picker with no preset value). One entry per widget and parameter, each with its reason. The member
-   * is `@Scrolls` (the recorder then asks its renderer's `ScrollOrigin`: a position, as a scroller has) and the handle is
+   * is `@AtOrigin` (the recorder then asks its renderer's `FrameOrigin`: a position, as a scroller has) and the handle is
    * `@StyleToken`, replayed fresh from its wire, which is the drawn state because the recorder records it only there.
    */
   val origins: List<FrameRuleOrigin> = emptyList(),
@@ -105,7 +105,7 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
  * calls it). Each generated widget and modifier is `@Replayable` unless the config takes it off, or
  * one of its value parameters has no category (a type the table below does not know): nothing is
  * replayable by default, so an unclassified type fails closed. A declaration in `scrollContainers`
- * is `@Scrolls`. Each value parameter gets its category's annotation:
+ * is `@AtOrigin`. Each value parameter gets its category's annotation:
  *
  * - text (`String`): none, so `Shell` replaces it; a URL (an image's `model`): `@Url`, so `Shell`
  *   writes null;
@@ -170,13 +170,13 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     }
   }
 
-  /** `@Replayable` and `@Scrolls` lines for a declaration's schema class. */
+  /** `@Replayable` and `@AtOrigin` lines for a declaration's schema class. */
   fun memberAnnotations(p: Plan.Generated): String {
     val rules = rules ?: return ""
     return buildString {
       val off = rules.exceptions.any { it.notReplayable && it.spec == p.decl.spec }
       if (!off && p.params.none { it.kind == ParamKind.VALUE && category(p, it) == null }) append(use("Replayable")).append('\n')
-      if (p.decl.spec in config.scrollContainers || rules.origins.any { it.spec == p.decl.spec }) append(use("Scrolls")).append('\n')
+      if (p.decl.spec in config.scrollContainers || rules.origins.any { it.spec == p.decl.spec }) append(use("AtOrigin")).append('\n')
       if (p.decl.spec in rules.hostReports) append(use("HostReport")).append('\n')
     }
   }
@@ -260,14 +260,14 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       // MS4-36 slice 2, the host-state handle's first hook: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the
       // frame only while it is present, so the common case, a bar without one, replays.
       t.fq in TypeMap.remoteState && t.nullable -> "BlocksFrameWhenPresent"
-      // MS4-36 slice 2 (ScrollOrigin): the `state` handle of a scroller (a grid, a pager, a carousel: a `scrollContainers`
-      // declaration) is replayed fresh from its wire, and the host's `ScrollOrigin` hook records the scroller only while it
+      // MS4-36 slice 2 (FrameOrigin): the `state` handle of a scroller (a grid, a pager, a carousel: a `scrollContainers`
+      // declaration) is replayed fresh from its wire, and the host's `FrameOrigin` hook records the scroller only while it
       // is at its first item or page and not moving, so a fresh state is the state that was drawn. Its wire holds
       // numbers (indices, offsets) and scroll commands, never text: style, kept by `Shell`.
       t.fq in TypeMap.remoteState && p.decl.spec in config.scrollContainers && c.param.name == "state" -> "StyleToken"
       // MS4-36 slice 2b: a non-null handle the config records at its origin (a closed drawer, a settled swipe, an unrefreshed box,
       // a collapsed rail, a picker with no preset value): replayed fresh from its wire, which is the drawn state because the
-      // renderer's `ScrollOrigin` says so (`atFrameOrigin`). Its wire holds the factory's arguments (codes, numbers, and only the
+      // renderer's `FrameOrigin` says so (`atFrameOrigin`). Its wire holds the factory's arguments (codes, numbers, and only the
       // defaults at an origin) and commands (none at an origin), never text: style, kept by `Shell`.
       t.fq in TypeMap.remoteState && rules.origins.any { it.spec == p.decl.spec && it.param == c.param.name } -> "StyleToken"
       // MS4-36 slice 2b: structured text (`AnnotatedString`, wire `[text, [annotation…]]`) is text: `Shell` replaces every string
