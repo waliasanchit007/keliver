@@ -58,6 +58,9 @@ lm_publish_modules() {
       "$root/reference/inventory/app-0.5/build.gradle" \
       "$root/scripts/templates/production-host/build.gradle" "$root/scripts/templates/ios-host/build.gradle" \
       "$root"/scripts/templates/production-host/src/line-*/dependencies*
+    # MS4-14b: the guest's build file the device-target scaffolder writes (keliver-new-device-target.sh: the 0.5 line's
+    # keliver-compose-root-protocol-guest, which no other file here names; scripts/keliver-c8-rehearsal.sh's guest needs it).
+    grep -hoE "dev\.keliver:[a-z0-9-]+:" "$root/scripts/keliver-new-device-target.sh"
     echo "dev.keliver:keliver-image:"
     # The 0.5 line's optional product groups, guest side (an app that uses AsyncImage, a sheet or tooltip, a
     # picker or an extended icon names these; the reference app's own build files do not, and the hosts' templates

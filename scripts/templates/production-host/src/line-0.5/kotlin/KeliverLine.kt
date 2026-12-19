@@ -154,7 +154,10 @@ internal fun <A : AppService> KeliverTreehouseContent(
 ) {
   val frames = if (HostFeatures.cachedFrames && backEnabled) KeliverCachedFrames.installed else null
   // MS4-14b: the Material 3 theme is around both the live content and the cached first frame, so each draws, and the guest
-  // reads, the same light or dark scheme. It adds no layout; the cached-frame hand-off inside is as it was.
+  // reads, the same light or dark scheme. KeliverTheme's page Surface DOES take part in layout: it fills the space it is given
+  // (whatever the content's own modifier), paints the scheme's background and takes the pointer input that reaches it (as a
+  // Material 3 Surface does). Intended: every caller gives this content the whole screen (a fillMaxSize Box), and a hidden app's
+  // Surface lies beneath the front app's. The cached-frame hand-off inside is as it was.
   KeliverTheme {
     if (frames == null) {
       LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
@@ -183,6 +186,7 @@ internal fun KeliverTheme(content: @Composable () -> Unit) {
   val dark = isSystemInDarkTheme()
   val colorScheme = (if (DYNAMIC_COLOR) platformDynamicColorScheme(dark) else null)
     ?: if (dark) darkColorScheme() else lightColorScheme()
+  PlatformSystemBars(dark, colorScheme.background)
   MaterialTheme(colorScheme = colorScheme) {
     // The page: the scheme's background and its content colour, so a screen's plain text and background follow the switch
     // too (the Android shell's own Material 2 Surface behind it is always light). It fills what the content is given.

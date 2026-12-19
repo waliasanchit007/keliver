@@ -1264,7 +1264,9 @@ say who knows the signed-in account (`FrameAccounts.NONE`: the app has no accoun
 at every start and on every login and logout, next to `discardPrefetched()`; `GUEST`: the store opens from the session recorded at the last
 start, but this host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST`). **Until the account is known
 the store refuses every read and write** (fail closed): an app that calls neither gets no frames. A session change deletes every frame
-before `session()` returns.
+before `session()` returns. **The key's `configuration` part must include the system's dark-mode setting** (design 5.1): the host's theme
+follows it (MS4-14b), so a frame recorded in light mode must not be drawn in dark mode, and your `keyFor` is what tells them apart
+(the template builds no key: it is yours). Left out, a dark-mode switch replays a light frame once a start mode is wired.
 
 **What this PR's wiring does not do yet** (it needs three calls in the shared host files, `KeliverHost.kt` and `KeliverScreen.kt`, which
 every line ships byte for byte, so adding them moves the 0.4 line's recorded output: the decision is in the A5 PR): the host does not yet

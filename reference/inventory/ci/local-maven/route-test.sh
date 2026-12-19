@@ -215,6 +215,9 @@ for m in keliver-compose-generator keliver-compose-annotations keliver-tooling-c
     keliver-compose-core-schema keliver-compose-core-widget keliver-compose-core-modifiers keliver-gradle-plugin; do
   printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":$m" && case_ok || case_bad "publish list lacks :$m (the app's component modules)"
 done
+# MS4-14b: the 0.5 guest the device-target scaffolder writes (keliver-c8-rehearsal.sh's app) names the root's protocol guest; only
+# that scaffolder's file names it, so the list scans it.
+printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":keliver-compose-root-protocol-guest" && case_ok || case_bad "publish list lacks :keliver-compose-root-protocol-guest (keliver-new-device-target.sh's guest)"
 # publish.sh publishes every plugin marker (the modules apply several dev.keliver.* plugins by id): both platforms.
 for p in android ios; do
   grep -E "^  $p\) +PUBLICATIONS=" "$HERE/publish.sh" | grep -q "pluginMaven,pluginMarkers" && case_ok || case_bad "publish.sh's $p publications lack pluginMaven,pluginMarkers"
