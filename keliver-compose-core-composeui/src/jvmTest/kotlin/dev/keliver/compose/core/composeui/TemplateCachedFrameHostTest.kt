@@ -40,6 +40,7 @@ import dev.keliver.compose.FrameCachePolicy
 import dev.keliver.compose.FrameContent
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.Crossfade
 import dev.keliver.compose.cachedFrame
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.fillMaxSize as guestFillMaxSize
@@ -191,13 +192,16 @@ class TemplateCachedFrameHostTest {
   }
 
   /** The guest's batches of [screen] under a root carrying the real `Modifier.cachedFrame`, ready from the second step. */
-  private fun batchesOf(screen: @androidx.compose.runtime.Composable () -> Unit): List<List<Change>> {
+  private fun batchesOf(
+    features: Set<String> = setOf(KeliverHostFeatures.CACHED_FRAME_1),
+    screen: @androidx.compose.runtime.Composable () -> Unit,
+  ): List<List<Change>> {
     var ready by mutableStateOf(false)
     var out: List<List<Change>> = emptyList()
     runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       mainClock.autoAdvance = false
       val host = guestOnHost {
-        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1)) {
+        CompositionLocalProvider(LocalHostFeatures provides features) {
           GuestBox(GuestModifier.guestFillMaxSize().cachedFrame(FrameCachePolicy(FrameContent.Whole, 12.hours), ready, "Screen")) { screen() }
         }
       }.also { hosts += it }
@@ -335,13 +339,25 @@ class TemplateCachedFrameHostTest {
     }
   }
 
-  @Test fun aScreenTheRecorderRefusesRecordsNothingAndDrawsLive() {
+  @Test fun theInventoryListWithItsSearchFieldIsRecorded() {
     val store = newStore()
     val batches = batchesOf { InventoryScreen(inventoryBindings) }
     recordStart(store, batches)
+    // Since MS4-36 slice 2c a text field replays empty (NF5's decision 14), so the search field no longer blocks the frame.
+    assertFalse(event.any { it.startsWith("skipped:") }, "the inventory list: $event")
+    assertTrue(event.any { it.startsWith("written:") }, "the inventory list wrote its frame: $event")
+    assertNotNull(readStored(store), "the inventory list's frame was stored")
+  }
+
+  @Test fun aScreenTheRecorderRefusesRecordsNothingAndDrawsLive() {
+    val store = newStore()
+    // A host that animates content gets the real Crossfade widget, which the recorder never replays (frame-gate.expected.txt).
+    val batches = batchesOf(setOf(KeliverHostFeatures.CACHED_FRAME_1, KeliverHostFeatures.ANIMATED_CONTENT_1)) {
+      Crossfade(targetState = 1) { GuestBox(GuestModifier.guestFillMaxSize()) {} }
+    }
+    recordStart(store, batches)
     val skipped = event.filter { it.startsWith("skipped:") }
-    // Today: the search field is not replayable (decision 14 / MS4-36 slice 2). When it becomes replayable this flips to a frame.
-    assertTrue(skipped.singleOrNull()?.startsWith("skipped:notReplayable") == true, "the inventory list: $event")
+    assertTrue(skipped.singleOrNull()?.startsWith("skipped:notReplayable") == true, "a Crossfade screen: $event")
     assertNull(readStored(store), "nothing was stored")
   }
 
