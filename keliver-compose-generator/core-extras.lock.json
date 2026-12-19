@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 2,
+  "level": 3,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -563,6 +563,11 @@
           "name": "enabled",
           "type": "kotlin.Boolean",
           "since": 1
+        },
+        "property:fling": {
+          "name": "fling",
+          "type": "kotlin.String",
+          "since": 3
         },
         "property:onEvent": {
           "name": "onEvent",

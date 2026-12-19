@@ -33,6 +33,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
 
 /*
  * Remote objects (MS4-43, G2; docs/COMPOSE_GENERIC_MECHANISMS.md section 1.2): a host-owned state
@@ -210,6 +212,19 @@ public class RemoteObject(
     }
     if (member !in seen && queued.add(member)) signal.trySend(Unit)
     return fields[member] ?: seeds[member]
+  }
+
+  /**
+   * MS4-47 remainder (design §41.4): a hand-written remote object whose per-frame member is NOT a field of [fields] (an
+   * `AnchoredDraggableState`'s offset, kept in guest state and set by the modifier's events) reads it through this. Inside a
+   * per-frame probe: the probe's value for [member] (as [read] answers it); with no probe running: null, and nothing is observed
+   * or reported, so the caller reads its own copy. The newest value known at discovery is what [preset] last stored.
+   */
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+  public fun probedFloat(member: Int): Float? {
+    val probe = PerFrameProbes.current ?: return null
+    val field = perFrameFields[member] ?: return null
+    return (probe.readRemote(this, member, field) { peek(member) } as JsonPrimitive).floatOrNull
   }
 
   /** Whether [member] is observed, or will be at the next flush (tests: a probe never observes a per-frame member). */

@@ -361,7 +361,10 @@ public data class ExtraTransformable(
  * index it gave each distinct value). [onEvent] is the event handle: payload words, then the handle, as `draggable`'s; word 0 the
  * kind (0 the acknowledgements of commands, 1 a snapshot of the state's fields: three value ids, then the offset and the last
  * velocity as exact floats, then whether an animation runs). [orientation] is Compose's ordinal; [reverseDirection] -1 (from the
- * layout direction, the overload without it), 0 or 1. Hand-written, outside the lock.
+ * layout direction, the overload without it), 0 or 1. [fling] (extras level 3, design §41.4): the guest's
+ * `AnchoredDraggableDefaults.flingBehavior` as a JSON object (`pt`: `[[distance, threshold], …]`, the positional threshold's answer for
+ * each distance between neighbouring anchors and 0; `spec`: the snap animation spec), or "" for the host's default fling.
+ * Hand-written, outside the lock.
  */
 @Modifier(516)
 public data class ExtraAnchoredDraggable(
@@ -370,6 +373,7 @@ public data class ExtraAnchoredDraggable(
   val enabled: Boolean,
   val reverseDirection: Int,
   val onEvent: Int,
+  val fling: String,
 )
 
 /**

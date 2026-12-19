@@ -33,6 +33,7 @@ import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.internal.ModifierRemoteElement
+import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.Modifier
 import kotlin.math.abs
@@ -41,6 +42,7 @@ import kotlin.math.min
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.put
 
 /*
@@ -182,19 +184,18 @@ private const val NOT_IN_THE_GUEST =
     "in the same call (K13), so they are not in the guest. Use animateTo(target) or snapTo(target) to move the state, and " +
     "Modifier.anchoredDraggable to let the user drag it. (docs/COMPOSE_GENERATOR_DESIGN.md §41.2)"
 
-private const val FLING =
-  "Keliver: AnchoredDraggableDefaults.flingBehavior takes a positionalThreshold lambda that the host asks at the end of every " +
-    "drag and that must answer at once (K13), so the guest cannot give it. Leave flingBehavior out of Modifier.anchoredDraggable: the " +
-    "host's default settles by Compose's own rule (the closest anchor in the fling's direction past 125 dp/s, else the one past " +
-    "half the distance). (docs/COMPOSE_GENERATOR_DESIGN.md §41.2)"
+private const val DECAY_SPEC =
+  "Keliver: animateToWithDecay(decayAnimationSpec = …) is not in the guest: a DecayAnimationSpec has no guest value " +
+    "(`exponentialDecay` and the others are not in the generated API). Leave it out: the host decays with Compose's own default, " +
+    "`exponentialDecay()`. (docs/COMPOSE_GENERATOR_DESIGN.md §41.4)"
 
 private const val START_DRAG_IMMEDIATELY =
   "Keliver: Modifier.anchoredDraggable(startDragImmediately = …) is deprecated in Compose and is not in the guest: the host's " +
     "gesture decides it (it catches an animation in progress). Leave it out. (docs/COMPOSE_GENERATOR_DESIGN.md §41.2)"
 
 /**
- * Compose's `AnchoredDraggableDefaults`: [SnapAnimationSpec] and [PositionalThreshold]. `flingBehavior` takes a threshold lambda that
- * must answer at once (K13) and is an error here; the host's default fling applies.
+ * Compose's `AnchoredDraggableDefaults`: [SnapAnimationSpec], [PositionalThreshold] and [flingBehavior]. The default decay spec is the
+ * host's (`exponentialDecay()`); a guest cannot name another (a `DecayAnimationSpec` has no guest value).
  */
 public object AnchoredDraggableDefaults {
   /** The default spec for snapping, a tween spec. */
@@ -203,12 +204,44 @@ public object AnchoredDraggableDefaults {
   /** The default positional threshold, 50% of the distance. */
   public val PositionalThreshold: (Float) -> Float = { distance -> distance / 2f }
 
-  @Deprecated(FLING, level = DeprecationLevel.ERROR)
+  /**
+   * Compose's `AnchoredDraggableDefaults.flingBehavior`: the settle after a drag by Compose's own rule on the host (the next anchor in
+   * the fling's direction past 125 dp/s, else the one past [positionalThreshold] of the distance between the two anchors the offset is
+   * between). Pass it to [anchoredDraggable] as `flingBehavior`. The host asks [positionalThreshold] at the end of a drag and needs the
+   * answer at once (K13), so the guest answers BEFORE it is asked: the host's only questions are the distances between neighbouring
+   * anchors (and 0), so [positionalThreshold] is evaluated at each and the answers are sent with the modifier. It must therefore be
+   * a pure function of its argument (it is evaluated whenever the anchors change, never at the drag). The result has its own type:
+   * only the guest's [anchoredDraggable] overloads that take it accept it (Compose's `TargetedFlingBehavior` has no guest value).
+   */
   public fun <T> flingBehavior(
     state: AnchoredDraggableState<T>,
     positionalThreshold: (totalDistance: Float) -> Float = PositionalThreshold,
     animationSpec: AnimationSpec<Float> = SnapAnimationSpec,
-  ): Nothing = throw UnsupportedOperationException(FLING)
+  ): AnchoredFlingBehavior<T> = AnchoredFlingBehavior(state, positionalThreshold, animationSpec)
+}
+
+/**
+ * What [AnchoredDraggableDefaults.flingBehavior] returns in the guest: the thresholds of one state, which [anchoredDraggable] sends to
+ * the host (design §41.4). Not Compose's `TargetedFlingBehavior`, which has no guest value.
+ */
+public class AnchoredFlingBehavior<T> internal constructor(
+  internal val state: AnchoredDraggableState<T>,
+  internal val positionalThreshold: (totalDistance: Float) -> Float,
+  internal val animationSpec: AnimationSpec<Float>,
+) {
+  /**
+   * The wire's `fling` (a JSON object, evaluated now, reading the state's anchors): `pt` = `[[distance, threshold], …]` for the distance
+   * between each two neighbouring anchor positions and 0, which are the only distances the host's settle asks about; `spec` = the
+   * snap spec.
+   */
+  internal fun json(): String {
+    val positions = (0 until state.anchors.size).map { state.anchors.positionAt(it) }.filter { !it.isNaN() }.distinct().sorted()
+    val distances = (listOf(0f) + positions.zipWithNext { a, b -> abs(b - a) }).distinct()
+    return buildJsonObject {
+      put("pt", JsonArray(distances.map { d -> JsonArray(listOf(JsonPrimitive(d), JsonPrimitive(positionalThreshold(d)))) }))
+      put("spec", animationSpec.wire.json)
+    }.toString()
+  }
 }
 
 /**
@@ -274,7 +307,17 @@ public class AnchoredDraggableState<T>(initialValue: T) {
         ),
       )
     }
+  }.also {
+    // MS4-47 remainder (design §41.4): the offset is a per-frame input. A per-frame lambda that reads `offset`, `requireOffset()` or
+    // `progress(from, to)` is probed over it and the host evaluates the form against its own state each frame (HostRemoteObjects).
+    it.perFrame(
+      AnchoredDraggableMembers.Offset,
+      PerFrameField("AnchoredDraggableState.offset", -16777216f, 16777216f, -1000f, 1000f),
+    )
   }
+
+  /** The offset a read sees: the probe's value inside a per-frame lambda's probe, else the guest's copy. */
+  private fun offsetNow(): Float = remote.probedFloat(AnchoredDraggableMembers.Offset) ?: offsetState
 
   /** The current value: the closest anchor the state has passed through (as the host last reported it). */
   public var currentValue: T by mutableStateOf(initialValue)
@@ -290,12 +333,22 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   public val targetValue: T get() = target
 
   /** The current offset, or [Float.NaN] until the anchors are first set. */
-  public val offset: Float get() = offsetState
+  public val offset: Float get() = offsetNow()
 
   private var offsetState: Float by mutableFloatStateOf(Float.NaN)
 
-  /** The offset; fails if it was read before the anchors were set. */
+  private fun moveOffsetTo(value: Float) {
+    offsetState = value
+    // The newest value known, for a per-frame lambda's discovery pass (never observed: RemoteObject.peek).
+    if (!value.isNaN()) remote.preset(AnchoredDraggableMembers.Offset, JsonPrimitive(value))
+  }
+
+  /**
+   * The offset; fails if it was read before the anchors were set. In a per-frame lambda (`Modifier.offset { IntOffset(
+   * state.requireOffset().roundToInt(), 0) }`) it is the host's offset each frame, as in Compose (design §41.4).
+   */
   public fun requireOffset(): Float {
+    remote.probedFloat(AnchoredDraggableMembers.Offset)?.let { return it }
     check(!offsetState.isNaN()) {
       "The offset was read before being initialized. Did you access the offset in a phase before layout, like effects or composition?"
     }
@@ -316,12 +369,18 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   public var anchors: DraggableAnchors<T> by mutableStateOf(emptyDraggableAnchors())
     private set
 
-  /** The fraction of the offset between [from] and [to], within 0..1, or 1 if they are the same. */
+  /**
+   * The fraction of the offset between [from] and [to], within 0..1, or 1 if they are the same. In a per-frame lambda (`LinearProgressIndicator(
+   * progress = { state.progress(A, B) })`) it is the clamped line the host evaluates each frame: Compose's own snap of a fraction within 1e-6
+   * of 0 or 1 (a branch the host cannot evaluate) is left out there, a difference under 1e-6 of the bar (design §41.4).
+   */
   public fun progress(from: T, to: T): Float {
     val fromOffset = anchors.positionOf(from)
     val toOffset = anchors.positionOf(to)
-    val currentOffset = offsetState.coerceIn(min(fromOffset, toOffset), max(fromOffset, toOffset))
+    val probed = remote.probedFloat(AnchoredDraggableMembers.Offset)
+    val currentOffset = (probed ?: offsetState).coerceIn(min(fromOffset, toOffset), max(fromOffset, toOffset))
     val fraction = (currentOffset - fromOffset) / (toOffset - fromOffset)
+    if (probed != null && !fraction.isNaN()) return fraction.coerceIn(0f, 1f)
     return if (!fraction.isNaN()) {
       if (fraction < 1e-6f) {
         0f
@@ -384,7 +443,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
 
   private fun snapLocally(value: T) {
     val position = anchors.positionOf(value)
-    if (!position.isNaN()) offsetState = position
+    if (!position.isNaN()) moveOffsetTo(position)
     currentValue = value
     settledValue = value
     target = value
@@ -401,7 +460,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
     valueOf(words[3])?.let { target = it }
     val reported = Float.fromBits((words[4] shl 16) or (words[5] and 0xFFFF))
     // A host with no anchors yet has no offset: never overwrite a position the guest already knows with it.
-    if (!reported.isNaN()) offsetState = reported
+    if (!reported.isNaN()) moveOffsetTo(reported)
     velocityState = Float.fromBits((words[6] shl 16) or (words[7] and 0xFFFF))
     // The host has applied THESE anchors (its last word echoes this generation or a later one): an explicit target is applied, not to
     // be given to a host state made later. A report with an offset alone is not enough: it may predate the new anchors.
@@ -424,6 +483,20 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   internal suspend fun snapToHost(targetValue: T) {
     remote.call(AnchoredDraggableMembers.SnapTo, buildJsonObject { put("target", idOf(targetValue)) })
     snapLocally(targetValue)
+  }
+
+  /** Runs the host's `animateToWithDecay` (the default decay) and returns the velocity it consumed; the mirror is then at [targetValue]. */
+  internal suspend fun animateToWithDecayHost(targetValue: T, velocity: Float, snapAnimationSpec: AnimationSpec<Float>): Float {
+    val consumed = remote.call(
+      AnchoredDraggableMembers.AnimateToWithDecay,
+      buildJsonObject {
+        put("target", idOf(targetValue))
+        put("velocity", velocity)
+        put("spec", snapAnimationSpec.wire.json)
+      },
+    )
+    snapLocally(targetValue)
+    return (consumed as? JsonPrimitive)?.floatOrNull ?: 0f
   }
 
   @Deprecated(NOT_IN_THE_GUEST, level = DeprecationLevel.ERROR)
@@ -462,20 +535,56 @@ public suspend fun <T> AnchoredDraggableState<T>.animateTo(
   animateToHost(targetValue, animationSpec)
 }
 
-private data class AnchoredSettings(val orientation: Orientation, val enabled: Boolean, val reverse: Int)
+/**
+ * Compose's `animateToWithDecay`: like [animateTo], but a fling velocity high enough to reach [targetValue] decays there (the host's
+ * `exponentialDecay()`); returns the velocity consumed. The decay spec cannot be given (error overload below).
+ */
+public suspend fun <T> AnchoredDraggableState<T>.animateToWithDecay(
+  targetValue: T,
+  velocity: Float,
+  snapAnimationSpec: AnimationSpec<Float> = AnchoredDraggableDefaults.SnapAnimationSpec,
+): Float = animateToWithDecayHost(targetValue, velocity, snapAnimationSpec)
 
-private fun <T> Modifier.anchored(state: AnchoredDraggableState<T>, orientation: Orientation, enabled: Boolean, reverse: Int): Modifier = then(
-  ModifierRemoteElement(
-    feature = null,
-    what = "Modifier.anchoredDraggable",
-    remote = state.remote,
-    onReport = state::onHostReport,
-    settings = AnchoredSettings(orientation, enabled, reverse),
-    factory = { wire, handle ->
-      ExtraAnchoredDraggableImpl(state = wire, orientation = orientation.ordinal, enabled = enabled, reverseDirection = reverse, onEvent = handle)
-    },
-  ),
-)
+@Deprecated(DECAY_SPEC, level = DeprecationLevel.ERROR)
+public suspend fun <T> AnchoredDraggableState<T>.animateToWithDecay(
+  targetValue: T,
+  velocity: Float,
+  snapAnimationSpec: AnimationSpec<Float>,
+  decayAnimationSpec: Any?,
+): Float = throw UnsupportedOperationException(DECAY_SPEC)
+
+private data class AnchoredSettings(val orientation: Orientation, val enabled: Boolean, val reverse: Int, val fling: AnchoredFlingBehavior<*>?)
+
+private fun <T> Modifier.anchored(
+  state: AnchoredDraggableState<T>,
+  orientation: Orientation,
+  enabled: Boolean,
+  reverse: Int,
+  fling: AnchoredFlingBehavior<T>?,
+): Modifier {
+  require(fling == null || fling.state === state) {
+    "Keliver: the AnchoredDraggableDefaults.flingBehavior given to Modifier.anchoredDraggable was made for another AnchoredDraggableState."
+  }
+  return then(
+    ModifierRemoteElement(
+      feature = null,
+      what = "Modifier.anchoredDraggable",
+      remote = state.remote,
+      onReport = state::onHostReport,
+      settings = AnchoredSettings(orientation, enabled, reverse, fling),
+      factory = { wire, handle ->
+        ExtraAnchoredDraggableImpl(
+          state = wire,
+          orientation = orientation.ordinal,
+          enabled = enabled,
+          reverseDirection = reverse,
+          onEvent = handle,
+          fling = fling?.json() ?: "",
+        )
+      },
+    ),
+  )
+}
 
 /**
  * Compose's `Modifier.anchoredDraggable(state, orientation, enabled, …)`: the gesture and the settle are Compose's own on the host.
@@ -489,7 +598,7 @@ public fun <T> Modifier.anchoredDraggable(
   interactionSource: MutableInteractionSource? = null,
   overscrollEffect: OverscrollEffect? = null,
   flingBehavior: FlingBehavior? = null,
-): Modifier = anchored(state, orientation, enabled, -1)
+): Modifier = anchored(state, orientation, enabled, -1, null)
 
 /** As above with [reverseDirection] given (otherwise horizontal drags reverse in a right-to-left layout). */
 public fun <T> Modifier.anchoredDraggable(
@@ -500,7 +609,32 @@ public fun <T> Modifier.anchoredDraggable(
   interactionSource: MutableInteractionSource? = null,
   overscrollEffect: OverscrollEffect? = null,
   flingBehavior: FlingBehavior? = null,
-): Modifier = anchored(state, orientation, enabled, if (reverseDirection) 1 else 0)
+): Modifier = anchored(state, orientation, enabled, if (reverseDirection) 1 else 0, null)
+
+/**
+ * As the first overload with the guest's [AnchoredDraggableDefaults.flingBehavior] (its thresholds go to the host with the modifier;
+ * design §41.4). The same call site as Compose's: `flingBehavior = AnchoredDraggableDefaults.flingBehavior(state, …)`. Required here, so
+ * a call that leaves it out or passes null keeps the overloads above.
+ */
+public fun <T> Modifier.anchoredDraggable(
+  state: AnchoredDraggableState<T>,
+  orientation: Orientation,
+  enabled: Boolean = true,
+  interactionSource: MutableInteractionSource? = null,
+  overscrollEffect: OverscrollEffect? = null,
+  flingBehavior: AnchoredFlingBehavior<T>,
+): Modifier = anchored(state, orientation, enabled, -1, flingBehavior)
+
+/** As above with [reverseDirection] given. */
+public fun <T> Modifier.anchoredDraggable(
+  state: AnchoredDraggableState<T>,
+  reverseDirection: Boolean,
+  orientation: Orientation,
+  enabled: Boolean = true,
+  interactionSource: MutableInteractionSource? = null,
+  overscrollEffect: OverscrollEffect? = null,
+  flingBehavior: AnchoredFlingBehavior<T>,
+): Modifier = anchored(state, orientation, enabled, if (reverseDirection) 1 else 0, flingBehavior)
 
 @Deprecated(START_DRAG_IMMEDIATELY, level = DeprecationLevel.ERROR)
 public fun <T> Modifier.anchoredDraggable(
