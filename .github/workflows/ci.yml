@@ -443,9 +443,12 @@ jobs:
           ./gradlew
           :portal-render:wasmJsTest
           :portal-render:jsTest
+          :portal-preview:wasmJsTest
+          :portal-preview:jsTest
           :portal-document:jvmTest
           :portal-document:jsTest
           :portal-editor:wasmJsTest
+          :portal-editor-legacy:wasmJsTest
           :portal-app-lib:wasmJsTest
           :portal-sql:jvmTest
           :keliver-material-composeui:jvmTest
@@ -463,6 +466,19 @@ jobs:
           :keliver-http-fixtures:wasmJsTest
           :keliver-http-replay-debug:jvmTest
           :keliver-http-replay-debug:jsTest
+          -DRELEASE_SIGNING_ENABLED=false
+
+      # MS4-53 slice 3: legacy's modules publish only with -PkeliverLegacy, so the root `apiCheck` above has no
+      # task for them. Their dumps are still checked in (they publish at 0.4.x and with the flag); keep them honest.
+      - name: API check (legacy modules, -PkeliverLegacy)
+        run: >
+          ./gradlew
+          -PkeliverLegacy
+          :keliver-material-api:apiCheck :keliver-material-compose:apiCheck :keliver-material-composeui:apiCheck
+          :keliver-material-modifiers:apiCheck :keliver-material-protocol-guest-web:apiCheck
+          :keliver-material-protocol-host-web:apiCheck :keliver-material-schema:apiCheck
+          :keliver-material-testing:apiCheck :keliver-material-widget:apiCheck
+          :portal-render:apiCheck :portal-legacy-catalog:apiCheck :portal-editor-legacy:apiCheck
           -DRELEASE_SIGNING_ENABLED=false
 
       # Every library's Kotlin/JS and wasm tests. Linking a test EXECUTABLE is the only place a

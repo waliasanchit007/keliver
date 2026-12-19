@@ -35,6 +35,7 @@ kotlin {
         implementation project(':portal-document')             // V2 M1: document + op client
         implementation project(':portal-app-lib')              // P3-12: the APP's real presenters (per-app preview build)
         implementation project(':portal-editor')               // item ②: reusable editor shell (runPortalEditor + preview caps)
+        implementation project(':portal-editor-legacy')        // MS4-53 slice 3: legacy's canvas (unpublished), passed to runPortalEditor
         implementation libs.kotlinx.serialization.json
         implementation libs.kotlinx.coroutines.core           // delay() in the hot-reload watch loop
         implementation libs.jetbrains.compose.runtime
