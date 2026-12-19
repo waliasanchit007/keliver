@@ -59,4 +59,14 @@ public interface FrameObserver {
    * (it never decided, and nothing is stored). Does nothing when no ready edge is waiting.
    */
   public fun layoutStarved()
+
+  /**
+   * The UI layer provides the content's texts a listening (`LocalFrameListening`), so they hook their
+   * layouts for this observer. Called once, on the UI thread, before the content composes. An observer
+   * that is never told cannot have been measured by any text: `FrameRecorder` then records no frame
+   * with a text in it (`notMeasured:noListening`), because a text that was not hooked would otherwise
+   * look like one that was never drawn. A UI layer that wires an observer without `TreehouseContent`
+   * calls this when it provides the listening itself.
+   */
+  public fun listeningProvided() {}
 }

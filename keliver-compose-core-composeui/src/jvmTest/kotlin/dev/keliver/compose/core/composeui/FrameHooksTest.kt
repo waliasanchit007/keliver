@@ -314,7 +314,9 @@ class FrameHooksTest {
     setContent { Box(Modifier.size(200.dp, 100.dp)) { text.value(Modifier) } }
     waitForIdle()
     assertNull(text.frameHooks, "no hooks were even allocated: nothing was hooked")
-    // U82: a text with no hooks is not in a recorded composition: its own line lengths (nothing was measured or kept).
+    // U82: the renderer alone answers a text with no hooks as one not in the composition (its own line lengths, nothing
+    // measured or kept). That is safe only because a recorder that was never told about a listening
+    // (FrameObserver.listeningProvided) refuses every text: FrameRecorderTest.shellWithoutAListeningBlocks.
     assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "and nothing was kept")
 
     // A recorder that has already finished is as good as none for a text that composes after it.

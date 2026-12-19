@@ -203,6 +203,7 @@ class ProductCorpusFrameGateTest {
       )
       recorder.layoutWanted = {}
       val tap = RecordingFrameTap(recorder, late)
+      recorder.listeningProvided() // TreehouseContent does this when it provides the listening below
       val listening = FrameListening { !recorder.finished }
       val live = ComposeWidgetChildren()
       var replayed by mutableStateOf<dev.keliver.treehouse.StoredFrame?>(null)

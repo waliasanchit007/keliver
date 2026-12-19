@@ -421,6 +421,8 @@ interfaces in `keliver-widget` (common, host only):
     when it has a frame observer; a generated `Text` passes `onTextLayout` only then (a non-null
     `onTextLayout` takes Compose's heavier text path, which an app that records nothing must not
     pay on every `Text`). The kept layouts are dropped when the observer finishes (`onFinished`).
+    It also tells the observer (`listeningProvided()`); a recorder never told refuses every text at
+    `Shell` (`notMeasured:noListening`), since a text without hooks answers as one never composed (U82).
   - *Own line lengths only for a listed string (M2).* The generator's `frameRules.notDrawnStrings`
     (`contentDescription`) lists the string properties no renderer draws; they answer with their own
     line lengths. Every other string property a renderer does not draw through `onTextLayout`

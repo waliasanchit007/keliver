@@ -165,7 +165,7 @@ class FrameRecorderTest {
     writer = writer,
     reportEvents = reports,
     listener = reasons,
-  )
+  ).also { it.listeningProvided() }
 
   /** A batch, the adapter, the layout pass (here: immediate), and the decision. */
   private fun FrameRecorder.feed(batch: List<Change>) {
@@ -540,6 +540,27 @@ class FrameRecorderTest {
     hostWidgets[2] = FakeText(emptyMap())
     recorder.feed(screen(ready = true, content = "shell"))
     assertThat(recorder.skippedFor()).isEqualTo("notMeasured:${TestSchema.TEXT}")
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun shellWithoutAListeningBlocks() {
+    // A host that records without telling the recorder its texts are hooked (no LocalFrameListening): no text
+    // measured anything, so no Shell frame, even when the widget would answer.
+    val unmarked = FrameRecorder(
+      rules = rules,
+      store = openStore(),
+      cacheName = CACHE,
+      key = { baseKey },
+      widgets = { hostWidgets.toMap() },
+      entryPolicy = HiddenEntryPolicy.NothingHidden,
+      navigation = { node, _ -> navigated(node) },
+      contentVisible = { visible },
+      writer = writer,
+      listener = reasons,
+    )
+    hostWidgets[2] = FakeText(mapOf(1 to oneLine(5)))
+    unmarked.feed(screen(ready = true, content = "shell"))
+    assertThat(unmarked.skippedFor()).isEqualTo("notMeasured:noListening")
     assertThat(frameFiles()).hasSize(0)
   }
 
@@ -935,6 +956,7 @@ class FrameRecorderTest {
       writer = FrameWriteExecutor.Inline,
       listener = reasons,
     )
+    recorder.listeningProvided()
     recorder.feed(scrollerBatch())
     assertThat(recorder.recording is FrameRecording.Written).isTrue()
   }

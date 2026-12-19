@@ -252,16 +252,17 @@ public class FrameHooks {
    * it is not in the composition (never was, or [dispose]d). Held only to tell a text that composed (drawn, or about to
    * be) from one that is not in the composition (draws nothing), and compared with nothing: only whether it is set matters.
    */
-  private var composedText: String? = null
+  private var composedText = false
 
   /** The renderer composed its text with [text] (a side effect of the composition, so after it, before the layout). */
+  @Suppress("UNUSED_PARAMETER")
   public fun composed(text: String) {
-    composedText = text
+    composedText = true
   }
 
-  public companion object {
+  internal companion object {
     /** What a text renderer answers from while it was never composed (it has no hooks of its own): not in the composition. */
-    public val NotComposed: FrameHooks = FrameHooks()
+    val NotComposed: FrameHooks = FrameHooks()
   }
 
   /** A scroller attached: its position is part of [atOrigin] until [unregisterScroll]. */
@@ -331,7 +332,7 @@ public class FrameHooks {
   }
 
   private fun release() {
-    composedText = null
+    composedText = false
     layout = null
     layoutLines = null
     linesComputed = false
@@ -353,7 +354,7 @@ public class FrameHooks {
       // composed and since left it) draws nothing, so its placeholder is its own line lengths, as a description's, and
       // nothing moves. The recorder decides two frames after the ready edge's batch (FrameLayoutWatch), so a text that is
       // going to compose has by then. Once the text composes and lays out, the layout answers.
-      return if (composedText == null && text != null) plainTextLines(text) else null
+      return if (!composedText && text != null) plainTextLines(text) else null
     }
     if (text == null || result.layoutInput.text.text != text) {
       unmeasuredReason = null

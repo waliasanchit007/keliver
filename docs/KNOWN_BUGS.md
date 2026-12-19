@@ -3873,9 +3873,12 @@ measured (or its layout is pending), and still blocks as `notMeasured` (fail clo
 ready edge (`FrameLayoutWatch`), so a text that is going to compose has composed by then; once a hidden text shows (a label
 floats, `AnimatedVisibility` shows) its layout answers, so no stale placeholder is replayed (`aTextHiddenThenShownIsMeasuredOnceShown`).
 Placeholders hold line lengths only: a text field's typed text is never a text widget's string. All 9 samples are now recorded at
-`Shell` and replay as tall as live (`frame-gate-shell.expected.txt` lost its 9 `notMeasured` lines). What remains: a host that
-records without providing `LocalFrameListening` would read a drawn text as not composed (none exists: `TreehouseContent` provides
-both with the observer). The original report follows.
+`Shell` and replay as tall as live (`frame-gate-shell.expected.txt` lost its 9 `notMeasured` lines). A host that records without
+providing `LocalFrameListening` cannot get a Shell frame with a drawn text read as not composed: the recorder answers
+`notMeasured:noListening` for any text unless the UI layer called `FrameObserver.listeningProvided()` (`TreehouseContent` does,
+when it provides the listening; a host that wires a recorder itself must, as the corpus harness does;
+`FrameRecorderTest.shellWithoutAListeningBlocks`). What remains: a late-filling host slot that fills at replay but not at record
+time draws a placeholder of unmeasured width there, so its content could shift at the hand-off. The original report follows.
 
 NF5's `Shell` level replaces every text with a placeholder of the same lines, so the recorder asks each text widget for the lines its
 layout reported (`TextLines`) and writes no frame when a widget has none (`not recorded: notMeasured:<tag>`, fail closed). A `Text`
