@@ -179,7 +179,7 @@ private fun K_CornerSize.toCompose(): CornerSize = percentOrNull()?.let { Corner
 @RedwoodCodegenApi
 public fun K_Shape.toCompose(): Shape = when (this) {
   is K_CutCornerShape -> CutCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
-  is K_CornerBasedShape -> RoundedCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
+  // A reference is a CornerBasedShape too (MS4-14d), so it comes first: its own corners are the guest's READ of the theme, not a shape to build.
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
     defaultsShape(name) ?: RectangleShape // a generated `*Defaults` shape (`ButtonDefaults.shape`)
   } else {
@@ -194,6 +194,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
       }
     }
   }
+  is K_CornerBasedShape -> RoundedCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
   else -> RectangleShape
 }
 

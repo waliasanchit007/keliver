@@ -241,6 +241,53 @@ class FrameRuleEmitterTest {
     }
   }
 
+  /**
+   * MS4-36 slice 2b: a non-null handle the config records at its origin (`origins`) is `@StyleToken`, its member `@Replayable`
+   * and `@Scrolls` (the recorder asks its renderer's `ScrollOrigin`); an origin that names no such handle fails generation.
+   */
+  @Test fun aNonNullHostStateHandleTheConfigRecordsAtItsOriginIsReplayableAndScrolls() {
+    val handle = "androidx.compose.material3.SomeState"
+    TypeMap.remoteState += handle
+    try {
+      val state = Classified(ParamInfo("state", TypeRef(handle), false), ParamKind.VALUE, DefaultCase.NONE)
+      val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(state))
+      val origin = FrameRuleOrigin(label.spec, "state", "a closed drawer")
+      val emitter = FrameRuleEmitter(config(FrameRulesConfig(emptyList(), origins = listOf(origin))), listOf(p))
+      assertEquals("@StyleToken ", emitter.valueAnnotation(p, state))
+      assertEquals("@Replayable\n@Scrolls\n", emitter.memberAnnotations(p))
+      assertEquals(listOf("state"), emitter.originParams(label.spec))
+      emitter.checkExceptions()
+
+      // The same handle, nullable, is not an origin: it is the handle that blocks while present.
+      val nullable = Classified(ParamInfo("state", TypeRef(handle, nullable = true), true), ParamKind.VALUE, DefaultCase.NONE)
+      val q = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(nullable))
+      val failure = assertFailsWith<IllegalArgumentException> {
+        FrameRuleEmitter(config(FrameRulesConfig(emptyList(), origins = listOf(origin))), listOf(q)).checkExceptions()
+      }
+      assertTrue("non-null host-state handle" in failure.message.orEmpty(), failure.message)
+
+      // An origin on a member the config also takes off @Replayable, or on a parameter that is no handle, is refused.
+      val off = FrameRuleException(label.spec, null, null, true, "a window")
+      assertFailsWith<IllegalArgumentException> {
+        FrameRuleEmitter(config(FrameRulesConfig(listOf(off), origins = listOf(origin))), listOf(p)).checkExceptions()
+      }
+      assertFailsWith<IllegalArgumentException> {
+        FrameRuleEmitter(config(FrameRulesConfig(emptyList(), origins = listOf(FrameRuleOrigin(label.spec, "text", "no handle")))), listOf(p)).checkExceptions()
+      }
+    } finally {
+      TypeMap.remoteState -= handle
+    }
+  }
+
+  /** MS4-36 slice 2b: an `AnnotatedString` is text: `Shell` replaces every string of its wire, so the member replays with no annotation. */
+  @Test fun anAnnotatedStringIsTextAndItsMemberReplays() {
+    val annotated = Classified(ParamInfo("text", TypeRef(TypeMap.ANNOTATED_STRING), false), ParamKind.VALUE, DefaultCase.NONE)
+    val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("text" to 1), 1), listOf(annotated))
+    val emitter = FrameRuleEmitter(config(rules()), listOf(p))
+    assertEquals("", emitter.valueAnnotation(p, annotated), "text: none, so Shell replaces it")
+    assertEquals("@Replayable\n", emitter.memberAnnotations(p))
+  }
+
   /** MS4-36 slice 2: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the frame only while present: a bar without one replays. */
   @Test fun aNullableHostStateHandleBlocksTheFrameOnlyWhenPresent() {
     val handle = "androidx.compose.material3.SomeBehavior"
@@ -268,10 +315,9 @@ class FrameRuleEmitterTest {
       "material3-overlays" to "../keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt",
     )
     val unclassified = mapOf(
+      // Slice 2b: the non-null handles are recorded at their origin (`origins`) and the AnnotatedString texts are text, so no
+      // generated member of core is left unclassified; the picker `TimeInput` is taken off by the config (two live text fields).
       "core" to setOf(
-        "GenText2", "GenBasicText2", "GenWideNavigationRail1", "GenModalNavigationDrawer1", "GenDismissibleNavigationDrawer1",
-        "GenModalDrawerSheet2", "GenDismissibleDrawerSheet2", "GenSnackbarHost1", "GenSwipeToDismissBox1", "GenPullToRefreshBox1",
-        "GenPullToRefreshDefaultsIndicator1",
         // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
         "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
         "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
@@ -284,7 +330,7 @@ class FrameRuleEmitterTest {
         "ExtraSharedTransitionLayout", "ExtraSharedElement",
       ),
       "coil" to emptySet(),
-      "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),
+      "material3-pickers" to emptySet(),
       "material3-overlays" to emptySet(),
     )
     for ((group, path) in schemas) {

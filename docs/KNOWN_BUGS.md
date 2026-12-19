@@ -3725,7 +3725,12 @@ Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`),
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).
 
-### U65. A theme reference's own fields read as unspecified: `typography.titleMedium.fontSize` is not the host's value — OPEN, KNOWN DIFFERENCE (MS4-14, review of #447; maintainer's ruling 2026-12-15)
+### U65. A theme reference's own fields read as unspecified: `typography.titleMedium.fontSize` is not the host's value — FIXED by MS4-14d (design §44.1, 2026-12-19; was OPEN, KNOWN DIFFERENCE: MS4-14, review of #447; maintainer's ruling 2026-12-15)
+
+**Fixed:** the style and shape store what the guest set; the public getters (`fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`; a
+`ShapeReference`'s four corners) answer the host's value from the snapshot; `copy`, `merge`, `equals` and the codec use the stored
+fields, so a read never becomes an override. Still true: before the host's first snapshot a read answers unspecified / zero, and
+`LocalTextStyle` (no snapshot entry) reads unspecified. The text below is the problem as found.
 
 The theme snapshot (design §44) makes `Color` reads (`colorScheme.primary.luminance()`, `.red/.green/.blue`) the host's values. A
 text-style reference is different: `MaterialTheme.typography.titleMedium` is a `TextStyle` whose reference name is
@@ -3752,20 +3757,38 @@ its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports 
 in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
 with their bounds until then.
 
-### U67. A new non-optional member of an extra modifier breaks a newer host on an older bundle: the extras lock does not record defaults — OPEN, RECORDED (found 2026-12-16, MS4-23 review L1)
+### U67. A new non-optional member of an extra modifier breaks a newer host on an older bundle: the extras lock does not record defaults — FIXED in the MS4-23 hardening draft PR (2026-12-19; found 2026-12-16, MS4-23 review L1)
+
+**Fixed (design §33.3):** the lock reads each member's default from the schema sources (`--extras-source`) and records `default`; generation fails
+naming a new property of an existing extra that has none, and a lost default is refused (`ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`,
+`theLockRecordsEachMembersDefault`). Members that already lack a default stay: their level never shipped. The original report follows.
 
 `keliver-api.xml` carries no `default=` for a modifier member, and the extras lock (design §33.2) reads only that file. Suppose a modifier gains a member
 without a default. A newer host admits an older bundle (`extras@1 ≤ 2`), then throws `MissingFieldException` in `decodeFromJsonElement` when the
 bundle's modifier omits the field. Neither the lock nor `ApiMerger` refuses it. The hole predates the extras key. The append-only lock is the natural place to
 require a default, which means reading defaults from the schema sources instead of the XML.
 
-### U68. A change inside a JSON-in-string member of an extra is invisible to the extras lock — OPEN, RECORDED (found 2026-12-16, MS4-23 review L2)
+### U68. A change inside a JSON-in-string member of an extra is invisible to the extras lock — FIXED in part in the MS4-23 hardening draft PR (2026-12-19; found 2026-12-16, MS4-23 review L2)
+
+**Fixed in part (design §33.3):** each such member declares its JSON shape in a `@jsonShape` line above its parameter in `Extras.kt` (511's `actions`, 505's
+`transition`), the lock records it (`jsonShapes`), and a changed or removed line is refused: add a new member instead
+(`ExtrasLockTest.aChangeOfAJsonInStringMembersShapeIsRefused`). **Still open:** the lock cannot see the encoder or the decoder, so a code change that leaves
+the line alone is not caught (the encoder and decoder tests hold the code to the line). `boundsTransform` (518) carries `@jsonShape ""` (it holds no JSON today), so a later
+spec in it is refused and must come as a new member.
+The original report follows.
 
 511's `actions` entries and 505's `transition` are strings that carry JSON. The lock sees the member and its type, not the shape of the string, so a new
 action kind cannot move the level, and the KDoc says nobody edits the member by hand. Until the lock reads such shapes, a change of that kind needs a new
 member (so a new level), and §33.2 says so.
 
-### U69. Two PRs that each add an extra both write extras level 2, and a merge that keeps both passes every check — OPEN, RECORDED (found 2026-12-16, MS4-23 review L3, plausible)
+### U69. Two PRs that each add an extra both write extras level 2, and a merge that keeps both passes every check — FIXED in the MS4-23 hardening draft PR (2026-12-19; found 2026-12-16, MS4-23 review L3, plausible)
+
+**Fixed (design §33.3):** `scripts/keliver-lock-levels-check.py`, run by CI's `Compose-generated group is fresh` step on a pull request, refuses a new entry,
+member or wire field in any group's lock (or the extras lock) whose level is not above the base branch's level; its self-test
+(`scripts/keliver-lock-levels-check-selftest.sh`) runs first. A lowered level is passed only as the pre-freeze reset (level 1, every `since` 1, base lock not
+frozen); any other lower level is refused. **What is caught where:** on a pull request, against the base tip (the merge ref); on a push to main, against the
+previous main tip (`github.event.before`; a force-push is skipped, since its previous tip need not be an ancestor), which catches two pull requests that merged on old green checks (main has no branch protection). **What is not:** the
+push run detects the collision after the merge, it does not prevent it; the fix is then the ordinary one (regenerate on main, commit). The original report follows.
 
 The check recomputes from the merged lock, so a resolution that keeps both PRs' `since: 2` passes. After the freeze, a host built between the two merges could
 declare `extras@2` without the second extra, and the gate would admit a bundle that needs it. A possible guard: CI compares the lock with the base branch's, and

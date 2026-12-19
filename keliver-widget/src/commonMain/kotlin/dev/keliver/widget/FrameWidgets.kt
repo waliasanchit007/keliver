@@ -30,7 +30,10 @@ public annotation class KeliverFrameWidgetApi
  * A scrolling host widget says whether it is at its origin (docs/SHOW_BEFORE_COMPUTE.md 2.3,
  * condition 5): a lazy list or grid at its first item with offset 0, a scrolling column or row at
  * offset 0, a pager at its first page with no offset. It reads this from the widget's own state, so
- * a position the guest restored counts too.
+ * a position the guest restored counts too. A widget on a host-state handle that has a position
+ * answers it the same way (MS4-36: a closed drawer, a settled swipe box, an unpulled refresher, a
+ * collapsed rail, a picker with no preset value), because the replay builds a fresh state from the
+ * stored wire and a fresh state must be the one that was drawn.
  *
  * The recorder asks it on the UI thread at the `ready` edge. A widget whose tag the schema marks
  * `@Scrolls` and that does not implement this interface blocks the recording (it fails closed).

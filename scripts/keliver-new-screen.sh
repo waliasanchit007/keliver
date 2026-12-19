@@ -37,6 +37,85 @@ PRESENTER_FILE="$LOGIC_DIR/${NAME}Presenter.kt"
 [ -e "$PRESENTER_FILE" ] && { echo "refusing to overwrite $PRESENTER_FILE"; exit 1; }
 mkdir -p "$SCREENS_DIR" "$LOGIC_DIR"
 
+# MS4-32: the app's line picks the template. An app whose keliver.portal.json names an
+# appRuntime.keliverVersion on the 0.5 line (keliver-runtime-line.sh, beside this script) gets the
+# Bindings form on the generated Compose API; any other app (0.4, or no version named) gets the 0.4
+# widget-grammar screen, byte for byte as before.
+IS05=0
+APP_KV="$(python3 -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+a=d.get("appRuntime") if isinstance(d,dict) else None
+v=a.get("keliverVersion") if isinstance(a,dict) else None
+print(v.strip() if isinstance(v,str) else "")' "$ROOT/keliver.portal.json" 2>/dev/null || true)"
+if [ -n "$APP_KV" ]; then
+  SELF="${BASH_SOURCE[0]}"
+  while [ -L "$SELF" ]; do
+    link="$(readlink "$SELF")"; case "$link" in /*) SELF="$link" ;; *) SELF="$(dirname "$SELF")/$link" ;; esac
+  done
+  HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
+  if [ -f "$HERE/keliver-runtime-line.sh" ]; then
+    # shellcheck source=keliver-runtime-line.sh
+    . "$HERE/keliver-runtime-line.sh"
+    keliver_zipline_line "$APP_KV" || { echo "error: $KELIVER_LINE_ERROR" >&2; exit 1; }
+    keliver_version_at_least "$KELIVER_LINE" 0.5 && IS05=1
+  fi
+fi
+
+if [ "$IS05" = 1 ]; then
+cat > "$SCREEN_FILE" <<EOF
+package $SCREENS_PKG
+
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.foundation.layout.Arrangement
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.Text
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.unit.sp
+
+/** Scaffolded by keliver-new-screen — it only draws what its bindings say, and every node is portal-editable. */
+@Composable
+fun ${NAME}Screen(b: ${NAME}ScreenBindings) {
+  Column(
+    modifier = Modifier.fillMaxSize().padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text(
+      text = b.title,
+      fontSize = 24.sp,
+      fontWeight = FontWeight.Bold,
+    )
+    Button(onClick = { b.onPrimary() }) { Text("Continue") }
+  }
+}
+
+/** The round-trip boundary: what the screen shows and can do. Implement it by hand; the portal never touches it. */
+interface ${NAME}ScreenBindings {
+  val title: String
+  fun onPrimary()
+}
+EOF
+
+cat > "$PRESENTER_FILE" <<EOF
+package $LOGIC_PKG
+
+import androidx.compose.runtime.Composable
+import $SCREENS_PKG.${NAME}ScreenBindings
+
+/** HAND-OWNED: produce ${NAME}Screen's bindings (Style B presenter): own the state and the actions here. */
+@Composable
+fun ${NAME}Presenter(): ${NAME}ScreenBindings {
+  return object : ${NAME}ScreenBindings {
+    override val title: String = "$NAME"
+    override fun onPrimary() {}
+  }
+}
+EOF
+else
 cat > "$SCREEN_FILE" <<EOF
 package $SCREENS_PKG
 
@@ -76,6 +155,7 @@ fun ${NAME}Presenter(): ${NAME}ScreenBindings {
   }
 }
 EOF
+fi
 
 echo "created  ${SCREEN_FILE#$ROOT/}   (package $SCREENS_PKG)"
 echo "created  ${PRESENTER_FILE#$ROOT/}   (package $LOGIC_PKG)"

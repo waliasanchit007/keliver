@@ -44,7 +44,18 @@ class FrameRulesConfig(
    * parameter (the callback's handle); a spec that names no generated modifier fails generation.
    */
   val hostReports: Set<String> = emptySet(),
+  /**
+   * MS4-36 slice 2b: the non-null host-state handles the recorder may record, each at an origin its renderer reads
+   * (`atFrameOrigin`, hand-written beside the group's host runtime: a closed drawer, a settled swipe, an unrefreshed box, a
+   * collapsed rail, a picker with no preset value). One entry per widget and parameter, each with its reason. The member
+   * is `@Scrolls` (the recorder then asks its renderer's `ScrollOrigin`: a position, as a scroller has) and the handle is
+   * `@StyleToken`, replayed fresh from its wire, which is the drawn state because the recorder records it only there.
+   */
+  val origins: List<FrameRuleOrigin> = emptyList(),
 )
+
+/** One non-null host-state handle recorded at its origin: [param] of [spec], with the reason the config gives. */
+class FrameRuleOrigin(val spec: String, val param: String, val why: String)
 
 /** One exception to the category default, with the reason the config gives for it. */
 class FrameRuleException(
@@ -79,6 +90,14 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
   },
   notDrawnStrings = o["notDrawnStrings"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet(),
   hostReports = o["hostReports"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet(),
+  origins = o["origins"]?.jsonArray.orEmpty().map { e ->
+    val x = e.jsonObject
+    val spec = requireNotNull(x["spec"]?.jsonPrimitive?.content) { "frameRules: an origin names a spec: $x" }
+    val param = requireNotNull(x["param"]?.jsonPrimitive?.content) { "frameRules: an origin names a param: $x" }
+    val why = x["why"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+    requireNotNull(why) { "frameRules: every origin says why: $x" }
+    FrameRuleOrigin(spec, param, why)
+  },
 )
 
 /**
@@ -129,6 +148,17 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       }
     }
     val params = generated.associate { it.decl.spec to it.params.map { c -> c.param.name }.toSet() }
+    for (o in rules.origins) {
+      val c = generated.firstOrNull { it.decl.spec == o.spec && it.decl.kind == DeclKind.WIDGET }
+        ?.params?.firstOrNull { it.kind == ParamKind.VALUE && it.param.name == o.param }
+      require(c != null) { "${config.group}.json frameRules: an origin names no generated widget parameter: ${o.spec}#${o.param}" }
+      require(c.param.type.fq in TypeMap.remoteState && !c.param.type.nullable) {
+        "${config.group}.json frameRules: an origin names a non-null host-state handle: ${o.spec}#${o.param}"
+      }
+      require(rules.exceptions.none { it.spec == o.spec && it.notReplayable }) {
+        "${config.group}.json frameRules: ${o.spec} has an origin and is also off @Replayable"
+      }
+    }
     for (e in rules.exceptions) {
       val matches = when {
         e.spec != null && e.spec !in specs -> false
@@ -146,7 +176,7 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     return buildString {
       val off = rules.exceptions.any { it.notReplayable && it.spec == p.decl.spec }
       if (!off && p.params.none { it.kind == ParamKind.VALUE && category(p, it) == null }) append(use("Replayable")).append('\n')
-      if (p.decl.spec in config.scrollContainers) append(use("Scrolls")).append('\n')
+      if (p.decl.spec in config.scrollContainers || rules.origins.any { it.spec == p.decl.spec }) append(use("Scrolls")).append('\n')
       if (p.decl.spec in rules.hostReports) append(use("HostReport")).append('\n')
     }
   }
@@ -156,6 +186,9 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     if (rules == null) return ""
     return category(p, c)?.takeIf { it.isNotEmpty() }?.let { "${use(it)} " } ?: ""
   }
+
+  /** The parameters of [spec] the config records at their origin (`origins`), for the renderer's `atOrigin`. */
+  fun originParams(spec: String): List<String> = rules?.origins.orEmpty().filter { it.spec == spec }.map { it.param }
 
   /** True when the config lists the String parameter [name] as one no renderer draws (`notDrawnStrings`). */
   fun isNotDrawnString(name: String): Boolean = rules?.notDrawnStrings?.contains(name) == true
@@ -232,9 +265,17 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       // is at its first item or page and not moving, so a fresh state is the state that was drawn. Its wire holds
       // numbers (indices, offsets) and scroll commands, never text: style, kept by `Shell`.
       t.fq in TypeMap.remoteState && p.decl.spec in config.scrollContainers && c.param.name == "state" -> "StyleToken"
-      // A non-null handle (a drawer's, a snackbar host's, a picker's state) and structured text (`AnnotatedString`) have
-      // no category yet: the member stays off `@Replayable` (fail closed) until the handle's own hook and a text-path
-      // rule for the span codec exist.
+      // MS4-36 slice 2b: a non-null handle the config records at its origin (a closed drawer, a settled swipe, an unrefreshed box,
+      // a collapsed rail, a picker with no preset value): replayed fresh from its wire, which is the drawn state because the
+      // renderer's `ScrollOrigin` says so (`atFrameOrigin`). Its wire holds the factory's arguments (codes, numbers, and only the
+      // defaults at an origin) and commands (none at an origin), never text: style, kept by `Shell`.
+      t.fq in TypeMap.remoteState && rules.origins.any { it.spec == p.decl.spec && it.param == c.param.name } -> "StyleToken"
+      // MS4-36 slice 2b: structured text (`AnnotatedString`, wire `[text, [annotation…]]`) is text: `Shell` replaces every string
+      // of it (the text, and each annotation's kind, link target and tag), so no link target reaches the disk and the
+      // placeholder carries no annotation (the renderer's `drawnAnnotatedLines` answers for each string, in document order).
+      t.fq == TypeMap.ANNOTATED_STRING -> ""
+      // A non-null handle (a drawer's, a snackbar host's, a picker's state) has no category yet: the member stays off
+      // `@Replayable` (fail closed) until the handle's own origin rule exists.
       else -> null
     }
   }

@@ -36,6 +36,12 @@ data class ExtrasLock(
   val level: Int,
   val widgets: Map<String, ExtraEntry> = emptyMap(),
   val modifiers: Map<String, ExtraEntry> = emptyMap(),
+  /**
+   * U68: the JSON shape of each member whose string carries JSON, as the schema source's `@jsonShape` line says it, keyed
+   * `<widget|modifier>:<tag>:<member key>`. The member's type (a string) cannot show a change of the shape, so the shape is
+   * locked as text: a change is refused (the wire a bundle carries changed): add a new member instead.
+   */
+  val jsonShapes: Map<String, String> = emptyMap(),
 ) {
   companion object {
     const val GROUP = "core-extras"
@@ -53,9 +59,13 @@ data class ExtrasLock(
 @Serializable
 data class ExtraEntry(val name: String, val since: Int, val members: Map<String, ExtraMember>)
 
-/** A member's source [name], its [type] as `keliver-api.xml` gives it (an event's `(params)`, with `?` when nullable; none for children), and its level. */
+/**
+ * A member's source [name], its [type] as `keliver-api.xml` gives it (an event's `(params)`, with `?` when nullable; none for children),
+ * its level, and whether its constructor parameter has a [default] in the schema SOURCE (U67: `keliver-api.xml` carries no defaults).
+ * A new property of an existing extra must have one: a bundle built before it omits the field, and a newer host fails decoding it.
+ */
 @Serializable
-data class ExtraMember(val name: String, val type: String, val since: Int)
+data class ExtraMember(val name: String, val type: String, val since: Int, val default: Boolean = false)
 
 /** An extra as the schema's API file declares it, before levels. */
 class ApiExtra(val name: String, val members: Map<String, Pair<String, String>>)
@@ -99,6 +109,149 @@ fun readApiExtras(apiXml: File): ApiExtras {
   return ApiExtras(widgets, modifiers)
 }
 
+/**
+ * U67: which constructor parameters of the extras in schema source text have a default, by class simple name then parameter name.
+ * Reads `@Widget(tag)` / `@Modifier(tag)` data classes with a tag of [ExtrasLock.FIRST_TAG] or more: comments and string literals
+ * are skipped, and a parameter has a default when an `=` follows its type at the top level of the parameter.
+ */
+fun parseExtraDefaults(source: String): Map<String, Map<String, Boolean>> {
+  val text = stripComments(source)
+  val result = linkedMapOf<String, Map<String, Boolean>>()
+  val header = Regex("""@(?:Widget|Modifier)\((\d+)\)\s*(?:public\s+)?data\s+class\s+(\w+)\s*\(""")
+  for (m in header.findAll(text)) {
+    if (m.groupValues[1].toInt() < ExtrasLock.FIRST_TAG) continue
+    val params = mutableMapOf<String, Boolean>()
+    for (r in splitTopLevel(text, m.range.last + 1)) {
+      val p = text.substring(r)
+      val name = Regex("""\bval\s+(\w+)\s*:""").find(p)?.groupValues?.get(1) ?: continue
+      params[name] = hasTopLevelEquals(p.substring(p.indexOf(':', p.indexOf("val $name")) + 1))
+    }
+    result[m.groupValues[2]] = params
+  }
+  return result
+}
+
+/**
+ * U68: the JSON shape a member of an extra declares, by class simple name then parameter name. A member whose string carries JSON
+ * (511's `actions`, 505's `transition`) says its shape in a comment above its parameter: `@jsonShape <one line>`. The lock records
+ * it, so a change of the line, which is a change of the wire the string carries, is refused unless it comes with a new member.
+ */
+fun parseExtraShapes(source: String): Map<String, Map<String, String>> {
+  val text = stripComments(source)
+  val result = linkedMapOf<String, Map<String, String>>()
+  val header = Regex("""@(?:Widget|Modifier)\((\d+)\)\s*(?:public\s+)?data\s+class\s+(\w+)\s*\(""")
+  for (m in header.findAll(text)) {
+    if (m.groupValues[1].toInt() < ExtrasLock.FIRST_TAG) continue
+    val shapes = mutableMapOf<String, String>()
+    for (r in splitTopLevel(text, m.range.last + 1)) {
+      val name = Regex("""\bval\s+(\w+)\s*:""").find(text.substring(r))?.groupValues?.get(1) ?: continue
+      // The comments are blanked in `text`, so the marker is read from the same range of the original.
+      val marker = Regex("""@jsonShape[ \t]+([^\n]*?)[ \t]*(?:\*/)?[ \t]*(?:\n|$)""").find(source.substring(r))?.groupValues?.get(1)
+      if (marker != null) shapes[name] = marker
+    }
+    if (shapes.isNotEmpty()) result[m.groupValues[2]] = shapes
+  }
+  return result
+}
+
+/** The extras' JSON shapes from every `*.kt` file under [dir]. */
+fun readExtraShapes(dir: File): Map<String, Map<String, String>> {
+  val all = linkedMapOf<String, Map<String, String>>()
+  for (f in dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }) all += parseExtraShapes(f.readText())
+  return all
+}
+
+/** The extras' defaults from every `*.kt` file under [dir] (core's schema sources). */
+fun readExtraDefaults(dir: File): Map<String, Map<String, Boolean>> {
+  val all = linkedMapOf<String, Map<String, Boolean>>()
+  for (f in dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }) all += parseExtraDefaults(f.readText())
+  return all
+}
+
+/** [source] with comments blanked (same length), leaving string literals alone. */
+private fun stripComments(source: String): String {
+  val out = StringBuilder(source)
+  var i = 0
+  while (i < source.length) {
+    val c = source[i]
+    when {
+      source.startsWith("\"\"\"", i) -> {
+        val end = source.indexOf("\"\"\"", i + 3).let { if (it < 0) source.length else it + 3 }
+        i = end
+      }
+      c == '"' -> {
+        i++
+        while (i < source.length && source[i] != '"') i += if (source[i] == '\\') 2 else 1
+        i++
+      }
+      c == '\'' -> {
+        i++
+        while (i < source.length && source[i] != '\'') i += if (source[i] == '\\') 2 else 1
+        i++
+      }
+      source.startsWith("//", i) -> {
+        while (i < source.length && source[i] != '\n') out[i++] = ' '
+      }
+      source.startsWith("/*", i) -> {
+        val end = source.indexOf("*/", i + 2).let { if (it < 0) source.length else it + 2 }
+        while (i < end) {
+          if (source[i] != '\n') out[i] = ' '
+          i++
+        }
+      }
+      else -> i++
+    }
+  }
+  return out.toString()
+}
+
+/** The comma-separated parts of the parenthesised list that starts at [start] (just after its `(`), up to its `)`. */
+private fun splitTopLevel(text: String, start: Int): List<IntRange> {
+  val parts = mutableListOf<IntRange>()
+  var depth = 0
+  var from = start
+  var i = start
+  while (i < text.length) {
+    val c = text[i]
+    when {
+      c == '"' -> {
+        i++
+        while (i < text.length && text[i] != '"') i += if (text[i] == '\\') 2 else 1
+      }
+      c == '-' && text.getOrNull(i + 1) == '>' -> i++
+      c == '(' || c == '[' || c == '{' || c == '<' -> depth++
+      c == ')' && depth == 0 -> {
+        parts += from until i
+        return parts
+      }
+      c == ')' || c == ']' || c == '}' || c == '>' -> depth--
+      c == ',' && depth == 0 -> {
+        parts += from until i
+        from = i + 1
+      }
+    }
+    i++
+  }
+  error("an unterminated constructor parameter list")
+}
+
+/** Whether [typeAndDefault] (what follows a parameter's `:`) has an `=` outside any bracket, string or `->`. */
+private fun hasTopLevelEquals(typeAndDefault: String): Boolean {
+  var depth = 0
+  var i = 0
+  while (i < typeAndDefault.length) {
+    val c = typeAndDefault[i]
+    when {
+      c == '-' && typeAndDefault.getOrNull(i + 1) == '>' -> i++
+      c == '(' || c == '[' || c == '{' || c == '<' -> depth++
+      c == ')' || c == ']' || c == '}' || c == '>' -> depth--
+      c == '=' && depth == 0 -> return true
+    }
+    i++
+  }
+  return false
+}
+
 /** Members in a stable order: properties, events, children; by tag (a widget's) or name (a modifier's). */
 private val memberOrder = compareBy<String>(
   { listOf("property", "event", "children").indexOf(it.substringBefore(':')) },
@@ -111,7 +264,14 @@ private val memberOrder = compareBy<String>(
  * the problems: [names] (`core.json`'s `extras` and `extraModifiers`, without the `Extra` prefix) must name exactly the
  * API file's extras, and the change must be an append ([checkExtrasAppendOnly]).
  */
-fun updateExtrasLock(old: ExtrasLock?, api: ApiExtras, widgetNames: List<String>, modifierNames: List<String>): Pair<ExtrasLock, List<String>> {
+fun updateExtrasLock(
+  old: ExtrasLock?,
+  api: ApiExtras,
+  widgetNames: List<String>,
+  modifierNames: List<String>,
+  defaults: Map<String, Map<String, Boolean>>,
+  shapes: Map<String, Map<String, String>> = emptyMap(),
+): Pair<ExtrasLock, List<String>> {
   val problems = mutableListOf<String>()
   fun names(kind: String, configKey: String, listed: List<String>, found: Map<Int, ApiExtra>) {
     val want = listed.map { "Extra$it" }.toSet()
@@ -129,20 +289,31 @@ fun updateExtrasLock(old: ExtrasLock?, api: ApiExtras, widgetNames: List<String>
 
   val base = old?.level ?: 0
   var grew = false
-  fun entries(oldEntries: Map<String, ExtraEntry>, found: Map<Int, ApiExtra>): Map<String, ExtraEntry> =
+  fun entries(kind: String, oldEntries: Map<String, ExtraEntry>, found: Map<Int, ApiExtra>): Map<String, ExtraEntry> =
     found.entries.associate { (tag, extra) ->
       val before = oldEntries["$tag"]
       if (before == null) grew = true
+      val sourceDefaults = defaults[extra.name]
+      if (sourceDefaults == null) problems += "extra $kind $tag (${extra.name}) was not found in core's schema sources (the extras lock reads defaults from them, not from keliver-api.xml)"
       val members = extra.members.keys.sortedWith(memberOrder).associateWith { k ->
         val (name, type) = extra.members.getValue(k)
         val was = before?.members?.get(k)
         if (was == null && before != null) grew = true
-        ExtraMember(name, type, was?.since ?: -1)
+        val hasDefault = sourceDefaults?.get(name)
+        if (hasDefault == null && sourceDefaults != null && !k.startsWith("children:")) {
+          problems += "extra $kind $tag (${extra.name}) member $k ($name) was not found in the class's constructor in core's schema sources"
+        }
+        // U67: a new property of an EXISTING extra needs a default (a new extra, and events and children, do not).
+        if (was == null && before != null && k.startsWith("property:") && hasDefault != true) {
+          problems += "extra $kind $tag (${extra.name}) gained the member $k ($name) without a default: a bundle built before it omits the " +
+            "field and a newer host fails to decode it (U67): give `$name` a default value, or add a new extra instead"
+        }
+        ExtraMember(name, type, was?.since ?: -1, hasDefault ?: false)
       }
       "$tag" to ExtraEntry(extra.name, before?.since ?: -1, members)
     }
-  val widgets = entries(old?.widgets.orEmpty(), api.widgets)
-  val modifiers = entries(old?.modifiers.orEmpty(), api.modifiers)
+  val widgets = entries("widget", old?.widgets.orEmpty(), api.widgets)
+  val modifiers = entries("modifier", old?.modifiers.orEmpty(), api.modifiers)
   val level = when {
     old == null -> 1
     grew -> base + 1
@@ -154,7 +325,20 @@ fun updateExtrasLock(old: ExtrasLock?, api: ApiExtras, widgetNames: List<String>
       members = e.members.mapValues { (_, mem) -> if (mem.since < 0) mem.copy(since = level) else mem },
     )
   }
-  val new = ExtrasLock(level = level, widgets = stamp(widgets), modifiers = stamp(modifiers))
+  // U68: the declared JSON shapes, by extra kind, tag and member key (a shape on a name the API file lacks is a mistake).
+  val jsonShapes = sortedMapOf<String, String>()
+  fun shapesOf(kind: String, found: Map<Int, ApiExtra>) {
+    for ((tag, extra) in found) {
+      val declared = shapes[extra.name].orEmpty()
+      for ((k, v) in extra.members) if (v.first in declared) jsonShapes["$kind:$tag:$k"] = declared.getValue(v.first)
+      for (name in declared.keys) {
+        if (extra.members.values.none { it.first == name }) problems += "extra $kind $tag (${extra.name}) declares a @jsonShape on $name, which keliver-api.xml does not have as a member"
+      }
+    }
+  }
+  shapesOf("widget", api.widgets)
+  shapesOf("modifier", api.modifiers)
+  val new = ExtrasLock(level = level, widgets = stamp(widgets), modifiers = stamp(modifiers), jsonShapes = jsonShapes)
   if (old != null) problems += checkExtrasAppendOnly(old, new)
   return new to problems
 }
@@ -180,10 +364,20 @@ fun checkExtrasAppendOnly(old: ExtrasLock, new: ExtrasLock): List<String> = buil
           mNow == null -> add("extra $kind $tag (${e.name}) lost its member $k (${m.name}): add a new member instead")
           mNow.type != m.type -> add("extra $kind $tag (${e.name}) changed member $k (${m.name}) from ${m.type} to ${mNow.type}: add a new member instead")
           mNow.since != m.since -> add("extra $kind $tag (${e.name}) member $k changed its since from ${m.since} to ${mNow.since}")
+          // A default may be added; losing one makes a newer host fail on a bundle that omits the field (U67).
+          m.default && !mNow.default -> add("extra $kind $tag (${e.name}) member $k (${m.name}) lost its default: add a new member instead")
         }
       }
     }
   }
   compare("widget", old.widgets, new.widgets)
   compare("modifier", old.modifiers, new.modifiers)
+  // U68: a member's JSON shape is part of the wire its string carries; a changed or removed line is a changed wire.
+  for ((key, was) in old.jsonShapes) {
+    val now = new.jsonShapes[key]
+    when {
+      now == null -> add("extra $key lost its @jsonShape ($was): the shape is part of the wire: add a new member instead")
+      now != was -> add("extra $key changed its JSON shape from $was to $now: add a new member (a new extras level) instead of changing what an older bundle or host reads")
+    }
+  }
 }
