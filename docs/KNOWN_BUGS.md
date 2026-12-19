@@ -3855,7 +3855,7 @@ Found in the same run (PR #460's screens). The first is fixed in MS4-30 slice 3;
 
 ### U72. A carousel left part of an item off its first item records as if it were at item 0 — OPEN (found 2026-12-18, MS4-36 slice 2, PR #478)
 
-NF5's frame recorder records a scroller only at its origin (docs/SHOW_BEFORE_COMPUTE.md, ScrollOrigin). Material 3's
+NF5's frame recorder records a scroller only at its origin (docs/SHOW_BEFORE_COMPUTE.md, FrameOrigin). Material 3's
 `CarouselState` exposes no scroll offset (its pager state is internal, and it does not override `canScrollBackward`), so a
 carousel's origin is `currentItem == 0` while it is not scrolling. A carousel the user flung and stopped with a tap less than
 half an item off item 0 reads as at its origin: the frame is recorded with item 0 exactly placed, and the next open's replayed

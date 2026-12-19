@@ -1,0 +1,28 @@
+// The app root's widget system, which takes core's factory and the app components' factory (each nullable: the root has no
+// widgets of its own). The host (jvm, iOS) and the guest's root protocol (js) build on it.
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'dev.keliver.generator.widget'
+}
+
+kotlin {
+  jvm()
+  js {
+    browser()
+  }
+  iosArm64()
+  iosSimulatorArm64()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api 'dev.keliver:keliver-compose-core-widget:0.3.3'
+        api project(':widget')
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = project(':root-schema')
+  type = 'inventory.app.root.InventoryRoot'
+}

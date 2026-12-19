@@ -35,4 +35,19 @@ python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); sys.exit(0 if m["me
   "$W3/site/bundles/v7/manifest.zipline.json" || fail "forging the manifest"
 python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][1]; sys.exit(0 if e["manifestSha256"]==sys.argv[2] else 1)' \
   "$W3/site/bundles/index.json" "$(sha "$W3/site/bundles/v7/manifest.zipline.json")" || fail "the index's sha did not follow the forged manifest"
-echo "compose-levels-test: 6 cases ok"
+# R2b (MS4-32 slice 3b): the manifest edit raises key 100 alone, the index stays honest, the sha follows.
+printf '%s' '{"modules":{},"metadata":{"keliver.compose":"10@19,100@3,values@1","keliver.sequence":"7"},"signatures":{"k":"s"}}' > "$W3/site/bundles/v7/manifest.zipline.json"
+cat > "$W3/site/bundles/index.json" <<EOF
+{"entries":[{"version":6,"sequence":6},{"version":7,"sequence":7,"manifestSha256":"$(sha "$W3/site/bundles/v7/manifest.zipline.json")","constraints":{"compose":{"10":19,"100":3,"values":1},"engine":"quickjs-2026"}}]}
+EOF
+[ "$(w3_r2_level_of_100 "$W3/site/bundles/v7/manifest.zipline.json")" = 3 ] || fail "reading key 100's level from the manifest"
+w3_r2_manifest "$W3_R2B_EDIT" || fail "R2b's edit failed on a manifest that names key 100"
+python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); sys.exit(0 if m["metadata"]["keliver.compose"]=="10@19,100@4,values@1" and m["signatures"]=={"k":"s"} else 1)' \
+  "$W3/site/bundles/v7/manifest.zipline.json" || fail "R2b: key 100 alone must be raised by one (or the signatures were touched)"
+python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][1]; sys.exit(0 if e["manifestSha256"]==sys.argv[2] and e["constraints"]["compose"]=={"10":19,"100":3,"values":1} else 1)' \
+  "$W3/site/bundles/index.json" "$(sha "$W3/site/bundles/v7/manifest.zipline.json")" || fail "R2b: the sha must follow the edit and the entry's compose stay honest"
+# A manifest with no key 100 (an app without components) is refused by the edit, never silently left as it was.
+printf '%s' '{"modules":{},"metadata":{"keliver.compose":"10@19,values@1"},"signatures":{"k":"s"}}' > "$W3/site/bundles/v7/manifest.zipline.json"
+[ -z "$(w3_r2_level_of_100 "$W3/site/bundles/v7/manifest.zipline.json")" ] || fail "R2b: a manifest without key 100 reads as having one"
+w3_r2_manifest "$W3_R2B_EDIT" 2>/dev/null && fail "R2b's edit accepted a manifest with no key 100"
+echo "compose-levels-test: 10 cases ok"

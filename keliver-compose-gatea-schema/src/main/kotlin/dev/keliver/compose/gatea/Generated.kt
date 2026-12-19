@@ -10,11 +10,11 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
-import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.Url
 
@@ -291,7 +291,7 @@ public data class GenImage2(
 
 /** `androidx.compose.foundation.lazy.LazyColumn`: The vertically scrolling list that only composes and lays out the currently visible items. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(14)
 public data class GenLazyColumn1(
   @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
@@ -309,7 +309,7 @@ public data class GenLazyColumn1(
 
 /** `androidx.compose.foundation.lazy.LazyRow`: The horizontally scrolling list that only composes and lays out the currently visible items. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Widget(15)
 public data class GenLazyRow1(
   @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
@@ -672,7 +672,7 @@ public data class GenClickable2(
 
 /** `androidx.compose.foundation.horizontalScroll`: Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Modifier(21)
 public data class GenHorizontalScroll1(
   @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
@@ -682,7 +682,7 @@ public data class GenHorizontalScroll1(
 
 /** `androidx.compose.foundation.verticalScroll`: Modify element to allow to scroll vertically when height of the content is bigger than max constraints allow. */
 @Replayable
-@Scrolls
+@AtOrigin
 @Modifier(22)
 public data class GenVerticalScroll1(
   @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,

@@ -167,7 +167,7 @@ class FrameRuleEmitterTest {
 
   @Test fun aScrollContainerScrolls() {
     val schema = schemaOf(config(rules(), scrollContainers = listOf(label.spec)))
-    assertTrue("@Replayable\n@Scrolls\n@Widget(1)\n" in schema, schema)
+    assertTrue("@Replayable\n@AtOrigin\n@Widget(1)\n" in schema, schema)
   }
 
   @Test fun anUnclassifiedTypeFailsClosed() {
@@ -243,7 +243,7 @@ class FrameRuleEmitterTest {
 
   /**
    * MS4-36 slice 2b: a non-null handle the config records at its origin (`origins`) is `@StyleToken`, its member `@Replayable`
-   * and `@Scrolls` (the recorder asks its renderer's `ScrollOrigin`); an origin that names no such handle fails generation.
+   * and `@AtOrigin` (the recorder asks its renderer's `FrameOrigin`); an origin that names no such handle fails generation.
    */
   @Test fun aNonNullHostStateHandleTheConfigRecordsAtItsOriginIsReplayableAndScrolls() {
     val handle = "androidx.compose.material3.SomeState"
@@ -254,7 +254,7 @@ class FrameRuleEmitterTest {
       val origin = FrameRuleOrigin(label.spec, "state", "a closed drawer")
       val emitter = FrameRuleEmitter(config(FrameRulesConfig(emptyList(), origins = listOf(origin))), listOf(p))
       assertEquals("@StyleToken ", emitter.valueAnnotation(p, state))
-      assertEquals("@Replayable\n@Scrolls\n", emitter.memberAnnotations(p))
+      assertEquals("@Replayable\n@AtOrigin\n", emitter.memberAnnotations(p))
       assertEquals(listOf("state"), emitter.originParams(label.spec))
       emitter.checkExceptions()
 
@@ -338,7 +338,7 @@ class FrameRuleEmitterTest {
       // (`@Modifier(n, Scope::class)`) is a member too.
       val extras = File(path).resolveSibling("Extras.kt").takeIf { it.exists() }?.readText().orEmpty()
       val schema = File(path).readText() + "\n" + extras
-      val off = Regex("""^(@Replayable\n(@Scrolls\n)?(@HostReport\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
+      val off = Regex("""^(@Replayable\n(@AtOrigin\n)?(@HostReport\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
         .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[5] }.toSet()
       val takenOff = loadConfig(File("$group.json")).frameRules!!.exceptions.count { it.notReplayable }
       assertEquals(takenOff + unclassified.getValue(group).size, off.size, "$group: $off")
@@ -352,13 +352,13 @@ class FrameRuleEmitterTest {
     // config takes off (a dialog, a sheet, ...): a correct exclusion must not fail this test.
     val schema = File("../keliver-compose-gatea-schema/src/main/kotlin/dev/keliver/compose/gatea/Generated.kt").readText()
     val members = Regex("""^@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
-    val replayable = Regex("""^@Replayable\n(@Scrolls\n)?@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
+    val replayable = Regex("""^@Replayable\n(@AtOrigin\n)?@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
     val takenOff = loadConfig(File("gatea.json")).frameRules!!.exceptions.filter { it.notReplayable }.map { it.spec }.toSet()
     val generatedOff = members - replayable
     // Each spec the config takes off is one generated member (or none, before it is in the lock).
     assertTrue(generatedOff <= takenOff.size, "$generatedOff members are not @Replayable but the config takes off only ${takenOff.size}")
     assertTrue(generatedOff >= takenOff.size, "the config takes off ${takenOff.size} declarations but only $generatedOff members are not @Replayable")
-    assertEquals(4, Regex("""^@Scrolls$""", RegexOption.MULTILINE).findAll(schema).count(), "the lazy lists and the scroll modifiers")
+    assertEquals(4, Regex("""^@AtOrigin$""", RegexOption.MULTILINE).findAll(schema).count(), "the lazy lists and the scroll modifiers")
   }
 
   @Test fun theRenderersOwnReportsAreReportsAndAUsersEventIsNot() {
