@@ -3896,3 +3896,6 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   corpus: 540 samples, 5 differing before (slice 1's record), 540 equal after, semantics 540 equal. Google's samples: 165 rendered; 7 samples listed as
   different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 3 after: `SelectableSample` (`Color.toString()`) and the
   semantics-only `SimpleAnimatedContentSample` and `CrossfadeSample` (native's extra node, MS4-20c). Android: not run (CI's corpus-golden.yml).
+  Later the same day the corpus host declared what the 0.5 host template declares: `keliver.animatedContent@1` for Google's samples (#495,
+  U53: the AnimatedContent and Crossfade lines went) and `keliver.recordedDraw@1` for every sample (#499, U73: InfiniteProgressIndicator
+  equal), so 1 Google sample is listed: `SelectableSample`.
