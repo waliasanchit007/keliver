@@ -9,6 +9,8 @@
 abstract interface dev.keliver.compose.core.modifier/ExtraAnchoredDraggable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable|null[0]
     abstract val enabled // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val fling // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.fling|{}fling[0]
+        abstract fun <get-fling>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.fling.<get-fling>|<get-fling>(){}[0]
     abstract val onEvent // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.onEvent|{}onEvent[0]
         abstract fun <get-onEvent>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.onEvent.<get-onEvent>|<get-onEvent>(){}[0]
     abstract val orientation // dev.keliver.compose.core.modifier/ExtraAnchoredDraggable.orientation|{}orientation[0]

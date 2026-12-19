@@ -130,6 +130,20 @@ class ExtrasLockTest {
     assertTrue(missing.any { "zNew" in it }, "$missing")
   }
 
+  /**
+   * U67 (#497): the rule holds from the lock alone. A lock this branch already wrote has the member (so it is not "new" to the run);
+   * its `since` above its extra's still marks it as added later, and without a default it is refused.
+   */
+  @Test fun aMemberAddedLaterWithoutADefaultIsRefusedEvenWhenTheLockAlreadyHasIt() {
+    val fling = checkedIn.modifiers.getValue("516")
+    val member = fling.members.getValue("property:fling")
+    assertTrue(member.since > fling.since && member.default, "$member")
+    assertEquals(emptyList(), update(checkedIn).second)
+    val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = false)
+    val problems = update(checkedIn, defaults = noDefault).second
+    assertTrue(problems.any { "ExtraAnchoredDraggable" in it && "property:fling" in it && "has no default" in it }, "$problems")
+  }
+
   /** U67: a default is recorded for every member, from the sources, and a lost default is refused. */
   @Test fun theLockRecordsEachMembersDefault() {
     assertEquals(false, checkedIn.modifiers.getValue("511").members.getValue("property:block").default)
@@ -143,7 +157,7 @@ class ExtrasLockTest {
   /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
   @Test fun aChangeOfAJsonInStringMembersShapeIsRefused() {
     assertEquals(
-      setOf("modifier:511:property:actions", "modifier:518:property:boundsTransform", "widget:505:property:2"),
+      setOf("modifier:511:property:actions", "modifier:516:property:fling", "modifier:518:property:boundsTransform", "widget:505:property:2"),
       checkedIn.jsonShapes.keys,
     )
     // 518's boundsTransform holds no JSON today: its empty shape means a later spec in it is refused and needs a new member.

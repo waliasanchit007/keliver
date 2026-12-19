@@ -16,11 +16,13 @@
 package dev.keliver.compose.core.composeui.gestures.native
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.animateToWithDecay
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Box
@@ -28,8 +30,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +41,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 // MS4-47 slice 3's same-source samples: `anchoredDraggable` with `AnchoredDraggableState` and `DraggableAnchors`, and
 // `scrollable(ScrollState)`. The guest copy differs only in imports (SameSourceFilesTest.onlyImportsDiffer).
@@ -146,6 +152,100 @@ fun ScrollableInsideScroll() {
   Column(Modifier.size(200.dp).verticalScroll(outer)) {
     Box(Modifier.size(200.dp, 100.dp).background(Color(0xFFEADDFF)).scrollable(inner, Orientation.Vertical, reverseDirection = true)) { Text("inner") }
     repeat(12) { Text("Row $it", Modifier.padding(8.dp)) }
+  }
+}
+
+/**
+ * MS4-47 remainder (design §41.4): visuals that follow the drag every frame. A box is dragged along x between Closed (0) and Open (160)
+ * and sits at `state.requireOffset()` in `Modifier.offset { }`; a bar follows `state.progress(Closed, Open)` and a marker half the
+ * offset (a rounded line): per-frame lambdas the host evaluates against its own state each frame, so nothing crosses while the finger
+ * drags and the state settles.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredFollowPanel() {
+  val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
+  SideEffect {
+    state.updateAnchors(
+      DraggableAnchors {
+        SheetValue.Closed at 0f
+        SheetValue.Open at 160f
+      },
+    )
+  }
+  Column(Modifier.size(200.dp, 240.dp)) {
+    Box(Modifier.size(200.dp, 48.dp).background(Color(0xFFEADDFF))) {
+      Box(
+        Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }
+          .size(40.dp)
+          .anchoredDraggable(state, Orientation.Horizontal)
+          .background(Color(0xFF6750A4)),
+      )
+    }
+    Box(Modifier.size(16.dp))
+    LinearProgressIndicator(progress = { state.progress(SheetValue.Closed, SheetValue.Open) }, modifier = Modifier.width(160.dp))
+    Box(Modifier.size(16.dp))
+    Box(Modifier.offset { IntOffset((state.requireOffset() * 0.5f).roundToInt(), 0) }.size(24.dp).background(Color(0xFF386A20)))
+  }
+}
+
+/**
+ * MS4-47 remainder (design §41.4): `AnchoredDraggableDefaults.flingBehavior` with a positional threshold of a quarter of the distance
+ * (Compose's default is half), and `animateToWithDecay` when [decay] turns true. The box follows its offset every frame.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredFlingPanel(decay: Boolean) {
+  val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
+  SideEffect {
+    state.updateAnchors(
+      DraggableAnchors {
+        SheetValue.Closed at 0f
+        SheetValue.Open at 160f
+      },
+    )
+  }
+  val fling = AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold = { distance -> distance * 0.25f })
+  LaunchedEffect(decay) {
+    if (decay) state.animateToWithDecay(SheetValue.Open, 2000f)
+  }
+  Box(Modifier.size(200.dp, 48.dp).background(Color(0xFFEADDFF))) {
+    Box(
+      Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }
+        .size(40.dp)
+        .anchoredDraggable(state, Orientation.Horizontal, flingBehavior = fling)
+        .background(Color(0xFF6750A4)),
+    )
+  }
+}
+
+/**
+ * Three anchors at COMPUTED, non-integer pixels (so the guest's and the host's `Float` distances can differ in the last bits) with a
+ * positional threshold of [factor] of the distance (#497, design §41.4): a drag past the middle anchor asks the settle about the distance
+ * between the middle and the last anchor, not the first pair's.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredFlingThree(factor: Float) {
+  val state = remember { AnchoredDraggableState(initialValue = 0) }
+  SideEffect {
+    val unit = 55.55f
+    state.updateAnchors(
+      DraggableAnchors {
+        0 at 0f
+        1 at unit * 1.1f
+        2 at unit * 2.7f
+      },
+    )
+  }
+  val fling = AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold = { distance -> distance * factor })
+  Box(Modifier.size(200.dp, 48.dp).background(Color(0xFFEADDFF))) {
+    Box(
+      Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }
+        .size(40.dp)
+        .anchoredDraggable(state, Orientation.Horizontal, flingBehavior = fling)
+        .background(Color(0xFF6750A4)),
+    )
   }
 }
 
