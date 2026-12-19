@@ -390,13 +390,45 @@ class ProductCorpusFrameGateTest {
       }
       results += sample.id to outcome
     }
+    ratchet(results, "frame-gate.expected.txt", "frame-gate")
+  }
+
+  /**
+   * MS4-36 slice 2c, item (10): I4's height equality over the whole corpus. Every sample is recorded at the `Shell` level (every text
+   * of it a placeholder) and replayed; the frame must be exactly as tall as the live host's, so nothing below it moves at the hand-off.
+   * Each generated text-bearing widget and property is drawn by some sample (the explicit samples set every parameter), so this is the
+   * height test for all of them: a text whose placeholder cannot be as tall is refused (`not recorded: notMeasured:height:<widget>`),
+   * which is the fail-closed answer; a replay of another height is a failure. A ratchet like the pixel pass's
+   * (`frame-gate-shell.expected.txt`), and no sample may differ in height.
+   */
+  @Test fun theProductCorpusAtShellKeepsEveryHeight() {
+    if (!corpusEnabled()) return println("corpus: skipped on this platform")
+    val guest = guestCorpus + guestCorpusPickers + guestCorpusOverlays + guestIconCorpus
+    val results = mutableListOf<Pair<String, String>>()
+    for ((i, sample) in guest.withIndex()) {
+      val outcome = try {
+        gate(5000 + i, sample.id, batchesOf(sample, FrameContent.Shell), heightsOnly = true)
+      } catch (e: Throwable) {
+        "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}"
+      } finally {
+        hosts.forEach { it.close() }
+        hosts.clear()
+      }
+      results += sample.id to outcome
+    }
+    assertEquals(emptyList(), results.filter { it.second.startsWith("heights differ") }, "samples whose Shell frame is not as tall as the live host's (I4)")
+    ratchet(results, "frame-gate-shell.expected.txt", "frame-gate-shell")
+  }
+
+  /** The ratchet over [results] against [expectedFile] (see the class comment); writes `<artifact>/results.txt` and `expected.new.txt`. */
+  private fun ratchet(results: List<Pair<String, String>>, expectedFile: String, artifact: String) {
     // A pixel count is normalised ("differs"): it varies with the platform's text rendering, the ratchet is on the sample.
     val kinds = results.map { (id, outcome) -> id to if (outcome.endsWith("differing pixels")) differsFor(id) else outcome }
     val report = results.joinToString("\n") { "${it.first}\t${it.second}" }
-    writeArtifact("frame-gate/results.txt", report.encodeToByteArray())
+    writeArtifact("$artifact/results.txt", report.encodeToByteArray())
     // What is not equal today, in the expected file's own format: the file to copy over it to shrink the list.
     val current = kinds.filter { it.second != "equal" }.sortedBy { it.first }.joinToString("\n", postfix = "\n") { "${it.first}\t${it.second}" }
-    writeArtifact("frame-gate/expected.new.txt", current.encodeToByteArray())
+    writeArtifact("$artifact/expected.new.txt", current.encodeToByteArray())
     val equal = results.count { it.second == "equal" }
     val differing = kinds.count { it.second.startsWith("differs") }
     val notRecorded = results.count { it.second.startsWith("not recorded") }
@@ -408,15 +440,15 @@ class ProductCorpusFrameGateTest {
     // The ratchet (MS4-36, review M1). The expected list may only shrink: a sample that fails, differs, or is
     // refused for a new reason fails here; a sample that is now equal, or no longer refused, is fine.
     assertEquals(emptyList(), results.filter { it.second.startsWith("failed") }, "samples that failed to run")
-    val expected = File("frame-gate.expected.txt").readLines().filter { it.isNotBlank() }.associate { line ->
+    val expected = File(expectedFile).readLines().filter { it.isNotBlank() }.associate { line ->
       line.substringBefore('\t') to line.substringAfter('\t')
     }
     val worse = kinds.filter { (id, kind) -> kind != "equal" && expected[id] != kind }.map { "${it.first}: ${it.second} (expected ${expected[it.first] ?: "equal"})" }
     val shrunk = kinds.filter { (id, kind) -> kind == "equal" && id in expected }.map { it.first }
     if (shrunk.isNotEmpty()) {
       println(
-        "frame gate: ${shrunk.size} expected entries are now equal. To shrink the list, copy " +
-          "build/frame-gate/expected.new.txt over keliver-compose-core-composeui/frame-gate.expected.txt:\n  " + shrunk.joinToString("\n  "),
+        "$artifact: ${shrunk.size} expected entries are now equal. To shrink the list, copy " +
+          "build/$artifact/expected.new.txt over keliver-compose-core-composeui/$expectedFile:\n  " + shrunk.joinToString("\n  "),
       )
     }
     // Entries for samples that no longer exist would pile up unseen: fail so the list is trimmed.
@@ -424,15 +456,15 @@ class ProductCorpusFrameGateTest {
     assertEquals(
       emptyList(),
       gone,
-      "entries in keliver-compose-core-composeui/frame-gate.expected.txt for samples that no longer exist: copy " +
-        "build/frame-gate/expected.new.txt over it",
+      "entries in keliver-compose-core-composeui/$expectedFile for samples that no longer exist: copy " +
+        "build/$artifact/expected.new.txt over it",
     )
     assertEquals(
       emptyList(),
       worse,
-      "samples whose frame replay is worse than the checked-in expected list (keliver-compose-core-composeui/frame-gate.expected.txt). " +
+      "samples whose frame replay is worse than the checked-in expected list (keliver-compose-core-composeui/$expectedFile). " +
         "A sample that SHOULD be refused (a member the recorder never replays, e.g. \"not recorded: notReplayable\") or that is a " +
-        "progress indicator is accepted by copying build/frame-gate/expected.new.txt over the list, with the reason in the PR; " +
+        "known difference is accepted by copying build/$artifact/expected.new.txt over the list, with the reason in the PR; " +
         "anything else: classify the member in the group's config (or fix the host) rather than adding it.",
     )
   }

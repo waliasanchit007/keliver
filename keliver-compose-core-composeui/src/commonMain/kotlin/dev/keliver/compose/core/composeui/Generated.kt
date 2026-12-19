@@ -4199,6 +4199,10 @@ internal class ComposeUiGenAnimatedVisibility1 : GenAnimatedVisibility1<@Composa
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    5 -> plainTextLines((p_label as? kotlin.String))
+    else -> null
+  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null
@@ -4235,6 +4239,10 @@ internal class ComposeUiGenColumnScopeAnimatedVisibility1 : GenColumnScopeAnimat
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    5 -> plainTextLines((p_label as? kotlin.String))
+    else -> null
+  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null
@@ -4271,6 +4279,10 @@ internal class ComposeUiGenRowScopeAnimatedVisibility1 : GenRowScopeAnimatedVisi
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    5 -> plainTextLines((p_label as? kotlin.String))
+    else -> null
+  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null

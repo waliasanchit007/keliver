@@ -546,7 +546,7 @@
     ]
   },
   "frameRules": {
-    "notDrawnStrings": ["contentDescription"],
+    "notDrawnStrings": ["contentDescription", "label"],
     "hostReports": [
       "androidx.compose.ui.layout.onSizeChanged(onSizeChanged)",
       "androidx.compose.ui.layout.onGloballyPositioned(onGloballyPositioned)",
