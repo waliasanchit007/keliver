@@ -7,6 +7,7 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply from: rootProject.file('gradle/robolectric-offline.gradle')
 
 kotlin {
   // Share the identical js/wasmJs actuals from a single webMain source set.
