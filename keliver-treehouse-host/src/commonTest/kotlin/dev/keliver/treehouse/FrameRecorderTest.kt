@@ -138,7 +138,7 @@ class FrameRecorderTest {
     replayableModifiers = setOf(7, 8),
     knownWidgetProperties = TestSchema.knownWidgetProperties,
     knownModifierProperties = TestSchema.knownModifierProperties,
-    scrollingModifiers = setOf(8),
+    atOriginModifiers = setOf(8),
     blockingWidgetProperties = mapOf(TestSchema.TEXT to setOf(7)),
     textWidgetProperties = mapOf(TestSchema.TEXT to setOf(1)),
   )
@@ -423,7 +423,7 @@ class FrameRecorderTest {
   }
 
   @Test fun condition5AWidgetTagThatScrolls() {
-    val recorder = recorder(rules = testRecordingRules(replayableWidgets = setOf(1, 2), scrollingWidgets = setOf(TestSchema.TEXT)))
+    val recorder = recorder(rules = testRecordingRules(replayableWidgets = setOf(1, 2), atOriginWidgets = setOf(TestSchema.TEXT)))
     recorder.feed(screen(ready = true))
     assertThat(recorder.skippedFor()).isEqualTo("noFrameOrigin:${TestSchema.TEXT}")
   }

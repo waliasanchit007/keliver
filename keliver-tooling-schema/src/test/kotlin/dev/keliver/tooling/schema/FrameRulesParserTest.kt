@@ -118,7 +118,7 @@ class FrameRulesParserTest {
     val schema = parseTestSchema(Classified::class).schema
     val card = schema.widgets.single()
     assertThat(card.replayable).isTrue()
-    assertThat(card.scrolls).isTrue()
+    assertThat(card.atOrigin).isTrue()
     val properties = card.traits.filterIsInstance<ProtocolProperty>().associateBy { it.name }
     fun strings(name: String) = properties.getValue(name).containsString
     assertThat(strings("title")).isTrue() // a type alias of String
@@ -145,7 +145,7 @@ class FrameRulesParserTest {
 
     val gap = schema.modifiers.single()
     assertThat(gap.replayable).isTrue()
-    assertThat(gap.scrolls).isFalse()
+    assertThat(gap.atOrigin).isFalse()
     assertThat(gap.properties.single { it.name == "all" }.frameRule).isEqualTo(FramePropertyRule.NotData)
     assertThat(gap.properties.single { it.name == "label" }.containsString).isTrue()
   }

@@ -38,7 +38,7 @@ class GateaFoldTest {
   private val image = rules.urlWidgetProperties.keys.first()
   private val lazyItem = rules.positionKeyWidgetProperties.keys.first()
   private val container = rules.replayableWidgets.first {
-    it !in rules.scrollingWidgets && it !in rules.urlWidgetProperties && it !in rules.positionKeyWidgetProperties
+    it !in rules.atOriginWidgets && it !in rules.urlWidgetProperties && it !in rules.positionKeyWidgetProperties
   }
 
   private fun root(vararg more: Change): List<Change> = listOf(

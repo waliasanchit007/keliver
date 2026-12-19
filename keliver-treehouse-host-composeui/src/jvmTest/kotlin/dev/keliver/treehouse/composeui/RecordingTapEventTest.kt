@@ -134,8 +134,8 @@ class RecordingTapEventTest {
       rules = RecordingRules(
         replayableWidgets = setOf(1),
         replayableModifiers = emptySet(),
-        scrollingWidgets = emptySet(),
-        scrollingModifiers = emptySet(),
+        atOriginWidgets = emptySet(),
+        atOriginModifiers = emptySet(),
         blockingWidgetProperties = emptyMap(),
         blockingModifierProperties = emptyMap(),
         textWidgetProperties = emptyMap(),

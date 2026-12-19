@@ -1,5 +1,7 @@
 public final class dev/keliver/compose/root/protocol/host/KeliverComposeFrameRules {
 	public static final field INSTANCE Ldev/keliver/compose/root/protocol/host/KeliverComposeFrameRules;
+	public final fun getAtOriginModifiers ()Ljava/util/Set;
+	public final fun getAtOriginWidgets ()Ljava/util/Set;
 	public final fun getBlockingModifierProperties ()Ljava/util/Map;
 	public final fun getBlockingWidgetProperties ()Ljava/util/Map;
 	public final fun getKnownModifierProperties ()Ljava/util/Map;
@@ -12,8 +14,6 @@ public final class dev/keliver/compose/root/protocol/host/KeliverComposeFrameRul
 	public final fun getReplayableWidgets ()Ljava/util/Set;
 	public final fun getReportEvents ()Ljava/util/Map;
 	public final fun getReportModifierHandles ()Ljava/util/Map;
-	public final fun getScrollingModifiers ()Ljava/util/Set;
-	public final fun getScrollingWidgets ()Ljava/util/Set;
 	public final fun getTextModifierProperties ()Ljava/util/Map;
 	public final fun getTextPathModifierProperties ()Ljava/util/Map;
 	public final fun getTextPathWidgetProperties ()Ljava/util/Map;

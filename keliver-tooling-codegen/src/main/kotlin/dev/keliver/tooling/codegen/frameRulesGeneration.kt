@@ -45,8 +45,8 @@ import dev.keliver.tooling.schema.ProtocolWidget.ProtocolProperty
 public object ExampleFrameRules {
   public val replayableWidgets: Set<Int> = setOf(1, 3)
   public val replayableModifiers: Set<Int> = setOf(2)
-  public val scrollingWidgets: Set<Int> = setOf(3)
-  public val scrollingModifiers: Set<Int> = emptySet()
+  public val atOriginWidgets: Set<Int> = setOf(3)
+  public val atOriginModifiers: Set<Int> = emptySet()
   public val blockingWidgetProperties: Map<Int, Set<Int>> = mapOf(3 to setOf(4))
   public val blockingModifierProperties: Map<Int, Set<String>> = emptyMap()
   public val textWidgetProperties: Map<Int, Set<Int>> = mapOf(1 to setOf(1, 2))
@@ -64,13 +64,13 @@ public object ExampleFrameRules {
 internal fun ProtocolSchemaSet.declaresFrameRules(): Boolean = all.any { schema ->
   schema.widgets.any { w ->
     w.replayable ||
-      w.scrolls ||
+      w.atOrigin ||
       w.traits.any { it is ProtocolProperty && (it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty()) } ||
       w.traits.any { it is ProtocolEvent && it.isReport }
   } ||
     schema.modifiers.any { m ->
       m.replayable ||
-        m.scrolls ||
+        m.atOrigin ||
         m.hostReport ||
         m.properties.any { it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty() }
     }
@@ -98,8 +98,8 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
         )
         .addProperty(property("replayableWidgets", tags, intSet(rules.replayableWidgets), "Widgets that may be replayed (`@Replayable`)."))
         .addProperty(property("replayableModifiers", tags, intSet(rules.replayableModifiers), "Modifiers that may be replayed (`@Replayable`)."))
-        .addProperty(property("scrollingWidgets", tags, intSet(rules.scrollingWidgets), "Widgets with a recorded position (`@AtOrigin`): a frame is recorded only at their origin."))
-        .addProperty(property("scrollingModifiers", tags, intSet(rules.scrollingModifiers), "Modifiers that make their node scroll (`@AtOrigin`)."))
+        .addProperty(property("atOriginWidgets", tags, intSet(rules.atOriginWidgets), "Widgets with a recorded position (`@AtOrigin`): a frame is recorded only at their origin."))
+        .addProperty(property("atOriginModifiers", tags, intSet(rules.atOriginModifiers), "Modifiers whose node has a recorded position (`@AtOrigin`)."))
         .addProperty(property("blockingWidgetProperties", widgetProperties, intMap(rules.blockingWidgetProperties), "Per widget, the `@BlocksFrameWhenTrue` properties: nothing is recorded while one is true."))
         .addProperty(property("blockingModifierProperties", modifierProperties, nameMap(rules.blockingModifierProperties), "Per modifier, its `@BlocksFrameWhenTrue` properties."))
         .addProperty(property("textWidgetProperties", widgetProperties, intMap(rules.textWidgetProperties), "Per replayable widget, its text properties (a type that is or contains a String, `@StyleToken`, `@NeverCached` and `@Url` aside): `Shell` replaces their strings."))
@@ -162,8 +162,8 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
 
   val replayableWidgets: List<Int> = replayable.map { it.tag }
   val replayableModifiers: List<Int> = replayableMods.map { it.tag }
-  val scrollingWidgets: List<Int> = widgets.filter { it.scrolls }.map { it.tag }
-  val scrollingModifiers: List<Int> = modifiers.filter { it.scrolls }.map { it.tag }
+  val atOriginWidgets: List<Int> = widgets.filter { it.atOrigin }.map { it.tag }
+  val atOriginModifiers: List<Int> = modifiers.filter { it.atOrigin }.map { it.tag }
 
   val blockingWidgetProperties: Map<Int, List<Int>> = widgets.associateNonEmpty { w ->
     w.traits.filterIsInstance<ProtocolProperty>().filter { it.frameRule in BLOCKING }.map { it.tag }

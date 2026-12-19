@@ -115,8 +115,8 @@ class ProductCorpusFrameGateTest {
   private val rules = RecordingRules(
     replayableWidgets = Rules.replayableWidgets,
     replayableModifiers = Rules.replayableModifiers,
-    scrollingWidgets = Rules.scrollingWidgets,
-    scrollingModifiers = Rules.scrollingModifiers,
+    atOriginWidgets = Rules.atOriginWidgets,
+    atOriginModifiers = Rules.atOriginModifiers,
     blockingWidgetProperties = Rules.blockingWidgetProperties,
     blockingModifierProperties = Rules.blockingModifierProperties,
     textWidgetProperties = Rules.textWidgetProperties,
