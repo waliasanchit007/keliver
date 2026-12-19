@@ -249,6 +249,33 @@ fun AnchoredFlingThree(factor: Float) {
   }
 }
 
+/**
+ * U64 (17), design §41.4: a draggable that reads only `currentValue` until [readOffset] turns true, and then `offset` too (in the
+ * composition, not in a per-frame lambda), so the host reports the offset only from the first read on.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredReadGate(readOffset: Boolean, onState: (String) -> Unit) {
+  val state = remember { AnchoredDraggableState(initialValue = SheetValue.Closed) }
+  SideEffect {
+    state.updateAnchors(
+      DraggableAnchors {
+        SheetValue.Closed at 0f
+        SheetValue.Open at 160f
+      },
+    )
+  }
+  val reading = if (readOffset) "${state.currentValue}/${state.offset}" else "${state.currentValue}"
+  SideEffect { onState(reading) }
+  Box(Modifier.size(200.dp, 48.dp).background(Color(0xFFEADDFF))) {
+    Box(
+      Modifier.size(40.dp)
+        .anchoredDraggable(state, Orientation.Horizontal)
+        .background(Color(0xFF6750A4)),
+    )
+  }
+}
+
 /** The sheet's state is hoisted above an `if`: when [show] turns false the modifier leaves composition, and the state keeps its position. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable

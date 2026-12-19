@@ -227,6 +227,16 @@ public class RemoteObject(
     return (probe.readRemote(this, member, field) { peek(member) } as JsonPrimitive).floatOrNull
   }
 
+  /**
+   * U64 (17), design §41.4: the guest has read [member] of an object whose fields are not [fields] (an `AnchoredDraggableState`'s offset
+   * and velocity, kept in guest state). Records it as [read] does, through the read signal: it writes no Compose state, so it may run
+   * during a composition, and the binding's effect moves it to [RemoteObjectWire.observed] on the next frame. Not for a read inside a
+   * per-frame probe (the host evaluates those; see [probedFloat]).
+   */
+  public fun observe(member: Int) {
+    if (member !in seen && queued.add(member)) signal.trySend(Unit)
+  }
+
   /** Whether [member] is observed, or will be at the next flush (tests: a probe never observes a per-frame member). */
   internal fun observes(member: Int): Boolean = member in seen || member in queued
 
