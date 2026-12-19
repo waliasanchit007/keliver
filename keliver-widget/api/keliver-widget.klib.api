@@ -52,6 +52,11 @@ abstract interface dev.keliver.widget/ChangeListener { // dev.keliver.widget/Cha
     abstract fun onEndChanges() // dev.keliver.widget/ChangeListener.onEndChanges|onEndChanges(){}[0]
 }
 
+abstract interface dev.keliver.widget/FrameOrigin { // dev.keliver.widget/FrameOrigin|null[0]
+    abstract val atOrigin // dev.keliver.widget/FrameOrigin.atOrigin|{}atOrigin[0]
+        abstract fun <get-atOrigin>(): kotlin/Boolean // dev.keliver.widget/FrameOrigin.atOrigin.<get-atOrigin>|<get-atOrigin>(){}[0]
+}
+
 abstract interface dev.keliver.widget/LaidOutItems { // dev.keliver.widget/LaidOutItems|null[0]
     abstract fun laidOutItems(kotlin/Int): kotlin.ranges/IntRange? // dev.keliver.widget/LaidOutItems.laidOutItems|laidOutItems(kotlin.Int){}[0]
 }
@@ -61,11 +66,6 @@ abstract interface dev.keliver.widget/SavedStateRegistry { // dev.keliver.widget
     abstract fun consumeRestoredState(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/Any?>>? // dev.keliver.widget/SavedStateRegistry.consumeRestoredState|consumeRestoredState(){}[0]
     abstract fun registerSavedStateProvider(kotlin/Function0<kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/Any?>>>) // dev.keliver.widget/SavedStateRegistry.registerSavedStateProvider|registerSavedStateProvider(kotlin.Function0<kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.Any?>>>){}[0]
     abstract fun unregisterSavedStateProvider() // dev.keliver.widget/SavedStateRegistry.unregisterSavedStateProvider|unregisterSavedStateProvider(){}[0]
-}
-
-abstract interface dev.keliver.widget/ScrollOrigin { // dev.keliver.widget/ScrollOrigin|null[0]
-    abstract val atOrigin // dev.keliver.widget/ScrollOrigin.atOrigin|{}atOrigin[0]
-        abstract fun <get-atOrigin>(): kotlin/Boolean // dev.keliver.widget/ScrollOrigin.atOrigin.<get-atOrigin>|<get-atOrigin>(){}[0]
 }
 
 abstract interface dev.keliver.widget/TextLines { // dev.keliver.widget/TextLines|null[0]

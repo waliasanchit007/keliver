@@ -230,11 +230,38 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     body has several statements takes edits (they were all refused: the root had no source) and reorders its
     statements; the root itself takes no arguments (refused, "not in the source") and the inspector offers it no
     control.
-  - *Not yet*: inserting a NEW generated widget (the palette's drops still go through legacy's exporter, so a
-    new `Text` cannot be written into a generated screen: about 1 day, a Compose node emitter from the metadata);
-    adding a modifier element or an event handler from the inspector (about 0.5 each); a slot that is not
-    passed cannot be added (write-back refuses adding a slot); the relay's documents stay under
-    `LegacyCatalog` (MS4-53's precondition (b)), so the relay validates no generated value against its kind.
+  - *Insert a new widget* (slice 3's remainder): the palette of a generated screen lists the app's groups' widgets by group
+    (the relay's `/compose-catalog`; `X-Keliver-Compose-Groups` narrows it, no header = every group), each row with its KDoc, a
+    scope-extension widget only under a parent that gives its scope (`ComposeWidgetCatalog.fitsUnder`: the `ScopeChain` rule,
+    stopping at an inner scope with the same DSL marker; a plain overload is not offered where the extension overload fits, since
+    ingest would read it back as the extension). The node is built from the metadata (`ComposeNodes.newNode`): each REQUIRED
+    value parameter at a placeholder of its kind (the parameter's name as text, `0`, `false`, `0f`, black, `0.dp`,
+    `14.sp`, `Icons.Filled.Add` only when the app has the icons-core group), each required slot empty (one content slot = the node's own children, several = `slot:<name>` nodes), a required
+    event on the argument-free Bindings action the USER chose (never the first one silently: it would fire a real action nobody
+    picked; the engine takes `chosenAction`; the editor's action picker lists the screen's argument-free actions and inserts with the one chosen, cancel writes nothing, none refuses); no optional parameter. What would need a guess is
+    refused with the reason, never written: a required value with no placeholder (a state, a painter, a shape, a range, an
+    alignment), a required event with no chosen action (an empty `{ }` is not written: owner question (a)), a pager.
+    `ComposeEmitter` writes `Name(first, second = …) { children }` at the target's depth, the leading required parameters
+    positional (until a slot or skipped parameter), the rest named, an event as `onClick = { b.x() }`, the last parameter's slot
+    as the trailing lambda; `InsertNode` write-back uses it for every `<fq>#<tag>` node (legacy nodes keep the exporter).
+    Unedited files stay byte for byte and insert-then-undo restores every byte (`InsertWriteBackTest`: a plain widget, a widget
+    with a required slot and event, a scoped one into a `Row`, one into a lazy `item { }`, and all 142 widgets of the product
+    groups through one path: 106 insert and read back at 0 RawCode, the rest are refused with a reason).
+  - *Add a modifier element, wire an event*: the inspector's "+ add a modifier" lists the generated modifiers the node's scope
+    allows (`weight` only under a Row/Column content), one pick appends `.name(required arguments)` at the end of the chain
+    (`ComposeNodes.addModifierElement`: the element key and its required arguments at their placeholders; the same refusals);
+    an event row is a choice among the Bindings actions that take no value (`{ b.x() }`; a `b::x` in the source is read as the
+    same action and written back as the lambda only when the handler is edited), and an optional event can go back to "not wired".
+    Written by `ComposeWriteBack`'s element insert and argument add/replace/remove; undone byte for byte.
+  - *The catalog per document* (MS4-53's preconditions (a)–(c)): a document is typed against the catalog of its own kind,
+    read from its node types because the wire does not carry the catalog (`documentKindOf`, `UiDocument.typedByItsKind`):
+    generated → `ComposeWidgetCatalog`, legacy → the plugged legacy catalog, neither (empty, only app components) → generated
+    in an editor with no legacy, legacy where it is plugged in (the dogfood); a generated screen with no catalog yet is typed
+    against `WidgetCatalog.Empty`, never against legacy's. `Portal.kt` and portal-mcp's `Tools.decodeDocument` use it. The engine
+    refuses a scope-extension widget placed outside its scope.
+  - *Not yet*: the 36 widgets with no placeholder or scope (above); a palette preview card for a generated widget; a slot that
+    is not passed cannot be added (write-back refuses adding a slot); the relay's own documents stay under `LegacyCatalog`, so
+    the relay validates no generated value against its kind.
 - **Pixels on wasm are not captured**: this repository's wasm test runner cannot capture Compose
   pixels (skiko, U41). The wasm evidence is the protocol equality. The host renderers are common
   code and compile for wasmJs, but their pixels are checked on the JVM.
@@ -251,7 +278,16 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
 - **The value table is fixed**: `Color(red =, …)`, `dimensionResource`, arithmetic on `Dp`, and
   app-defined theme extensions are RawCode (`Color.copy(alpha =)` is read). Extending it is a
   table entry per value form. Values are matched **by their spelling, not their resolved type or
-  import**.
+  import**. MS4-29f added the entries the corpus shows most (a solid `BorderStroke` and the `*Defaults` borders, `IntrinsicSize`,
+  `ToggleableState`, `PageSize`, a `Long`, `Painter`, `ColorFilter.tint(color)`, `fadeIn()`/`fadeOut()` with no arguments, `tween(literals)`):
+  each is a hand mirror in `keliver-compose-values` with its own wire, so each is a hand entry in `ComposeValues.kt`
+  (`CommonValueTypesIngestTest`), not a call record from the generated table. What the table still lacks, by sample count in the corpus:
+  per-frame lambdas (`progress = { fill }`), state handles held in a local, the other transitions and specs.
+- **A template part over an item** (MS4-29f): the item of an `items(list) { name -> }` / `itemsIndexed` block is a bare-name binding when
+  the list is a declared `List<String|Int|Long|Boolean>`; the canvas does not substitute it per row yet (as it does not an index).
+- **A `val` before the root** (MS4-29f, U71): a plain `val x = <expression>` on a Compose-shaped component, placed BEFORE the first
+  composable statement, is code the editor does not touch (no node, no RawCode); a `val` after a composable (a node moved above it would no
+  longer compile), a `var`, a delegated local and a read of the local by a widget stay RawCode.
 - **Resolution is by the file's imports only.** A same-package declaration in *another* file, and
   a legacy star import that also gives a generated name, are not seen.
 - **Conditions on the canvas** read single-term Boolean and emptiness tests only (ingest reads

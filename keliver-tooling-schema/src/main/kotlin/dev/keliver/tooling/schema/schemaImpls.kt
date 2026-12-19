@@ -120,7 +120,7 @@ internal data class ParsedProtocolWidget(
   override val traits: List<ProtocolTrait> = emptyList(),
   override val internalComposable: Boolean = false,
   override val replayable: Boolean = false,
-  override val scrolls: Boolean = false,
+  override val atOrigin: Boolean = false,
 ) : ProtocolWidget
 
 @Serializable
@@ -178,7 +178,7 @@ internal data class ParsedProtocolModifier(
   override val documentation: String? = null,
   override val properties: List<ParsedProtocolModifierProperty> = emptyList(),
   override val replayable: Boolean = false,
-  override val scrolls: Boolean = false,
+  override val atOrigin: Boolean = false,
   override val hostReport: Boolean = false,
 ) : ProtocolModifier
 

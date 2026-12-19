@@ -1286,6 +1286,22 @@ object WriteBack {
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
   ): KtExpression? = place(block, after, factory) { indent ->
+    // MS4-30: a generated widget is written whole from the editor metadata (the legacy exporter does not know it).
+    if (node is DocNode.Widget && node.type.startsWith("dev.keliver.compose.")) {
+      val catalog = ComposeIngest.catalog()
+      if (catalog.widget(node.type) != null) {
+        return@place when (val r = ComposeEmitter.statement(node, indent, catalog, bindings.get())) {
+          is ComposeEmitter.Result.Ok -> {
+            need(r.imports)
+            statementOf(factory, r.text)
+          }
+          is ComposeEmitter.Result.No -> {
+            bail(r.why)
+            null
+          }
+        }
+      }
+    }
     // P0 indent fix: the statement text is emitted re-indented to the destination depth.
     val emitted = NodeEmitter.statement(node, indent, components, parentType, bindings.get(), compact = true)
     need(emitted.imports)

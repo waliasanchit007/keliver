@@ -17,6 +17,8 @@
 
 package dev.keliver.compose.perframe
 
+import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
@@ -75,3 +77,55 @@ public fun perFrameLayer(site: String, debug: Boolean?, run: (FloatArray) -> Uni
   val form = probe(Site(site), lambda, names.size, { v, k -> v[k] }, rounded = false, ctor = PerFrameLayerForm.ctor(names), debug = debug, run = probeRun)
   return PerFrameLayerForm.narrow(form, names)
 }
+
+/**
+ * The debug-build sampled check for a `graphicsLayer {}` block (design §37.2, §37.3): as [PerFrameCache]'s check for a lambda,
+ * on every [PerFrameProbes.sampleEvery]-th composition of the call site (the first included) in a debug host the block is
+ * probed AGAIN, at the size its recording was made at, and its layer form is compared with the one the host holds
+ * ([held]). A difference is something the guest cannot observe that changed since the first probe (a plain `var`, a clock,
+ * a random number) or a branch between the probe values: reported through [AnimationMismatches], never thrown. The caller
+ * makes one per call site (`remember`), reads the block's recording first (so [held] is current) and runs [check] in the
+ * same composition.
+ */
+@KeliverGeneratedApi
+public class PerFrameLayerSampler(private val site: String) {
+  private var hits = 0
+  private var has = false
+  private var held: PerFrameForm? = null
+  private var width = 0f
+  private var height = 0f
+
+  /** The layer form the recording at ([widthPx], [heightPx]) sent (null: no setter follows a host value). */
+  public fun held(form: PerFrameForm?, widthPx: Float, heightPx: Float) {
+    held = form
+    width = widthPx
+    height = heightPx
+    has = true
+  }
+
+  /** On a sampled composition of a debug host ([debug] true), probes again with [again] and reports a form that differs. */
+  public fun check(debug: Boolean?, again: (widthPx: Float, heightPx: Float) -> PerFrameForm?) {
+    if (debug != true || !has || PerFrameProbes.sampleEvery <= 0) return
+    hits++
+    if ((hits - 1) % PerFrameProbes.sampleEvery != 0) return
+    val fresh = try {
+      Snapshot.withoutReadObservation { again(width, height) }
+    } catch (x: PerFrameLambdaException) {
+      AnimationMismatches.report(x.message + NOTE)
+      return
+    }
+    val remembered = held
+    val same = if (fresh == null || remembered == null) fresh == remembered else PerFrameCache.sameForm(fresh, remembered)
+    if (same) return
+    val host = remembered?.fallback()?.joinToString(prefix = "[", postfix = "]") ?: "no setter follows a host value"
+    val guest = fresh?.fallback()?.joinToString(prefix = "[", postfix = "]") ?: "no setter follows a host value"
+    AnimationMismatches.report(
+      "Keliver: `$site` gave a different layer form when probed again (its setters at rest are $guest in the guest, $host in the " +
+        "form the host draws), though no guest state it read changed. It reads something the guest cannot observe that changed after " +
+        "it was first probed (a plain `var`, a clock, a random number), or branches between the values it was probed at: the host keeps " +
+        "drawing the old form. Keep the value in `mutableStateOf`, or pass the value itself." + NOTE,
+    )
+  }
+}
+
+private const val NOTE = " (Found by the debug build's sampled check, which probes a graphicsLayer block again every few compositions.)"

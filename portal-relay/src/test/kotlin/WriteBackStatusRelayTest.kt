@@ -94,6 +94,22 @@ class WriteBackStatusRelayTest {
   }
 
   /**
+   * Waits (bounded, like [awaitStatus]) until the change stream carries every one of [needles]. The status is set
+   * before its event is written to the stream, so a test that reads the stream right after [awaitStatus] races it.
+   */
+  private fun awaitEvent(f: Fixture, vararg needles: String): String {
+    val deadline = System.currentTimeMillis() + 30_000
+    while (System.currentTimeMillis() < deadline) {
+      val text = f.events.toString()
+      if (needles.all { it in text }) return text
+      Thread.sleep(25)
+    }
+    val text = f.events.toString()
+    assertTrue(needles.all { it in text }, "the change stream carries ${needles.toList()}: $text")
+    return text
+  }
+
+  /**
    * K3 fifth review, S-a: deleting a use of a local declaration is not moving
    * it out of scope — the delete is accepted AND written in place (it was
    * refused at write-back, wedging the screen).
@@ -188,8 +204,7 @@ class WriteBackStatusRelayTest {
     assertTrue("without losing code" in status.message && "home.kt" in status.message, status.message)
     assertEquals(home, f.file.readText(), "the file is untouched")
     // The editor hears it on the change stream ...
-    val events = f.events.toString()
-    assertTrue("\"writeBack\":{" in events && "\"outcome\":\"refused\"" in events, events)
+    awaitEvent(f, "\"writeBack\":{", "\"outcome\":\"refused\"")
     // ... and an undo writes the file as it was (nothing to write: it is unchanged).
     assertTrue(f.svc.undo("t").ok)
     assertEquals("surgical", awaitStatus(f.svc, f.svc.doc.version).outcome)
@@ -210,7 +225,7 @@ class WriteBackStatusRelayTest {
     assertEquals("discarded", status.outcome, status.toString())
     assertFalse(status.written)
     assertTrue("could not be written" in status.message && "discarded" in status.message, status.message)
-    assertTrue("\"outcome\":\"discarded\"" in f.events.toString(), f.events.toString())
+    awaitEvent(f, "\"outcome\":\"discarded\"")
     assertEquals(home, f.file.readText())
     // An IDE edit with nothing unwritten: the status says the file was read (it clears the editor's warning).
     val edited = home.replace("\"a\"", "\"A\"")
@@ -478,7 +493,7 @@ class WriteBackStatusRelayTest {
     awaitStatus(f.svc, ack.version)
     assertTrue("COMPILED_VERSION_home: Int = ${DocumentService.sourceDigest(f.file.readText())}" in stamp.readText(), stamp.readText())
     // Every change event carries the component-registry version (editors redraw instances when it moves).
-    assertTrue("\"components\":0" in f.events.toString(), f.events.toString())
+    awaitEvent(f, "\"components\":0")
   }
 
   @Test fun aReplaceRawWithATrailingCommentIsRefusedAsAnOp() {

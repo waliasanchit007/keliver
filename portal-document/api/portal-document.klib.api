@@ -6,6 +6,18 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:portal-document>
+final enum class dev.keliver.portal.document/DocumentKind : kotlin/Enum<dev.keliver.portal.document/DocumentKind> { // dev.keliver.portal.document/DocumentKind|null[0]
+    enum entry Generated // dev.keliver.portal.document/DocumentKind.Generated|null[0]
+    enum entry Legacy // dev.keliver.portal.document/DocumentKind.Legacy|null[0]
+    enum entry Neutral // dev.keliver.portal.document/DocumentKind.Neutral|null[0]
+
+    final val entries // dev.keliver.portal.document/DocumentKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.portal.document/DocumentKind> // dev.keliver.portal.document/DocumentKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.portal.document/DocumentKind // dev.keliver.portal.document/DocumentKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.portal.document/DocumentKind> // dev.keliver.portal.document/DocumentKind.values|values#static(){}[0]
+}
+
 sealed interface dev.keliver.portal.document/DocNode { // dev.keliver.portal.document/DocNode|null[0]
     abstract val handle // dev.keliver.portal.document/DocNode.handle|{}handle[0]
         abstract fun <get-handle>(): dev.keliver.portal.document/Handle // dev.keliver.portal.document/DocNode.handle.<get-handle>|<get-handle>(){}[0]
@@ -1019,6 +1031,46 @@ final value class dev.keliver.portal.document/Handle { // dev.keliver.portal.doc
     }
 }
 
+final object dev.keliver.portal.document/ComposeNodes { // dev.keliver.portal.document/ComposeNodes|null[0]
+    final fun addModifierElement(dev.keliver.portal.document/DocNode.Widget, dev.keliver.portal/ComposeWidgetCatalog.Entry, kotlin.collections/List<kotlin/String>, kotlin/String? = ..., kotlin/Boolean = ...): dev.keliver.portal.document/ComposeNodes.NewOps // dev.keliver.portal.document/ComposeNodes.addModifierElement|addModifierElement(dev.keliver.portal.document.DocNode.Widget;dev.keliver.portal.ComposeWidgetCatalog.Entry;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.Boolean){}[0]
+    final fun newNode(dev.keliver.portal/ComposeWidgetCatalog.Entry, kotlin.collections/List<kotlin/String>, dev.keliver.portal.document/Handle = ..., kotlin/String? = ..., kotlin/Boolean = ...): dev.keliver.portal.document/ComposeNodes.NewNode // dev.keliver.portal.document/ComposeNodes.newNode|newNode(dev.keliver.portal.ComposeWidgetCatalog.Entry;kotlin.collections.List<kotlin.String>;dev.keliver.portal.document.Handle;kotlin.String?;kotlin.Boolean){}[0]
+    final fun nextElementIndex(dev.keliver.portal.document/DocNode.Widget): kotlin/Int // dev.keliver.portal.document/ComposeNodes.nextElementIndex|nextElementIndex(dev.keliver.portal.document.DocNode.Widget){}[0]
+    final fun requiredEvent(dev.keliver.portal/ComposeWidgetCatalog.Entry): kotlin/String? // dev.keliver.portal.document/ComposeNodes.requiredEvent|requiredEvent(dev.keliver.portal.ComposeWidgetCatalog.Entry){}[0]
+    final fun wireEvent(dev.keliver.portal.document/DocNode.Widget, kotlin/String, kotlin/String): dev.keliver.portal.document/DocOp // dev.keliver.portal.document/ComposeNodes.wireEvent|wireEvent(dev.keliver.portal.document.DocNode.Widget;kotlin.String;kotlin.String){}[0]
+
+    sealed interface NewNode { // dev.keliver.portal.document/ComposeNodes.NewNode|null[0]
+        final class Built : dev.keliver.portal.document/ComposeNodes.NewNode { // dev.keliver.portal.document/ComposeNodes.NewNode.Built|null[0]
+            constructor <init>(dev.keliver.portal.document/DocNode.Widget) // dev.keliver.portal.document/ComposeNodes.NewNode.Built.<init>|<init>(dev.keliver.portal.document.DocNode.Widget){}[0]
+
+            final val node // dev.keliver.portal.document/ComposeNodes.NewNode.Built.node|{}node[0]
+                final fun <get-node>(): dev.keliver.portal.document/DocNode.Widget // dev.keliver.portal.document/ComposeNodes.NewNode.Built.node.<get-node>|<get-node>(){}[0]
+        }
+
+        final class Refused : dev.keliver.portal.document/ComposeNodes.NewNode { // dev.keliver.portal.document/ComposeNodes.NewNode.Refused|null[0]
+            constructor <init>(kotlin/String) // dev.keliver.portal.document/ComposeNodes.NewNode.Refused.<init>|<init>(kotlin.String){}[0]
+
+            final val why // dev.keliver.portal.document/ComposeNodes.NewNode.Refused.why|{}why[0]
+                final fun <get-why>(): kotlin/String // dev.keliver.portal.document/ComposeNodes.NewNode.Refused.why.<get-why>|<get-why>(){}[0]
+        }
+    }
+
+    sealed interface NewOps { // dev.keliver.portal.document/ComposeNodes.NewOps|null[0]
+        final class Ops : dev.keliver.portal.document/ComposeNodes.NewOps { // dev.keliver.portal.document/ComposeNodes.NewOps.Ops|null[0]
+            constructor <init>(kotlin.collections/List<dev.keliver.portal.document/DocOp>) // dev.keliver.portal.document/ComposeNodes.NewOps.Ops.<init>|<init>(kotlin.collections.List<dev.keliver.portal.document.DocOp>){}[0]
+
+            final val ops // dev.keliver.portal.document/ComposeNodes.NewOps.Ops.ops|{}ops[0]
+                final fun <get-ops>(): kotlin.collections/List<dev.keliver.portal.document/DocOp> // dev.keliver.portal.document/ComposeNodes.NewOps.Ops.ops.<get-ops>|<get-ops>(){}[0]
+        }
+
+        final class Refused : dev.keliver.portal.document/ComposeNodes.NewOps { // dev.keliver.portal.document/ComposeNodes.NewOps.Refused|null[0]
+            constructor <init>(kotlin/String) // dev.keliver.portal.document/ComposeNodes.NewOps.Refused.<init>|<init>(kotlin.String){}[0]
+
+            final val why // dev.keliver.portal.document/ComposeNodes.NewOps.Refused.why|{}why[0]
+                final fun <get-why>(): kotlin/String // dev.keliver.portal.document/ComposeNodes.NewOps.Refused.why.<get-why>|<get-why>(){}[0]
+        }
+    }
+}
+
 final const val dev.keliver.portal.document/DP_CTOR_FORM // dev.keliver.portal.document/DP_CTOR_FORM|{}DP_CTOR_FORM[0]
     final fun <get-DP_CTOR_FORM>(): kotlin/String // dev.keliver.portal.document/DP_CTOR_FORM.<get-DP_CTOR_FORM>|<get-DP_CTOR_FORM>(){}[0]
 
@@ -1044,6 +1096,7 @@ final fun (dev.keliver.portal.document/PropValue.Template).dev.keliver.portal.do
 final fun (dev.keliver.portal.document/PropValue.Template).dev.keliver.portal.document/text(): kotlin/String // dev.keliver.portal.document/text|text@dev.keliver.portal.document.PropValue.Template(){}[0]
 final fun (dev.keliver.portal.document/PropValue.Token).dev.keliver.portal.document/toTreeValue(): dev.keliver.portal/Token // dev.keliver.portal.document/toTreeValue|toTreeValue@dev.keliver.portal.document.PropValue.Token(){}[0]
 final fun (dev.keliver.portal.document/UiDocument).dev.keliver.portal.document/toWidgetTree(kotlin.collections/Map<kotlin/String, kotlin/Any?> = ..., kotlin/Boolean = ...): dev.keliver.portal/WidgetNode // dev.keliver.portal.document/toWidgetTree|toWidgetTree@dev.keliver.portal.document.UiDocument(kotlin.collections.Map<kotlin.String,kotlin.Any?>;kotlin.Boolean){}[0]
+final fun (dev.keliver.portal.document/UiDocument).dev.keliver.portal.document/typedByItsKind(dev.keliver.portal/WidgetCatalog?, dev.keliver.portal/WidgetCatalog, dev.keliver.portal.document/DocumentKind): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/typedByItsKind|typedByItsKind@dev.keliver.portal.document.UiDocument(dev.keliver.portal.WidgetCatalog?;dev.keliver.portal.WidgetCatalog;dev.keliver.portal.document.DocumentKind){}[0]
 final fun (dev.keliver.portal.document/UiDocument).dev.keliver.portal.document/withoutArithmetic(): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/withoutArithmetic|withoutArithmetic@dev.keliver.portal.document.UiDocument(){}[0]
 final fun (dev.keliver.portal.document/UiDocument).dev.keliver.portal.document/withoutConditionals(): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/withoutConditionals|withoutConditionals@dev.keliver.portal.document.UiDocument(){}[0]
 final fun (dev.keliver.portal.document/UiDocument).dev.keliver.portal.document/withoutExtendedConditions(): dev.keliver.portal.document/UiDocument // dev.keliver.portal.document/withoutExtendedConditions|withoutExtendedConditions@dev.keliver.portal.document.UiDocument(){}[0]
@@ -1057,6 +1110,7 @@ final fun dev.keliver.portal.document/arithFields(dev.keliver.portal.document/Pr
 final fun dev.keliver.portal.document/arithOperandsOf(dev.keliver.portal.document/PropValue?): kotlin.collections/List<dev.keliver.portal.document/PropValue> // dev.keliver.portal.document/arithOperandsOf|arithOperandsOf(dev.keliver.portal.document.PropValue?){}[0]
 final fun dev.keliver.portal.document/canonicalValue(dev.keliver.portal.document/PropValue): dev.keliver.portal.document/PropValue // dev.keliver.portal.document/canonicalValue|canonicalValue(dev.keliver.portal.document.PropValue){}[0]
 final fun dev.keliver.portal.document/conditionNodeProps(dev.keliver.portal/Cond): kotlin.collections/Map<kotlin/String, dev.keliver.portal.document/PropValue> // dev.keliver.portal.document/conditionNodeProps|conditionNodeProps(dev.keliver.portal.Cond){}[0]
+final fun dev.keliver.portal.document/documentKindOf(dev.keliver.portal.document/DocNode): dev.keliver.portal.document/DocumentKind // dev.keliver.portal.document/documentKindOf|documentKindOf(dev.keliver.portal.document.DocNode){}[0]
 final fun dev.keliver.portal.document/isArithmetic(dev.keliver.portal.document/PropValue?): kotlin/Boolean // dev.keliver.portal.document/isArithmetic|isArithmetic(dev.keliver.portal.document.PropValue?){}[0]
 final fun dev.keliver.portal.document/lit(kotlin/Any?): dev.keliver.portal.document/PropValue.Lit // dev.keliver.portal.document/lit|lit(kotlin.Any?){}[0]
 final fun dev.keliver.portal.document/staticIntValue(dev.keliver.portal.document/PropValue): kotlin/Int? // dev.keliver.portal.document/staticIntValue|staticIntValue(dev.keliver.portal.document.PropValue){}[0]

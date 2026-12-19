@@ -61,15 +61,16 @@ import kotlin.annotation.AnnotationTarget.PROPERTY
 public annotation class Replayable
 
 /**
- * The [Widget] scrolls, or the [Modifier] makes the node it is applied to scroll. A frame is
- * recorded only while every such node in the recorded subtree is at its origin (its first item at
- * offset 0, or offset 0, or its first page), as its host widget reports through `ScrollOrigin`. A
- * node marked here whose host widget does not report its origin blocks the recording (fail closed),
- * so a scroller cannot be recorded scrolled by mistake.
+ * The [Widget] has a recorded position (a scroller, a drawer, a picker, a snackbar host), or the
+ * [Modifier] gives the node it is applied to one (a scroll modifier). A frame is recorded only
+ * while every such node in the recorded subtree is at its origin (its first item at offset 0, or
+ * offset 0, or its first page, or closed, or with no preset value), as its host widget reports
+ * through `FrameOrigin`. A node marked here whose host widget does not report its origin blocks
+ * the recording (fail closed), so a position cannot be recorded moved by mistake.
  */
 @Retention(RUNTIME)
 @Target(CLASS)
-public annotation class Scrolls
+public annotation class AtOrigin
 
 /**
  * Only on a [Modifier] with exactly one `Int` property, the guest's handle for a callback the host runs and answers on

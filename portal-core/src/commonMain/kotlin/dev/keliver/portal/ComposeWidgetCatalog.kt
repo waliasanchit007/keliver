@@ -174,6 +174,43 @@ public class ComposeWidgetCatalog private constructor(
   /** The widget overload a node's [type] (`<guest>#<tag>`) names, or null. */
   public fun entry(type: String): Entry? = byType[type]
 
+  private val scopesByParent: Map<String, List<String>> = buildMap<String, MutableList<String>> {
+    for ((scope, parents) in scopeParents) for (p in parents) getOrPut(p) { mutableListOf() } += scope
+  }
+
+  /**
+   * The scopes the content of a node keyed [parentKey] gives: a widget type with one content slot, an
+   * `<owner>/slot:<name>` key ([slotScopeKey]) for a slot of a widget with several, or a lazy item block.
+   */
+  public fun scopesGivenBy(parentKey: String): List<String> = scopesByParent[parentKey].orEmpty()
+
+  /**
+   * MS4-30 (MS4-53 precondition (a)): whether the widget [entry] may be placed in content whose enclosing
+   * nodes are [ancestors], innermost first (each a widget type, a `<owner>/slot:<name>` key or a lazy block
+   * type; a `Condition`/`Repeat` is looked through by the caller). Only a widget that is itself a scope
+   * extension ([Entry.receiverScope], `RowScope.NavigationBarItem`) is restricted: it needs an enclosing node
+   * that gives the scope. The search is the canvas's `ScopeChain` rule: it stops at an inner scope with the
+   * same DSL marker (`Column { Box { weight } }` has no `ColumnScope` receiver, as Kotlin refuses it). The
+   * metadata carries no marker, so [scopeMarker] derives it the way the generator reads it from Compose.
+   */
+  public fun fitsUnder(entry: Entry, ancestors: List<String>): Boolean {
+    val needed = entry.receiverScope
+    if (needed == null) {
+      // The recognizer binds a call to the scope-extension overload when one fits (`ColumnScope.AnimatedVisibility`) and to the plain
+      // one otherwise: a plain overload written where an extension fits would read back as the extension.
+      return widgetEntries.none { it.guest == entry.guest && it.receiverScope != null && fitsUnder(it, ancestors) }
+    }
+    for (a in ancestors) {
+      val given = scopesGivenBy(a)
+      if (needed in given) return true
+      if (given.any { scopeMarker(it) == scopeMarker(needed) }) return false
+    }
+    return false
+  }
+
+  /** The widget entries a palette offers under [ancestors] (innermost first), grouped by their group in input order. */
+  public fun offeredUnder(ancestors: List<String>): List<Entry> = widgetEntries.filter { fitsUnder(it, ancestors) }
+
   /** The modifier a catalog key (`padding#2`) or a modifier-map element key (`0:padding#2`) names, or null. */
   public fun modifierEntry(key: String): Entry? = modifierByKey[key.substringAfter(':')]
 
@@ -200,6 +237,23 @@ public class ComposeWidgetCatalog private constructor(
   }
 
   public companion object {
+    /**
+     * The DSL marker a guest scope carries: Compose's layout scopes (`RowScope`, `ColumnScope`, `BoxScope`, the flow
+     * scopes) share `LayoutScopeMarker`, every other scope is its own (`LazyItemScope` has the lazy marker).
+     */
+    internal fun scopeMarker(scope: String): String =
+      if (scope.startsWith("dev.keliver.compose.foundation.layout.")) "layout" else scope
+
+    /** The relay's response header naming the app's whole group set (`core,coil,values,icons-core`), on `GET /compose-catalog`. */
+    public const val GROUPS_HEADER: String = "X-Keliver-Compose-Groups"
+
+    /**
+     * The app's group set from the [GROUPS_HEADER] value, or null when the relay sent none: a relay older than MS4-53 slice 2 serves
+     * every packaged group and no header, so "no header" reads as "every group" (MS4-53 precondition (c)), never as "no group".
+     */
+    public fun groupsFromHeader(header: String?): List<String>? =
+      header?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.takeIf { it.isNotEmpty() }
+
     /** The scope of a lazy list's `item { }` / `items { }` content. */
     public const val LAZY_ITEM_SCOPE: String = "dev.keliver.compose.foundation.lazy.LazyItemScope"
 
