@@ -448,10 +448,17 @@ public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debu
   }
 
 /** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */
-private class Probed(val form: PerFrameForm, val inputRef: Pair<ReadHandle<*>, AnimatedRef>?, val unsettled: Boolean) {
-  override fun equals(other: Any?): Boolean = other is Probed && other.form == form
-  override fun hashCode(): Int = form.hashCode()
+internal class Probed(val form: PerFrameForm?, val inputRef: Pair<ReadHandle<*>, AnimatedRef>?, val unsettled: Boolean, val extra: Any? = null) {
+  override fun equals(other: Any?): Boolean = other is Probed && other.form == form && other.extra == extra
+  override fun hashCode(): Int = (form?.hashCode() ?: 0) * 31 + (extra?.hashCode() ?: 0)
 }
+
+/**
+ * What one probe run gives [PerFrameCache]: the form (null for a layer block none of whose setters follows a host value) and
+ * [extra], what the caller computed in the same run and wants kept with it (a `graphicsLayer` block's recording at rest;
+ * compared with `equals`, so an unchanged re-probe does not recompose).
+ */
+internal class ProbeOutcome(val form: PerFrameForm?, val extra: Any? = null)
 
 /**
  * MS4-51b slice 2a (design §37.1): probes remembered. Each lambda's probe is a `derivedStateOf`, so it runs again only when
@@ -463,7 +470,14 @@ private class Probed(val form: PerFrameForm, val inputRef: Pair<ReadHandle<*>, A
 internal object PerFrameCache {
   const val SIZE: Int = 256
 
-  private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>, val probe: (ProbeRun) -> PerFrameForm) {
+  private class Entry(
+    val site: String,
+    val debug: Boolean?,
+    val variant: Any?,
+    val sampled: Boolean,
+    val state: State<Probed>,
+    val probe: (ProbeRun) -> ProbeOutcome,
+  ) {
     var hits = 0
 
     /** The build for the sampled check: [debug], or what the stub the modifier is passed to settled ([settlePerFrameRefusals]). */
@@ -484,18 +498,21 @@ internal object PerFrameCache {
    * caller to what the lambda reads).
    */
   private fun sample(e: Entry, remembered: Probed) {
+    // A graphicsLayer block's check is PerFrameLayerSampler's (it also holds the size the recording was made at).
+    if (!e.sampled) return
+    val held = remembered.form ?: return
     if (e.sampleDebug == null && e.debug == null && !e.queued) awaitBuild(e)
     if (e.sampleDebug != true || PerFrameProbes.sampleEvery <= 0) return
     e.hits++
     if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
     val fresh = try {
-      Snapshot.withoutReadObservation { e.probe(ProbeRun()) }
+      Snapshot.withoutReadObservation { e.probe(ProbeRun()).form }
     } catch (x: PerFrameLambdaException) {
       AnimationMismatches.report(x.message + SAMPLED_NOTE)
       return
     }
-    if (sameForm(fresh, remembered.form)) return
-    val host = remembered.form.fallback()?.joinToString(prefix = "[", postfix = "]")
+    if (fresh == null || sameForm(fresh, held)) return
+    val host = held.fallback()?.joinToString(prefix = "[", postfix = "]")
     val guest = fresh.fallback()?.joinToString(prefix = "[", postfix = "]")
     AnimationMismatches.report(
       "Keliver: `${e.site}` gave a different form when probed again (its value at rest is $guest in the guest, $host in the form the " +
@@ -546,19 +563,27 @@ internal object PerFrameCache {
     if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)(null)
   }
 
-  fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm {
+  fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm =
+    remembered(lambda, site, debug, null, sampled = true) { run -> ProbeOutcome(probe(run)) }.form!!
+
+  /**
+   * The remembered probe of [lambda] (a value lambda, or a `graphicsLayer {}` block: design §37.4). [variant] is what else the
+   * probe depends on without reading snapshot state (a layer block's size): an entry made for another variant is dropped and
+   * probed again as a first probe. [sampled] says [sample] covers the entry (a layer block's check is [PerFrameLayerSampler]'s).
+   */
+  fun remembered(lambda: Any, site: String, debug: Boolean?, variant: Any?, sampled: Boolean, probe: (ProbeRun) -> ProbeOutcome): Probed {
     // The build an earlier entry of this lambda was settled with: a re-probe of it (its input changed) keeps it.
     var carried: Boolean? = null
-    entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug }?.let { e ->
+    entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug && it.variant == variant && it.sampled == sampled }?.let { e ->
       carried = e.sampleDebug
       val p = e.state.value
       // Re-probed just now into a refusal for the next stub: returned, no longer kept.
-      if (p.unsettled) return p.form
+      if (p.unsettled) return p
       val current = p.inputRef?.let { (h, ref) -> h.ref == ref } ?: true
       if (current) {
         entries[lambda] = e
         sample(e, p)
-        return p.form
+        return p
       }
     }
     // The budget's key is the lambda's class: one per lambda literal, so one per call site (not per instance, not per
@@ -573,17 +598,18 @@ internal object PerFrameCache {
       if (computed) PerFrameBudget.count(site0, site)
       computed = true
       val run = ProbeRun()
-      Probed(probe(run), run.inputRef, run.unsettled)
+      val out = probe(run)
+      Probed(out.form, run.inputRef, run.unsettled, out.extra)
     }
     val p = state.value
     if (!p.unsettled) {
-      val entry = Entry(site, debug, state, probe)
+      val entry = Entry(site, debug, variant, sampled, state, probe)
       carried?.let { entry.sampleDebug = it }
       entries[lambda] = entry
       if (debug == null && entry.sampleDebug == null) awaitBuild(entry)
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }
-    return p.form
+    return p
   }
 }
 
