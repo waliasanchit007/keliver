@@ -16,14 +16,20 @@
 package dev.keliver.compose.core
 
 import dev.keliver.schema.Property
+import dev.keliver.schema.Replayable
+import dev.keliver.schema.StyleToken
 import dev.keliver.schema.Widget
 
 /**
  * Where a slot that places a composable puts it (MS4-09, K8): the guest's `decorationBox` composes
  * this where it calls `innerTextField()`, and the host renders the real composable it was given
  * ([slot] names which). Structure only; screens never name it. Tag 504 (extras: 500 up).
+ *
+ * NF5 frame rules (MS4-36 slice 2c): replayable. A replayed `BasicTextField(value, decorationBox)` needs it, and the replay draws
+ * the real composable its parent gave the host. [slot] is a code (the slot's name, `innerTextField`), not guest text: `@StyleToken`.
  */
+@Replayable
 @Widget(504)
 public data class ExtraSlotPlaceholder(
-  @Property(1) val slot: String,
+  @Property(1) @StyleToken val slot: String,
 )

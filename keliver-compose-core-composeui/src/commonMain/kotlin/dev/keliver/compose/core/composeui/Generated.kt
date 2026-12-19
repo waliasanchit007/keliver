@@ -3478,8 +3478,8 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_state: Any? = Unset
-  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
   private var p_enabled: Any? = null
@@ -3528,8 +3528,8 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_state !== Unset) {
-      val state = handWrittenRemoteHost(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.text.input.TextFieldState
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
@@ -3572,8 +3572,8 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_state: Any? = Unset
-  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
   private var p_enabled: Any? = null
@@ -3622,8 +3622,8 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_state !== Unset) {
-      val state = handWrittenRemoteHost(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.text.input.TextFieldState
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
@@ -3666,8 +3666,8 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_value: Any? = Unset
-  override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_value: Any? = null
+  override fun value(value: kotlin.String?) { if (p_value != value) { p_value = value; version++ } }
   private var p_valueAnswered: Int = 0
   override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
   private var p_onValueChange: Any? = null
@@ -3722,8 +3722,8 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_value !== Unset) {
-      val value = (p_value as kotlin.String)
+    run {
+      val value = (p_value as kotlin.String?) ?: ""
       val onValueChange = (p_onValueChange as ((kotlin.String) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
@@ -3773,8 +3773,8 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_value: Any? = Unset
-  override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_value: Any? = null
+  override fun value(value: kotlin.String?) { if (p_value != value) { p_value = value; version++ } }
   private var p_valueAnswered: Int = 0
   override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
   private var p_onValueChange: Any? = null
@@ -3829,8 +3829,8 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_value !== Unset) {
-      val value = (p_value as kotlin.String)
+    run {
+      val value = (p_value as kotlin.String?) ?: ""
       val onValueChange = (p_onValueChange as ((kotlin.String) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
@@ -3880,8 +3880,8 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_state: Any? = Unset
-  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
   private var p_enabled: Any? = null
@@ -3903,8 +3903,8 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_state !== Unset) {
-      val state = handWrittenRemoteHost(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.text.input.TextFieldState
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
@@ -4130,8 +4130,8 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_value: Any? = Unset
-  override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_value: Any? = null
+  override fun value(value: kotlin.String?) { if (p_value != value) { p_value = value; version++ } }
   private var p_valueAnswered: Int = 0
   override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
   private var p_onValueChange: Any? = null
@@ -4160,8 +4160,8 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_value !== Unset) {
-      val value = (p_value as kotlin.String)
+    run {
+      val value = (p_value as kotlin.String?) ?: ""
       val onValueChange = (p_onValueChange as ((kotlin.String) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
