@@ -50,7 +50,7 @@ import org.jetbrains.kotlin.name.Name
 
 private object FrameFqNames {
   val Replayable = FqName("dev.keliver.schema.Replayable")
-  val Scrolls = FqName("dev.keliver.schema.Scrolls")
+  val AtOrigin = FqName("dev.keliver.schema.AtOrigin")
   val NeverCached = FqName("dev.keliver.schema.NeverCached")
   val BlocksFrameWhenTrue = FqName("dev.keliver.schema.BlocksFrameWhenTrue")
   val BlocksFrameWhenPresent = FqName("dev.keliver.schema.BlocksFrameWhenPresent")
@@ -74,7 +74,7 @@ internal fun List<FirAnnotation>.hasHostReport(session: FirSession): Boolean =
   any { it.fqName(session) == FqName("dev.keliver.schema.HostReport") }
 
 internal fun List<FirAnnotation>.hasScrolls(session: FirSession): Boolean =
-  any { it.fqName(session) == FrameFqNames.Scrolls }
+  any { it.fqName(session) == FrameFqNames.AtOrigin }
 
 internal fun List<FirAnnotation>.hasFrameMarker(session: FirSession): Boolean =
   any { it.fqName(session) in setOf(FrameFqNames.Url, FrameFqNames.PositionKey, FrameFqNames.TextPaths) }

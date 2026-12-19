@@ -47,7 +47,7 @@ import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.widget.KeliverFrameWidgetApi
-import dev.keliver.widget.ScrollOrigin
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.LocalFrameListening
@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
 
 /**
  * NF5 A4a (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5, and 5.2): the generated renderers are the
- * recorder's `ScrollOrigin` and `TextLines`. Per scroller of the generated groups (`LazyColumn`,
+ * recorder's `FrameOrigin` and `TextLines`. Per scroller of the generated groups (`LazyColumn`,
  * `LazyRow`, a `verticalScroll` and a `horizontalScroll` modifier), scrolled by one pixel is not at
  * its origin, and back at 0 is; a position the guest set is not at the origin either. A drawn text
  * reports the lines it laid out, and nothing it has not laid out.
@@ -113,7 +113,7 @@ class FrameHooksTest {
   }
 
   private fun assertOneStep(host: GuestOnHost, test: ComposeUiTest, x: Float, y: Float, what: String) {
-    val origin: ScrollOrigin = host.rootWidget()
+    val origin: FrameOrigin = host.rootWidget()
     assertTrue(origin.atOrigin, "$what: at its origin before anything")
     test.scrollBy(x, y)
     assertFalse(origin.atOrigin, "$what: scrolled by a pixel blocks the write")

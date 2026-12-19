@@ -91,7 +91,7 @@ import dev.keliver.compose.ui.text.withStyle
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.wire.AnnotatedStringWire
 import dev.keliver.widget.KeliverFrameWidgetApi
-import dev.keliver.widget.ScrollOrigin
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.LocalFrameListening
@@ -107,7 +107,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * NF5 A4a (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5, and 5.2): the generated renderers are the
- * recorder's `ScrollOrigin` and `TextLines`. Per scroller of the generated groups (`LazyColumn`,
+ * recorder's `FrameOrigin` and `TextLines`. Per scroller of the generated groups (`LazyColumn`,
  * `LazyRow`, a `verticalScroll` and a `horizontalScroll` modifier), scrolled by one pixel is not at
  * its origin, and back at 0 is; a position the guest set is not at the origin either. A drawn text
  * reports the lines it laid out, and nothing it has not laid out.
@@ -158,7 +158,7 @@ class FrameHooksTest {
   }
 
   private fun assertOneStep(host: GuestOnHost, test: ComposeUiTest, x: Float, y: Float, what: String) {
-    val origin: ScrollOrigin = host.rootWidget()
+    val origin: FrameOrigin = host.rootWidget()
     assertTrue(origin.atOrigin, "$what: at its origin before anything")
     test.scrollBy(x, y)
     assertFalse(origin.atOrigin, "$what: scrolled by a pixel blocks the write")
@@ -194,7 +194,7 @@ class FrameHooksTest {
     assertOneStep(host, this, 1f, 0f, "horizontalScroll")
   }
 
-  /** MS4-36 slice 2: ScrollOrigin on the grids and the pagers (a pixel off the first item or page blocks the write). */
+  /** MS4-36 slice 2: FrameOrigin on the grids and the pagers (a pixel off the first item or page blocks the write). */
   @Test fun aLazyGridScrolledByAPixel() = runComposeUiTest {
     val host = show {
       LazyVerticalGrid(GridCells.Fixed(2), GuestModifier.size(200.guestDp, 100.guestDp), state = rememberLazyGridState()) {
@@ -550,7 +550,7 @@ class FrameHooksTest {
 
   /**
    * MS4-36 slice 2b, the non-null host-state handles: recorded only at their origin (docs/SHOW_BEFORE_COMPUTE.md, the product
-   * groups' rules). Per widget kind, at its origin the renderer is `ScrollOrigin.atOrigin`, and moved off it (by a guest command,
+   * groups' rules). Per widget kind, at its origin the renderer is `FrameOrigin.atOrigin`, and moved off it (by a guest command,
    * a guest preset, or the user's drag) the write is blocked.
    */
   @Test fun aClosedModalDrawerIsAtItsOriginAnOpenedOneIsNot() = runComposeUiTest {

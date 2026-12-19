@@ -36,7 +36,7 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
-import dev.keliver.schema.Scrolls
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Url
@@ -86,7 +86,7 @@ class FrameRulesParserTest {
   interface Classified
 
   @Replayable
-  @Scrolls
+  @AtOrigin
   @Widget(1)
   data class Card(
     @Property(1) val title: FrameRulesTitle,

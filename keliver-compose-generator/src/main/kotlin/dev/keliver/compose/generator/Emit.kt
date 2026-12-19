@@ -883,11 +883,11 @@ class Emitter(
       body.append("  override var modifier: KeliverModifier = KeliverModifier\n")
       body.append("    set(value) { if (field != value) { field = value; version++ } }\n")
       body.append("  override var modifierEventSink: ((Int) -> Unit)? = null\n")
-      // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines, LaidOutItems); allocated only when
+      // NF5 A4a: what the recorder reads (FrameOrigin, TextLines, LaidOutItems); allocated only when
       // something reports.
       body.append("  override var frameHooks: FrameHooks? = null\n")
       // MS4-36 slice 2b: a non-null host-state handle the config records at its origin: the renderer keeps the host state it
-      // resolved, and its `ScrollOrigin` asks `atFrameOrigin` (hand-written beside the group's host runtime, FrameOrigins.kt) of
+      // resolved, and its `FrameOrigin` asks `atFrameOrigin` (hand-written beside the group's host runtime, FrameOrigins.kt) of
       // it and the wire. A state not resolved yet is not at its origin (fail closed).
       val originStates = frameRules.originParams(d.spec).mapNotNull { n -> w.wire.firstOrNull { it.param.name == n && it.kind == ParamKind.VALUE } }
       for (c in originStates) body.append("  private var h_${c.param.name}: Any? = null\n")
@@ -1326,7 +1326,7 @@ class Emitter(
   private fun hostFile(hostPkg: String, imports: MutableSet<String>, body: CharSequence): Pair<String, String> {
     if (config.base != null) imports += "${config.base}.composeui.*"
     val optIns = buildList {
-      // NF5 A4a: a renderer is the recorder's ScrollOrigin and TextLines.
+      // NF5 A4a: a renderer is the recorder's FrameOrigin and TextLines.
       add("dev.keliver.widget.KeliverFrameWidgetApi::class")
       // Generated renderers call experimental Compose API (TopAppBar) on the guest's behalf; a based
       // group's renderers call only its own library (coil), which need not depend on material3.

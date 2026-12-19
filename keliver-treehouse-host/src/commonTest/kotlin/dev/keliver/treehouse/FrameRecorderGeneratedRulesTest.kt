@@ -30,7 +30,7 @@ import dev.keliver.protocol.Id
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.widget.KeliverFrameWidgetApi
-import dev.keliver.widget.ScrollOrigin
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.Widget
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -38,7 +38,7 @@ import okio.FileSystem
 
 private class OriginWidget(override var atOrigin: Boolean) :
   Widget<Any>,
-  ScrollOrigin {
+  FrameOrigin {
   override val value: Any get() = this
   override var modifier: Modifier = Modifier
 }
@@ -135,12 +135,12 @@ class FrameRecorderGeneratedRulesTest {
     assertThat((recorder.recording as FrameRecording.Skipped).reason).isEqualTo("notReplayable:widget:$tag")
   }
 
-  @Test fun aScrollingTagOfTheSchemaNeedsScrollOrigin() {
+  @Test fun aScrollingTagOfTheSchemaNeedsFrameOrigin() {
     val tag = Generated.scrollingWidgets.first { it in Generated.replayableWidgets }
 
     val without = recorder(emptyMap())
     feed(without, *markedRoot(tag))
-    assertThat((without.recording as FrameRecording.Skipped).reason).isEqualTo("noScrollOrigin:$tag")
+    assertThat((without.recording as FrameRecording.Skipped).reason).isEqualTo("noFrameOrigin:$tag")
 
     val scrolled = recorder(mapOf(1 to OriginWidget(atOrigin = false)))
     feed(scrolled, *markedRoot(tag))

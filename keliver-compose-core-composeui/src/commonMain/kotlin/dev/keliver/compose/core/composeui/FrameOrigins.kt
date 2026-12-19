@@ -31,7 +31,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /*
  * NF5 (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5; MS4-36 slice 2b): the origin of each non-null host-state handle the
  * core group's `frameRules.origins` records. A generated renderer keeps the host state it resolved and answers
- * `ScrollOrigin.atOrigin` with `atFrameOrigin(wire)` of it; the recorder stores the widget only then, and the replay builds a
+ * `FrameOrigin.atOrigin` with `atFrameOrigin(wire)` of it; the recorder stores the widget only then, and the replay builds a
  * FRESH state from the stored wire, so a fresh state must be the state that was drawn. Each rule says the same thing in
  * three parts: the host state is at rest at its first value; the wire's factory arguments ask for no other first value (a
  * guest that started the state elsewhere is a preset, which is data); and no command of the guest is still on the wire

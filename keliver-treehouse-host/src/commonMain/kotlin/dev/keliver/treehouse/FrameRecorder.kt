@@ -25,7 +25,7 @@ import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.LaidOutItems
-import dev.keliver.widget.ScrollOrigin
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import kotlin.concurrent.Volatile
@@ -189,7 +189,7 @@ public class RecordingRules(
  *    with no widget to read: `noMark`, `inconsistent`). [onBatch] does 1 to 3 for a sink that applies
  *    at once;
  * 4. **[laidOut], called after the layout pass that follows a batch which [batchApplied] saw ready**:
- *    only then do the host widgets' `ScrollOrigin` and `TextLines` hold the values of this batch, so
+ *    only then do the host widgets' `FrameOrigin` and `TextLines` hold the values of this batch, so
  *    only then does the recorder read them and decide. If another batch was received in between
  *    ([batchReceived] without its [batchApplied]), [laidOut] does nothing and A4a calls it again after
  *    the next layout; a batch that arrived and was applied re-checks the edge, so the decision is
@@ -213,8 +213,8 @@ public class RecordingRules(
  * - `navigatedInside`: [navigation] says a retained container in the marked subtree shows another
  *   than its first entry;
  * - `input`: [inputSeen], or an event that is not a report ([reportEvents]), came before the edge;
- * - `noScrollOrigin:<tag>`: a node the rules list as scrolling has a widget that is not
- *   [ScrollOrigin] (fail closed); `notAtOrigin`: one is not at its origin;
+ * - `noFrameOrigin:<tag>`: a node the rules list as scrolling has a widget that is not
+ *   [FrameOrigin] (fail closed); `notAtOrigin`: one is not at its origin;
  * - `notReplayable:widget:<tag>` or `notReplayable:modifier:<tag>`: the fold's, a widget or modifier
  *   the rules do not list (a dialog, a sheet, a skeleton), `notCachedRoot`;
  * - `refreshing`: a `@BlocksFrameWhenTrue` property is true, or a `@BlocksFrameWhenPresent` one (a host-state handle) is present;
@@ -499,8 +499,8 @@ public class FrameRecorder(
 
     for (node in subtree) {
       if (!scrolls(node)) continue
-      val origin = hosted[node.id.value] as? ScrollOrigin
-        ?: return Decision.Skip("noScrollOrigin:${node.widgetTag.value}")
+      val origin = hosted[node.id.value] as? FrameOrigin
+        ?: return Decision.Skip("noFrameOrigin:${node.widgetTag.value}")
       if (!origin.atOrigin) return Decision.Skip("notAtOrigin")
     }
 

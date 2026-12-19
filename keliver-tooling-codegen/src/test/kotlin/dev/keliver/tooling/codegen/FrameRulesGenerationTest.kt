@@ -36,7 +36,7 @@ import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
-import dev.keliver.schema.Scrolls
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Url
@@ -84,7 +84,7 @@ class FrameRulesGenerationTest {
   )
 
   @Replayable
-  @Scrolls
+  @AtOrigin
   @Widget(2)
   data class Feed(
     @Property(1) @BlocksFrameWhenTrue val refreshing: Boolean,
@@ -117,7 +117,7 @@ class FrameRulesGenerationTest {
   )
 
   @Replayable
-  @Scrolls
+  @AtOrigin
   @Modifier(3)
   data class ScrollY(@NotData val offset: Int)
 

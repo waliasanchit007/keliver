@@ -1,3 +1,6 @@
+public abstract interface annotation class dev/keliver/schema/AtOrigin : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/schema/BlocksFrameWhenPresent : java/lang/annotation/Annotation {
 }
 
@@ -45,9 +48,6 @@ public abstract interface annotation class dev/keliver/schema/Schema : java/lang
 public abstract interface annotation class dev/keliver/schema/Schema$Dependency : java/lang/annotation/Annotation {
 	public abstract fun schema ()Ljava/lang/Class;
 	public abstract fun tag ()I
-}
-
-public abstract interface annotation class dev/keliver/schema/Scrolls : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/schema/StyleToken : java/lang/annotation/Annotation {
