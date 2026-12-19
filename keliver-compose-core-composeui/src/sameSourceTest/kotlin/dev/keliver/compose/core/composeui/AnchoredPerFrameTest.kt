@@ -35,8 +35,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredFlingPanel as GuestAnchoredFlingPanel
+import dev.keliver.compose.core.composeui.gestures.guest.AnchoredFlingThree as GuestAnchoredFlingThree
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredFollowPanel as GuestAnchoredFollowPanel
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredFlingPanel as NativeAnchoredFlingPanel
+import dev.keliver.compose.core.composeui.gestures.native.AnchoredFlingThree as NativeAnchoredFlingThree
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredFollowPanel as NativeAnchoredFollowPanel
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -154,6 +156,35 @@ class AnchoredPerFrameTest {
     val guest = run(true, { NativeAnchoredFlingPanel(false) }, { GuestAnchoredFlingPanel(false) }, steps)
     assertTrue(differingPixels(native.shots.first(), native.shots.last(), "ms4-47r/fling-native-opened-diff.png") > 0, "native settled at Open (the quarter threshold), not back at Closed")
     assertSameFrames("fling", native, guest)
+    assertEquals(0, guest.batches, "change batches while the finger dragged and the box settled")
+  }
+
+  /**
+   * #497: three anchors at computed, non-integer pixels (0, 61.105, 149.985), a threshold of 0.3 of the distance, and a slow drag that
+   * crosses the middle anchor. The settle asks about the middle-to-last distance (89 px: 26.7 px past the middle anchor opens it; the
+   * default half, 44.5, would not), which proves the table carries the distances Compose 1.12.2 asks about (the neighbouring ones and 0)
+   * and that a lookup at the guest's own non-integer distances finds them. The same drag with a threshold of one half settles at the
+   * middle anchor instead, so the answer is the guest's, not the default.
+   */
+  @Test fun threeNonIntegerAnchorsSettleLikeNativeAfterADragPastTheMiddleAnchor() {
+    val steps: ComposeUiTest.(() -> Unit, () -> Unit) -> Unit = { frame, shot ->
+      onNodeWithTag("slot").performTouchInput {
+        down(Offset(20f, 24f))
+        // About 35 px past the middle anchor at release (the touch slop is not part of the offset): between 26.7 and 44.5.
+        moveBy(Offset(106f, 0f))
+        repeat(8) { moveBy(Offset(1f, 0f)) }
+        up()
+      }
+      repeat(settleFrames) {
+        frame()
+        shot()
+      }
+    }
+    val native = run(false, { NativeAnchoredFlingThree(0.3f) }, { GuestAnchoredFlingThree(0.3f) }, steps)
+    val guest = run(true, { NativeAnchoredFlingThree(0.3f) }, { GuestAnchoredFlingThree(0.3f) }, steps)
+    val half = run(false, { NativeAnchoredFlingThree(0.5f) }, { GuestAnchoredFlingThree(0.5f) }, steps)
+    assertTrue(differingPixels(native.shots.last(), half.shots.last(), "ms4-47r/fling-three-native-vs-half-diff.png") > 0, "a threshold of 0.3 settles past the one of 0.5 (at the last anchor, not the middle one)")
+    assertSameFrames("fling-three", native, guest)
     assertEquals(0, guest.batches, "change batches while the finger dragged and the box settled")
   }
 

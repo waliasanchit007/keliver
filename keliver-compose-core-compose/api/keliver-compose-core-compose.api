@@ -668,6 +668,7 @@ public final class dev/keliver/compose/core/compose/GenWideNavigationRailItem1Kt
 
 public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraAnchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;IZIILjava/lang/String;)Ldev/keliver/Modifier;
+	public static synthetic fun extraAnchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;IZIILjava/lang/String;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun extraAnimated (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;)Ldev/keliver/Modifier;
 	public static synthetic fun extraAnimated$default (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun extraDraggable (Ldev/keliver/Modifier;IZZZZZI)Ldev/keliver/Modifier;
@@ -885,6 +886,8 @@ public final class dev/keliver/compose/foundation/gestures/AnchoredDraggableStat
 
 public final class dev/keliver/compose/foundation/gestures/AnchoredFlingBehavior {
 	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
 }
 
 public abstract interface class dev/keliver/compose/foundation/gestures/DraggableAnchors {

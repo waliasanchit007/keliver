@@ -649,7 +649,7 @@
           "name": "fling",
           "type": "kotlin.String",
           "since": 3,
-          "default": false
+          "default": true
         },
         "property:onEvent": {
           "name": "onEvent",
@@ -770,6 +770,7 @@
   },
   "jsonShapes": {
     "modifier:511:property:actions": "[{\"k\":kind,\"l\":label,\"n\":true,\"t\":text}]",
+    "modifier:516:property:fling": "{\"pt\":[[Float,Float]],\"spec\":AnimationSpecWire}",
     "modifier:518:property:boundsTransform": "\"\"",
     "widget:505:property:2": "{\"enter\":EnterTransitionCodec,\"exit\":ExitTransitionCodec,\"size\":{\"spec\":AnimationSpecWire,\"clip\":Boolean}|null,\"z\":Float}"
   }

@@ -54,6 +54,7 @@ import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
+import kotlin.math.abs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -292,14 +293,36 @@ private class HostFling(val positionalThreshold: (Float) -> Float, val spec: Ani
 private fun hostFling(json: String): HostFling? {
   if (json.isEmpty()) return null
   val o = Json.parseToJsonElement(json).jsonObject
-  val table = HashMap<Int, Float>()
+  val table = ArrayList<Pair<Float, Float>>()
   for (pair in o["pt"]?.jsonArray.orEmpty()) {
     val p = pair.jsonArray
-    table[p[0].jsonPrimitive.float.toRawBits()] = p[1].jsonPrimitive.float
+    table += p[0].jsonPrimitive.float to p[1].jsonPrimitive.float
   }
   val spec = o["spec"]?.let { AnimationSpecWire(it).toAnimationSpec<Float>() } ?: AnchoredDraggableDefaults.SnapAnimationSpec
-  return HostFling({ distance -> table[distance.toRawBits()] ?: (distance / 2f) }, spec)
+  return HostFling({ distance -> flingThreshold(table, distance) }, spec)
 }
+
+/**
+ * The guest's answer for [distance]: the NEAREST entry of [table] within [FLING_DISTANCE_TOLERANCE] (relative), else Compose's default,
+ * half of it. Not an exact match: Kotlin/JS does not round `Float` arithmetic to 32 bits, so the guest's distance between two computed
+ * anchors can differ from the host's by an ulp or a few (U67-adjacent, #497).
+ */
+internal fun flingThreshold(table: List<Pair<Float, Float>>, distance: Float): Float {
+  var best: Pair<Float, Float>? = null
+  var bestGap = Float.MAX_VALUE
+  for (entry in table) {
+    val gap = abs(entry.first - distance)
+    if (gap < bestGap) {
+      best = entry
+      bestGap = gap
+    }
+  }
+  val limit = FLING_DISTANCE_TOLERANCE * maxOf(1f, abs(distance))
+  return if (best != null && bestGap <= limit) best.second else distance / 2f
+}
+
+/** 1e-4 of the distance (at least 1e-4 px): about 800 float ulps, far below any two anchors' real spacing (whole pixels). */
+internal const val FLING_DISTANCE_TOLERANCE = 1e-4f
 
 private data class AnchoredSnapshot(
   val current: Int,

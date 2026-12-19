@@ -219,6 +219,36 @@ fun AnchoredFlingPanel(decay: Boolean) {
   }
 }
 
+/**
+ * Three anchors at COMPUTED, non-integer pixels (so the guest's and the host's `Float` distances can differ in the last bits) with a
+ * positional threshold of [factor] of the distance (#497, design §41.4): a drag past the middle anchor asks the settle about the distance
+ * between the middle and the last anchor, not the first pair's.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredFlingThree(factor: Float) {
+  val state = remember { AnchoredDraggableState(initialValue = 0) }
+  SideEffect {
+    val unit = 55.55f
+    state.updateAnchors(
+      DraggableAnchors {
+        0 at 0f
+        1 at unit * 1.1f
+        2 at unit * 2.7f
+      },
+    )
+  }
+  val fling = AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold = { distance -> distance * factor })
+  Box(Modifier.size(200.dp, 48.dp).background(Color(0xFFEADDFF))) {
+    Box(
+      Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }
+        .size(40.dp)
+        .anchoredDraggable(state, Orientation.Horizontal, flingBehavior = fling)
+        .background(Color(0xFF6750A4)),
+    )
+  }
+}
+
 /** The sheet's state is hoisted above an `if`: when [show] turns false the modifier leaves composition, and the state keeps its position. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable

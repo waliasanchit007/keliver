@@ -3387,7 +3387,11 @@ words as a size. The fix is a generation in the handle, checked by the sink.
   is now real: the host asks only `abs(left - right)` for the two anchors around the offset, which are neighbouring distinct positions (or 0
   when the offset is on an anchor), so the guest EVALUATES its lambda at each such distance when the wire is built and sends the table
   (`ExtraAnchoredDraggable.fling`: `{"pt":[[distance,threshold],…],"spec":<snap spec>}`; "" for the default fling). The host's thresholds
-  are a lookup by the distance's float bits (a distance the table lacks gets Compose's default, half of it), under Compose's own
+  are a lookup of the NEAREST table distance within a relative tolerance of 1e-4 (at least 1e-4 px; a distance the table lacks gets
+  Compose's default, half of it), not of its float bits: Kotlin/JS does not round `Float` arithmetic to 32 bits, so the guest's distance
+  between two computed anchors can differ from the host's by ulps (#497). A three-anchor gate (a drag past the middle anchor, non-integer
+  anchors) proves the questions are the neighbouring distances and 0. `fling` has a default (`""`) so an extras@2 bundle, which omits it,
+  still decodes on a level-3 host (U67), and its JSON shape is locked (U68). Under Compose's own
   `AnchoredDraggableDefaults.flingBehavior`. **The lambda must be a pure function of its distance**; it runs again whenever the anchors or
   what it reads change, never at the drag. The return type is the guest's own `AnchoredFlingBehavior<T>` (Compose's `TargetedFlingBehavior`
   has no guest value: its constructor is private), taken by two new `anchoredDraggable` overloads whose `flingBehavior` parameter is

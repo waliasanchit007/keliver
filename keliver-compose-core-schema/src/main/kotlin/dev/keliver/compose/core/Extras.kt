@@ -378,7 +378,13 @@ public data class ExtraAnchoredDraggable(
   val enabled: Boolean,
   val reverseDirection: Int,
   val onEvent: Int,
-  val fling: String,
+  /**
+   * U68: the JSON this string carries is locked as text (`core-extras.lock.json`'s `jsonShapes`): changing the line below is
+   * refused. "" is the host's default fling. A changed key or meaning is a new member, not an edit of this one. U67: it has a
+   * default because it was added at extras level 3 to an extra older bundles carry without it.
+   * @jsonShape {"pt":[[Float,Float]],"spec":AnimationSpecWire}
+   */
+  val fling: String = "",
 )
 
 /**

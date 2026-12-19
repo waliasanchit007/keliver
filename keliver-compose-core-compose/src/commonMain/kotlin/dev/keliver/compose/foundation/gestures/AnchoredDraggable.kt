@@ -242,6 +242,14 @@ public class AnchoredFlingBehavior<T> internal constructor(
       put("spec", animationSpec.wire.json)
     }.toString()
   }
+
+  /**
+   * Equal when it is for the same state and sends the same thing (the evaluated table and the spec), not when it is the same object: the
+   * lambdas of a new one made on each recomposition are new objects, and an unequal modifier would recompose the stub each time (#497).
+   */
+  override fun equals(other: Any?): Boolean = this === other || (other is AnchoredFlingBehavior<*> && state === other.state && json() == other.json())
+
+  override fun hashCode(): Int = 31 * state.hashCode() + json().hashCode()
 }
 
 /**

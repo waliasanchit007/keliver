@@ -1,5 +1,6 @@
 public final class dev/keliver/compose/core/ExtraAnchoredDraggable {
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;IZIILjava/lang/String;)V
+	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;IZIILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun component2 ()I
 	public final fun component3 ()Z
