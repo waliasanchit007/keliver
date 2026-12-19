@@ -40,6 +40,8 @@
 # AT THE CANDIDATE: run it on the release candidate's checkout with a fresh work directory
 # (scripts/keliver-c8-rehearsal.sh /tmp/c8-<date> --avd <name> --candidate); a green run with a screenshot of the screen
 # is C8's evidence. Heavy: 25-45 minutes (the publish and two Gradle builds), 6 GB free.
+# Run it from a normal shell: inside a sandboxed agent session Apple's Vision cannot run (ocr.swift stops with
+# CRImageReaderError.e5rtError ... 13), the OCR step is a SKIP, and --candidate turns that SKIP into a failure.
 #
 # --check-manifest and --check-deps are the pure checks of steps 3 and 4, runnable on fixtures (the self-test,
 # scripts/keliver-c8-rehearsal-selftest.sh, needs no device and no Gradle).
