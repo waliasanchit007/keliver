@@ -152,21 +152,15 @@ on:
       - "reference/embed/ios/**"
       - "scripts/templates/ios-host-embed/**"
       - "scripts/keliver-publish"
-      - "scripts/templates/publish/**"
-      # The local-maven leg (MS4-35) also runs these: its own harness, this
-      # checkout's publish wiring, keliver-portal and the WHOLE relay (lm_relay_kit
-      # builds portal-relay; the central legs run the zip's).
-      - "reference/inventory/ci/local-maven/**"
       # MS4-32 slice 2: the local-maven leg's app is the port onto the generated API, and the comparison
       # job reads both legs' OCR.
       - "reference/inventory/app-0.5/**"
       - "reference/inventory/ci/compare/**"
-      - "reference/inventory/ci/annotate-failures.sh"
-      - "scripts/keliver-new-publish-target.sh"
-      - "scripts/keliver-portal"
-      - "scripts/keliver-store-path.sh"
-      - "portal-relay/**"
       - ".github/workflows/ios-host.yml"
+      - "portal-relay/src/main/kotlin/StaticIndex.kt"
+      - "portal-relay/src/main/kotlin/KeliverPublish.kt"
+      - "portal-relay/src/main/kotlin/PublishSignature.kt"
+      - "portal-relay/src/main/kotlin/KeyRotation.kt"
   schedule:
     - cron: "37 1 * * *"
   workflow_dispatch:
@@ -398,6 +392,23 @@ jobs:
           } >> "$GITHUB_ENV"
           bash reference/inventory/ci/selfhosted/reset-test.sh "$RUNNER_TEMP/reset-test"
           bash reference/inventory/ci/selfhosted/reset.sh "$(dirname "$RUNNER_TEMP")" "$relay_port"
+
+      # Zipline's plugin from Maven Central, not the Plugin Portal (HTTP 429 on 2026-12-18; ci.yml's
+      # embed-floor job has the same step): the init script maps a VERSIONED `app.cash.zipline`
+      # plugin request to zipline-gradle-plugin on Central. ios.sh moves only user.home, so every
+      # Gradle of the app, its hosts and this checkout reads GRADLE_USER_HOME's init.d. A run started
+      # by hand has no cache home, so it gets a fresh one (still resolving from scratch). The fork
+      # line's plugin id (dev.keliver.zipline, the local-maven leg's app) is not mapped. The
+      # self-test job above is not covered: its scaffold requests no Zipline plugin by id.
+      - name: Resolve Zipline's plugin from Maven Central
+        run: |
+          home="${GRADLE_USER_HOME:-}"
+          if [ -z "$home" ]; then
+            home="$RUNNER_TEMP/gradle-home"
+            echo "GRADLE_USER_HOME=$home" >> "$GITHUB_ENV"
+          fi
+          mkdir -p "$home/init.d"
+          cp .github/ci/zipline-plugin-from-central.init.gradle "$home/init.d/"
 
       - name: The toolchain
         run: |

@@ -44,9 +44,12 @@ apart from the CI harness.**
   `reference-app.yml` and `ios-host.yml` also run a `local-maven` leg (the
   matrix's `libraries`). When it runs:
   - on a pull request that triggers those workflows, i.e. one that touches the
-    harness or the route's own files (their `paths`: `reference/`, the
-    scaffolders and templates, `scripts/keliver-portal`,
-    `scripts/keliver-store-path.sh`, `portal-relay/`, ...), beside the central leg.
+    harness or the route's own files (their `paths`; only `reference-app.yml`
+    triggers on all of `reference/`, while `ios-host.yml` triggers on a list of
+    `reference/inventory/ci/*` directories and files; both list the scaffolders
+    and templates, `scripts/keliver-portal`, `scripts/keliver-store-path.sh` and
+    `portal-relay/`, on a pull request only: a push to `main` keeps the shorter
+    pre-MS4-35 lists, and so runs only the central leg), beside the central leg.
     A library-only pull request does **not** trigger them: the maintainer's
     decision (2026-11-26), for runner capacity and speed;
   - nightly on `main` (both workflows' scheduled runs), beside the central leg,
