@@ -285,6 +285,9 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     return when {
       t.fq == TypeMap.IMAGE_MODEL -> "Url" // a nullable String in the schema
       t.fq == "kotlin.String" -> ""
+      // MS4-17e: a `Char` is a string to the recorder's Shell (it replaces a String-bearing property's text and asks the widget for its
+      // lines), and the only one is the secure fields' mask glyph: a style (`textObfuscationCharacter`), never typed text, so kept.
+      t.fq == "kotlin.Char" -> "StyleToken"
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
       // MS4-36: a call record names a Compose call by its class and arguments (a position, an anchor type):
       // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) travels as one JSON form

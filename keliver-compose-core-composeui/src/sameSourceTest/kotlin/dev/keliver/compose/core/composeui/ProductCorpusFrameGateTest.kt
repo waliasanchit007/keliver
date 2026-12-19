@@ -332,7 +332,8 @@ class ProductCorpusFrameGateTest {
    * (Material's own timer: it restarts at the replay, the frame cannot hold it).
    */
   private fun differsFor(id: String): String = when {
-    id.startsWith("TextField(") || id.startsWith("OutlinedTextField(") || id.startsWith("BasicTextField(") -> "differs: typed text"
+    id.startsWith("TextField(") || id.startsWith("OutlinedTextField(") || id.startsWith("BasicTextField(") ||
+      id.startsWith("SecureTextField(") || id.startsWith("OutlinedSecureTextField(") -> "differs: typed text"
     id.startsWith("TimeInput(") -> "differs: focus ring"
     id.startsWith("CircularProgressIndicator(") || id.startsWith("LinearProgressIndicator(") -> "differs: indeterminate loop"
     else -> "differs"
@@ -351,7 +352,10 @@ class ProductCorpusFrameGateTest {
     val state = id.contains("(state,")
     return when {
       id.startsWith("BasicTextField(") -> if (explicit) 650 else 500 // 423, 320
-      id.startsWith("OutlinedTextField(") || id.startsWith("TextField(") -> when {
+      // MS4-17e: the secure fields: the guest's "Sample" drawn as bullets (667, 653 px on the JVM; `emptyTextFieldsReplayEqualToLive`
+      // holds that an empty one replays equal); the `#explicit` forms as the text fields'.
+      (id.startsWith("SecureTextField(") || id.startsWith("OutlinedSecureTextField(")) && !explicit -> 1000
+      id.startsWith("OutlinedTextField(") || id.startsWith("TextField(") || id.startsWith("SecureTextField(") || id.startsWith("OutlinedSecureTextField(") -> when {
         !explicit -> 600 // 395
         id.startsWith("OutlinedTextField(") -> if (state) 9000 else 8500 // 6002, 5696
         else -> if (state) 8800 else 8300 // 5858, 5552

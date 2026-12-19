@@ -1665,6 +1665,12 @@ A password on a `TextFieldState` (the `TextFieldState` overloads take no `visual
 - **The widget parameter `Char`.** A `Char` is a wire primitive of the widget schema too (`Classify.primitives`): `kotlin.Char?` on the
   wire, `null` when the guest's value is Compose's default. The editor's canvas reads one as the first character of the document's
   string.
+- **A `Char` is `@StyleToken`.** The recorder's `Shell` level treats a `Char` as a String-bearing property (it replaces its text and asks the
+  widget for its lines), and a field's `textObfuscationCharacter` is a mask glyph, a style, never typed text: `FrameRules.category` gives a
+  `Char` `@StyleToken` (kept), so the secure fields' Shell frame is recorded (`notMeasured:10000125` otherwise). The two secure fields
+  join `ProductCorpusFrameGateTest`'s typed-text test (`TextFieldsHolding`): an empty one replays equal to live, and typed text never
+  reaches a stored frame at either level; their `#defaults`/`#explicit` rows in `frame-gate.expected.txt` are `differs: typed text` as
+  the other text fields' (the guest's "Sample", drawn as bullets, which a replayed-empty field omits).
 - **Defaults that name private members.** Compose's `SecureTextField` defaults `textObfuscationCharacter` to a private constant and
   `keyboardOptions` to a private `SecureTextFieldKeyboardOptions` (neither importable). The config's `defaultOverrides` write them out:
   `'\u2022'` and `KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)`, the same text in the guest (where the
