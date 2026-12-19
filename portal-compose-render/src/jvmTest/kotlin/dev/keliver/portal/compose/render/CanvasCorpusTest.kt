@@ -114,6 +114,11 @@ class CanvasCorpusTest {
     // The guest's factory elides the arguments equal to the default (pressed, focused, hovered elevation = defaultElevation here);
     // portal-ingest keeps all six as written. The same elevations, a different wire.
     "GeneratedCorpus.kt:S375" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
+    // MS4-29f: ingest reads `animateContentSize(animationSpec = tween(300))` now, but the generated renderer takes the stub's default for an
+    // animation spec by design (the canvas draws the start state: the emitter's "animation spec (Gate B-e)" rule), so the canvas sends the
+    // default spring where the compiled sample sends the tween. Exact cause: the spec is read and kept in the document, not drawn.
+    "GeneratedCorpus.kt:S008" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
+    "GeneratedCorpus.kt:S010" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
   )
 
   private fun generated(file: String, entries: List<CorpusEntry>): List<Sample> {
@@ -356,6 +361,8 @@ class CanvasCorpusTest {
     // MS4-29f slice 1 (BorderStroke, IntrinsicSize, ToggleableState, PageSize, Long): 16 samples read, RawCode 314 -> 298; 13 draw and
     // equal (221 -> 234) and 3 wait on the pager/carousel drawing (19 -> 22).
     // MS4-29f slice 2 (Painter and ColorFilter.tint, a String item in a template): RawCode 298 -> 293, drawn and equal 234 -> 239.
-    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=293, drawn and equal=239, drawn, exempt or unequal=1, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    // MS4-29f slice 3 (fadeIn()/fadeOut(), tween(…), the val before the root): RawCode 293 -> 288, drawn and equal 239 -> 242, and two samples
+    // draw with a named exemption (S008, S010: the canvas takes the default for an animation spec): exempt 1 -> 3.
+    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=288, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

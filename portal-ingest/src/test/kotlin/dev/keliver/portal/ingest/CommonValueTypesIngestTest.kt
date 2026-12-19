@@ -96,6 +96,22 @@ class CommonValueTypesIngestTest {
     assertTrue(ComposeValues.read(expr("ColorFilter.tint(Color.Red, BlendMode.Multiply)"), ComposeValues.COLOR_FILTER) is ComposeValues.Read.No)
   }
 
+  @Test fun aFadeAndATweenReadAndSpellBack() {
+    val enter = roundTrip("fadeIn()", ComposeValues.ENTER_TRANSITION)
+    assertTrue("fadeIn" in enter, enter)
+    assertTrue("fadeOut" in roundTrip("fadeOut()", ComposeValues.EXIT_TRANSITION))
+    assertEquals("{\"tween\":[300,0,[0.4,0,0.2,1]]}", read("tween(300)", ComposeValues.FINITE_ANIMATION_SPEC))
+    assertEquals(read("tween(300)", ComposeValues.FINITE_ANIMATION_SPEC), read("tween(durationMillis = 300)", ComposeValues.FINITE_ANIMATION_SPEC))
+    roundTrip("tween(300)", ComposeValues.FINITE_ANIMATION_SPEC)
+    roundTrip("tween(150, delayMillis = 40)", ComposeValues.FINITE_ANIMATION_SPEC)
+    roundTrip("tween(150, easing = LinearEasing)", ComposeValues.FINITE_ANIMATION_SPEC)
+    // Not read: arguments (a fade with an alpha, a custom easing, a duration that is not a literal) and other transitions.
+    assertTrue(ComposeValues.read(expr("fadeIn(initialAlpha = 0.5f)"), ComposeValues.ENTER_TRANSITION) is ComposeValues.Read.No)
+    assertTrue(ComposeValues.read(expr("slideInVertically()"), ComposeValues.ENTER_TRANSITION) is ComposeValues.Read.No)
+    assertTrue(ComposeValues.read(expr("tween(duration)"), ComposeValues.FINITE_ANIMATION_SPEC) is ComposeValues.Read.No)
+    assertTrue(ComposeValues.read(expr("tween(300, easing = EaseIn)"), ComposeValues.FINITE_ANIMATION_SPEC) is ComposeValues.Read.No)
+  }
+
   @Test fun aLongReadsItsLiteral() {
     assertEquals("100", roundTrip("100", ComposeValues.LONG))
     assertEquals("100", read("100L", ComposeValues.LONG))

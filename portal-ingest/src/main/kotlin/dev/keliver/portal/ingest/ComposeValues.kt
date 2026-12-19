@@ -15,6 +15,17 @@
  */
 package dev.keliver.portal.ingest
 
+import dev.keliver.compose.animation.EnterTransitionCodec
+import dev.keliver.compose.animation.ExitTransitionCodec
+import dev.keliver.compose.animation.core.AnimationConstants
+import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.AnimationSpecWireCodec
+import dev.keliver.compose.animation.core.FastOutSlowInEasing
+import dev.keliver.compose.animation.core.LinearEasing
+import dev.keliver.compose.animation.core.TweenSpec
+import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.animation.fadeIn
+import dev.keliver.compose.animation.fadeOut
 import dev.keliver.compose.foundation.BorderStroke
 import dev.keliver.compose.foundation.BorderStrokeCodec
 import dev.keliver.compose.foundation.layout.Arrangement
@@ -141,6 +152,9 @@ internal object ComposeValues {
         BORDER_STROKE -> borderStroke(x)
         PAINTER -> painter(x)
         COLOR_FILTER -> colorFilter(x)
+        ENTER_TRANSITION -> call(x)?.takeIf { it.receiver == null && it.name == "fadeIn" && it.args.isEmpty() }?.let { fadeIn() }
+        EXIT_TRANSITION -> call(x)?.takeIf { it.receiver == null && it.name == "fadeOut" && it.args.isEmpty() }?.let { fadeOut() }
+        FINITE_ANIMATION_SPEC -> tweenSpec(x)
         DP -> dp(x)
         TEXT_UNIT -> textUnit(x)
         COLOR -> color(x)
@@ -294,6 +308,9 @@ internal object ComposeValues {
         is ColorPainter -> spellColor(p.color).let { Spelled("ColorPainter(${it.text})", it.imports + "$GRAPHICS.painter.ColorPainter") }
         else -> error("no spelling for the painter $p")
       }
+      ENTER_TRANSITION -> if (j == EnterTransitionCodec.toJson(fadeIn())) Spelled("fadeIn()", setOf("dev.keliver.compose.animation.fadeIn")) else error("no spelling for the transition $j")
+      EXIT_TRANSITION -> if (j == ExitTransitionCodec.toJson(fadeOut())) Spelled("fadeOut()", setOf("dev.keliver.compose.animation.fadeOut")) else error("no spelling for the transition $j")
+      FINITE_ANIMATION_SPEC -> spellTween(j)
       COLOR_FILTER -> ColorFilterCodec.fromJson(j).let { f ->
         require(f.blendMode == BlendMode.SrcIn) { "no spelling for a ColorFilter with the blend mode ${f.blendMode}" }
         spellColor(f.color).let { Spelled("ColorFilter.tint(${it.text})", it.imports + "$GRAPHICS.ColorFilter") }
@@ -1146,6 +1163,39 @@ internal object ComposeValues {
     return c.arg(0, "color")?.let(::color)?.let { ColorFilter.tint(it) }
   }
 
+  /**
+   * MS4-29f: `tween(300)`, `tween(durationMillis = 300, delayMillis = 50, easing = LinearEasing)`: a tween whose arguments are Int literals and
+   * one of the two named easings (`FastOutSlowInEasing`, the default, and `LinearEasing`). Its wire is the guest's own (`{"tween":[…]}`).
+   */
+  private fun tweenSpec(e: KtExpression): AnimationSpecWire? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "tween" && it.args.size <= 3 } ?: return null
+    fun int(arg: KtExpression?, default: Int): Int? = if (arg == null) default else (unparen(arg) as? KtConstantExpression)?.text?.toIntOrNull()
+    val duration = int(c.arg(0, "durationMillis"), AnimationConstants.DefaultDurationMillis) ?: return null
+    val delay = int(c.arg(1, "delayMillis"), 0) ?: return null
+    val easing = when (c.arg(2, "easing")?.let(::path)) {
+      null, listOf("FastOutSlowInEasing") -> FastOutSlowInEasing
+      listOf("LinearEasing") -> LinearEasing
+      else -> return null
+    }
+    if (c.args.any { it.getArgumentName()?.asName?.asString() !in setOf(null, "durationMillis", "delayMillis", "easing") }) return null
+    return TweenSpec<Float>(duration, delay, easing).wire
+  }
+
+  /** The Kotlin of a tween wire `{"tween":[duration, delay, easing]}`; the fewest arguments that read back the same. */
+  private fun spellTween(j: JsonElement): Spelled {
+    val a = (j as? JsonObject)?.get("tween")?.jsonArray ?: error("no spelling for the animation spec $j")
+    val duration = a[0].jsonPrimitive.int
+    val delay = a[1].jsonPrimitive.int
+    val linear = a[2] == JsonPrimitive("linear")
+    val args = buildList {
+      add(duration.toString())
+      if (delay != 0) add("delayMillis = $delay")
+      if (linear) add("easing = LinearEasing")
+    }
+    val pkg = "dev.keliver.compose.animation.core"
+    return Spelled("tween(${args.joinToString(", ")})", setOf("$pkg.tween") + if (linear) setOf("$pkg.LinearEasing") else emptySet())
+  }
+
   /** MS4-29f: a `Long` parameter's literal (`100`, `100L`), kept as its JSON number. */
   private fun longLiteral(x: KtExpression): Read {
     val value = x.text.trim().removeSuffix("L").toLongOrNull()
@@ -1225,6 +1275,9 @@ internal object ComposeValues {
       BORDER_STROKE -> BorderStrokeCodec
       PAINTER -> PainterCodec
       COLOR_FILTER -> ColorFilterCodec
+      ENTER_TRANSITION -> EnterTransitionCodec
+      EXIT_TRANSITION -> ExitTransitionCodec
+      FINITE_ANIMATION_SPEC -> AnimationSpecWireCodec
       else -> error(type)
     } as JsonCodec<Any>
     return Json.encodeToString(JsonElement.serializer(), codec.toJson(value))
@@ -1396,11 +1449,15 @@ internal object ComposeValues {
   const val LONG = "kotlin.Long"
   const val PAINTER = "dev.keliver.compose.ui.graphics.painter.Painter"
   const val COLOR_FILTER = "dev.keliver.compose.ui.graphics.ColorFilter"
+  const val ENTER_TRANSITION = "dev.keliver.compose.animation.EnterTransition"
+  const val EXIT_TRANSITION = "dev.keliver.compose.animation.ExitTransition"
+  const val FINITE_ANIMATION_SPEC = "dev.keliver.compose.animation.core.FiniteAnimationSpec"
 
   private val HAND_VALUE_TYPES = setOf(
     DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,
     TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
     CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY, INTRINSIC_SIZE, TOGGLEABLE_STATE, PAGE_SIZE, BORDER_STROKE, PAINTER, COLOR_FILTER,
+    ENTER_TRANSITION, EXIT_TRANSITION, FINITE_ANIMATION_SPEC,
   )
 
   private val INTRINSIC_SIZES = linkedMapOf("Min" to IntrinsicSize.Min, "Max" to IntrinsicSize.Max)

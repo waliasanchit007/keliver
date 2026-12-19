@@ -134,13 +134,14 @@ class GeneratedCorpusIngestTest {
       // Then Painter (`rememberVectorPainter(Icons…)`, `ColorPainter(…)`) and `ColorFilter.tint(color)`: "matches no generated overload" 57 -> 52.
       // U71 (MS4-29f): a plain `val x = <expression>` before the root stays code, not RawCode: "is not a derived local" 3 -> 0
       // (the same cause in the hand-written files is pinned by the row inventory below).
-      widgets = 1057,
+      // Then `fadeIn()` / `fadeOut()` (no arguments) and `tween(300)`: "not in the ED0 value table" 3 -> 0, "matches no generated overload"
+      // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
+      widgets = 1072,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 150,
-        "is not in the ED0 value table" to 3,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 52,
+        "matches no generated overload" to 50,
       ),
     ),
     // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
