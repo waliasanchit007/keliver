@@ -17,6 +17,7 @@ package dev.keliver.compose.ui.text
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.BrushCodec
 import dev.keliver.compose.ui.graphics.Color
@@ -58,7 +59,9 @@ import dev.keliver.compose.ui.text.style.TextMotionCodec
 import dev.keliver.compose.ui.text.style.isUnspecified
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
+import dev.keliver.compose.ui.unit.sp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.ui.TextStyleSnapshot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -187,13 +190,18 @@ public class TextStyle private constructor(
   public val color: Color get() = spanStyle.color
   public val brush: Brush? get() = spanStyle.brush
   public val alpha: Float get() = spanStyle.alpha
-  public val fontSize: TextUnit get() = spanStyle.fontSize
-  public val fontWeight: FontWeight? get() = spanStyle.fontWeight
+
+  // MS4-14d (design §44.1, KNOWN_BUGS U65): these four are what the host's theme sends in its snapshot. The getter answers the
+  // guest's own field, else (for a style that is a theme reference) the host's value; the stored field in [spanStyle] and
+  // [paragraphStyle] stays unset, and `copy`, `merge`, `equals` and the codec use the stored one, so a read is never an override.
+  public val fontSize: TextUnit get() = spanStyle.fontSize.takeIf { it != TextUnit.Unspecified } ?: themed()?.fontSize?.sp ?: TextUnit.Unspecified
+  public val fontWeight: FontWeight? get() = spanStyle.fontWeight ?: themed()?.fontWeight?.let(::FontWeight)
   public val fontStyle: FontStyle? get() = spanStyle.fontStyle
   public val fontSynthesis: FontSynthesis? get() = spanStyle.fontSynthesis
   public val fontFamily: FontFamily? get() = spanStyle.fontFamily
   public val fontFeatureSettings: String? get() = spanStyle.fontFeatureSettings
-  public val letterSpacing: TextUnit get() = spanStyle.letterSpacing
+  public val letterSpacing: TextUnit get() =
+    spanStyle.letterSpacing.takeIf { it != TextUnit.Unspecified } ?: themed()?.letterSpacing?.sp ?: TextUnit.Unspecified
   public val baselineShift: BaselineShift? get() = spanStyle.baselineShift
   public val textGeometricTransform: TextGeometricTransform? get() = spanStyle.textGeometricTransform
   public val localeList: LocaleList? get() = spanStyle.localeList
@@ -203,7 +211,8 @@ public class TextStyle private constructor(
   public val drawStyle: DrawStyle? get() = spanStyle.drawStyle
   public val textAlign: TextAlign get() = paragraphStyle.textAlign
   public val textDirection: TextDirection get() = paragraphStyle.textDirection
-  public val lineHeight: TextUnit get() = paragraphStyle.lineHeight
+  public val lineHeight: TextUnit get() =
+    paragraphStyle.lineHeight.takeIf { it != TextUnit.Unspecified } ?: themed()?.lineHeight?.sp ?: TextUnit.Unspecified
   public val textIndent: TextIndent? get() = paragraphStyle.textIndent
   public val platformStyle: PlatformTextStyle? get() =
     if (spanStyle.platformStyle == null && paragraphStyle.platformStyle == null) null else PlatformTextStyle(spanStyle.platformStyle, paragraphStyle.platformStyle)
@@ -212,18 +221,21 @@ public class TextStyle private constructor(
   public val hyphens: Hyphens get() = paragraphStyle.hyphens
   public val textMotion: TextMotion? get() = paragraphStyle.textMotion
 
+  /** The host's numbers for this style's [reference] (a state read of [ThemeSnapshotState]), or null: not a theme style, or the host sent none. */
+  private fun themed(): TextStyleSnapshot? = reference?.let { ThemeSnapshotState.current.textStyles[it] }
+
   private fun of(span: SpanStyle, paragraph: ParagraphStyle): TextStyle = TextStyle(span, paragraph).also { it.reference = reference }
 
   @Stable
   public fun copy(
     color: Color = this.color,
-    fontSize: TextUnit = this.fontSize,
-    fontWeight: FontWeight? = this.fontWeight,
+    fontSize: TextUnit = this.spanStyle.fontSize,
+    fontWeight: FontWeight? = this.spanStyle.fontWeight,
     fontStyle: FontStyle? = this.fontStyle,
     fontSynthesis: FontSynthesis? = this.fontSynthesis,
     fontFamily: FontFamily? = this.fontFamily,
     fontFeatureSettings: String? = this.fontFeatureSettings,
-    letterSpacing: TextUnit = this.letterSpacing,
+    letterSpacing: TextUnit = this.spanStyle.letterSpacing,
     baselineShift: BaselineShift? = this.baselineShift,
     textGeometricTransform: TextGeometricTransform? = this.textGeometricTransform,
     localeList: LocaleList? = this.localeList,
@@ -233,7 +245,7 @@ public class TextStyle private constructor(
     drawStyle: DrawStyle? = this.drawStyle,
     textAlign: TextAlign = this.textAlign,
     textDirection: TextDirection = this.textDirection,
-    lineHeight: TextUnit = this.lineHeight,
+    lineHeight: TextUnit = this.paragraphStyle.lineHeight,
     textIndent: TextIndent? = this.textIndent,
     platformStyle: PlatformTextStyle? = this.platformStyle,
     lineHeightStyle: LineHeightStyle? = this.lineHeightStyle,
@@ -276,13 +288,13 @@ public class TextStyle private constructor(
   public fun copy(
     brush: Brush?,
     alpha: Float = this.alpha,
-    fontSize: TextUnit = this.fontSize,
-    fontWeight: FontWeight? = this.fontWeight,
+    fontSize: TextUnit = this.spanStyle.fontSize,
+    fontWeight: FontWeight? = this.spanStyle.fontWeight,
     fontStyle: FontStyle? = this.fontStyle,
     fontSynthesis: FontSynthesis? = this.fontSynthesis,
     fontFamily: FontFamily? = this.fontFamily,
     fontFeatureSettings: String? = this.fontFeatureSettings,
-    letterSpacing: TextUnit = this.letterSpacing,
+    letterSpacing: TextUnit = this.spanStyle.letterSpacing,
     baselineShift: BaselineShift? = this.baselineShift,
     textGeometricTransform: TextGeometricTransform? = this.textGeometricTransform,
     localeList: LocaleList? = this.localeList,
@@ -292,7 +304,7 @@ public class TextStyle private constructor(
     drawStyle: DrawStyle? = this.drawStyle,
     textAlign: TextAlign = this.textAlign,
     textDirection: TextDirection = this.textDirection,
-    lineHeight: TextUnit = this.lineHeight,
+    lineHeight: TextUnit = this.paragraphStyle.lineHeight,
     textIndent: TextIndent? = this.textIndent,
     platformStyle: PlatformTextStyle? = this.platformStyle,
     lineHeightStyle: LineHeightStyle? = this.lineHeightStyle,
@@ -367,7 +379,7 @@ public class TextStyle private constructor(
 
   override fun hashCode(): Int = listOf(reference, spanStyle, paragraphStyle).hashCode()
 
-  override fun toString(): String = "TextStyle(ref=$reference, color=$color, fontSize=$fontSize, fontWeight=$fontWeight, …)"
+  override fun toString(): String = "TextStyle(ref=$reference, color=$color, fontSize=${spanStyle.fontSize}, fontWeight=${spanStyle.fontWeight}, …)"
 
   public companion object {
     @Stable public val Default: TextStyle = TextStyle()
@@ -390,14 +402,17 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
     value.reference?.let { put("ref", JsonPrimitive(it)) }
     val set = buildJsonObject {
       if (value.color != Color.Unspecified) put("color", ColorCodec.toJson(value.color))
-      if (value.fontSize != TextUnit.Unspecified) put("fontSize", TextUnitCodec.toJson(value.fontSize))
-      value.fontWeight?.let { put("fontWeight", FontWeightCodec.toJson(it)) }
+      // The stored fields, never a getter: a getter answers the host's theme value for a reference, which is not an override.
+      val span = value.toSpanStyle()
+      val paragraph = value.toParagraphStyle()
+      if (span.fontSize != TextUnit.Unspecified) put("fontSize", TextUnitCodec.toJson(span.fontSize))
+      span.fontWeight?.let { put("fontWeight", FontWeightCodec.toJson(it)) }
       value.fontStyle?.let { put("fontStyle", FontStyleCodec.toJson(it)) }
       value.fontFamily?.let { put("fontFamily", FontFamilyCodec.toJson(it)) }
-      if (value.letterSpacing != TextUnit.Unspecified) put("letterSpacing", TextUnitCodec.toJson(value.letterSpacing))
+      if (span.letterSpacing != TextUnit.Unspecified) put("letterSpacing", TextUnitCodec.toJson(span.letterSpacing))
       value.textDecoration?.let { put("textDecoration", TextDecorationCodec.toJson(it)) }
       if (value.textAlign != TextAlign.Unspecified) put("textAlign", TextAlignCodec.toJson(value.textAlign))
-      if (value.lineHeight != TextUnit.Unspecified) put("lineHeight", TextUnitCodec.toJson(value.lineHeight))
+      if (paragraph.lineHeight != TextUnit.Unspecified) put("lineHeight", TextUnitCodec.toJson(paragraph.lineHeight))
       // MS4-49b: the rest, in Compose's constructor order.
       value.fontSynthesis?.let { put("fontSynthesis", FontSynthesisCodec.toJson(it)) }
       value.fontFeatureSettings?.let { put("fontFeatureSettings", JsonPrimitive(it)) }

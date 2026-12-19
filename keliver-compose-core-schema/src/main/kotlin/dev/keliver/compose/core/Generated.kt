@@ -11,6 +11,7 @@ import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
 import dev.keliver.schema.BlocksFrameWhenPresent
+import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.HostReport
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
@@ -399,6 +400,7 @@ public data class GenText1(
 )
 
 /** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
+@Replayable
 @Widget(122)
 public data class GenText2(
   @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
@@ -422,6 +424,7 @@ public data class GenText2(
 )
 
 /** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
+@Replayable
 @Widget(123)
 public data class GenBasicText2(
   @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
@@ -1679,9 +1682,11 @@ public data class GenNavigationRailItem1(
 )
 
 /** `androidx.compose.material3.WideNavigationRail`: Material design wide navigation rail. */
+@Replayable
+@Scrolls
 @Widget(114)
 public data class GenWideNavigationRail1(
-  @Property(2) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(2) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(4) @StyleToken val colors: dev.keliver.compose.material3.WideNavigationRailColors?,
@@ -1833,10 +1838,12 @@ public data class GenLeadingIconTab1(
 )
 
 /** `androidx.compose.material3.ModalNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Replayable
+@Scrolls
 @Widget(100)
 public data class GenModalNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
-  @Property(3) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(7) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) val gesturesEnabled: kotlin.Boolean,
   @Property(5) @NotData val scrimColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1845,10 +1852,12 @@ public data class GenModalNavigationDrawer1(
 )
 
 /** `androidx.compose.material3.DismissibleNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Replayable
+@Scrolls
 @Widget(101)
 public data class GenDismissibleNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
-  @Property(3) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(3) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(6) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(4) val gesturesEnabled: kotlin.Boolean,
   @Children(5) val content: () -> Unit,
@@ -1877,9 +1886,11 @@ public data class GenModalDrawerSheet1(
 )
 
 /** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
+@Replayable
+@Scrolls
 @Widget(104)
 public data class GenModalDrawerSheet2(
-  @Property(1) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(9) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(4) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1902,9 +1913,11 @@ public data class GenDismissibleDrawerSheet1(
 )
 
 /** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
+@Replayable
+@Scrolls
 @Widget(106)
 public data class GenDismissibleDrawerSheet2(
-  @Property(1) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(9) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
   @Property(4) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1943,9 +1956,11 @@ public data class GenNavigationDrawerItem1(
 )
 
 /** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
+@Replayable
+@Scrolls
 @Widget(109)
 public data class GenSnackbarHost1(
-  @Property(1) val hostState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(4) @Report val hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1969,9 +1984,11 @@ public data class GenSnackbar1(
 )
 
 /** `androidx.compose.material3.SwipeToDismissBox`: A composable that can be dismissed by swiping left or right. */
+@Replayable
+@Scrolls
 @Widget(111)
 public data class GenSwipeToDismissBox1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Children(2) val backgroundContent: GenRowScope.() -> Unit,
   @Property(4) val enableDismissFromStartToEnd: kotlin.Boolean,
@@ -1983,11 +2000,13 @@ public data class GenSwipeToDismissBox1(
 )
 
 /** `androidx.compose.material3.pulltorefresh.PullToRefreshBox`: [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
+@Replayable
+@Scrolls
 @Widget(112)
 public data class GenPullToRefreshBox1(
-  @Property(1) val isRefreshing: kotlin.Boolean,
+  @Property(1) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
   @Property(2) val onRefresh: (() -> Unit)?,
-  @Property(4) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(4) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(8) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(5) @StyleToken val contentAlignment: dev.keliver.compose.ui.Alignment,
   @Children(6) val indicator: GenBoxScope.() -> Unit,
@@ -1996,11 +2015,13 @@ public data class GenPullToRefreshBox1(
 )
 
 /** `androidx.compose.material3.pulltorefresh.Indicator`: The default indicator for [PullToRefreshBox]. */
+@Replayable
+@Scrolls
 @Widget(113)
 public data class GenPullToRefreshDefaultsIndicator1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(7) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(2) val isRefreshing: kotlin.Boolean,
+  @Property(2) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
   @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) @NotData val maxDistance: dev.keliver.compose.ui.unit.Dp?,

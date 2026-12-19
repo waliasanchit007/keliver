@@ -26,12 +26,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.RedwoodCodegenApi
@@ -41,6 +44,7 @@ import dev.keliver.compose.foundation.horizontalScroll
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.size
+import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.foundation.lazy.grid.GridCells
 import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -52,11 +56,40 @@ import dev.keliver.compose.foundation.pager.HorizontalPager
 import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.DatePicker as GuestDatePicker
+import dev.keliver.compose.material3.DateRangePicker as GuestDateRangePicker
+import dev.keliver.compose.material3.DismissibleDrawerSheet
+import dev.keliver.compose.material3.DismissibleNavigationDrawer
+import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
+import dev.keliver.compose.material3.ModalDrawerSheet
+import dev.keliver.compose.material3.ModalNavigationDrawer
+import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SwipeToDismissBox
+import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.TimePicker as GuestTimePicker
+import dev.keliver.compose.material3.WideNavigationRail
+import dev.keliver.compose.material3.WideNavigationRailValue as GuestRailValue
 import dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel
 import dev.keliver.compose.material3.carousel.rememberCarouselState
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullState
+import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
+import dev.keliver.compose.material3.rememberDateRangePickerState as guestDateRangePickerState
+import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
+import dev.keliver.compose.material3.rememberSnackbarHostState as guestSnackbarState
+import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwipeState
+import dev.keliver.compose.material3.rememberTimePickerState as guestTimePickerState
+import dev.keliver.compose.material3.rememberWideNavigationRailState as guestRailState
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.text.LinkAnnotation
+import dev.keliver.compose.ui.text.SpanStyle as GuestSpanStyle
+import dev.keliver.compose.ui.text.buildAnnotatedString
+import dev.keliver.compose.ui.text.font.FontWeight as GuestFontWeight
+import dev.keliver.compose.ui.text.withLink
+import dev.keliver.compose.ui.text.withStyle
 import dev.keliver.compose.ui.unit.dp as guestDp
+import dev.keliver.compose.wire.AnnotatedStringWire
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
@@ -70,6 +103,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * NF5 A4a (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5, and 5.2): the generated renderers are the
@@ -469,6 +503,193 @@ class FrameHooksTest {
     // Before: the two rows of a two-row list. Now the list is a hundred rows long: the rows the host
     // laid out include the ones the guest's window grew by (the rest of its window follows in later batches).
     assertTrue(list.laidOutItems(tag)!!.last > 1, "the rows the new window put on screen: ${list.laidOutItems(tag)}")
+  }
+
+  /**
+   * MS4-36 slice 2b: an `AnnotatedString` (a span and a link) answers for the first string of its wire, its text, from the
+   * layout (as a plain String's), and for each other string (a kind, a link target: a `Shell` frame replaces every string of the
+   * value, in document order) with its own line lengths. So `Shell` gets one answer per string it replaces.
+   */
+  @Test fun anAnnotatedTextReportsItsLaidOutLinesAndOwnLengthsForTheRestOfItsWire() = runComposeUiTest {
+    val sentence = "Read the quick brown fox and the terms or conditions before it jumps over the lazy dog"
+    val host = show {
+      GuestText(
+        buildAnnotatedString {
+          append("Read the quick brown fox and the ")
+          withStyle(GuestSpanStyle(fontWeight = GuestFontWeight.Bold)) { append("terms") }
+          append(" or ")
+          withLink(LinkAnnotation.Url("https://example.test/terms")) { append("conditions") }
+          append(" before it jumps over the lazy dog")
+        },
+        modifier = GuestModifier.size(120.guestDp, 200.guestDp),
+      )
+    }
+    val text = host.root.widgets.single() as ComposeUiGenText2
+    val lines = (text as TextLines).lines(1)
+    assertNotNull(lines)
+    assertTrue(lines.size >= 3, "the text, a span's kind, a link's kind and its target: ${lines.size} entries")
+    val laidOut = lines.first()
+    assertTrue(laidOut.size >= 3, "a narrow box wraps: $laidOut")
+    assertEquals(sentence.length, laidOut.sumOf { it.characterCount }, "the lines hold every character of the text")
+    for (line in laidOut) assertTrue(line.placeholderChars in 1..line.characterCount, "$line")
+    val rest = lines.drop(1)
+    assertTrue(rest.all { entry -> entry.all { it.widthPx == 0f && it.placeholderChars == it.characterCount } }, "own line lengths: $rest")
+    assertTrue(rest.any { entry -> entry.single().characterCount == "https://example.test/terms".length }, "the link target has an entry")
+    assertEquals(null, (text as TextLines).lines(99), "no other property is drawn")
+  }
+
+  @Test fun anAnnotatedTextThatIsNotLaidOutOrNotAWireOfTheFormHasNoLines() {
+    val hooks = FrameHooks()
+    assertNull(hooks.drawnAnnotatedLines(null))
+    assertNull(hooks.drawnAnnotatedLines(AnnotatedStringWire(JsonPrimitive("a bare string"))), "not [text, [annotation…]]")
+    assertNull(hooks.drawnAnnotatedLines(AnnotatedStringWire.of("never laid out", emptyList())), "no layout")
+    val text = ComposeUiGenText2()
+    text.text(AnnotatedStringWire.of("never composed", emptyList()))
+    assertNull((text as TextLines).lines(1))
+  }
+
+  /**
+   * MS4-36 slice 2b, the non-null host-state handles: recorded only at their origin (docs/SHOW_BEFORE_COMPUTE.md, the product
+   * groups' rules). Per widget kind, at its origin the renderer is `ScrollOrigin.atOrigin`, and moved off it (by a guest command,
+   * a guest preset, or the user's drag) the write is blocked.
+   */
+  @Test fun aClosedModalDrawerIsAtItsOriginAnOpenedOneIsNot() = runComposeUiTest {
+    var open by mutableStateOf(false)
+    val host = show {
+      val state = guestDrawerState(GuestDrawerValue.Closed)
+      androidx.compose.runtime.LaunchedEffect(open) { if (open) state.open() }
+      ModalNavigationDrawer(drawerContent = { ModalDrawerSheet { GuestText("menu") } }, drawerState = state) { GuestText("page") }
+    }
+    assertTrue(host.rootWidget().atOrigin, "closed, at rest")
+    open = true
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "opened by the guest")
+  }
+
+  @Test fun aDrawerTheGuestStartedOpenIsNotTheOrigin() = runComposeUiTest {
+    val host = show {
+      ModalNavigationDrawer(drawerContent = { ModalDrawerSheet { GuestText("menu") } }, drawerState = guestDrawerState(GuestDrawerValue.Open)) { GuestText("page") }
+    }
+    assertFalse(host.rootWidget().atOrigin, "a preset open drawer")
+  }
+
+  @Test fun aDismissibleDrawerAndItsSheetAreAtTheOriginWhenClosedAndNotWhenOpened() = runComposeUiTest {
+    var open by mutableStateOf(false)
+    val drawer = show {
+      val state = guestDrawerState(GuestDrawerValue.Closed)
+      androidx.compose.runtime.LaunchedEffect(open) { if (open) state.open() }
+      DismissibleNavigationDrawer(drawerContent = { DismissibleDrawerSheet { GuestText("menu") } }, drawerState = state) { GuestText("page") }
+    }
+    assertTrue(drawer.rootWidget().atOrigin)
+    open = true
+    Snapshot.sendApplyNotifications()
+    settle(drawer)
+    assertFalse(drawer.rootWidget().atOrigin)
+
+    val sheet = show { ModalDrawerSheet(drawerState = guestDrawerState(GuestDrawerValue.Closed)) { GuestText("menu") } }
+    assertTrue(sheet.rootWidget().atOrigin, "a sheet of a closed drawer")
+    val openSheet = show { DismissibleDrawerSheet(drawerState = guestDrawerState(GuestDrawerValue.Open)) { GuestText("menu") } }
+    assertFalse(openSheet.rootWidget().atOrigin, "a sheet of a drawer started open")
+  }
+
+  @Test fun aSwipeToDismissBoxAtRestIsAtItsOriginASwipedOrDismissedOneIsNot() = runComposeUiTest {
+    val rest = show { SwipeToDismissBox(state = guestSwipeState(), backgroundContent = { GuestText("background") }) { GuestText("row") } }
+    assertTrue(rest.rootWidget().atOrigin, "at rest")
+    onNodeWithText("row").performTouchInput {
+      down(center)
+      moveBy(Offset(60f, 0f))
+    }
+    waitForIdle()
+    assertFalse(rest.rootWidget().atOrigin, "held part way across")
+
+    val dismissed = show {
+      SwipeToDismissBox(state = guestSwipeState(GuestSwipeValue.StartToEnd), backgroundContent = { GuestText("background") }) { GuestText("row") }
+    }
+    assertFalse(dismissed.rootWidget().atOrigin, "a box the guest started dismissed")
+  }
+
+  @Test fun aPullToRefreshBoxThatIsNotPulledIsAtItsOriginAPulledOneIsNot() = runComposeUiTest {
+    var pull by mutableStateOf(false)
+    val host = show {
+      val state = guestPullState()
+      androidx.compose.runtime.LaunchedEffect(pull) { if (pull) state.animateToThreshold() }
+      PullToRefreshBox(isRefreshing = false, onRefresh = {}, state = state) {
+        LazyColumn { items(20) { GuestText("Row $it") } }
+      }
+    }
+    assertTrue(host.rootWidget().atOrigin, "not pulled")
+    pull = true
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "pulled to its threshold by the guest")
+  }
+
+  @Test fun aSnackbarHostWithNoSnackbarIsAtItsOriginOneShowingAMessageIsNot() = runComposeUiTest {
+    var show by mutableStateOf(false)
+    val host = show {
+      val state = guestSnackbarState()
+      androidx.compose.runtime.LaunchedEffect(show) { if (show) state.showSnackbar("Saved") }
+      SnackbarHost(hostState = state)
+    }
+    assertTrue(host.rootWidget().atOrigin, "nothing showing")
+    show = true
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "a message (data) is showing")
+  }
+
+  @Test fun aCollapsedWideRailIsAtItsOriginAnExpandedOneIsNot() = runComposeUiTest {
+    val collapsed = show { WideNavigationRail(state = guestRailState()) { GuestText("item") } }
+    assertTrue(collapsed.rootWidget().atOrigin, "collapsed")
+    val expanded = show { WideNavigationRail(state = guestRailState(GuestRailValue.Expanded)) { GuestText("item") } }
+    assertFalse(expanded.rootWidget().atOrigin, "a rail the guest started expanded")
+  }
+
+  @Test fun aWideRailThatIsAnimatingIsNotAtItsOriginAndIsAgainOnceCollapsedAtRest() = runComposeUiTest {
+    var expand by mutableStateOf(false)
+    val host = show {
+      val state = guestRailState()
+      androidx.compose.runtime.LaunchedEffect(expand) { if (expand) state.expand() else state.collapse() }
+      WideNavigationRail(state = state) { GuestText("item") }
+    }
+    settle(host)
+    assertTrue(host.rootWidget().atOrigin, "collapsed, at rest")
+    mainClock.autoAdvance = false
+    expand = true
+    Snapshot.sendApplyNotifications()
+    var blockedWhileMoving = false
+    repeat(8) {
+      host.pump()
+      mainClock.advanceTimeByFrame()
+      if (!host.rootWidget().atOrigin) blockedWhileMoving = true
+    }
+    assertTrue(blockedWhileMoving, "expanding (animating, target expanded)")
+    mainClock.autoAdvance = true
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "expanded")
+    expand = false
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertTrue(host.rootWidget().atOrigin, "collapsed again, at rest")
+  }
+
+  @Test fun aRangePickerWithNoPresetIsAtItsOriginAPresetStartDateIsNot() = runComposeUiTest {
+    assertTrue(show { GuestDateRangePicker(guestDateRangePickerState()) }.rootWidget().atOrigin, "no range selected")
+    assertFalse(
+      show { GuestDateRangePicker(guestDateRangePickerState(initialSelectedStartDateMillis = 1_700_000_000_000L)) }.rootWidget().atOrigin,
+      "a preset start date",
+    )
+  }
+
+  @Test fun aPickerWithNoPresetIsAtItsOriginAPresetOneIsNot() = runComposeUiTest {
+    assertTrue(show { GuestTimePicker(guestTimePickerState()) }.rootWidget().atOrigin, "a time picker at 00:00")
+    assertFalse(show { GuestTimePicker(guestTimePickerState(initialHour = 9, initialMinute = 30)) }.rootWidget().atOrigin, "a preset time")
+    assertTrue(show { GuestDatePicker(guestDatePickerState()) }.rootWidget().atOrigin, "no date selected")
+    assertFalse(
+      show { GuestDatePicker(guestDatePickerState(initialSelectedDateMillis = 1_700_000_000_000L)) }.rootWidget().atOrigin,
+      "a preset date",
+    )
   }
 
   @Test fun aTextThatIsNotLaidOutHasNoLines() {

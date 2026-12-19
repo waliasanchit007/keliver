@@ -11,7 +11,9 @@ import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
 import dev.keliver.schema.NotData
+import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
+import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
@@ -43,9 +45,11 @@ public data class GenTimeInput1(
 )
 
 /** `androidx.compose.material3.TimePicker`: [Material Design time picker](https://m3.material.io/components/time-pickers/overview) Time pickers help users select and set a specific time. */
+@Replayable
+@Scrolls
 @Widget(2)
 public data class GenTimePicker1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(5) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val colors: dev.keliver.compose.material3.TimePickerColors?,
   @Property(4) @StyleToken val layoutType: dev.keliver.compose.material3.TimePickerLayoutType?,
@@ -53,9 +57,11 @@ public data class GenTimePicker1(
 )
 
 /** `androidx.compose.material3.DatePicker`: [Material Design date picker](https://m3.material.io/components/date-pickers/overview) Date pickers let people select a date and preferably should be embedded into Dialogs. */
+@Replayable
+@Scrolls
 @Widget(3)
 public data class GenDatePicker1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
   @Property(4) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,
@@ -64,9 +70,11 @@ public data class GenDatePicker1(
 )
 
 /** `androidx.compose.material3.DateRangePicker`: [Material Design date range picker](https://m3.material.io/components/date-pickers/overview) Date range pickers let people select a range of dates and can be embedded into Dialogs. */
+@Replayable
+@Scrolls
 @Widget(4)
 public data class GenDateRangePicker1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) @StyleToken val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
   @Property(4) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,

@@ -18,6 +18,7 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -142,14 +144,14 @@ class ProductCorpusFrameGateTest {
   }
 
   /** The guest's batches of one sample, with the cached-frame marker on a root that is ready from the second step. */
-  private fun batchesOf(sample: CorpusEntry): List<List<Change>> {
+  private fun batchesOf(sample: CorpusEntry, level: FrameContent = FrameContent.Whole): List<List<Change>> {
     var ready by mutableStateOf(false)
     var out: List<List<Change>> = emptyList()
     runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       mainClock.autoAdvance = false
       val host = guestOnHost {
         CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1, KeliverHostFeatures.ANIMATED_CONTENT_1)) {
-          GuestBox(GuestModifier.guestFillMaxSize().cachedFrame(FrameCachePolicy(FrameContent.Whole, 12.hours), ready, "Screen")) {
+          GuestBox(GuestModifier.guestFillMaxSize().cachedFrame(FrameCachePolicy(level, 12.hours), ready, "Screen")) {
             sample.content()
           }
         }
@@ -164,7 +166,7 @@ class ProductCorpusFrameGateTest {
   }
 
   /** Records [batches] through the real recorder and compares the replay with the live host; returns the outcome. */
-  private fun gate(index: Int, id: String, batches: List<List<Change>>): String {
+  private fun gate(index: Int, id: String, batches: List<List<Change>>, heightsOnly: Boolean = false): String {
     val dir = Files.createTempDirectory("ms436-gate").also { directories.add(it) }.toOkioPath()
     val random = Random(7)
     var outcome = "failed: never ran"
@@ -204,16 +206,20 @@ class ProductCorpusFrameGateTest {
       setContent {
         CorpusTheme {
           Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
-            if (!showReplay) {
-              CompositionLocalProvider(LocalFrameListening provides listening) { live.Render() }
-            } else {
-              CachedFrameContent(
-                frame = replayed,
-                widgetSystem = widgetSystem,
-                hostProtocolFactory = KeliverComposeHostProtocol,
-                guestVersion = guestRedwoodVersion,
-              )
+            // A height test measures the content as a column wraps it; the pixel gate draws it as the slot holds it.
+            val shown: @androidx.compose.runtime.Composable () -> Unit = {
+              if (!showReplay) {
+                CompositionLocalProvider(LocalFrameListening provides listening) { live.Render() }
+              } else {
+                CachedFrameContent(
+                  frame = replayed,
+                  widgetSystem = widgetSystem,
+                  hostProtocolFactory = KeliverComposeHostProtocol,
+                  guestVersion = guestRedwoodVersion,
+                )
+              }
             }
+            if (heightsOnly) Column(Modifier.testTag("content")) { shown() } else shown()
           }
         }
       }
@@ -235,6 +241,7 @@ class ProductCorpusFrameGateTest {
           outcome = "not recorded: ${(recording as? FrameRecording.Skipped)?.reason ?: recording}"
           return@runSkikoComposeUiTest
         }
+        val liveHeight = if (heightsOnly) onNodeWithTag("content").fetchSemanticsNode().size.height else 0
         val liveImage = captureToImage()
         val frame = readCachedFrame(store, "gate", key)
         if (frame == null) {
@@ -246,6 +253,12 @@ class ProductCorpusFrameGateTest {
           showReplay = true
         }
         repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
+        if (heightsOnly) {
+          // `Shell` draws placeholders, so its pixels differ by design; what must not move is the height (I4).
+          val replayHeight = onNodeWithTag("content").fetchSemanticsNode().size.height
+          outcome = if (replayHeight == liveHeight) "equal" else "heights differ: live $liveHeight px, replayed $replayHeight px"
+          return@runSkikoComposeUiTest
+        }
         val replayImage = captureToImage()
         val differing = if (liveImage.width to liveImage.height != replayImage.width to replayImage.height) {
           -1
@@ -262,6 +275,38 @@ class ProductCorpusFrameGateTest {
       }
     }
     return outcome
+  }
+
+  /**
+   * MS4-36 slice 2b, item 3: an `AnnotatedString` text (spans, links, a paragraph style, a surrogate pair) in a `Shell` frame. The
+   * recorder asks the renderer for the lines of each string the fold replaces (the text, then each annotation's kind and link
+   * target), the fold writes the placeholders, and the replay is as tall as the live host (the placeholder's lines are the text's).
+   * A text whose placeholder cannot be as tall is refused (`notMeasured:height`): either outcome keeps the height.
+   */
+  @Test fun anAnnotatedTextInAShellFrameKeepsItsHeight() {
+    if (!corpusEnabled()) return println("corpus: skipped on this platform")
+    val samples = listOf(
+      CorpusEntry("RichTextPanel") { dev.keliver.compose.core.composeui.samples.guest.RichTextPanel { } },
+      CorpusEntry("styledAndLinked") {
+        AnnotatedTextInANarrowBox()
+      },
+    )
+    val results = samples.mapIndexed { i, sample ->
+      val outcome = try {
+        gate(1000 + i, sample.id, batchesOf(sample, FrameContent.Shell), heightsOnly = true)
+      } finally {
+        hosts.forEach { it.close() }
+        hosts.clear()
+      }
+      sample.id to outcome
+    }
+    println("annotated text, Shell: $results")
+    // The narrow-box sample is recorded (a Shell frame holds it) and keeps its height. The rich-text panel is either recorded
+    // and as tall, or refused because one of its texts (an emoji line, a rupee sign: a font whose lines are taller than the
+    // placeholder's) cannot have a placeholder of its height: `notMeasured:height`, the fail-closed answer. Anything else is a bug.
+    assertEquals("styledAndLinked" to "equal", results.last())
+    val rich = results.first().second
+    assertTrue(rich == "equal" || rich.startsWith("not recorded: notMeasured:height:"), "the rich-text panel: $rich")
   }
 
   @Test fun theProductCorpusReplayedAgainstLive() {

@@ -11,7 +11,7 @@ KeliverComposeCore: widget AssistChip
 KeliverComposeCore: widget AssistChip.enabled: kotlin.Boolean
 KeliverComposeCore: widget Badge
 KeliverComposeCore: widget BadgedBox
-KeliverComposeCore: widget BasicText
+KeliverComposeCore: widget BasicText x2
 KeliverComposeCore: widget BottomAppBar x2
 KeliverComposeCore: widget Box x2
 KeliverComposeCore: widget BoxWithConstraints
@@ -27,7 +27,9 @@ KeliverComposeCore: widget CircularProgressIndicator x2
 KeliverComposeCore: widget Column
 KeliverComposeCore: widget ColumnScopeAnimatedVisibility
 KeliverComposeCore: widget ColumnScopeAnimatedVisibility.visible: kotlin.Boolean
-KeliverComposeCore: widget DismissibleDrawerSheet
+KeliverComposeCore: widget DismissibleDrawerSheet x2
+KeliverComposeCore: widget DismissibleNavigationDrawer
+KeliverComposeCore: widget DismissibleNavigationDrawer.gesturesEnabled: kotlin.Boolean
 KeliverComposeCore: widget ElevatedAssistChip
 KeliverComposeCore: widget ElevatedAssistChip.enabled: kotlin.Boolean
 KeliverComposeCore: widget ElevatedButton
@@ -94,7 +96,9 @@ KeliverComposeCore: widget LeadingIconTab.selected: kotlin.Boolean
 KeliverComposeCore: widget LinearProgressIndicator x2
 KeliverComposeCore: widget ListItem
 KeliverComposeCore: widget MediumTopAppBar
-KeliverComposeCore: widget ModalDrawerSheet
+KeliverComposeCore: widget ModalDrawerSheet x2
+KeliverComposeCore: widget ModalNavigationDrawer
+KeliverComposeCore: widget ModalNavigationDrawer.gesturesEnabled: kotlin.Boolean
 KeliverComposeCore: widget MultiChoiceSegmentedButtonRow
 KeliverComposeCore: widget MultiChoiceSegmentedButtonRowScopeSegmentedButton
 KeliverComposeCore: widget MultiChoiceSegmentedButtonRowScopeSegmentedButton.checked: kotlin.Boolean
@@ -120,6 +124,8 @@ KeliverComposeCore: widget PermanentDrawerSheet
 KeliverComposeCore: widget PermanentNavigationDrawer
 KeliverComposeCore: widget PrimaryTabRow
 KeliverComposeCore: widget PrimaryTabRow.selectedTabIndex: kotlin.Int
+KeliverComposeCore: widget PullToRefreshBox
+KeliverComposeCore: widget PullToRefreshDefaultsIndicator
 KeliverComposeCore: widget RadioButton
 KeliverComposeCore: widget RadioButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget RadioButton.selected: kotlin.Boolean
@@ -150,6 +156,7 @@ KeliverComposeCore: widget Slider.valueRange: dev.keliver.compose.wire.FloatRang
 KeliverComposeCore: widget SmallFloatingActionButton
 KeliverComposeCore: widget Snackbar
 KeliverComposeCore: widget Snackbar.actionOnNewLine: kotlin.Boolean
+KeliverComposeCore: widget SnackbarHost
 KeliverComposeCore: widget Spacer
 KeliverComposeCore: widget SuggestionChip
 KeliverComposeCore: widget SuggestionChip.enabled: kotlin.Boolean
@@ -157,13 +164,17 @@ KeliverComposeCore: widget Surface x4
 KeliverComposeCore: widget Surface.checked: kotlin.Boolean
 KeliverComposeCore: widget Surface.enabled: kotlin.Boolean
 KeliverComposeCore: widget Surface.selected: kotlin.Boolean
+KeliverComposeCore: widget SwipeToDismissBox
+KeliverComposeCore: widget SwipeToDismissBox.enableDismissFromEndToStart: kotlin.Boolean
+KeliverComposeCore: widget SwipeToDismissBox.enableDismissFromStartToEnd: kotlin.Boolean
+KeliverComposeCore: widget SwipeToDismissBox.gesturesEnabled: kotlin.Boolean
 KeliverComposeCore: widget Switch
 KeliverComposeCore: widget Switch.checked: kotlin.Boolean
 KeliverComposeCore: widget Switch.enabled: kotlin.Boolean
 KeliverComposeCore: widget Tab x2
 KeliverComposeCore: widget Tab.enabled: kotlin.Boolean
 KeliverComposeCore: widget Tab.selected: kotlin.Boolean
-KeliverComposeCore: widget Text
+KeliverComposeCore: widget Text x2
 KeliverComposeCore: widget TextButton
 KeliverComposeCore: widget TextButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget TopAppBar
@@ -172,6 +183,7 @@ KeliverComposeCore: widget TriStateCheckbox.enabled: kotlin.Boolean
 KeliverComposeCore: widget TriStateCheckbox.state: dev.keliver.compose.ui.state.ToggleableState
 KeliverComposeCore: widget VerticalDivider
 KeliverComposeCore: widget VerticalPager
+KeliverComposeCore: widget WideNavigationRail
 KeliverComposeCore: widget WideNavigationRailItem
 KeliverComposeCore: widget WideNavigationRailItem.enabled: kotlin.Boolean
 KeliverComposeCore: widget WideNavigationRailItem.railExpanded: kotlin.Boolean
@@ -259,6 +271,12 @@ KeliverComposeCore: modifier WrapContentWidth
 KeliverComposeCore: modifier WrapContentWidth.unbounded: kotlin.Boolean
 # KeliverComposeCoil
 KeliverComposeCoil: widget AsyncImage x2
+# KeliverComposeMaterial3Pickers
+KeliverComposeMaterial3Pickers: widget DatePicker
+KeliverComposeMaterial3Pickers: widget DatePicker.showModeToggle: kotlin.Boolean
+KeliverComposeMaterial3Pickers: widget DateRangePicker
+KeliverComposeMaterial3Pickers: widget DateRangePicker.showModeToggle: kotlin.Boolean
+KeliverComposeMaterial3Pickers: widget TimePicker
 # KeliverComposeMaterial3Overlays
 KeliverComposeMaterial3Overlays: widget BottomSheetScaffold
 KeliverComposeMaterial3Overlays: widget BottomSheetScaffold.sheetSwipeEnabled: kotlin.Boolean

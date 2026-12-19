@@ -1026,10 +1026,10 @@ public final class dev/keliver/compose/foundation/pager/PagerDefaults {
 public abstract class dev/keliver/compose/foundation/shape/CornerBasedShape : dev/keliver/compose/ui/graphics/Shape {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBottomEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
-	public final fun getBottomStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
-	public final fun getTopEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
-	public final fun getTopStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
+	public fun getBottomEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
+	public fun getBottomStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
+	public fun getTopEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
+	public fun getTopStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public fun hashCode ()I
 }
 
@@ -2011,11 +2011,11 @@ public final class dev/keliver/compose/material3/SelectableChipElevation$Compani
 public final class dev/keliver/compose/material3/Shapes {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/Shapes;
-	public final fun getExtraLarge ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getExtraSmall ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getLarge ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getMedium ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getSmall ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getExtraLarge ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
+	public final fun getExtraSmall ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
+	public final fun getLarge ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
+	public final fun getMedium ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
+	public final fun getSmall ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
 }
 
 public final class dev/keliver/compose/material3/SliderColors : dev/keliver/compose/wire/DefaultsValue {
@@ -2886,11 +2886,15 @@ public final class dev/keliver/compose/ui/graphics/ShapeKt {
 	public static final fun getRectangleShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
-public final class dev/keliver/compose/ui/graphics/ShapeReference : dev/keliver/compose/ui/graphics/Shape {
+public final class dev/keliver/compose/ui/graphics/ShapeReference : dev/keliver/compose/foundation/shape/CornerBasedShape {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/graphics/ShapeReference$Companion;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getBottomEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
+	public fun getBottomStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public final fun getName ()Ljava/lang/String;
+	public fun getTopEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
+	public fun getTopStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
