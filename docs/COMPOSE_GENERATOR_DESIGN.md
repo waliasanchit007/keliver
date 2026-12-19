@@ -2275,8 +2275,8 @@ declares none.
     `zipline.json`, as `RealTreehouseApp` does). That is "refuse, not limit" (Q5) applied to the new key: the host
     would silently drop the new semantics. It changes the freeze policy written in that test ("a property may be added
     to a modifier"): after the freeze, adding one refuses every older host. Changes inside a JSON-in-string member
-    (511's `actions`, 505's `transition`) are invisible to the lock (U68): such a change needs a new member. Defaults
-    are not recorded either (U67), and two PRs that each add an extra both write the next level (U69).
+    (511's `actions`, 505's `transition`) need a new member (U68: their declared shape is locked as text, §33.3). Defaults
+    are recorded (U67) and two PRs that each add an extra cannot share a level (U69): both in §33.3.
 - **Pre-freeze reset (2026-12-16).** Level 1 never shipped, so the lock was deleted and regenerated at level 1 when
   main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2, and again when main's 516
   (`ExtraAnchoredDraggable`, MS4-47c, PR #455) arrived.
@@ -2308,6 +2308,58 @@ declares none.
   holds every later lock append-only against that copy (it passes vacuously until the copy exists). Its pre-freeze
   levels may be reset (by deleting the lock), so a pre-freeze bundle carrying `extras@N` is on C3a's reset list with
   the rest of `keliver.compose`.
+
+### 33.3 Hardening the extras lock before the freeze: defaults, JSON shapes, a shared level (MS4-23; KNOWN_BUGS U67, U68, U69)
+
+Three holes the review of #457 found in §33.2's lock, closed before the freeze. None moves the level (the checked-in lock
+stays at level 2; it gains two kinds of text).
+
+- **U67: defaults are recorded, from the sources.** `keliver-api.xml` carries no `default=` for a modifier member, so the lock
+  could not say whether a bundle built before a member existed still decodes on a newer host (`MissingFieldException` in
+  `decodeFromJsonElement` when the bundle's modifier omits a required field). Core's run now also reads the schema SOURCES
+  (`--extras-source`, `keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core`): for every `@Widget(n)` /
+  `@Modifier(n)` data class with a tag of 500 or more it reads each constructor parameter and whether an `=` follows its type
+  (comments, strings and lambda types are skipped: `ExtrasLockTest.theSourceReaderSeesDefaultsThroughCommentsStringsAndLambdaTypes`).
+  The lock's member gets `default`. Rules at every run:
+  - a NEW property (modifier or widget) of an EXISTING extra needs a default, else generation fails naming the extra and the
+    member (`extra modifier 511 (ExtraSemantics) gained the member property:zNew (zNew) without a default …`). A new extra, and
+    events and children, are exempt: a host that does not know the extra refuses the bundle on the level, and events and
+    children carry no value an older bundle must supply;
+  - a default may be added later, and may not be lost (`lost its default: add a new member instead`);
+  - a class or member the sources do not declare (the XML and the sources disagree) fails too.
+  Existing members that have no default stay as they are: the level they sit at never shipped.
+- **U69: CI refuses a level that two pull requests share.** `scripts/keliver-lock-levels-check.py` compares every
+  `keliver-compose-generator/*.lock.json` (each group's and the extras lock) with the base branch's tip, which a pull request's
+  merge ref already contains: every `since` that the head has and the base does not (an entry, a member, a wire field) must be
+  GREATER than the base's `level`, and a `since` that exists on both must be equal. Two pull requests that each add an extra both
+  write level 3; the second to meet main's tip finds its additions at a level the base already holds and fails, whether git
+  merged the locks without a conflict or someone resolved one by keeping both. The fix is the ordinary one: merge the base,
+  regenerate (the lock moves to the next level), commit. It runs in the `Compose-generated group is fresh` step (pull requests
+  and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched, and on a force-push, whose previous tip need not be an ancestor; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
+  (eight cases on a throwaway repository: next level passes; the base's level refused for an entry, a wire field and an extras
+  member; a changed `since` refused; a clean reset, a new lock and a frozen lock at its own level pass; a lower level that is
+  not a clean reset and a reset of a frozen base are refused). **A lower `level` than the base's is passed only as the pre-freeze
+  reset** (C3a), a release step that regenerates every lock at level 1: the head must be at level 1 with every `since` and wire
+  field 1, and the base lock must not be `"frozen": true`. A frozen lock refuses any lower level, so deleting and regenerating
+  it cannot slip through. The guard compares `since` stamps only, and a push to main runs it against the previous main tip, so a
+  collision that two pull requests merged on old green checks fails main at once (it detects after the merge; it does not prevent it).
+- **U68: a JSON shape is locked as text, by the line the schema declares.** A string member that carries JSON (511's `actions`,
+  505's `transition`) is `kotlin.String` to the lock, so a new action kind or key moved nothing. Two routes were costed:
+  - *Read the shape.* The shapes live in the guest's encoder (`SemanticsActions.toJson`, the animation codecs) and the host's
+    decoder (`parseActions`, `decodeContentTransform`): hand-written code in two modules the generator does not read, so
+    reading them means a parser for each, or moving the shapes into schema types (a wire change, before the freeze, for two
+    members). Not cheap.
+  - **Chosen: a declared line, locked.** The member carries a `@jsonShape <one line>` marker in the comment above its
+    constructor parameter (`Extras.kt`); the lock records it as `jsonShapes` (`<kind>:<tag>:<member key>`), and a changed or
+    removed line is refused (`changed its JSON shape from … to …: add a new member`). A marker on a name that is not a member
+    fails too. Today 511's `actions` and 505's `transition` carry one. **What it does not do:** it cannot see the encoder, so an
+    author who changes the code and does not touch the line changes nothing the lock can see. The line is the contract (the
+    KDoc already said it in prose, and now an edit to it is refused rather than silently accepted); the encoder and decoder
+    tests are what hold the code to it. Members added later that carry JSON take a marker in the same change. `boundsTransform`
+    (518) has none yet: its spec is slice 2's, and it gets the marker with it. The recorded-block members (`block`) are covered by
+    the values lock's `scopes` tags, and the focus members' strings are names, not JSON.
+- **For the freeze procedure.** The pre-freeze reset still deletes the lock and regenerates it at level 1; the regenerated lock
+  carries `default` and `jsonShapes`, and the guard passes the lowered level as a reset. Nothing else in the steps changes.
 
 ## 37. MS4-51b slice 1: per-frame value lambdas, the binding
 
@@ -3691,9 +3743,10 @@ reference, the wire, the host feature and what an old host does.
   lookup is a Compose snapshot-state read (`ThemeSnapshotState`, a `mutableStateOf` written by `RedwoodComposition` when a
   configuration arrives), which is the whole recomposition story: a scope that only passes references reads no state, so a
   theme switch invalidates nothing in it; a scope that reads `luminance()` is invalidated and is the only one. Arithmetic on a
-  read value is a literal, as §7 says. `TextStyle.fontSize` and the other fields of a style reference stay as the guest set
-  them (they are the *override* the host merges over the reference, §6, so a read that returned the theme's value would
-  become an override when copied); a guest reads a theme style through `ThemeSnapshotState.current` (`textStyles`, `shapes`).
+  read value is a literal, as §7 says. `TextStyle.fontSize` and the other fields of a style reference were first left as the guest set
+  them (they are the *override* the host merges over the reference, §6); §44.1 (MS4-14d) now answers the host's value from the
+  snapshot in the getter while the stored field stays the override, for `fontSize`, `lineHeight`, `letterSpacing`,
+  `fontWeight` and a shape reference's corners.
 - **One holder per guest runtime, shared by its compositions, tracked per composition.** A runtime can hold several compositions
   (one per bound content; the iOS template keeps hidden contents alive beside the shown one) and a read is a plain function
   that cannot ask which composition it is in, so the holder is shared; each composition is a source that records its
@@ -3722,6 +3775,38 @@ reference, the wire, the host feature and what an old host does.
   checks the rules reach the merged profile and the AAR.
 - **A name the snapshot lacks.** A `*Defaults` colour reference (`DividerDefaults.color`) is evaluated by the host only; a read
   of it answers with the baseline's value if the name is there, else transparent black (0), so its `luminance()` is 0.
+
+### 44.1 MS4-14d: a style or shape reference reads the host's numbers, and a read is never an override (KNOWN_BUGS U65)
+
+§44 left `typography.titleMedium.fontSize` unspecified, because a getter that answered the theme's value would turn into an
+override as soon as the style is copied. 14d separates what is **stored** from what is **read**.
+
+- **Stored.** A `TextStyle` keeps the fields the guest set in its span and paragraph styles (`toSpanStyle()`, `toParagraphStyle()`),
+  as before. `copy`, `merge`, `equals`, `hashCode`, `toString` and `TextStyleCodec.toJson` use the stored fields only. `copy`'s
+  default arguments for the four themed fields read the stored field (`fontSize = this.spanStyle.fontSize`, not `this.fontSize`),
+  so `style.copy(color = c)` of a reference carries no `fontSize` and the host keeps merging the reference's own.
+  An argument the guest passes explicitly, `copy(fontSize = style.fontSize)`, is an override, as in Compose.
+- **Read.** The public getters `fontSize`, `lineHeight`, `letterSpacing` and `fontWeight` answer the stored field when it is set,
+  else, for a style that has a `reference`, the host's number from `ThemeSnapshotState.current.textStyles[reference]` (a Compose
+  state read, as for `Color`: only the reading scope recomposes on a theme switch), else unspecified. No other field is in the
+  snapshot, so none changes. `LocalTextStyle` has no snapshot entry (it differs per container) and still reads unspecified.
+- **Shape.** `Shapes.medium` and the others are now typed `CornerBasedShape`, as Compose's are. `ShapeReference` is a
+  `CornerBasedShape` whose `topStart`, `topEnd`, `bottomEnd` and `bottomStart` (now `open` on `CornerBasedShape`) read
+  `ThemeSnapshotState.current.shapes[name]` as dp corners, and zero where the host sent no entry. Its stored corners are zero and
+  `equals`/`hashCode` are the name's, as before; `CornerBasedShape.equals` compares the stored corners. A rounded or cut shape of the
+  guest's own is unchanged.
+- **Before the snapshot arrives.** The baseline holds colours only, so a read of a style or shape before the first snapshot answers
+  unspecified / zero (a null `fontWeight`); a guest that branches on it should read after the host's first configuration
+  (`LocalHostFeatures` for `keliver.themeSnapshot@1`, D2). A baseline for typography and shapes is not added: it would have to be
+  Material 3's default and would be wrong for any host with its own.
+- **Wire: unchanged.** A style's wire is `{"ref":…,"set":{…the stored fields…}}` and a shape's `{"ref":…}`; no byte changes, no host
+  feature, no lock entry. Only the guest library's API changes (the API dump: the four corner getters are `open`, `ShapeReference`
+  extends `CornerBasedShape`, `Shapes.*` return it), which is source-compatible for a caller.
+- **Evidence.** `ThemeStyleReadsTest` (core-composeui same-source; JVM and iOS simulator) under a host theme that is not Material
+  3's default (title medium 30 sp, medium shape 20 dp): the guest's `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight` and
+  corner read the host's numbers, equal to native's; a `copy(color = …)` of a reference still reads (and draws at) the host's own
+  size; and a guest column of copies of references draws 0 differing pixels against the same native column. `ThemeReadsTest`
+  (values; JVM, JS, wasm, iOS) pins the wire and equality of a read-then-copied style.
 
 ## 43. MS4-33 slice 1: golden screens for the corpus, native in place on the emulator and the simulator
 
@@ -3797,3 +3882,37 @@ emulator and gives both platforms one result format and a control.
 - **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
   locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
   job whose artifact is `corpus-golden-results`).
+
+### 43.1 MS4-05c: a paused clock for infinite animations, U66's density test, the `toString()` text
+
+Slice 1 left the corpus with differences that were not host bugs: five samples that run an infinite animation (the four indeterminate progress
+indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the emulator, and Google's samples that print a `Color` or a theme shape.
+
+- **The paused clock (the test clock only).** An infinite animation starts when its widget is first composed, and `renderPair` composed the native copy at
+  `setContent` but the guest's host widget one recomposition later, so the two were captured at different frames of the loop (56 to 239 differing pixels).
+  `pausedClockSample(id)` (CorpusShared.kt: the declarations of the four indicators and `PullToRefreshBox`, and Google's two Material 3 indeterminate
+  samples) makes `renderPair` show each side from an EMPTY slot for the same number of frames: one frame with nothing, the native copy for 40 frames
+  and capture, one frame with nothing, the guest for 40 frames and capture. Nothing a widget draws changes; `SameSourceTest`'s `M3Progress` did the same by hand.
+  `CorpusGoldenAndroidTest.renderPairOnDevice` does the same staging (not yet run on a device: the first corpus-golden run says whether its five
+  Android entries are now equal, and the ratchet then asks for their removal).
+- **A sample that is not a phase.** Google's `animation-core/InfiniteProgressIndicator` still differs after this (KNOWN_BUGS U73): shifting the native side by
+  up to 6 frames either way never reaches 0, so it is a host or guest finding (the dots' `initialStartOffset`s), not the clock. It stays listed.
+- **The corpus host tells the guest its theme.** `renderPair` now sends `UiConfiguration(density, theme = themeSnapshot())` from the content's first frame, as a
+  real host does (`keliver.themeSnapshot@1`, §44), and the guest's density is the window's (`guestDensity`, default `density`). All 540 corpus samples and
+  Google's stay equal with it.
+- **U66 at density 2 does not reproduce on the JVM.** `PagerDensityTest` (same-source, so the iOS simulator runs it too) draws the pager samples at window
+  density 2 with the guest told 2 (a device host's case) and told 1, and at window density 1 with the guest told 1: equal in pixels and semantics in all three
+  cases (12 renders over the four pager samples). The guest's pager window counts pages, never pixels or dp, so there
+  is no pixels-versus-dp error to fix; the Android run now records the host's events and the guest's wire for a differing sample, and KNOWN_BUGS U66
+  has the plan. Both pager ids stay in `CorpusGoldenAndroidTest`'s expected lists.
+- **`toString()` text.** The guest mirrors print as Compose prints them where the text can match: `CornerSize(size = 8.0.dp)` and `CornerSize(size = 50.0%)`,
+  `RoundedCornerShape(topStart = ..., topEnd = ..., bottomEnd = ..., bottomStart = ...)` (`ShapeToStringTest` compares each against Compose's own), `Dp`
+  with a `.0` on an integral value on Kotlin/JS too (`toComposeString`, Wire.kt), and a theme shape reference prints the shape it resolves to once the snapshot has
+  it (`Shape(ref=shapes.small)` only without a snapshot): Google's `ThemeShapeSample` is equal in pixels and semantics. The JVM and Kotlin/JS agree for integral
+  sizes only (JS prints more digits of a non-integral float; the M3 theme shapes are integral). **`Color.toString()` stays a stated divergence** (the maintainer's
+  ruling of 2026-12-05, re-examined: it needs the colour-space name and the channel floats, and a non-integral channel prints differently on Kotlin/JS, so a JVM-green
+  match would not hold in QuickJS); `google:foundation/SelectableSample` keeps its two listed lines with that reason.
+- **Counts (2026-12-19, local).** JVM corpus: 540 samples, 535 equal and 5 differing before, 540 equal after (semantics 540 equal both times). iOS simulator
+  corpus: 540 samples, 5 differing before (slice 1's record), 540 equal after, semantics 540 equal. Google's samples: 165 rendered; 7 samples listed as
+  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 4 after: `SelectableSample` (`Color.toString()`), `InfiniteProgressIndicator` (U73), and the
+  semantics-only `SimpleAnimatedContentSample` and `CrossfadeSample` (native's extra node, MS4-20c). Android: not run (CI's corpus-golden.yml).

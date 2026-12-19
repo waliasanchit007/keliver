@@ -47,6 +47,28 @@ internal const val CORPUS_SETTLE = 40
 internal const val CORPUS_SLOT_WIDTH = 360
 internal const val CORPUS_SLOT_HEIGHT = 640
 
+/** What [renderPair] shows in the slot: nothing (a paused-clock sample, between the two sides), the native copy, the guest. */
+internal const val SIDE_NONE = 0
+internal const val SIDE_NATIVE = 1
+internal const val SIDE_GUEST = 2
+
+/**
+ * MS4-05c, the paused clock: the samples that run an infinite animation (an indeterminate progress indicator, the
+ * refreshing indicator, `rememberInfiniteTransition`). The picture of such a sample depends on the frame of the loop it
+ * is captured at, so [renderPair] shows each side for the same number of frames from an empty slot and both are
+ * captured at the same frame. This is the test clock only: no widget draws differently for it.
+ * A sample is listed by its id's declaration (the part before `#`), or by the whole id for Google's samples.
+ */
+internal fun pausedClockSample(id: String): Boolean = id.substringBefore('#') in PAUSED_CLOCK_SAMPLES || id in PAUSED_CLOCK_SAMPLES
+
+private val PAUSED_CLOCK_SAMPLES: Set<String> = setOf(
+  "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
+  "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)",
+  "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
+  "google:material3/IndeterminateCircularProgressIndicatorSample",
+  "google:material3/IndeterminateLinearProgressIndicatorSample",
+)
+
 @Composable
 internal fun CorpusTheme(content: @Composable () -> Unit) {
   MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)

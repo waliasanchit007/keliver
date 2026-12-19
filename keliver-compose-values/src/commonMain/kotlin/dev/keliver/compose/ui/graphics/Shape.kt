@@ -17,10 +17,16 @@ package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.ThemeSnapshotState
+import dev.keliver.compose.foundation.shape.CornerBasedShape
 import dev.keliver.compose.foundation.shape.CornerSize
 import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.foundation.shape.ZeroCornerSize
+import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.ui.ShapeSnapshot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -43,16 +49,40 @@ import kotlinx.serialization.json.put
 @Serializable(with = ShapeCodec::class)
 public abstract class Shape internal constructor()
 
-/** A theme shape (`MaterialTheme.shapes.medium`), resolved by the host. */
+/**
+ * A theme shape (`MaterialTheme.shapes.medium`), resolved by the host where it renders. Like Compose's `shapes.medium` it is a
+ * [CornerBasedShape]: its corner sizes read the host's value from the theme snapshot (a state read,
+ * docs/COMPOSE_GENERATOR_DESIGN.md §44.1), and zero where the host sent none. The wire is the name only; a read is never part of it.
+ */
 @Immutable
-public class ShapeReference internal constructor(public val name: String) : Shape() {
+public class ShapeReference internal constructor(public val name: String) : CornerBasedShape(ZeroCornerSize, ZeroCornerSize, ZeroCornerSize, ZeroCornerSize) {
   public companion object {
     public fun of(name: String): ShapeReference = ShapeReference(name)
   }
 
+  private fun themed(): ShapeSnapshot? = ThemeSnapshotState.current.shapes[name]
+
+  override val topStart: CornerSize get() = themed()?.let { CornerSize(Dp(it.topStart)) } ?: ZeroCornerSize
+  override val topEnd: CornerSize get() = themed()?.let { CornerSize(Dp(it.topEnd)) } ?: ZeroCornerSize
+  override val bottomEnd: CornerSize get() = themed()?.let { CornerSize(Dp(it.bottomEnd)) } ?: ZeroCornerSize
+  override val bottomStart: CornerSize get() = themed()?.let { CornerSize(Dp(it.bottomStart)) } ?: ZeroCornerSize
+
   override fun equals(other: Any?): Boolean = other is ShapeReference && other.name == name
   override fun hashCode(): Int = name.hashCode()
-  override fun toString(): String = "Shape(ref=$name)"
+
+  /**
+   * A shape prints as the one it is: a theme shape the host's snapshot holds (docs/COMPOSE_GENERATOR_DESIGN.md §44) prints as
+   * Compose prints it (`RoundedCornerShape(topStart = CornerSize(size = 8.0.dp), ...)`), a state read like the colour reads.
+   * With no snapshot (an old host) or a shape the snapshot lacks, the reference's own name: `Shape(ref=shapes.small)`.
+   *
+   * Limit: the snapshot records only the four corner sizes, not the shape's kind, so a theme shape that is a `CutCornerShape` (or any other
+   * `CornerBasedShape`) also prints as `RoundedCornerShape(...)` here. Rendering is unaffected (the reference resolves on the host); only
+   * this text differs from Compose's, for such a theme.
+   */
+  override fun toString(): String {
+    val shape = ThemeSnapshotState.current.shapes[name] ?: return "Shape(ref=$name)"
+    return RoundedCornerShape(shape.topStart.dp, shape.topEnd.dp, shape.bottomEnd.dp, shape.bottomStart.dp).toString()
+  }
 }
 
 private object Rectangle : Shape() {

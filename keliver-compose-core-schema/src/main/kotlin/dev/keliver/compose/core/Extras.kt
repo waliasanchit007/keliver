@@ -288,6 +288,11 @@ public data class ExtraSemantics(
   val block: String,
   val mergeDescendants: Boolean,
   val clear: Boolean,
+  /**
+   * U68: the JSON this string carries is locked as text (`core-extras.lock.json`'s `jsonShapes`): changing the line below
+   * is refused. A new action kind, a new key or another meaning for one is a new member, not an edit of this one.
+   * @jsonShape [{"k":kind,"l":label,"n":true,"t":text}]
+   */
   val actions: String = "[]",
   val onAction: Int = -1,
   val hasHorizontalRange: Boolean = false,
@@ -404,6 +409,10 @@ public data class ExtraScrollable(
 @Widget(505)
 public data class ExtraAnimatedContent(
   @Property(1) val key: String,
+  /**
+   * U68: locked as text (`core-extras.lock.json`'s `jsonShapes`); a change of the line below is a new member, not an edit.
+   * @jsonShape {"enter":EnterTransitionCodec,"exit":ExitTransitionCodec,"size":{"spec":AnimationSpecWire,"clip":Boolean}|null,"z":Float}
+   */
   @Property(2) val transition: String,
   @Property(3) val contentAlignment: dev.keliver.compose.ui.Alignment,
   @Children(1) val content: () -> Unit,
@@ -451,6 +460,11 @@ public data class ExtraSharedElement(
   val layout: Int,
   val visibility: Int,
   val visible: Boolean = true,
+  /**
+   * U68: locked as text (`core-extras.lock.json`'s `jsonShapes`). It carries no JSON today (always empty); slice 2's spec
+   * must come as a new member, which the empty shape below forces.
+   * @jsonShape ""
+   */
   val boundsTransform: String = "",
   val placeholderSize: Int = 0,
   val renderInOverlayDuringTransition: Boolean = true,
