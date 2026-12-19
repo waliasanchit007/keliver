@@ -70,6 +70,24 @@ lm_publish_modules() {
     echo "dev.keliver:keliver-compose-icons-extended-composeui:"
     # The guest's build applies dev.keliver.compose-manifest (the 0.5 line's scaffolder): the plugin and its marker.
     echo "dev.keliver:keliver-gradle-plugin:"
+    # MS4-32 slice 3b: the reference app's app component (dev.keliver.app-components and the generator plugins
+    # its modules apply). The plugins add these as published coordinates at their own version, which no project
+    # dependency of a published module names, so each is a root: the generator (tool mode, MS4-54), the tooling
+    # the schema and generator plugins run, and the libraries those plugins' generated modules depend on.
+    echo "dev.keliver:keliver-compose-generator:"
+    echo "dev.keliver:keliver-compose-annotations:"
+    echo "dev.keliver:keliver-tooling-codegen:"
+    echo "dev.keliver:keliver-tooling-schema:"
+    echo "dev.keliver:keliver-schema:"
+    echo "dev.keliver:keliver-runtime:"
+    echo "dev.keliver:keliver-widget:"
+    echo "dev.keliver:keliver-protocol-guest:"
+    echo "dev.keliver:keliver-protocol-host:"
+    echo "dev.keliver:keliver-widget-composeui:"
+    echo "dev.keliver:keliver-compose-values:"
+    echo "dev.keliver:keliver-compose-core-schema:"
+    echo "dev.keliver:keliver-compose-core-widget:"
+    echo "dev.keliver:keliver-compose-core-modifiers:"
   } | cut -d: -f2 | sort -u | while read -r m; do
     if [ -f "$root/$m/build.gradle" ] || [ -f "$root/$m/build.gradle.kts" ]; then echo ":$m"; fi
   done
@@ -180,6 +198,14 @@ lm_port_files() {
   printf '%s\n' build.gradle src/jsMain/kotlin/device/Main.kt src/jsMain/kotlin/screens/inventory.kt src/jsMain/kotlin/screens/item.kt
 }
 
+# MS4-32 slice 3b: the files the port ADDS to the app (nothing of the legacy app is at these paths): the app's own component
+# modules (components, schema, widget, compose, composeui, root-schema, root-widget, root-protocol-guest, root-protocol-host:
+# their build files, the component's source, the generated files and the two locks), one path per line, relative to an app's root.
+lm_port_new_files() {
+  ( cd "$LM_REPO/reference/inventory/app-0.5" && find components schema widget compose composeui root-schema root-widget \
+      root-protocol-guest root-protocol-host -type f ! -path '*/build/*' ! -name '.DS_Store' | LC_ALL=C sort )
+}
+
 lm_apply_port() {
   local app="${1:?app dir}" port="$LM_REPO/reference/inventory/app-0.5" f
   LM_ERROR=""
@@ -189,6 +215,11 @@ lm_apply_port() {
   done
   for f in $(lm_port_files); do
     cp "$port/$f" "$app/$f" || { LM_ERROR="could not copy $f into $app"; return 1; }
+  done
+  [ -n "$(lm_port_new_files)" ] || { LM_ERROR="the port has no component modules ($port)"; return 1; }
+  for f in $(lm_port_new_files); do
+    [ ! -e "$app/$f" ] || { LM_ERROR="the app already has $f: the port's component modules are new files"; return 1; }
+    mkdir -p "$app/$(dirname "$f")" && cp "$port/$f" "$app/$f" || { LM_ERROR="could not copy $f into $app"; return 1; }
   done
   return 0
 }

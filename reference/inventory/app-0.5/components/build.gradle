@@ -1,0 +1,44 @@
+// MS4-32 slice 3b: the reference app's ONE app component (docs/COMPOSE_GENERATOR_DESIGN.md section 27), the migration
+// tool's `StyledText` recipe as it writes it (portal-migrate's recipe, byte for byte: PortOverlayTest). The module
+// applies dev.keliver.app-components, which generates the group into its siblings (schema, widget's schema source,
+// compose = the guest stubs, composeui = the host renderers) and the app's root (root-schema: Keliver's core at 10, the
+// group at 100); keliver-app.lock.json and keliver-app-root.lock.json sit beside this file (append-only, committed).
+// `generateKeliverAppComponents` regenerates; `checkKeliverAppComponents` (the route runs it) fails on a stale file.
+// jvm() because the generator reads the signatures from the JVM classes; the iOS targets because the iOS host consumes this
+// module (the host's composeui renderers call the real function).
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'org.jetbrains.kotlin.plugin.compose'
+  id 'org.jetbrains.compose'
+  id 'dev.keliver.app-components'
+}
+
+kotlin {
+  jvm()
+  iosArm64()
+  iosSimulatorArm64()
+  sourceSets {
+    commonMain {
+      dependencies {
+        implementation 'dev.keliver:keliver-compose-annotations:0.3.3'
+        implementation compose.foundation
+        implementation compose.material3
+        implementation compose.ui
+      }
+    }
+  }
+}
+
+keliverAppComponents {
+  group = 'inventory'
+  schemaPackage = 'inventory.app.schema'
+  schemaName = 'InventoryComponents'
+  schemaDir = file('../schema/src/main/kotlin')
+  guestDir = file('../compose/src/commonMain/kotlin')
+  hostDir = file('../composeui/src/commonMain/kotlin')
+  root {
+    packageName = 'inventory.app.root'
+    name = 'InventoryRoot'
+    schemaDir = file('../root-schema/src/main/kotlin')
+  }
+}

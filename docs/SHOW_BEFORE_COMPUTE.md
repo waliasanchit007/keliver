@@ -750,6 +750,37 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   back and drawn by `CachedFrameContent`, equals that host's pixels (0 differing). The sequences come from
   gate A's guest samples, not the separate sample app's own (keliver-material) screens.
 
+**As built (A5, remainder; draft, 2026-12-19).**
+- *Where the wiring lives.* The templates' shared files (`KeliverHost.kt`, `KeliverScreen.kt`, `MainViewController.kt`) are the same
+  Kotlin on every line and the 0.4 line's output is held byte for byte (`scripts/fixtures/host-0.4.1/*.sha256`), and the scaffolders
+  copy only each line's `KeliverLine.kt` and `HostFeatures.kt`. So this slice wires what those two 0.5 files can reach, with no change to
+  the shared files, the scaffolders or the 0.4 manifests: `KeliverTreehouseContent` (the one call the shared screen makes) wraps the content on
+  show in `FrameHandOff` + `CachedFrameContent` with a `FrameRecorder` built from the generated root's `KeliverComposeFrameRules`
+  (`lineRecordingRules()`); `frameMayShow(mode, lookup, frame, cached)` is the start table of 2.8 with decision 8's option (c) (`parallel` draws
+  at once and `FrameLookup.Named` ends the hand-off with `releaseMismatch`; `network-first` only after the lookup names the frame's own
+  manifest; no recorded identity is no frame); `KeliverCachedFrames.install(wiring, accounts)` opens the store (`FrameAccounts`),
+  `session(id)` and `clear(route)` are the app's calls.
+- *The off switch and the default.* `HostFeatures.cachedFrames` (one line, `false`): off declares no `keliver.cachedFrame@1`, builds nothing and
+  draws the live content as before. **Shipped off**, because section 0's rule is that the owner reads A-1 to A-8 before (A) is on by default,
+  and the same gates (A-3, A-4, A-7, A-8) are NOT MET today.
+- *Not wired, for the reason above* (each is a call in a shared file, which moves the 0.4 manifests, or a scaffolder change): the host does not
+  set `startMode`/`lookup` from `StartChoice.mode` and the lookup's step, nor `loadedRelease` from `codeLoadSuccess` (so until it does, `startMode`
+  is null and **no frame is drawn**: the content composes live alone, with no hand-off to hide it, and nothing is recorded until `loadedRelease` is
+  set, so no frame is filed under the cached release's identity), the frame is not shown before the host state is `Running` (so under `parallel` it appears when
+  the screen composes, which is after the lookup's decision; option (c)'s "at once" is therefore not yet earlier than strict), `discardPrefetched()`
+  is not deprecated or folded into `session()`, the `HOST`/`GUEST` accounts' `keliver.frameScope@1` is not declared, `contentVisible` defaults to
+  true, and the iOS host's `MainViewController.kt` has no install (its `KeliverLine.kt` is this one, so the wrapping is shared).
+- *Precondition 3 (M6)*: `TreehouseContentTapBindingTest` composes the real `TreehouseContent(frameObserver, frameTap)`, reads `frameTap` off the
+  view the content bound and gives the Compose screen the sink that tap wraps: a semantics click, a semantics scroll action (the list's
+  `ScrollOrigin` answers `notAtOrigin`) and a tap in a popup window each skip the write (`input`), and the controls are written. The half
+  `TreehouseAppContent` owns (it reads `view.frameTap` and calls `eventSink`) stays in `FrameTapWiringTest`, with a real Zipline guest and
+  non-Compose widgets. One test with a real guest AND Compose widgets is not built (the guest bundle is not on a Compose module's test classpath).
+- *The host test* (`TemplateCachedFrameHostTest`, in keliver-compose-core-composeui's JVM tests, compiling the template's two files and the
+  reference app's `inventory.kt` and `item.kt` as written): start 1 records the item screen at `ready` and start 2 draws the stored frame over a
+  live tree that has had no batch: 0 differing pixels against start 1's live screen and against start 2's own live screen after the swap; the
+  inventory list records nothing (`skipped:notReplayable…`, its search field), the start table's `parallel` `LOAD_NAMED` drop and `network-first`
+  cases, a `codeLoadSuccess` of another release, and the session's fail-closed behaviour. A host on a real device is what only the A12 run proves.
+
 ### 2.8 Which release the frame belongs to
 
 A frame records the **release identity of the app that produced it**: its sequence, its manifest
@@ -1958,13 +1989,13 @@ the checked-in `frame-gate.expected.txt` lists every sample that is not equal to
 `not recorded: <reason>`), and the test fails on a failed sample, on a differing one that is not listed as differing
 (only the progress indicators are), and on one refused for a reason it was not listed with; a listed sample that is
 now equal passes and the test prints how to shrink the list: copy `build/frame-gate/expected.new.txt` over it).
-Each sample of the generated corpus (540: core, pickers, overlays, icons) runs as a guest
+Each sample of the generated corpus (544: core, pickers, overlays, icons) runs as a guest
 under a root with the real `Modifier.cachedFrame`; its protocol batches go through the real recorder, and the stored
 frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **415 equal, 4 differ,
-121 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
+125 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
 top bars off `@Replayable`, which refuses their 10 samples; #444's three samples, `exposedDropdownSize` inside
 `ExposedDropdownMenuBox` and the `ExposedDropdownMenuDefaults.textFieldColors` factory on a `TextField`, are refused
-and listed in the expected file). The 121 are the recorder refusing the screen (fail
+and listed in the expected file). The 125 are the recorder refusing the screen (fail
 closed), by reason. Which hand-written extras are deliberately NOT `@Replayable` is not in the review list: it is
 the off-list in `FrameRuleEmitterTest` (a new unannotated extra fails that test until it is named there):
 
@@ -2214,7 +2245,7 @@ and 6), with no new design round needed.
 | **A3c** | `keliver-treehouse-host`, `keliver-widget`, `keliver-protocol-host` | `FrameRecorder`: the rule of 2.3 with all seven conditions, `inputSeen()`, `FrameOrigin` and `TextLines` (the interfaces) and `widgetsUnder(id)`, `writeSkipped(reason)`; record only when exactly one node carries the `CACHED_FRAME` mark and it is the root's direct child, otherwise `writeSkipped(reason)` | I11's navigation test; one blocked write per condition, each recording its reason; a scroller tag without `FrameOrigin` blocks the write | the same |
 | **A4a** (retargeted under Q17) | `keliver-treehouse-host-composeui`; the prototype's composeui module and the product's `LazyRuntime` copy; the generator's host emitter | the root input observer in `TreehouseContent`; `FrameOrigin` on `LazyColumn`/`LazyRow` (the hand `LazyRuntime`'s two copies) and on `verticalScroll`/`horizontalScroll`; `TextLines` on `Text`; replay snapping for `AnimatedVisibility` and `animateContentSize` (2.4). Hooks in generated renderers come from the generator's host emitter, so they reach both copies by regeneration. Legacy's `AnimatedBorder` clock phase and its pager's auto-advance are not built (MS4-36 builds the generated pagers') | per scroller: scrolled by a pixel blocks the write; I4's height-equality test; the snapping tests (2.4); input observer tests | apiCheck; the height test |
 | **A4b** | `keliver-treehouse-host-composeui` | `CachedFrameContent` (inert, cache-only images, indicator slot, no frame for a restored binding), `FrameHandOff` (both limits, deferred update, `LocalContentShown`), the swap's accessibility; **wrap the content's event sink with `recorder.eventSink`, with the semantics click and scroll tests (TalkBack double-tap; a tap inside a dialog or popup window), as a precondition for turning recording on** (A4a built the root observer only: a dialog or popup is a separate window the root never sees, and a TalkBack action reaches the guest only through the sink) | I3, I4, I12 host tests; the semantics click and scroll tests above; the Hindi corpus (the `notMeasured:height` reason) on the A12 and the iOS simulator, for the owner's Devanagari decision; **0 differing pixels on the prototype's generated widgets** (retargeted under Q17, as appendix C's table A), replayed against live, on real multi-batch sequences from the sample app's screens | the host tests; the pixel gate |
-| **A5** | templates (Android, iOS), docs | the start table on `StartChoice.mode` (and option (c), which decision 8 takes since A-2b missed on the A12: with its host test and a `LOAD_NAMED` check, which A6 did not exercise), the `codeLoadSuccess` check, `session()` and `accounts = NONE`, storage dirs, the off switch from the index, adopter docs (what `Shell` does not hide, I2); **preconditions for turning recording on, each owned here (A4b's row-deliverables list names them): (1) cache-only images (a replayed frame makes no network request: owner step, make `LocalFrameReplay` readers and the template's image loader cache-only, with a test that a replayed frame issues no request); (2) the I3 tests, an IME request into a field nested in a focus group and an Android back press reaching the activity while the frame is up (owner step: write them on the template's host, and close or document the nested-focus gap); (3) the M6 tests, a semantics click or scroll action and a tap in a dialog or popup, through the real `TreehouseAppContent` binding (owner step: extend `FrameTapWiringTest` or a host test with a real Compose widget host); (4) the lazy-list report events generated (owner step: the A1 follow-up, until then every screen with a list skips as `input`)** | template tests (start table; backup exclusion; fail closed); the four precondition tests above | reference-app and ios-host workflows |
+| **A5** | templates (Android, iOS), docs | the start table on `StartChoice.mode` (and option (c), which decision 8 takes since A-2b missed on the A12: with its host test and a `LOAD_NAMED` check, which A6 did not exercise), the `codeLoadSuccess` check, `session()` and `accounts = NONE`, storage dirs, the off switch from the index, adopter docs (what `Shell` does not hide, I2); **preconditions for turning recording on, each owned here (A4b's row-deliverables list names them): (1) cache-only images (a replayed frame makes no network request: owner step, make `LocalFrameReplay` readers and the template's image loader cache-only, with a test that a replayed frame issues no request); (2) the I3 tests, an IME request into a field nested in a focus group and an Android back press reaching the activity while the frame is up (owner step: write them on the template's host, and close or document the nested-focus gap); (3) the M6 tests, a semantics click or scroll action and a tap in a dialog or popup, through the real `TreehouseAppContent` binding (owner step: extend `FrameTapWiringTest` or a host test with a real Compose widget host); (4) the lazy-list report events generated (owner step: the A1 follow-up, until then every screen with a list skips as `input`)** | template tests (start table; backup exclusion; fail closed); the four precondition tests above | reference-app and ios-host workflows. **Status 2026-12-19:** preconditions 1, 2 and 4 merged (#368); precondition 3, the Android 0.5 line's wiring in its two line files (off by default behind `HostFeatures.cachedFrames`), the start table with option (c) as a tested function, and the adopter docs are in a draft PR; the calls in the shared host files (`StartChoice.mode`, `codeLoadSuccess`, `session()` in `KeliverHost`) and the iOS install are not (see "As built (A5, remainder)" in 2.7: they move the 0.4 manifests or need a scaffolder change) |
 | **A6** | sample, benchmarks | the bench's `x=cachedframe`, both marks, the throttled lookup; the iOS simulator arm | — | **A-1 to A-8**; the owner reads them before (A) is on by default |
 
 **(B)**, in this order. Its PRs wait for R0 and R1 (decision 7 was decided on 2026-11-24, and the

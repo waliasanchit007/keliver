@@ -1,0 +1,49 @@
+{
+  "group": "inventory",
+  "level": 1,
+  "nextWidgetTag": 2,
+  "nextModifierTag": 1,
+  "widgets": {
+    "legacy.recipes/StyledText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,fontSize:kotlin.Int,bold:kotlin.Boolean,colorArgb:kotlin.Int,align:kotlin.Int,maxLines:kotlin.Int,overflow:kotlin.Int,lineHeightSp:kotlin.Int,letterSpacingX100:kotlin.Int,italic:kotlin.Boolean,underline:kotlin.Boolean,strikethrough:kotlin.Boolean,weight:kotlin.Int,colorRole:kotlin.Int)": {
+      "tag": 1,
+      "name": "GenStyledText1",
+      "params": {
+        "text": 1,
+        "modifier": 2,
+        "fontSize": 3,
+        "bold": 4,
+        "colorArgb": 5,
+        "align": 6,
+        "maxLines": 7,
+        "overflow": 8,
+        "lineHeightSp": 9,
+        "letterSpacingX100": 10,
+        "italic": 11,
+        "underline": 12,
+        "strikethrough": 13,
+        "weight": 14,
+        "colorRole": 15
+      },
+      "since": 1,
+      "wire": {
+        "text": 1,
+        "fontSize": 1,
+        "bold": 1,
+        "colorArgb": 1,
+        "align": 1,
+        "maxLines": 1,
+        "overflow": 1,
+        "lineHeightSp": 1,
+        "letterSpacingX100": 1,
+        "italic": 1,
+        "underline": 1,
+        "strikethrough": 1,
+        "weight": 1,
+        "colorRole": 1
+      }
+    }
+  },
+  "modifiers": {},
+  "nextFactoryTag": 1,
+  "factories": {}
+}

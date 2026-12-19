@@ -1076,7 +1076,11 @@ public final class dev/keliver/compose/foundation/text/BasicTextFieldDefaults {
 public final class dev/keliver/compose/foundation/text/input/AnchoredDraggableMembers {
 	public static final field $stable I
 	public static final field AnimateTo I
+	public static final field AnimateToWithDecay I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/AnchoredDraggableMembers;
+	public static final field LastVelocity I
+	public static final field Offset I
+	public static final field ReadGatedReports I
 	public static final field SnapTo I
 }
 
@@ -2390,10 +2394,12 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun getType ()I
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun isBound ()Z
+	public final fun observe (I)V
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun peek (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun perFrame (ILdev/keliver/compose/remote/PerFrameField;)V
 	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
+	public final fun probedFloat (I)Ljava/lang/Float;
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun send (ILkotlinx/serialization/json/JsonObject;)V

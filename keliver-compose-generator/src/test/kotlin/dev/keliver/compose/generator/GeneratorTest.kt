@@ -531,6 +531,8 @@ class GeneratorTest {
     assertTrue("for ((e, pending) in paired)" in host)
     // extraModifiers: a schema member and a no-op Redwood factory hook.
     assertTrue("ExtraAnimated::class" in e.schema().second)
+    // MS4-14c: the schema interface carries the group marker.
+    assertTrue("@ComposeGroup(\"g\")\n@Schema(" in e.schema().second)
     assertTrue("override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}" in host)
   }
 

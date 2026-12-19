@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 2,
+  "level": 3,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -645,6 +645,12 @@
           "since": 1,
           "default": false
         },
+        "property:fling": {
+          "name": "fling",
+          "type": "kotlin.String",
+          "since": 3,
+          "default": true
+        },
         "property:onEvent": {
           "name": "onEvent",
           "type": "kotlin.Int",
@@ -764,6 +770,7 @@
   },
   "jsonShapes": {
     "modifier:511:property:actions": "[{\"k\":kind,\"l\":label,\"n\":true,\"t\":text}]",
+    "modifier:516:property:fling": "{\"pt\":[[Float,Float]],\"spec\":AnimationSpecWire}",
     "modifier:518:property:boundsTransform": "\"\"",
     "widget:505:property:2": "{\"enter\":EnterTransitionCodec,\"exit\":ExitTransitionCodec,\"size\":{\"spec\":AnimationSpecWire,\"clip\":Boolean}|null,\"z\":Float}"
   }

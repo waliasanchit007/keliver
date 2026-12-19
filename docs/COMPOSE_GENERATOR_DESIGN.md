@@ -2189,9 +2189,18 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     side. Refusals, with nothing written: no readable block,
     renderers never generated, `--pickers`/`--overlays` for a root that lists no such group. A host of an app without
     components, and the whole 0.4 line, are byte for byte what they were (the 0.4.1 manifests did not move).
-    Not built here: the reference app's component and the local-maven legs' end-to-end check of key 100 (slice 3b, after
-    MS4-54 publishes the generator; MS4_PLAN, MS4-32 row). No real Gradle build of a scaffolded components host exists until
-    then; **slice 3b's local-maven legs (emulator and simulator) gate the freeze.**
+    Not built in slice 3: the reference app's component and the local-maven legs' end-to-end check of key 100 (slice 3b,
+    after MS4-54 publishes the generator; MS4_PLAN, MS4-32 row).
+  - *Slice 3b (draft PR, 2026-12-19): the route resolves the generator and the plugins from the local repository.* The
+    local-maven route publishes `keliver-compose-generator` (tool mode), `keliver-compose-annotations`, the tooling the
+    schema and generator plugins run and every plugin marker of `keliver-gradle-plugin` into its disposable repository, and
+    the reference app's nine component modules (design §27's layout, `reference/inventory/app-0.5`) apply
+    `dev.keliver.app-components`, `dev.keliver.schema` and the generator plugins from there (an exclusive filter for exactly
+    those ids; the fork's `dev.keliver.zipline` stays Maven Central's). The first real Gradle build of a scaffolded components
+    host passed on that repository (Android, locally); `generateKeliverAppComponents`, `checkKeliverAppComponents` and
+    `compileKotlinJs` ran on the published generator, and a leg checks that v1's signed manifest names `100@<the app
+    lock's level>`. No change to the plugin or the scaffolders was needed. **The local-maven legs' first runs (emulator
+    and simulator) still gate the freeze.**
   - *Limits of detection (U50):* detection (`keliver-app-components.py detect`, shared by the publish target and the host
     scaffolders) is a `keliver-app.lock.json` under the app or a build file naming the plugin id (comments stripped). It
     misses an app whose lock was renamed (`lock = …`) AND that applies the plugin through a version-catalog alias or a binary
@@ -2336,7 +2345,7 @@ stays at level 2; it gains two kinds of text).
   merged the locks without a conflict or someone resolved one by keeping both. The fix is the ordinary one: merge the base,
   regenerate (the lock moves to the next level), commit. It runs in the `Compose-generated group is fresh` step (pull requests
   and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched, and on a force-push, whose previous tip need not be an ancestor; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
-  (eight cases on a throwaway repository: next level passes; the base's level refused for an entry, a wire field and an extras
+  (its cases on a throwaway repository, run by `scripts/keliver-lock-levels-check-selftest.sh`: next level passes; the base's level refused for an entry, a wire field and an extras
   member; a changed `since` refused; a clean reset, a new lock and a frozen lock at its own level pass; a lower level that is
   not a clean reset and a reset of a frozen base are refused). **A lower `level` than the base's is passed only as the pre-freeze
   reset** (C3a), a release step that regenerates every lock at level 1: the head must be at level 1 with every `since` and wire
@@ -2767,16 +2776,51 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   sizes, and a spec that differs between them is an error with a message (U53).
 - **D2.** A host without tags 505/506 would throw on the unknown widget. The guest sends them only to a host that declares
   `keliver.animatedContent@1` (`KeliverHostFeatures.ANIMATED_CONTENT_1`, declared by the 0.5 production-host template); on any
-  other host the target's content is shown with no transition, and the guest says so once.
+  other host the target's content is shown with no transition, and the guest says so once. That fallback is a plain `Box`
+  with no semantics node, where Compose's own `AnimatedContent`/`Crossfade` has one: an adopter-visible accessibility
+  difference (one empty node fewer) on a host without the feature (U53), fixed by declaring the feature.
 - **Stubs.** The generator's K5 stubs for `AnimatedContent`, `Crossfade`, `togetherWith` and `SizeTransform` are gone
   (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
   stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
   `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
   style offset lambdas (those functions take no lambda), and `animateItem`'s spec overload.
 - **Not built: `animateItem`'s spec overload.** It needs the §5 wire marker for a nullable parameter with a non-null default,
-  a generator change of its own; left for a follow-up row.
+  a generator change of its own; left for a follow-up row. (2026-12-19: that wire change is MS4-08's nullable-modifier half
+  (`animateItem` is a scoped modifier, whose serializer cannot carry a nullable property, which `Classify` drops), so the marker
+  and the three specs are folded into MS4-08, which lands after MS4-40; about 1 agent-day of its 1.5.)
 - **Known difference (U53).** The outgoing content is the host's copy of what the guest last composed for that key: it stops
   following the guest's state while it leaves.
+
+### 36.1 K5 samples in the generated corpus (MS4-20c step 3)
+
+C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfade` have no lock entry (extras 505 and 506,
+§33.2: outside the lock, no lock level of its own), so the generator never sampled them, and the hand-written same-source tests
+(`AnimatedContentSameSourceTest`) stood in. They now have samples in the generated corpus too:
+
+- **Where they are written.** In `core.json`'s `corpus.handSamples`: an id (`AnimatedContent#defaults`), the API the row names,
+  the imports (Compose's; the guest copy's are rewritten as for any sample) and the body. `CorpusEmitter` appends them to its
+  sample list after the generated ones and adds one report row per API (kind `hand-written`, support `full`, 2 samples), so the
+  report's count goes from 309 to 311 entries (the lock's 309 plus these two). No generator wire change and no lock change.
+- **Two samples each**, as for a lock entry: the defaults (the first composition, default transition or spec) and every
+  parameter given (`transitionSpec` or `animationSpec`, `contentAlignment` in a box larger than the content, `label`,
+  `contentKey`). Crossfade's explicit sample has no `contentKey`: Compose's top-level `Crossfade` takes none (only
+  `Transition<T>.Crossfade` does), so the guest's `contentKey` has no native twin to compare against; the native copy would not
+  compile. It is a guest-only parameter, noted here.
+- **What they check.** The corpus draws one composition, so no transition runs: `CorpusTest` compares the guest and the native
+  copy's first composition, and `ProductCorpusFrameGateTest` replays them through the frame recorder. The animation itself stays
+  checked by the frame-by-frame same-source tests, which these samples do not replace.
+- **The harness declares the feature.** Without `keliver.animatedContent@1` the guest draws the content in a plain `Box` (D2,
+  above), which has no semantics node where Compose's `AnimatedContent`/`Crossfade` has one: the first run of the oracle found
+  exactly that (pixels equal, trees different). `CorpusTest` now passes `ANIMATED_CONTENT_1` to the guest host (`renderPair`'s
+  `features`, empty by default), and the semantics oracle finds the four samples equal on the
+  host's real path: 544 of 544 samples equal. `ProductCorpusFrameGateTest` declares it too. So does `GoogleSamplesTest`
+  (review fix): Google's `SimpleAnimatedContentSample` and `CrossfadeSample` had listed an unexplained extra node under
+  native; it was this same fallback `Box`, and with the feature declared (as the production-host template does) both are
+  equal, so their two expected differences are removed.
+- **The frame gate.** The recorder refuses these four screens (`not recorded: notReplayable:widget:10000505` and `…506`, the
+  same class as `BasicTextField`: a time-driven widget the recorder never replays), so `frame-gate.expected.txt` gains those
+  four lines and no existing line moves.
+- **Not covered.** `Transition<S>.AnimatedContent`/`Crossfade` stay error stubs (above); no sample, and no row.
 
 ## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
 
@@ -3292,7 +3336,7 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **What is not in the guest (errors with a message):** `AnchoredDraggableDefaults.flingBehavior` (a `positionalThreshold` lambda the host asks
   at the end of each drag: K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the deprecated `startDragImmediately` overloads.
   `flingBehavior`, `overscrollEffect` and `interactionSource` can only be null or are not sent; the host's default fling applies.
-- **Drag-following visuals are the costed remainder.** `offset`/`requireOffset()` read the guest's copy (guest snapshot state, not a
+- **Drag-following visuals: built in §41.4 (this paragraph is the plan it followed).** `offset`/`requireOffset()` read the guest's copy (guest snapshot state, not a
   `RemoteObject.read` member), so after MS4-51b slice 2a (#451) a per-frame lambda that reads them
   (`Modifier.offset { IntOffset(state.requireOffset()…) }`) is an ordinary guest-state read: no refusal, but it re-probes when the guest's copy
   changes, one guest frame late. Following the drag every frame needs the state's offset listed as a `perFrameFields` member (#451's
@@ -3353,6 +3397,97 @@ words as a size. The fix is a generation in the handle, checked by the sink.
   input, so Compose CANCELS the gesture in progress, while Keliver delivers the rest of the gesture to the new state (the
   host's gesture is not told). A remaining gap, recorded in KNOWN_BUGS U64 (6). A new remote object at an index IS a new
   element (its identity is in the kind), so a late acknowledgement or report of the old object is dropped.
+
+### 41.4 MS4-47 remainder: the drag-following offset, fling thresholds, `animateToWithDecay`
+
+(§41.3 is the event handle generations; this is the section the plan reserved for the remainder.)
+
+- **How `Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }` over an `AnchoredDraggableState` binds.** The state is a
+  hand-written remote object (class tag 1005, §41.2), so the group config's `perFrameFields` (generated classes, a `types` line in the
+  lock) does not apply; the guest records the same metadata itself, at creation (`RemoteObject.perFrame`). **One field:**
+  `AnchoredDraggableMembers.Offset` (member 4, domain ±2^24 px, usual ±1000 px). `offset`, `requireOffset()` and `progress(from, to)`
+  all read it: inside a per-frame probe they go through `RemoteObject.probedFloat(4)` (public; null with no probe running, so the
+  guest's own copy is read and nothing is observed or reported: no U57 "read outside a lambda" message), which is `read`'s probe
+  path, and its newest known value at discovery is what the guest last stored with `preset` (the offset from a host report or a local
+  snap). The form is the slice 2a form, version 2, `{"v":2,"in":{"remote":{"obj":"r1","cls":1005,"m":4}},…}`.
+  `progress(from, to)` in a probe is the CLAMPED LINE `fraction.coerceIn(0f, 1f)`: Compose's own snap of a fraction within 1e-6 of 0 or 1
+  is a branch the fit refuses (a first attempt was refused as "jumps from 0.0 to 1.0E-6"), so the form leaves it out, a difference under
+  1e-6 of the bar. (The deprecated `progress` PROPERTY still branches, so a lambda that reads it is refused with the jump message.)
+  The first probe runs before the anchors exist (`progress` is the constant 1 there, as in Compose); setting the anchors changes
+  guest state the lambda read, so the remembered probe runs again and the stub sends the line (one extra property in the first batch).
+- **The registry for a state carried on a modifier.** No second registry: `applyExtraAnchoredDraggable` already composes `RemoteHost`
+  for the wire, and `RemoteHost` registers a state under its wire's id in the ROOT's `HostRemoteObjects` (§37.1) when its dispatcher says
+  `hasPerFrameMembers`. `AnchoredDraggableRemote` now does, and its `readFloat(state, 4)` is `state.offset` (NaN before the anchors:
+  the form draws `fb`, as the swipe's `requireOffset()` does). So a bar in a sibling slot, or the same widget's own `offset {}`, reads the
+  very state the gesture drives, in the phase that uses it (placement or draw): a drag or a settle re-places without a recomposition,
+  and nothing crosses to the guest for the visual. Per root, observable, removed when the modifier leaves.
+- **One lock level.** The extras lock (`core-extras.lock.json`) moves to level 3 (a bundle names `extras@3`; a host below refuses it):
+  `ExtraAnchoredDraggable` gained `fling: String` (since 3), below. `core.lock.json`, `values.lock.json` and `root.lock.json` do not move
+  (the class and its member are hand-written, outside the lock, as 1005 is). Append-only: `fling` is a new member.
+  A host without the registration entry would draw every drag-following form at its value at rest, so this gate is what keeps a
+  bundle with the forms off such a host.
+- **Fling thresholds, answered in advance.** In Compose 1.12.2 the settle after a drag asks `positionalThreshold(distance)` and a fixed
+  `125.dp` velocity threshold; the first is a K13 lambda. `AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)`
+  is now real: the host asks only `abs(left - right)` for the two anchors around the offset, which are neighbouring distinct positions (or 0
+  when the offset is on an anchor), so the guest EVALUATES its lambda at each such distance when the wire is built and sends the table
+  (`ExtraAnchoredDraggable.fling`: `{"pt":[[distance,threshold],…],"spec":<snap spec>}`; "" for the default fling). The host's thresholds
+  are a lookup of the NEAREST table distance within a relative tolerance of 1e-4 (at least 1e-4 px; a distance the table lacks gets
+  Compose's default, half of it), not of its float bits: Kotlin/JS does not round `Float` arithmetic to 32 bits, so the guest's distance
+  between two computed anchors can differ from the host's by ulps (#497). A three-anchor gate (a drag past the middle anchor, non-integer
+  anchors) proves the questions are the neighbouring distances and 0. `fling` has a default (`""`) so an extras@2 bundle, which omits it,
+  still decodes on a level-3 host (U67), and its JSON shape is locked (U68). Under Compose's own
+  `AnchoredDraggableDefaults.flingBehavior`. **The lambda must be a pure function of its distance**; it runs again whenever the anchors or
+  what it reads change, never at the drag. The return type is the guest's own `AnchoredFlingBehavior<T>` (Compose's `TargetedFlingBehavior`
+  has no guest value: its constructor is private), taken by two new `anchoredDraggable` overloads whose `flingBehavior` parameter is
+  required, so a call that leaves it out, or passes null, keeps the old overloads. A behaviour made for another state is refused. The
+  velocity threshold is not Compose's parameter here (it is the density's 125 dp), so nothing else crosses; the old six-argument
+  constructor with its `velocityThreshold` stays the K12/K13 error stub.
+- **`animateToWithDecay(target, velocity, snapAnimationSpec)`** is a remote command (member 3, answered with the consumed velocity; the
+  mirror is then at the target) over Compose's own, with its default `exponentialDecay()`. A `DecayAnimationSpec` has no guest value, so
+  the four-argument overload is an ERROR stub with a message (`decayAnimationSpec: Any?`).
+- **Gates** (`AnchoredPerFrameTest`, native and guest each in its own session, frame by frame on the test clock; samples
+  `AnchoredFollowPanel` and `AnchoredFlingPanel`, same source): the follow panel (a box on `requireOffset()`, a bar on
+  `progress(Closed, Open)`, a marker on half the offset) while a finger drags 12 px a frame for 10 frames and lets go, then 30 settle frames:
+  **41 frames, 0 differing pixels, 0 change batches from the drag's start**. The fling panel (positional threshold a quarter of the distance,
+  a release at about 60 px/s with the box at about 60 px, past the quarter and short of the default half): the box settles Open natively
+  and in the guest, 31 frames, 0 differing. `animateToWithDecay(Open, 2000f)`: 31 frames; the guest's command starts on the host a guest
+  frame or two later than the native call (8 frames differ in that lag, as `animateTo`'s do), the settled frames are identical.
+  `AnchoredPerFrameFormTest` (core-compose) pins the forms (member 4 of class 1005, a pass-through, the 1/160 line) and the threshold table.
+- **JVM against the iOS simulator** (`:keliver-compose-core-composeui:iosSimulatorArm64Test --tests '*Anchored*'`, the guest in Kotlin/Native):
+  slice 3's `AnchoredDraggableTest` (7 tests) and these three pass on both, with the same numbers: follow 41 frames, 0 differing, 5 v2
+  forms of the offset, 0 batches; fling 31 frames, 0 differing; decay 31 frames with the same 8-frame start lag and the last 20 identical.
+  No platform difference showed (unlike the swipe marker's intercept, §37.1): the offset marker's form is the same rounded line on both.
+- **Read-gated reports (U64 (17)).** The host sent the guest its snapshot (ten words and the handle) on every frame of a drag, settle and
+  `animateTo`, though no guest state read it in the follow panel. Now the offset and the velocity are in the snapshot only once the guest has
+  read them, as `RemoteObject`'s fields are. **Mechanism: the object's read-signal channel, not a state write.** The obstacle was that the
+  first read happens inside a composition, where a state write is not allowed. `RemoteObject.read` already solves that for its fields: it
+  adds the member to a plain set and `trySend`s on a conflated channel (no Compose state), and the binding's effect, a frame later, moves the
+  set into the wire's `observed`. The offset is not a `RemoteObject` field (it is guest state set by the modifier's events), so the guest's
+  `offset`, `requireOffset()`, `progress(from, to)` and `lastVelocity` call the new `RemoteObject.observe(member)` (the same two lines
+  without the field's value, the per-frame-field warning or the probe), outside a per-frame probe only (inside one the host evaluates the
+  form and nothing is observed). Considered and rejected: a one-shot command from a `SideEffect` (needs the state to know its effect scope
+  and a second round trip for what the wire already carries), and a `mutableStateOf` flag set in the getter (a state write in a composition).
+  The wire's `observed` list is an existing field: **no lock level** (the extras lock stays at 3; `observed` members 4 and 5, the marker 6, are
+  hand-written, outside the lock, as the class).
+  **Host:** the snapshot's offset and velocity words are the real values only when `observed` has the member, else 0, and word 10 (new, the
+  last) is a bit set saying which are real (bit 0 offset, bit 1 velocity); the `snapshotFlow` reads `observed` (a `rememberUpdatedState`), so
+  the first read makes the snapshot differ and the host sends it AT ONCE with the current offset. A snapshot still goes out when a value id,
+  `isAnimationRunning` or the applied anchors change, never for the offset alone. **Compatibility:** a guest from before this does not put the
+  marker `AnchoredDraggableMembers.ReadGatedReports` (6) in its `observed` (the new guest observes it from creation), and the host then
+  reports both on every change as before; a host from before this sends ten words, and the guest reads a missing word 10 as both real.
+  **Guest:** a report without the offset (and with `isAnimationRunning` false, which a finger drag also is) moves the offset copy to the
+  current value's anchor (not "fresh"); during an animation it leaves the copy alone. So a FIRST read mid-drag presents the anchor until the
+  host's first report, one round trip later (measured: 2 frames; read at drag frame 5, guest 0.0 on frames 5-6 vs native 54, 66, equal from
+  frame 7; test case 4). A correct value sooner is impossible guest-side, so this is documented, not fixed; `updateAnchors`' default target uses the copy only when it is fresh, else the old anchors' position of the current value.
+  **Gates** (`AnchoredReadGateTest`, same-source `AnchoredReadGate`, events counted per frame at the host's event sink; a report is 12
+  events: eleven words and the handle; 10 drag frames, 8 held, release, 30 settle): (1) never read: **2 reports in 48 frames, 1 in the drag**
+  (the target flips past the half way; the settle's end), against 28 reads-from-the-start reports (the old behaviour: 9 of the 10 drag
+  frames and 19 of the settle's); the final `Open` is native's. (2) read from the start: a report on 9 of the 10 drag frames, and with the
+  finger held the guest's reading equals native's. (3) read at the first held frame (after the drag started): the first report comes two
+  frames after the read, and one frame later the guest's reading equals native's. Same-source frames unchanged: follow 41/0 with 0 batches,
+  fling 31/0, fling-three 31/0, decay 31 (8 in the start lag, the last 20 identical).
+- **Still true.** A guest that reads `offset` outside a per-frame lambda still reads the guest's copy, a frame late, and the first read after
+  a long unread stretch sees the at-rest anchor until the host's first report (two frames).
 
 ## 42. MS4-48: shared elements (design note and estimate)
 
@@ -3455,7 +3590,12 @@ layout with no transition: identical to Compose at rest). MS4-36 classifies the 
     at once, so its type cannot be put on the wire; one rule on the JVM and JS guests beats a refusal that could only be enforced
     on one of them. This differs from JVM Compose, where `2` and `2.0` are two keys, only for code that uses both in one layout.
     The canonical text, as built: a whole value up to the Long range (`abs < 9.2e18`) prints by integer text (`2.0` is `2`, `-0.0`
-    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its shortest text (its own `toString()`),
+    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its own `toString()`, which JS
+    defines as the shortest text that reads back as the same value and the JDK does not always (JDK-4511638: its anomalies,
+    such as `2.0E23` and `8.41E21`, lie outside this range, where every platform refuses; inside it a test samples over 200 000 values on the
+    JVM and finds the shortest text each time (the whole text is compared, so `0.0020` for `0.002` would fail; a list of named values
+    runs beside the sample), a sample and not a proof, so a rare in-range value could still print one digit longer
+    on a JVM guest than on JS and key as two elements),
     so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). Everything else is refused, on
     both platforms (the element is left out and the guest is told why): NaN and the infinities (no numeric value), a fractional
     value with `abs >= 1e7` or `abs < 1e-3`, and a whole value past the Long range. The reason is that the JVM writes those
@@ -3836,8 +3976,12 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   and capture, one frame with nothing, the guest for 40 frames and capture. Nothing a widget draws changes; `SameSourceTest`'s `M3Progress` did the same by hand.
   `CorpusGoldenAndroidTest.renderPairOnDevice` does the same staging (not yet run on a device: the first corpus-golden run says whether its five
   Android entries are now equal, and the ratchet then asks for their removal).
-- **A sample that is not a phase.** Google's `animation-core/InfiniteProgressIndicator` still differs after this (KNOWN_BUGS U73): shifting the native side by
-  up to 6 frames either way never reaches 0, so it is a host or guest finding (the dots' `initialStartOffset`s), not the clock. It stays listed.
+- **A sample that was not a phase (U73, fixed).** Google's `animation-core/InfiniteProgressIndicator` still differed after the paused clock (shifting the native
+  side by up to 6 frames either way never reached 0). The offsets were not the cause: the corpus guest declared no host features, so the guest never sent
+  `graphicsLayer { scaleX = … }` (`keliver.recordedDraw@1` is what lets a guest send a recorded draw scope) and drew three unscaled dots against native's
+  staggered ones. `CorpusHostFeatures` (CorpusShared.kt) now declares `recordedDraw@1` for the guest of `renderPair` and of the Android run, as every real host does; the
+  sample's id joined `PAUSED_CLOCK_SAMPLES` (it was never in the list). `StaggeredDotsTest` (same-source: one `rememberInfiniteTransition`, three `animateFloat`s,
+  both `StartOffsetType`s) is equal at all of 80 frames on a stopped clock, so the host's infinite transitions, the offsets' wire and the per-frame layer were right all along.
 - **The corpus host tells the guest its theme.** `renderPair` now sends `UiConfiguration(density, theme = themeSnapshot())` from the content's first frame, as a
   real host does (`keliver.themeSnapshot@1`, §44), and the guest's density is the window's (`guestDensity`, default `density`). All 540 corpus samples and
   Google's stay equal with it.
@@ -3855,5 +3999,8 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   match would not hold in QuickJS); `google:foundation/SelectableSample` keeps its two listed lines with that reason.
 - **Counts (2026-12-19, local).** JVM corpus: 540 samples, 535 equal and 5 differing before, 540 equal after (semantics 540 equal both times). iOS simulator
   corpus: 540 samples, 5 differing before (slice 1's record), 540 equal after, semantics 540 equal. Google's samples: 165 rendered; 7 samples listed as
-  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 4 after: `SelectableSample` (`Color.toString()`), `InfiniteProgressIndicator` (U73), and the
+  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 3 after: `SelectableSample` (`Color.toString()`) and the
   semantics-only `SimpleAnimatedContentSample` and `CrossfadeSample` (native's extra node, MS4-20c). Android: not run (CI's corpus-golden.yml).
+  Later the same day the corpus host declared what the 0.5 host template declares: `keliver.animatedContent@1` for Google's samples (#495,
+  U53: the AnimatedContent and Crossfade lines went) and `keliver.recordedDraw@1` for every sample (#499, U73: InfiniteProgressIndicator
+  equal), so 1 Google sample is listed: `SelectableSample`.

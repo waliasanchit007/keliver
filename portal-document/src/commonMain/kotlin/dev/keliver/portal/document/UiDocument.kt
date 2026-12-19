@@ -305,6 +305,10 @@ public data class UiDocument(
         refBooleanMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
         repeatListMisfitAt(catalog, set.root, op.target, op.name)?.let { return err(it) }
         arithUseMisfitAt(catalog, set.root, op.target, op.name, old, contract)?.let { return err(it) }
+        // A lazy block's own `item`/`items`/`index` decides which names its templates may read: re-check what is inside it.
+        if (w.type.startsWith(LAZY_PREFIX) && op.name in LAZY_BLOCK_KEYS) {
+          blockContentMisfit(set.root, op.target, contract.fields)?.let { return err(it) }
+        }
         TryResult(ApplyResult(set, inv), null)
       }
 
@@ -791,6 +795,20 @@ private fun allLazyItemNames(n: DocNode): Set<String> {
   if (n !is DocNode.Widget) return emptySet()
   val own = if (n.type == LAZY_ITEMS || n.type == LAZY_ITEMS_INDEXED) listOfNotNull((n.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() }) else emptyList()
   return n.children.flatMapTo(HashSet<String>()) { allLazyItemNames(it) } + own
+}
+
+/** The props of a lazy block that name what its content may read: the source, the item (or index) name, an `itemsIndexed` index. */
+private val LAZY_BLOCK_KEYS = setOf("item", "items", "index")
+
+/** Why a template or item reference inside the block at [h] (below its own props) no longer reads a name in scope; null when each fits. */
+private fun blockContentMisfit(root: DocNode, h: Handle, fields: Map<String, String>): String? {
+  val block = findIn(root, h) as? DocNode.Widget ?: return null
+  fun walk(n: DocNode): String? {
+    if (n !is DocNode.Widget) return null
+    (n.props.keys + n.modifiers.keys.map { "mod.$it" }).forEach { k -> itemRefMisfitAt(root, n.handle, k, fields)?.let { return it } }
+    return n.children.firstNotNullOfOrNull(::walk)
+  }
+  return block.children.firstNotNullOfOrNull(::walk)
 }
 
 private const val LAZY_PREFIX = "lazy:"

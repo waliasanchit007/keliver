@@ -73,6 +73,7 @@ import dev.keliver.compose.core.composeui.samples.guest.ScaffoldList
 import dev.keliver.compose.core.composeui.samples.guest.ScaffoldScreen
 import dev.keliver.compose.core.composeui.samples.guest.ScopeReceiversPanel
 import dev.keliver.compose.core.composeui.samples.guest.SizeReadout
+import dev.keliver.compose.core.composeui.samples.guest.StaggeredDots
 import dev.keliver.compose.core.composeui.samples.guest.TooltipPositionPanel
 import dev.keliver.compose.core.composeui.samples.guest.TooltipsPanel
 import dev.keliver.compose.core.composeui.samples.guest.VisibilityReadout
@@ -145,6 +146,9 @@ class CanvasCorpusTest {
     hand("AnimatedPanel.kt", "AnimatedPanel", mapOf("expanded" to false)) { AnimatedPanel(false) },
     hand("AnimatedPanel.kt", "FrameClockPanel", mapOf("expanded" to false)) { FrameClockPanel(false) },
     hand("AnimatedPanel.kt", "InsertedModifierPanel", mapOf("expanded" to false, "inset" to false)) { InsertedModifierPanel(false, false) },
+    // #499 / U73: Google's InfiniteProgressIndicator pair; Dot takes a State a host cannot make, so it has no call.
+    hand("StaggeredDots.kt", "Dot", call = null),
+    hand("StaggeredDots.kt", "StaggeredDots", mapOf("fastForward" to true)) { StaggeredDots(true) },
     hand("FoundationPanel.kt", "FoundationPanel", mapOf("tags" to emptyList<String>(), "options" to emptyList<String>())) { FoundationPanel(emptyList(), emptyList()) {} },
     hand("SlotSamples.kt", "ScaffoldScreen") { ScaffoldScreen() },
     hand("SlotSamples.kt", "ConstraintsPanel") { ConstraintsPanel() },
@@ -363,6 +367,8 @@ class CanvasCorpusTest {
     // MS4-29f slice 2 (Painter and ColorFilter.tint, a String item in a template): RawCode 298 -> 293, drawn and equal 234 -> 239.
     // MS4-29f slice 3 (fadeIn()/fadeOut(), tween(…), the val before the root): RawCode 293 -> 288, drawn and equal 239 -> 242, and two samples
     // draw with a named exemption (S008, S010: the canvas takes the default for an animation spec): exempt 1 -> 3.
-    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=288, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    // MS4-20c (#495): + four K5 samples (AnimatedContent, Crossfade: hand-written, not in the generated catalog): RawCode 288 -> 292.
+    // #499 / U73: StaggeredDots.kt adds two samples (Dot, StaggeredDots), both RawCode (`graphicsLayer {}` and a private helper are not read): 609 -> 611, RawCode 292 -> 294.
+    const val EXPECTED_TOTALS = "611 samples: {K11 event=1, RawCode=294, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

@@ -11,6 +11,10 @@ public abstract interface annotation class dev/keliver/schema/Children : java/la
 	public abstract fun tag ()I
 }
 
+public abstract interface annotation class dev/keliver/schema/ComposeGroup : java/lang/annotation/Annotation {
+	public abstract fun group ()Ljava/lang/String;
+}
+
 public abstract interface annotation class dev/keliver/schema/HostReport : java/lang/annotation/Annotation {
 }
 

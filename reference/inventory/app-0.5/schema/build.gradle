@@ -1,0 +1,14 @@
+// The app component group's Redwood schema. src/main/kotlin/…/Generated.kt and inventory.editor.json are written by
+// :components:generateKeliverAppComponents.
+plugins {
+  id 'org.jetbrains.kotlin.jvm' // the Redwood schema plugin requires it
+  id 'dev.keliver.schema'
+}
+
+dependencies {
+  api 'dev.keliver:keliver-compose-values:0.3.3'
+}
+
+redwoodSchema {
+  type = 'inventory.app.schema.InventoryComponents'
+}
