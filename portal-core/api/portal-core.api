@@ -216,9 +216,16 @@ public final class dev/keliver/portal/ComposeWidgetCatalog$Entry {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/portal/ComposeWidgetCatalog$EventArg {
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/portal/ComposeWidgetCatalog$Param {
 	public final fun getDefault ()Ljava/lang/String;
 	public final fun getDoc ()Ljava/lang/String;
+	public final fun getEventArgs ()Ljava/util/List;
 	public final fun getKind ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getNullable ()Z

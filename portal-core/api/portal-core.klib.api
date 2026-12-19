@@ -351,11 +351,22 @@ final class dev.keliver.portal/ComposeWidgetCatalog : dev.keliver.portal/WidgetC
         final fun toString(): kotlin/String // dev.keliver.portal/ComposeWidgetCatalog.Entry.toString|toString(){}[0]
     }
 
+    final class EventArg { // dev.keliver.portal/ComposeWidgetCatalog.EventArg|null[0]
+        final val name // dev.keliver.portal/ComposeWidgetCatalog.EventArg.name|{}name[0]
+            final fun <get-name>(): kotlin/String? // dev.keliver.portal/ComposeWidgetCatalog.EventArg.name.<get-name>|<get-name>(){}[0]
+        final val type // dev.keliver.portal/ComposeWidgetCatalog.EventArg.type|{}type[0]
+            final fun <get-type>(): kotlin/String // dev.keliver.portal/ComposeWidgetCatalog.EventArg.type.<get-type>|<get-type>(){}[0]
+
+        final fun toString(): kotlin/String // dev.keliver.portal/ComposeWidgetCatalog.EventArg.toString|toString(){}[0]
+    }
+
     final class Param { // dev.keliver.portal/ComposeWidgetCatalog.Param|null[0]
         final val default // dev.keliver.portal/ComposeWidgetCatalog.Param.default|{}default[0]
             final fun <get-default>(): kotlin/String? // dev.keliver.portal/ComposeWidgetCatalog.Param.default.<get-default>|<get-default>(){}[0]
         final val doc // dev.keliver.portal/ComposeWidgetCatalog.Param.doc|{}doc[0]
             final fun <get-doc>(): kotlin/String? // dev.keliver.portal/ComposeWidgetCatalog.Param.doc.<get-doc>|<get-doc>(){}[0]
+        final val eventArgs // dev.keliver.portal/ComposeWidgetCatalog.Param.eventArgs|{}eventArgs[0]
+            final fun <get-eventArgs>(): kotlin.collections/List<dev.keliver.portal/ComposeWidgetCatalog.EventArg>? // dev.keliver.portal/ComposeWidgetCatalog.Param.eventArgs.<get-eventArgs>|<get-eventArgs>(){}[0]
         final val kind // dev.keliver.portal/ComposeWidgetCatalog.Param.kind|{}kind[0]
             final fun <get-kind>(): kotlin/String // dev.keliver.portal/ComposeWidgetCatalog.Param.kind.<get-kind>|<get-kind>(){}[0]
         final val name // dev.keliver.portal/ComposeWidgetCatalog.Param.name|{}name[0]

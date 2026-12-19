@@ -33,6 +33,13 @@ data class TypeRef(
   val functionReturn: TypeRef? get() = if (isFunction) args.last() else null
   val simpleName: String get() = fq.substringAfterLast('.')
 
+  /**
+   * A function type's argument names as Compose declares them (`(newValue: String) -> Unit`), parallel to [functionParams],
+   * null where the declaration names none. Kept out of the constructor so it is not part of equality or [canonical]:
+   * a name changes no lock key (MS4-34 slice 2b).
+   */
+  var functionParamNames: List<String?> = emptyList()
+
   /** The canonical form used in lock keys: stable, readable, independent of imports. */
   fun canonical(): String = buildString {
     if (isFunction) {

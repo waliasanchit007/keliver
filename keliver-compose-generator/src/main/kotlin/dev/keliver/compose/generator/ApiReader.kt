@@ -18,6 +18,7 @@ package dev.keliver.compose.generator
 import java.io.File
 import java.util.zip.ZipFile
 import kotlin.metadata.ClassKind
+import kotlin.metadata.KmAnnotationArgument
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmType
@@ -317,7 +318,18 @@ class ApiReader(jars: List<File>) {
   }
 }
 
-internal fun KmType.toRef(): TypeRef {
+internal fun KmType.toRef(): TypeRef = toRefUnnamed().also { ref ->
+  if (ref.isFunction && !ref.suspend) {
+    // `@ParameterName(name = "newValue")` on each argument type; the receiver of an extension function type is the first argument.
+    val names = arguments.map { a ->
+      a.type?.annotations?.firstOrNull { it.className == "kotlin/ParameterName" }
+        ?.arguments?.get("name")?.let { (it as? KmAnnotationArgument.StringValue)?.value }
+    }
+    ref.functionParamNames = (if (ref.receiver != null) names.drop(1) else names).dropLast(1)
+  }
+}
+
+private fun KmType.toRefUnnamed(): TypeRef {
   val name = when (val c = classifier) {
     is KmClassifier.Class -> c.name
     is KmClassifier.TypeAlias -> c.name

@@ -6,7 +6,7 @@
 
 **Depend on:** `dev.keliver:keliver-compose-coil-compose`. Optional: a host built without it cannot show a screen that uses it.
 
-Widgets: 1 (overloads: 2). Modifiers: 0 (overloads: 0). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives (its argument types are Compose's own: `onValueChange` of a text field takes the new text); `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 1 (overloads: 2). Modifiers: 0 (overloads: 0). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (newValue: String) -> Unit` (a nullable one `((Boolean) -> Unit)?`): the guest receives each call with those arguments, named as Compose names them; `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 

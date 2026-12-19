@@ -44,7 +44,10 @@ class LlmsTest {
          {"name": "name", "kind": "string", "type": "kotlin.String"},
          {"name": "modifier", "kind": "modifier"},
          {"name": "loud", "kind": "boolean", "type": "kotlin.Boolean", "default": "false", "defaultCase": "literal"},
-         {"name": "onTap", "kind": "event"},
+         {"name": "onTap", "kind": "event", "eventArgs": []},
+         {"name": "onRename", "kind": "event", "nullable": true, "default": "null", "defaultCase": "literal", "eventArgs": [{"name": "newValue", "type": "kotlin.String"}]},
+         {"name": "onMove", "kind": "event", "eventArgs": [{"name": "from", "type": "kotlin.Int"}, {"type": "dev.keliver.compose.ui.unit.Dp"}]},
+         {"name": "onOld", "kind": "event"},
          {"name": "transform", "kind": "unsupported", "default": "null", "nullable": true}]},
       {"name": "Panel", "compose": "demo.Panel", "guest": "dev.keliver.demo.Panel", "palette": "demo", "tag": 2, "schemaClass": "GenPanel1",
        "optIn": ["demo.ExperimentalDemoApi"],
@@ -115,14 +118,14 @@ class LlmsTest {
 
       **Depend on:** `dev.keliver:demo`. Always present.
 
-      Widgets: 3 (overloads: 3). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; `event lambda` is a callback the guest receives (its argument types are Compose's own: `onValueChange` of a text field takes the new text); `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+      Widgets: 3 (overloads: 3). Modifiers: 2 (overloads: 2). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (newValue: String) -> Unit` (a nullable one `((Boolean) -> Unit)?`): the guest receives each call with those arguments, named as Compose names them; `() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
       ## Widgets
 
       ### `import dev.keliver.demo.*`
 
       - `Frame(content: @Composable (PaddingValues) -> Unit, inlineContent: Map<String, InlineTextContent> (optional), decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit, progress: (() -> …)?, range: ClosedFloatingPointRange<Float> = 0f..1f, items: LazyListScope.() -> Unit, leading: @Composable () -> Unit (optional))`
-      - `Greeting(name: String, modifier: Modifier = Modifier, loud: Boolean = false, onTap: event lambda, transform: unsupported = null (leave it out))` — Says hello to name.
+      - `Greeting(name: String, modifier: Modifier = Modifier, loud: Boolean = false, onTap: () -> Unit, onRename: ((newValue: String) -> Unit)? = null, onMove: (from: Int, Dp) -> Unit, onOld: event lambda, transform: unsupported = null (leave it out))` — Says hello to name.
       - `Panel(title: String? = null, content: @Composable PanelScope.() -> Unit, footer: @Composable () -> Unit (optional))` **Opt in:** `@OptIn(ExperimentalDemoApi::class)`.
 
       ## Modifiers
