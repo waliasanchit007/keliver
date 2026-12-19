@@ -616,11 +616,24 @@ object Recognizer {
       // Top-level statements have no layout parent: no scope receiver in source.
       val single = body.statements.count { !isLocal(it) } == 1
       val statements = body.statements.mapNotNull { st ->
-        if (isLocal(st)) localWhy(st)?.let { raw(st, it) } else statementToNode(st, emptySet(), null, isRoot = single)
+        // MS4-29f (U71): a plain `val x = <expression>` that is no derived condition stays code the editor does not touch (no node, no
+        // RawCode); a `var`, a delegated or annotated local and a name that shadows a parameter are state or ambiguous: RawCode as before.
+        if (isLocal(st)) localWhy(st)?.let { if (isPlainValueLocal(st)) null else raw(st, it) } else statementToNode(st, emptySet(), null, isRoot = single)
       }
       // MS4-30 slice 3 (U71): the made-up root's handle names the body itself, so write-back merges its children there.
       return statements.singleOrNull() as? DocNode.Widget
         ?: DocNode.Widget(track(nextTemp(), body), "Column", children = statements, synthetic = true)
+    }
+
+    /** MS4-29f: [st] is a body-level `val name = <initializer>` with no delegate, modifier or annotation that shadows no parameter. */
+    private fun isPlainValueLocal(st: KtExpression): Boolean {
+      val p = st as? KtProperty ?: return false
+      val name = p.name ?: return false
+      val c = ctx as? NameCtx.Component ?: return false
+      // Compose-shaped files only: a legacy (Redwood schema) component stays opaque on a local it cannot read (K6's rule, its tests).
+      if (compose == null) return false
+      return !p.isVar && !p.hasDelegate() && p.modifierList == null && p.initializer != null &&
+        name !in c.valueParams && name !in c.eventParams && name !in c.slotParams && name !in locals && name !in intLocals
     }
 
     /**

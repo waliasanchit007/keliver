@@ -132,10 +132,11 @@ class GeneratedCorpusIngestTest {
       // 39 more widgets read (1018 -> 1057), "matches no generated overload" 71 -> 57, "not in the ED0 value table" 7 -> 3, and
       // "is not an action" 148 -> 150 (two samples whose next cause, an `onClick = { }`, now shows).
       // Then Painter (`rememberVectorPainter(Icons…)`, `ColorPainter(…)`) and `ColorFilter.tint(color)`: "matches no generated overload" 57 -> 52.
+      // U71 (MS4-29f): a plain `val x = <expression>` before the root stays code, not RawCode: "is not a derived local" 3 -> 0
+      // (the same cause in the hand-written files is pinned by the row inventory below).
       widgets = 1057,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
-        "is not a derived local" to 3,
         "is not an action" to 150,
         "is not in the ED0 value table" to 3,
         "is outside the Compose ingest subset" to 2,
