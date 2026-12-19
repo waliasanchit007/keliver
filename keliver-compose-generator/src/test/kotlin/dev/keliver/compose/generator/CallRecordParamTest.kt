@@ -95,11 +95,14 @@ class CallRecordParamTest {
     for (c in listOf("Hidden", "RevealLastTyped", "System", "Visible")) {
       assertTrue("androidx.compose.foundation.text.input.TextObfuscationMode.Companion#$c" in lock, c)
     }
-    assertTrue("""androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)": {
+    assertTrue(
+      """androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)": {
       "tag": 641,
       "since": 1,
       "wire": {
-        "mask": """ in lock, "PasswordVisualTransformation's mask is on the wire, at its old tag")
+        "mask": """ in lock,
+      "PasswordVisualTransformation's mask is on the wire, at its old tag",
+    )
   }
 
   /**

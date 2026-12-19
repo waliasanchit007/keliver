@@ -1694,7 +1694,11 @@ A password on a `TextFieldState` (the `TextFieldState` overloads take no `visual
 - **`contentPadding` on the `TextFieldState` fields.** `PaddingValues` already crosses (`ButtonDefaults.ContentPadding`); the parameter
   was in `dropParams` only because no factory could make a default. `TextField(state)` and `SecureTextField` default it to
   `if (label == null || labelPosition is Above) contentPaddingWithoutLabel() else contentPaddingWithLabel()`; the guest cannot set
-  `labelPosition` (dropped: the host's `Attached` applies), so the config's `defaultOverrides` write `if (label == null) …` on both sides.
+  `labelPosition` (dropped: the host's `Attached` applies), so the config's `defaultOverrides` write `if (label == null) …` for the guest. The
+  host's renderer has no `label` local (a slot is only its presence flag, `p_labelPresent`), so an override may carry a second text after
+  `;host:` (`ParamInfo.hostDefaultText`) and the host's emitter uses that one: `if (p_labelPresent != true) …`. The merge with #496 (the
+  text fields replay empty) also puts both secure fields in the group's `replayEmpty` (their `state` is nullable on the wire, like the
+  other text fields', and `keliver-api.xml` carries that for the two new widgets; the frame-gate list lost its `notReplayable` rows).
 - **The three factories are computed in the guest** (`GuestComputedDefaults`, §31): `TextFieldDefaults.contentPaddingWithLabel` (16, 8,
   16, 8), `contentPaddingWithoutLabel` (16 all round) and `OutlinedTextFieldDefaults.contentPadding` (16 all round) are
   `PaddingValues(start, top, end, bottom)` over four `Dp`s. They replace the error stubs the generator wrote ("a factory of PaddingValues

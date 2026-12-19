@@ -38,13 +38,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.SwitchColorsPadding as GuestSwitchColorsPadding
 import dev.keliver.compose.core.composeui.samples.native.SwitchColorsPadding as NativeSwitchColorsPadding
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import dev.keliver.compose.foundation.layout.PaddingValues as GuestPaddingValues
 import dev.keliver.compose.material3.OutlinedTextFieldDefaults as GuestOutlinedTextFieldDefaults
 import dev.keliver.compose.material3.TextFieldDefaults as GuestTextFieldDefaults
 import dev.keliver.compose.ui.unit.dp as guestDp
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * MS4-17f (docs/COMPOSE_GENERATOR_DESIGN.md §30.3): `SwitchDefaults.colors(...)` with arguments and the text fields'
