@@ -3725,7 +3725,12 @@ Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`),
 menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
 factory and the scope's second modifier; no new generator feature is expected).
 
-### U65. A theme reference's own fields read as unspecified: `typography.titleMedium.fontSize` is not the host's value — OPEN, KNOWN DIFFERENCE (MS4-14, review of #447; maintainer's ruling 2026-12-15)
+### U65. A theme reference's own fields read as unspecified: `typography.titleMedium.fontSize` is not the host's value — FIXED by MS4-14d (design §44.1, 2026-12-19; was OPEN, KNOWN DIFFERENCE: MS4-14, review of #447; maintainer's ruling 2026-12-15)
+
+**Fixed:** the style and shape store what the guest set; the public getters (`fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`; a
+`ShapeReference`'s four corners) answer the host's value from the snapshot; `copy`, `merge`, `equals` and the codec use the stored
+fields, so a read never becomes an override. Still true: before the host's first snapshot a read answers unspecified / zero, and
+`LocalTextStyle` (no snapshot entry) reads unspecified. The text below is the problem as found.
 
 The theme snapshot (design §44) makes `Color` reads (`colorScheme.primary.luminance()`, `.red/.green/.blue`) the host's values. A
 text-style reference is different: `MaterialTheme.typography.titleMedium` is a `TextStyle` whose reference name is

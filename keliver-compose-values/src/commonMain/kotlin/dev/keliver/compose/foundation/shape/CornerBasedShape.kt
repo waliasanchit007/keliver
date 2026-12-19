@@ -44,15 +44,25 @@ public class CornerSize internal constructor(internal val dp: Dp?, internal val 
 /** The guest mirror of `androidx.compose.foundation.shape.CornerBasedShape`. */
 @Immutable
 public abstract class CornerBasedShape internal constructor(
-  public val topStart: CornerSize,
-  public val topEnd: CornerSize,
-  public val bottomEnd: CornerSize,
-  public val bottomStart: CornerSize,
+  internal val storedTopStart: CornerSize,
+  internal val storedTopEnd: CornerSize,
+  internal val storedBottomEnd: CornerSize,
+  internal val storedBottomStart: CornerSize,
 ) : Shape() {
+  // MS4-14d (design §44.1): a theme reference (`MaterialTheme.shapes.medium`) answers the host's corner sizes from the theme
+  // snapshot; the stored corners (what equals and the codec use) stay unset for it.
+  public open val topStart: CornerSize get() = storedTopStart
+  public open val topEnd: CornerSize get() = storedTopEnd
+  public open val bottomEnd: CornerSize get() = storedBottomEnd
+  public open val bottomStart: CornerSize get() = storedBottomStart
+
   override fun equals(other: Any?): Boolean = other != null &&
     other::class == this::class &&
-    (other as CornerBasedShape).let { it.topStart == topStart && it.topEnd == topEnd && it.bottomEnd == bottomEnd && it.bottomStart == bottomStart }
-  override fun hashCode(): Int = listOf(this::class.simpleName, topStart, topEnd, bottomEnd, bottomStart).hashCode()
+    (other as CornerBasedShape).let {
+      it.storedTopStart == storedTopStart && it.storedTopEnd == storedTopEnd && it.storedBottomEnd == storedBottomEnd &&
+        it.storedBottomStart == storedBottomStart
+    }
+  override fun hashCode(): Int = listOf(this::class.simpleName, storedTopStart, storedTopEnd, storedBottomEnd, storedBottomStart).hashCode()
 }
 
 /** The guest mirror of `androidx.compose.foundation.shape.RoundedCornerShape`. */
@@ -63,7 +73,7 @@ public class RoundedCornerShape(
   bottomEnd: CornerSize,
   bottomStart: CornerSize,
 ) : CornerBasedShape(topStart, topEnd, bottomEnd, bottomStart) {
-  override fun toString(): String = "RoundedCornerShape($topStart, $topEnd, $bottomEnd, $bottomStart)"
+  override fun toString(): String = "RoundedCornerShape($storedTopStart, $storedTopEnd, $storedBottomEnd, $storedBottomStart)"
 }
 
 @Stable public fun RoundedCornerShape(corner: CornerSize): RoundedCornerShape = RoundedCornerShape(corner, corner, corner, corner)
