@@ -2015,6 +2015,7 @@ class Emitter(
       t.fq == TypeMap.IMAGE_MODEL -> "a.string(\"$n\")"
       t.fq == "kotlin.String" -> "a.string(\"$n\")"
       t.fq == "kotlin.Int" -> "a.int(\"$n\")"
+      t.fq == "kotlin.Char" -> "a.string(\"$n\")?.singleOrNull()"
       t.fq == "kotlin.Boolean" -> "a.bool(\"$n\")"
       t.fq == "kotlin.Float" -> "a.float(\"$n\")"
       t.fq == "kotlin.Long" -> "a.long(\"$n\")"

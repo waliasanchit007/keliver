@@ -145,7 +145,8 @@ class CorpusEmitTest {
       // MS4-17h2 (§40 (5)): textFieldColors (a factory) is exempt (the same-source ExposedDropdownDefaultsPanel samples it) and
       // TrailingIcon (an object member) too: one more full (the factory's sample the corpus keeps) and one more none: 278 full, 20 none.
       // MS4-20c (§36.1): the two hand-written rows (AnimatedContent, Crossfade; no lock entry) are counted here: 280 full.
-      listOf(280, 11, 0, 20),
+      // MS4-17e (§30.2): SecureTextField and OutlinedSecureTextField join (full: the corpus makes a `TextObfuscationMode` and a `Char`): 282.
+      listOf(282, 11, 0, 20),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

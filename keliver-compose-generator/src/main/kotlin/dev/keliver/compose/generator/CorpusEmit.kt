@@ -303,6 +303,10 @@ class CorpusEmitter(
         "androidx.compose.ui.text.input.KeyboardType",
         "androidx.compose.ui.text.input.ImeAction",
       )
+      // MS4-17e (§30.2): the secure fields' obfuscation mode (a call record) and character.
+      "androidx.compose.foundation.text.input.TextObfuscationMode" ->
+        arg("TextObfuscationMode.Hidden", "androidx.compose.foundation.text.input.TextObfuscationMode")
+      "kotlin.Char" -> arg("'*'")
       // MS4-18 slice 2: Scaffold's floating action button position (a call record of the values lock).
       "androidx.compose.material3.FabPosition" -> arg("FabPosition.Center", "androidx.compose.material3.FabPosition")
       // MS4-17h (§40): call records a `*Defaults` factory's and a scoped modifier's argument take.

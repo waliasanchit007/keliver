@@ -49,23 +49,57 @@ class CallRecordParamTest {
     }
     // Both KeyboardOptions constructors the mirror has forward, with the mirror's parameters.
     assertEquals(2, Regex("""public fun KeyboardOptions\(""").findAll(text).count())
-    assertTrue(Regex("""public fun PasswordVisualTransformation\(\n\): dev\.keliver\.calls\.compose\.ui\.text\.input\.PasswordVisualTransformation = """).containsMatchIn(text))
+    // MS4-17e (§30.2): a Char crosses in a record, so the mask is the mirror's own parameter (it was an error overload).
+    assertTrue(Regex("""public fun PasswordVisualTransformation\(\n {2}mask: kotlin\.Char\? = null,\n\): dev\.keliver\.calls\.compose\.ui\.text\.input\.PasswordVisualTransformation = """).containsMatchIn(text))
     // The placeholders they replace are gone from the guest module.
     assertTrue("public class KeyboardOptions private constructor()" !in guest)
   }
 
   /** The six text fields carry `keyboardOptions`, the three `String` ones `visualTransformation`, as call records. */
   @Test fun theTextFieldsCarryTheRecordsOnTheWire() {
-    assertEquals(6, Regex("""val keyboardOptions: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
+    // (the six, and the two secure fields, MS4-17e)
+    assertEquals(8, Regex("""val keyboardOptions: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
     assertEquals(3, Regex("""val visualTransformation: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
     // The guest sends the record only when it differs from Compose's default (design §5, case 3).
-    assertEquals(6, Regex("""keyboardOptions = if \(keyboardOptions == default_keyboardOptions\) null else dev\.keliver\.compose\.internal\.callRecordWire\(keyboardOptions\),""").findAll(guest).count())
+    assertEquals(8, Regex("""keyboardOptions = if \(keyboardOptions == default_keyboardOptions\) null else dev\.keliver\.compose\.internal\.callRecordWire\(keyboardOptions\),""").findAll(guest).count())
     // The host replays it, and passes Compose's own default when the guest sent none (or this host cannot replay it).
     assertEquals(
       6,
       Regex("""val keyboardOptions = \(p_keyboardOptions as dev\.keliver\.compose\.wire\.CallRecordWire\?\)\?\.replayAs<androidx\.compose\.foundation\.text\.KeyboardOptions>\(\) \?: KeyboardOptions\.Default""").findAll(host).count(),
     )
     assertEquals(3, Regex("""replayAs<androidx\.compose\.ui\.text\.input\.VisualTransformation>\(\) \?: VisualTransformation\.None""").findAll(host).count())
+    // The secure fields' own default (Compose's is private to material3): a password keyboard without auto-correct.
+    assertEquals(
+      2,
+      Regex("""replayAs<androidx\.compose\.foundation\.text\.KeyboardOptions>\(\) \?: KeyboardOptions\(autoCorrectEnabled = false, keyboardType = KeyboardType\.Password\)""").findAll(host).count(),
+    )
+  }
+
+  /**
+   * MS4-17e (§30.2): `SecureTextField` and `OutlinedSecureTextField` are generated widgets. `TextObfuscationMode` is a call
+   * record (an alias, like `KeyboardType`) and the obfuscation `Char` a wire primitive, a one-character string in a record.
+   */
+  @Test fun theSecureFieldsAreGeneratedWithTheObfuscationParameters() {
+    for (name in listOf("SecureTextField", "OutlinedSecureTextField")) {
+      assertTrue(Regex("""public fun $name\(\n {2}state: dev\.keliver\.compose\.foundation\.text\.input\.TextFieldState,""").containsMatchIn(guest), "$name: a generated guest function")
+    }
+    assertEquals(2, Regex("""val textObfuscationMode: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
+    assertEquals(2, Regex("""val textObfuscationCharacter: kotlin\.Char\?,""").findAll(schema).count())
+    // Compose's `DefaultObfuscationCharacter` is private to its file: the default is the bullet itself, in the guest and on the host.
+    // (each field's function and its error overload)
+    assertEquals(4, Regex("""textObfuscationCharacter: kotlin\.Char = '\\u2022',""").findAll(guest).count())
+    assertEquals(2, Regex("""\(p_textObfuscationCharacter as kotlin\.Char\?\) \?: '\\u2022'""").findAll(host).count())
+    assertEquals(2, Regex("""replayAs<androidx\.compose\.foundation\.text\.input\.TextObfuscationMode>\(\) \?: TextObfuscationMode\.RevealLastTyped""").findAll(host).count())
+    // The mirror and its producers, in the values lock (an append: Hidden, RevealLastTyped, System, Visible).
+    val lock = File("values.lock.json").readText()
+    for (c in listOf("Hidden", "RevealLastTyped", "System", "Visible")) {
+      assertTrue("androidx.compose.foundation.text.input.TextObfuscationMode.Companion#$c" in lock, c)
+    }
+    assertTrue("""androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)": {
+      "tag": 641,
+      "since": 1,
+      "wire": {
+        "mask": """ in lock, "PasswordVisualTransformation's mask is on the wire, at its old tag")
   }
 
   /**
@@ -85,12 +119,12 @@ class CallRecordParamTest {
     // The event is appended to the lock (the parameter's own tag is Compose's index): a tag and a level for each field.
     val lock = File("core.lock.json").readText()
     assertEquals(6, Regex(""""keyboardActions\.event": \d+""").findAll(lock).count())
-    // `onKeyboardAction` (the three TextFieldState fields, nullable) is bound the same way; the host passes null without a handler.
-    assertEquals(3, Regex("""val onKeyboardAction: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
-    assertEquals(3, Regex("""val onKeyboardActionEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
-    assertEquals(3, Regex("""val onKeyboardActionBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionHandlerBinding\(onKeyboardAction\)""").findAll(guest).count())
-    assertEquals(3, Regex("""val onKeyboardAction = rememberHostKeyboardActionHandler\(p_onKeyboardAction as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_onKeyboardActionEvent\?\.invoke\(code\) \}""").findAll(host).count())
-    assertEquals(6, Regex(""""onKeyboardAction\.event": \d+""").findAll(lock).count())
+    // `onKeyboardAction` (the three TextFieldState fields and the two secure ones (MS4-17e), nullable) is bound the same way; the host passes null without a handler.
+    assertEquals(5, Regex("""val onKeyboardAction: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
+    assertEquals(5, Regex("""val onKeyboardActionEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
+    assertEquals(5, Regex("""val onKeyboardActionBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionHandlerBinding\(onKeyboardAction\)""").findAll(guest).count())
+    assertEquals(5, Regex("""val onKeyboardAction = rememberHostKeyboardActionHandler\(p_onKeyboardAction as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_onKeyboardActionEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    assertEquals(10, Regex(""""onKeyboardAction\.event": \d+""").findAll(lock).count())
     val record = TypeRef("androidx.compose.foundation.text.KeyboardActions")
     val modifier = DeclInfo("x.m(a)", "x", "m", null, null, listOf(ParamInfo("a", record, hasDefault = true, defaultText = "KeyboardActions.Default")), TypeRef(MODIFIER), false)
     assertEquals(ParamKind.DROP, classify(modifier).single().kind)
@@ -104,7 +138,8 @@ class CallRecordParamTest {
     val input = Regex("""Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke[^"]*onValueChange""")
     val output = Regex("""Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text[^"]*onValueChange""")
     // The three TextFieldState fields' error overloads: in the annotation and in the body.
-    assertEquals(6, input.findAll(guest).count())
+    // (and the two secure fields', MS4-17e: they take no outputTransformation)
+    assertEquals(10, input.findAll(guest).count())
     assertEquals(6, output.findAll(guest).count())
     assertTrue("cannot cross to the host in this version of the generated API" !in Regex("""'(in|out)putTransformation': [^.]*\.""").findAll(guest).joinToString { it.value })
   }

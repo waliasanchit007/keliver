@@ -59,6 +59,7 @@ import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BadgeDefaults
@@ -126,6 +127,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -315,6 +317,7 @@ import dev.keliver.compose.core.widget.GenOutlinedCard1
 import dev.keliver.compose.core.widget.GenOutlinedCard2
 import dev.keliver.compose.core.widget.GenOutlinedIconButton1
 import dev.keliver.compose.core.widget.GenOutlinedIconToggleButton1
+import dev.keliver.compose.core.widget.GenOutlinedSecureTextField1
 import dev.keliver.compose.core.widget.GenOutlinedTextField1
 import dev.keliver.compose.core.widget.GenOutlinedTextField2
 import dev.keliver.compose.core.widget.GenPermanentDrawerSheet1
@@ -329,6 +332,7 @@ import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.widget.GenScaffold1
 import dev.keliver.compose.core.widget.GenSecondaryTabRow1
+import dev.keliver.compose.core.widget.GenSecureTextField1
 import dev.keliver.compose.core.widget.GenSingleChoiceSegmentedButtonRow1
 import dev.keliver.compose.core.widget.GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1
 import dev.keliver.compose.core.widget.GenSlider1
@@ -3659,6 +3663,186 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
   }
 }
 
+/** Calls the real `androidx.compose.material3.SecureTextField`. */
+internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_textObfuscationMode: Any? = null
+  override fun textObfuscationMode(textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?) { if (p_textObfuscationMode != textObfuscationMode) { p_textObfuscationMode = textObfuscationMode; version++ } }
+  private var p_textObfuscationCharacter: Any? = null
+  override fun textObfuscationCharacter(textObfuscationCharacter: kotlin.Char?) { if (p_textObfuscationCharacter != textObfuscationCharacter) { p_textObfuscationCharacter = textObfuscationCharacter; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_onKeyboardAction: Any? = null
+  override fun onKeyboardAction(onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_onKeyboardAction != onKeyboardAction) { p_onKeyboardAction = onKeyboardAction; version++ } }
+  private var p_onKeyboardActionEvent: ((kotlin.Int) -> Unit)? = null
+  override fun onKeyboardActionEvent(onKeyboardActionEvent: ((kotlin.Int) -> Unit)?) { p_onKeyboardActionEvent = onKeyboardActionEvent }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = handWrittenRemoteHost(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.text.input.TextFieldState
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val textObfuscationMode = (p_textObfuscationMode as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.input.TextObfuscationMode>() ?: TextObfuscationMode.RevealLastTyped
+      val textObfuscationCharacter = (p_textObfuscationCharacter as kotlin.Char?) ?: '\u2022'
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
+      val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
+      androidx.compose.material3.SecureTextField(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecureTextField1),
+        enabled = enabled,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenSecureTextField1.label.Render(this) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenSecureTextField1.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenSecureTextField1.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenSecureTextField1.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenSecureTextField1.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenSecureTextField1.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenSecureTextField1.supportingText.Render(null) }) else null,
+        isError = isError,
+        textObfuscationMode = textObfuscationMode,
+        textObfuscationCharacter = textObfuscationCharacter,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        shape = shape,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.OutlinedSecureTextField`. */
+internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_textObfuscationMode: Any? = null
+  override fun textObfuscationMode(textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?) { if (p_textObfuscationMode != textObfuscationMode) { p_textObfuscationMode = textObfuscationMode; version++ } }
+  private var p_textObfuscationCharacter: Any? = null
+  override fun textObfuscationCharacter(textObfuscationCharacter: kotlin.Char?) { if (p_textObfuscationCharacter != textObfuscationCharacter) { p_textObfuscationCharacter = textObfuscationCharacter; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_onKeyboardAction: Any? = null
+  override fun onKeyboardAction(onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_onKeyboardAction != onKeyboardAction) { p_onKeyboardAction = onKeyboardAction; version++ } }
+  private var p_onKeyboardActionEvent: ((kotlin.Int) -> Unit)? = null
+  override fun onKeyboardActionEvent(onKeyboardActionEvent: ((kotlin.Int) -> Unit)?) { p_onKeyboardActionEvent = onKeyboardActionEvent }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = handWrittenRemoteHost(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.text.input.TextFieldState
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val textObfuscationMode = (p_textObfuscationMode as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.input.TextObfuscationMode>() ?: TextObfuscationMode.RevealLastTyped
+      val textObfuscationCharacter = (p_textObfuscationCharacter as kotlin.Char?) ?: '\u2022'
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
+      val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
+      androidx.compose.material3.OutlinedSecureTextField(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenOutlinedSecureTextField1),
+        enabled = enabled,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.label.Render(this) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.supportingText.Render(null) }) else null,
+        isError = isError,
+        textObfuscationMode = textObfuscationMode,
+        textObfuscationCharacter = textObfuscationCharacter,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        shape = shape,
+        colors = colors,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.TextField`. */
 internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -5924,6 +6108,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenRangeSlider1(): GenRangeSlider1<@Composable (Modifier) -> Unit> = ComposeUiGenRangeSlider1()
   override fun GenTextField1(): GenTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenTextField1()
   override fun GenOutlinedTextField1(): GenOutlinedTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedTextField1()
+  override fun GenSecureTextField1(): GenSecureTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenSecureTextField1()
+  override fun GenOutlinedSecureTextField1(): GenOutlinedSecureTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedSecureTextField1()
   override fun GenTextField2(): GenTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenTextField2()
   override fun GenOutlinedTextField2(): GenOutlinedTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedTextField2()
   override fun GenBasicTextField2(): GenBasicTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenBasicTextField2()

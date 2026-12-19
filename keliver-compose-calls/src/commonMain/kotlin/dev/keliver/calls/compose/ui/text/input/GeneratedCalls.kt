@@ -457,10 +457,12 @@ public fun MoveCursorCommand(
 
 /** `androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)`, recorded: the host makes the same call (lock tag 641). */
 public fun PasswordVisualTransformation(
+  mask: kotlin.Char? = null,
 ): dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation = dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation(
   dev.keliver.calls.runtime.CallRecord(
     641,
     kotlinx.serialization.json.buildJsonObject {
+      if (mask != null) put("mask", kotlinx.serialization.json.JsonPrimitive(mask.toString()))
     },
   ),
 )
