@@ -15,11 +15,28 @@
  */
 package dev.keliver.portal.ingest
 
+import dev.keliver.compose.animation.EnterTransitionCodec
+import dev.keliver.compose.animation.ExitTransitionCodec
+import dev.keliver.compose.animation.core.AnimationConstants
+import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.AnimationSpecWireCodec
+import dev.keliver.compose.animation.core.FastOutSlowInEasing
+import dev.keliver.compose.animation.core.LinearEasing
+import dev.keliver.compose.animation.core.TweenSpec
+import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.animation.fadeIn
+import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.foundation.BorderStroke
+import dev.keliver.compose.foundation.BorderStrokeCodec
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.HorizontalArrangementCodec
+import dev.keliver.compose.foundation.layout.IntrinsicSize
+import dev.keliver.compose.foundation.layout.IntrinsicSizeCodec
 import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.layout.PaddingValuesCodec
 import dev.keliver.compose.foundation.layout.VerticalArrangementCodec
+import dev.keliver.compose.foundation.pager.PageSize
+import dev.keliver.compose.foundation.pager.PageSizeCodec
 import dev.keliver.compose.foundation.shape.CircleShape
 import dev.keliver.compose.foundation.shape.CornerBasedShape
 import dev.keliver.compose.foundation.shape.CornerSize
@@ -30,8 +47,11 @@ import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.AlignmentCodec
 import dev.keliver.compose.ui.HorizontalAlignmentCodec
 import dev.keliver.compose.ui.VerticalAlignmentCodec
+import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
+import dev.keliver.compose.ui.graphics.ColorFilter
+import dev.keliver.compose.ui.graphics.ColorFilterCodec
 import dev.keliver.compose.ui.graphics.ColorRefs
 import dev.keliver.compose.ui.graphics.FilterQuality
 import dev.keliver.compose.ui.graphics.FilterQualityCodec
@@ -39,10 +59,16 @@ import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.graphics.ShapeReference
+import dev.keliver.compose.ui.graphics.painter.ColorPainter
+import dev.keliver.compose.ui.graphics.painter.Painter
+import dev.keliver.compose.ui.graphics.painter.PainterCodec
+import dev.keliver.compose.ui.graphics.painter.VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector
 import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
 import dev.keliver.compose.ui.layout.ContentScale
 import dev.keliver.compose.ui.layout.ContentScaleCodec
+import dev.keliver.compose.ui.state.ToggleableState
+import dev.keliver.compose.ui.state.ToggleableStateCodec
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.TextStyleCodec
 import dev.keliver.compose.ui.text.font.FontFamily
@@ -115,9 +141,20 @@ internal object ComposeValues {
     if (type == FLOAT_RANGE) return floatRange(x)
     if (type == GRID_CELLS) return gridCells(x, "GridCells")
     if (type == STAGGERED_GRID_CELLS) return gridCells(x, "StaggeredGridCells")
+    if (type == LONG) return longLiteral(x)
     rememberedState(x, type)?.let { return it }
     val handValue: Any? = try {
       when (type) {
+        // MS4-29f: the guest's own small mirrors (an enum's name, a page size, a solid border) the widget API takes by name.
+        INTRINSIC_SIZE -> named(x, "IntrinsicSize", INTRINSIC_SIZES)
+        TOGGLEABLE_STATE -> named(x, "ToggleableState", TOGGLEABLE_STATES)
+        PAGE_SIZE -> pageSize(x)
+        BORDER_STROKE -> borderStroke(x)
+        PAINTER -> painter(x)
+        COLOR_FILTER -> colorFilter(x)
+        ENTER_TRANSITION -> call(x)?.takeIf { it.receiver == null && it.name == "fadeIn" && it.args.isEmpty() }?.let { fadeIn() }
+        EXIT_TRANSITION -> call(x)?.takeIf { it.receiver == null && it.name == "fadeOut" && it.args.isEmpty() }?.let { fadeOut() }
+        FINITE_ANIMATION_SPEC -> tweenSpec(x)
         DP -> dp(x)
         TEXT_UNIT -> textUnit(x)
         COLOR -> color(x)
@@ -144,7 +181,8 @@ internal object ComposeValues {
       return Read.No("`${x.text.oneLine()}`: ${e.message}")
     }
     if (handValue != null) return Read.Ok(encode(type, handValue))
-    if (type in HAND_VALUE_TYPES) {
+    // A border a `*Defaults` factory makes (`ButtonDefaults.outlinedButtonBorder(enabled = false)`) is a factory call below.
+    if (type in HAND_VALUE_TYPES && type != BORDER_STROKE) {
       return Read.No("`${x.text.oneLine()}` is not a ${type.substringAfterLast('.')} the ED0 value table reads")
     }
     if (GeneratedComposeValueTable.supports(type)) {
@@ -225,6 +263,7 @@ internal object ComposeValues {
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
+    if (type == LONG) return Spelled(j.jsonPrimitive.content, emptySet())
     if (j is JsonObject && CODE_KEY in j && isStateType(type)) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
     if (type == GRID_CELLS) return spellGridCells("GridCells", j)
     if (type == STAGGERED_GRID_CELLS) return spellGridCells("StaggeredGridCells", j)
@@ -256,6 +295,26 @@ internal object ComposeValues {
       CONTENT_SCALE -> spellNamed("ContentScale", "dev.keliver.compose.ui.layout", CONTENT_SCALES, ContentScaleCodec.fromJson(j))
       IMAGE_VECTOR -> spellIcon(ImageVectorCodec.fromJson(j).name)
       FILTER_QUALITY -> spellNamed("FilterQuality", GRAPHICS, FILTER_QUALITIES, FilterQualityCodec.fromJson(j))
+      INTRINSIC_SIZE -> spellNamed("IntrinsicSize", "dev.keliver.compose.foundation.layout", INTRINSIC_SIZES, IntrinsicSizeCodec.fromJson(j))
+      TOGGLEABLE_STATE -> spellNamed("ToggleableState", "dev.keliver.compose.ui.state", TOGGLEABLE_STATES, ToggleableStateCodec.fromJson(j))
+      PAGE_SIZE -> spellPageSize(PageSizeCodec.fromJson(j))
+      BORDER_STROKE -> BorderStrokeCodec.fromJson(j).let { b ->
+        val width = DpCodec.toJson(b.width).let { spell(DP, it.toString()) }
+        val color = spellColor(b.color)
+        Spelled("BorderStroke(${width.text}, ${color.text})", setOf("dev.keliver.compose.foundation.BorderStroke") + width.imports + color.imports)
+      }
+      PAINTER -> when (val p = PainterCodec.fromJson(j)) {
+        is VectorPainter -> spellIcon(p.image.name).let { Spelled("rememberVectorPainter(${it.text})", it.imports + "$GRAPHICS.vector.rememberVectorPainter") }
+        is ColorPainter -> spellColor(p.color).let { Spelled("ColorPainter(${it.text})", it.imports + "$GRAPHICS.painter.ColorPainter") }
+        else -> error("no spelling for the painter $p")
+      }
+      ENTER_TRANSITION -> if (j == EnterTransitionCodec.toJson(fadeIn())) Spelled("fadeIn()", setOf("dev.keliver.compose.animation.fadeIn")) else error("no spelling for the transition $j")
+      EXIT_TRANSITION -> if (j == ExitTransitionCodec.toJson(fadeOut())) Spelled("fadeOut()", setOf("dev.keliver.compose.animation.fadeOut")) else error("no spelling for the transition $j")
+      FINITE_ANIMATION_SPEC -> spellTween(j)
+      COLOR_FILTER -> ColorFilterCodec.fromJson(j).let { f ->
+        require(f.blendMode == BlendMode.SrcIn) { "no spelling for a ColorFilter with the blend mode ${f.blendMode}" }
+        spellColor(f.color).let { Spelled("ColorFilter.tint(${it.text})", it.imports + "$GRAPHICS.ColorFilter") }
+      }
       else -> error("no spelling for $type")
     }
   }
@@ -1073,6 +1132,78 @@ internal object ComposeValues {
     return null
   }
 
+  /** MS4-29f: `PageSize.Fill` and `PageSize.Fixed(200.dp)` (wire `["fill"]`, `["fixed", dp]`). */
+  private fun pageSize(e: KtExpression): PageSize? {
+    named(e, "PageSize", mapOf("Fill" to PageSize.Fill))?.let { return it }
+    val c = call(e)?.takeIf { it.receiver?.let(::path) == listOf("PageSize") && it.name == "Fixed" && it.args.size == 1 } ?: return null
+    return c.arg(0, "pageSize")?.let(::dp)?.let { PageSize.Fixed(it) }
+  }
+
+  /** MS4-29f: `BorderStroke(1.dp, Color(0xFF…))` (a solid colour; a brush overload is not mirrored in the guest). */
+  private fun borderStroke(e: KtExpression): BorderStroke? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "BorderStroke" && it.args.size == 2 } ?: return null
+    val width = c.arg(0, "width")?.let(::dp) ?: return null
+    val color = c.arg(1, "color")?.let(::color) ?: return null
+    return BorderStroke(width, color)
+  }
+
+  /** MS4-29f: the painters a host can rebuild: `rememberVectorPainter(Icons.Filled.Info)` and `ColorPainter(color)` (docs: Painter.kt). */
+  private fun painter(e: KtExpression): Painter? {
+    val c = call(e)?.takeIf { it.receiver == null && it.args.size == 1 } ?: return null
+    val arg = c.arg(0, if (c.name == "ColorPainter") "color" else "image") ?: return null
+    return when (c.name) {
+      "rememberVectorPainter" -> icon(arg)?.let { VectorPainter.of(it) }
+      "ColorPainter" -> color(arg)?.let { ColorPainter(it) }
+      else -> null
+    }
+  }
+
+  /** MS4-29f: `ColorFilter.tint(color)` with the default blend mode (`SrcIn`); another blend mode is not read. */
+  private fun colorFilter(e: KtExpression): ColorFilter? {
+    val c = call(e)?.takeIf { it.receiver?.let(::path) == listOf("ColorFilter") && it.name == "tint" && it.args.size == 1 } ?: return null
+    return c.arg(0, "color")?.let(::color)?.let { ColorFilter.tint(it) }
+  }
+
+  /**
+   * MS4-29f: `tween(300)`, `tween(durationMillis = 300, delayMillis = 50, easing = LinearEasing)`: a tween whose arguments are Int literals and
+   * one of the two named easings (`FastOutSlowInEasing`, the default, and `LinearEasing`). Its wire is the guest's own (`{"tween":[…]}`).
+   */
+  private fun tweenSpec(e: KtExpression): AnimationSpecWire? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "tween" && it.args.size <= 3 } ?: return null
+    fun int(arg: KtExpression?, default: Int): Int? = if (arg == null) default else (unparen(arg) as? KtConstantExpression)?.text?.toIntOrNull()
+    val duration = int(c.arg(0, "durationMillis"), AnimationConstants.DefaultDurationMillis) ?: return null
+    val delay = int(c.arg(1, "delayMillis"), 0) ?: return null
+    val easing = when (c.arg(2, "easing")?.let(::path)) {
+      null, listOf("FastOutSlowInEasing") -> FastOutSlowInEasing
+      listOf("LinearEasing") -> LinearEasing
+      else -> return null
+    }
+    if (c.args.any { it.getArgumentName()?.asName?.asString() !in setOf(null, "durationMillis", "delayMillis", "easing") }) return null
+    return TweenSpec<Float>(duration, delay, easing).wire
+  }
+
+  /** The Kotlin of a tween wire `{"tween":[duration, delay, easing]}`; the fewest arguments that read back the same. */
+  private fun spellTween(j: JsonElement): Spelled {
+    val a = (j as? JsonObject)?.get("tween")?.jsonArray ?: error("no spelling for the animation spec $j")
+    val duration = a[0].jsonPrimitive.int
+    val delay = a[1].jsonPrimitive.int
+    val linear = a[2] == JsonPrimitive("linear")
+    val args = buildList {
+      add(duration.toString())
+      if (delay != 0) add("delayMillis = $delay")
+      if (linear) add("easing = LinearEasing")
+    }
+    val pkg = "dev.keliver.compose.animation.core"
+    return Spelled("tween(${args.joinToString(", ")})", setOf("$pkg.tween") + if (linear) setOf("$pkg.LinearEasing") else emptySet())
+  }
+
+  /** MS4-29f: a `Long` parameter's literal (`100`, `100L`), kept as its JSON number. */
+  private fun longLiteral(x: KtExpression): Read {
+    val value = x.text.trim().removeSuffix("L").toLongOrNull()
+      ?: return Read.No("`${x.text.oneLine()}` is not a Long literal (`100` or `100L`)")
+    return Read.Ok(value.toString())
+  }
+
   private fun <T> named(e: KtExpression, owner: String, values: Map<String, T>): T? {
     val p = path(e) ?: return null
     return if (p.size == 2 && p[0] == owner) values[p[1]] else null
@@ -1139,6 +1270,15 @@ internal object ComposeValues {
       CONTENT_SCALE -> ContentScaleCodec
       IMAGE_VECTOR -> ImageVectorCodec
       FILTER_QUALITY -> FilterQualityCodec
+      INTRINSIC_SIZE -> IntrinsicSizeCodec
+      TOGGLEABLE_STATE -> ToggleableStateCodec
+      PAGE_SIZE -> PageSizeCodec
+      BORDER_STROKE -> BorderStrokeCodec
+      PAINTER -> PainterCodec
+      COLOR_FILTER -> ColorFilterCodec
+      ENTER_TRANSITION -> EnterTransitionCodec
+      EXIT_TRANSITION -> ExitTransitionCodec
+      FINITE_ANIMATION_SPEC -> AnimationSpecWireCodec
       else -> error(type)
     } as JsonCodec<Any>
     return Json.encodeToString(JsonElement.serializer(), codec.toJson(value))
@@ -1229,6 +1369,11 @@ internal object ComposeValues {
     return Spelled(if (name != null) "FontWeight.$name" else "FontWeight(${w.weight})", setOf("$FONT.FontWeight"))
   }
 
+  private fun spellPageSize(v: PageSize): Spelled = when (v) {
+    PageSize.Fill -> Spelled("PageSize.Fill", setOf("dev.keliver.compose.foundation.pager.PageSize"))
+    is PageSize.Fixed -> Spelled("PageSize.Fixed(${num(v.pageSize.value)}.dp)", setOf("dev.keliver.compose.foundation.pager.PageSize", "$UNIT.dp"))
+  }
+
   private fun <T> spellNamed(owner: String, pkg: String, values: Map<String, T>, v: T): Spelled {
     val name = values.entries.firstOrNull { it.value == v }?.key ?: error("no name for $owner $v")
     return Spelled("$owner.$name", setOf("$pkg.$owner"))
@@ -1297,10 +1442,30 @@ internal object ComposeValues {
   const val GRID_CELLS = "dev.keliver.compose.foundation.lazy.grid.GridCells"
   const val STAGGERED_GRID_CELLS = "dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells"
 
+  /** MS4-29f: small hand mirrors in keliver-compose-values (an enum's name, a page size, a solid border) and Kotlin's `Long`. */
+  const val INTRINSIC_SIZE = "dev.keliver.compose.foundation.layout.IntrinsicSize"
+  const val TOGGLEABLE_STATE = "dev.keliver.compose.ui.state.ToggleableState"
+  const val PAGE_SIZE = "dev.keliver.compose.foundation.pager.PageSize"
+  const val BORDER_STROKE = "dev.keliver.compose.foundation.BorderStroke"
+  const val LONG = "kotlin.Long"
+  const val PAINTER = "dev.keliver.compose.ui.graphics.painter.Painter"
+  const val COLOR_FILTER = "dev.keliver.compose.ui.graphics.ColorFilter"
+  const val ENTER_TRANSITION = "dev.keliver.compose.animation.EnterTransition"
+  const val EXIT_TRANSITION = "dev.keliver.compose.animation.ExitTransition"
+  const val FINITE_ANIMATION_SPEC = "dev.keliver.compose.animation.core.FiniteAnimationSpec"
+
   private val HAND_VALUE_TYPES = setOf(
     DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,
     TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
-    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY,
+    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY, INTRINSIC_SIZE, TOGGLEABLE_STATE, PAGE_SIZE, BORDER_STROKE, PAINTER, COLOR_FILTER,
+    ENTER_TRANSITION, EXIT_TRANSITION, FINITE_ANIMATION_SPEC,
+  )
+
+  private val INTRINSIC_SIZES = linkedMapOf("Min" to IntrinsicSize.Min, "Max" to IntrinsicSize.Max)
+  private val TOGGLEABLE_STATES = linkedMapOf(
+    "On" to ToggleableState.On,
+    "Off" to ToggleableState.Off,
+    "Indeterminate" to ToggleableState.Indeterminate,
   )
 
   private const val UNIT = "dev.keliver.compose.ui.unit"

@@ -1772,7 +1772,9 @@ class Emitter(
     append("\n  ]")
     // MS4-17i (§31): the `*Defaults` factories a screen may call, with the lock's tags, so the editor reads
     // `ButtonDefaults.buttonColors(containerColor = …)` into the wire value `{"f":<tag>,"a":{"<param tag>":…}}` (DefaultsCall).
-    val made = factories.filter { it.error == null && it.decl.returns.fq in TypeMap.opaque }
+    // MS4-29f: a border (`ButtonDefaults.outlinedButtonBorder(enabled)`) is a factory result too: the guest's `BorderStroke` mirror
+    // carries the same recorded call (`defaultsBorderStroke`), though the type is a hand mirror, not an opaque one.
+    val made = factories.filter { it.error == null && (it.decl.returns.fq in TypeMap.opaque || it.decl.returns.fq == "androidx.compose.foundation.BorderStroke") }
     if (made.isNotEmpty()) {
       append(",\n  \"factories\": [\n")
       append(made.joinToString(",\n") { f -> factoryJson(f) })
