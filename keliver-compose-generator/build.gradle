@@ -107,6 +107,8 @@ def groups = [
       // API file (run :keliver-compose-core-schema:redwoodApiGenerate first after changing Extras.kt).
       '--extras-lock', file('core-extras.lock.json').absolutePath,
       '--extras-api', rootProject.file('keliver-compose-core-schema/keliver-api.xml').absolutePath,
+      // U67: the lock records which members have a default, read from the schema's sources (the XML carries none).
+      '--extras-source', rootProject.file('keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core').absolutePath,
       // MS4-30: the editor canvas's interpreter (portal-compose-render) is the product groups'.
       '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
@@ -337,6 +339,8 @@ tasks.named('test') {
   inputs.files(fileTree(rootProject.file('keliver-compose-root-schema/src/main/kotlin'))).withPropertyName('rootSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-23 (design §33.2): ExtrasLockTest holds core-extras.lock.json (a *.json above) to core's schema API file.
   inputs.file(rootProject.file('keliver-compose-core-schema/keliver-api.xml')).withPropertyName('coreSchemaApi').withPathSensitivity(PathSensitivity.RELATIVE)
+  // U67: ...and its sources, where the lock's defaults come from.
+  inputs.files(fileTree(rootProject.file('keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core')) { include '*.kt' }).withPropertyName('coreSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-17d: the values' widget-API aliases, which core's callRecordTypes name (CallRecordParamTest and the core runs read them).
   inputs.files(fileTree(rootProject.file('keliver-compose-calls/src/commonMain/kotlin')) { include '**/GeneratedCallAliases.kt' }).withPropertyName('callAliases').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-34 (LlmsTest): the editor metadata and worked screen llms.json names, and the files it generates, read from the

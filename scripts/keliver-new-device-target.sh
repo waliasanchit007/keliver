@@ -84,6 +84,17 @@ HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 . "$HERE/keliver-runtime-line.sh"
 keliver_zipline_line "$KELIVER_VERSION" || { echo "error: $KELIVER_LINE_ERROR" >&2; exit 1; }
 [ -n "$ZIPLINE_VERSION_GIVEN" ] || ZIPLINE_VERSION="$TOOLCHAIN_ZIPLINE"
+# MS4-32 (owner D1, 2026-12-12): the 0.5 line is the generated root and generated-only. Its device/Main.kt
+# binds the root's protocol (every generated group), where the 0.4 line binds the legacy material protocol.
+if keliver_version_at_least "$KELIVER_LINE" 0.5; then
+  IS05=1
+  FACTORY_IMPORT="dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory"
+  FACTORY="KeliverComposeProtocolWidgetSystemFactory"
+else
+  IS05=0
+  FACTORY_IMPORT="dev.keliver.material.protocol.guest.KeliverMaterialProtocolWidgetSystemFactory"
+  FACTORY="KeliverMaterialProtocolWidgetSystemFactory"
+fi
 GUEST_TIMING=""
 for t in "$HERE/templates/guest/KeliverTiming.kt" "$HERE/../templates/guest/KeliverTiming.kt"; do
   [ -f "$t" ] && { GUEST_TIMING="$t"; break; }
@@ -216,10 +227,11 @@ echo "    screen:    $SCREEN   ($SCREEN_FILE)"
 echo "    presenter: $PRESENTER   ($PRESENTER_FILE)"
 
 # ---- apply: build files first (validated above), then the entry point ------
-python3 - "$APP" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" "$KELIVER_ZIPLINE_FORK" <<'PY'
+python3 - "$APP" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" "$KELIVER_ZIPLINE_FORK" "$IS05" <<'PY'
 import re, sys, os
-app, kv, zv, zg, zid, fork = sys.argv[1:7]
+app, kv, zv, zg, zid, fork, is05 = sys.argv[1:8]
 fork = fork == 'true'
+is05 = is05 == '1'
 
 def names(text, ident):
     return re.search(r"[\x22\x27]" + re.escape(ident) + r"[\x22\x27:]", text) is not None
@@ -249,7 +261,9 @@ if 'keliver-treehouse-guest' not in b:
     dep = ("        // device path: render this app's screens on the generic keliver host\n"
            f"        api 'dev.keliver:keliver-treehouse-guest:{kv}'\n"
            f"        api 'dev.keliver:keliver-treehouse-guest-compose:{kv}'\n"
-           f"        implementation 'dev.keliver:keliver-material-protocol-guest-web:{kv}'\n"
+           + (f"        // the generated root's protocol: every generated group (core, values, icons-core, coil, ...)\n"
+              f"        implementation 'dev.keliver:keliver-compose-root-protocol-guest:{kv}'\n" if is05 else
+              f"        implementation 'dev.keliver:keliver-material-protocol-guest-web:{kv}'\n") +
            f"        implementation '{zg}:zipline:{zv}'\n")
     b = re.sub(r"(\n\s*implementation 'org\.jetbrains\.compose\.runtime:runtime:[^']+'\n)",
                r"\1" + dep, b, count=1)
@@ -264,7 +278,7 @@ package ${PKG}.device
 import androidx.compose.runtime.Composable
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineService
-import dev.keliver.material.protocol.guest.KeliverMaterialProtocolWidgetSystemFactory
+import ${FACTORY_IMPORT}
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.StandardAppLifecycle
 import dev.keliver.treehouse.TreehouseUi
@@ -310,7 +324,7 @@ private class AppUi(val route: String = "", private val screen: KeliverScreenHos
 
 private class AppPresenter(json: kotlinx.serialization.json.Json) : PortalPresenter {
   override val appLifecycle = StandardAppLifecycle(
-    protocolWidgetSystemFactory = KeliverMaterialProtocolWidgetSystemFactory,
+    protocolWidgetSystemFactory = ${FACTORY},
     json = json,
     widgetVersion = 1U,
   )

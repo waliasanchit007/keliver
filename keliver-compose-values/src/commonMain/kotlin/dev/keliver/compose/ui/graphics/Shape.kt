@@ -18,11 +18,15 @@ package dev.keliver.compose.ui.graphics
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import dev.keliver.compose.ThemeSnapshotState
+import dev.keliver.compose.foundation.shape.CornerBasedShape
 import dev.keliver.compose.foundation.shape.CornerSize
 import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.foundation.shape.ZeroCornerSize
+import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.ui.ShapeSnapshot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -45,12 +49,23 @@ import kotlinx.serialization.json.put
 @Serializable(with = ShapeCodec::class)
 public abstract class Shape internal constructor()
 
-/** A theme shape (`MaterialTheme.shapes.medium`), resolved by the host. */
+/**
+ * A theme shape (`MaterialTheme.shapes.medium`), resolved by the host where it renders. Like Compose's `shapes.medium` it is a
+ * [CornerBasedShape]: its corner sizes read the host's value from the theme snapshot (a state read,
+ * docs/COMPOSE_GENERATOR_DESIGN.md §44.1), and zero where the host sent none. The wire is the name only; a read is never part of it.
+ */
 @Immutable
-public class ShapeReference internal constructor(public val name: String) : Shape() {
+public class ShapeReference internal constructor(public val name: String) : CornerBasedShape(ZeroCornerSize, ZeroCornerSize, ZeroCornerSize, ZeroCornerSize) {
   public companion object {
     public fun of(name: String): ShapeReference = ShapeReference(name)
   }
+
+  private fun themed(): ShapeSnapshot? = ThemeSnapshotState.current.shapes[name]
+
+  override val topStart: CornerSize get() = themed()?.let { CornerSize(Dp(it.topStart)) } ?: ZeroCornerSize
+  override val topEnd: CornerSize get() = themed()?.let { CornerSize(Dp(it.topEnd)) } ?: ZeroCornerSize
+  override val bottomEnd: CornerSize get() = themed()?.let { CornerSize(Dp(it.bottomEnd)) } ?: ZeroCornerSize
+  override val bottomStart: CornerSize get() = themed()?.let { CornerSize(Dp(it.bottomStart)) } ?: ZeroCornerSize
 
   override fun equals(other: Any?): Boolean = other is ShapeReference && other.name == name
   override fun hashCode(): Int = name.hashCode()
