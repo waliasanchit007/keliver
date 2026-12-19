@@ -3475,8 +3475,10 @@ words as a size. The fix is a generation in the handle, checked by the sink.
   `isAnimationRunning` or the applied anchors change, never for the offset alone. **Compatibility:** a guest from before this does not put the
   marker `AnchoredDraggableMembers.ReadGatedReports` (6) in its `observed` (the new guest observes it from creation), and the host then
   reports both on every change as before; a host from before this sends ten words, and the guest reads a missing word 10 as both real.
-  **Guest:** a report without the offset leaves the offset copy alone mid-gesture and, at rest, moves it to the current value's anchor (not
-  "fresh"); `updateAnchors`' default target uses the copy only when it is fresh, else the old anchors' position of the current value.
+  **Guest:** a report without the offset (and with `isAnimationRunning` false, which a finger drag also is) moves the offset copy to the
+  current value's anchor (not "fresh"); during an animation it leaves the copy alone. So a FIRST read mid-drag presents the anchor until the
+  host's first report, one round trip later (measured: 2 frames; read at drag frame 5, guest 0.0 on frames 5-6 vs native 54, 66, equal from
+  frame 7; test case 4). A correct value sooner is impossible guest-side, so this is documented, not fixed; `updateAnchors`' default target uses the copy only when it is fresh, else the old anchors' position of the current value.
   **Gates** (`AnchoredReadGateTest`, same-source `AnchoredReadGate`, events counted per frame at the host's event sink; a report is 12
   events: eleven words and the handle; 10 drag frames, 8 held, release, 30 settle): (1) never read: **2 reports in 48 frames, 1 in the drag**
   (the target flips past the half way; the settle's end), against 28 reads-from-the-start reports (the old behaviour: 9 of the 10 drag

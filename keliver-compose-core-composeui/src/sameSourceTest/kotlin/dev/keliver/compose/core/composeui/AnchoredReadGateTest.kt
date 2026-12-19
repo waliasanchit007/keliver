@@ -150,6 +150,28 @@ class AnchoredReadGateTest {
     assertEquals(native.lines.last(), guest.lines.last(), "settled reading")
   }
 
+  /**
+   * (4) A state first read while the finger is still MOVING (frame 5 of 10): the first reading the guest presents must not be an anchor
+   * position far from the finger. The printed lines show each frame's native and guest readings.
+   */
+  @Test fun aStateFirstReadWhileTheFingerMovesPresentsTheHostsOffsetOnTheFirstReport() {
+    val readAt = 5
+    val native = run(guest = false, readAtFrame = readAt)
+    val guest = run(guest = true, readAtFrame = readAt)
+    val firstReport = (readAt until dragFrames + holdFrames).firstOrNull { guest.eventsPerFrame[it] >= REPORT_EVENTS }
+    println("MS4-47 read gate, read at frame $readAt (finger moving): first report at frame $firstReport")
+    for (i in readAt until dragFrames + 2) println("  frame $i native=${native.lines[i]} guest=${guest.lines[i]}")
+    assertTrue(firstReport != null && firstReport - readAt <= 4, "frames from the first read to the first report: $firstReport")
+    // The frame the first report arrives, the guest presents the offset the host had at the frame before (one round trip), not an anchor.
+    val at = firstReport!!
+    assertTrue(
+      guest.lines[at] == native.lines[at] || guest.lines[at] == native.lines[at - 1],
+      "first reported offset ${guest.lines[at]} vs host ${native.lines[at - 1]} / ${native.lines[at]}",
+    )
+    assertEquals(native.lines[dragFrames + holdFrames - 1], guest.lines[dragFrames + holdFrames - 1], "the held offset")
+    assertEquals(native.lines.last(), guest.lines.last(), "settled reading")
+  }
+
   private companion object {
     /** One snapshot: eleven words (kind, three value ids, offset and velocity as two words each, animating, applied anchors, flags) and the handle. */
     const val REPORT_EVENTS = 12

@@ -1129,9 +1129,12 @@ two host states, and the guest cannot read its `value`. (17) **FIXED (design §4
 settle and `animateTo`, even for a screen that reads only `currentValue`. Now they are reported only once the guest has read them
 (`RemoteObject`'s rule): the guest's first read outside a per-frame lambda goes through the read-signal channel
 (`RemoteObject.observe`, which writes no state), into the wire's `observed`. Unread, a ten-frame drag and its settle send 2 reports
-instead of 28. What stays: the first read is the guest's copy (at rest: the current value's anchor) until the host's first report
-arrives, two frames later in the test (a read mid-drag sees one stale frame, as every read of `offset` outside a per-frame lambda does,
-(13)); `velocity` is `0` until its first report likewise. A guest from before this (its wire lacks the marker `ReadGatedReports`) is
+instead of 28. What stays: until the host's first report arrives (one guest-host round trip, two frames in the test) a first read
+presents the guest's copy: the current value's anchor whenever the state is not animating, and Compose's `isAnimationRunning` is false
+during a finger drag too, so a first read mid-drag shows that anchor, possibly far from the finger, for those frames (measured: read
+at drag frame 5, guest 0.0 on frames 5 and 6 against 54 and 66, right from frame 7; `AnchoredReadGateTest` case 4). Not fixable guest-side
+(only the host knows the offset); the same latency as every read of `offset` outside a per-frame lambda (13). `lastVelocity` keeps its
+last reported value (0 only if none came) until its first report. A guest from before this (its wire lacks the marker `ReadGatedReports`) is
 still reported both on every change.
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)

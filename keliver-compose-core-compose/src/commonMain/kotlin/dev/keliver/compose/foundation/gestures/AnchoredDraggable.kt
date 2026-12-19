@@ -504,8 +504,10 @@ public class AnchoredDraggableState<T>(initialValue: T) {
       // A host with no anchors yet has no offset: never overwrite a position the guest already knows with it.
       if (!reported.isNaN()) moveOffsetTo(reported)
     } else if (words[8] == 0) {
-      // Nobody has read the offset, so the host left it out. At rest it is at the current value's anchor: keep the copy near it
-      // (not fresh: a drag between two anchors is not at one), so the first read is a good value until the host's first report.
+      // Nobody has read the offset, so the host left it out. Not animating is NOT "at rest": Compose's isAnimationRunning is false
+      // during a finger drag too. The copy is set to the current value's anchor (not fresh), so a first read mid-drag presents that
+      // anchor, possibly far from the finger, until the host's first report arrives: one guest-host round trip (measured: 2 frames,
+      // `AnchoredReadGateTest` case 4). No guest-side value can be right sooner, as the host alone knows the offset.
       val rest = anchors.positionOf(currentValue)
       if (!rest.isNaN()) {
         offsetState = rest
