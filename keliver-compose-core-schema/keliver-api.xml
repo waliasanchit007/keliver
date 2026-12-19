@@ -289,7 +289,7 @@
     <children tag="4" name="content" />
   </widget>
   <widget tag="34" type="dev.keliver.compose.core.GenBasicTextField1">
-    <property tag="1" name="value" type="kotlin.String" />
+    <property tag="1" name="value" type="kotlin.String?" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -742,7 +742,7 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
   <widget tag="77" type="dev.keliver.compose.core.GenTextField1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="readOnly" type="kotlin.Boolean" />
     <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -773,7 +773,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="78" type="dev.keliver.compose.core.GenOutlinedTextField1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="readOnly" type="kotlin.Boolean" />
     <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -804,7 +804,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="79" type="dev.keliver.compose.core.GenTextField2">
-    <property tag="1" name="value" type="kotlin.String" />
+    <property tag="1" name="value" type="kotlin.String?" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -837,7 +837,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="80" type="dev.keliver.compose.core.GenOutlinedTextField2">
-    <property tag="1" name="value" type="kotlin.String" />
+    <property tag="1" name="value" type="kotlin.String?" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -870,7 +870,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="81" type="dev.keliver.compose.core.GenBasicTextField2">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />

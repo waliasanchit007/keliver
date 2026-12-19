@@ -37,7 +37,9 @@ class Material3Part2Test {
   @Test fun textFieldStateBindsThroughTheHandWrittenHost() {
     assertTrue("handWrittenRemoteHost(" in host, "a renderer calls handWrittenRemoteHost")
     assertTrue(
-      Regex("""handWrittenRemoteHost\(p_state as dev\.keliver\.compose\.remote\.RemoteObjectWire\)""").containsMatchIn(host),
+      // A text field's state is replayed empty (MS4-36 slice 2c): optional, a fresh `TextFieldState` when the frame holds none.
+      Regex("""handWrittenRemoteHost\(w_state\)""").containsMatchIn(host) ||
+        Regex("""handWrittenRemoteHost\(p_state as dev\.keliver\.compose\.remote\.RemoteObjectWire\)""").containsMatchIn(host),
       "the renderers' `state` comes from handWrittenRemoteHost",
     )
     val shared = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/GeneratedRemote.kt")
@@ -67,7 +69,9 @@ class Material3Part2Test {
   /** MS4-17 (N1): the three `String` fields send the guest's count of handled events with `value`, one more property on the wire. */
   @Test fun stringFieldsSendTheGuestsAcknowledgement() {
     val schema = File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core/Generated.kt").readText()
-    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    // Never stored (review of #496): the count is about one per keystroke, so a stored frame of a password field would reveal its length.
+    assertEquals(3, Regex("""@NeverCached val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "valueAnswered is @NeverCached")
     assertEquals(3, Regex("""valueAnswered = valueAnswered\.intValue,""").findAll(guest + File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/Generated.kt").readText()).count())
     assertEquals(3, Regex("""rememberReconciledText\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
   }

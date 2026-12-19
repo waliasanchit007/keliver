@@ -12,6 +12,10 @@ KeliverComposeCore: widget AssistChip.enabled: kotlin.Boolean
 KeliverComposeCore: widget Badge
 KeliverComposeCore: widget BadgedBox
 KeliverComposeCore: widget BasicText x2
+KeliverComposeCore: widget BasicTextField x2
+KeliverComposeCore: widget BasicTextField.enabled: kotlin.Boolean
+KeliverComposeCore: widget BasicTextField.readOnly: kotlin.Boolean
+KeliverComposeCore: widget BasicTextField.singleLine: kotlin.Boolean
 KeliverComposeCore: widget BottomAppBar x2
 KeliverComposeCore: widget Box x2
 KeliverComposeCore: widget BoxWithConstraints
@@ -48,6 +52,7 @@ KeliverComposeCore: widget ExtendedFloatingActionButton.expanded: kotlin.Boolean
 KeliverComposeCore: widget ExtraLazyItem
 KeliverComposeCore: widget ExtraRetained
 KeliverComposeCore: widget ExtraRetainedEntry
+KeliverComposeCore: widget ExtraSlotPlaceholder
 KeliverComposeCore: widget FilledIconButton
 KeliverComposeCore: widget FilledIconButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget FilledIconToggleButton
@@ -120,6 +125,11 @@ KeliverComposeCore: widget OutlinedIconButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget OutlinedIconToggleButton
 KeliverComposeCore: widget OutlinedIconToggleButton.checked: kotlin.Boolean
 KeliverComposeCore: widget OutlinedIconToggleButton.enabled: kotlin.Boolean
+KeliverComposeCore: widget OutlinedTextField x2
+KeliverComposeCore: widget OutlinedTextField.enabled: kotlin.Boolean
+KeliverComposeCore: widget OutlinedTextField.isError: kotlin.Boolean
+KeliverComposeCore: widget OutlinedTextField.readOnly: kotlin.Boolean
+KeliverComposeCore: widget OutlinedTextField.singleLine: kotlin.Boolean
 KeliverComposeCore: widget PermanentDrawerSheet
 KeliverComposeCore: widget PermanentNavigationDrawer
 KeliverComposeCore: widget PrimaryTabRow
@@ -177,6 +187,11 @@ KeliverComposeCore: widget Tab.selected: kotlin.Boolean
 KeliverComposeCore: widget Text x2
 KeliverComposeCore: widget TextButton
 KeliverComposeCore: widget TextButton.enabled: kotlin.Boolean
+KeliverComposeCore: widget TextField x2
+KeliverComposeCore: widget TextField.enabled: kotlin.Boolean
+KeliverComposeCore: widget TextField.isError: kotlin.Boolean
+KeliverComposeCore: widget TextField.readOnly: kotlin.Boolean
+KeliverComposeCore: widget TextField.singleLine: kotlin.Boolean
 KeliverComposeCore: widget TopAppBar
 KeliverComposeCore: widget TriStateCheckbox
 KeliverComposeCore: widget TriStateCheckbox.enabled: kotlin.Boolean
@@ -276,6 +291,7 @@ KeliverComposeMaterial3Pickers: widget DatePicker
 KeliverComposeMaterial3Pickers: widget DatePicker.showModeToggle: kotlin.Boolean
 KeliverComposeMaterial3Pickers: widget DateRangePicker
 KeliverComposeMaterial3Pickers: widget DateRangePicker.showModeToggle: kotlin.Boolean
+KeliverComposeMaterial3Pickers: widget TimeInput
 KeliverComposeMaterial3Pickers: widget TimePicker
 # KeliverComposeMaterial3Overlays
 KeliverComposeMaterial3Overlays: widget BottomSheetScaffold

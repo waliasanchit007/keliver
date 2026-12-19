@@ -1,0 +1,50 @@
+AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#defaults	not recorded: notReplayable:widget:19000003
+AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#explicit	not recorded: notReplayable:widget:19000003
+AnimatedContent#defaults	not recorded: notReplayable:widget:10000505
+AnimatedContent#explicit	not recorded: notReplayable:widget:10000505
+AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit	not recorded: notMeasured:10000007
+BasicAlertDialog(onDismissRequest,modifier,properties,content)#defaults	not recorded: notReplayable:widget:19000004
+BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit	not recorded: notReplayable:widget:19000004
+ColumnScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit	not recorded: notMeasured:10000007
+Crossfade#defaults	not recorded: notReplayable:widget:10000506
+Crossfade#explicit	not recorded: notReplayable:widget:10000506
+DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)#defaults	not recorded: notReplayable:widget:18000005
+DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)#explicit	not recorded: notReplayable:widget:18000005
+DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)#defaults	not recorded: notReplayable:widget:19000008
+DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)#explicit	not recorded: notReplayable:widget:19000008
+DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#defaults	not recorded: notReplayable:widget:19000005
+DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit	not recorded: notReplayable:widget:19000005
+ExposedDropdownMenuBox(expanded,onExpandedChange,modifier,content)#defaults	not recorded: notReplayable:widget:19000012
+ExposedDropdownMenuBox(expanded,onExpandedChange,modifier,content)#explicit	not recorded: notReplayable:widget:19000012
+ExposedDropdownMenuBoxScope.ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)#defaults	not recorded: notReplayable:widget:19000012
+ExposedDropdownMenuBoxScope.ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit	not recorded: notReplayable:widget:19000012
+ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)#defaults	not recorded: notReplayable:widget:19000012
+ExposedDropdownMenuBoxScope.exposedDropdownSize(matchAnchorWidth)#explicit	not recorded: notReplayable:widget:19000012
+ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)#defaults	not recorded: notReplayable:widget:19000012
+ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)#explicit	not recorded: notReplayable:widget:19000012
+ExtendedFloatingActionButton(text,icon,onClick,modifier,expanded,shape,containerColor,contentColor,elevation,interactionSource)#explicit	not recorded: notMeasured:10000007
+InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)#explicit	not recorded: notMeasured:10000007
+ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#defaults	not recorded: notReplayable:widget:19000001
+ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#explicit	not recorded: notReplayable:widget:19000001
+OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#explicit	not recorded: notMeasured:10000007
+OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#explicit	not recorded: notMeasured:10000007
+PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults	not recorded: notAtOrigin
+RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit	not recorded: notMeasured:10000007
+SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#defaults	not recorded: notReplayable:widget:19000007
+SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#explicit	not recorded: notReplayable:widget:19000007
+TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#explicit	not recorded: notMeasured:10000007
+TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#explicit	not recorded: notMeasured:10000007
+TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)#defaults	not recorded: notReplayable:widget:18000006
+TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)#explicit	not recorded: notReplayable:widget:18000006
+TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#defaults	not recorded: notReplayable:widget:19000009
+TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#explicit	not recorded: notReplayable:widget:19000009
+TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#factory TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor)	not recorded: notReplayable:widget:19000009
+TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#factory TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor)	not recorded: notReplayable:widget:19000009
+TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#factory TooltipDefaults.rememberTooltipPositionProvider(positioning,spacingBetweenTooltipAndAnchor)	not recorded: notReplayable:widget:19000009
+TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#factory TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor)	not recorded: notReplayable:widget:19000009
+TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#defaults	not recorded: notReplayable:widget:19000009
+TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#explicit	not recorded: notReplayable:widget:19000009
+TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#defaults	not recorded: notReplayable:widget:19000009
+TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit	not recorded: notReplayable:widget:19000009
+TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#factory TooltipDefaults.richTooltipColors()	not recorded: notReplayable:widget:19000009
+TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#factory TooltipDefaults.richTooltipColors(containerColor,contentColor,titleContentColor,actionContentColor)	not recorded: notReplayable:widget:19000009
