@@ -3,7 +3,7 @@
 # keliver-c8-rehearsal: C8's adopter path, end to end, on a fresh 0.5 app (docs/MS4_PLAN.md, C8).
 #
 #   scripts/keliver-c8-rehearsal.sh <work-dir> [--evidence <dir>] [--port <n>] [--avd <name>] [--maven <dir> --reuse]
-#                                   [--no-device] [--ios] [--candidate] [--keep]
+#                                   [--no-device] [--ios] [--candidate] [--keep] [--night]
 #   scripts/keliver-c8-rehearsal.sh --check-manifest <manifest.zipline.json> <index.json> <keliver-version>
 #   scripts/keliver-c8-rehearsal.sh --check-deps <dependency-report.txt> <keliver-version>
 #
@@ -97,7 +97,7 @@ esac
 [ "$#" -ge 1 ] || { echo "usage: $0 <work-dir> [--evidence <dir>] [--port <n>] [--avd <name>] [--maven <dir> --reuse] [--no-device] [--ios] [--candidate] [--keep]" >&2; exit 2; }
 WORK="$1"
 shift
-EVDIR=""; PORT=""; AVD=""; MAVEN=""; REUSE=0; DEVICE=1; IOS=0; KEEP=0; CANDIDATE=0; NODEVICE=0
+EVDIR=""; PORT=""; AVD=""; MAVEN=""; REUSE=0; DEVICE=1; IOS=0; KEEP=0; CANDIDATE=0; NODEVICE=0; NIGHT=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --evidence) EVDIR="${2:?--evidence needs a directory}"; shift ;;
@@ -109,6 +109,7 @@ while [ "$#" -gt 0 ]; do
     --ios)      IOS=1 ;;
     --candidate) CANDIDATE=1; IOS=1 ;;   # THE C8 run: both devices required, any SKIP is a failure
     --keep)     KEEP=1 ;;       # leave the relay running at the end (never the default)
+    --night)    NIGHT=1 ;;      # MS4-14b: the home screen also shows a theme read, and the emulator is screenshotted in dark mode too
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -217,6 +218,21 @@ KELIVER_VERSION="$KV" KELIVER_USE_MAVEN_LOCAL=1 bash "$REPO/scripts/keliver-init
 printf '\nsystemProp.maven.repo.local=%s\n' "$MAVEN" >> "$APP/gradle.properties"
 ( cd "$APP" && bash "$REPO/scripts/keliver-new-device-target.sh" && bash "$REPO/scripts/keliver-new-screen.sh" Profile ) > "$EV/device-target.log" 2>&1 \
   && ok "keliver-new-device-target.sh and keliver-new-screen.sh Profile run on the app" || die "device target / new screen failed" tail -8 "$EV/device-target.log"
+# MS4-14b (--night): the home screen reads the host's theme (a guest's `colorScheme.primary.luminance()`, MS4-14) and shows it
+# as text, so a dark-mode switch on the device changes what the GUEST reads, beside every colour the host draws.
+if [ "$NIGHT" = 1 ]; then
+  python3 -I - "$APP/src/jsMain/kotlin/screens/home.kt" <<'PY' && ok "--night: the home screen shows a guest-read theme colour (primary's luminance, per mille)" || die "--night: could not add the theme read to home.kt"
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+s = s.replace('import dev.keliver.compose.material3.Button\n',
+              'import dev.keliver.compose.material3.Button\nimport dev.keliver.compose.material3.MaterialTheme\nimport dev.keliver.compose.ui.graphics.luminance\n', 1)
+anchor = '    b.items.forEach { item ->'
+assert anchor in s
+s = s.replace(anchor, '    Text(text = "primary luminance ${(MaterialTheme.colorScheme.primary.luminance() * 1000).toInt()}")\n' + anchor, 1)
+open(p, 'w', encoding='utf-8').write(s)
+PY
+fi
 # What a Zipline guest needs: the fork's plugin, Long as a BigInt.
 grep -q "id 'dev.keliver.zipline'" "$APP/build.gradle" && grep -q -- '-Xes-long-as-bigint' "$APP/build.gradle" \
   && grep -q "dev.keliver:keliver-compose-root-protocol-guest:$KV" "$APP/build.gradle" \
@@ -365,6 +381,25 @@ if [ "$DEVICE" = 1 ]; then
   "$ADB" -s "$SERIAL" exec-out screencap -p > "$EV/screen-home.png" 2>/dev/null
   v="$(python3 -I "$REPO/reference/inventory/ci/shot.py" "$EV/screen-home.png")"; echo "    screencap: $v"
   case "$v" in *VALID) ok "screenshot of the screen: $EV/screen-home.png ($v)" ;; *) bad "the screenshot is not a picture ($v)" ;; esac
+  # MS4-14b (--night): the same screen in dark mode, on the emulator only. The host's Material 3 theme follows the system
+  # setting, so the guest's read changes and the host's colours (the screenshot) change with it, on a screen that stayed up.
+  if [ "$NIGHT" = 1 ]; then
+    read_lum() { "$ADB" -s "$SERIAL" shell uiautomator dump /sdcard/c8-ui.xml >/dev/null 2>&1 && "$ADB" -s "$SERIAL" pull /sdcard/c8-ui.xml "$EV/ui-$1.xml" >/dev/null 2>&1; grep -o 'primary luminance [0-9]*' "$EV/ui-$1.xml" 2>/dev/null | head -1; }
+    "$ADB" -s "$SERIAL" shell cmd uimode night no >/dev/null 2>&1; sleep 4
+    LIGHT_LUM="$(read_lum light)"
+    "$ADB" -s "$SERIAL" shell cmd uimode night yes >/dev/null 2>&1
+    DARK_LUM=""
+    for _ in $(seq 1 20); do sleep 2; DARK_LUM="$(read_lum dark)"; [ -n "$DARK_LUM" ] && [ "$DARK_LUM" != "$LIGHT_LUM" ] && break; done
+    "$ADB" -s "$SERIAL" exec-out screencap -p > "$EV/screen-home-dark.png" 2>/dev/null
+    "$ADB" -s "$SERIAL" shell cmd uimode night no >/dev/null 2>&1
+    echo "    guest-read: light '$LIGHT_LUM', dark '$DARK_LUM'"
+    [ -n "$LIGHT_LUM" ] && [ -n "$DARK_LUM" ] && [ "$LIGHT_LUM" != "$DARK_LUM" ] \
+      && ok "a guest's colorScheme.primary.luminance() read changes with the system setting: light '$LIGHT_LUM', dark '$DARK_LUM'" \
+      || bad "the guest-read theme colour did not change with the night mode (light '$LIGHT_LUM', dark '$DARK_LUM'; ui-light.xml, ui-dark.xml)"
+    v="$(python3 -I "$REPO/reference/inventory/ci/shot.py" "$EV/screen-home-dark.png")"
+    case "$v" in *VALID) ok "screenshot in dark mode: $EV/screen-home-dark.png ($v)" ;; *) bad "the dark screenshot is not a picture ($v)" ;; esac
+    cmp -s "$EV/screen-home.png" "$EV/screen-home-dark.png" && bad "the light and dark screenshots are identical" || ok "the light and dark screenshots differ"
+  fi
 fi
 
 # ---- 6. the iOS host --------------------------------------------------------------------------------------------

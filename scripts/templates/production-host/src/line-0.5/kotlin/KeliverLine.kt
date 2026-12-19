@@ -18,6 +18,7 @@ package @@PACKAGE@@
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -182,7 +183,11 @@ internal fun KeliverTheme(content: @Composable () -> Unit) {
   val dark = isSystemInDarkTheme()
   val colorScheme = (if (DYNAMIC_COLOR) platformDynamicColorScheme(dark) else null)
     ?: if (dark) darkColorScheme() else lightColorScheme()
-  MaterialTheme(colorScheme = colorScheme, content = content)
+  MaterialTheme(colorScheme = colorScheme) {
+    // The page: the scheme's background and its content colour, so a screen's plain text and background follow the switch
+    // too (the Android shell's own Material 2 Surface behind it is always light). It fills what the content is given.
+    Surface(modifier = Modifier.fillMaxSize(), color = colorScheme.background, contentColor = colorScheme.onBackground, content = content)
+  }
 }
 
 @Composable
