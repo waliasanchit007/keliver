@@ -73,8 +73,8 @@ import dev.keliver.treehouse.LateHostedWidgets
 import dev.keliver.treehouse.RecordingFrameTap
 import dev.keliver.treehouse.RecordingRules
 import dev.keliver.treehouse.RetainedNavigation
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.KeliverFrameWidgetApi
-import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.Widget
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -150,8 +150,8 @@ class TreehouseContentTapBindingTest {
       rules = RecordingRules(
         replayableWidgets = setOf(1),
         replayableModifiers = emptySet(),
-        scrollingWidgets = if (scrolling) setOf(1) else emptySet(),
-        scrollingModifiers = emptySet(),
+        atOriginWidgets = if (scrolling) setOf(1) else emptySet(),
+        atOriginModifiers = emptySet(),
         blockingWidgetProperties = emptyMap(),
         blockingModifierProperties = emptyMap(),
         textWidgetProperties = emptyMap(),
@@ -197,10 +197,10 @@ class TreehouseContentTapBindingTest {
     override fun toProtocol() = Event(Id(1), EventTag(9), emptyList())
   }
 
-  /** What a ScrollOrigin widget of a host lazy list answers: whether its state is at the start. */
+  /** What a FrameOrigin widget of a host lazy list answers: whether its state is at the start. */
   private class ListWidget(private val state: () -> LazyListState?) :
     Widget<Any>,
-    ScrollOrigin {
+    FrameOrigin {
     override val value: Any get() = this
     override var modifier: RedwoodModifier = RedwoodModifier
     override val atOrigin: Boolean get() = state()?.let { it.firstVisibleItemIndex == 0 && it.firstVisibleItemScrollOffset == 0 } ?: true
