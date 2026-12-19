@@ -122,7 +122,9 @@ class GeneratedCorpusIngestTest {
       // overload picks (padding(), AsyncImage): 42 more widgets read, "not in the ED0 value table" 28 -> 7, "matches no generated
       // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
       // MS4-17h2 on top: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too).
-      functions = 436,
+      // MS4-20c: + the four K5 samples (AnimatedContent, Crossfade; #495): AnimatedContent and Crossfade are hand-written composables in
+      // dev.keliver.compose.animation, not in the generated catalog, so each call is RawCode (2 + 2) and its content is not read.
+      functions = 440,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -136,15 +138,17 @@ class GeneratedCorpusIngestTest {
       // (the same cause in the hand-written files is pinned by the row inventory below).
       // Then `fadeIn()` / `fadeOut()` (no arguments) and `tween(300)`: "not in the ED0 value table" 3 -> 0, "matches no generated overload"
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
-      widgets = 1072,
+      widgets = 1076,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 150,
         "is outside the Compose ingest subset" to 2,
         "matches no generated overload" to 50,
+        "other: `AnimatedContent(…)` is `dev.keliver.compose.animation.AnimatedContent`, which the generated catalog does not include" to 2,
+        "other: `Crossfade(…)` is `dev.keliver.compose.animation.Crossfade`, which the generated catalog does not include" to 2,
       ),
     ),
-    // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
+    // MS4-18: the pickers'' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
     // states, colours and formatters are values outside the ED0 table, and a dialog's `onDismissRequest = { }` is not an action.
     "GeneratedCorpusPickers.kt" to Totals(
       // MS4-29c: the picker states (`rememberTimePickerState()` …) are `remember<X>State` code references: 14 fewer rows.
