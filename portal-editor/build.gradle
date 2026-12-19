@@ -60,10 +60,9 @@ kotlin {
       }
     }
     wasmJsTest {
-      // (The compiled component preview's tests, with the parity fixtures, moved to portal-editor-legacy.)
+      // (The compiled component preview's tests, with the parity fixtures, and the tests that read the legacy
+      // grammar (LegacyCatalog), moved to portal-editor-legacy: this module's tests link no legacy module.)
       dependencies {
-        // Tests only (never in the POM): the legacy grammar the shell's legacy-screen tests read (LegacyCatalog).
-        implementation projects.portalLegacyCatalog
         implementation libs.kotlin.test
         // U19 regression drives a real composition on a controlled clock.
         implementation libs.kotlinx.coroutines.test
