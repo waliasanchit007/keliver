@@ -841,6 +841,10 @@ if $EMBED; then
   # them in ways this cannot see).
   found(){ grep -rqsE "$1" "$INTO"/settings.gradle* "$INTO"/build.gradle* "$INTO"/gradle/libs.versions.toml 2>/dev/null; }
   found "${ZIPLINE_PLUGIN_ID//./\\.}" || echo "warning: no $ZIPLINE_PLUGIN_ID plugin found in $INTO's settings, build or version catalog: the library needs it ($ZIPLINE_VERSION for Kotlin $KOTLIN_VERSION)." >&2
+  # review-340: an existing plugin line is left alone, but one pinned to another version than the libraries get is said.
+  stale_zipline=$(grep -rhsE "${ZIPLINE_PLUGIN_ID//./\\.}['\"]? +version +['\"]" "$INTO"/settings.gradle* "$INTO"/build.gradle* 2>/dev/null \
+    | sed -E "s/.*version +['\"]([^'\"]+)['\"].*/\\1/" | grep -vxF "$ZIPLINE_VERSION" | head -1 || true)
+  [ -z "$stale_zipline" ] || echo "warning: $INTO pins the $ZIPLINE_PLUGIN_ID plugin at $stale_zipline, and the library builds on $ZIPLINE_VERSION: the two must match (the scaffolder leaves your plugin line as it is; update it)." >&2
   if $KELIVER_ZIPLINE_FORK && found 'app\.cash\.zipline'; then
     echo "warning: $INTO names app.cash.zipline: Keliver $KELIVER_VERSION builds on Keliver's Zipline fork ($ZIPLINE_GROUP), and Gradle refuses a classpath with both. Replace upstream Zipline's plugin and libraries with the fork's (same artifact names)." >&2
   fi

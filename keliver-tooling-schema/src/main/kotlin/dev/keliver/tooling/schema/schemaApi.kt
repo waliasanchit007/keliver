@@ -39,6 +39,9 @@ public interface Schema {
   public val widgets: List<Widget>
   public val modifiers: List<Modifier>
   public val dependencies: List<FqType>
+
+  /** `@ComposeGroup("<group>")`: this schema is a group the Compose generator wrote; null for any other schema. */
+  public val composeGroup: String? get() = null
 }
 
 public data class EmbeddedSchema(

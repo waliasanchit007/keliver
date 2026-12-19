@@ -33,6 +33,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
 
 /*
  * Remote objects (MS4-43, G2; docs/COMPOSE_GENERIC_MECHANISMS.md section 1.2): a host-owned state
@@ -210,6 +212,29 @@ public class RemoteObject(
     }
     if (member !in seen && queued.add(member)) signal.trySend(Unit)
     return fields[member] ?: seeds[member]
+  }
+
+  /**
+   * MS4-47 remainder (design §41.4): a hand-written remote object whose per-frame member is NOT a field of [fields] (an
+   * `AnchoredDraggableState`'s offset, kept in guest state and set by the modifier's events) reads it through this. Inside a
+   * per-frame probe: the probe's value for [member] (as [read] answers it); with no probe running: null, and nothing is observed
+   * or reported, so the caller reads its own copy. The newest value known at discovery is what [preset] last stored.
+   */
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+  public fun probedFloat(member: Int): Float? {
+    val probe = PerFrameProbes.current ?: return null
+    val field = perFrameFields[member] ?: return null
+    return (probe.readRemote(this, member, field) { peek(member) } as JsonPrimitive).floatOrNull
+  }
+
+  /**
+   * U64 (17), design §41.4: the guest has read [member] of an object whose fields are not [fields] (an `AnchoredDraggableState`'s offset
+   * and velocity, kept in guest state). Records it as [read] does, through the read signal: it writes no Compose state, so it may run
+   * during a composition, and the binding's effect moves it to [RemoteObjectWire.observed] on the next frame. Not for a read inside a
+   * per-frame probe (the host evaluates those; see [probedFloat]).
+   */
+  public fun observe(member: Int) {
+    if (member !in seen && queued.add(member)) signal.trySend(Unit)
   }
 
   /** Whether [member] is observed, or will be at the next flush (tests: a probe never observes a per-frame member). */

@@ -356,6 +356,36 @@ class IndexTemplatesIngestTest {
     assertTrue(recognize(outside, raw = true).rawReasons.isNotEmpty())
   }
 
+  /** #468's nit: a contract field named like a block's index is the field outside the block (`b.index`), not a refusal. */
+  @Test fun aContractFieldNamedLikeAnIndexIsWrittenAsTheFieldOutsideItsBlock() {
+    val src = source(
+      """
+      LazyColumn { items(b.count) { index -> Text("Row ${'$'}index") } }
+      Text("Plain")
+      """,
+      extra = "  val index: Int",
+    )
+    val rec = recognize(src)
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    val plain = widgets(rec.root).first { it.props["text"] == lit("Plain") }
+    val template = PropValue.Template(listOf(lit("No. "), PropValue.Bind("index")))
+    assertEquals(null, doc.tryApply(DocOp.SetProp(plain.handle, "text", template)).error)
+    val edited = UiDocument("s", withText(rec.root, plain.handle, template), rec.contract, version = 0, nextHandle = 1000)
+    val out = WriteBack.attempt(src, edited, fileName = "S.kt", base = doc)
+    assertEquals(src.replace("Text(\"Plain\")", "Text(\"No. \${b.index}\")"), (out as WriteBack.Outcome.Merged).text)
+  }
+
+  /** #468's nit: renaming a block's source from a count to a list re-checks the templates inside it. */
+  @Test fun changingABlocksSourceRechecksTheTemplatesInsideIt() {
+    val rec = recognize(source("LazyColumn { items(b.count) { index -> Text(\"Row \${index + 1}\") } }"))
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    val block = widgets(rec.root).first { it.type == "lazy:items" }
+    val refused = doc.tryApply(DocOp.SetProp(block.handle, "items", PropValue.Lit("s", s = "b.names"))).error
+    assertTrue(refused?.contains("no index in scope") == true, refused.toString())
+    // A change that keeps the index an index is fine.
+    assertEquals(null, doc.tryApply(DocOp.SetProp(block.handle, "items", PropValue.Lit("s", s = "20"))).error)
+  }
+
   @Test fun anItemNameIsRefusedWhereItIsNoItemInScope() {
     val rec = recognize(source("LazyColumn { items(b.names) { name -> Text(\"x\") } }\nText(\"y\")"))
     val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)

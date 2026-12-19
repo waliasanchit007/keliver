@@ -14,29 +14,28 @@ import dev.keliver.compose.material3.ListItem
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.unit.dp
-import dev.keliver.compose.ui.unit.sp
+import dev.keliver.legacy.recipes.StyledText
 
 /** The stock list: search, an empty state, and one row per matching item. */
 @Composable
 fun InventoryScreen(b: InventoryScreenBindings) {
   Column {
-    Text(
+    StyledText(
       text = "Inventory",
-      fontSize = 28.sp,
-      fontWeight = FontWeight.Bold,
+      fontSize = 28,
+      bold = true,
     )
     TextField(value = b.query, onValueChange = { b.search(it) }, placeholder = { Text("Search by name or SKU") }, singleLine = true)
-    Text(
+    StyledText(
       text = b.summary,
-      fontSize = 14.sp,
+      fontSize = 14,
     )
     Spacer(modifier = Modifier.height(8.dp))
     if (b.isEmpty) {
-      Text(
+      StyledText(
         text = b.emptyMessage,
-        fontSize = 16.sp,
+        fontSize = 16,
       )
       Button(onClick = { b.clearSearch() }) { Text("Clear search") }
     }

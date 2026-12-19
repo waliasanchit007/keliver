@@ -16,9 +16,11 @@
 package example.counter
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Widget
 
+@ComposeGroup("counter")
 @Schema(
   [
     GenCounterBox1::class,
@@ -26,8 +28,8 @@ import dev.keliver.schema.Widget
 )
 interface Counter
 
-// Named as the Compose generator names its widgets (Gen<Name><n>), so the plugin's profile also lists the group's
-// host renderers and the value codecs (MS4-14, design §44).
+// Marked as a generated group (@ComposeGroup above), so the plugin's profile also lists the group's host renderers
+// and the value codecs (MS4-14, design §44; MS4-14c).
 @Widget(1)
 data class GenCounterBox1(
   @Children(1) val children: () -> Unit,

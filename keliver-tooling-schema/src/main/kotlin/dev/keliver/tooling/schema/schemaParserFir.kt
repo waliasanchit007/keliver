@@ -368,6 +368,11 @@ private fun FirContext.parseSchema(type: FqType): ParsedProtocolSchema {
     widgets = widgets,
     modifiers = modifiers,
     taggedDependencies = schemaAnnotation.dependencies.associate { it.tag to it.schema },
+    composeGroup = firClass.annotations.find { it.fqName(firSession) == FqNames.ComposeGroup }?.let { annotation ->
+      val literal = annotation.argumentMapping.mapping[Name.identifier("group")] as? FirLiteralExpression
+      literal?.value as? String
+        ?: throw IllegalArgumentException("Schema $type: @ComposeGroup takes a group name as a string literal")
+    },
   )
 }
 
@@ -1011,6 +1016,7 @@ private fun ClassId.toFqType() = FqType(
 
 private object FqNames {
   val Children = FqName("dev.keliver.schema.Children")
+  val ComposeGroup = FqName("dev.keliver.schema.ComposeGroup")
   val Composable = FqName("androidx.compose.runtime.Composable")
   val Deprecated = FqName("kotlin.Deprecated")
   val Modifier = FqName("dev.keliver.schema.Modifier")

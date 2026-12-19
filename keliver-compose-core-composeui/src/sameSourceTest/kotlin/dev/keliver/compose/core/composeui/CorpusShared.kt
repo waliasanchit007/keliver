@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 
 /*
  * The pieces of the corpus harness every platform shares: the Skiko runs (the JVM and the iOS simulator,
@@ -39,6 +41,14 @@ internal class PairOutcome(
   val nativeSemantics: String,
   val guestSemantics: String,
 )
+
+/**
+ * The host features the corpus's guest is told it has (MS4-05c, KNOWN_BUGS U73): `keliver.recordedDraw@1`, which every real host
+ * declares. Without it a guest does not send `graphicsLayer {}`, `drawBehind {}` or `drawWithContent {}`, so the guest drew a
+ * layer-scaled sample (Google's `InfiniteProgressIndicator`: three dots scaled in `graphicsLayer { scaleX = … }`) with no scale at all.
+ */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+internal val CORPUS_HOST_FEATURES: Set<String> = setOf(KeliverHostFeatures.RECORDED_DRAW_1)
 
 /** Each side runs this many frames, so a finite animation (a focus border, a ripple) has ended when it is captured. */
 internal const val CORPUS_SETTLE = 40
@@ -67,6 +77,7 @@ private val PAUSED_CLOCK_SAMPLES: Set<String> = setOf(
   "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
   "google:material3/IndeterminateCircularProgressIndicatorSample",
   "google:material3/IndeterminateLinearProgressIndicatorSample",
+  "google:animation-core/InfiniteProgressIndicator",
 )
 
 @Composable
