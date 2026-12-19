@@ -1674,7 +1674,7 @@ A password on a `TextFieldState` (the `TextFieldState` overloads take no `visual
   An old host without the two widgets skips them (MS4-04) and MS4-23 refuses the bundle on the core level. A `mask` sent to a host that
   predates it is the values level's case (MS4-23 carries the values level, §30): that host's replay of tag 641 builds
   `PasswordVisualTransformation()` from the arguments it knows, so the default bullet shows (not run against an older host here).
-- **Tests.** `SecureFieldsTest` (JVM; the iOS simulator build compiles it, its host side did not change): the guest draws 0 differing
+- **Tests.** `SecureFieldsTest` (it runs on the JVM and on the iOS simulator: `:keliver-compose-core-composeui:iosSimulatorArm64Test` with this test and `SwitchPaddingTest` passed, 5 tests, on 2026-12-20; the host side did change, with the two renderers, factory 103 and the `Char` decode): the guest draws 0 differing
   pixels from native Compose for a hidden field, a reveal-last-typed one, a visible one, a `'*'` one and a `String` field with
   `PasswordVisualTransformation('*')`; after a character is typed into the reveal field both sides still draw the same pixels (and the
   picture differs from before the edit: the last character is shown); the password flag and IME action of each field are native's.
@@ -1686,7 +1686,8 @@ A password on a `TextFieldState` (the `TextFieldState` overloads take no `visual
 - **`SwitchDefaults.colors(checkedTrackColor = …)`.** The 16 colour defaults name `SwitchTokens` values (`SwitchTokens.SelectedHandleColor.value`),
   which §32's `themeTokenDefaults` already rewrites to the public theme value they stand for (`MaterialTheme.colorScheme.onPrimary`); all 16
   parameters are listed, so the factory is an ordinary `DefaultsCall` (the guest sends only the colours that differ from its default, the
-  host's call names those arguments and Compose's default applies to the rest). Seven disabled colours are blends
+  host's factory-tag-103 branch reads each of the 16 arguments, an unsent one falling back to the host's own copy of Compose's default
+  expression, and passes all 16 to `SwitchDefaults.colors`). Seven disabled colours are blends
   (`onSurface.copy(alpha = 0.38f).compositeOver(surface)`): a guest's theme colour is a reference with no value to blend, so the
   config's new `unspecifiedDefaults` gives those parameters the guest default `Color.Unspecified` ("not passed"; sent only when the screen
   gives another colour) and the host keeps Compose's own expression. `colors()` with no argument is the old tag 72; the new overload is

@@ -147,6 +147,8 @@ class Config(
    * write and the host reads the same way (`WideNavigationRailItem`'s `iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded)`,
    * a factory of a call-record type the guest cannot mirror, becomes `if (railExpanded) …Start else …Top`, Compose's own function body).
    * The entry's text names its imports by simple name from the widget's file or `import:<fq>` suffixes (`;import:`-separated).
+   * MS4-17f (§30.3): a `;host:<text>` part gives the host renderer's own text where it differs (the renderer has no local for a slot such as
+   * `label`, only `p_labelPresent`); the parts after the guest's text (`;host:`, `;import:`) may come in any order ([parseDefaultOverride]).
    */
   val defaultOverrides: List<String> = emptyList(),
   /**
@@ -530,9 +532,13 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
     // the error stub back.
     val unmatched = unmatchedFactoryDrops(config.dropParams, matchedFactoryDrops)
     require(unmatched.isEmpty()) { "dropParams: no defaulted, non-crossing factory parameter matches $unmatched" }
-    require(matchedUnspecified.containsAll(config.unspecifiedDefaults)) { "unspecifiedDefaults: no factory parameter with a default matches ${config.unspecifiedDefaults - matchedUnspecified}" }
+    val unmatchedUnspecified = unmatchedUnspecifiedDefaults(config.unspecifiedDefaults, matchedUnspecified)
+    require(unmatchedUnspecified.isEmpty()) { "unspecifiedDefaults: no factory parameter with a default matches $unmatchedUnspecified" }
   }
 }
+
+/** The `unspecifiedDefaults` entries that matched no defaulted factory parameter (the config's typo, which would silently keep a blend the guest cannot compute). */
+fun unmatchedUnspecifiedDefaults(entries: List<String>, matched: Set<String>): List<String> = entries.filter { it !in matched }
 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()

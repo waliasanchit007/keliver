@@ -45,7 +45,7 @@ object GuestComputedDefaults {
     // MS4-17f (§30.3): a `PaddingValues` factory is arithmetic over four `Dp`s the guest already mirrors, so it is computed in the guest
     // (the host receives the `contentPadding` value, `PaddingValues`, as it does `ButtonDefaults.ContentPadding`). The numbers are Compose's
     // (`TextFieldPadding`, `TextFieldWithLabelVerticalPadding`, `TextFieldWithoutLabelVerticalPadding`, `OutlinedTextFieldPadding`), which
-    // TextFieldPaddingTest compares with Compose's own factories.
+    // SwitchPaddingTest.theGuestComputedPaddingFactoriesAreComposes compares with Compose's own factories.
     "androidx.compose.material3.TextFieldDefaults.contentPaddingWithLabel" to listOf(
       "contentPaddingWithLabel" to paddingFactory(
         "contentPaddingWithLabel",
