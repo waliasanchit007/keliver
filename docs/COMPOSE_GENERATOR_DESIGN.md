@@ -3706,7 +3706,8 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   real host does (`keliver.themeSnapshot@1`, §44), and the guest's density is the window's (`guestDensity`, default `density`). All 540 corpus samples and
   Google's stay equal with it.
 - **U66 at density 2 does not reproduce on the JVM.** `PagerDensityTest` (same-source, so the iOS simulator runs it too) draws the pager samples at window
-  density 2, with the guest told 2 and told 1: equal in pixels and semantics both ways. The guest's pager window counts pages, never pixels or dp, so there
+  density 2 with the guest told 2 (a device host's case) and told 1, and at window density 1 with the guest told 1: equal in pixels and semantics in all three
+  cases (12 renders over the four pager samples). The guest's pager window counts pages, never pixels or dp, so there
   is no pixels-versus-dp error to fix; the Android run now records the host's events and the guest's wire for a differing sample, and KNOWN_BUGS U66
   has the plan. Both pager ids stay in `CorpusGoldenAndroidTest`'s expected lists.
 - **`toString()` text.** The guest mirrors print as Compose prints them where the text can match: `CornerSize(size = 8.0.dp)` and `CornerSize(size = 50.0%)`,

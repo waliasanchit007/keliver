@@ -59,6 +59,10 @@ public class ShapeReference internal constructor(public val name: String) : Shap
    * A shape prints as the one it is: a theme shape the host's snapshot holds (docs/COMPOSE_GENERATOR_DESIGN.md §44) prints as
    * Compose prints it (`RoundedCornerShape(topStart = CornerSize(size = 8.0.dp), ...)`), a state read like the colour reads.
    * With no snapshot (an old host) or a shape the snapshot lacks, the reference's own name: `Shape(ref=shapes.small)`.
+   *
+   * Limit: the snapshot records only the four corner sizes, not the shape's kind, so a theme shape that is a `CutCornerShape` (or any other
+   * `CornerBasedShape`) also prints as `RoundedCornerShape(...)` here. Rendering is unaffected (the reference resolves on the host); only
+   * this text differs from Compose's, for such a theme.
    */
   override fun toString(): String {
     val shape = ThemeSnapshotState.current.shapes[name] ?: return "Shape(ref=$name)"

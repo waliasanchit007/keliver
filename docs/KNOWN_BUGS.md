@@ -3746,9 +3746,9 @@ codec use the stored fields, so a read never becomes an override; a same-source 
 
 **MS4-05c (2026-12-19): the JVM reproduction did not reproduce it, so no fix was made.** `PagerDensityTest` (same-source, so it also runs on the iOS
 simulator) renders the corpus's four pager samples (both orientations, defaults and explicit) natively and as a guest at a WINDOW density of 2
-(`renderPair(density = 2f)`: 720 x 1280 px for the 360 x 640 dp slot, and the guest told `UiConfiguration.density = 2`), and again with the guest told
-density 1 on a density-2 window (the mismatch `CorpusGoldenAndroidTest` has had, whose `guestOnHost` default density is 1.0): both are pixel-equal and
-semantics-equal. The guest's pager window (`LazyWindow`, `ViewportSizedStrategy`, `MeasuredViewports`) counts PAGES and rows, never pixels or dp, and the
+(`renderPair(density = 2f)`: 720 x 1280 px for the 360 x 640 dp slot), once with the guest told `UiConfiguration.density = 2` (what a device host sends) and
+once with the guest told density 1 on a density-2 window (the mismatch `CorpusGoldenAndroidTest` has had, whose `guestOnHost` default density is 1.0); the test
+loops over `guestDensity` in {window, 1}, and both are pixel-equal and semantics-equal (as is window 1 with the guest told 1). The guest's pager window (`LazyWindow`, `ViewportSizedStrategy`, `MeasuredViewports`) counts PAGES and rows, never pixels or dp, and the
 host reports first and last visible page indices, so a pixels-versus-dp error in the window sizing is not in the code (read through in MS4-05c). What differs on
 the emulator is therefore something else Android has and the Skiko window does not (the activity window around the slot, the platform's layout and timing of the
 first `visiblePagesInfo`, the instrumentation thread). **The next corpus-golden run records the evidence:** for each sample that differs,
