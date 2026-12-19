@@ -196,6 +196,9 @@ case "$KV" in 0.5.*) ok "the version is on the 0.5 line: $KV (the $KELIVER_LINE 
 step "2. keliver-init (0.5), keliver-new-device-target.sh, keliver-new-screen.sh Profile"
 KELIVER_VERSION="$KV" KELIVER_USE_MAVEN_LOCAL=1 bash "$REPO/scripts/keliver-init" Acme "$APP" > "$EV/init.log" 2>&1 \
   && ok "keliver-init scaffolds a 0.5 app at $KV (mavenLocal first)" || die "keliver-init failed" tail -8 "$EV/init.log"
+# The app's mavenLocal() is this run's repository for EVERY Gradle that builds the app, the relay's publish included
+# (it runs the app's own Gradle with no -D of ours): gradle.properties carries the system property.
+printf '\nsystemProp.maven.repo.local=%s\n' "$MAVEN" >> "$APP/gradle.properties"
 ( cd "$APP" && bash "$REPO/scripts/keliver-new-device-target.sh" && bash "$REPO/scripts/keliver-new-screen.sh" Profile ) > "$EV/device-target.log" 2>&1 \
   && ok "keliver-new-device-target.sh and keliver-new-screen.sh Profile run on the app" || die "device target / new screen failed" tail -8 "$EV/device-target.log"
 # What a Zipline guest needs: the fork's plugin, Long as a BigInt.
