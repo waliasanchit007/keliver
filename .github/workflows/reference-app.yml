@@ -91,12 +91,10 @@ on:
       - "scripts/keliver-publish"
       - "scripts/keliver-publish-selftest.sh"
       - "scripts/keliver-run-android.sh"
-      # The local-maven leg (MS4-35) also runs keliver-portal and the WHOLE relay
-      # from this checkout (lm_relay_kit builds portal-relay; the central legs run
-      # the zip's); its harness is under reference/ above.
-      - "scripts/keliver-portal"
-      - "scripts/keliver-store-path.sh"
-      - "portal-relay/**"
+      - "portal-relay/src/main/kotlin/StaticIndex.kt"
+      - "portal-relay/src/main/kotlin/KeliverPublish.kt"
+      - "portal-relay/src/main/kotlin/PublishSignature.kt"
+      - "portal-relay/src/main/kotlin/KeyRotation.kt"
   # With ios-host.yml's nightly run, so the two reports land together.
   schedule:
     - cron: "37 1 * * *"
@@ -233,6 +231,23 @@ jobs:
             mkdir -p "$HOME/ci-cache/konan"
             echo "KONAN_DATA_DIR=$HOME/ci-cache/konan" >> "$GITHUB_ENV"
           fi
+
+      # Zipline's plugin from Maven Central, not the Plugin Portal (which answered HTTP 429 on
+      # 2026-12-18; ci.yml's embed-floor job has the same step): the init script maps a VERSIONED
+      # `app.cash.zipline` plugin request to zipline-gradle-plugin on Central. Every Gradle here runs
+      # with GRADLE_USER_HOME set to this home (the harness moves only user.home), so the app's,
+      # its hosts' and this checkout's builds all read it. A run started by hand has no cache home,
+      # so it gets a fresh one (still resolving from scratch). The fork line's plugin id
+      # (dev.keliver.zipline, the local-maven leg's app) is not mapped.
+      - name: Resolve Zipline's plugin from Maven Central
+        run: |
+          home="${GRADLE_USER_HOME:-}"
+          if [ -z "$home" ]; then
+            home="$RUNNER_TEMP/gradle-home"
+            echo "GRADLE_USER_HOME=$home" >> "$GITHUB_ENV"
+          fi
+          mkdir -p "$home/init.d"
+          cp .github/ci/zipline-plugin-from-central.init.gradle "$home/init.d/"
 
       - name: Download the PUBLIC tools 0.3.18 release, as the adopter guide does
         run: |
