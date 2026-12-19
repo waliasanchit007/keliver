@@ -648,7 +648,8 @@
         "property:fling": {
           "name": "fling",
           "type": "kotlin.String",
-          "since": 3
+          "since": 3,
+          "default": false
         },
         "property:onEvent": {
           "name": "onEvent",
