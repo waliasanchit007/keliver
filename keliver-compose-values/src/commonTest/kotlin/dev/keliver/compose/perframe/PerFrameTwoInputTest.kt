@@ -87,8 +87,10 @@ class PerFrameTwoInputTest {
   private fun measure(form: CompiledPerFrameForm, index: Int, xr: ClosedFloatingPointRange<Float>, yr: ClosedFloatingPointRange<Float>, f: (Float, Float) -> Float): Measured {
     val random = Random(37)
     val pts = ArrayList<Pair<Float, Float>>()
-    for (i in 0..40) for (j in 0..40) {
-      pts += fr(xr.start + (xr.endInclusive - xr.start) * i / 40f) to fr(yr.start + (yr.endInclusive - yr.start) * j / 40f)
+    for (i in 0..40) {
+      for (j in 0..40) {
+        pts += fr(xr.start + (xr.endInclusive - xr.start) * i / 40f) to fr(yr.start + (yr.endInclusive - yr.start) * j / 40f)
+      }
     }
     repeat(2000) {
       pts += fr(xr.start + (xr.endInclusive - xr.start) * random.nextFloat() * 1.5f - 0.2f) to
@@ -322,10 +324,12 @@ class PerFrameTwoInputTest {
     assertTrue("in2" in json, json.toString())
     val c = form.compile()
     assertEquals(PerFrameLayerForm.names(c.ctor), listOf("alpha", "translationX", "scaleX"))
-    for (p in listOf(0f, 0.3f, 1f)) for (a in listOf(0f, 0.5f, 1f)) {
-      assertEquals(p * a, c.eval2(0, p, a))
-      assertEquals(a * 100f, c.eval2(1, p, a), 1e-4f)
-      assertEquals(1f - 0.5f * p, c.eval2(2, p, a), 1e-6f)
+    for (p in listOf(0f, 0.3f, 1f)) {
+      for (a in listOf(0f, 0.5f, 1f)) {
+        assertEquals(p * a, c.eval2(0, p, a))
+        assertEquals(a * 100f, c.eval2(1, p, a), 1e-4f)
+        assertEquals(1f - 0.5f * p, c.eval2(2, p, a), 1e-6f)
+      }
     }
   }
 }
