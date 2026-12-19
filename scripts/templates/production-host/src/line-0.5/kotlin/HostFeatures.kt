@@ -27,7 +27,24 @@ import dev.keliver.compose.core.composeui.api.ExtrasApi as CoreExtrasApi
  * to what each feature requires (portal-relay's HostFeaturesTemplateTest).
  */
 internal object HostFeatures {
-  val implemented: Set<String> = setOf(
+  /**
+   * NF5 A5's ONE off switch: whether this host draws and records the cached first frame (KeliverLine.kt's
+   * `KeliverTreehouseContent`). **Off, as shipped**: the owner reads gates A-1 to A-8 (docs/SHOW_BEFORE_COMPUTE.md
+   * section 0) before (A) is on by default. Off, the host declares no `keliver.cachedFrame@1` (a guest then writes
+   * no markers), wires no store and no recorder, and draws exactly the live content as before. On, it declares the
+   * feature and, once the app has installed the store (`KeliverCachedFrames.install`, docs/DEVICE_HOST.md), draws and
+   * records frames; without an install it still draws nothing (fail closed, 2.9). Flip this one line to turn it on.
+   */
+  val cachedFrames: Boolean = false
+
+  /** The declaration with the cached first frame [on] or off: the same set the one switch gives, for the tests to read both ways. */
+  fun implementedWith(on: Boolean): Set<String> = baseFeatures() +
+    (if (on) setOf("keliver.cachedFrame@1") else emptySet()) +
+    generatedLevels()
+
+  val implemented: Set<String> = implementedWith(cachedFrames)
+
+  private fun baseFeatures(): Set<String> = setOf(
     // MS4-04: each unknown tag a loaded bundle uses is reported once (reason schema-mismatch).
     "keliver.schemaMismatchReports@1",
     // MS4-22: the recorded draw modifiers (drawBehind, drawWithContent, graphicsLayer; tags 502-504).
@@ -42,7 +59,7 @@ internal object HostFeatures {
     // template has no Material 3 theme yet (MS4-14b), so the snapshot is Material 3's default light scheme here and does not
     // switch with dark mode; an app that wraps the content in its own Material 3 MaterialTheme gets the switch.
     "keliver.themeSnapshot@1",
-  ) + generatedLevels()
+  )
 
   /**
    * MS4-32 R1 and slice 2 (design 33.1): one entry per generated group this host SHIPS, from that group's generated

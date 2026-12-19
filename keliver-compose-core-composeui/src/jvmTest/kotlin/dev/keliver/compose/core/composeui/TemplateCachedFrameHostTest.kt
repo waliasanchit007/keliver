@@ -1,0 +1,503 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import coil3.ImageLoader
+import coil3.PlatformContext
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.FrameCachePolicy
+import dev.keliver.compose.FrameContent
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.cachedFrame
+import dev.keliver.compose.foundation.layout.Box as GuestBox
+import dev.keliver.compose.foundation.layout.fillMaxSize as guestFillMaxSize
+import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.leaks.LeakDetector
+import dev.keliver.protocol.Change
+import dev.keliver.protocol.guest.guestRedwoodVersion
+import dev.keliver.protocol.host.HostProtocolAdapter
+import dev.keliver.protocol.host.ProtocolMismatchHandler
+import dev.keliver.protocol.host.UiChange
+import dev.keliver.treehouse.FrameAccounts
+import dev.keliver.treehouse.FrameKey
+import dev.keliver.treehouse.FrameObserver
+import dev.keliver.treehouse.FrameRead
+import dev.keliver.treehouse.FrameRelease
+import dev.keliver.treehouse.FrameStore
+import dev.keliver.treehouse.FrameStoreClock
+import dev.keliver.treehouse.FrameTap
+import dev.keliver.treehouse.FrameWriteExecutor
+import dev.keliver.treehouse.HostedWidgets
+import dev.keliver.treehouse.KeliverFrameFoldApi
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.compose.ComposeWidgetChildren
+import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalFrameListening
+import hosttemplate.CachedFirstFrame
+import hosttemplate.CachedFrameWiring
+import hosttemplate.FrameLookup
+import hosttemplate.FrameStartMode
+import hosttemplate.HostFeatures
+import hosttemplate.KeliverCachedFrames
+import hosttemplate.LINE_HOST_PROTOCOL_FACTORY
+import hosttemplate.frameMayShow
+import hosttemplate.lineWidgetSystem
+import inventory.screens.InventoryScreen
+import inventory.screens.InventoryScreenBindings
+import inventory.screens.ItemScreen
+import inventory.screens.ItemScreenBindings
+import inventory.screens.StockRow
+import java.nio.file.Files
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
+
+/**
+ * NF5 A5 (docs/SHOW_BEFORE_COMPUTE.md section 9, the A5 row): a host built the way the 0.5 template builds it, on the JVM.
+ * Its widget system, protocol, frame rules, store, recorder, hand-off and replay are the template's own files
+ * (scripts/templates/production-host/src/line-0.5/kotlin/, compiled into these tests as the package `hosttemplate`), and its screen
+ * is the reference app's own 0.5 code (`reference/inventory/app-0.5`, compiled in as written), run by the in-process guest.
+ *
+ * - **Records and replays.** Start 1 records the item screen's frame at its `ready` edge (the template's recorder, the generated root's
+ *   `KeliverComposeFrameRules`); start 2, a new composition over the same store, draws the stored frame over the live content, which has
+ *   not received a batch yet, and its pixels equal start 1's live screen (0 differing) and, after the swap, start 2's own live screen.
+ * - **The start table** (2.8; decision 8's option (c)): `parallel` draws the frame at once and drops it in the frame a lookup that names
+ *   another release arrives; `network-first` draws it only after the lookup names the frame's own manifest; a `codeLoadSuccess` that loaded
+ *   another release drops it.
+ * - **A screen the recorder refuses** (the inventory list: its search field is not replayable yet, decision 14 / MS4-36 slice 2) records
+ *   nothing and says why; the live screen draws as before.
+ */
+@OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverFrameFoldApi::class)
+class TemplateCachedFrameHostTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+  private val directories = mutableListOf<java.nio.file.Path>()
+
+  @AfterTest fun cleanUp() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+    directories.forEach { FileSystem.SYSTEM.deleteRecursively(it.toOkioPath(), mustExist = false) }
+  }
+
+  private val clock = object : FrameStoreClock {
+    override fun wallMillis() = System.currentTimeMillis()
+
+    override fun bootMillis() = System.nanoTime() / 1_000_000
+  }
+  private val release = FrameRelease(7, "manifest-sha", "module-digest")
+  private val event = mutableListOf<String>()
+
+  private fun newStore(): FrameStore {
+    val dir = Files.createTempDirectory("a5-template").also { directories.add(it) }.toOkioPath()
+    val random = Random(5)
+    return FrameStore(FileSystem.SYSTEM, dir, "build-1", clock, randomBytes = { random.nextBytes(it) })
+  }
+
+  private fun newWiring(store: FrameStore) = CachedFrameWiring(
+    store = store,
+    cacheName = "app",
+    keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+    cachedRelease = { release },
+    report = { event += it },
+    writer = FrameWriteExecutor.Inline,
+  )
+
+  /** This start's state, as the host sets it: the mode, the lookup's step and (when [loaded] is not null) what `codeLoadSuccess` loaded. */
+  private fun CachedFrameWiring.primed(mode: FrameStartMode?, lookup: FrameLookup = FrameLookup.Pending, loaded: FrameRelease? = release) = also {
+    it.startMode = mode
+    it.lookup = lookup
+    it.loadedRelease = loaded
+  }
+
+  private fun wiringOver(store: FrameStore, mode: FrameStartMode?, lookup: FrameLookup = FrameLookup.Pending, loaded: FrameRelease? = release) =
+    newWiring(store).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }.primed(mode, lookup, loaded)
+
+  private val itemBindings = object : ItemScreenBindings {
+    override val name = "Hex bolt M8"
+    override val details = "SKU HB-008, bin A-12"
+    override val quantityLabel = "In stock: 42"
+    override val isLowStock = true
+    override val lowStockWarning = "Low stock: reorder soon"
+    override val historyLabel = "Last received 3 days ago"
+
+    override fun back() = Unit
+
+    override fun decrement() = Unit
+
+    override fun increment() = Unit
+
+    override fun receive(amount: Int) = Unit
+  }
+
+  private val inventoryBindings = object : InventoryScreenBindings {
+    override val query = ""
+    override val summary = "2 items"
+    override val isEmpty = false
+    override val emptyMessage = ""
+    override val items = listOf(row("1", "Hex bolt M8", "42 in stock"), row("2", "Washer M8", "300 in stock"))
+
+    override fun search(query: String) = Unit
+
+    override fun clearSearch() = Unit
+
+    override fun open(id: String) = Unit
+
+    private fun row(id: String, name: String, stock: String) = object : StockRow {
+      override val id = id
+      override val name = name
+      override val stockLine = stock
+    }
+  }
+
+  /** The guest's batches of [screen] under a root carrying the real `Modifier.cachedFrame`, ready from the second step. */
+  private fun batchesOf(screen: @androidx.compose.runtime.Composable () -> Unit): List<List<Change>> {
+    var ready by mutableStateOf(false)
+    var out: List<List<Change>> = emptyList()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val host = guestOnHost {
+        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1)) {
+          GuestBox(GuestModifier.guestFillMaxSize().cachedFrame(FrameCachePolicy(FrameContent.Whole, 12.hours), ready, "Screen")) { screen() }
+        }
+      }.also { hosts += it }
+      repeat(3) { host.pump(it * 16_000_000L) }
+      ready = true
+      Snapshot.sendApplyNotifications()
+      repeat(3) { host.pump((3 + it) * 16_000_000L) }
+      out = host.wire.map { Json.decodeFromString(ListSerializer(Change.serializer()), it) }.filter { it.isNotEmpty() }
+    }
+    return out
+  }
+
+  /** The live content of a template host: what `TreehouseContent` does (the adapter, the tap, the sink), fed by the test. */
+  private class LiveFeed {
+    val children = ComposeWidgetChildren()
+    private var adapter: HostProtocolAdapter<@androidx.compose.runtime.Composable (Modifier) -> Unit>? = null
+    private var tap: FrameTap? = null
+    private val protocol = LINE_HOST_PROTOCOL_FACTORY.create(Json.Default, ProtocolMismatchHandler.Throwing)
+    var widgetSystem: dev.keliver.widget.WidgetSystem<@androidx.compose.runtime.Composable (Modifier) -> Unit>? = null
+
+    val attached: Boolean get() = adapter != null
+
+    fun attach(tap: FrameTap) {
+      this.tap = tap
+      val a = HostProtocolAdapter(
+        guestVersion = guestRedwoodVersion,
+        container = children,
+        protocol = protocol,
+        widgetSystem = widgetSystem!!,
+        eventSink = tap.eventSink { },
+        leakDetector = LeakDetector.none(),
+      )
+      adapter = a
+      tap.adapterCreated(HostedWidgets { id -> a.widgetsUnderForTest(id) })
+    }
+
+    fun send(batch: List<Change>) {
+      val ui = batch.mapNotNull { UiChange.fromProtocol(protocol, it) }
+      tap!!.batchReceived(batch)
+      adapter!!.sendChanges(ui)
+      tap!!.batchApplied()
+    }
+
+    fun close() = adapter?.close()
+  }
+
+  private fun SkikoComposeUiTest.settle() = repeat(SETTLE) { mainClock.advanceTimeByFrame() }
+
+  private fun SkikoComposeUiTest.feed(feed: LiveFeed, batches: List<List<Change>>) {
+    for (batch in batches) {
+      runOnUiThread { feed.send(batch) }
+      repeat(3) { mainClock.advanceTimeByFrame() }
+    }
+    settle()
+  }
+
+  /** One start of a template host: the template's `CachedFirstFrame` around the test's live content. */
+  private fun SkikoComposeUiTest.startHost(wiring: CachedFrameWiring, feed: LiveFeed): FrameObserver {
+    lateinit var observer: FrameObserver
+    feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+    setContent {
+      CorpusTheme {
+        Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp).testTag("slot")) {
+          CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) { _, o, tap ->
+            observer = o
+            if (!feed.attached) feed.attach(tap)
+            val listening = FrameListening { !o.finished }
+            CompositionLocalProvider(LocalFrameListening provides listening) { feed.children.Render() }
+          }
+        }
+      }
+    }
+    settle()
+    return observer
+  }
+
+  private fun readStored(store: FrameStore, of: FrameRelease = release) =
+    (store.read("app", FrameKey(of, "engine", "1", "schema", "route", "configuration", "variant")) as? FrameRead.Hit)?.frame
+
+  /** Start 1 of a screen: nothing stored; records at ready. Returns the live screen's pixels. */
+  private fun recordStart(
+    store: FrameStore,
+    batches: List<List<Change>>,
+    loaded: FrameRelease? = release,
+    mode: FrameStartMode? = FrameStartMode.CacheFirst,
+  ): androidx.compose.ui.graphics.ImageBitmap? {
+    var image: androidx.compose.ui.graphics.ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiringOver(store, mode, loaded = loaded), feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      image = captureToImage()
+      runOnUiThread { feed.close() }
+    }
+    return image
+  }
+
+  /** Pixels that are not the screen's white: a comparison of two blank pictures proves nothing. */
+  private fun ink(image: androidx.compose.ui.graphics.ImageBitmap): Int {
+    val map = image.toPixelMap()
+    var n = 0
+    for (y in 0 until map.height) for (x in 0 until map.width) if (map[x, y] != Color.White) n++
+    return n
+  }
+
+  @Test fun theTemplateRecordsAnAppScreenAndReplaysItAtZeroDifferingPixels() {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    assertTrue(batches.size >= 2, "the guest sent ${batches.size} batches")
+    val live1 = recordStart(store, batches)!!
+    assertTrue(ink(live1) > 2_000, "the live screen has content (${ink(live1)} inked pixels): the comparisons below are not blank against blank")
+    assertTrue(event.any { it.startsWith("miss:") }, "start 1 had no frame: $event")
+    assertTrue(event.any { it.startsWith("written:") }, "start 1 wrote its frame: $event")
+    assertNotNull(readStored(store), "the stored frame reads back with the template's key")
+
+    event.clear()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val wiring = wiringOver(store, FrameStartMode.CacheFirst)
+      val observer = startHost(wiring, feed)
+      assertTrue("hit" in event, "start 2 read the stored frame: $event")
+      // The frame is up over a live tree that has had no batch: this is the frame's own pixels.
+      val frameImage = captureToImage()
+      assertEquals(0, differingPixels(live1, frameImage, "template-a5/frame-vs-live1.png"), "the replayed frame is start 1's live screen")
+      // The guest's batches arrive; the live tree swaps in at ready.
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      assertTrue("handOff:Ready" in event, "the frame handed off at ready: $event")
+      val live2 = captureToImage()
+      assertEquals(0, differingPixels(frameImage, live2, "template-a5/frame-vs-live2.png"), "the swap changed no pixel")
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  @Test fun aScreenTheRecorderRefusesRecordsNothingAndDrawsLive() {
+    val store = newStore()
+    val batches = batchesOf { InventoryScreen(inventoryBindings) }
+    recordStart(store, batches)
+    val skipped = event.filter { it.startsWith("skipped:") }
+    // Today: the search field is not replayable (decision 14 / MS4-36 slice 2). When it becomes replayable this flips to a frame.
+    assertTrue(skipped.singleOrNull()?.startsWith("skipped:notReplayable") == true, "the inventory list: $event")
+    assertNull(readStored(store), "nothing was stored")
+  }
+
+  /** Start 2 under [mode]; [body] runs with the hand-off's frame state. Returns nothing: the checks are in [body]. */
+  private fun secondStart(mode: FrameStartMode, lookup: FrameLookup, body: SkikoComposeUiTest.(CachedFrameWiring, androidx.compose.ui.graphics.ImageBitmap) -> Unit) {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    val live1 = recordStart(store, batches)!!
+    event.clear()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val wiring = wiringOver(store, mode, lookup)
+      startHost(wiring, feed)
+      try {
+        body(wiring, live1)
+      } finally {
+        runOnUiThread { feed.close() }
+      }
+    }
+  }
+
+  @Test fun underParallelTheFrameDrawsAtOnceAndGoesWhenTheLookupNamesAnotherRelease() = secondStart(FrameStartMode.Parallel, FrameLookup.Pending) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/parallel-frame.png"), "parallel draws the frame at once (option (c))")
+    runOnUiThread { wiring.lookup = FrameLookup.Named("another-manifest-sha") }
+    mainClock.advanceTimeByFrame()
+    mainClock.advanceTimeByFrame()
+    // LOAD_NAMED: the frame went in the frame the step arrived, and nothing of the other release was drawn (the live tree has no content yet).
+    assertTrue("handOff:ReleaseMismatch" in event, "the frame dropped on LOAD_NAMED: $event")
+    assertTrue(differingPixels(live1, captureToImage(), "template-a5/parallel-after-named.png") != 0, "the frame is gone")
+  }
+
+  @Test fun underParallelAConfirmedLookupLeavesTheFrameUp() = secondStart(FrameStartMode.Parallel, FrameLookup.Pending) { wiring, live1 ->
+    runOnUiThread { wiring.lookup = FrameLookup.Confirmed }
+    settle()
+    assertFalse(event.any { it.startsWith("handOff:") }, "SHOW_CACHED keeps the frame: $event")
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/parallel-confirmed.png"))
+  }
+
+  @Test fun underNetworkFirstTheFrameDrawsOnlyAfterTheLookupNamesItsOwnManifest() = secondStart(FrameStartMode.NetworkFirst, FrameLookup.Pending) { wiring, live1 ->
+    assertTrue(differingPixels(live1, captureToImage(), "template-a5/nf-before.png") != 0, "no frame before the lookup")
+    runOnUiThread { wiring.lookup = FrameLookup.Named("another-manifest-sha") }
+    settle()
+    assertTrue(differingPixels(live1, captureToImage(), "template-a5/nf-other.png") != 0, "a lookup that names another manifest never shows the frame")
+    runOnUiThread { wiring.lookup = FrameLookup.Named("manifest-sha") }
+    settle()
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/nf-own.png"), "the lookup named the frame's own manifest")
+  }
+
+  @Test fun aCodeLoadThatLoadedAnotherReleaseDropsTheFrame() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/cf-frame.png"))
+    runOnUiThread { wiring.loadedRelease = FrameRelease(8, "newer-manifest", "newer-modules") }
+    mainClock.advanceTimeByFrame()
+    mainClock.advanceTimeByFrame()
+    assertTrue("handOff:ReleaseMismatch" in event, "codeLoadSuccess named another release: $event")
+  }
+
+  @Test fun withNoStartModeTheLiveContentDrawsAloneAndStillRecords() {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    val live1 = recordStart(store, batches)!!
+    assertNotNull(readStored(store))
+    event.clear()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      // A frame is stored, but the host has not set this start's mode: the table cannot allow it, so there is no hand-off to hide the live content.
+      val observer = startHost(wiringOver(store, null), feed)
+      // Live content alone: its first batches show at once (no hand-off to wait for), and it records.
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      assertFalse(event.any { it.startsWith("handOff:") }, "no hand-off was started: $event")
+      assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/null-mode-live.png"), "the live content is on screen and equals the first start's")
+      assertTrue(event.any { it.startsWith("written:") }, "the next frame is still recorded: $event")
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  @Test fun noFrameIsRecordedUntilTheLoadedReleaseIsKnownAndItIsFiledUnderIt() {
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    // codeLoadSuccess has not said which release is running: the frame is not filed under the cached one.
+    val unknown = newStore()
+    recordStart(unknown, batches, loaded = null)
+    assertFalse(event.any { it.startsWith("written:") }, "nothing was written: $event")
+    assertNull(readStored(unknown), "nothing stored under the cached release")
+    // A newer release loaded: the frame is that release's, never the cached (older) one's.
+    event.clear()
+    val newer = FrameRelease(8, "newer-manifest", "newer-modules")
+    val store = newStore()
+    recordStart(store, batches, loaded = newer)
+    assertNotNull(readStored(store, newer), "filed under the release that drew it")
+    assertNull(readStored(store, release), "not under the older cached release")
+  }
+
+  @Test fun theStartTableIsOneFunctionOverModeLookupAndIdentity() {
+    val other = FrameRelease(8, "m2", "d2")
+    val named = FrameLookup.Named("manifest-sha")
+    val otherNamed = FrameLookup.Named("m2")
+    // cache-first: the identity alone.
+    for (lookup in listOf(FrameLookup.Pending, FrameLookup.Confirmed, FrameLookup.Failed, otherNamed)) {
+      assertTrue(frameMayShow(FrameStartMode.CacheFirst, lookup, release, release), "cache-first, $lookup")
+      assertFalse(frameMayShow(FrameStartMode.CacheFirst, lookup, release, other), "cache-first, another cached release, $lookup")
+      assertFalse(frameMayShow(FrameStartMode.CacheFirst, lookup, release, null), "no recorded identity is no frame, $lookup")
+    }
+    // parallel (option (c)): at once, and never once the lookup names another release.
+    assertTrue(frameMayShow(FrameStartMode.Parallel, FrameLookup.Pending, release, release))
+    assertTrue(frameMayShow(FrameStartMode.Parallel, FrameLookup.Confirmed, release, release))
+    assertTrue(frameMayShow(FrameStartMode.Parallel, FrameLookup.Failed, release, release))
+    assertFalse(frameMayShow(FrameStartMode.Parallel, otherNamed, release, release))
+    assertFalse(frameMayShow(FrameStartMode.Parallel, FrameLookup.Pending, release, other))
+    // network-first: only after the lookup names the frame's own manifest.
+    assertFalse(frameMayShow(FrameStartMode.NetworkFirst, FrameLookup.Pending, release, release))
+    assertFalse(frameMayShow(FrameStartMode.NetworkFirst, FrameLookup.Confirmed, release, release))
+    assertFalse(frameMayShow(FrameStartMode.NetworkFirst, FrameLookup.Failed, release, release))
+    assertFalse(frameMayShow(FrameStartMode.NetworkFirst, otherNamed, release, release))
+    assertTrue(frameMayShow(FrameStartMode.NetworkFirst, named, release, release))
+  }
+
+  @Test fun theOffSwitchIsOffAndTheSessionFailsClosed() {
+    // As shipped: off, and no `keliver.cachedFrame@1` declared (so a guest writes no markers).
+    assertFalse(HostFeatures.cachedFrames)
+    assertFalse("keliver.cachedFrame@1" in HostFeatures.implemented)
+    assertEquals(HostFeatures.implemented, HostFeatures.implementedWith(false))
+    // On, it is that one name more, and its requirements hold.
+    assertEquals(HostFeatures.implemented + "keliver.cachedFrame@1", HostFeatures.implementedWith(true))
+    assertEquals(emptyMap(), KeliverHostFeatures.missingRequirements(HostFeatures.implementedWith(true)))
+    // A store nobody opened refuses everything (fail closed, 2.9); `accounts = HOST` waits for the app's `session()`.
+    val store = newStore()
+    // The one wiring, installed once with HOST (the store stays shut until the app says who is signed in).
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    assertNull(readStored(store))
+    KeliverCachedFrames.session("user-1")
+    assertNull(readStored(store), "opened, still nothing stored")
+    // A session change deletes frames before it returns: record one under user-1, then log in as another.
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    assertNotNull(readStored(store), "a frame for user-1")
+    KeliverCachedFrames.session("user-2")
+    assertNull(readStored(store), "user-2 never sees user-1's frame")
+  }
+
+  private companion object {
+    const val SLOT_WIDTH = 360
+    const val SLOT_HEIGHT = 640
+    const val SETTLE = 40
+  }
+}
+
+private fun <W : Any> HostProtocolAdapter<W>.widgetsUnderForTest(id: dev.keliver.protocol.Id): Map<Int, dev.keliver.widget.Widget<*>> =
+  @OptIn(dev.keliver.protocol.KeliverFrameMarksApi::class)
+  widgetsUnder(id).associate { it.id.value to it.widget }
