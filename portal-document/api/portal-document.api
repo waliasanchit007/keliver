@@ -10,6 +10,41 @@ public final class dev/keliver/portal/document/ArithmeticKt {
 	public static final fun withoutArithmetic (Ldev/keliver/portal/document/UiDocument;)Ldev/keliver/portal/document/UiDocument;
 }
 
+public final class dev/keliver/portal/document/ComposeNodes {
+	public static final field INSTANCE Ldev/keliver/portal/document/ComposeNodes;
+	public final fun addModifierElement (Ldev/keliver/portal/document/DocNode$Widget;Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;)Ldev/keliver/portal/document/ComposeNodes$NewOps;
+	public final fun newNode-qUWUads (Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;J)Ldev/keliver/portal/document/ComposeNodes$NewNode;
+	public static synthetic fun newNode-qUWUads$default (Ldev/keliver/portal/document/ComposeNodes;Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;JILjava/lang/Object;)Ldev/keliver/portal/document/ComposeNodes$NewNode;
+	public final fun nextElementIndex (Ldev/keliver/portal/document/DocNode$Widget;)I
+	public final fun wireEvent (Ldev/keliver/portal/document/DocNode$Widget;Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/portal/document/DocOp;
+}
+
+public abstract interface class dev/keliver/portal/document/ComposeNodes$NewNode {
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewNode$Built : dev/keliver/portal/document/ComposeNodes$NewNode {
+	public fun <init> (Ldev/keliver/portal/document/DocNode$Widget;)V
+	public final fun getNode ()Ldev/keliver/portal/document/DocNode$Widget;
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewNode$Refused : dev/keliver/portal/document/ComposeNodes$NewNode {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getWhy ()Ljava/lang/String;
+}
+
+public abstract interface class dev/keliver/portal/document/ComposeNodes$NewOps {
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewOps$Ops : dev/keliver/portal/document/ComposeNodes$NewOps {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getOps ()Ljava/util/List;
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewOps$Refused : dev/keliver/portal/document/ComposeNodes$NewOps {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getWhy ()Ljava/lang/String;
+}
+
 public final class dev/keliver/portal/document/CondTerm {
 	public static final field Companion Ldev/keliver/portal/document/CondTerm$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLdev/keliver/portal/document/PropValue;)V
@@ -459,6 +494,20 @@ public final synthetic class dev/keliver/portal/document/DocOp$SetProp$$serializ
 
 public final class dev/keliver/portal/document/DocOp$SetProp$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/portal/document/DocumentKind : java/lang/Enum {
+	public static final field Generated Ldev/keliver/portal/document/DocumentKind;
+	public static final field Legacy Ldev/keliver/portal/document/DocumentKind;
+	public static final field Neutral Ldev/keliver/portal/document/DocumentKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/portal/document/DocumentKind;
+	public static fun values ()[Ldev/keliver/portal/document/DocumentKind;
+}
+
+public final class dev/keliver/portal/document/DocumentKindKt {
+	public static final fun documentKindOf (Ldev/keliver/portal/document/DocNode;)Ldev/keliver/portal/document/DocumentKind;
+	public static final fun typedByItsKind (Ldev/keliver/portal/document/UiDocument;Ldev/keliver/portal/WidgetCatalog;Ldev/keliver/portal/WidgetCatalog;Ldev/keliver/portal/document/DocumentKind;)Ldev/keliver/portal/document/UiDocument;
 }
 
 public final class dev/keliver/portal/document/Handle {

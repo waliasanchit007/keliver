@@ -89,7 +89,9 @@ internal object ComposeEmitter {
             continue
           }
           val text = spell.value(p, v) ?: throw Refused(spell.why ?: "`${p.name}` is not written")
-          if (positional && p.required && p.kind != "event") args += text else {
+          if (positional && p.required && p.kind != "event") {
+            args += text
+          } else {
             positional = false
             args += "${p.name} = $text"
           }

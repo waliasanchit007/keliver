@@ -19,8 +19,6 @@ import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.document.ComposeNodes
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
-import dev.keliver.portal.document.Handle
-import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.ingest.ComposeFixtures.raws
 import dev.keliver.portal.ingest.ComposeFixtures.widgets
@@ -220,12 +218,21 @@ class InsertWriteBackTest {
         e.receiverScope == null -> "Column"
         e.receiverScope!!.endsWith("RowScope") -> "Row"
         e.receiverScope!!.endsWith("ColumnScope") -> "Column"
-        else -> { refused[e.type] = "scope ${e.receiverScope}"; continue }
+        else -> {
+          refused[e.type] = "scope ${e.receiverScope}"
+          continue
+        }
       }
       val n = ComposeNodes.newNode(e, d0.contract.actions.filter { it !in d0.contract.actionParams })
-      if (n is ComposeNodes.NewNode.Refused) { refused[e.type] = n.why; continue }
+      if (n is ComposeNodes.NewNode.Refused) {
+        refused[e.type] = n.why
+        continue
+      }
       val applied = d0.tryApply(DocOp.InsertNode(node(d0, parent).handle, null, (n as ComposeNodes.NewNode.Built).node))
-      val target = applied.result?.doc ?: run { refused[e.type] = "engine: ${applied.error}"; continue }
+      val target = applied.result?.doc ?: run {
+        refused[e.type] = "engine: ${applied.error}"
+        continue
+      }
       val o = WriteBack.attempt(screen, target, fileName = "S.kt", base = d0)
       if (o is WriteBack.Outcome.Merged) written++ else refused[e.type] = "write-back: " + (o as WriteBack.Outcome.NotSurgical).reason
     }
