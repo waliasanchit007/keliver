@@ -1299,7 +1299,7 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
   <widget tag="125" type="dev.keliver.compose.core.GenSecureTextField1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
     <property tag="13" name="isError" type="kotlin.Boolean" />
@@ -1329,7 +1329,7 @@
     <children tag="12" name="supportingText" />
   </widget>
   <widget tag="126" type="dev.keliver.compose.core.GenOutlinedSecureTextField1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
     <property tag="13" name="isError" type="kotlin.Boolean" />

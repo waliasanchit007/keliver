@@ -3679,8 +3679,8 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_state: Any? = Unset
-  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
   private var p_enabled: Any? = null
@@ -3729,8 +3729,8 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_state !== Unset) {
-      val state = handWrittenRemoteHost(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.text.input.TextFieldState
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val isError = (p_isError as kotlin.Boolean?) ?: false
@@ -3773,8 +3773,8 @@ internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_state: Any? = Unset
-  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
   private var p_enabled: Any? = null
@@ -3823,8 +3823,8 @@ internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_state !== Unset) {
-      val state = handWrittenRemoteHost(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.text.input.TextFieldState
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val isError = (p_isError as kotlin.Boolean?) ?: false

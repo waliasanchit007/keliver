@@ -1374,9 +1374,10 @@ public data class GenOutlinedTextField1(
 )
 
 /** `androidx.compose.material3.SecureTextField`: [Material Design filled text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
 @Widget(125)
 public data class GenSecureTextField1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(24) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
   @Property(4) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
@@ -1398,7 +1399,7 @@ public data class GenSecureTextField1(
   @Property(15) @StyleToken val textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?,
   @Property(16) val textObfuscationCharacter: kotlin.Char?,
   @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(18) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
   @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
@@ -1407,9 +1408,10 @@ public data class GenSecureTextField1(
 )
 
 /** `androidx.compose.material3.OutlinedSecureTextField`: [Material Design outlined text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
 @Widget(126)
 public data class GenOutlinedSecureTextField1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(24) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
   @Property(4) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
@@ -1431,7 +1433,7 @@ public data class GenOutlinedSecureTextField1(
   @Property(15) @StyleToken val textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?,
   @Property(16) val textObfuscationCharacter: kotlin.Char?,
   @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(18) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
   @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
