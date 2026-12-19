@@ -355,6 +355,7 @@ class CanvasCorpusTest {
     // read now: 2 templates over a lazy block's index, 12 carousels and staggered grids): RawCode 328 -> 314, lazy 5 -> 19.
     // MS4-29f slice 1 (BorderStroke, IntrinsicSize, ToggleableState, PageSize, Long): 16 samples read, RawCode 314 -> 298; 13 draw and
     // equal (221 -> 234) and 3 wait on the pager/carousel drawing (19 -> 22).
-    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=298, drawn and equal=234, drawn, exempt or unequal=1, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    // MS4-29f slice 2 (Painter and ColorFilter.tint, a String item in a template): RawCode 298 -> 293, drawn and equal 234 -> 239.
+    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=293, drawn and equal=239, drawn, exempt or unequal=1, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }

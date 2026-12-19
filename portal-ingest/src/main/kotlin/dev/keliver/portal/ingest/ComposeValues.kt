@@ -36,8 +36,11 @@ import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.AlignmentCodec
 import dev.keliver.compose.ui.HorizontalAlignmentCodec
 import dev.keliver.compose.ui.VerticalAlignmentCodec
+import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
+import dev.keliver.compose.ui.graphics.ColorFilter
+import dev.keliver.compose.ui.graphics.ColorFilterCodec
 import dev.keliver.compose.ui.graphics.ColorRefs
 import dev.keliver.compose.ui.graphics.FilterQuality
 import dev.keliver.compose.ui.graphics.FilterQualityCodec
@@ -45,6 +48,10 @@ import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.graphics.ShapeReference
+import dev.keliver.compose.ui.graphics.painter.ColorPainter
+import dev.keliver.compose.ui.graphics.painter.Painter
+import dev.keliver.compose.ui.graphics.painter.PainterCodec
+import dev.keliver.compose.ui.graphics.painter.VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector
 import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
 import dev.keliver.compose.ui.layout.ContentScale
@@ -132,6 +139,8 @@ internal object ComposeValues {
         TOGGLEABLE_STATE -> named(x, "ToggleableState", TOGGLEABLE_STATES)
         PAGE_SIZE -> pageSize(x)
         BORDER_STROKE -> borderStroke(x)
+        PAINTER -> painter(x)
+        COLOR_FILTER -> colorFilter(x)
         DP -> dp(x)
         TEXT_UNIT -> textUnit(x)
         COLOR -> color(x)
@@ -279,6 +288,15 @@ internal object ComposeValues {
         val width = DpCodec.toJson(b.width).let { spell(DP, it.toString()) }
         val color = spellColor(b.color)
         Spelled("BorderStroke(${width.text}, ${color.text})", setOf("dev.keliver.compose.foundation.BorderStroke") + width.imports + color.imports)
+      }
+      PAINTER -> when (val p = PainterCodec.fromJson(j)) {
+        is VectorPainter -> spellIcon(p.image.name).let { Spelled("rememberVectorPainter(${it.text})", it.imports + "$GRAPHICS.vector.rememberVectorPainter") }
+        is ColorPainter -> spellColor(p.color).let { Spelled("ColorPainter(${it.text})", it.imports + "$GRAPHICS.painter.ColorPainter") }
+        else -> error("no spelling for the painter $p")
+      }
+      COLOR_FILTER -> ColorFilterCodec.fromJson(j).let { f ->
+        require(f.blendMode == BlendMode.SrcIn) { "no spelling for a ColorFilter with the blend mode ${f.blendMode}" }
+        spellColor(f.color).let { Spelled("ColorFilter.tint(${it.text})", it.imports + "$GRAPHICS.ColorFilter") }
       }
       else -> error("no spelling for $type")
     }
@@ -1111,6 +1129,23 @@ internal object ComposeValues {
     return BorderStroke(width, color)
   }
 
+  /** MS4-29f: the painters a host can rebuild: `rememberVectorPainter(Icons.Filled.Info)` and `ColorPainter(color)` (docs: Painter.kt). */
+  private fun painter(e: KtExpression): Painter? {
+    val c = call(e)?.takeIf { it.receiver == null && it.args.size == 1 } ?: return null
+    val arg = c.arg(0, if (c.name == "ColorPainter") "color" else "image") ?: return null
+    return when (c.name) {
+      "rememberVectorPainter" -> icon(arg)?.let { VectorPainter.of(it) }
+      "ColorPainter" -> color(arg)?.let { ColorPainter(it) }
+      else -> null
+    }
+  }
+
+  /** MS4-29f: `ColorFilter.tint(color)` with the default blend mode (`SrcIn`); another blend mode is not read. */
+  private fun colorFilter(e: KtExpression): ColorFilter? {
+    val c = call(e)?.takeIf { it.receiver?.let(::path) == listOf("ColorFilter") && it.name == "tint" && it.args.size == 1 } ?: return null
+    return c.arg(0, "color")?.let(::color)?.let { ColorFilter.tint(it) }
+  }
+
   /** MS4-29f: a `Long` parameter's literal (`100`, `100L`), kept as its JSON number. */
   private fun longLiteral(x: KtExpression): Read {
     val value = x.text.trim().removeSuffix("L").toLongOrNull()
@@ -1188,6 +1223,8 @@ internal object ComposeValues {
       TOGGLEABLE_STATE -> ToggleableStateCodec
       PAGE_SIZE -> PageSizeCodec
       BORDER_STROKE -> BorderStrokeCodec
+      PAINTER -> PainterCodec
+      COLOR_FILTER -> ColorFilterCodec
       else -> error(type)
     } as JsonCodec<Any>
     return Json.encodeToString(JsonElement.serializer(), codec.toJson(value))
@@ -1357,11 +1394,13 @@ internal object ComposeValues {
   const val PAGE_SIZE = "dev.keliver.compose.foundation.pager.PageSize"
   const val BORDER_STROKE = "dev.keliver.compose.foundation.BorderStroke"
   const val LONG = "kotlin.Long"
+  const val PAINTER = "dev.keliver.compose.ui.graphics.painter.Painter"
+  const val COLOR_FILTER = "dev.keliver.compose.ui.graphics.ColorFilter"
 
   private val HAND_VALUE_TYPES = setOf(
     DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,
     TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
-    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY, INTRINSIC_SIZE, TOGGLEABLE_STATE, PAGE_SIZE, BORDER_STROKE,
+    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY, INTRINSIC_SIZE, TOGGLEABLE_STATE, PAGE_SIZE, BORDER_STROKE, PAINTER, COLOR_FILTER,
   )
 
   private val INTRINSIC_SIZES = linkedMapOf("Min" to IntrinsicSize.Min, "Max" to IntrinsicSize.Max)

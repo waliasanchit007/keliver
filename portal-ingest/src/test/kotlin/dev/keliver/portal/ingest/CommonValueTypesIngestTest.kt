@@ -83,6 +83,19 @@ class CommonValueTypesIngestTest {
     assertTrue(ComposeValues.read(expr("ButtonDefaults.noSuchBorder()"), ComposeValues.BORDER_STROKE) is ComposeValues.Read.No)
   }
 
+  @Test fun aPainterAndATintReadAndSpellBack() {
+    assertEquals("{\"vec\":\"Filled.Info\"}", roundTrip("rememberVectorPainter(Icons.Filled.Info)", ComposeValues.PAINTER))
+    val colour = roundTrip("ColorPainter(Color(0xFF3366CC))", ComposeValues.PAINTER)
+    assertTrue("\"color\"" in colour, colour)
+    val tint = roundTrip("ColorFilter.tint(Color(0xFF3366CC))", ComposeValues.COLOR_FILTER)
+    assertTrue("\"tint\"" in tint, tint)
+    assertTrue("rememberVectorPainter" in ComposeValues.spell(ComposeValues.PAINTER, "{\"vec\":\"Filled.Info\"}").imports.joinToString())
+    // A resource painter, a blend mode and a non-icon argument are not read (they stay RawCode with a reason).
+    assertTrue(ComposeValues.read(expr("painterResource(1)"), ComposeValues.PAINTER) is ComposeValues.Read.No)
+    assertTrue(ComposeValues.read(expr("rememberVectorPainter(icon)"), ComposeValues.PAINTER) is ComposeValues.Read.No)
+    assertTrue(ComposeValues.read(expr("ColorFilter.tint(Color.Red, BlendMode.Multiply)"), ComposeValues.COLOR_FILTER) is ComposeValues.Read.No)
+  }
+
   @Test fun aLongReadsItsLiteral() {
     assertEquals("100", roundTrip("100", ComposeValues.LONG))
     assertEquals("100", read("100L", ComposeValues.LONG))

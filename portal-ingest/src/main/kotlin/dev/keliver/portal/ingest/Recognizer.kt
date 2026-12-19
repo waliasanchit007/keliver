@@ -550,6 +550,12 @@ object Recognizer {
      */
     private var indexNames: Set<String> = emptySet()
 
+    /**
+     * MS4-29f: the lambda parameters of `items(list) { name -> }` / `itemsIndexed(list) { i, name -> }` (and the implicit `it`) whose
+     * list is a declared `List<String|Int|Long|Boolean>`, by name to the element type: a template reads one as a bare binding.
+     */
+    private val itemScalarTypes = HashMap<String, String>()
+
     /** K4: why the last template was refused for a reference's type — the argument's RawCode reason. */
     private var templateWhy: String? = null
 
@@ -981,6 +987,11 @@ object Recognizer {
       val had = typed != null && typed in itemTypes
       val outer = typed?.let { itemTypes[it] }
       if (typed != null) itemTypes[typed] = itemMemberTypes(field!!)
+      // MS4-29f: a name this block declares shadows an outer scalar item; its own item is one when the list's element is a scalar.
+      val outerScalars = HashMap(itemScalarTypes)
+      (declared + implicit).forEach { itemScalarTypes.remove(it) }
+      // An item named like an enclosing index (a pager's implicit `it`, an outer `index`) would read as that index: not read.
+      if (typed != null && typed !in indexNames) scalarElementType(field!!)?.let { itemScalarTypes[typed] = it }
       val outerIndex = indexNames
       // A name this block declares (or its implicit `it`) shadows an index of an enclosing block.
       indexNames = (outerIndex - declared.toSet() - implicit.toSet()) + listOfNotNull(indexName)
@@ -989,6 +1000,8 @@ object Recognizer {
       } finally {
         indexNames = outerIndex
         if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
+        itemScalarTypes.clear()
+        itemScalarTypes.putAll(outerScalars)
       }
       return DocNode.Widget(track(nextTemp(), call), "lazy:$name", props, children = children)
     }
@@ -1140,7 +1153,16 @@ object Recognizer {
      * is not grammar.
      */
     private fun templateRef(e: KtExpression, itemScope: Set<String>): PropValue? =
-      indexRef(e) ?: templateRefValue(e, itemScope)
+      indexRef(e) ?: scalarItemRef(e, itemScope) ?: templateRefValue(e, itemScope)
+
+    /**
+     * MS4-29f: a template part that is the bare name of a lazy block's item whose list is a declared scalar list (`List<String>`,
+     * `Int`, `Long`, `Boolean`: the types a template prints alike on the device and in the preview). A member or call on it is not read.
+     */
+    private fun scalarItemRef(e: KtExpression, itemScope: Set<String>): PropValue? {
+      val name = (e as? org.jetbrains.kotlin.psi.KtNameReferenceExpression)?.getReferencedName() ?: return null
+      return PropValue.Bind(name).takeIf { name in itemScope && name in itemScalarTypes }
+    }
 
     /**
      * MS4-29e: a template part over a lazy block's or a pager's Int index: the bare name, or arithmetic over it and Int literals
@@ -1167,7 +1189,10 @@ object Recognizer {
         // Double/Float (`1` vs `1.0`) or a nullable value (`null` vs nothing).
         is PropValue.Bind -> {
           val type = declaredType(v)
-          if (dev.keliver.portal.templateRefTypeFits(type)) {
+          if ('.' in v.field && v.field.substringBefore('.') in itemScalarTypes) {
+            // MS4-29f: `name.length` of a `List<String>` item is a member of a String, not a field the item type could declare.
+            null.also { templateWhy = "a template does not read `${e.text.trim()}`: `${v.field.substringBefore('.')}` is a ${itemScalarTypes[v.field.substringBefore('.')]} item, not a record with fields" }
+          } else if (dev.keliver.portal.templateRefTypeFits(type)) {
             v
           } else {
             null.also { templateWhy = refusedRefWhy(e.text.trim(), type!!) }
@@ -1200,6 +1225,7 @@ object Recognizer {
      * type not declared in this file, a field contract write-back adds).
      */
     private fun declaredType(b: PropValue.Bind): String? = when {
+      b.field in itemScalarTypes -> itemScalarTypes[b.field]
       '.' in b.field -> itemTypes[b.field.substringBefore('.')]?.typeOf(b.field.substringAfter('.'))
       ctx is NameCtx.Screen -> ctx.fieldTypes[b.field] ?: ctx.undeclared
       ctx is NameCtx.Component -> ctx.paramTypes[b.field]
@@ -1211,6 +1237,15 @@ object Recognizer {
       Regex("^\\d+$").matches(source) -> true
       Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> true
       else -> (parseValue(PsiEnv.factory.createExpression(source), ctx) as? PropValue.Bind)?.let(::declaredType)?.removePrefix("kotlin.") == "Int"
+    }
+
+    /** MS4-29f: the element type of the list field [items] when it is a scalar a template prints alike on the device and in the preview. */
+    private fun scalarElementType(items: String): String? {
+      val listType = when (ctx) {
+        is NameCtx.Screen -> ctx.fieldTypes[items]
+        is NameCtx.Component -> ctx.paramTypes[items]
+      }
+      return listElementName(listType)?.takeIf { it in setOf("String", "Int", "Long", "Boolean") }
     }
 
     /** K4: the members of the element type of the list field [items], when that type is declared in this file. */
