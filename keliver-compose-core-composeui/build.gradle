@@ -80,6 +80,9 @@ kotlin {
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
+        // MS4-36 slice 2c: ProductCorpusFrameGateTest records and replays frames on the JVM and the simulator.
+        implementation projects.keliverTreehouseHost
+        implementation projects.keliverTreehouseHostComposeui
       }
     }
     iosTest {
@@ -106,9 +109,6 @@ kotlin {
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
-        // MS4-36: ProductCorpusFrameGateTest records and replays frames (NF5 A4b's pixel test over the corpus).
-        implementation projects.keliverTreehouseHost
-        implementation projects.keliverTreehouseHostComposeui
         // RetainedHostBackTest, PressSignalTest: keliver-nav's retained stack on the host container
         // (keliver-nav has jvm and js targets only, so not in sameSourceTest).
         implementation projects.keliverNav
@@ -206,7 +206,11 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
   def out = layout.buildDirectory.dir("gate-ios/${name}").get().asFile
   environment('SIMCTL_CHILD_GATE_IOS_ARTIFACTS', out.absolutePath)
   // MS4-05a (Q6): the generated corpus runs on the simulator only when the nightly sets this.
-  environment('SIMCTL_CHILD_GATE_IOS_CORPUS', System.getenv('KELIVER_IOS_CORPUS') ?: '0')
+  // (-Pkeliver.iosCorpus=1 does the same, for a run by hand.)
+  environment('SIMCTL_CHILD_GATE_IOS_CORPUS', System.getenv('KELIVER_IOS_CORPUS') ?: providers.gradleProperty('keliver.iosCorpus').getOrElse('0'))
+  // ProductCorpusFrameGateTest's expected lists (the same files the JVM reads), declared so a cached pass cannot outlive a change.
+  environment('SIMCTL_CHILD_GATE_IOS_INPUTS', projectDir.absolutePath)
+  inputs.files('frame-gate.expected.txt', 'frame-gate-shell.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
   if (iosTestDevice.present) device.set(iosTestDevice.get())
   doFirst { out.mkdirs() }
 }

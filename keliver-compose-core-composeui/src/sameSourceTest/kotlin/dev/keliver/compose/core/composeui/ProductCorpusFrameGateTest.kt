@@ -74,18 +74,18 @@ import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.LocalFrameListening
-import java.io.File
-import java.nio.file.Files
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.TimeSource
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import okio.FileSystem
-import okio.Path.Companion.toOkioPath
+import okio.Path
 
 /**
  * MS4-36 slice 1, a first pass of NF5 A4b's pixel test over the product's corpus (the generated
@@ -104,12 +104,12 @@ import okio.Path.Companion.toOkioPath
 @OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class ProductCorpusFrameGateTest {
   private val hosts = mutableListOf<GuestOnHost>()
-  private val directories = mutableListOf<java.nio.file.Path>()
+  private val directories = mutableListOf<Path>()
 
   @AfterTest fun cleanUp() {
     hosts.forEach { it.close() }
     hosts.clear()
-    directories.forEach { FileSystem.SYSTEM.deleteRecursively(it.toOkioPath(), mustExist = false) }
+    directories.forEach { FileSystem.SYSTEM.deleteRecursively(it, mustExist = false) }
   }
 
   private val rules = RecordingRules(
@@ -138,9 +138,11 @@ class ProductCorpusFrameGateTest {
   private val key = FrameKey(FrameRelease(1, "manifest", "modules"), "engine", "widgets", "schema", "route", "configuration", "variant")
 
   private val clock = object : FrameStoreClock {
-    override fun wallMillis() = System.currentTimeMillis()
+    private val boot = TimeSource.Monotonic.markNow()
 
-    override fun bootMillis() = System.nanoTime() / 1_000_000
+    override fun wallMillis() = Clock.System.now().toEpochMilliseconds()
+
+    override fun bootMillis() = boot.elapsedNow().inWholeMilliseconds
   }
 
   /** The guest's batches of one sample, with the cached-frame marker on a root that is ready from the second step. */
@@ -173,7 +175,10 @@ class ProductCorpusFrameGateTest {
     heightsOnly: Boolean = false,
     onFrame: (dev.keliver.treehouse.StoredFrame) -> Unit = {},
   ): String {
-    val dir = Files.createTempDirectory("ms436-gate").also { directories.add(it) }.toOkioPath()
+    val dir = (FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "ms436-gate-${Random.nextLong().toULong()}").also {
+      FileSystem.SYSTEM.createDirectories(it)
+      directories.add(it)
+    }
     val random = Random(7)
     var outcome = "failed: never ran"
     runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
@@ -440,7 +445,7 @@ class ProductCorpusFrameGateTest {
     // The ratchet (MS4-36, review M1). The expected list may only shrink: a sample that fails, differs, or is
     // refused for a new reason fails here; a sample that is now equal, or no longer refused, is fine.
     assertEquals(emptyList(), results.filter { it.second.startsWith("failed") }, "samples that failed to run")
-    val expected = File(expectedFile).readLines().filter { it.isNotBlank() }.associate { line ->
+    val expected = expectedList(expectedFile).filter { it.isNotBlank() }.associate { line ->
       line.substringBefore('\t') to line.substringAfter('\t')
     }
     val worse = kinds.filter { (id, kind) -> kind != "equal" && expected[id] != kind }.map { "${it.first}: ${it.second} (expected ${expected[it.first] ?: "equal"})" }
