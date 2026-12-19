@@ -128,9 +128,12 @@ run_gradle "test + apiCheck" \
 run_gradle "portal multiplatform tests (incl. K1 parity)" \
   :portal-render:wasmJsTest \
   :portal-render:jsTest \
+  :portal-preview:wasmJsTest \
+  :portal-preview:jsTest \
   :portal-document:jvmTest \
   :portal-document:jsTest \
   :portal-editor:wasmJsTest \
+  :portal-editor-legacy:wasmJsTest \
   :portal-app-lib:wasmJsTest \
   :portal-sql:jvmTest
 
@@ -148,6 +151,18 @@ run_gradle "compile Compose-for-Web (Wasm) host" \
 # transitive artifacts; keliver-new-editor also depends on the deliberately
 # standalone portal-flow, so this exercises all seven 0.3.1 additions.
 if [ "${PREFLIGHT_SKIP_CONSUMER:-0}" != "1" ]; then
+  # MS4-53 slice 3a: portal-render and keliver-material-* publish only with
+  # -PkeliverLegacy, but this proof builds the 0.4 editor template, which names
+  # them. Fail fast with the cause rather than deep inside Gradle.
+  M2_ROOT="${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}"
+  if [ ! -d "$M2_ROOT/dev/keliver/portal-render/$VERSION" ]; then
+    echo "ERROR: dev.keliver:portal-render:$VERSION is not in mavenLocal ($M2_ROOT)." >&2
+    echo "  The consumer proof uses the 0.4 editor template (keliver-new-editor.sh), which needs" >&2
+    echo "  portal-render and keliver-material-protocol-*; since MS4-53 slice 3a (PR #483) those" >&2
+    echo "  publish only with -PkeliverLegacy. A 0.5 editor scaffold is MS4-53 slice 3b: until it" >&2
+    echo "  lands, main cannot cut a library release. (PREFLIGHT_SKIP_CONSUMER=1 skips this step.)" >&2
+    exit 1
+  fi
   CONSUMER_DIR="$(mktemp -d)/preflight"
   trap 'rm -rf "$(dirname "$CONSUMER_DIR")"' EXIT
 

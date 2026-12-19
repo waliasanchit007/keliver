@@ -32,6 +32,10 @@ import org.w3c.dom.events.KeyboardEventInit
 
 /** The properties panel's typed controls: what they show and what they commit. */
 class EditorPropControlsTest {
+  @kotlin.test.BeforeTest fun legacyGrammar() = TestLegacySupport.install()
+
+  @kotlin.test.AfterTest fun noLegacyGrammar() = TestLegacySupport.remove()
+
   private fun HTMLSelectElement.labels() = (0 until options.length).map { (options.item(it) as HTMLOptionElement).textContent }
 
   @Test fun anIntCodedPropIsADropdownOfItsNames() {

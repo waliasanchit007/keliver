@@ -5,9 +5,10 @@
 // top-level names are unchanged, so legacy callers only gain this dependency.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
-// Published FOR NOW: the published portal-editor still needs it (MS4-53 slice 3 gates it).
+// MS4-53 slice 3 (Q17): publishes only with -PkeliverLegacy (the Central workflows pass neither flag);
+// the published portal-editor no longer depends on it.
 redwoodBuild {
-  publishing()
+  if (rootProject.hasProperty('keliverLegacy')) publishing()
 }
 
 kotlin {

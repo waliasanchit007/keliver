@@ -21,7 +21,6 @@ import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.CondTest
 import dev.keliver.portal.Conditional
 import dev.keliver.portal.ELSE_TYPE
-import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropChoice
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.Template
@@ -44,17 +43,13 @@ import dev.keliver.portal.document.lit
 import dev.keliver.portal.document.toDocNode
 import dev.keliver.portal.document.toWidgetTree
 import dev.keliver.portal.editableProps
-import dev.keliver.portal.exportKotlin
 import dev.keliver.portal.findNode
 import dev.keliver.portal.isValidUnder
 import dev.keliver.portal.kotlinTypeOf
-import dev.keliver.portal.modifierSpecs
 import dev.keliver.portal.propSourceType
 import dev.keliver.portal.render.PreviewBindings
 import dev.keliver.portal.render.resolvePersona
 import dev.keliver.portal.updateProps
-import dev.keliver.portal.widgetSpec
-import dev.keliver.portal.widgetSpecs
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
@@ -259,7 +254,7 @@ private fun demoTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
-  catalog = LegacyCatalog,
+  catalog = editorCatalog,
 )
 
 private fun formTemplate(): UiDocument = UiDocument(
@@ -286,7 +281,7 @@ private fun formTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
-  catalog = LegacyCatalog,
+  catalog = editorCatalog,
 )
 
 private fun profileTemplate(): UiDocument = UiDocument(
@@ -306,7 +301,7 @@ private fun profileTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
-  catalog = LegacyCatalog,
+  catalog = editorCatalog,
 )
 
 private fun loadTemplate(doc: UiDocument, mocks: Map<String, String>) {
@@ -615,7 +610,7 @@ private fun refetchDoc(refreshPanels: Boolean = true, cb: (() -> Unit)? = null) 
       goToCrumb(target.components.size - 1, opened = false)
       return@addEventListener
     }
-    val decoded = runCatching { UiDocument.decode(xhr.responseText, LegacyCatalog) }
+    val decoded = runCatching { UiDocument.decode(xhr.responseText, editorCatalog) }
     if (decoded.getOrNull()?.let { !target.isAnsweredBy(it.screen) } == true) {
       // K1: a relay older than component editing sent its screen — never show (and edit) it as the
       // component. Review 6: checked before its undo depths are read (they are the screen's).
@@ -972,7 +967,7 @@ private fun buildPaletteCard() {
 private fun paletteKind(type: String): String = editorComponents.spec(type)?.let { c ->
   "Project component" + (if (c.slots.size == 1) " · container" else "") + " · " +
     (if (c.props.isEmpty()) "no parameters" else "${c.props.size} parameter" + (if (c.props.size == 1) "" else "s"))
-} ?: widgetSpec(type)?.let { it.category + if (it.acceptsChildren) " · container" else "" } ?: ""
+} ?: editorCatalog.widgetSpec(type)?.let { it.category + if (it.acceptsChildren) " · container" else "" } ?: ""
 
 private fun schedulePalettePreview(type: String, row: HTMLElement) {
   kotlinx.browser.window.clearTimeout(palettePreviewTimer)
@@ -985,7 +980,7 @@ private fun schedulePalettePreview(type: String, row: HTMLElement) {
 private fun showPalettePreview(type: String, row: HTMLElement) {
   // Logic draws nothing by itself, and a Spacer is empty space: no picture to show.
   if (type in setOf("Condition", "Repeat", ELSE_TYPE, "Spacer") || !::paletteCard.isInitialized) return hidePalettePreview()
-  val accepts = widgetSpec(type)?.acceptsChildren == true || editorComponents.spec(type)?.slots?.size == 1
+  val accepts = editorCatalog.widgetSpec(type)?.acceptsChildren == true || editorComponents.spec(type)?.slots?.size == 1
   palettePreview.value = previewOf(newNode(type), accepts)
   Snapshot.sendApplyNotifications()
   (paletteCard.querySelector(".pcard-name") as? HTMLElement)?.textContent = type
@@ -1026,14 +1021,14 @@ private fun newNode(type: String): WidgetNode {
     newConditionField(docContract)?.let { return WidgetNode(type, mapOf("field" to it)) }
     Ui.toast("This screen has no Boolean field yet: the condition adds one (showThis) — rename it in its properties")
   }
-  return WidgetNode(type, widgetSpec(type)?.sampleProps ?: emptyMap())
+  return WidgetNode(type, editorCatalog.widgetSpec(type)?.sampleProps ?: emptyMap())
 }
 
 private fun addToSelectedOrRoot(node: WidgetNode) {
   val sel = selectedId
   val selType = sel?.let { portalTree.value.findNode(it)?.type }
   val acceptsChildren = selType?.let { type ->
-    widgetSpec(type)?.acceptsChildren == true || type == ELSE_TYPE || editorComponents.spec(type)?.slots?.size == 1
+    editorCatalog.widgetSpec(type)?.acceptsChildren == true || type == ELSE_TYPE || editorComponents.spec(type)?.slots?.size == 1
   } == true
   // E17: inside a selected container; otherwise right after the selected node
   // (where the author is looking), and with no selection at the end of the root.
@@ -1435,7 +1430,7 @@ private fun buildLeftPane() {
 
   pane.appendChild(Ui.section("Palette"))
   val search = Ui.input()
-  search.setAttribute("placeholder", "Search ${widgetSpecs.size} widgets…")
+  search.setAttribute("placeholder", "Search ${editorCatalog.widgets.size} widgets…")
   search.setAttribute("style", "width:100%; margin-bottom:6px;")
   search.addEventListener("input", { _ -> renderPalette(search.value) })
   pane.appendChild(search)
@@ -1553,7 +1548,7 @@ private fun installClickToSelect(frame: HTMLElement, host: HTMLElement) {
     val y = ((clientY - r.top) / canvasZoom * dpr).toFloat()
     // E47: a stale rect (a node no longer in the tree) is passed over for the next one under the click.
     val tree = portalTree.value
-    return dev.keliver.material.composeui.SelectionRegistry.hitTest(x, y) { tree.findNode(it) != null }
+    return editorSelection.hitTest(x, y) { tree.findNode(it) != null }
   }
 
   var downX = 0.0
@@ -1610,7 +1605,7 @@ private fun installClickToSelect(frame: HTMLElement, host: HTMLElement) {
   frame.appendChild(dropLine)
   // A node's box: its own bounds, else (a condition, a list) the union of what it draws.
   fun boxOf(n: WidgetNode): DropBox? =
-    dev.keliver.material.composeui.SelectionRegistry.bounds[n.id]
+    editorSelection.bounds[n.id]
       ?.let { DropBox(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) }
       ?: n.children.mapNotNull { boxOf(it) }.reduceOrNull { a, b -> a union b }
   fun canvasDrop(ev: org.w3c.dom.events.Event): Pair<Int, DropZone>? {
@@ -1690,7 +1685,7 @@ private fun installClickToSelect(frame: HTMLElement, host: HTMLElement) {
 internal fun editTextInline(handle: Int) {
   val node = portalTree.value.findNode(handle) ?: return
   val current = node.props["text"] as? String ?: return
-  val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[handle] ?: return
+  val rect = editorSelection.bounds[handle] ?: return
   val frame = document.querySelector(".frame") as? HTMLElement ?: return
   (document.querySelector(".inline-edit") as? HTMLElement)?.remove()
   val dpr = kotlinx.browser.window.devicePixelRatio
@@ -1748,7 +1743,7 @@ internal fun setSelectMode(on: Boolean) {
  * a Repeat with no rows), say so instead of doing nothing.
  */
 internal fun revealOnCanvas(handle: Int) {
-  val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[handle]
+  val rect = editorSelection.bounds[handle]
   if (rect == null) {
     val node = portalTree.value.findNode(handle)
     showCanvasHint(
@@ -1799,7 +1794,7 @@ private fun showOnCanvasWhenDrawn(
 ) {
   kotlinx.browser.window.requestAnimationFrame {
     if (target != editTarget()) return@requestAnimationFrame // another document was opened meanwhile
-    val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[handle]
+    val rect = editorSelection.bounds[handle]
     when {
       // J4: after the new state is drawn — a few frames, then the same rect twice (a rect read
       // right after the switch was where the block had been in the state before).
@@ -1833,7 +1828,7 @@ private fun revealWhenDrawn(handle: Int, framesLeft: Int = 60, settle: Int = 2) 
     when {
       selectedId != handle -> {} // the selection moved on meanwhile
       settle > 0 -> revealWhenDrawn(handle, framesLeft, settle - 1)
-      dev.keliver.material.composeui.SelectionRegistry.bounds[handle] != null || framesLeft <= 0 -> revealOnCanvas(handle)
+      editorSelection.bounds[handle] != null || framesLeft <= 0 -> revealOnCanvas(handle)
       else -> revealWhenDrawn(handle, framesLeft - 1, 0)
     }
   }
@@ -1862,7 +1857,7 @@ private fun showCanvasHint(text: String, millis: Int = 3500) {
 private var hoverHandle: Int? = null
 
 private fun positionOverlay(el: HTMLElement, handle: Int, at: Pair<Double, Double>? = null) {
-  val union = dev.keliver.material.composeui.SelectionRegistry.bounds[handle] ?: run {
+  val union = editorSelection.bounds[handle] ?: run {
     hideOverlay(el)
     return
   }
@@ -1871,7 +1866,7 @@ private fun positionOverlay(el: HTMLElement, handle: Int, at: Pair<Double, Doubl
   // F11: a node drawn several times (a list's rows) is outlined where it was clicked (or its first
   // instance); the selection shows the others faintly.
   val instances = instanceBoxes(
-    dev.keliver.material.composeui.SelectionRegistry.rectsOf(handle).map { DropBox(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) },
+    editorSelection.rectsOf(handle).map { DropBox(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) },
   )
   val point = at ?: selectedAt?.takeIf { el === selOverlay && it.first == handle }?.second
   val box = (if (instances.size > 1) point?.let { (x, y) -> instances.firstOrNull { it.contains(x, y) } } ?: instances.first() else null)
@@ -2283,7 +2278,7 @@ private fun renderInspector() {
     inspectorEl.appendChild(Ui.el("div", "", "$k = \"$v\""))
   }
   // Fire wired actions from here too (DOM-reliable; complements canvas taps).
-  val contract = collectContract(LegacyCatalog, portalTree.value, editorComponents)
+  val contract = collectContract(editorCatalog, portalTree.value, editorComponents)
   if (contract.actions.isNotEmpty()) {
     val row = Ui.el("div", "row")
     row.setAttribute("style", "margin-top:6px; flex-wrap:wrap; gap:4px;")
@@ -2445,7 +2440,7 @@ private fun showExport() {
   flowGraphOverlay.setAttribute("style", "display:none;") // E36: one overlay at a time
   exportOverlay.removeAttribute("style")
   if (playground) {
-    showExportText("Kotlin snippet — the playground saves no file", null, exportKotlin(portalTree.value), "Screen.kt")
+    showExportText("Kotlin snippet — the playground saves no file", null, legacySupport?.exportKotlin(portalTree.value) ?: "// This editor has no legacy exporter (a generated screen is written by its own code).", "Screen.kt")
     return
   }
   showExportText("Loading…", null, "", "")
@@ -2605,7 +2600,7 @@ private fun openOrEditInline(handle: Int) {
   when {
     isComponentInstance(node, editorComponents) -> openComponent(node.type)
     // An instance of a component the app no longer has (its file was deleted or renamed).
-    widgetSpec(node.type) == null && node.type !in setOf("Condition", "Repeat", "RawCode", "Slot", ELSE_TYPE) ->
+    editorCatalog.widgetSpec(node.type) == null && node.type !in setOf("Condition", "Repeat", "RawCode", "Slot", ELSE_TYPE) ->
       showCanvasHint("“${node.type}” cannot be opened: the app has no such component (its file is gone or renamed)")
     else -> editTextInline(handle)
   }
@@ -2625,7 +2620,7 @@ private fun openComponent(name: String) {
 private fun zoomToComponentWhenDrawn(target: EditTarget, framesLeft: Int = 60, last: androidx.compose.ui.geometry.Rect? = null) {
   kotlinx.browser.window.requestAnimationFrame {
     if (target != editTarget() || target.component == null) return@requestAnimationFrame
-    val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[portalTree.value.id]
+    val rect = editorSelection.bounds[portalTree.value.id]
     when {
       // Its bottom in CSS px at 100%, with the stage's margin below it (K2).
       rect != null && rect == last -> zoomToComponent(rect.bottom / kotlinx.browser.window.devicePixelRatio + 24.0)
@@ -3267,7 +3262,7 @@ private fun renderPalette(filter: String) {
       paletteRow(c.name, tag, false)
     }
   }
-  widgetSpecs.groupBy { it.category }.forEach { (category, specs) ->
+  editorCatalog.widgets.groupBy { it.category }.forEach { (category, specs) ->
     val hits = specs.filter { q.isEmpty() || it.type.lowercase().contains(q) }
     if (hits.isEmpty()) return@forEach
     paletteListEl.appendChild(Ui.el("div", "section", category))
@@ -3292,7 +3287,7 @@ private fun selectInsertedAt(place: Pair<Int, Int?>): (Boolean) -> Unit {
 
 /** Whether [node] can hold children in the editor (a container, an Else, a one-slot component). */
 private fun acceptsChildrenNode(node: WidgetNode): Boolean =
-  widgetSpec(node.type)?.acceptsChildren == true ||
+  editorCatalog.widgetSpec(node.type)?.acceptsChildren == true ||
     node.type == ELSE_TYPE ||
     node.type == "Condition" ||
     node.type == "Repeat" ||
@@ -3497,7 +3492,7 @@ private fun renderProps() {
     )
   }
   if (node.type == ELSE_TYPE) propsEl.appendChild(Ui.el("div", "muted", "else branch: its children render when the Condition does not hold"))
-  val spec = widgetSpec(node.type)
+  val spec = editorCatalog.widgetSpec(node.type)
   // K6: an equality or compound Condition is shown, not edited (its shape is the code's).
   val readOnlyCond = if (node.type == "Condition") condOf(node)?.takeIf(::isReadOnlyCondition) else null
   if (readOnlyCond != null) {
@@ -3523,13 +3518,13 @@ private fun renderProps() {
     )
     propsEl.appendChild(slot)
   }
-  val specs = if (readOnlyCond != null || node.type == "Condition") emptyList() else comp?.props ?: editableProps(node.type)
+  val specs = if (readOnlyCond != null || node.type == "Condition") emptyList() else comp?.props ?: editorCatalog.editableProps(node.type)
   if (specs.isEmpty() && readOnlyCond == null && node.type != "Condition") propsEl.appendChild(Ui.el("div", "muted", "No editable properties"))
   specs.forEach { s ->
     // F8: a component's Int parameter that it passes to a widget's named values shows those names.
     val choices = s.choices.ifEmpty {
       if (comp != null && s.kind == PropKind.Int) {
-        forwardedChoices(comp, s.name, editorComponents, { t, p -> widgetSpec(t)?.props?.firstOrNull { it.name == p }?.choices.orEmpty() })
+        forwardedChoices(comp, s.name, editorComponents, { t, p -> editorCatalog.widgetSpec(t)?.props?.firstOrNull { it.name == p }?.choices.orEmpty() })
       } else {
         emptyList()
       }
@@ -3597,7 +3592,7 @@ private fun conditionOps(id: Int, cur: dev.keliver.portal.Cond?, field: String, 
  */
 private fun renderBindings() {
   Ui.clear(bindingsEl)
-  val contract = collectContract(LegacyCatalog, portalTree.value, editorComponents)
+  val contract = collectContract(editorCatalog, portalTree.value, editorComponents)
   val fields = stateFields(portalTree.value, contract)
   val key = "portal.state.${editTarget().key}"
   var state = decodeScreenState(runCatching { localStorage.getItem(key) }.getOrNull())
@@ -3897,7 +3892,7 @@ private fun propRowInner(
   // E8: an Int-coded prop (a layout enum, a KDoc-listed code) is a dropdown of its names.
   if (kind == PropKind.Int && choices.isNotEmpty()) {
     // A layout enum (`Constraint`, …) is no Int in source: a binding would not compile.
-    val enumBindable = bindable && LegacyCatalog.propSourceType(nodeType, key, editorComponents) == "Int"
+    val enumBindable = bindable && editorCatalog.propSourceType(nodeType, key, editorComponents) == "Int"
     return PropRow(label, PropRow.Layout.Compact)
       .control(choiceSelect(choices, props[key] as? Int ?: 0) { v -> sendOps(listOf(literalOp(nodeId, key, v))) })
       .action(tokenButtonIfAny(nodeId, nodeType, key, picker))
@@ -4201,7 +4196,7 @@ private fun renderMods() {
   val parentType = scopeParentType(portalTree.value, node.id)
 
   onNode.forEach { name ->
-    val spec = modifierSpecs.firstOrNull { it.name == name }
+    val spec = editorCatalog.modifiers.firstOrNull { it.name == name }
     val chip = Ui.el("div", "mod-chip")
     val head = Ui.el("div", "mod-head")
     head.appendChild(Ui.el("span", "t", name))
@@ -4259,7 +4254,7 @@ private fun renderMods() {
   addRow.appendChild(
     Ui.button("Add", "btn") {
       val name = sel.value.ifEmpty { return@button }
-      val spec = modifierSpecs.firstOrNull { it.name == name } ?: return@button
+      val spec = editorCatalog.modifiers.firstOrNull { it.name == name } ?: return@button
       val defaults: Map<String, Any?> = if (spec.props.isEmpty()) {
         mapOf(name to true)
       } else {
