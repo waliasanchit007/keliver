@@ -219,6 +219,7 @@ abstract interface dev.keliver.treehouse/FrameObserver { // dev.keliver.treehous
     abstract fun inputSeen() // dev.keliver.treehouse/FrameObserver.inputSeen|inputSeen(){}[0]
     abstract fun laidOut() // dev.keliver.treehouse/FrameObserver.laidOut|laidOut(){}[0]
     abstract fun layoutStarved() // dev.keliver.treehouse/FrameObserver.layoutStarved|layoutStarved(){}[0]
+    open fun listeningProvided() // dev.keliver.treehouse/FrameObserver.listeningProvided|listeningProvided(){}[0]
 }
 
 abstract interface dev.keliver.treehouse/FrameRecorderListener { // dev.keliver.treehouse/FrameRecorderListener|null[0]
@@ -495,6 +496,7 @@ final class dev.keliver.treehouse/FrameRecorder : dev.keliver.treehouse/FrameObs
     final fun inputSeen() // dev.keliver.treehouse/FrameRecorder.inputSeen|inputSeen(){}[0]
     final fun laidOut() // dev.keliver.treehouse/FrameRecorder.laidOut|laidOut(){}[0]
     final fun layoutStarved() // dev.keliver.treehouse/FrameRecorder.layoutStarved|layoutStarved(){}[0]
+    final fun listeningProvided() // dev.keliver.treehouse/FrameRecorder.listeningProvided|listeningProvided(){}[0]
     final inline fun onBatch(kotlin.collections/List<dev.keliver.protocol/Change>, kotlin/Function0<kotlin/Unit>) // dev.keliver.treehouse/FrameRecorder.onBatch|onBatch(kotlin.collections.List<dev.keliver.protocol.Change>;kotlin.Function0<kotlin.Unit>){}[0]
 }
 
