@@ -166,7 +166,13 @@ class ProductCorpusFrameGateTest {
   }
 
   /** Records [batches] through the real recorder and compares the replay with the live host; returns the outcome. */
-  private fun gate(index: Int, id: String, batches: List<List<Change>>, heightsOnly: Boolean = false): String {
+  private fun gate(
+    index: Int,
+    id: String,
+    batches: List<List<Change>>,
+    heightsOnly: Boolean = false,
+    onFrame: (dev.keliver.treehouse.StoredFrame) -> Unit = {},
+  ): String {
     val dir = Files.createTempDirectory("ms436-gate").also { directories.add(it) }.toOkioPath()
     val random = Random(7)
     var outcome = "failed: never ran"
@@ -248,6 +254,7 @@ class ProductCorpusFrameGateTest {
           outcome = "failed: the store gave no frame back"
           return@runSkikoComposeUiTest
         }
+        onFrame(frame)
         runOnUiThread {
           replayed = frame
           showReplay = true
@@ -309,6 +316,65 @@ class ProductCorpusFrameGateTest {
     assertTrue(rich == "equal" || rich.startsWith("not recorded: notMeasured:height:"), "the rich-text panel: $rich")
   }
 
+  /**
+   * What a differing sample is listed as: the three causes MS4-36 slice 2c accepted, each by the widget that has it, so a sample that
+   * differs for ANY other reason is a new line. Each cause is held by a test of its own: a text field drawn empty (the corpus draws
+   * its guest's "Sample": `emptyTextFieldsReplayEqualToLive`), `TimeInput`'s hour field focused on the live host and never in a replayed
+   * frame (the frame is unfocusable; the only difference is the focus ring, 676 pixels), an indeterminate progress indicator's loop
+   * (Material's own timer: it restarts at the replay, the frame cannot hold it).
+   */
+  private fun differsFor(id: String): String = when {
+    id.startsWith("TextField(") || id.startsWith("OutlinedTextField(") || id.startsWith("BasicTextField(") -> "differs: typed text"
+    id.startsWith("TimeInput(") -> "differs: focus ring"
+    id.startsWith("CircularProgressIndicator(") || id.startsWith("LinearProgressIndicator(") -> "differs: indeterminate loop"
+    else -> "differs"
+  }
+
+  /**
+   * MS4-36 slice 2c, item (4) (NF5's decision 14): the six text-field forms (Material 3 `TextField` and `OutlinedTextField`, and
+   * `BasicTextField`, each with a `String` value and with a `TextFieldState`) are recorded and drawn EMPTY from a stored frame.
+   * (1) Empty on the guest: the replay is pixel-equal to the live host, so the only difference the corpus lists (the guest's "Sample")
+   * is the typed text. (2) With typed text, the frame is still recorded, in both levels, and holds neither the value nor the state's
+   * wire (`initialText`): the text is never stored. (3) A `Shell` frame has the live host's height (I4).
+   */
+  @Test fun emptyTextFieldsReplayEqualToLive() {
+    if (!corpusEnabled()) return println("corpus: skipped on this platform")
+    val empty = CorpusEntry("emptyTextFields") { TextFieldsHolding("") }
+    val typed = CorpusEntry("typedTextFields") { TextFieldsHolding(TYPED) }
+
+    assertEquals("equal", run1(2000, empty.id, batchesOf(empty)))
+
+    for ((i, level) in listOf(FrameContent.Whole, FrameContent.Shell).withIndex()) {
+      var stored = ""
+      val outcome = run1(2010 + i, typed.id, batchesOf(typed, level), onFrame = { stored = it.snapshot.changes.toString() })
+      assertTrue(outcome.endsWith("differing pixels"), "$level: recorded, drawn without the typed text: $outcome")
+      assertTrue(stored.isNotEmpty() && TYPED !in stored, "$level: the typed text is not stored")
+    }
+
+    assertEquals("equal", run1(2020, typed.id, batchesOf(typed, FrameContent.Shell), heightsOnly = true))
+  }
+
+  /**
+   * MS4-36 slice 2c, item (9): an indeterminate progress indicator is Material's own timer, so a stored frame cannot hold it: it replays
+   * at the loop's start (the pixels differ in the arc's phase: listed in the ratchet as `differs: indeterminate loop`). What I4 asks
+   * is kept: the frame is as tall as the live host's, so nothing below it moves at the hand-off.
+   */
+  @Test fun indeterminateIndicatorsKeepTheirSize() {
+    if (!corpusEnabled()) return println("corpus: skipped on this platform")
+    val spinners = CorpusEntry("indeterminateIndicators") { IndeterminateIndicators() }
+    for ((i, level) in listOf(FrameContent.Whole, FrameContent.Shell).withIndex()) {
+      assertEquals("equal", run1(2030 + i, spinners.id, batchesOf(spinners, level), heightsOnly = true), "$level")
+    }
+  }
+
+  private fun run1(index: Int, id: String, batches: List<List<Change>>, heightsOnly: Boolean = false, onFrame: (dev.keliver.treehouse.StoredFrame) -> Unit = {}): String =
+    try {
+      gate(index, id, batches, heightsOnly, onFrame)
+    } finally {
+      hosts.forEach { it.close() }
+      hosts.clear()
+    }
+
   @Test fun theProductCorpusReplayedAgainstLive() {
     if (!corpusEnabled()) return println("corpus: skipped on this platform")
     val guest = guestCorpus + guestCorpusPickers + guestCorpusOverlays + guestIconCorpus
@@ -325,14 +391,14 @@ class ProductCorpusFrameGateTest {
       results += sample.id to outcome
     }
     // A pixel count is normalised ("differs"): it varies with the platform's text rendering, the ratchet is on the sample.
-    val kinds = results.map { (id, outcome) -> id to if (outcome.endsWith("differing pixels")) "differs" else outcome }
+    val kinds = results.map { (id, outcome) -> id to if (outcome.endsWith("differing pixels")) differsFor(id) else outcome }
     val report = results.joinToString("\n") { "${it.first}\t${it.second}" }
     writeArtifact("frame-gate/results.txt", report.encodeToByteArray())
     // What is not equal today, in the expected file's own format: the file to copy over it to shrink the list.
     val current = kinds.filter { it.second != "equal" }.sortedBy { it.first }.joinToString("\n", postfix = "\n") { "${it.first}\t${it.second}" }
     writeArtifact("frame-gate/expected.new.txt", current.encodeToByteArray())
     val equal = results.count { it.second == "equal" }
-    val differing = kinds.count { it.second == "differs" }
+    val differing = kinds.count { it.second.startsWith("differs") }
     val notRecorded = results.count { it.second.startsWith("not recorded") }
     val failed = results.count { it.second.startsWith("failed") }
     println("frame gate: ${results.size} samples, $equal equal, $differing differ, $notRecorded not recorded, $failed failed")
@@ -371,6 +437,9 @@ class ProductCorpusFrameGateTest {
     )
   }
 }
+
+/** The text the typed-text test puts in every field; it must never reach a stored frame. */
+private const val TYPED = "typed 4242"
 
 private fun <W : Any> HostProtocolAdapter<W>.widgetsUnderForTest(id: dev.keliver.protocol.Id): Map<Int, dev.keliver.widget.Widget<*>> =
   @OptIn(dev.keliver.protocol.KeliverFrameMarksApi::class)
