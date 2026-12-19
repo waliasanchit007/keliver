@@ -21,6 +21,7 @@ import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.toCompact
+import dev.keliver.compose.wire.toComposeString
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -32,7 +33,9 @@ public class CornerSize internal constructor(internal val dp: Dp?, internal val 
   public fun percentOrNull(): Int? = percent
   override fun equals(other: Any?): Boolean = other is CornerSize && other.dp == dp && other.percent == percent
   override fun hashCode(): Int = 31 * (dp?.hashCode() ?: 0) + (percent ?: 0)
-  override fun toString(): String = if (percent != null) "CornerSize($percent%)" else "CornerSize($dp)"
+
+  // As Compose's: `CornerSize(size = 8.0.dp)`, `CornerSize(size = 50.0%)` (its percent is a Float).
+  override fun toString(): String = if (percent != null) "CornerSize(size = ${percent.toFloat().toComposeString()}%)" else "CornerSize(size = $dp)"
 }
 
 @Stable public fun CornerSize(size: Dp): CornerSize = CornerSize(size, null)
@@ -44,15 +47,25 @@ public class CornerSize internal constructor(internal val dp: Dp?, internal val 
 /** The guest mirror of `androidx.compose.foundation.shape.CornerBasedShape`. */
 @Immutable
 public abstract class CornerBasedShape internal constructor(
-  public val topStart: CornerSize,
-  public val topEnd: CornerSize,
-  public val bottomEnd: CornerSize,
-  public val bottomStart: CornerSize,
+  internal val storedTopStart: CornerSize,
+  internal val storedTopEnd: CornerSize,
+  internal val storedBottomEnd: CornerSize,
+  internal val storedBottomStart: CornerSize,
 ) : Shape() {
+  // MS4-14d (design §44.1): a theme reference (`MaterialTheme.shapes.medium`) answers the host's corner sizes from the theme
+  // snapshot; the stored corners (what equals and the codec use) stay unset for it.
+  public open val topStart: CornerSize get() = storedTopStart
+  public open val topEnd: CornerSize get() = storedTopEnd
+  public open val bottomEnd: CornerSize get() = storedBottomEnd
+  public open val bottomStart: CornerSize get() = storedBottomStart
+
   override fun equals(other: Any?): Boolean = other != null &&
     other::class == this::class &&
-    (other as CornerBasedShape).let { it.topStart == topStart && it.topEnd == topEnd && it.bottomEnd == bottomEnd && it.bottomStart == bottomStart }
-  override fun hashCode(): Int = listOf(this::class.simpleName, topStart, topEnd, bottomEnd, bottomStart).hashCode()
+    (other as CornerBasedShape).let {
+      it.storedTopStart == storedTopStart && it.storedTopEnd == storedTopEnd && it.storedBottomEnd == storedBottomEnd &&
+        it.storedBottomStart == storedBottomStart
+    }
+  override fun hashCode(): Int = listOf(this::class.simpleName, storedTopStart, storedTopEnd, storedBottomEnd, storedBottomStart).hashCode()
 }
 
 /** The guest mirror of `androidx.compose.foundation.shape.RoundedCornerShape`. */
@@ -63,7 +76,8 @@ public class RoundedCornerShape(
   bottomEnd: CornerSize,
   bottomStart: CornerSize,
 ) : CornerBasedShape(topStart, topEnd, bottomEnd, bottomStart) {
-  override fun toString(): String = "RoundedCornerShape($topStart, $topEnd, $bottomEnd, $bottomStart)"
+  override fun toString(): String =
+    "RoundedCornerShape(topStart = $storedTopStart, topEnd = $storedTopEnd, bottomEnd = $storedBottomEnd, bottomStart = $storedBottomStart)"
 }
 
 @Stable public fun RoundedCornerShape(corner: CornerSize): RoundedCornerShape = RoundedCornerShape(corner, corner, corner, corner)

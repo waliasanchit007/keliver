@@ -73,8 +73,8 @@ public interface Widget {
   /** `@Replayable`: this widget may be drawn from a stored frame (NF5, [FramePropertyRule]). */
   public val replayable: Boolean get() = false
 
-  /** `@Scrolls`: this widget scrolls, so a frame is recorded only at its origin (NF5). */
-  public val scrolls: Boolean get() = false
+  /** `@AtOrigin`: this widget has a recorded position, so a frame is recorded only at its origin (NF5). */
+  public val atOrigin: Boolean get() = false
 
   public sealed interface Trait {
     public val name: String
@@ -143,8 +143,8 @@ public interface Modifier {
   /** `@Replayable`: this modifier may be drawn from a stored frame (NF5, [FramePropertyRule]). */
   public val replayable: Boolean get() = false
 
-  /** `@Scrolls`: this modifier makes its node scroll, so a frame is recorded only at its origin (NF5). */
-  public val scrolls: Boolean get() = false
+  /** `@AtOrigin`: this modifier makes its node scroll, so a frame is recorded only at its origin (NF5). */
+  public val atOrigin: Boolean get() = false
 
   /** `@HostReport`: the host answers this modifier's callback on its own, so its events are not input to a recording. */
   public val hostReport: Boolean get() = false

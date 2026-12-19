@@ -155,6 +155,9 @@ tasks.named('test').configure {
     rootProject.file('keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt').absolutePath,
   )
   inputs.file(rootProject.file('keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt'))
+  // MS4-32: the screen keliver-new-screen.sh writes on the 0.5 line (ScaffoldedScreenIngestTest: 0 RawCode).
+  systemProperty('dev.keliver.portal.newScreenScript', rootProject.file('scripts/keliver-new-screen.sh').absolutePath)
+  inputs.file(rootProject.file('scripts/keliver-new-screen.sh'))
   // MS4-10: every group's editor metadata (the catalog snapshot test reads them all).
   systemProperty('dev.keliver.portal.ms410.schemaRoot', rootProject.projectDir.absolutePath)
   // Every product group's editor file (derived from the root, so the optional groups are inputs too)

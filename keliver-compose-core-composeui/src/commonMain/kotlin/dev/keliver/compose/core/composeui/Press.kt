@@ -181,7 +181,7 @@ internal fun Modifier.pressSignal(key: Any?, onPress: () -> Unit, onCancel: () -
  *
  * It is also how a scroller tells NF5's recorder where it is (docs/SHOW_BEFORE_COMPUTE.md 2.3,
  * condition 5): while attached, the node registers [state] with its [owner] (the generated widget
- * that carries the scroller), whose `ScrollOrigin` reads it. [owner] is required, so a call site that
+ * that carries the scroller), whose `FrameOrigin` reads it. [owner] is required, so a call site that
  * forgets it does not read as "at its origin"; pass null only for a scroller no widget owns (a test's).
  */
 internal fun Modifier.pressScrollContainer(state: ScrollableState, enabled: Boolean, owner: GeneratedWidget?): Modifier =

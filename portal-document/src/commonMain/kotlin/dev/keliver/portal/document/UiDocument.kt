@@ -776,9 +776,21 @@ private fun indexArithMisfit(root: DocNode, h: Handle, v: PropValue, fields: Map
   // A BARE name: a screen field is fine, an unlisted name is a new field; but a name this document declares as an index elsewhere
   // and the contract does not list reads an index that is not in scope here (the code would not compile).
   val indexes = allIndexNames(root, fields)
-  val stale = v.parts.filterIsInstance<PropValue.Bind>().firstOrNull { '.' !in it.field && it.field !in inScope && it.field !in fields && it.field in indexes }
-    ?: return null
-  return "a template reads `${stale.field}`, an index of another block, which is no index in scope here and no screen field"
+  val bare = v.parts.filterIsInstance<PropValue.Bind>().filter { '.' !in it.field && it.field !in fields }
+  val stale = bare.firstOrNull { it.field !in inScope && it.field in indexes }
+  if (stale != null) return "a template reads `${stale.field}`, an index of another block, which is no index in scope here and no screen field"
+  // MS4-29f: the same for the item of an `items(list) { name -> }` block (a scalar item reads as a bare name).
+  val itemsHere = itemVarsAt(root, h)
+  val names = allLazyItemNames(root)
+  val staleItem = bare.firstOrNull { it.field !in inScope && it.field !in itemsHere && it.field in names } ?: return null
+  return "a template reads `${staleItem.field}`, the item of another block, which is no item in scope here (an `items(list) { name -> }` block's parameter) and no screen field"
+}
+
+/** MS4-29f: every item name an `items(list) { name -> }` / `itemsIndexed` block of [n] declares. */
+private fun allLazyItemNames(n: DocNode): Set<String> {
+  if (n !is DocNode.Widget) return emptySet()
+  val own = if (n.type == LAZY_ITEMS || n.type == LAZY_ITEMS_INDEXED) listOfNotNull((n.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() }) else emptyList()
+  return n.children.flatMapTo(HashSet<String>()) { allLazyItemNames(it) } + own
 }
 
 private const val LAZY_PREFIX = "lazy:"
