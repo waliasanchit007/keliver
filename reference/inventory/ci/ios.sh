@@ -441,13 +441,9 @@ fi
 
 # --- P4 -------------------------------------------------------------------------
 V="$(curl -sf "http://localhost:$RELAY_PORT/doc?project=default&screen=inventory" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
-# The size edit: the legacy StyledText has an Int fontSize; the ported route's generated Text has a
-# TextUnit one, which the ingest carries as a "c" literal holding its wire JSON text ("30sp", quotes included).
-if [ "$LIBRARIES" = local-maven ]; then
-  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "c", "s": "\"30sp\""}'
-else
-  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'
-fi
+# The size edit: target 2 is a StyledText on every leg (the legacy one, and the ported route's app component
+# since MS4-32 slice 3b), both with an Int fontSize.
+FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'
 cat > "$WORK/op-title.json" <<EOF
 {"baseVersion": $V, "envelope": {"session": "reference-app-ios", "atMillis": 0}, "ops": [
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "text",
