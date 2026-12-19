@@ -83,11 +83,13 @@ check_deps() { # <dependency report> <kv>: no legacy widget library, every dev.k
 
 case "${1:-}" in
   --check-manifest) [ $# = 4 ] || { echo "usage: $0 --check-manifest <manifest> <index> <kv>" >&2; exit 2; }; check_manifest "$2" "$3" "$4"; exit $? ;;
+  --list-avds)      "${ANDROID_HOME:-$HOME/Library/Android/sdk}/emulator/emulator" -list-avds; exit $? ;;
   --check-deps)     [ $# = 3 ] || { echo "usage: $0 --check-deps <report> <kv>" >&2; exit 2; }; check_deps "$2" "$3"; exit $? ;;
 esac
 
 # ---- arguments -------------------------------------------------------------------------------------------------
-WORK="${1:?usage: $0 <work-dir> [--evidence <dir>] [--port <n>] [--avd <name>] [--maven <dir> --reuse] [--no-device] [--ios] [--keep]}"
+[ "$#" -ge 1 ] || { echo "usage: $0 <work-dir> [--evidence <dir>] [--port <n>] [--avd <name>] [--maven <dir> --reuse] [--no-device] [--ios] [--keep]" >&2; exit 2; }
+WORK="$1"
 shift
 EVDIR=""; PORT=""; AVD=""; MAVEN=""; REUSE=0; DEVICE=1; IOS=0; KEEP=0
 while [ "$#" -gt 0 ]; do
