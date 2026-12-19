@@ -620,7 +620,7 @@ internal object PerFrameCache {
     if (fresh == remembered) return true
     val a = fresh.json as? JsonObject ?: return false
     val b = remembered.json as? JsonObject ?: return false
-    val remote = (a["in"] as? JsonObject)?.containsKey("remote") == true
+    val remote = (a["in"] as? JsonObject)?.containsKey("remote") == true || (a["in2"] as? JsonObject)?.containsKey("remote") == true
     return remote && a.filterKeys { it != "fb" } == b.filterKeys { it != "fb" }
   }
 

@@ -1028,8 +1028,11 @@ differs from Compose, each a compile error or a documented difference, not a sil
   lists in `perFrameFields` (today `SwipeToDismissBoxState.progress` and `requireOffset()`) is the form's input, read by
   the host from its own state each frame (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`:
   41 frames while a finger drags and the box settles, 0 differing pixels, 0 batches, on the JVM and the iOS simulator). Such a form is `PerFrameForm`
-  version 2; every other form stays version 1. What still differs: (a) a field and an animated value in ONE lambda are
-  two inputs, refused with their message (`{ state.progress * fill }`); (b) any other field of a remote object is an
+  version 2; every other form stays version 1. What still differs: (a) two host values in ONE lambda or `graphicsLayer {}` block (a field and an animated value, or two
+  animated values) are a form only as a SUM or a PRODUCT of one form of each (`{ state.progress * fill }`, `alpha = p * q`; design §37.4, MS4-51b remainder:
+  the form is `in` and `in2` with `sum`/`prod`/`y` components, wire version 2; a product whose parts have a clamp is within
+  3 ULPs, not always bit for bit, where `p * fill` is exact); anything else (an outer shift or scale such as `1f - p * q`, a curve of
+  the product, a third value, an `offset {}` over two values) is refused with the message that names both values and the two forms the host evaluates; (b) any other field of a remote object is an
   ordinary observed read, a constant of the form that the host's report re-probes, so a lambda over a field nobody listed
   (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`'s `lastVelocity`) steps at the report's rate, at most
   once a frame, one frame late (U51's lag), with no report (`AnchoredDraggableState.offset`, `requireOffset()` and

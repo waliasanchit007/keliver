@@ -2716,7 +2716,94 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
   guest through a new host-to-guest event, a schema change with a lock level; the guest compares): 0.5 day plus the lock level's
   review. A source position per literal (a compiler plugin or the Compose compiler's own key; not available to generated
   stubs): 0.25 day only if a plugin route is taken. The layer form in `PerFrameCache` and `PerFrameBudget` (§37.2): 0.25 day. One form
-  per input in a layer block: 1 day. A phone's probe time: with the A12 run.
+  per input in a layer block: 1 day. A phone's probe time: with the A12 run. (§37.4 did the layer form in the cache and budget
+  and two inputs in one lambda or block, as a sum or a product.)
+
+### 37.4 MS4-51b remainder: the layer form in the cache and budget; two inputs in one lambda or block
+
+**(A) The `Layer:` form is remembered and counted like the others.** `Modifier.graphicsLayer {}` ran its probe on every
+recording (`rememberRecordedBlock`'s own `derivedStateOf` was the only cache, per call site, so a caller that recomposed with a
+new block instance probed in full, and nothing counted a block that re-probed every frame). `PerFrameCache.remembered` is now
+the one entry point (`form()` for a value lambda, `perFrameLayerRemembered` for a block): a `derivedStateOf` per block
+instance, keyed by the block and the size it is recorded at (`variant`: a block that read `size` is recorded again at the host's
+report, as a first probe), holding the form AND what the caller computed in the same run (the block's recording at rest: the
+run that makes the form is the run that makes the recording, so a hit costs no block run at all). A re-probe (guest state the
+block read changed, an animated reference's spec or label changed) is counted by `PerFrameBudget` under the site text
+`Modifier.graphicsLayer { … }` and the block's class (so on Kotlin/JS every layer block pools into the one site, as every
+literal passed to one stub does: §37.3), with the same report past 30 a second. A new block instance is a first probe and
+does not count. `PerFrameCache.sample` skips a layer entry: `PerFrameLayerSampler` is the layer's check (it holds the size).
+Tests: `PerFrameLayerTest` (a block reused across frames runs 0 more times; a changed state or size probes again; 60 re-probes
+a second report once naming the layer site; 100 new instances do not).
+
+**(B) Two inputs: what a form over two host values is.** The form stays separable. The host evaluates one component per frame
+from two numbers, so the grammar names the shapes instead of carrying an expression language:
+
+```
+{"v":2,"in":<input>,"in2":<input>,"out":[<component>, …],"ctor":…?,"fb":[…]}
+<input>     = {"anim":…,"t":…,"to":…} | {"remote":{"obj":…,"cls":…,"m":…}}      (either kind, in either place)
+<component> = {"k":c} | {"pass":true} | {"lines":…}            over the FIRST input (the one-input kinds, unchanged)
+            | {"y":<part>}                                      follows the second input only
+            | {"sum":[<part of x>,<part of y>]}                 a(x) + b(y), in Float
+            | {"prod":[<part of x>,<part of y>]}                a(x) * b(y), in Float
+<part>      = {"k":c} | {"pass":true} | {"lines":…}             never nested, never rounded
+```
+So `{ state.progress * fill }` is `{"v":2,"in":{"remote":…},"in2":{"anim":…},"out":[{"prod":[{"pass":true},{"pass":true}]}]}`,
+and a `graphicsLayer { translationX = state.progress * fill * 160f; alpha = state.progress * fill }` block is one `Layer:` form
+(`Layer:alpha,translationX`) whose components are over the same two inputs; a setter that follows one input only is `y`
+(second) or the one-input kind (first), a setter that follows neither stays in the recorded commands as before. **What is
+refused**: a lambda that is neither a sum nor a product of one form of each (`p * q + p + q`, `p * p * q`, `(p * q).coerceIn(0f, 1f)`,
+`1f - p * q`, `lerp(p, q, r)`), three host values, a `Modifier.offset {}` (an `IntOffset` has rounded components: its two-input form
+is not in the grammar), and a second read at only some inputs. Each keeps `TWO_INPUTS`'s message where it already applied, and
+the new case, `NOT_SEPARABLE`, says: "it reads two host values (A and B), but it is neither a sum nor a product of one function of each
+… With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each".
+
+**The input vector and the probe.** Discovery already records each hooked read in order (animated references and listed
+remote fields alike); with exactly two, the first read is `in` and the second `in2`, and both are held at their probe values
+(`ProbeRun.x`, `.y`, one `readChosen` flag each: a probe call that does not read both is `TWO_INPUTS`, so a `try` around a
+read cannot hide it, as in one input). A third hooked read aborts as before. The lambda is a function `F(x, y)`; `recogniseTwo`
+(`Recognise2.kt`) recognises it by slices at a base point `(bx, by)`: `F(x, by)` and `F(bx, y)` are each recognised as a ONE-input
+form by the existing `recogniseFloat` (steps 3 to 7 of the note: ladder, corners, snap, validation), so each part keeps the
+one-input guarantees (4 ULPs of the largest term, 4 corners). The candidates are built from the two FITTED parts by exact
+scaling (product: `f = a/m`, `g = b·m/c`, `c = F(bx, by)`) or shifting (sum: `f = a - s`, `g = b - (c - s)`), because the split of
+a constant between the parts is free; the normalisations that make a part the input itself (`m = by` or `m = c/bx`; `s = by` or
+`s = c - bx`) are tried with the raw one, and a slope within 2 ULPs of ±1 is ±1 (so `p * fill` comes out as two pass-throughs and
+the host computes native's single multiply bit for bit). Scaling the coefficients, not the probed values, matters: shifting a
+probed `x + 1f` would put one ULP of 1 into a part that is `x`. A candidate stands only if it matches the lambda within 8 ULPs of
+its largest term on a 7 × 7 grid of OFF-AXIS points (irrational fractions of both usual ranges and points beyond them): that is
+what separates `p * q` from `p * q + p + q`, whose slices are straight too. The simplest valid candidate over the bases wins (the
+values at rest first; then the origin where both domains hold it, which gives a sum without the rounding of a large `c`; then an
+interior point; a product whose rest slice is constant, `progress = 0` at rest, is found at the next base). The lambda calls are
+about 330 for `progress * fill` and 1 000 to 1 700 for the cases in `PerFrameTwoInputTest` (a block runs once per distinct input
+pair: `perFrameLayer` memoises by both inputs), 3 to 5 times a one-input form: the A12's time is with the A12 run. A sampled
+check compares `in`, `in2`, `out` and `ctor` as it does for one input (`sameForm`), skipping `fb` when either input is remote.
+
+**The wire version and the lock** (the maintainer's rule: any wire change is a new lock level above main's). The form's payload is
+not in any lock: `PerFrameForm` is recorded by name only, and a layer form travels in a block's command array (§37.2). What a
+lock gates is a bundle's names (`10@28`): there is nothing to append for a payload grammar. So this slice adds **no lock
+level** and writes the new kinds as **version 2**, which §37.1's version rule allows while core is unfrozen (`core.lock.json` has no
+`frozen`; no released host knows any version of the form, and a host built from main before this commit that meets `in2` fails its
+closed decoder with `PerFrameFormException`, draws `fb` and reports once). **After the freeze** a new kind is `v` 3 and, to
+make a host below it refuse the bundle, a lock record (a `types` line on the form's declarations or a new entry in `values.lock.json`,
+a level above main's): that rule is unchanged, only its first use is later. `python3 -I scripts/keliver-lock-levels-check.py
+--base refs/remotes/origin/main` passes with no lock changed. (Decision for the maintainer: if the 0.5.0 freeze is to name the form
+grammar in the lock, that is a level and a line, 0.25 day, better before the freeze than after.)
+
+**The host** (`PerFrame.kt`): `rememberHostPerFrameFloat` and `rememberHostPerFrameLayer` read both inputs in the phase that
+reads the value (an animation run here, or the root's registry for a remote field) and evaluate `eval2`; a NaN in either (an
+object not bound here) draws `fb`. A form that cannot be set up (`checkInput` over both) draws `fb` and reports once.
+
+**Gate** (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`, same source, the swipe panel gains
+`{ state.progress * fill }` and `graphicsLayer { translationX = state.progress * fill * 160f; alpha = state.progress * fill }`):
+41 frames while a finger drags and the box settles with the animated target changing, 0 differing pixels, 0 batches from the
+drag's start (the new forms are `in` remote, `in2` animated, products of two pass-throughs; the translation `160x` times `y`).
+
+**Left, costed.** (1) A product or a sum with an outer affine (`1f - p * q`, `p * q + 0.2f`, `lerp(a, b, p * q)`): the
+commonest next form: a `"add"`/outer scale on `prod` and `sum`, recognised by solving the shift from four off-axis points: 0.5 day.
+(2) A third input, or an `IntOffset` over two inputs (`offset { IntOffset((drag * slide).roundToInt(), 0) }` with both
+hooked): a rounded product has no fit in the one-input rounded recogniser: 0.5 day each. (3) A mixed term (`p * q + p + q` is
+`(p + 1)(q + 1) - 1`, an outer shift of a product of shifts: (1) covers it). (4) QuickJS and the A12's probe time for two-input
+forms (about 4 times the calls of one input): with the A12 run. (5) The two-input form in the editor (MS4-29 reads these
+lambdas as RawCode already): none.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
