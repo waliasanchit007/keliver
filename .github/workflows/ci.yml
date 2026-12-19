@@ -309,6 +309,11 @@ jobs:
       - name: keliver-init writes each line's template
         run: bash scripts/keliver-init-selftest.sh "$RUNNER_TEMP/keliver-init"
 
+      # keliver-new-editor.sh on both lines (MS4-53 slice 3b): the 0.4 editor byte for byte, the 0.5 editor
+      # generated-only (no legacy module). Shell only; seconds.
+      - name: keliver-new-editor writes each line's editor
+        run: bash scripts/keliver-new-editor-selftest.sh "$RUNNER_TEMP/keliver-new-editor"
+
       # keliver-runtime-line.sh's one table of versions per line (Zipline, Kotlin,
       # AGP, compileSdk, Gradle): each Keliver version gets its line, and the
       # 0.4 line's wrapper is still templates/app-wrapper's. Shell only; seconds.
@@ -317,7 +322,7 @@ jobs:
 
       # keliver-new-device-target.sh and keliver-new-editor.sh: what they write
       # for each line, and what they refuse (no appRuntime.keliverVersion, a
-      # version past the newest line, the editor on a line other than 0.4).
+      # version past the newest line; the editor writes both lines since MS4-53 slice 3b).
       # Shell only (no --compile, which builds the generated guest); seconds.
       - name: Device target and editor scaffolders (no compile)
         env:
