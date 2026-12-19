@@ -25,6 +25,10 @@ import kotlin.test.assertEquals
 
 /** K2: the editor's token list and which tokens its picker offers for a prop. */
 class EditorTokensTest {
+  @kotlin.test.BeforeTest fun legacyGrammar() = TestLegacySupport.install()
+
+  @kotlin.test.AfterTest fun noLegacyGrammar() = TestLegacySupport.remove()
+
   private val json = """
     [{"ref":"C.Ink","owner":"C","name":"Ink","kind":"Int","value":-14737633,"const":true,"package":"app","import":"app.C","file":"Tokens.kt","ambiguous":false},
      {"ref":"C.Gap","owner":"C","name":"Gap","kind":"Double","value":12.0,"const":true,"package":"app","import":"app.C","file":"Tokens.kt","ambiguous":false},

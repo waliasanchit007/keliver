@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * composes the call. A throw in the canvas composition itself would stop the
  * whole preview (Compose cannot catch it around a composable call).
  */
-internal object DiscardingCompiledProbe : CompiledComponentProbe {
+internal class DiscardingCompiledProbe(private val widgetVersion: UInt) : CompiledComponentProbe {
   private val noBack = object : OnBackPressedDispatcher {
     override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable =
       object : Cancellable {
@@ -58,7 +58,7 @@ internal object DiscardingCompiledProbe : CompiledComponentProbe {
     val composition = ProtocolRedwoodComposition(
       scope = CoroutineScope(job + BroadcastFrameClock()),
       guestAdapter = guest,
-      widgetVersion = EDITOR_WIDGET_VERSION.toUInt(),
+      widgetVersion = widgetVersion,
       onBackPressedDispatcher = noBack,
       saveableStateRegistry = null,
       uiConfigurations = MutableStateFlow(UiConfiguration()),

@@ -3,9 +3,10 @@
 // GeneratedRenderNode.kt is produced by :portal-schema-codegen:generatePortalCode.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
-// Published: the generated RenderNode interpreter + preview contracts.
+// MS4-53 slice 3 (Q17): legacy's RenderNode interpreter publishes only with -PkeliverLegacy (the Central
+// workflows pass neither flag). The preview contracts it used to hold are portal-preview, published.
 redwoodBuild {
-  publishing()
+  if (rootProject.hasProperty('keliverLegacy')) publishing()
 }
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'org.jetbrains.compose'
@@ -49,6 +50,7 @@ kotlin {
     commonMain {
       dependencies {
         api projects.portalCore
+        api projects.portalPreview
         api projects.keliverCapabilities
         api projects.keliverMaterialCompose
         api projects.keliverLayoutCompose

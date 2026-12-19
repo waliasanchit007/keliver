@@ -15,7 +15,6 @@
  */
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.isValidUnder
-import dev.keliver.portal.modifierSpecs
 
 // K1: scoped layout modifiers (flex, margin, width, …) are members of
 // RowScope/ColumnScope/BoxScope — they exist only inside those widgets'
@@ -23,7 +22,7 @@ import dev.keliver.portal.modifierSpecs
 
 /** The modifier palette for a node whose scope-giving parent is [parentType]. */
 internal fun modifiersOfferedUnder(parentType: String?): List<String> =
-  modifierSpecs.filter { it.isValidUnder(parentType) }.map { it.name }
+  editorCatalog.modifiers.filter { it.isValidUnder(parentType) }.map { it.name }
 
 /**
  * The widget whose content lambda node [id] sits in. Condition/Else/Repeat are

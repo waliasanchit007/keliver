@@ -16,10 +16,6 @@
 package dev.keliver.portal.render
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.currentCompositionLocalContext
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import dev.keliver.Modifier
 import dev.keliver.portal.Action
 import dev.keliver.portal.Bind
@@ -65,7 +61,7 @@ public class CompiledArgException(message: String) : IllegalArgumentException(me
  * template its text. A required argument the instance leaves out previews
  * the same sample value transparent expansion uses.
  */
-public class CompiledCall internal constructor(
+public class CompiledCall(
   private val node: WidgetNode,
   /** The instance's own modifiers, built in its parent's scope, plus its selection tag. */
   public val modifier: Modifier,
@@ -75,11 +71,17 @@ public class CompiledCall internal constructor(
    * presenter) and its slot composes nothing.
    */
   private val probing: Boolean = false,
+  /**
+   * EDITOR-INTERNAL (MS4-53 slice 3): draws one child node of the instance, as the editor's canvas draws
+   * a document node. The canvas builds the call, so the module that draws (legacy's, with RenderNode)
+   * hands its renderer in; an adapter never constructs a [CompiledCall].
+   */
+  private val renderChild: @Composable (WidgetNode) -> Unit,
 ) {
   private val decoded = ArrayList<Any?>()
 
   /** What [bind] read, in order — the key the failure probe is remembered by. */
-  internal fun decodedValues(): List<Any?> = decoded
+  public fun decodedValues(): List<Any?> = decoded
 
   /** True when the instance passes [name] (even as an explicit `null`). */
   public fun has(name: String): Boolean = name in node.props
@@ -184,7 +186,7 @@ public class CompiledCall internal constructor(
    * slot lambda has no layout receiver, so neither do they — as on a device.
    */
   public fun content(): @Composable () -> Unit =
-    if (probing) ({}) else ({ node.children.forEach { RenderNode(it, null) } })
+    if (probing) ({}) else ({ node.children.forEach { renderChild(it) } })
 
   /** For a component with no content slot: an instance with children cannot be previewed compiled. */
   public fun noContent() {
@@ -218,85 +220,4 @@ public class CompiledCall internal constructor(
 
   /** Transparent expansion's sample for a required text argument (ComponentSpec.sampleFor). */
   private fun sample(name: String): String = name.replaceFirstChar { it.uppercaseChar() }
-}
-
-/**
- * Runs a compiled call once OUTSIDE the canvas composition and returns what it
- * threw, or null. Compose cannot catch an exception thrown while composing,
- * and one thrown in the canvas composition stops the whole preview; the probe
- * finds it first, so the instance falls back to its placeholder instead.
- * The call it gets is a probe copy (events do nothing, the slot composes
- * nothing) wrapped in the canvas's composition locals at the instance.
- * Effects launched later and recompositions driven by the component's own
- * state are not probed.
- *
- * Cost: one throwaway guest composition per (component, decoded arguments,
- * modifiers, composition locals) the canvas meets — remembered, so a stable
- * instance is probed once; each Repeat row with different values is its own.
- */
-public fun interface CompiledComponentProbe {
-  public fun failureOf(content: @Composable () -> Unit): Throwable?
-}
-
-/**
- * EDITOR-INTERNAL hook, not for apps: the editor shell sets it (portal-editor's
- * DiscardingCompiledProbe, installed with the entry's adapters). It is public
- * only because the shell lives in another module. Null = no probe.
- */
-public var compiledComponentProbe: CompiledComponentProbe? = null
-
-/**
- * Renders the component instance [node] through [adapter]: its arguments
- * decoded, its modifiers (and selection tag) built in [scope] and handed to
- * the component's `modifier` parameter, exactly as the compiled call on a
- * device. When an argument cannot be decoded, or the probe sees the call
- * throw, [fallback] renders instead with the reason.
- */
-@Suppress("ktlint:compose:content-slot-reused") // fallback replaces the component, one failure at a time: no state to keep.
-@Composable
-public fun RenderCompiledComponent(
-  node: WidgetNode,
-  scope: Any?,
-  adapter: CompiledComponent,
-  fallback: @Composable (reason: String) -> Unit,
-) {
-  val call = CompiledCall(node, nodeModifier(node, scope))
-  val bound: Result<@Composable () -> Unit> = try {
-    Result.success(adapter.bind(call))
-  } catch (e: Throwable) {
-    Result.failure(e)
-  }
-  val content = bound.getOrNull()
-  if (content == null) {
-    fallback("compiled preview: ${reasonOf(bound.exceptionOrNull())}")
-    return
-  }
-  val probe = compiledComponentProbe
-  // The canvas's composition locals here (the app's screen wrapper Theme,
-  // UI configuration, …): the probe composes the call inside them too, so a
-  // component that needs one is not reported as failing.
-  val locals = currentCompositionLocalContext
-  val failure = if (probe == null) {
-    null
-  } else {
-    remember(node.type, call.decodedValues(), call.modifier, locals) {
-      runCatching {
-        val probeContent = adapter.bind(CompiledCall(node, call.modifier, probing = true))
-        // …but never the canvas's saveable-state registry: the probe must
-        // neither register state into it nor consume what it restored.
-        probe.failureOf {
-          CompositionLocalProvider(locals) {
-            CompositionLocalProvider(LocalSaveableStateRegistry provides null) { probeContent() }
-          }
-        }
-      }.getOrElse { it }
-    }
-  }
-  if (failure != null) fallback("compiled preview failed: ${reasonOf(failure)}") else content()
-}
-
-private fun reasonOf(e: Throwable?): String = when (e) {
-  null -> "unknown error"
-  is CompiledArgException -> e.message ?: "an argument could not be decoded"
-  else -> listOfNotNull(e::class.simpleName, e.message).joinToString(": ").ifEmpty { "error" }
 }
