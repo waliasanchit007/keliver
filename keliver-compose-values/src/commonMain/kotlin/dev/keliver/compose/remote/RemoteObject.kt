@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.perframe.PerFrameProbes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -188,11 +189,24 @@ public class RemoteObject(
    * nor read as snapshot state, so the guest is never told the field each frame. Any other member is an ordinary read (a
    * constant of the form, re-probed when the host reports a change).
    */
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   public fun read(member: Int): JsonElement? {
     val probe = PerFrameProbes.current
     if (probe != null) {
       val field = perFrameFields[member]
       if (field != null) return probe.readRemote(this, member, field) { peek(member) }
+    } else {
+      // MS4-51b remainder (design §37.3): a per-frame field read anywhere but a per-frame lambda is an ordinary observed read,
+      // so from now on the host reports it to the guest on every change, each frame while it moves: the cost the per-frame
+      // binding exists to avoid. Said once per field (the sink drops a message it already sent).
+      perFrameFields[member]?.let { f ->
+        AnimationMismatches.report(
+          "Keliver: `${f.name}` is read outside a per-frame lambda, so the host now reports it to the guest on every change, " +
+            "each frame while it moves (and the guest recomposes whatever reads it). Read it inside the lambda that follows it " +
+            "(`progress = { state.progress }`, `Modifier.offset { … }`), where the host evaluates it each frame and nothing " +
+            "crosses; keep a read in an event handler only when it must run once.",
+        )
+      }
     }
     if (member !in seen && queued.add(member)) signal.trySend(Unit)
     return fields[member] ?: seeds[member]

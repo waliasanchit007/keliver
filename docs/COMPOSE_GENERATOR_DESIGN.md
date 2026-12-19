@@ -2665,7 +2665,58 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
   same-named declaration is a generated one that needs an argument.
 - **Remainder, costed:** a host-reported sampled check (the host sends the form's value at a sampled input through a new event,
   the guest compares): 0.5 day; the sampled check for `graphicsLayer {}`: 0.1 day; an early exit in the fit's snap (QuickJS
-  time above): 0.25 day; a phone's probe time: with the A12 run.
+  time above): 0.25 day; a phone's probe time: with the A12 run. (§37.3 did the layer check, the early exit, the field report and
+  the per-stub site key; the host-reported check and a phone's time are what is left.)
+
+### 37.3 MS4-51b remainder: the layer sampled check, the snap's early exit, the field report, the site key, and C3's K12 sweep
+
+- **C3's K12 sweep** (`GenericSurveyTest.everyK12ParameterBindsOrFailsWithItsMessage`). It reads every K12 parameter (a function
+  type the slot classifier calls K12: a value lambda `() -> T` or `Density.() -> T`) on the surface of every package
+  `core.json` includes, and asserts that each one is accounted for BY WHAT THE GENERATOR EMITTED in the checked-in guest sources
+  (not by the message function, which answers K12 for any K12 type), per parameter and per declaration (every match is tied to
+  the declaration's package and name): it BINDS (a generated
+  `<param> = …perFrame…("<label>` call site names this parameter: the progress lambdas and `offset`/`absoluteOffset`), is SAMPLED by a
+  remote object's factory (an emitted `<name>(…, <param>: () -> …)` that RETURNS a class declared `(public val remote: RemoteObject)`:
+  `rememberPagerState`/`rememberCarouselState`; a plain wrapper that keeps the lambda is not this), FAILS WITH K12's MESSAGE (an emitted
+  `@Deprecated` text naming this parameter and its type, directly above the next declaration, which must be `<name>` with this
+  parameter), fails through its DECLARATION (an error stub of `<name>` in that package holding the parameter as `<param>: Any?`, whose
+  message names a parameter of the same stub: the declaration's first PROBLEM parameter, a K12 or a K13 one, e.g.
+  `AnchoredDraggableState`'s names `positionalThreshold`, not its K12 `velocityThreshold`), is a CONSTRUCTOR the remote object's class
+  refuses (`CarouselState()`, an ERROR: the guest cannot call it, and its factory is the sampled one), or is NOT IN THE GUEST API (no
+  declaration, or an ERROR-level "not in the generated API" one: a compile error). A K12
+  parameter in none of these fails the test, so a new one cannot arrive silent. Today: 24 parameters, 4 bind, 2 sampled by a factory,
+  6 fail with their message, 6 through their declaration's stub, 1 constructor refused, 5 not in the guest API, 0 neither (the counts go to
+  `build/k12-sweep.md`). `k12MatchersRefuseNearMisses` calls the matchers on synthetic text: a wrapper that keeps the lambda, a
+  normally emitted overload beside a stub, a message for another declaration (and in another package) each land in `neither`. The check
+  reads text, so it is as strong as the emitted wording: reword the message and the test says so.
+  A shape the binding serves
+  (`() -> Float`) binds only where a call site exists: `AnchoredDraggableState.velocityThreshold` and `SheetState`'s thresholds have
+  the same shape and are constructor or state lambdas, so they fail with the message. (They are what MS4-47's `anchoredDraggable`
+  and a later row's state objects take on, with one `perFrameFields` line each.)
+- **The sampled check for `graphicsLayer {}` blocks** (`PerFrameLayerSampler`, a debug host only). The block is probed AGAIN on
+  the first composition of the call site and every `PerFrameProbes.sampleEvery`-th after (the same rate as a lambda's check), at
+  the size its recording was made at, and its layer form is compared with the one the recording sent (`sameForm`: `in`, `out`,
+  `ctor`, and the value at rest only where the input is not remote). A difference is reported through `AnimationMismatches`, never
+  thrown. The recording is refreshed first without subscribing the composition to what the block reads. It still compares the
+  guest's second probe with its first, not with a host value.
+- **The fit's early exit.** When the unsnapped fit already reproduces every probe and every check point bit for bit, the
+  coefficient snap returns it without trying its 24 other candidates (same result, since the search keeps the first of equals and
+  the fit is its first candidate). `SnapStats` counts early exits and searches for the test.
+- **A listed field read outside a lambda.** `RemoteObject.read` of a `perFrameFields` member with no probe running is an
+  ordinary observed read: the host then reports the field to the guest on every change. It is reported once per message through
+  `AnimationMismatches` (whose sink prints by default), naming the field and the lambda to move the read into. It is reported in
+  every build, not only a debug one: the read is legal, only costly.
+- **The site key.** `PerFrameBudget`'s key is now the lambda's class AND the generator's site text (the stub's parameter text,
+  `LinearProgressIndicator(progress = { … })`, `Modifier.offset { … }`). On the JVM and Kotlin/Native the class still separates
+  literals; on Kotlin/JS, where every function has one class, the site text separates STUBS, so two stubs that each re-probe 16
+  times a second no longer report together. What the generator cannot do is tell two literals passed to the SAME stub apart (it
+  does not see the user's literal), so those still pool on Kotlin/JS. No new generated code: the text was already emitted, so no
+  lock level and no regeneration changed.
+- **Left, costed.** The host-reported sampled check (the host evaluates the form at a sampled input and sends the value to the
+  guest through a new host-to-guest event, a schema change with a lock level; the guest compares): 0.5 day plus the lock level's
+  review. A source position per literal (a compiler plugin or the Compose compiler's own key; not available to generated
+  stubs): 0.25 day only if a plugin route is taken. The layer form in `PerFrameCache` and `PerFrameBudget` (§37.2): 0.25 day. One form
+  per input in a layer block: 1 day. A phone's probe time: with the A12 run.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
@@ -3781,3 +3832,37 @@ emulator and gives both platforms one result format and a control.
 - **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
   locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
   job whose artifact is `corpus-golden-results`).
+
+### 43.1 MS4-05c: a paused clock for infinite animations, U66's density test, the `toString()` text
+
+Slice 1 left the corpus with differences that were not host bugs: five samples that run an infinite animation (the four indeterminate progress
+indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the emulator, and Google's samples that print a `Color` or a theme shape.
+
+- **The paused clock (the test clock only).** An infinite animation starts when its widget is first composed, and `renderPair` composed the native copy at
+  `setContent` but the guest's host widget one recomposition later, so the two were captured at different frames of the loop (56 to 239 differing pixels).
+  `pausedClockSample(id)` (CorpusShared.kt: the declarations of the four indicators and `PullToRefreshBox`, and Google's two Material 3 indeterminate
+  samples) makes `renderPair` show each side from an EMPTY slot for the same number of frames: one frame with nothing, the native copy for 40 frames
+  and capture, one frame with nothing, the guest for 40 frames and capture. Nothing a widget draws changes; `SameSourceTest`'s `M3Progress` did the same by hand.
+  `CorpusGoldenAndroidTest.renderPairOnDevice` does the same staging (not yet run on a device: the first corpus-golden run says whether its five
+  Android entries are now equal, and the ratchet then asks for their removal).
+- **A sample that is not a phase.** Google's `animation-core/InfiniteProgressIndicator` still differs after this (KNOWN_BUGS U73): shifting the native side by
+  up to 6 frames either way never reaches 0, so it is a host or guest finding (the dots' `initialStartOffset`s), not the clock. It stays listed.
+- **The corpus host tells the guest its theme.** `renderPair` now sends `UiConfiguration(density, theme = themeSnapshot())` from the content's first frame, as a
+  real host does (`keliver.themeSnapshot@1`, §44), and the guest's density is the window's (`guestDensity`, default `density`). All 540 corpus samples and
+  Google's stay equal with it.
+- **U66 at density 2 does not reproduce on the JVM.** `PagerDensityTest` (same-source, so the iOS simulator runs it too) draws the pager samples at window
+  density 2 with the guest told 2 (a device host's case) and told 1, and at window density 1 with the guest told 1: equal in pixels and semantics in all three
+  cases (12 renders over the four pager samples). The guest's pager window counts pages, never pixels or dp, so there
+  is no pixels-versus-dp error to fix; the Android run now records the host's events and the guest's wire for a differing sample, and KNOWN_BUGS U66
+  has the plan. Both pager ids stay in `CorpusGoldenAndroidTest`'s expected lists.
+- **`toString()` text.** The guest mirrors print as Compose prints them where the text can match: `CornerSize(size = 8.0.dp)` and `CornerSize(size = 50.0%)`,
+  `RoundedCornerShape(topStart = ..., topEnd = ..., bottomEnd = ..., bottomStart = ...)` (`ShapeToStringTest` compares each against Compose's own), `Dp`
+  with a `.0` on an integral value on Kotlin/JS too (`toComposeString`, Wire.kt), and a theme shape reference prints the shape it resolves to once the snapshot has
+  it (`Shape(ref=shapes.small)` only without a snapshot): Google's `ThemeShapeSample` is equal in pixels and semantics. The JVM and Kotlin/JS agree for integral
+  sizes only (JS prints more digits of a non-integral float; the M3 theme shapes are integral). **`Color.toString()` stays a stated divergence** (the maintainer's
+  ruling of 2026-12-05, re-examined: it needs the colour-space name and the channel floats, and a non-integral channel prints differently on Kotlin/JS, so a JVM-green
+  match would not hold in QuickJS); `google:foundation/SelectableSample` keeps its two listed lines with that reason.
+- **Counts (2026-12-19, local).** JVM corpus: 540 samples, 535 equal and 5 differing before, 540 equal after (semantics 540 equal both times). iOS simulator
+  corpus: 540 samples, 5 differing before (slice 1's record), 540 equal after, semantics 540 equal. Google's samples: 165 rendered; 7 samples listed as
+  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 4 after: `SelectableSample` (`Color.toString()`), `InfiniteProgressIndicator` (U73), and the
+  semantics-only `SimpleAnimatedContentSample` and `CrossfadeSample` (native's extra node, MS4-20c). Android: not run (CI's corpus-golden.yml).

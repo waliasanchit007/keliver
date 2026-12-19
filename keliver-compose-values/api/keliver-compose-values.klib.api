@@ -1466,6 +1466,13 @@ final class dev.keliver.compose.perframe/PerFrameLambdaException : kotlin/Illega
     constructor <init>(kotlin/String) // dev.keliver.compose.perframe/PerFrameLambdaException.<init>|<init>(kotlin.String){}[0]
 }
 
+final class dev.keliver.compose.perframe/PerFrameLayerSampler { // dev.keliver.compose.perframe/PerFrameLayerSampler|null[0]
+    constructor <init>(kotlin/String) // dev.keliver.compose.perframe/PerFrameLayerSampler.<init>|<init>(kotlin.String){}[0]
+
+    final fun check(kotlin/Boolean?, kotlin/Function2<kotlin/Float, kotlin/Float, dev.keliver.compose.wire/PerFrameForm?>) // dev.keliver.compose.perframe/PerFrameLayerSampler.check|check(kotlin.Boolean?;kotlin.Function2<kotlin.Float,kotlin.Float,dev.keliver.compose.wire.PerFrameForm?>){}[0]
+    final fun held(dev.keliver.compose.wire/PerFrameForm?, kotlin/Float, kotlin/Float) // dev.keliver.compose.perframe/PerFrameLayerSampler.held|held(dev.keliver.compose.wire.PerFrameForm?;kotlin.Float;kotlin.Float){}[0]
+}
+
 final class dev.keliver.compose.remote/PerFrameField { // dev.keliver.compose.remote/PerFrameField|null[0]
     constructor <init>(kotlin/String, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // dev.keliver.compose.remote/PerFrameField.<init>|<init>(kotlin.String;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
 
@@ -4749,6 +4756,7 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNaviga
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop|#static{}dev_keliver_compose_perframe_LayerSlots$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop|#static{}dev_keliver_compose_perframe_PerFrameFixtures$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop|#static{}dev_keliver_compose_perframe_PerFrameLambdaException$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop|#static{}dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop|#static{}dev_keliver_compose_perframe_PerFrameProbeStats$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop|#static{}dev_keliver_compose_remote_CommandLedger$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_PerFrameField$stableprop|#static{}dev_keliver_compose_remote_PerFrameField$stableprop[0]
@@ -5176,6 +5184,7 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNaviga
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop_getter|dev_keliver_compose_perframe_LayerSlots$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop_getter|dev_keliver_compose_perframe_PerFrameFixtures$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLambdaException$stableprop_getter|dev_keliver_compose_perframe_PerFrameLambdaException$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop_getter|dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter|dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/perFrameDebugHost(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Boolean // dev.keliver.compose.perframe/perFrameDebugHost|perFrameDebugHost(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.perframe/perFrameFloat(kotlin/String, kotlin/Function0<kotlin/Float>): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameFloat|perFrameFloat(kotlin.String;kotlin.Function0<kotlin.Float>){}[0]

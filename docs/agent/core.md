@@ -292,6 +292,7 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `ButtonDefaults.filledTonalButtonColors()`
 - `ButtonDefaults.filledTonalButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `ButtonDefaults.filledTonalButtonElevation(defaultElevation: Dp, pressedElevation: Dp, focusedElevation: Dp, hoveredElevation: Dp, disabledElevation: Dp)`
+- `ButtonDefaults.outlinedButtonBorder(enabled: Boolean)`
 - `ButtonDefaults.outlinedButtonColors()`
 - `ButtonDefaults.outlinedButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `ButtonDefaults.textButtonColors()`
@@ -302,6 +303,7 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `CardDefaults.elevatedCardColors()`
 - `CardDefaults.elevatedCardColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `CardDefaults.elevatedCardElevation(defaultElevation: Dp, pressedElevation: Dp, focusedElevation: Dp, hoveredElevation: Dp, draggedElevation: Dp, disabledElevation: Dp)`
+- `CardDefaults.outlinedCardBorder(enabled: Boolean)`
 - `CardDefaults.outlinedCardColors()`
 - `CardDefaults.outlinedCardColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `CardDefaults.outlinedCardElevation(defaultElevation: Dp, pressedElevation: Dp, focusedElevation: Dp, hoveredElevation: Dp, draggedElevation: Dp, disabledElevation: Dp)`
@@ -330,6 +332,7 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `IconButtonDefaults.iconButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `IconButtonDefaults.iconToggleButtonColors()`
 - `IconButtonDefaults.iconToggleButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color, checkedContainerColor: Color, checkedContentColor: Color)`
+- `IconButtonDefaults.outlinedIconButtonBorder(enabled: Boolean)`
 - `IconButtonDefaults.outlinedIconButtonColors()`
 - `IconButtonDefaults.outlinedIconButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `IconButtonDefaults.outlinedIconToggleButtonColors()`
@@ -349,6 +352,7 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `OutlinedTextFieldDefaults.colors(focusedTextColor: Color, unfocusedTextColor: Color, disabledTextColor: Color, errorTextColor: Color, focusedContainerColor: Color, unfocusedContainerColor: Color, disabledContainerColor: Color, errorContainerColor: Color, cursorColor: Color, errorCursorColor: Color, focusedBorderColor: Color, unfocusedBorderColor: Color, disabledBorderColor: Color, errorBorderColor: Color, focusedLeadingIconColor: Color, unfocusedLeadingIconColor: Color, disabledLeadingIconColor: Color, errorLeadingIconColor: Color, focusedTrailingIconColor: Color, unfocusedTrailingIconColor: Color, disabledTrailingIconColor: Color, errorTrailingIconColor: Color, focusedLabelColor: Color, unfocusedLabelColor: Color, disabledLabelColor: Color, errorLabelColor: Color, focusedPlaceholderColor: Color, unfocusedPlaceholderColor: Color, disabledPlaceholderColor: Color, errorPlaceholderColor: Color, focusedSupportingTextColor: Color, unfocusedSupportingTextColor: Color, disabledSupportingTextColor: Color, errorSupportingTextColor: Color, focusedPrefixColor: Color, unfocusedPrefixColor: Color, disabledPrefixColor: Color, errorPrefixColor: Color, focusedSuffixColor: Color, unfocusedSuffixColor: Color, disabledSuffixColor: Color, errorSuffixColor: Color)`
 - `RadioButtonDefaults.colors()`
 - `RadioButtonDefaults.colors(selectedColor: Color, unselectedColor: Color, disabledSelectedColor: Color, disabledUnselectedColor: Color)`
+- `SegmentedButtonDefaults.borderStroke(color: Color, width: Dp)`
 - `SegmentedButtonDefaults.colors()`
 - `SegmentedButtonDefaults.colors(activeContainerColor: Color, activeContentColor: Color, activeBorderColor: Color, inactiveContainerColor: Color, inactiveContentColor: Color, inactiveBorderColor: Color, disabledActiveContainerColor: Color, disabledActiveContentColor: Color, disabledActiveBorderColor: Color, disabledInactiveContainerColor: Color, disabledInactiveContentColor: Color, disabledInactiveBorderColor: Color)`
 - `SliderDefaults.colors()`
