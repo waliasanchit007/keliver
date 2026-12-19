@@ -297,7 +297,14 @@ public class AnchoredDraggableState<T>(initialValue: T) {
    */
   private var anchorsGeneration: Int by mutableStateOf(0)
 
-  internal val remote: RemoteObject = RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.AnchoredDraggableState, "AnchoredDraggableState") {
+  // U64 (17): `ReadGatedReports` is observed from the start (it tells the host this guest reads offset and velocity through the read
+  // signal); `Offset` and `LastVelocity` join `observed` only when a read outside a per-frame lambda signals them.
+  internal val remote: RemoteObject = RemoteObject(
+    RemoteObject.nextId(),
+    HandWrittenRemoteTypes.AnchoredDraggableState,
+    "AnchoredDraggableState",
+    observeAtStart = listOf(AnchoredDraggableMembers.ReadGatedReports),
+  ) {
     buildJsonObject {
       // Where a host state made NOW starts: the current value, as Compose's hoisted state keeps its position when the modifier leaves
       // composition and comes back. Read without observation: the wire is not rebuilt on each value change.
@@ -326,7 +333,18 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   }
 
   /** The offset a read sees: the probe's value inside a per-frame lambda's probe, else the guest's copy. */
-  private fun offsetNow(): Float = remote.probedFloat(AnchoredDraggableMembers.Offset) ?: offsetState
+  private fun offsetNow(): Float {
+    remote.probedFloat(AnchoredDraggableMembers.Offset)?.let { return it }
+    // U64 (17): the first read outside a per-frame lambda asks the host to report the offset (no state is written here).
+    remote.observe(AnchoredDraggableMembers.Offset)
+    return offsetState
+  }
+
+  /**
+   * Whether [offsetState] is the host's offset as last reported (or a local snap). False after a report that left the offset out
+   * (nobody had read it): the guest's copy is then only where the state last rested.
+   */
+  private var offsetFresh = true
 
   /** The current value: the closest anchor the state has passed through (as the host last reported it). */
   public var currentValue: T by mutableStateOf(initialValue)
@@ -347,6 +365,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   private var offsetState: Float by mutableFloatStateOf(Float.NaN)
 
   private fun moveOffsetTo(value: Float) {
+    offsetFresh = true
     offsetState = value
     // The newest value known, for a per-frame lambda's discovery pass (never observed: RemoteObject.peek).
     if (!value.isNaN()) remote.preset(AnchoredDraggableMembers.Offset, JsonPrimitive(value))
@@ -358,6 +377,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
    */
   public fun requireOffset(): Float {
     remote.probedFloat(AnchoredDraggableMembers.Offset)?.let { return it }
+    remote.observe(AnchoredDraggableMembers.Offset)
     check(!offsetState.isNaN()) {
       "The offset was read before being initialized. Did you access the offset in a phase before layout, like effects or composition?"
     }
@@ -370,7 +390,11 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   public val isAnimationRunning: Boolean get() = animating
 
   /** The velocity of the last known animation (as last reported). */
-  public val lastVelocity: Float get() = velocityState
+  public val lastVelocity: Float
+    get() {
+      remote.observe(AnchoredDraggableMembers.LastVelocity)
+      return velocityState
+    }
 
   private var velocityState: Float by mutableFloatStateOf(0f)
 
@@ -387,6 +411,7 @@ public class AnchoredDraggableState<T>(initialValue: T) {
     val fromOffset = anchors.positionOf(from)
     val toOffset = anchors.positionOf(to)
     val probed = remote.probedFloat(AnchoredDraggableMembers.Offset)
+    if (probed == null) remote.observe(AnchoredDraggableMembers.Offset)
     val currentOffset = (probed ?: offsetState).coerceIn(min(fromOffset, toOffset), max(fromOffset, toOffset))
     val fraction = (currentOffset - fromOffset) / (toOffset - fromOffset)
     if (probed != null && !fraction.isNaN()) return fraction.coerceIn(0f, 1f)
@@ -440,12 +465,15 @@ public class AnchoredDraggableState<T>(initialValue: T) {
   @Suppress("UNCHECKED_CAST")
   private fun update(newAnchors: DraggableAnchors<T>, explicit: Boolean, newTarget: T?) {
     if (anchors == newAnchors) return
+    // Where the state is, for the default target: the offset as the host last reported it, or (nobody has read the offset, so the host
+    // left it out) where the current value rests under the anchors it had.
+    val basis = if (offsetFresh) offsetState else anchors.positionOf(currentValue)
     anchors = newAnchors
     anchorsGeneration++
     anchorsTarget = if (explicit) idOf(newTarget as T) else -1
     if (!animating) {
       // Compose's `trySnapTo(newTarget)`: the default target is the closest anchor to the offset, else the target value.
-      val chosen = if (explicit) newTarget as T else (if (!offsetState.isNaN()) newAnchors.closestAnchor(offsetState) else null) ?: targetValue
+      val chosen = if (explicit) newTarget as T else (if (!basis.isNaN()) newAnchors.closestAnchor(basis) else null) ?: targetValue
       snapLocally(chosen)
     }
   }
@@ -467,14 +495,33 @@ public class AnchoredDraggableState<T>(initialValue: T) {
     valueOf(words[1])?.let { currentValue = it }
     valueOf(words[2])?.let { settledValue = it }
     valueOf(words[3])?.let { target = it }
+    // Word 10 (U64 (17)): which of the offset and the velocity the host has put in this report (bit 0, bit 1). A host from before it
+    // always reports both.
+    val flags = if (words.size > 10) words[10] else FLAG_OFFSET or FLAG_VELOCITY
+    val offsetReported = flags and FLAG_OFFSET != 0
     val reported = Float.fromBits((words[4] shl 16) or (words[5] and 0xFFFF))
-    // A host with no anchors yet has no offset: never overwrite a position the guest already knows with it.
-    if (!reported.isNaN()) moveOffsetTo(reported)
-    velocityState = Float.fromBits((words[6] shl 16) or (words[7] and 0xFFFF))
+    if (offsetReported) {
+      // A host with no anchors yet has no offset: never overwrite a position the guest already knows with it.
+      if (!reported.isNaN()) moveOffsetTo(reported)
+    } else if (words[8] == 0) {
+      // Nobody has read the offset, so the host left it out. Not animating is NOT "at rest": Compose's isAnimationRunning is false
+      // during a finger drag too. The copy is set to the current value's anchor (not fresh), so a first read mid-drag presents that
+      // anchor, possibly far from the finger, until the host's first report arrives: one guest-host round trip (measured: 2 frames,
+      // `AnchoredReadGateTest` case 4). No guest-side value can be right sooner, as the host alone knows the offset.
+      val rest = anchors.positionOf(currentValue)
+      if (!rest.isNaN()) {
+        offsetState = rest
+        offsetFresh = false
+      }
+    } else {
+      offsetFresh = false
+    }
+    if (flags and FLAG_VELOCITY != 0) velocityState = Float.fromBits((words[6] shl 16) or (words[7] and 0xFFFF))
     // The host has applied THESE anchors (its last word echoes this generation or a later one): an explicit target is applied, not to
-    // be given to a host state made later. A report with an offset alone is not enough: it may predate the new anchors.
+    // be given to a host state made later. A report with an offset alone is not enough: it may predate the new anchors. (The host
+    // sends nothing before its anchors are set, so a report that leaves the offset out is sent with them set.)
     val appliedGeneration = if (words.size > 9) words[9] else 0
-    if (!reported.isNaN() && anchorsTarget != -1 && appliedGeneration >= anchorsGeneration) anchorsTarget = -1
+    if ((!offsetReported || !reported.isNaN()) && anchorsTarget != -1 && appliedGeneration >= anchorsGeneration) anchorsTarget = -1
     animating = words[8] != 0
   }
 
@@ -522,6 +569,8 @@ public class AnchoredDraggableState<T>(initialValue: T) {
 
   public companion object {
     internal const val KIND_SNAPSHOT: Int = 1
+    private const val FLAG_OFFSET: Int = 1
+    private const val FLAG_VELOCITY: Int = 2
 
     /** Compose's `Saver()`: the current value is saved, the state restored at it. */
     public fun <T : Any> Saver(): Saver<AnchoredDraggableState<T>, T> = Saver(
