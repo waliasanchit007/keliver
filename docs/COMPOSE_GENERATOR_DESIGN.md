@@ -3544,9 +3544,37 @@ words as a size. The fix is a generation in the handle, checked by the sink.
   slice 3's `AnchoredDraggableTest` (7 tests) and these three pass on both, with the same numbers: follow 41 frames, 0 differing, 5 v2
   forms of the offset, 0 batches; fling 31 frames, 0 differing; decay 31 frames with the same 8-frame start lag and the last 20 identical.
   No platform difference showed (unlike the swipe marker's intercept, §37.1): the offset marker's form is the same rounded line on both.
-- **Still true.** The host still sends the guest its snapshot (ten words and the handle) on every frame of a drag, even though no guest
-  state reads it any more in the follow panel: U64 (17), 0.5 d. A guest that reads `offset` outside a per-frame lambda still reads the
-  guest's copy, one frame late.
+- **Read-gated reports (U64 (17)).** The host sent the guest its snapshot (ten words and the handle) on every frame of a drag, settle and
+  `animateTo`, though no guest state read it in the follow panel. Now the offset and the velocity are in the snapshot only once the guest has
+  read them, as `RemoteObject`'s fields are. **Mechanism: the object's read-signal channel, not a state write.** The obstacle was that the
+  first read happens inside a composition, where a state write is not allowed. `RemoteObject.read` already solves that for its fields: it
+  adds the member to a plain set and `trySend`s on a conflated channel (no Compose state), and the binding's effect, a frame later, moves the
+  set into the wire's `observed`. The offset is not a `RemoteObject` field (it is guest state set by the modifier's events), so the guest's
+  `offset`, `requireOffset()`, `progress(from, to)` and `lastVelocity` call the new `RemoteObject.observe(member)` (the same two lines
+  without the field's value, the per-frame-field warning or the probe), outside a per-frame probe only (inside one the host evaluates the
+  form and nothing is observed). Considered and rejected: a one-shot command from a `SideEffect` (needs the state to know its effect scope
+  and a second round trip for what the wire already carries), and a `mutableStateOf` flag set in the getter (a state write in a composition).
+  The wire's `observed` list is an existing field: **no lock level** (the extras lock stays at 3; `observed` members 4 and 5, the marker 6, are
+  hand-written, outside the lock, as the class).
+  **Host:** the snapshot's offset and velocity words are the real values only when `observed` has the member, else 0, and word 10 (new, the
+  last) is a bit set saying which are real (bit 0 offset, bit 1 velocity); the `snapshotFlow` reads `observed` (a `rememberUpdatedState`), so
+  the first read makes the snapshot differ and the host sends it AT ONCE with the current offset. A snapshot still goes out when a value id,
+  `isAnimationRunning` or the applied anchors change, never for the offset alone. **Compatibility:** a guest from before this does not put the
+  marker `AnchoredDraggableMembers.ReadGatedReports` (6) in its `observed` (the new guest observes it from creation), and the host then
+  reports both on every change as before; a host from before this sends ten words, and the guest reads a missing word 10 as both real.
+  **Guest:** a report without the offset (and with `isAnimationRunning` false, which a finger drag also is) moves the offset copy to the
+  current value's anchor (not "fresh"); during an animation it leaves the copy alone. So a FIRST read mid-drag presents the anchor until the
+  host's first report, one round trip later (measured: 2 frames; read at drag frame 5, guest 0.0 on frames 5-6 vs native 54, 66, equal from
+  frame 7; test case 4). A correct value sooner is impossible guest-side, so this is documented, not fixed; `updateAnchors`' default target uses the copy only when it is fresh, else the old anchors' position of the current value.
+  **Gates** (`AnchoredReadGateTest`, same-source `AnchoredReadGate`, events counted per frame at the host's event sink; a report is 12
+  events: eleven words and the handle; 10 drag frames, 8 held, release, 30 settle): (1) never read: **2 reports in 48 frames, 1 in the drag**
+  (the target flips past the half way; the settle's end), against 28 reads-from-the-start reports (the old behaviour: 9 of the 10 drag
+  frames and 19 of the settle's); the final `Open` is native's. (2) read from the start: a report on 9 of the 10 drag frames, and with the
+  finger held the guest's reading equals native's. (3) read at the first held frame (after the drag started): the first report comes two
+  frames after the read, and one frame later the guest's reading equals native's. Same-source frames unchanged: follow 41/0 with 0 batches,
+  fling 31/0, fling-three 31/0, decay 31 (8 in the start lag, the last 20 identical).
+- **Still true.** A guest that reads `offset` outside a per-frame lambda still reads the guest's copy, a frame late, and the first read after
+  a long unread stretch sees the at-rest anchor until the host's first report (two frames).
 
 ## 42. MS4-48: shared elements (design note and estimate)
 

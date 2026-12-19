@@ -64,6 +64,19 @@ public object AnchoredDraggableMembers {
 
   /** MS4-47 remainder (design §41.4): the state's offset, a per-frame member (`PerFrameForm`'s `m`). Outside the lock, as the class. */
   public const val Offset: Int = 4
+
+  /**
+   * U64 (17), design §41.4: the state's `lastVelocity`. Like [Offset] it is reported only once the guest has read it: the guest's first
+   * read is a member of the wire's `observed` list (the read-signal channel), and the host's snapshot carries the field only then.
+   */
+  public const val LastVelocity: Int = 5
+
+  /**
+   * U64 (17): a marker the guest puts in the wire's `observed` list from the start. A guest that sets it reads [Offset] and [LastVelocity]
+   * through the read signal, so the host may leave them out of the snapshot until they are observed; a guest from before the marker never
+   * sets it, and the host reports both on every change as it always did.
+   */
+  public const val ReadGatedReports: Int = 6
 }
 
 /**
