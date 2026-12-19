@@ -1,0 +1,27 @@
+// The app component group's host widget interfaces, from the schema. The guest stubs (:compose) build on it (JS), the
+// host renderers (:composeui) on the JVM and the iOS targets.
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'dev.keliver.generator.widget'
+}
+
+kotlin {
+  jvm()
+  js {
+    browser()
+  }
+  iosArm64()
+  iosSimulatorArm64()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api 'dev.keliver:keliver-compose-values:0.3.3'
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = project(':schema')
+  type = 'inventory.app.schema.InventoryComponents'
+}
