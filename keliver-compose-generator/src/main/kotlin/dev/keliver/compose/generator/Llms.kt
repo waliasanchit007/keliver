@@ -472,7 +472,7 @@ private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput) {
   val modifiers = editor.objs("modifiers")
   append("Widgets: ${count(widgets)} (overloads: ${widgets.size}). Modifiers: ${count(modifiers)} (overloads: ${modifiers.size}). ")
   append("Write them exactly as in Compose; the parameter order and names are Compose's. ")
-  append("A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (newValue: String) -> Unit` (a nullable one `((Boolean) -> Unit)?`): the guest receives each call with those arguments, named as Compose names them; ")
+  append("A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;")
   append("`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. ")
   append("The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.\n\n")
   entriesSection("Widgets", widgets, modifier = false)
@@ -669,7 +669,7 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   }
   append("\n## Rules an author must keep\n\n")
   append("- Use only names from these pages. A name that exists in Compose but is not listed fails to compile with a message; follow it.\n")
-  append("- Parameters marked `unsupported` are left out. A parameter typed as a callback (`(newValue: String) -> Unit`) is an event; the guest receives each call with those arguments.\n")
+  append("- Parameters marked `unsupported` are left out. A parameter typed as a callback (`onValueChange: (String) -> Unit`) is an event; the guest receives each call with those arguments.\n")
   append("- Modifier order matters, as in Compose.\n")
   append("- Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).\n")
   append("- Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`.\n")
