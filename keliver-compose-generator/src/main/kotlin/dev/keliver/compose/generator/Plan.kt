@@ -88,6 +88,11 @@ class Config(
    */
   val base: String? = null,
   /**
+   * MS4-14c: the schema carries `@ComposeGroup("<group>")`, the marker the baseline-profile rule reads to treat the group's
+   * `composeui` package as generated. False for an app's components group (AppComponents.kt): it is not a generated Compose group.
+   */
+  val composeGroupMarker: Boolean = true,
+  /**
    * MS4-03: this group's applier (`applyGenerated`) is public, behind `@RedwoodCodegenApi`, so the
    * renderers of a group based on it ([base]) apply the guest's modifiers as this group's own do.
    */

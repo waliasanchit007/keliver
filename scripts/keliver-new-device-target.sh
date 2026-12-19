@@ -247,7 +247,7 @@ else:
     if pinned and pinned.group(1) != zv:
         print(f"warning: settings.gradle pins {zid} at {pinned.group(1)}, and the libraries this adds build on {zv}: the two must match (the scaffolder leaves your plugin line as it is; update it).", file=sys.stderr)
 
-bp =os.path.join(app, 'build.gradle'); b = open(bp, encoding='utf-8').read()
+bp = os.path.join(app, 'build.gradle'); b = open(bp, encoding='utf-8').read()
 if not names(b, zid):
     # anchor on the block's closing brace, not on any particular plugin id
     m = re.search(r"\nplugins \{.*?\n\}", b, re.S)
