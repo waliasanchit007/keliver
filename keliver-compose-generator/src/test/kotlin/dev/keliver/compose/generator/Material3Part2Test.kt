@@ -37,7 +37,9 @@ class Material3Part2Test {
   @Test fun textFieldStateBindsThroughTheHandWrittenHost() {
     assertTrue("handWrittenRemoteHost(" in host, "a renderer calls handWrittenRemoteHost")
     assertTrue(
-      Regex("""handWrittenRemoteHost\(p_state as dev\.keliver\.compose\.remote\.RemoteObjectWire\)""").containsMatchIn(host),
+      // A text field's state is replayed empty (MS4-36 slice 2c): optional, a fresh `TextFieldState` when the frame holds none.
+      Regex("""handWrittenRemoteHost\(w_state\)""").containsMatchIn(host) ||
+        Regex("""handWrittenRemoteHost\(p_state as dev\.keliver\.compose\.remote\.RemoteObjectWire\)""").containsMatchIn(host),
       "the renderers' `state` comes from handWrittenRemoteHost",
     )
     val shared = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/GeneratedRemote.kt")
