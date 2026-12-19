@@ -140,7 +140,18 @@ class InsertWriteBackTest {
 
   @Test fun aScopedWidgetIsInsertedIntoARow() {
     val (mid, end) = roundTrip(screen) { d -> listOf(DocOp.InsertNode(node(d, "Row").handle, null, built(entry("NavigationBarItem"), d))) }
-    assertTrue("NavigationBarItem(" in mid, mid)
+    assertEquals(
+      withoutImports(splice(screen, "      Text(\"A\")\n", "      NavigationBarItem(false, onClick = { b.moved() }, icon = {\n      })\n      Text(\"A\")\n")),
+      withoutImports(mid),
+    )
+    assertEquals(screen, end)
+  }
+
+  @Test fun anIconIsInsertedWithItsImportAndReadsBack() {
+    val (mid, end) = roundTrip(screen) { d -> listOf(DocOp.InsertNode(node(d, "Column").handle, null, built(entry("Icon", "imageVector"), d))) }
+    assertTrue("    Icon(Icons.Filled.Add, \"Content description\")\n" in mid, mid)
+    assertTrue("import dev.keliver.compose.material.icons.filled.Add\n" in mid, mid)
+    ingest(mid)
     assertEquals(screen, end)
   }
 

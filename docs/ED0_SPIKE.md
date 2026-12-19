@@ -236,7 +236,7 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     stopping at an inner scope with the same DSL marker; a plain overload is not offered where the extension overload fits, since
     ingest would read it back as the extension). The node is built from the metadata (`ComposeNodes.newNode`): each REQUIRED
     value parameter at a placeholder of its kind (the parameter's name as text, `0`, `false`, `0f`, black, `0.dp`,
-    `14.sp`), each required slot empty (one content slot = the node's own children, several = `slot:<name>` nodes), a required
+    `14.sp`, `Icons.Filled.Add`), each required slot empty (one content slot = the node's own children, several = `slot:<name>` nodes), a required
     event on the first argument-free action of the screen's Bindings; no optional parameter. What would need a guess is
     refused with the reason, never written: a required value with no placeholder (a state, a painter, a shape, a range, an
     alignment), a required event with no action to call (an empty `{ }` is not written: owner question (a)), a pager.
@@ -245,7 +245,7 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     as the trailing lambda; `InsertNode` write-back uses it for every `<fq>#<tag>` node (legacy nodes keep the exporter).
     Unedited files stay byte for byte and insert-then-undo restores every byte (`InsertWriteBackTest`: a plain widget, a widget
     with a required slot and event, a scoped one into a `Row`, one into a lazy `item { }`, and all 142 widgets of the product
-    groups through one path: 104 insert and read back at 0 RawCode, the rest are refused with a reason).
+    groups through one path: 106 insert and read back at 0 RawCode, the rest are refused with a reason).
   - *Add a modifier element, wire an event*: the inspector's "+ add a modifier" lists the generated modifiers the node's scope
     allows (`weight` only under a Row/Column content), one pick appends `.name(required arguments)` at the end of the chain
     (`ComposeNodes.addModifierElement`: the element key and its required arguments at their placeholders; the same refusals);
@@ -258,7 +258,7 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     in an editor with no legacy, legacy where it is plugged in (the dogfood); a generated screen with no catalog yet is typed
     against `WidgetCatalog.Empty`, never against legacy's. `Portal.kt` and portal-mcp's `Tools.decodeDocument` use it. The engine
     refuses a scope-extension widget placed outside its scope.
-  - *Not yet*: the 38 widgets with no placeholder or scope (above); a palette preview card for a generated widget; a slot that
+  - *Not yet*: the 36 widgets with no placeholder or scope (above); a palette preview card for a generated widget; a slot that
     is not passed cannot be added (write-back refuses adding a slot); the relay's own documents stay under `LegacyCatalog`, so
     the relay validates no generated value against its kind.
 - **Pixels on wasm are not captured**: this repository's wasm test runner cannot capture Compose

@@ -43,6 +43,8 @@ public object ComposeNodes {
     "color" -> PropValue.Lit("c", s = "4278190080") // Color(0xFF000000)
     "dp" -> PropValue.Lit("c", s = "0")
     "textUnit" -> PropValue.Lit("c", s = "\"14sp\"")
+    // `Icons.Filled.Add`: the icons-core group's own name (an app's default group set has it).
+    "imageVector" -> PropValue.Lit("c", s = "\"Filled.Add\"")
     else -> null
   }
 
