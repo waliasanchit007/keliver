@@ -161,6 +161,7 @@ on:
       - "portal-relay/src/main/kotlin/KeliverPublish.kt"
       - "portal-relay/src/main/kotlin/PublishSignature.kt"
       - "portal-relay/src/main/kotlin/KeyRotation.kt"
+      - "scripts/templates/publish/**"
   schedule:
     - cron: "37 1 * * *"
   workflow_dispatch:
@@ -234,6 +235,15 @@ jobs:
               cp "$src" "$dst" && echo "copied the trust store's gradle.properties into the self-test's Gradle home"
             fi
             export KELIVER_SELFTEST_GRADLE_HOME="$HOME/.keliver-ci/selftest-gradle-home" KELIVER_SELFTEST_KONAN_DATA_DIR="$HOME/.keliver-ci/konan"
+          fi
+          # Zipline's plugin from Maven Central, not the Plugin Portal (429 on 2026-12-18): the scaffold
+          # requests app.cash.zipline by id (templates/ios-host/build.gradle:14), and the self-test builds
+          # with its own home. Where the workflow sets that home (hosted with the cache, self-hosted), the
+          # init script goes in its init.d; on self-hosted it stays there across runs (idempotent, harmless).
+          # A hand-started run uses the scaffolder's default home ($DISP/gradle-home): not covered (follow-up).
+          if [ -n "${KELIVER_SELFTEST_GRADLE_HOME:-}" ]; then
+            mkdir -p "$KELIVER_SELFTEST_GRADLE_HOME/init.d"
+            cp .github/ci/zipline-plugin-from-central.init.gradle "$KELIVER_SELFTEST_GRADLE_HOME/init.d/"
           fi
           # On a self-hosted machine whose owner keeps a "one heavy build at a time" lock,
           # ~/.keliver-ci/lock-cmd names its wrapper (machine-local, not in the repo): the job
@@ -399,7 +409,8 @@ jobs:
       # Gradle of the app, its hosts and this checkout reads GRADLE_USER_HOME's init.d. A run started
       # by hand has no cache home, so it gets a fresh one (still resolving from scratch). The fork
       # line's plugin id (dev.keliver.zipline, the local-maven leg's app) is not mapped. The
-      # self-test job above is not covered: its scaffold requests no Zipline plugin by id.
+      # self-test job above installs the same init script in its own home (hosted with the cache,
+      # self-hosted); a hand-started self-test run is not covered.
       - name: Resolve Zipline's plugin from Maven Central
         run: |
           home="${GRADLE_USER_HOME:-}"

@@ -48,8 +48,9 @@ apart from the CI harness.**
     triggers on all of `reference/`, while `ios-host.yml` triggers on a list of
     `reference/inventory/ci/*` directories and files; both list the scaffolders
     and templates, `scripts/keliver-portal`, `scripts/keliver-store-path.sh` and
-    `portal-relay/`, on a pull request only: a push to `main` keeps the shorter
-    pre-MS4-35 lists, and so runs only the central leg), beside the central leg.
+    `portal-relay/`, on a pull request; a push to `main` triggers on a shorter
+    list (the scaffolders, the templates and `scripts/keliver-publish` among
+    its entries) and so runs only the central leg), beside the central leg.
     A library-only pull request does **not** trigger them: the maintainer's
     decision (2026-11-26), for runner capacity and speed;
   - nightly on `main` (both workflows' scheduled runs), beside the central leg,
