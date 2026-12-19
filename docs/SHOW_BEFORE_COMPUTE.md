@@ -2220,10 +2220,11 @@ and a frame never does. That is the same cause as a text field's, so it is liste
 seeded text corpus at three widths, two font scales and three line limits. `theProductCorpusAtShellKeepsEveryHeight` is the rest:
 every sample of the generated corpus is recorded at the `Shell` level (every text a placeholder) and replayed, and the frame must be
 as tall as the live host's. Each generated text-bearing widget and property is drawn by some sample (the explicit samples set every
-parameter), so this is the height test of all of them: **494 of 540 are as tall; none is taller or shorter; 46 are not recorded**
-(36 windows and popups off `@Replayable`, the refreshing box, and 9 `notMeasured`: a `Text` the widget does not lay out in the
-explicit sample's state, so the recorder has no lines to build a placeholder from: a placeholder, a prefix or a suffix under a label,
-a collapsed extended FAB's text, a chip's, hidden `AnimatedVisibility` content; KNOWN_BUGS U82). The list is
+parameter), so this is the height test of all of them: **503 of 540 are as tall; none is taller or shorter; 37 are not recorded**
+(36 windows and popups off `@Replayable`, the refreshing box; the 9 `notMeasured` of the first run, a `Text` the widget does not
+lay out in the explicit sample's state (a placeholder, a prefix or a suffix under a label, a collapsed extended FAB's text, a chip's,
+hidden `AnimatedVisibility` content), were fixed by KNOWN_BUGS U82: such a text is not in the composition and answers with its own
+line lengths). The list is
 `frame-gate-shell.expected.txt`, a ratchet like the pixel pass's. Along the way `label` joined `notDrawnStrings`: the three
 `AnimatedVisibility` overloads' `label` is an inspector name that no renderer draws (it was `notMeasured` for every screen that
 set it).
@@ -2259,7 +2260,7 @@ a design choice for the owner, about 1 with the design and the host test; (8) `S
 recorded `block` can hold `drawText` text, which `Shell` would keep inside a `@StyleToken` value, so they need a text path into the
 block's JSON, and `ExtraSemantics`' `block` and `actions` carry labels and descriptions, which need the same: about 1.5;
 `ExtraProgressSemantics` (numbers only) replays as soon as the progress fraction's review line is decided (the owner's question), 0.1;
-(7)'s recorder guard, 0.25 once decided; the texts Material does not lay out (U82), about 0.5.
+(7)'s recorder guard, 0.25 once decided. (The texts Material does not lay out, U82, are done: a text not in the composition answers with its own line lengths.)
 
 ## 8. Alternatives considered and rejected
 

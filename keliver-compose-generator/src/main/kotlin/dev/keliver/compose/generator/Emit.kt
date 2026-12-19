@@ -921,12 +921,12 @@ class Emitter(
         // The AnnotatedString's `Shell` replaces every string of its wire (the text, and each annotation's kind, url and tag), in
         // document order: the text answers from its layout, the rest with their own line lengths (`frameHooks.drawnAnnotatedLines`).
         if (annotatedText && drawsText) {
-          body.append("    ${w.entry.params.getValue("text")} -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)\n")
+          body.append("    ${w.entry.params.getValue("text")} -> (frameHooks ?: FrameHooks.NotComposed).drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)\n")
         }
         for (c in answered) {
           val tag = w.entry.params.getValue(c.param.name)
           val value = "(p_${c.param.name} as? kotlin.String)"
-          body.append(if (drawsText && c.param.name == "text") "    $tag -> frameHooks?.drawnLines($value)\n" else "    $tag -> plainTextLines($value)\n")
+          body.append(if (drawsText && c.param.name == "text") "    $tag -> (frameHooks ?: FrameHooks.NotComposed).drawnLines($value)\n" else "    $tag -> plainTextLines($value)\n")
         }
         body.append("    else -> null\n  }\n")
       }
@@ -1061,6 +1061,10 @@ class Emitter(
         // A text that leaves the composition takes its kept layout and its place in the listening with it.
         imports += "androidx.compose.runtime.DisposableEffect"
         body.append("      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@$cls.frameHooks?.dispose() } }\n")
+        // U82: that this text composed with this string; one the layout never reaches (a placeholder under a floating label)
+        // draws nothing, and the recorder tells it from a text that is not there yet by this.
+        imports += "androidx.compose.runtime.SideEffect"
+        body.append("      if (frameListening?.isListening == true) SideEffect { this@$cls.hooks().composed(text.toString()) }\n")
       }
       // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
       val reconcile = d.spec in config.reconcileStringValue

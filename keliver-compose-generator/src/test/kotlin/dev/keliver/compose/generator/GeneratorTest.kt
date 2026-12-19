@@ -676,7 +676,9 @@ class GeneratorTest {
       ).containsMatchIn(text),
       text,
     )
-    assertTrue("-> frameHooks?.drawnLines((p_text as? kotlin.String))\n" in text, text)
+    // U82: a text with no hooks was never composed (it draws nothing), and a composed one tells the recorder it is drawn.
+    assertTrue("-> (frameHooks ?: FrameHooks.NotComposed).drawnLines((p_text as? kotlin.String))\n" in text, text)
+    assertTrue("if (frameListening?.isListening == true) SideEffect { this@" in text && ".hooks().composed(text.toString()) }\n" in text, text)
     // A text that leaves the composition lets its layout go; the unmeasured reason is told per tag.
     assertTrue("if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@" in text, text)
     assertTrue(Regex("override fun unmeasuredReason\\(propertyTag: Int\\): String\\? =\n    if \\(propertyTag == \\d+\\) frameHooks\\?\\.unmeasuredReason else null\n").containsMatchIn(text), text)
