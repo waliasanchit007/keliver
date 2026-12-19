@@ -244,21 +244,30 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
   key(wire.id) {
     RemoteHost(wire, state, AnchoredDraggableRemote, anchoredAcknowledge({ handle }, { sink }))
   }
+  // U64 (17): the offset and the velocity are reported only once the guest has read them (its read signal puts them in the wire's
+  // `observed`). A guest that does not mark itself (`ReadGatedReports`, from before this) is reported both on every change.
+  val observed by rememberUpdatedState(wire.observed)
   LaunchedEffect(state) {
     snapshotFlow {
+      val gated = AnchoredDraggableMembers.ReadGatedReports in observed
+      val offsetOn = !gated || AnchoredDraggableMembers.Offset in observed
+      val velocityOn = !gated || AnchoredDraggableMembers.LastVelocity in observed
+      val offset = state.offset.toRawBits()
       AnchoredSnapshot(
         state.currentValue,
         state.settledValue,
         state.targetValue,
-        state.offset.toRawBits(),
-        state.lastVelocity.toRawBits(),
+        if (offsetOn) offset else 0,
+        if (velocityOn) state.lastVelocity.toRawBits() else 0,
         state.isAnimationRunning,
         applied.intValue,
+        anchored = !Float.fromBits(offset).isNaN(),
+        flags = (if (offsetOn) 1 else 0) or (if (velocityOn) 2 else 0),
       )
     }.collect { s ->
       val receive = sink?.modifierEventSink
       // Nothing to say before the anchors are set (the guest has no offset either).
-      if (receive != null && handle >= 0 && !Float.fromBits(s.offset).isNaN()) {
+      if (receive != null && handle >= 0 && s.anchored) {
         val words = intArrayOf(
           1,
           s.current,
@@ -270,6 +279,7 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
           s.velocity and 0xFFFF,
           if (s.animating) 1 else 0,
           s.appliedAnchors,
+          s.flags,
         )
         for (w in words) receive(-1 - w)
         receive(handle)
@@ -332,6 +342,10 @@ private data class AnchoredSnapshot(
   val velocity: Int,
   val animating: Boolean,
   val appliedAnchors: Int,
+  /** Whether the host's anchors are set (its real offset is not NaN): the report waits for them. */
+  val anchored: Boolean,
+  /** Bit 0: the offset is in the report; bit 1: the velocity is (U64 (17)). */
+  val flags: Int,
 )
 
 /** The wire's `[[id, position], …]` as the host's anchors over the guest's value ids. */
