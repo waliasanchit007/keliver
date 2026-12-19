@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,21 +32,34 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.LocalHostFeatures
 
 /**
  * Renders [native] and then [guest] (MS4-05a's CorpusTest harness, shared by the generated corpus and
  * Google's samples, MS4-05b). The test's clock drives every frame, so an infinite animation cannot keep it
  * from idling. Differing pictures are written under `<artifacts>/<index>-*.png`.
  */
-@OptIn(ExperimentalTestApi::class)
-internal fun renderPair(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null, artifacts: String = "corpus"): PairOutcome {
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
+internal fun renderPair(
+  index: Int,
+  native: CorpusEntry,
+  guest: CorpusEntry,
+  fault: HostFault? = null,
+  artifacts: String = "corpus",
+  features: Set<String> = emptySet(),
+): PairOutcome {
   var outcome: PairOutcome? = null
   // MS4-18: the window is the slot (360 x 640 at density 1) and the whole scene is captured, so an overlay a sample opens
   // (a dialog, a sheet, a menu: a layer of the scene, placed in the window, not inside the slot's node) is compared too.
   // For a sample without one the picture is the slot's, as before.
   runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
     mainClock.autoAdvance = false
-    val host = guestOnHost(fault = fault) { guest.content() }
+    val host = guestOnHost(fault = fault) {
+      // The host features the product host declares for the sample (MS4-20c, §36.1: AnimatedContent and Crossfade take the host's
+      // animated path only on a host that declares keliver.animatedContent@1; without it the guest draws the content with no transition).
+      CompositionLocalProvider(LocalHostFeatures provides features) { guest.content() }
+    }
     try {
       var showGuest by mutableStateOf(false)
       setContent {

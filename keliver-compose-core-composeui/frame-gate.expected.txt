@@ -1,5 +1,7 @@
 AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#defaults	not recorded: notReplayable:widget:19000003
 AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#explicit	not recorded: notReplayable:widget:19000003
+AnimatedContent#defaults	not recorded: notReplayable:widget:10000505
+AnimatedContent#explicit	not recorded: notReplayable:widget:10000505
 BasicAlertDialog(onDismissRequest,modifier,properties,content)#defaults	not recorded: notReplayable:widget:19000004
 BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit	not recorded: notReplayable:widget:19000004
 BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#defaults	not recorded: notReplayable:widget:10000081
@@ -8,6 +10,8 @@ BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,ke
 BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)#explicit	not recorded: notReplayable:widget:10000034
 CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults	differs
 CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit	differs
+Crossfade#defaults	not recorded: notReplayable:widget:10000506
+Crossfade#explicit	not recorded: notReplayable:widget:10000506
 DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#defaults	not recorded: notReplayable:widget:18000003
 DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#explicit	not recorded: notReplayable:widget:18000003
 DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#factory DatePickerDefaults.colors()	not recorded: notReplayable:widget:18000003

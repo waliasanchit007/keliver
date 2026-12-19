@@ -16,6 +16,8 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
@@ -180,7 +182,9 @@ class CorpusTest {
   }
 
   // The harness is shared with the semantics oracle and Google's samples (CorpusHarness.kt, MS4-05b).
-  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): PairOutcome = renderPair(index, native, guest, fault)
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): PairOutcome =
+    renderPair(index, native, guest, fault, features = setOf(KeliverHostFeatures.ANIMATED_CONTENT_1))
 
   private companion object {
 

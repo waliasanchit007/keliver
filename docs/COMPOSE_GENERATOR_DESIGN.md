@@ -2695,6 +2695,14 @@ C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfad
 - **What they check.** The corpus draws one composition, so no transition runs: `CorpusTest` compares the guest and the native
   copy's first composition, and `ProductCorpusFrameGateTest` replays them through the frame recorder. The animation itself stays
   checked by the frame-by-frame same-source tests, which these samples do not replace.
+- **The harness declares the feature.** Without `keliver.animatedContent@1` the guest draws the content in a plain `Box` (D2,
+  above), which has no semantics node where Compose's `AnimatedContent`/`Crossfade` has one: the first run of the oracle found
+  exactly that (pixels equal, trees different). `CorpusTest` now passes `ANIMATED_CONTENT_1` to the guest host (`renderPair`'s
+  `features`, empty by default, so Google's samples are unchanged), and the semantics oracle finds the four samples equal on the
+  host's real path: 544 of 544 samples equal. `ProductCorpusFrameGateTest` declares it too.
+- **The frame gate.** The recorder refuses these four screens (`not recorded: notReplayable:widget:10000505` and `…506`, the
+  same class as `BasicTextField`: a time-driven widget the recorder never replays), so `frame-gate.expected.txt` gains those
+  four lines and no existing line moves.
 - **Not covered.** `Transition<S>.AnimatedContent`/`Crossfade` stay error stubs (above); no sample, and no row.
 
 ## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
