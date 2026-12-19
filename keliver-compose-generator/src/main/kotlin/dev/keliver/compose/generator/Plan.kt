@@ -270,6 +270,12 @@ class Config(
    * into core's corpus. The report names the test and its sample ids; the row is covered, not exempt.
    */
   val corpusCoveredBy: List<CorpusCoveredBy> = emptyList(),
+  /**
+   * MS4-20c (design §36.1): samples for hand-written guest API that has no lock entry (`AnimatedContent`, `Crossfade`: extras
+   * 505 and 506, outside the lock), written in the config. Each is one sample, in the corpus like a generated one, with a row
+   * of its own in the report (kind `hand-written`).
+   */
+  val corpusHandSamples: List<CorpusHandSample> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
@@ -284,6 +290,9 @@ class Config(
 
 /** See [Config.corpusCoveredBy]: [spec]'s samples are [samples] (ids, `#defaults` and `#explicit`) in the test [by]. */
 data class CorpusCoveredBy(val spec: String, val by: String, val samples: List<String>)
+
+/** See [Config.corpusHandSamples]: sample [id] of the API [api], written as [body] with Compose's [imports] (the guest copy's are rewritten). */
+data class CorpusHandSample(val id: String, val api: String, val imports: List<String>, val body: String, val notes: String)
 
 /** A declaration this group gave to group [to] (see [Config.moved]): a widget by its spec, or a remote object by its class. */
 data class MovedDecl(val kind: String, val id: String, val to: String)
