@@ -67,6 +67,20 @@ class SharedTransitionWireKeyTest {
     assertNull(scope.wireKey(-1e19))
   }
 
+  /**
+   * JDK-4511638: the JDK's `Double.toString` is not always the shortest text (`2.0E23` and `8.41E21` are among the values it
+   * prints with extra digits or differently from JS). Those values lie outside the range keys are sent in, so every platform
+   * refuses them; the JVM and JS agree on them by construction, not by agreeing on the text.
+   */
+  @Test fun valuesTheJdkPrintsLongerThanShortestAreRefusedOnEveryPlatform() {
+    val scope = SharedTransitionScopeImpl(sends = true)
+    assertNull(scope.wireKey(2.0E23))
+    assertNull(scope.wireKey(8.41E21))
+    assertNull(scope.wireKey(1.0E23))
+    assertNull(scope.wireKey(5.0E-324))
+    assertNull(scope.wireKey(2.2250738585072014E-308))
+  }
+
   @Test fun nanAndInfinitiesAreRefused() {
     val scope = SharedTransitionScopeImpl(sends = true)
     assertNull(scope.wireKey(Double.NaN))

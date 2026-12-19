@@ -108,6 +108,16 @@ fun loadConfig(file: File): Config {
         e.getValue("samples").jsonArray.map { s -> s.jsonPrimitive.content },
       )
     }.orEmpty(),
+    corpusHandSamples = o["corpus"]?.jsonObject?.get("handSamples")?.jsonArray?.map {
+      val e = it.jsonObject
+      CorpusHandSample(
+        e.getValue("id").jsonPrimitive.content,
+        e.getValue("api").jsonPrimitive.content,
+        e.getValue("imports").jsonArray.map { s -> s.jsonPrimitive.content },
+        e.getValue("body").jsonArray.joinToString("\n  ") { s -> s.jsonPrimitive.content },
+        e.getValue("notes").jsonPrimitive.content,
+      )
+    }.orEmpty(),
   ).also { c ->
     val notDefaults = c.extraFactories.filterNot { Regex("""[\w.]+\.\w+Defaults\.\w+""").matches(it) }
     require(notDefaults.isEmpty()) { "extraFactories: each entry is <package>.<Owner>Defaults.<function>: $notDefaults" }
@@ -557,7 +567,15 @@ fun runGroup(args: List<String>): List<String> {
   val extras = if ("--extras-lock" in args) {
     val extrasLockFile = File(arg("--extras-lock"))
     val oldExtras = if (extrasLockFile.exists()) lockJson.decodeFromString(ExtrasLock.serializer(), extrasLockFile.readText()) else null
-    val (lock, problems) = updateExtrasLock(oldExtras, readApiExtras(File(arg("--extras-api"))), config.extras, config.extraModifiers)
+    // U67: defaults are read from the schema SOURCES (`--extras-source`, a directory), as keliver-api.xml carries none.
+    val (lock, problems) = updateExtrasLock(
+      oldExtras,
+      readApiExtras(File(arg("--extras-api"))),
+      config.extras,
+      config.extraModifiers,
+      readExtraDefaults(File(arg("--extras-source"))),
+      readExtraShapes(File(arg("--extras-source"))),
+    )
     Triple(extrasLockFile, lock, problems)
   } else {
     null

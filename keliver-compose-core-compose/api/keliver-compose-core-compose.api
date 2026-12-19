@@ -667,7 +667,8 @@ public final class dev/keliver/compose/core/compose/GenWideNavigationRailItem1Kt
 }
 
 public final class dev/keliver/compose/core/compose/UnscopedKt {
-	public static final fun extraAnchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;IZII)Ldev/keliver/Modifier;
+	public static final fun extraAnchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;IZIILjava/lang/String;)Ldev/keliver/Modifier;
+	public static synthetic fun extraAnchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;IZIILjava/lang/String;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun extraAnimated (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;)Ldev/keliver/Modifier;
 	public static synthetic fun extraAnimated$default (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun extraDraggable (Ldev/keliver/Modifier;IZZZZZI)Ldev/keliver/Modifier;
@@ -827,24 +828,31 @@ public final class dev/keliver/compose/foundation/ProgressSemanticsKt {
 public final class dev/keliver/compose/foundation/gestures/AnchoredDraggableDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/gestures/AnchoredDraggableDefaults;
-	public final fun flingBehavior (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/animation/core/AnimationSpec;)Ljava/lang/Void;
-	public static synthetic fun flingBehavior$default (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableDefaults;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/animation/core/AnimationSpec;ILjava/lang/Object;)Ljava/lang/Void;
+	public final fun flingBehavior (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/animation/core/AnimationSpec;)Ldev/keliver/compose/foundation/gestures/AnchoredFlingBehavior;
+	public static synthetic fun flingBehavior$default (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableDefaults;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/animation/core/AnimationSpec;ILjava/lang/Object;)Ldev/keliver/compose/foundation/gestures/AnchoredFlingBehavior;
 	public final fun getPositionalThreshold ()Lkotlin/jvm/functions/Function1;
 	public final fun getSnapAnimationSpec ()Ldev/keliver/compose/animation/core/AnimationSpec;
 }
 
 public final class dev/keliver/compose/foundation/gestures/AnchoredDraggableKt {
 	public static final fun DraggableAnchors (Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/foundation/gestures/DraggableAnchors;
+	public static final fun anchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/AnchoredFlingBehavior;)Ldev/keliver/Modifier;
 	public static final fun anchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/FlingBehavior;)Ldev/keliver/Modifier;
 	public static final fun anchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;ZLdev/keliver/compose/foundation/gestures/FlingBehavior;)Ldev/keliver/Modifier;
+	public static final fun anchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;ZLdev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/AnchoredFlingBehavior;)Ldev/keliver/Modifier;
 	public static final fun anchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;ZLdev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/FlingBehavior;)Ldev/keliver/Modifier;
 	public static final fun anchoredDraggable (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;ZLdev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;ZLdev/keliver/compose/foundation/gestures/FlingBehavior;)Ldev/keliver/Modifier;
+	public static synthetic fun anchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/AnchoredFlingBehavior;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static synthetic fun anchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/FlingBehavior;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static synthetic fun anchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ldev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;ZLdev/keliver/compose/foundation/gestures/FlingBehavior;ILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static synthetic fun anchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;ZLdev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/AnchoredFlingBehavior;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static synthetic fun anchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;ZLdev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;Ldev/keliver/compose/foundation/gestures/FlingBehavior;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static synthetic fun anchoredDraggable$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;ZLdev/keliver/compose/foundation/gestures/Orientation;ZLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/foundation/OverscrollEffect;ZLdev/keliver/compose/foundation/gestures/FlingBehavior;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun animateTo (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ljava/lang/Object;Ldev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun animateTo$default (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ljava/lang/Object;Ldev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun animateToWithDecay (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ljava/lang/Object;FLdev/keliver/compose/animation/core/AnimationSpec;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun animateToWithDecay (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ljava/lang/Object;FLdev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun animateToWithDecay$default (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ljava/lang/Object;FLdev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun forEach (Ldev/keliver/compose/foundation/gestures/DraggableAnchors;Lkotlin/jvm/functions/Function2;)V
 	public static final fun snapTo (Ldev/keliver/compose/foundation/gestures/AnchoredDraggableState;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -874,6 +882,12 @@ public final class dev/keliver/compose/foundation/gestures/AnchoredDraggableStat
 
 public final class dev/keliver/compose/foundation/gestures/AnchoredDraggableState$Companion {
 	public final fun Saver ()Landroidx/compose/runtime/saveable/Saver;
+}
+
+public final class dev/keliver/compose/foundation/gestures/AnchoredFlingBehavior {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
 }
 
 public abstract interface class dev/keliver/compose/foundation/gestures/DraggableAnchors {

@@ -188,12 +188,15 @@ class Emitter(
     val body = buildString {
       append(header(config.group))
       append("@file:Suppress(\"ktlint\")\n\npackage $schemaPkg\n\n")
-      append("import dev.keliver.schema.Children\nimport dev.keliver.schema.Modifier\nimport dev.keliver.schema.Property\n")
+      append("import dev.keliver.schema.Children\n")
+      if (config.composeGroupMarker) append("import dev.keliver.schema.ComposeGroup\n")
+      append("import dev.keliver.schema.Modifier\nimport dev.keliver.schema.Property\n")
       append("import dev.keliver.schema.Schema\nimport dev.keliver.schema.Schema.Dependency\nimport dev.keliver.schema.Widget\n")
       append(frameRules.imports())
       append("\n")
       config.input?.let { append("// Read from: $it.\n") }
       append("/** Group `${config.group}` (lock level in keliver-compose-generator/${config.group}.lock.json). */\n")
+      if (config.composeGroupMarker) append("@ComposeGroup(\"${config.group}\")\n")
       append("@Schema(\n  members = [\n")
       members.forEach { append("    $it::class,\n") }
       append("  ],\n  dependencies = [\n")
@@ -883,19 +886,40 @@ class Emitter(
       body.append("  override var modifier: KeliverModifier = KeliverModifier\n")
       body.append("    set(value) { if (field != value) { field = value; version++ } }\n")
       body.append("  override var modifierEventSink: ((Int) -> Unit)? = null\n")
-      // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines, LaidOutItems); allocated only when
+      // NF5 A4a: what the recorder reads (FrameOrigin, TextLines, LaidOutItems); allocated only when
       // something reports.
       body.append("  override var frameHooks: FrameHooks? = null\n")
+      // MS4-36 slice 2b: a non-null host-state handle the config records at its origin: the renderer keeps the host state it
+      // resolved, and its `FrameOrigin` asks `atFrameOrigin` (hand-written beside the group's host runtime, FrameOrigins.kt) of
+      // it and the wire. A state not resolved yet is not at its origin (fail closed).
+      val originStates = frameRules.originParams(d.spec).mapNotNull { n -> w.wire.firstOrNull { it.param.name == n && it.kind == ParamKind.VALUE } }
+      for (c in originStates) body.append("  private var h_${c.param.name}: Any? = null\n")
+      if (originStates.isNotEmpty()) {
+        body.append("  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true)")
+        for (c in originStates) {
+          val n = c.param.name
+          // A handle the guest did not send (a defaulted `state`) is the host's own fresh default state: no wire to check.
+          body.append(" &&\n    (p_$n == null || p_$n is ${TypeMap.REMOTE_WIRE}) &&\n    (h_$n as? ${c.param.type.fq})?.atFrameOrigin(p_$n as? ${TypeMap.REMOTE_WIRE}) == true")
+        }
+        body.append("\n")
+      }
+      // MS4-36 slice 2b: the text is a String, or an AnnotatedString (spans, links) whose wire is `[text, [annotation…]]`.
+      val annotatedText = w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.ANNOTATED_STRING }
       val drawsText = d.params.any { it.name == "onTextLayout" } &&
-        w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
+        (annotatedText || w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" })
       val stringProperties = w.wire.filter { it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
       // The widget's answer to `TextLines.lines(tag)`: the text it draws reports its layout; a string the
       // config lists as never drawn (`notDrawnStrings`: a description) its own line lengths. Every other
       // String property answers null, which blocks the write (A3c's ruling 2: a member that draws a
       // `title` must be listed, not get placeholders from its character count).
       val answered = stringProperties.filter { (drawsText && it.param.name == "text") || frameRules.isNotDrawnString(it.param.name) }
-      if (answered.isNotEmpty()) {
+      if (answered.isNotEmpty() || (annotatedText && drawsText)) {
         body.append("  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {\n")
+        // The AnnotatedString's `Shell` replaces every string of its wire (the text, and each annotation's kind, url and tag), in
+        // document order: the text answers from its layout, the rest with their own line lengths (`frameHooks.drawnAnnotatedLines`).
+        if (annotatedText && drawsText) {
+          body.append("    ${w.entry.params.getValue("text")} -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)\n")
+        }
         for (c in answered) {
           val tag = w.entry.params.getValue(c.param.name)
           val value = "(p_${c.param.name} as? kotlin.String)"
@@ -998,6 +1022,7 @@ class Emitter(
         }
         body.append("      $line\n")
       }
+      for (c in originStates) body.append("      h_${c.param.name} = ${c.param.name}\n")
       // A lazy list's host state (LazyRuntime.kt): its fling predicts where the list comes to rest,
       // so the guest is asked only for that window (NF1). Compose's own fling, unless the guest sets one.
       val lazyParams = w.called.filter { it.kind == ParamKind.LAZY }
@@ -1076,7 +1101,11 @@ class Emitter(
         }
       }
       if (lazyFling) body.append("        flingBehavior = lazyHost_${lazyParams.first().param.name}.fling,\n")
-      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else null,\n")
+      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) {
+        // Compose's AnnotatedString `Text` takes a non-null callback (its default is `{}`): not listening passes that default.
+        val notListening = if (d.params.first { it.name == "onTextLayout" }.type.nullable) "null" else "({ _ -> })"
+        body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else $notListening,\n")
+      }
       body.append("      )\n")
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
       if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
@@ -1300,7 +1329,7 @@ class Emitter(
   private fun hostFile(hostPkg: String, imports: MutableSet<String>, body: CharSequence): Pair<String, String> {
     if (config.base != null) imports += "${config.base}.composeui.*"
     val optIns = buildList {
-      // NF5 A4a: a renderer is the recorder's ScrollOrigin and TextLines.
+      // NF5 A4a: a renderer is the recorder's FrameOrigin and TextLines.
       add("dev.keliver.widget.KeliverFrameWidgetApi::class")
       // Generated renderers call experimental Compose API (TopAppBar) on the guest's behalf; a based
       // group's renderers call only its own library (coil), which need not depend on material3.
@@ -1746,7 +1775,9 @@ class Emitter(
     append("\n  ]")
     // MS4-17i (§31): the `*Defaults` factories a screen may call, with the lock's tags, so the editor reads
     // `ButtonDefaults.buttonColors(containerColor = …)` into the wire value `{"f":<tag>,"a":{"<param tag>":…}}` (DefaultsCall).
-    val made = factories.filter { it.error == null && it.decl.returns.fq in TypeMap.opaque }
+    // MS4-29f: a border (`ButtonDefaults.outlinedButtonBorder(enabled)`) is a factory result too: the guest's `BorderStroke` mirror
+    // carries the same recorded call (`defaultsBorderStroke`), though the type is a hand mirror, not an opaque one.
+    val made = factories.filter { it.error == null && (it.decl.returns.fq in TypeMap.opaque || it.decl.returns.fq == "androidx.compose.foundation.BorderStroke") }
     if (made.isNotEmpty()) {
       append(",\n  \"factories\": [\n")
       append(made.joinToString(",\n") { f -> factoryJson(f) })

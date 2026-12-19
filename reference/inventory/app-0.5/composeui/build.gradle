@@ -1,0 +1,34 @@
+// The app component group's host renderers on Compose UI. src/commonMain/…/Generated.kt is generated: each renderer calls
+// the app's real function (StyledText) with core's applier, converters and widget runtime (the group's `base`). The host
+// scaffolders (Android, Android --embed, iOS) take this module and the root's host protocol from this build as a
+// composite build (scripts/keliver-app-components.py): jvm() for an Android host, jvm() AND the iOS targets for the iOS host.
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'org.jetbrains.kotlin.plugin.compose'
+  id 'org.jetbrains.compose'
+}
+
+kotlin {
+  jvm()
+  iosArm64()
+  iosSimulatorArm64()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api project(':widget')
+        // The app's own composables, which the renderers call.
+        implementation project(':components')
+        // Core's host runtime: the applier, the converters and the generated widget's base.
+        implementation 'dev.keliver:keliver-compose-core-composeui:0.3.3'
+        implementation 'dev.keliver:keliver-widget-composeui:0.3.3'
+        implementation compose.ui
+        // A renderer evaluates a default expression such as MaterialTheme.colorScheme.primary where it renders,
+        // so the host module depends on what the app's defaults name (here Material 3).
+        implementation compose.material3
+      }
+    }
+    configureEach {
+      languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+    }
+  }
+}

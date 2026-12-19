@@ -116,6 +116,20 @@ class ScopeFamiliesIngestTest {
     assertEquals(RoundedCornerShape(CornerSize(dev.keliver.compose.ui.unit.Dp(8f)), ZeroCornerSize, ZeroCornerSize, CornerSize(dev.keliver.compose.ui.unit.Dp(8f))), shapeOf(button))
   }
 
+  @Test fun anItemShapeOverAThemeShapeStaysRawCodeNotSquareCorners() {
+    // A theme shape's corners come from the host; the portal has no snapshot, so reading them would store zeros.
+    for (count in listOf(1, 3)) {
+      val body = listOf(
+        "SingleChoiceSegmentedButtonRow {",
+        "  SegmentedButton(selected = b.on, onClick = { b.toggle() }, shape = SegmentedButtonDefaults.itemShape(index = 0, count = $count, baseShape = MaterialTheme.shapes.medium)) { Text(\"A\") }",
+        "}",
+      )
+      val rec = read(source(segmentedImports + "dev.keliver.compose.material3.MaterialTheme", body))
+      assertEquals(1, raws(rec.root).size, "count=$count")
+      assertTrue("shape" in rec.rawReasons.single(), rec.rawReasons.single())
+    }
+  }
+
   @Test fun anItemShapeWithANonLiteralIndexStaysRawCodeWithItsReason() {
     val body = listOf(
       "SingleChoiceSegmentedButtonRow {",

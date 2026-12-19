@@ -18,6 +18,8 @@
 package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.GraphicsLayerScope
 import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
@@ -28,11 +30,13 @@ import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
 import dev.keliver.compose.internal.rememberRecordedBlock
 import dev.keliver.compose.perframe.LayerSlots
+import dev.keliver.compose.perframe.PerFrameLayerSampler
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.perframe.perFrameLayer
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.hostDrawsRecordings
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
 import kotlinx.serialization.json.JsonArray
 
@@ -49,19 +53,31 @@ import kotlinx.serialization.json.JsonArray
 public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.graphicsLayer")
   val debug = perFrameDebugHost()
-  val recorded = rememberRecordedBlock(recordAtZero = true) { w, h ->
-    // MS4-51b slice 2b (design §37.2): the block runs under the per-frame probe. Its first run is the recording at rest (an
-    // animated value reads its target, nothing is logged for the stubs' audit); the runs at the probe values give the form of
-    // each setter that follows a host value (alpha, translation, scale, rotation), which the host drives every frame.
+  val sampler = remember { PerFrameLayerSampler("Modifier.graphicsLayer { … }") }
+
+  // MS4-51b slice 2b (design §37.2): the block runs under the per-frame probe. Its first run is the recording at rest (an
+  // animated value reads its target, nothing is logged for the stubs' audit); the runs at the probe values give the form of
+  // each setter that follows a host value (alpha, translation, scale, rotation), which the host drives every frame.
+  fun probeLayer(w: Float, h: Float, block: GraphicsLayerScope.() -> Unit): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
     var atRest: RecordingGraphicsLayerScope? = null
     val form = perFrameLayer("Modifier.graphicsLayer { … }", debug) { values ->
       val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)))
       if (atRest == null) atRest = scope
       ProbingLayerScope(scope, values).block()
     }
-    val first = atRest!!
+    return atRest!! to form
+  }
+  val recorded = rememberRecordedBlock(recordAtZero = true) { w, h ->
+    val (first, form) = probeLayer(w, h, block)
+    sampler.held(form, w, h)
     val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
     BlockRecording(commands.toString(), first.stack.sizeRead)
+  }
+  if (debug) {
+    // The debug build's sampled check (design §37.3): the recording is refreshed first, without subscribing this
+    // composition to what the block reads (only the stub that sends it does), so the form held is the current one.
+    Snapshot.withoutReadObservation { recorded.json }
+    sampler.check(debug) { w, h -> probeLayer(w, h, block).second }
   }
   if (!hosted) return this
   return then(ModifierRecordedElement(recorded) { json, handle -> ExtraGraphicsLayerImpl(block = json, onSize = handle) })

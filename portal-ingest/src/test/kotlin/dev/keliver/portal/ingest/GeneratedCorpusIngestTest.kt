@@ -39,6 +39,8 @@ class GeneratedCorpusIngestTest {
     "SampleOrders.kt" to listOf("SampleOrders"),
     "ItemDetail.kt" to listOf("ItemDetail", "StatCard"),
     "AnimatedPanel.kt" to listOf("AnimatedPanel", "FrameClockPanel", "InsertedModifierPanel"),
+    // #499 / U73: Google's InfiniteProgressIndicator as a same-source pair (private Dot + StaggeredDots).
+    "StaggeredDots.kt" to listOf("Dot", "StaggeredDots"),
     "FoundationPanel.kt" to listOf("FoundationPanel"),
     "SlotSamples.kt" to listOf("ScaffoldScreen", "ConstraintsPanel", "ListItems", "DecoratedField", "ScaffoldList", "ScaffoldArithmetic"),
     "LongList.kt" to listOf("LongList", "LongRow"),
@@ -122,23 +124,33 @@ class GeneratedCorpusIngestTest {
       // overload picks (padding(), AsyncImage): 42 more widgets read, "not in the ED0 value table" 28 -> 7, "matches no generated
       // overload" 72 -> 70; the carousels' and staggered grids' content blocks, hidden behind those causes, now show their own.
       // MS4-17h2 on top: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too).
-      functions = 436,
+      // MS4-20c: + the four K5 samples (AnimatedContent, Crossfade; #495): AnimatedContent and Crossfade are hand-written composables in
+      // dev.keliver.compose.animation, not in the generated catalog, so each call is RawCode (2 + 2) and its content is not read.
+      functions = 440,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
       // (a BorderStroke from a defaults call is not in the value table), "matches no generated overload" 70 -> 71.
       // MS4-29e in all, measured on main after #444: widgets 973 -> 1018.
-      widgets = 1018,
+      // MS4-29f: + BorderStroke (a solid one and the `*Defaults` borders), IntrinsicSize, ToggleableState, PageSize and Long values:
+      // 39 more widgets read (1018 -> 1057), "matches no generated overload" 71 -> 57, "not in the ED0 value table" 7 -> 3, and
+      // "is not an action" 148 -> 150 (two samples whose next cause, an `onClick = { }`, now shows).
+      // Then Painter (`rememberVectorPainter(Icons…)`, `ColorPainter(…)`) and `ColorFilter.tint(color)`: "matches no generated overload" 57 -> 52.
+      // U71 (MS4-29f): a plain `val x = <expression>` before the root stays code, not RawCode: "is not a derived local" 3 -> 0
+      // (the same cause in the hand-written files is pinned by the row inventory below).
+      // Then `fadeIn()` / `fadeOut()` (no arguments) and `tween(300)`: "not in the ED0 value table" 3 -> 0, "matches no generated overload"
+      // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
+      widgets = 1076,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
-        "is not a derived local" to 3,
-        "is not an action" to 148,
-        "is not in the ED0 value table" to 7,
+        "is not an action" to 150,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 71,
+        "matches no generated overload" to 50,
+        "other: `AnimatedContent(…)` is `dev.keliver.compose.animation.AnimatedContent`, which the generated catalog does not include" to 2,
+        "other: `Crossfade(…)` is `dev.keliver.compose.animation.Crossfade`, which the generated catalog does not include" to 2,
       ),
     ),
-    // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
+    // MS4-18: the pickers'' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
     // states, colours and formatters are values outside the ED0 table, and a dialog's `onDismissRequest = { }` is not an action.
     "GeneratedCorpusPickers.kt" to Totals(
       // MS4-29c: the picker states (`rememberTimePickerState()` …) are `remember<X>State` code references: 14 fewer rows.

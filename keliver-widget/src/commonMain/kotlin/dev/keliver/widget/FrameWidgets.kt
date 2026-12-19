@@ -17,7 +17,7 @@ package dev.keliver.widget
 
 /**
  * Denotes the two interfaces a host widget implements for NF5's cached first frame
- * ([ScrollOrigin], [TextLines]). They are written for the recorder (A3c) and the widgets that
+ * ([FrameOrigin], [TextLines]). They are written for the recorder (A3c) and the widgets that
  * implement them (A4a), and their shape may change until those land, so they are not stable across
  * versions.
  *
@@ -27,16 +27,20 @@ package dev.keliver.widget
 public annotation class KeliverFrameWidgetApi
 
 /**
- * A scrolling host widget says whether it is at its origin (docs/SHOW_BEFORE_COMPUTE.md 2.3,
- * condition 5): a lazy list or grid at its first item with offset 0, a scrolling column or row at
- * offset 0, a pager at its first page with no offset. It reads this from the widget's own state, so
- * a position the guest restored counts too.
+ * A host widget with a recorded position (a scroller, a drawer, a picker, a snackbar host) says
+ * whether it is at its origin (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5): a lazy list or grid
+ * at its first item with offset 0, a scrolling column or row at offset 0, a pager at its first page
+ * with no offset. It reads this from the widget's own state, so a position the guest restored
+ * counts too. A widget on a host-state handle that has a position answers it the same way (MS4-36:
+ * a closed drawer, a settled swipe box, an unpulled refresher, a collapsed rail, a picker with no
+ * preset value), because the replay builds a fresh state from the stored wire and a fresh state
+ * must be the one that was drawn.
  *
  * The recorder asks it on the UI thread at the `ready` edge. A widget whose tag the schema marks
- * `@Scrolls` and that does not implement this interface blocks the recording (it fails closed).
+ * `@AtOrigin` and that does not implement this interface blocks the recording (it fails closed).
  */
 @KeliverFrameWidgetApi
-public interface ScrollOrigin {
+public interface FrameOrigin {
   public val atOrigin: Boolean
 }
 
@@ -47,7 +51,7 @@ public interface ScrollOrigin {
  * and could never be measured. The fold drops the rows the host did not lay out, in both levels, so a
  * cached frame holds what the user saw and nothing else.
  *
- * Read on the UI thread, in the same call as [ScrollOrigin] and [TextLines]. A widget that does not
+ * Read on the UI thread, in the same call as [FrameOrigin] and [TextLines]. A widget that does not
  * implement it, or answers null for a children group, keeps every row of that group.
  */
 @KeliverFrameWidgetApi

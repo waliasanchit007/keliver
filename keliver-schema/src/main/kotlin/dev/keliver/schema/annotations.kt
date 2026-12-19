@@ -239,3 +239,15 @@ public annotation class Modifier(
   val tag: Int,
   vararg val scopes: KClass<*>,
 )
+
+/**
+ * Marks a [Schema] interface as one group of the generated Compose API (`keliver-compose-generator`
+ * writes it, e.g. `@ComposeGroup("core")`), so a tool can tell a generated group from a hand-written
+ * schema by the marker and not by how its widgets are named. A hand-written schema does not carry it.
+ */
+@Retention(RUNTIME)
+@Target(CLASS)
+public annotation class ComposeGroup(
+  /** The group's name, as in `keliver-compose-generator/<group>.json`. */
+  val group: String,
+)

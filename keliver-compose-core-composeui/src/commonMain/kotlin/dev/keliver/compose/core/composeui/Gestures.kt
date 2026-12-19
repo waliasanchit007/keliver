@@ -15,11 +15,14 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.animateToWithDecay
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -51,13 +54,17 @@ import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
+import kotlin.math.abs
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -270,12 +277,52 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
     }
   }
   val orientation = if (e.orientation == 1) Orientation.Horizontal else Orientation.Vertical
+  // The guest's `AnchoredDraggableDefaults.flingBehavior` (§41.4): Compose's own over the guest's thresholds, which it answered in
+  // advance (`pt`: the distance between neighbouring anchors and 0, each with its threshold).
+  val fling = remember(e.fling, state) { hostFling(e.fling) }?.let { f -> AnchoredDraggableDefaults.flingBehavior(state, f.positionalThreshold, f.spec) }
   return if (e.reverseDirection < 0) {
-    anchoredDraggable(state = state, orientation = orientation, enabled = e.enabled)
+    anchoredDraggable(state = state, orientation = orientation, enabled = e.enabled, flingBehavior = fling)
   } else {
-    anchoredDraggable(state = state, reverseDirection = e.reverseDirection == 1, orientation = orientation, enabled = e.enabled)
+    anchoredDraggable(state = state, reverseDirection = e.reverseDirection == 1, orientation = orientation, enabled = e.enabled, flingBehavior = fling)
   }
 }
+
+private class HostFling(val positionalThreshold: (Float) -> Float, val spec: AnimationSpec<Float>)
+
+/** The wire's `fling` as the host's thresholds; null for "" (the default fling). A distance the table lacks gets Compose's default, half of it. */
+private fun hostFling(json: String): HostFling? {
+  if (json.isEmpty()) return null
+  val o = Json.parseToJsonElement(json).jsonObject
+  val table = ArrayList<Pair<Float, Float>>()
+  for (pair in o["pt"]?.jsonArray.orEmpty()) {
+    val p = pair.jsonArray
+    table += p[0].jsonPrimitive.float to p[1].jsonPrimitive.float
+  }
+  val spec = o["spec"]?.let { AnimationSpecWire(it).toAnimationSpec<Float>() } ?: AnchoredDraggableDefaults.SnapAnimationSpec
+  return HostFling({ distance -> flingThreshold(table, distance) }, spec)
+}
+
+/**
+ * The guest's answer for [distance]: the NEAREST entry of [table] within [FLING_DISTANCE_TOLERANCE] (relative), else Compose's default,
+ * half of it. Not an exact match: Kotlin/JS does not round `Float` arithmetic to 32 bits, so the guest's distance between two computed
+ * anchors can differ from the host's by an ulp or a few (U67-adjacent, #497).
+ */
+internal fun flingThreshold(table: List<Pair<Float, Float>>, distance: Float): Float {
+  var best: Pair<Float, Float>? = null
+  var bestGap = Float.MAX_VALUE
+  for (entry in table) {
+    val gap = abs(entry.first - distance)
+    if (gap < bestGap) {
+      best = entry
+      bestGap = gap
+    }
+  }
+  val limit = FLING_DISTANCE_TOLERANCE * maxOf(1f, abs(distance))
+  return if (best != null && bestGap <= limit) best.second else distance / 2f
+}
+
+/** 1e-4 of the distance (at least 1e-4 px): about 800 float ulps, far below any two anchors' real spacing (whole pixels). */
+internal const val FLING_DISTANCE_TOLERANCE = 1e-4f
 
 private data class AnchoredSnapshot(
   val current: Int,
@@ -298,6 +345,13 @@ private fun hostAnchors(json: JsonElement?): DraggableAnchors<Int> {
 private object AnchoredDraggableRemote : RemoteDispatcher<AnchoredDraggableState<Int>> {
   override fun read(state: AnchoredDraggableState<Int>, member: Int): JsonElement? = null
 
+  // §41.4: the offset is a per-frame input. `RemoteHost` registers the state under the wire's id in the root's registry (the
+  // class tag is the wire's, 1005), and a per-frame form reads it in the phase that uses it.
+  override val hasPerFrameMembers: Boolean get() = true
+
+  override fun readFloat(state: AnchoredDraggableState<Int>, member: Int): Float =
+    if (member == AnchoredDraggableMembers.Offset) state.offset else Float.NaN
+
   override suspend fun invoke(state: AnchoredDraggableState<Int>, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     AnchoredDraggableMembers.AnimateTo -> {
       val spec = args["spec"]?.let { AnimationSpecWire(it).toAnimationSpec<Float>() }
@@ -308,6 +362,11 @@ private object AnchoredDraggableRemote : RemoteDispatcher<AnchoredDraggableState
     AnchoredDraggableMembers.SnapTo -> {
       state.snapTo(args.getValue("target").jsonPrimitive.int)
       JsonNull
+    }
+    AnchoredDraggableMembers.AnimateToWithDecay -> {
+      val spec = args["spec"]?.let { AnimationSpecWire(it).toAnimationSpec<Float>() } ?: AnchoredDraggableDefaults.SnapAnimationSpec
+      val consumed = state.animateToWithDecay(args.getValue("target").jsonPrimitive.int, args.getValue("velocity").jsonPrimitive.float, spec)
+      JsonPrimitive(consumed)
     }
     else -> null
   }

@@ -84,13 +84,13 @@ public final class dev/keliver/tooling/schema/Main {
 }
 
 public abstract interface class dev/keliver/tooling/schema/Modifier {
+	public fun getAtOrigin ()Z
 	public abstract fun getDeprecation ()Ldev/keliver/tooling/schema/Deprecation;
 	public abstract fun getDocumentation ()Ljava/lang/String;
 	public fun getHostReport ()Z
 	public abstract fun getProperties ()Ljava/util/List;
 	public fun getReplayable ()Z
 	public abstract fun getScopes ()Ljava/util/List;
-	public fun getScrolls ()Z
 	public abstract fun getType ()Ldev/keliver/tooling/schema/FqType;
 }
 
@@ -153,6 +153,7 @@ public abstract interface class dev/keliver/tooling/schema/ProtocolWidget$Protoc
 }
 
 public abstract interface class dev/keliver/tooling/schema/Schema {
+	public fun getComposeGroup ()Ljava/lang/String;
 	public abstract fun getDependencies ()Ljava/util/List;
 	public abstract fun getDocumentation ()Ljava/lang/String;
 	public abstract fun getModifiers ()Ljava/util/List;
@@ -173,11 +174,11 @@ public abstract interface class dev/keliver/tooling/schema/SchemaSet {
 }
 
 public abstract interface class dev/keliver/tooling/schema/Widget {
+	public fun getAtOrigin ()Z
 	public abstract fun getDeprecation ()Ldev/keliver/tooling/schema/Deprecation;
 	public abstract fun getDocumentation ()Ljava/lang/String;
 	public abstract fun getInternalComposable ()Z
 	public fun getReplayable ()Z
-	public fun getScrolls ()Z
 	public abstract fun getTraits ()Ljava/util/List;
 	public abstract fun getType ()Ldev/keliver/tooling/schema/FqType;
 }

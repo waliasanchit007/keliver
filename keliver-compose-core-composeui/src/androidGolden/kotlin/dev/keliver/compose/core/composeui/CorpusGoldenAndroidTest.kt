@@ -20,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +35,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
@@ -68,7 +71,7 @@ import org.junit.Test
  *
  * Per-PR CI never compiles this test (no new per-PR gate): a corpus or generator change can break it and only the nightly shows it.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class CorpusGoldenAndroidTest {
   private val native = nativeCorpus + nativeCorpusPickers + nativeCorpusOverlays + nativeIconCorpus
   private val guest = guestCorpus + guestCorpusPickers + guestCorpusOverlays + guestIconCorpus
@@ -172,16 +175,25 @@ class CorpusGoldenAndroidTest {
     var outcome: PairOutcome? = null
     runAndroidComposeUiTest<ComponentActivity> {
       mainClock.autoAdvance = false
-      val host = guestOnHost(fault = fault) { guest.content() }
+      // The host's events to the guest are recorded (U66: a differing pager's viewport reports say which pages the host asked for).
+      val tap = EventTap()
+      val host = guestOnHost(tap = tap, fault = fault) {
+        CompositionLocalProvider(LocalHostFeatures provides CORPUS_HOST_FEATURES) { guest.content() }
+      }
       try {
-        var showGuest by mutableStateOf(false)
+        // MS4-05c: an infinite animation (pausedClockSample) is drawn from an empty slot on both sides, as CorpusHarness.kt does.
+        val pausedClock = pausedClockSample(native.id)
+        var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
         setContent {
           CorpusTheme {
             // The same slot and wrapper as the Skiko harness (CorpusHarness.kt), in the activity's window: the native sample is
             // drawn first and the guest's in the same box at the same position.
             Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
               Box(Modifier.fillMaxSize().testTag(SemanticsOracle.CONTENT_TAG)) {
-                if (showGuest) host.root.Render(null) else native.content()
+                when (side) {
+                  SIDE_NATIVE -> native.content()
+                  SIDE_GUEST -> host.root.Render(null)
+                }
               }
             }
           }
@@ -211,8 +223,16 @@ class CorpusGoldenAndroidTest {
           }
           return last
         }
+        if (pausedClock) {
+          frame(pumpGuest = false)
+          side = SIDE_NATIVE
+        }
         val (nativeImage, nativeSemantics) = settled(pumpGuest = false)
-        showGuest = true
+        if (pausedClock) {
+          side = SIDE_NONE
+          frame(pumpGuest = false)
+        }
+        side = SIDE_GUEST
         val (guestImage, guestSemantics) = settled(pumpGuest = true)
         val pixels = differing(nativeImage, guestImage)
         outcome = PairOutcome(
@@ -226,6 +246,9 @@ class CorpusGoldenAndroidTest {
         if (pixels != 0 && fault == null) {
           savePng("$index-native.png", nativeImage)
           savePng("$index-guest.png", guestImage)
+          // U66's evidence: what the host sent the guest and what the guest sent the host, for the sample that differs.
+          writeText("$index-events.txt", tap.sent.joinToString("\n"))
+          writeText("$index-wire.txt", host.wire.joinToString("\n"))
         }
       } finally {
         host.close()
@@ -289,7 +312,8 @@ class CorpusGoldenAndroidTest {
      */
     val EXPECTED_DIFFERENCES: Map<String, Pair<Int, String>> = run {
       val animation = "an infinite animation (a spinning arc, a sliding bar): native and guest are drawn in different clock phases (the guest's host widget " +
-        "appears a frame or two after the switch); the same five samples are CorpusTest's known differences on the JVM and the iOS simulator, pinned equal with the clock paused by M3Progress and ContainersTest"
+        "appears a frame or two after the switch). MS4-05c: the JVM and the iOS simulator now draw both sides from an empty slot (pausedClockSample) and these five are equal there; this harness " +
+        "does the same, but no emulator has run it yet: the first corpus-golden run says whether they are now equal (then the ratchet asks for their removal from this list)"
       listOf(
         "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults",
         "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults",
@@ -309,8 +333,8 @@ class CorpusGoldenAndroidTest {
     const val PAGER_H_BOUND = 130_000
     const val PAGER_V_BOUND = 112_000
     const val PAGER_CAUSE = "A GUEST PAGER FINDING, not a harness artefact (the same counts with the pump on the UI thread and a settle-until-stable loop): the guest's " +
-      "picture has a grey placeholder block where page 2 should be and the semantics tree has no `text=[Page 2]` node. Not on the JVM or the iOS simulator; suspected to need density 2 (unconfirmed). " +
-      "docs/KNOWN_BUGS.md U66; follow-up: the guest pager's window sizing (LazyWindowSizing) at a density other than 1"
+      "picture has a grey placeholder block where page 2 should be and the semantics tree has no `text=[Page 2]` node. Not on the JVM or the iOS simulator; density 2 alone does NOT reproduce it on the JVM (MS4-05c's PagerDensityTest), so the cause is Android-specific; a differing sample's events and wire are written next to its pictures. " +
+      "docs/KNOWN_BUGS.md U66; follow-up: read the recorded events and wire of the next run (did the host ask for page 2 and the guest ignore it, or did the host never ask)"
 
     /** Samples whose semantics trees differ on Android (sample id → the oracle's exact difference text). */
     val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf(

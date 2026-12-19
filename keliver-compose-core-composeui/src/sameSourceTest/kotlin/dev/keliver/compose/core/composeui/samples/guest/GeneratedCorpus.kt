@@ -6,11 +6,14 @@
 package dev.keliver.compose.core.composeui.samples.guest
 
 import androidx.compose.runtime.Composable
+import dev.keliver.compose.animation.AnimatedContent
 import dev.keliver.compose.animation.AnimatedVisibility
+import dev.keliver.compose.animation.Crossfade
 import dev.keliver.compose.animation.animateContentSize
 import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.animation.fadeIn
 import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.animation.togetherWith
 import dev.keliver.compose.foundation.Image
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.border
@@ -2406,6 +2409,44 @@ private fun S436() {
   val state = rememberTopAppBarState(); Text("TopAppBarState ${state.heightOffset}")
 }
 
+@Composable
+private fun S437() {
+  AnimatedContent(targetState = 1) { state -> Text("State $state") }
+}
+
+@Composable
+private fun S438() {
+  AnimatedContent(
+    targetState = 12,
+    modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
+    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+    contentAlignment = Alignment.BottomEnd,
+    label = "corpus",
+    contentKey = { it / 10 },
+  ) { state ->
+    Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))
+    Text("State $state")
+  }
+}
+
+@Composable
+private fun S439() {
+  Crossfade(targetState = 1) { state -> Text("State $state") }
+}
+
+@Composable
+private fun S440() {
+  Crossfade(
+    targetState = 12,
+    modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
+    animationSpec = tween(200),
+    label = "corpus",
+  ) { state ->
+    Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))
+    Text("State $state")
+  }
+}
+
 internal val generatedCorpus: List<CorpusEntry> = listOf(
   CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#defaults") { S001() },
   CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit") { S002() },
@@ -2843,4 +2884,8 @@ internal val generatedCorpus: List<CorpusEntry> = listOf(
   CorpusEntry("RangeSliderState#created") { S434() },
   CorpusEntry("SliderState#created") { S435() },
   CorpusEntry("TopAppBarState#created") { S436() },
+  CorpusEntry("AnimatedContent#defaults") { S437() },
+  CorpusEntry("AnimatedContent#explicit") { S438() },
+  CorpusEntry("Crossfade#defaults") { S439() },
+  CorpusEntry("Crossfade#explicit") { S440() },
 )

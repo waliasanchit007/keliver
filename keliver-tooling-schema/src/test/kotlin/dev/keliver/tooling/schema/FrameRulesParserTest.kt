@@ -25,9 +25,11 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.message
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.BlocksFrameWhenPresent
 import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
@@ -36,7 +38,6 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
-import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Url
@@ -86,7 +87,7 @@ class FrameRulesParserTest {
   interface Classified
 
   @Replayable
-  @Scrolls
+  @AtOrigin
   @Widget(1)
   data class Card(
     @Property(1) val title: FrameRulesTitle,
@@ -118,7 +119,7 @@ class FrameRulesParserTest {
     val schema = parseTestSchema(Classified::class).schema
     val card = schema.widgets.single()
     assertThat(card.replayable).isTrue()
-    assertThat(card.scrolls).isTrue()
+    assertThat(card.atOrigin).isTrue()
     val properties = card.traits.filterIsInstance<ProtocolProperty>().associateBy { it.name }
     fun strings(name: String) = properties.getValue(name).containsString
     assertThat(strings("title")).isTrue() // a type alias of String
@@ -145,7 +146,7 @@ class FrameRulesParserTest {
 
     val gap = schema.modifiers.single()
     assertThat(gap.replayable).isTrue()
-    assertThat(gap.scrolls).isFalse()
+    assertThat(gap.atOrigin).isFalse()
     assertThat(gap.properties.single { it.name == "all" }.frameRule).isEqualTo(FramePropertyRule.NotData)
     assertThat(gap.properties.single { it.name == "label" }.containsString).isTrue()
   }
@@ -305,6 +306,20 @@ class FrameRulesParserTest {
 
   @Schema(members = [ClickOnly::class])
   interface ClickOnlySchema
+
+  @ComposeGroup("core")
+  @Schema(members = [ClickOnly::class])
+  interface ComposeGroupSchema
+
+  /** MS4-14c: `@ComposeGroup` is read into the schema and survives the embedded JSON a dependency is read from. */
+  @Test fun theComposeGroupMarkerIsReadAndSurvivesTheEmbeddedJson() {
+    val schema = parseTestSchema(ComposeGroupSchema::class).schema
+    assertThat(schema.composeGroup).isEqualTo("core")
+    assertThat(ParsedProtocolSchema.parseEmbeddedJson(schema.toEmbeddedSchema().json).composeGroup).isEqualTo("core")
+    assertThat(parseTestSchema(ClickOnlySchema::class).schema.composeGroup).isNull()
+    // An unmarked schema's JSON is unchanged.
+    assertThat(parseTestSchema(ClickOnlySchema::class).schema.toEmbeddedSchema().json.contains("composeGroup")).isFalse()
+  }
 
   @Widget(1)
   data class ClickOnly(@Property(1) val onClick: () -> Unit)

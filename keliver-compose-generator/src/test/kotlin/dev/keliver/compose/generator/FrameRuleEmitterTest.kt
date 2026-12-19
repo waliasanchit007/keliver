@@ -167,7 +167,7 @@ class FrameRuleEmitterTest {
 
   @Test fun aScrollContainerScrolls() {
     val schema = schemaOf(config(rules(), scrollContainers = listOf(label.spec)))
-    assertTrue("@Replayable\n@Scrolls\n@Widget(1)\n" in schema, schema)
+    assertTrue("@Replayable\n@AtOrigin\n@Widget(1)\n" in schema, schema)
   }
 
   @Test fun anUnclassifiedTypeFailsClosed() {
@@ -241,6 +241,53 @@ class FrameRuleEmitterTest {
     }
   }
 
+  /**
+   * MS4-36 slice 2b: a non-null handle the config records at its origin (`origins`) is `@StyleToken`, its member `@Replayable`
+   * and `@AtOrigin` (the recorder asks its renderer's `FrameOrigin`); an origin that names no such handle fails generation.
+   */
+  @Test fun aNonNullHostStateHandleTheConfigRecordsAtItsOriginIsReplayableAndScrolls() {
+    val handle = "androidx.compose.material3.SomeState"
+    TypeMap.remoteState += handle
+    try {
+      val state = Classified(ParamInfo("state", TypeRef(handle), false), ParamKind.VALUE, DefaultCase.NONE)
+      val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(state))
+      val origin = FrameRuleOrigin(label.spec, "state", "a closed drawer")
+      val emitter = FrameRuleEmitter(config(FrameRulesConfig(emptyList(), origins = listOf(origin))), listOf(p))
+      assertEquals("@StyleToken ", emitter.valueAnnotation(p, state))
+      assertEquals("@Replayable\n@AtOrigin\n", emitter.memberAnnotations(p))
+      assertEquals(listOf("state"), emitter.originParams(label.spec))
+      emitter.checkExceptions()
+
+      // The same handle, nullable, is not an origin: it is the handle that blocks while present.
+      val nullable = Classified(ParamInfo("state", TypeRef(handle, nullable = true), true), ParamKind.VALUE, DefaultCase.NONE)
+      val q = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("state" to 1), 1), listOf(nullable))
+      val failure = assertFailsWith<IllegalArgumentException> {
+        FrameRuleEmitter(config(FrameRulesConfig(emptyList(), origins = listOf(origin))), listOf(q)).checkExceptions()
+      }
+      assertTrue("non-null host-state handle" in failure.message.orEmpty(), failure.message)
+
+      // An origin on a member the config also takes off @Replayable, or on a parameter that is no handle, is refused.
+      val off = FrameRuleException(label.spec, null, null, true, "a window")
+      assertFailsWith<IllegalArgumentException> {
+        FrameRuleEmitter(config(FrameRulesConfig(listOf(off), origins = listOf(origin))), listOf(p)).checkExceptions()
+      }
+      assertFailsWith<IllegalArgumentException> {
+        FrameRuleEmitter(config(FrameRulesConfig(emptyList(), origins = listOf(FrameRuleOrigin(label.spec, "text", "no handle")))), listOf(p)).checkExceptions()
+      }
+    } finally {
+      TypeMap.remoteState -= handle
+    }
+  }
+
+  /** MS4-36 slice 2b: an `AnnotatedString` is text: `Shell` replaces every string of its wire, so the member replays with no annotation. */
+  @Test fun anAnnotatedStringIsTextAndItsMemberReplays() {
+    val annotated = Classified(ParamInfo("text", TypeRef(TypeMap.ANNOTATED_STRING), false), ParamKind.VALUE, DefaultCase.NONE)
+    val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("text" to 1), 1), listOf(annotated))
+    val emitter = FrameRuleEmitter(config(rules()), listOf(p))
+    assertEquals("", emitter.valueAnnotation(p, annotated), "text: none, so Shell replaces it")
+    assertEquals("@Replayable\n", emitter.memberAnnotations(p))
+  }
+
   /** MS4-36 slice 2: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the frame only while present: a bar without one replays. */
   @Test fun aNullableHostStateHandleBlocksTheFrameOnlyWhenPresent() {
     val handle = "androidx.compose.material3.SomeBehavior"
@@ -268,10 +315,9 @@ class FrameRuleEmitterTest {
       "material3-overlays" to "../keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt",
     )
     val unclassified = mapOf(
+      // Slice 2b: the non-null handles are recorded at their origin (`origins`) and the AnnotatedString texts are text, so no
+      // generated member of core is left unclassified; the picker `TimeInput` is taken off by the config (two live text fields).
       "core" to setOf(
-        "GenText2", "GenBasicText2", "GenWideNavigationRail1", "GenModalNavigationDrawer1", "GenDismissibleNavigationDrawer1",
-        "GenModalDrawerSheet2", "GenDismissibleDrawerSheet2", "GenSnackbarHost1", "GenSwipeToDismissBox1", "GenPullToRefreshBox1",
-        "GenPullToRefreshDefaultsIndicator1",
         // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
         "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
         "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
@@ -284,7 +330,7 @@ class FrameRuleEmitterTest {
         "ExtraSharedTransitionLayout", "ExtraSharedElement",
       ),
       "coil" to emptySet(),
-      "material3-pickers" to setOf("GenTimeInput1", "GenTimePicker1", "GenDatePicker1", "GenDateRangePicker1"),
+      "material3-pickers" to emptySet(),
       "material3-overlays" to emptySet(),
     )
     for ((group, path) in schemas) {
@@ -292,7 +338,7 @@ class FrameRuleEmitterTest {
       // (`@Modifier(n, Scope::class)`) is a member too.
       val extras = File(path).resolveSibling("Extras.kt").takeIf { it.exists() }?.readText().orEmpty()
       val schema = File(path).readText() + "\n" + extras
-      val off = Regex("""^(@Replayable\n(@Scrolls\n)?(@HostReport\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
+      val off = Regex("""^(@Replayable\n(@AtOrigin\n)?(@HostReport\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
         .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[5] }.toSet()
       val takenOff = loadConfig(File("$group.json")).frameRules!!.exceptions.count { it.notReplayable }
       assertEquals(takenOff + unclassified.getValue(group).size, off.size, "$group: $off")
@@ -306,13 +352,13 @@ class FrameRuleEmitterTest {
     // config takes off (a dialog, a sheet, ...): a correct exclusion must not fail this test.
     val schema = File("../keliver-compose-gatea-schema/src/main/kotlin/dev/keliver/compose/gatea/Generated.kt").readText()
     val members = Regex("""^@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
-    val replayable = Regex("""^@Replayable\n(@Scrolls\n)?@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
+    val replayable = Regex("""^@Replayable\n(@AtOrigin\n)?@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
     val takenOff = loadConfig(File("gatea.json")).frameRules!!.exceptions.filter { it.notReplayable }.map { it.spec }.toSet()
     val generatedOff = members - replayable
     // Each spec the config takes off is one generated member (or none, before it is in the lock).
     assertTrue(generatedOff <= takenOff.size, "$generatedOff members are not @Replayable but the config takes off only ${takenOff.size}")
     assertTrue(generatedOff >= takenOff.size, "the config takes off ${takenOff.size} declarations but only $generatedOff members are not @Replayable")
-    assertEquals(4, Regex("""^@Scrolls$""", RegexOption.MULTILINE).findAll(schema).count(), "the lazy lists and the scroll modifiers")
+    assertEquals(4, Regex("""^@AtOrigin$""", RegexOption.MULTILINE).findAll(schema).count(), "the lazy lists and the scroll modifiers")
   }
 
   @Test fun theRenderersOwnReportsAreReportsAndAUsersEventIsNot() {

@@ -62,6 +62,8 @@ internal object ComposeWriteBack {
     val imports = LinkedHashSet<String>()
     val spell = Speller(bindingsParam, imports)
     spell.indexScope = indexNamesAround(call)
+    spell.memberFields = call.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
+      .filter { it.isMember }.mapNotNull { it.name }.toSet()
     // 1. The modifier list (the modifier argument's expression, in place).
     if (!WriteBack.sameModifiers(parsed.modifiers, target.modifiers)) {
       val arg = binding(call, entry)["modifier"]
@@ -438,11 +440,15 @@ internal object ComposeWriteBack {
     /** MS4-29e: the index names in scope at the call being edited, and those any lazy block of its file declares (see [indexNamesAround]). */
     var indexScope: Pair<Set<String>, Set<String>> = emptySet<String>() to emptySet()
 
+    /** The properties the file declares in a class or interface (its Bindings): a contract field, whatever a lazy block calls its index. */
+    var memberFields: Set<String> = emptySet()
+
     fun bindText(field: String): String? {
       val (inScope, inFile) = indexScope
-      // A bare index name is written as itself; one that is no index here (its block is elsewhere) would not compile.
+      // A bare index name is written as itself; one that is no index here (its block is elsewhere) would not compile,
+      // unless the contract also has a field of that name: outside the block that name is the field (`b.index`).
       if (field in inScope) return field
-      if ('.' !in field && field in inFile) return no("`$field` is an index of another block, which is not in scope here")
+      if ('.' !in field && field in inFile && field !in memberFields) return no("`$field` is an index of another block, which is not in scope here")
       val param = bindingsParam ?: "b"
       return if ('.' in field || param == COMPONENT_PARAMS) field else "$param.$field"
     }
