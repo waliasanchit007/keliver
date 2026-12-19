@@ -2162,7 +2162,7 @@ frame-rule annotations; the `keliver-api.xml` files, the locks and the protocol 
 `ExtraGraphicsLayer`, `ExtraProgressSemantics`), about 1; (9) the timer-driven widgets (the 4 differing indicator samples: exclude,
 snap or accept), about 0.5; (10) I4's height-equality test over every generated text-bearing widget (the `Text` AnnotatedString
 now joins the String one) and the gate's iOS run on the simulator, about 0.5. **Settled before the 0.5.0 freeze:** the annotation `@Scrolls` was
-renamed `@AtOrigin` (and the host interface `ScrollOrigin` `FrameOrigin`), because it now also marks "a drawer, a swipe box, a
+renamed `@AtOrigin` (and the host interface `ScrollOrigin` to `FrameOrigin`), because it now also marks "a drawer, a swipe box, a
 picker, a snackbar host has a position"; neither name was in 0.4.1, so it is a plain rename (the codegen's `scrollingWidgets` and
 `scrollingModifiers` property names stay: they are generated-API names and say what the first users were).
 
