@@ -174,7 +174,7 @@ class CorpusGoldenAndroidTest {
       mainClock.autoAdvance = false
       // The host's events to the guest are recorded (U66: a differing pager's viewport reports say which pages the host asked for).
       val tap = EventTap()
-      val host = guestOnHost(tap = tap, fault = fault) { guest.content() }
+      val host = guestOnHost(tap = tap, fault = fault) { CorpusHostFeatures { guest.content() } }
       try {
         // MS4-05c: an infinite animation (pausedClockSample) is drawn from an empty slot on both sides, as CorpusHarness.kt does.
         val pausedClock = pausedClockSample(native.id)

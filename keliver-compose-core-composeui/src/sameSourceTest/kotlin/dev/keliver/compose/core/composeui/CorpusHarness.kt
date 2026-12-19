@@ -63,7 +63,7 @@ internal fun renderPair(
     // The host tells the guest its theme, as a real host does (`keliver.themeSnapshot@1`): a guest read of a theme value (a theme
     // shape printed in a string, `luminance()`) is then the host's, not the baseline's. It is sent from the content's first frame.
     val configurations = MutableStateFlow(UiConfiguration(density = guestDensity.toDouble()))
-    val host = guestOnHost(fault = fault, uiConfigurations = configurations) { guest.content() }
+    val host = guestOnHost(fault = fault, uiConfigurations = configurations) { CorpusHostFeatures { guest.content() } }
     try {
       // 0: nothing (only in the paused-clock mode, before and between the two sides), 1: native, 2: the guest.
       var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
