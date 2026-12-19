@@ -194,6 +194,7 @@ public data class UiDocument(
         refValueMisfit(catalog, op.node, contract)?.let { return err(it) }
         arithMisfit(catalog, op.node, contract)?.let { return err(it) }
         elseMisfit(parent, op.node, moving = null)?.let { return err(it) }
+        scopeExtensionMisfit(catalog, root, parent, op.node)?.let { return err(it) }
         val (allocated, next) = allocate(op.node, nextHandle)
         val renumbered = sanitize(catalog, allocated, childScope(parent), deep = true, stripped = null)
         val idx = if (op.after == null) 0 else parent.children.indexOfFirst { it.handle == op.after } + 1
@@ -451,6 +452,46 @@ private fun modifierOrder(n: DocNode, handles: Set<Long>): Map<Long, List<String
 public fun DocOp.isClientOp(): Boolean = this !is InsertExisting && this !is MoveBack
 
 private val LOGIC_TYPES = LOGIC_NODE_TYPES
+
+/**
+ * MS4-30 (MS4-53 precondition (a)): a widget that is itself a scope extension (`RowScope.NavigationBarItem`) is placed only
+ * where an enclosing node gives its scope ([ComposeWidgetCatalog.fitsUnder]). Null when [catalog] is not the generated one,
+ * or when every widget of [node] (a subtree is checked against its own ancestors too) fits.
+ */
+private fun scopeExtensionMisfit(catalog: WidgetCatalog, root: DocNode, parent: DocNode.Widget, node: DocNode): String? {
+  val generated = catalog as? ComposeWidgetCatalog ?: return null
+  return scopeMisfitIn(generated, node, parent.type, ancestorKeys(root, parent))
+}
+
+/** [parent] and its ancestors as scope keys, innermost first; logic nodes are looked through. */
+private fun ancestorKeys(root: DocNode, parent: DocNode.Widget): List<String> {
+  val keys = mutableListOf<String>()
+  var p: DocNode.Widget? = parent
+  while (p != null) {
+    val up = parentOf(root, p.handle)
+    if (p.type !in LOGIC_TYPES) keys += slotAwareType(p, up?.type)
+    p = up
+  }
+  return keys
+}
+
+private fun scopeMisfitIn(catalog: ComposeWidgetCatalog, n: DocNode, ownerType: String, ancestors: List<String>): String? {
+  if (n !is DocNode.Widget) return null
+  if (n.type !in LOGIC_TYPES) {
+    val entry = catalog.entry(n.type)
+    if (entry != null && !catalog.fitsUnder(entry, ancestors)) {
+      val scope = entry.receiverScope?.substringAfterLast('.')
+      return if (scope != null) {
+        "${entry.name} is an extension of $scope, which no enclosing node gives"
+      } else {
+        "${entry.name} here is the scope-extension overload in source (a plain call would read back as it): insert that overload"
+      }
+    }
+  }
+  val key = if (n.type in LOGIC_TYPES) null else slotAwareType(n, ownerType)
+  val next = if (key == null) ancestors else listOf(key) + ancestors
+  return n.children.firstNotNullOfOrNull { scopeMisfitIn(catalog, it, if (n.type in LOGIC_TYPES) ownerType else n.type, next) }
+}
 
 /** The widget whose content lambda holds [h] — Condition/Repeat (if/forEach) looked through. Null at the root. */
 private fun scopeParentOf(root: DocNode, h: Handle): String? {
