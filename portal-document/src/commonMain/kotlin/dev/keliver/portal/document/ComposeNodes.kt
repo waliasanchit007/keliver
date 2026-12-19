@@ -110,7 +110,7 @@ public object ComposeNodes {
   private fun eventRefusal(owner: String, event: String, actions: List<String>, chosen: String?): String = when {
     actions.isEmpty() -> "$owner needs `$event`, and this screen's Bindings has no action to call: add one in code first"
     chosen != null -> "$owner needs `$event`, and `$chosen` is not an action of this screen that takes no argument"
-    else -> "$owner needs `$event`, which must be wired to an action you choose (${actions.joinToString()}); the editor does not pick one for you yet: add it in the source or wire it after inserting the rest"
+    else -> "$owner needs `$event`, which must be wired to an action you choose (${actions.joinToString()}): choose one when the editor asks, or add it in the source"
   }
 
   /** The first event [entry] cannot be called without (a required `onClick`), or null: what the editor's action picker asks about. */
