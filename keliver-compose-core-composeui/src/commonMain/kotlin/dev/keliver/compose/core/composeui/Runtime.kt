@@ -39,10 +39,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.wire.AnnotatedStringWire
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.LaidOutItems
 import dev.keliver.widget.PlaceholderText
-import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
@@ -50,6 +51,10 @@ import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.ProvideRootObjects
 import dev.keliver.widget.compose.keliverVisualModifierApplier
 import kotlin.reflect.KClass
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** A generated renderer: it applies its own generated modifiers and serves lambda modifiers' events. */
 public interface GeneratedWidget {
@@ -195,7 +200,7 @@ internal fun nthScope(type: KClass<*>, index: Int): Any? {
 
 /**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
- * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
+ * 2.3, 5.2): [FrameOrigin] (the scrollers the renderer carries: its own lazy list, or a
  * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
  * origin), [TextLines] (a string property the renderer draws answers from its layout; one the config
  * lists as never drawn answers with its own line lengths; anything else answers null, which blocks
@@ -207,7 +212,7 @@ internal fun nthScope(type: KClass<*>, index: Int): Any? {
  */
 @RedwoodCodegenApi
 public interface FrameReporting :
-  ScrollOrigin,
+  FrameOrigin,
   TextLines,
   LaidOutItems {
   /** What the recorder reads from this renderer; null until a scroller, a lazy list or a text layout reports. */
@@ -334,6 +339,38 @@ public class FrameHooks {
     }
     return layoutLines?.let(::listOf)
   }
+
+  /**
+   * MS4-36 slice 2b: [drawnLines] for an `AnnotatedString`, whose wire is `[text, [annotation…]]`. A `Shell` frame replaces
+   * every string of that value, in document order (the fold's default for a value that has no `@TextPaths`): the text first,
+   * then each annotation's kind, link target and tag. The text answers from its layout, as a plain String's does (a link or a
+   * span does not change which lines the placeholder must have: the layout is of the styled text, and the placeholder is
+   * measured in the text's base style, so a span that makes a line taller blocks the write as `height`). Every other string
+   * answers with its own line lengths (it is not drawn). The placeholder of the text is shorter than the text, so the
+   * host's parse skips the annotations whose range is then outside it, and the replaced kinds name no annotation at all:
+   * what a `Shell` frame draws of an annotated string is its plain placeholder, and no link target is stored.
+   *
+   * Null when the wire is not `[string, array]` (the host draws such a value as the empty string; no lines to match), or
+   * when the text has no measured layout ([drawnLines]).
+   */
+  public fun drawnAnnotatedLines(wire: AnnotatedStringWire?): List<List<TextLine>>? {
+    val root = wire?.json as? JsonArray ?: return null
+    val text = (root.getOrNull(0) as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+    if (root.getOrNull(1) !is JsonArray) return null
+    val drawn = drawnLines(text)?.single() ?: return null
+    val strings = ArrayList<String>()
+    root.stringsInOrder(strings)
+    return listOf(drawn) + strings.drop(1).map { plainTextLines(it).single() }
+  }
+}
+
+/** The strings of this value, in the order the fold's `replaceStrings` meets them (object values in their order). */
+private fun JsonElement.stringsInOrder(into: MutableList<String>) {
+  when (this) {
+    is JsonPrimitive -> if (isString) into += content
+    is JsonArray -> forEach { it.stringsInOrder(into) }
+    is JsonObject -> values.forEach { it.stringsInOrder(into) }
+  }
 }
 
 /** The lines of a string property this renderer does not draw as text (a description): its own. */
@@ -346,7 +383,7 @@ private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress &&
   when (this) {
     is ScrollState -> value == 0
     is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
-    // MS4-36 slice 2 (ScrollOrigin): the grids, the pagers and the carousels, at their first item or page, exactly.
+    // MS4-36 slice 2 (FrameOrigin): the grids, the pagers and the carousels, at their first item or page, exactly.
     is LazyGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
     is LazyStaggeredGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
     is PagerState -> currentPage == 0 && currentPageOffsetFraction == 0f

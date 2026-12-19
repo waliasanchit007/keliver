@@ -304,6 +304,10 @@ public data class UiDocument(
         refBooleanMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
         repeatListMisfitAt(catalog, set.root, op.target, op.name)?.let { return err(it) }
         arithUseMisfitAt(catalog, set.root, op.target, op.name, old, contract)?.let { return err(it) }
+        // A lazy block's own `item`/`items`/`index` decides which names its templates may read: re-check what is inside it.
+        if (w.type.startsWith(LAZY_PREFIX) && op.name in LAZY_BLOCK_KEYS) {
+          blockContentMisfit(set.root, op.target, contract.fields)?.let { return err(it) }
+        }
         TryResult(ApplyResult(set, inv), null)
       }
 
@@ -735,9 +739,35 @@ private fun indexArithMisfit(root: DocNode, h: Handle, v: PropValue, fields: Map
   // A BARE name: a screen field is fine, an unlisted name is a new field; but a name this document declares as an index elsewhere
   // and the contract does not list reads an index that is not in scope here (the code would not compile).
   val indexes = allIndexNames(root, fields)
-  val stale = v.parts.filterIsInstance<PropValue.Bind>().firstOrNull { '.' !in it.field && it.field !in inScope && it.field !in fields && it.field in indexes }
-    ?: return null
-  return "a template reads `${stale.field}`, an index of another block, which is no index in scope here and no screen field"
+  val bare = v.parts.filterIsInstance<PropValue.Bind>().filter { '.' !in it.field && it.field !in fields }
+  val stale = bare.firstOrNull { it.field !in inScope && it.field in indexes }
+  if (stale != null) return "a template reads `${stale.field}`, an index of another block, which is no index in scope here and no screen field"
+  // MS4-29f: the same for the item of an `items(list) { name -> }` block (a scalar item reads as a bare name).
+  val itemsHere = itemVarsAt(root, h)
+  val names = allLazyItemNames(root)
+  val staleItem = bare.firstOrNull { it.field !in inScope && it.field !in itemsHere && it.field in names } ?: return null
+  return "a template reads `${staleItem.field}`, the item of another block, which is no item in scope here (an `items(list) { name -> }` block's parameter) and no screen field"
+}
+
+/** MS4-29f: every item name an `items(list) { name -> }` / `itemsIndexed` block of [n] declares. */
+private fun allLazyItemNames(n: DocNode): Set<String> {
+  if (n !is DocNode.Widget) return emptySet()
+  val own = if (n.type == LAZY_ITEMS || n.type == LAZY_ITEMS_INDEXED) listOfNotNull((n.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() }) else emptyList()
+  return n.children.flatMapTo(HashSet<String>()) { allLazyItemNames(it) } + own
+}
+
+/** The props of a lazy block that name what its content may read: the source, the item (or index) name, an `itemsIndexed` index. */
+private val LAZY_BLOCK_KEYS = setOf("item", "items", "index")
+
+/** Why a template or item reference inside the block at [h] (below its own props) no longer reads a name in scope; null when each fits. */
+private fun blockContentMisfit(root: DocNode, h: Handle, fields: Map<String, String>): String? {
+  val block = findIn(root, h) as? DocNode.Widget ?: return null
+  fun walk(n: DocNode): String? {
+    if (n !is DocNode.Widget) return null
+    (n.props.keys + n.modifiers.keys.map { "mod.$it" }).forEach { k -> itemRefMisfitAt(root, n.handle, k, fields)?.let { return it } }
+    return n.children.firstNotNullOfOrNull(::walk)
+  }
+  return block.children.firstNotNullOfOrNull(::walk)
 }
 
 private const val LAZY_PREFIX = "lazy:"

@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 2,
+  "level": 3,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -10,12 +10,14 @@
         "property:1": {
           "name": "shape",
           "type": "dev.keliver.compose.ui.graphics.Shape",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "event:1000": {
           "name": "modifierEvent",
           "type": "(kotlin.Int)?",
-          "since": 1
+          "since": 1,
+          "default": true
         }
       }
     },
@@ -26,12 +28,14 @@
         "property:1": {
           "name": "key",
           "type": "kotlin.String?",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -42,17 +46,20 @@
         "property:1": {
           "name": "backHandled",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "event:2": {
           "name": "onBack",
           "type": "(kotlin.String)",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "children:1": {
           "name": "entries",
           "type": "",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -63,17 +70,20 @@
         "property:1": {
           "name": "key",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:2": {
           "name": "hostBack",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -84,7 +94,8 @@
         "property:1": {
           "name": "slot",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -95,22 +106,26 @@
         "property:1": {
           "name": "key",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:2": {
           "name": "transition",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:3": {
           "name": "contentAlignment",
           "type": "dev.keliver.compose.ui.Alignment",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -121,17 +136,20 @@
         "property:1": {
           "name": "key",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:2": {
           "name": "animationSpec",
           "type": "dev.keliver.compose.animation.core.AnimationSpecWire",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -142,27 +160,32 @@
         "property:1": {
           "name": "id",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:2": {
           "name": "width",
           "type": "dev.keliver.compose.ui.unit.TextUnit",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:3": {
           "name": "height",
           "type": "dev.keliver.compose.ui.unit.TextUnit",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:4": {
           "name": "align",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -173,7 +196,8 @@
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 2
+          "since": 2,
+          "default": false
         }
       }
     }
@@ -186,17 +210,20 @@
         "property:label": {
           "name": "label",
           "type": "kotlin.String",
-          "since": 2
+          "since": 2,
+          "default": true
         },
         "property:param": {
           "name": "param",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:ref": {
           "name": "ref",
           "type": "dev.keliver.compose.animation.core.AnimatedRef",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -207,12 +234,14 @@
         "property:onCancel": {
           "name": "onCancel",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onPress": {
           "name": "onPress",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -223,12 +252,14 @@
         "property:block": {
           "name": "block",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onSize": {
           "name": "onSize",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -239,12 +270,14 @@
         "property:block": {
           "name": "block",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onSize": {
           "name": "onSize",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -255,12 +288,14 @@
         "property:block": {
           "name": "block",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onSize": {
           "name": "onSize",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -271,12 +306,14 @@
         "property:onReport": {
           "name": "onReport",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:requester": {
           "name": "requester",
           "type": "dev.keliver.compose.remote.RemoteObjectWire",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -287,7 +324,8 @@
         "property:onFocusChanged": {
           "name": "onFocusChanged",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -298,7 +336,8 @@
         "property:onFocusEvent": {
           "name": "onFocusEvent",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -309,47 +348,56 @@
         "property:canFocus": {
           "name": "canFocus",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:down": {
           "name": "down",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:end": {
           "name": "end",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:left": {
           "name": "left",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:next": {
           "name": "next",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:previous": {
           "name": "previous",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:right": {
           "name": "right",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:start": {
           "name": "start",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:up": {
           "name": "up",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -360,7 +408,8 @@
         "property:fallback": {
           "name": "fallback",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -371,12 +420,14 @@
         "property:manager": {
           "name": "manager",
           "type": "dev.keliver.compose.remote.RemoteObjectWire",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onReport": {
           "name": "onReport",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -387,67 +438,80 @@
         "property:actions": {
           "name": "actions",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:block": {
           "name": "block",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:clear": {
           "name": "clear",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:hasHorizontalRange": {
           "name": "hasHorizontalRange",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:hasVerticalRange": {
           "name": "hasVerticalRange",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:horizontalMaxValue": {
           "name": "horizontalMaxValue",
           "type": "kotlin.Float",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:horizontalReverse": {
           "name": "horizontalReverse",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:horizontalValue": {
           "name": "horizontalValue",
           "type": "kotlin.Float",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:mergeDescendants": {
           "name": "mergeDescendants",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onAction": {
           "name": "onAction",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:verticalMaxValue": {
           "name": "verticalMaxValue",
           "type": "kotlin.Float",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:verticalReverse": {
           "name": "verticalReverse",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": true
         },
         "property:verticalValue": {
           "name": "verticalValue",
           "type": "kotlin.Float",
-          "since": 1
+          "since": 1,
+          "default": true
         }
       }
     },
@@ -458,27 +522,32 @@
         "property:indeterminate": {
           "name": "indeterminate",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:rangeEnd": {
           "name": "rangeEnd",
           "type": "kotlin.Float",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:rangeStart": {
           "name": "rangeStart",
           "type": "kotlin.Float",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:steps": {
           "name": "steps",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:value": {
           "name": "value",
           "type": "kotlin.Float",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -489,37 +558,44 @@
         "property:enabled": {
           "name": "enabled",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onEvent": {
           "name": "onEvent",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onStarted": {
           "name": "onStarted",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onStopped": {
           "name": "onStopped",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:orientation": {
           "name": "orientation",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:reverseDirection": {
           "name": "reverseDirection",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:startDragImmediately": {
           "name": "startDragImmediately",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -530,7 +606,8 @@
         "property:connection": {
           "name": "connection",
           "type": "kotlin.String",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -541,17 +618,20 @@
         "property:enabled": {
           "name": "enabled",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:lockRotationOnZoomPan": {
           "name": "lockRotationOnZoomPan",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:onEvent": {
           "name": "onEvent",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -562,27 +642,38 @@
         "property:enabled": {
           "name": "enabled",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
+        },
+        "property:fling": {
+          "name": "fling",
+          "type": "kotlin.String",
+          "since": 3,
+          "default": true
         },
         "property:onEvent": {
           "name": "onEvent",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:orientation": {
           "name": "orientation",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:reverseDirection": {
           "name": "reverseDirection",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:state": {
           "name": "state",
           "type": "dev.keliver.compose.remote.RemoteObjectWire",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -593,22 +684,26 @@
         "property:enabled": {
           "name": "enabled",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:orientation": {
           "name": "orientation",
           "type": "kotlin.Int",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:reverseDirection": {
           "name": "reverseDirection",
           "type": "kotlin.Boolean",
-          "since": 1
+          "since": 1,
+          "default": false
         },
         "property:state": {
           "name": "state",
           "type": "dev.keliver.compose.foundation.ScrollStateWire",
-          "since": 1
+          "since": 1,
+          "default": false
         }
       }
     },
@@ -619,49 +714,64 @@
         "property:boundsTransform": {
           "name": "boundsTransform",
           "type": "kotlin.String",
-          "since": 2
+          "since": 2,
+          "default": true
         },
         "property:key": {
           "name": "key",
           "type": "kotlin.String",
-          "since": 2
+          "since": 2,
+          "default": false
         },
         "property:kind": {
           "name": "kind",
           "type": "kotlin.Int",
-          "since": 2
+          "since": 2,
+          "default": false
         },
         "property:layout": {
           "name": "layout",
           "type": "kotlin.Int",
-          "since": 2
+          "since": 2,
+          "default": false
         },
         "property:placeholderSize": {
           "name": "placeholderSize",
           "type": "kotlin.Int",
-          "since": 2
+          "since": 2,
+          "default": true
         },
         "property:renderInOverlayDuringTransition": {
           "name": "renderInOverlayDuringTransition",
           "type": "kotlin.Boolean",
-          "since": 2
+          "since": 2,
+          "default": true
         },
         "property:visibility": {
           "name": "visibility",
           "type": "kotlin.Int",
-          "since": 2
+          "since": 2,
+          "default": false
         },
         "property:visible": {
           "name": "visible",
           "type": "kotlin.Boolean",
-          "since": 2
+          "since": 2,
+          "default": true
         },
         "property:zIndexInOverlay": {
           "name": "zIndexInOverlay",
           "type": "kotlin.Float",
-          "since": 2
+          "since": 2,
+          "default": true
         }
       }
     }
+  },
+  "jsonShapes": {
+    "modifier:511:property:actions": "[{\"k\":kind,\"l\":label,\"n\":true,\"t\":text}]",
+    "modifier:516:property:fling": "{\"pt\":[[Float,Float]],\"spec\":AnimationSpecWire}",
+    "modifier:518:property:boundsTransform": "\"\"",
+    "widget:505:property:2": "{\"enter\":EnterTransitionCodec,\"exit\":ExitTransitionCodec,\"size\":{\"spec\":AnimationSpecWire,\"clip\":Boolean}|null,\"z\":Float}"
   }
 }

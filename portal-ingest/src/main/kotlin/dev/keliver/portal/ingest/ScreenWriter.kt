@@ -229,7 +229,7 @@ object ScreenWriter {
 
   private fun containsGeneratedComposeNode(n: DocNode): Boolean = when (n) {
     is DocNode.RawCode -> false
-    is DocNode.Widget -> n.type.startsWith("dev.keliver.compose.") || n.children.any(::containsGeneratedComposeNode)
+    is DocNode.Widget -> n.type.startsWith("dev.keliver.compose.") || '#' in n.type || n.children.any(::containsGeneratedComposeNode)
   }
 
   /** [fresh] (the file as it reads now) with [old]'s handles, node for node — null when their shapes differ. */

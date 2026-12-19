@@ -56,6 +56,61 @@ grep -qx 'package acme.screens' "$S" 2>/dev/null && grep -qx 'package acme.logic
   && grep -q 'import acme.screens.ProfileScreenBindings' "$L" \
   && ok "they take the app's packages (acme.screens, acme.logic), not Keliver's own" \
   || bad "wrong packages: $(grep -h '^package' "$S" "$L" 2>/dev/null | tr '\n' ' ')"
+# MS4-32: an app that names no version (or a 0.4 one) gets the 0.4 widget-grammar screen, byte for byte.
+FX="$ROOT/scripts/fixtures/keliver-new-screen-0.4"
+cmp -s "$S" "$FX/screens/profile.kt" && cmp -s "$L" "$FX/logic/ProfilePresenter.kt" \
+  && ok "MS4-32: an app with no keliverVersion gets the 0.4 screen and presenter, byte for byte (scripts/fixtures/keliver-new-screen-0.4)" \
+  || bad "MS4-32: the 0.4 output differs from its fixture"
+for kv in 0.4.1 0.5.0 0.5.3; do
+  VA="$RUN/ver-${kv//./}"
+  mkdir -p "$VA/src/jsMain/kotlin/screens"
+  printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "%s" } }\n' "$kv" > "$VA/keliver.portal.json"
+  printf 'package acme.screens\n\nfun placeholder() = Unit\n' > "$VA/src/jsMain/kotlin/screens/home.kt"
+  ( cd "$VA" && bash "$BIN/keliver-new-screen.sh" Profile ) > "$RUN/ver-$kv.log" 2>&1; rc=$?
+  VS="$VA/src/jsMain/kotlin/screens/profile.kt"; VL="$VA/src/jsMain/kotlin/logic/ProfilePresenter.kt"
+  case "$kv" in
+    0.4.1)
+      [ "$rc" = 0 ] && cmp -s "$VS" "$FX/screens/profile.kt" && cmp -s "$VL" "$FX/logic/ProfilePresenter.kt" \
+        && ok "MS4-32: an app on $kv gets the 0.4 screen, byte for byte" || bad "MS4-32: an app on $kv (rc=$rc)" ;;
+    *)
+      if [ "$rc" = 0 ] && grep -q '^import dev.keliver.compose.material3.Text$' "$VS" && grep -q 'onClick = { b.onPrimary() }' "$VS" \
+         && grep -q '^interface ProfileScreenBindings' "$VS" && grep -q 'fun onPrimary()' "$VL" \
+         && ! grep -qE 'StyledText|dev\.keliver\.(layout|material)\.compose' "$VS" "$VL" \
+         && ! grep -q '[$]' "$VS" "$VL"; then
+        ok "MS4-32: an app on $kv gets the Bindings-form screen on the generated core widgets (no StyledText), and a presenter for it"
+      else
+        bad "MS4-32: an app on $kv (rc=$rc)"; cat "$RUN/ver-$kv.log"
+      fi ;;
+  esac
+done
+# C8 (rv-480's lows): the version's refusals come before any directory is made, KELIVER_VERSION overrides the
+# app's version, and a missing keliver-runtime-line.sh is refused, not read as the 0.4 line.
+mk_app() { # dir, keliverVersion (may be empty): an app with NO screens or logic directory yet
+  mkdir -p "$1"
+  if [ -n "$2" ]; then printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "%s" } }\n' "$2" > "$1/keliver.portal.json"
+  else printf '{ "screensDir": "src/jsMain/kotlin/screens" }\n' > "$1/keliver.portal.json"; fi
+}
+mk_app "$RUN/unk" 1.0.0
+( cd "$RUN/unk" && bash "$BIN/keliver-new-screen.sh" Profile ) > "$RUN/unk.log" 2>&1; rc=$?
+[ "$rc" = 1 ] && grep -q "knows Keliver lines up to 0.5" "$RUN/unk.log" && [ -z "$(listing "$RUN/unk" | grep -v keliver.portal.json)" ] && [ ! -e "$RUN/unk/src" ] \
+  && ok "C8: an unknown version (1.0.0) is refused and leaves no directory behind" || bad "C8: an unknown version (rc=$rc): $(listing "$RUN/unk" | tr '\n' ' ')"
+mk_app "$RUN/ovr" ""
+( cd "$RUN/ovr" && KELIVER_VERSION=0.5.0 bash "$BIN/keliver-new-screen.sh" Profile ) > "$RUN/ovr.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && grep -q '^import dev.keliver.compose.material3.Text$' "$RUN/ovr/src/jsMain/kotlin/screens/profile.kt" \
+  && ok "C8: KELIVER_VERSION=0.5.0 gives an app that names no version the 0.5 screen" || bad "C8: KELIVER_VERSION override (rc=$rc)"
+mk_app "$RUN/ovr4" 0.5.0; mkdir -p "$RUN/ovr4/src/jsMain/kotlin/screens"; printf 'package acme.screens\n' > "$RUN/ovr4/src/jsMain/kotlin/screens/home.kt"
+( cd "$RUN/ovr4" && KELIVER_VERSION=0.4.1 bash "$BIN/keliver-new-screen.sh" Profile ) > "$RUN/ovr4.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && cmp -s "$RUN/ovr4/src/jsMain/kotlin/screens/profile.kt" "$FX/screens/profile.kt" \
+  && ok "C8: KELIVER_VERSION=0.4.1 over a 0.5.0 app gives the 0.4 screen (the override wins)" || bad "C8: KELIVER_VERSION=0.4.1 over 0.5.0 (rc=$rc)"
+mkdir -p "$RUN/noline/bin"; cp "$BIN/keliver-new-screen.sh" "$RUN/noline/bin/"
+mk_app "$RUN/nol" 0.5.0
+( cd "$RUN/nol" && bash "$RUN/noline/bin/keliver-new-screen.sh" Profile ) > "$RUN/nol.log" 2>&1; rc=$?
+[ "$rc" = 1 ] && grep -q "keliver-runtime-line.sh is missing beside this script" "$RUN/nol.log" && [ ! -e "$RUN/nol/src" ] \
+  && ok "C8: no keliver-runtime-line.sh beside the script is refused (no silent 0.4 screen), nothing written" || bad "C8: no keliver-runtime-line.sh (rc=$rc)"
+mk_app "$RUN/nol4" ""; mkdir -p "$RUN/nol4/src/jsMain/kotlin/screens"; printf 'package acme.screens\n' > "$RUN/nol4/src/jsMain/kotlin/screens/home.kt"
+( cd "$RUN/nol4" && bash "$RUN/noline/bin/keliver-new-screen.sh" Profile ) > "$RUN/nol4.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && cmp -s "$RUN/nol4/src/jsMain/kotlin/screens/profile.kt" "$FX/screens/profile.kt" \
+  && ok "C8: an app that names no version still gets the 0.4 screen without the table (as before)" || bad "C8: no version, no table (rc=$rc)"
 before_again="$(cat "$S" 2>/dev/null)"
 ( cd "$APP" && bash "$BIN/keliver-new-screen.sh" Profile ) > "$RUN/screen-again.log" 2>&1
 [ $? -ne 0 ] && [ -n "$before_again" ] && grep -q "refusing to overwrite $S" "$RUN/screen-again.log" \

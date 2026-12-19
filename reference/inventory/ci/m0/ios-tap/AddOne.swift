@@ -44,11 +44,32 @@ final class AddOne: XCTestCase {
     // the item screen must then show the name.
     let name = "Espresso beans, dark roast 1kg"
     let headline = labelled("label == %@", name)
+    // T3 (the Benchmark build) once missed this first tap ("F1: no item opened") where the Debug
+    // build did not: the row was in the tree but the list was still laying out / settling, so
+    // the tap landed on nothing. A wait for the row's existence is not a wait for it to be
+    // tappable, so wait (bounded, 30 s; no retry of the tap) for it to be hittable. The code
+    // cannot show the exact cause; this is the bounded wait for the list's first item, and the
+    // PR that added it says so.
+    func waitHittable(_ e: XCUIElement, timeout: TimeInterval) -> Bool {
+      let deadline = Date().addingTimeInterval(timeout)
+      while Date() < deadline {
+        if e.exists && e.isHittable { return true }
+        Thread.sleep(forTimeInterval: 0.25)
+      }
+      return e.exists && e.isHittable
+    }
     if headline.waitForExistence(timeout: 60) {
+      if !waitHittable(headline, timeout: 30) {
+        print("AddOne: the headline row never became hittable in 30 s; tapping it anyway")
+      }
       headline.tap()
     } else {
       let arrow = labelled("label == %@", "KeyboardArrowRight")
+      _ = arrow.waitForExistence(timeout: 30)
       XCTAssertTrue(arrow.exists, "F0: no Espresso beans row on screen:\n\(app.debugDescription)")
+      if !waitHittable(arrow, timeout: 30) {
+        print("AddOne: the first row's arrow never became hittable in 30 s; tapping it anyway")
+      }
       print("AddOne: no headline text in the tree; tapping the first row's arrow")
       arrow.tap()
     }

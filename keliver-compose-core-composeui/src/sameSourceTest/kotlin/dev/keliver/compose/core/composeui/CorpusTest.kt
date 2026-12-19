@@ -16,6 +16,8 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
@@ -180,36 +182,20 @@ class CorpusTest {
   }
 
   // The harness is shared with the semantics oracle and Google's samples (CorpusHarness.kt, MS4-05b).
-  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): PairOutcome = renderPair(index, native, guest, fault)
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): PairOutcome =
+    renderPair(index, native, guest, fault, features = setOf(KeliverHostFeatures.ANIMATED_CONTENT_1))
 
   private companion object {
 
     /**
-     * MS4-16's indeterminate progress indicators run an infinite animation, so the picture depends on the phase
-     * the clock is in when it is taken. The corpus draws the native copy first and the guest's through the protocol
-     * afterwards, so the two are in different phases (the differing-pixel counts were 56 to 239 across the indicators and
-     * builds; one guest picture does repeat between two captures, which the canary asserts). M3Progress (same-source pair, clock paused) pins that the two draw the same picture in the same
-     * phase. Follow-up: a corpus sample mode that pauses the clock (MS4-05b).
-     */
-    fun indeterminateProgress(): Map<String, String> = listOf(
-      "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults",
-      "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit",
-      "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#defaults",
-      "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#explicit",
-    ).associateWith { "an infinite animation: native and guest are drawn in different clock phases; pinned equal with the clock paused by M3Progress (SameSourceTest)" }
-
-    /**
      * The corpus's known differences (see [CorpusTest]): a sample id (`<declaration>#<mode>`) → what was
-     * seen and the widget it belongs to. Each is a follow-up. Listed: the indeterminate progress indicators (an
-     * infinite animation; pinned equal by SameSourceTest's M3Progress) and PullToRefreshBox's refreshing indicator
-     * (the same spinning arc; its refreshing frame is not yet pinned with the clock paused).
+     * seen and the widget it belongs to. Each is a follow-up. **None today** (MS4-05c): the indeterminate progress
+     * indicators and PullToRefreshBox's refreshing indicator run an infinite animation, and were listed because the
+     * native copy and the guest were captured at different frames of the loop; [pausedClockSample] now draws both at the
+     * same frame (the test clock, never a change to what a widget draws), and they are equal.
      */
-    val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress() + mapOf(
-      "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults" to
-        "isRefreshing = true draws the host's refreshing indicator, a spinning arc (an infinite animation, 33 pixels of the arc): native and guest " +
-        "are drawn in different clock phases, as for the indeterminate progress indicators. ContainersTest pins the held-pull and end frames equal " +
-        "with the clock under its hand (MS4-18)",
-    )
+    val KNOWN_DIFFERENCES: Map<String, String> = mapOf()
 
     /** The generated corpus's semantics differences (sample id → the oracle's exact difference text). None today. */
     val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf()

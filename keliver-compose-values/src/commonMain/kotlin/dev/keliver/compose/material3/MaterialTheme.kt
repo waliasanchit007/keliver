@@ -18,6 +18,7 @@ package dev.keliver.compose.material3
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import dev.keliver.compose.foundation.shape.CornerBasedShape
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ShapeReference
 import dev.keliver.compose.ui.text.TextStyle
@@ -105,11 +106,11 @@ public object Typography {
 
 @Immutable
 public object Shapes {
-  public val extraSmall: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.extraSmall")
-  public val small: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.small")
-  public val medium: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.medium")
-  public val large: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.large")
-  public val extraLarge: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.extraLarge")
+  public val extraSmall: CornerBasedShape get() = ShapeReference.of("shapes.extraSmall")
+  public val small: CornerBasedShape get() = ShapeReference.of("shapes.small")
+  public val medium: CornerBasedShape get() = ShapeReference.of("shapes.medium")
+  public val large: CornerBasedShape get() = ShapeReference.of("shapes.large")
+  public val extraLarge: CornerBasedShape get() = ShapeReference.of("shapes.extraLarge")
 }
 
 /** `LocalTextStyle.current` is a reference to the host's text style where the widget renders. */

@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 
 /*
  * The pieces of the corpus harness every platform shares: the Skiko runs (the JVM and the iOS simulator,
@@ -40,12 +42,43 @@ internal class PairOutcome(
   val guestSemantics: String,
 )
 
+/**
+ * The host features the corpus's guest is told it has (MS4-05c, KNOWN_BUGS U73): `keliver.recordedDraw@1`, which every real host
+ * declares. Without it a guest does not send `graphicsLayer {}`, `drawBehind {}` or `drawWithContent {}`, so the guest drew a
+ * layer-scaled sample (Google's `InfiniteProgressIndicator`: three dots scaled in `graphicsLayer { scaleX = … }`) with no scale at all.
+ */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+internal val CORPUS_HOST_FEATURES: Set<String> = setOf(KeliverHostFeatures.RECORDED_DRAW_1)
+
 /** Each side runs this many frames, so a finite animation (a focus border, a ripple) has ended when it is captured. */
 internal const val CORPUS_SETTLE = 40
 
 /** The slot, and the window, in dp (density 1 on the Skiko runs; the device's density on Android). */
 internal const val CORPUS_SLOT_WIDTH = 360
 internal const val CORPUS_SLOT_HEIGHT = 640
+
+/** What [renderPair] shows in the slot: nothing (a paused-clock sample, between the two sides), the native copy, the guest. */
+internal const val SIDE_NONE = 0
+internal const val SIDE_NATIVE = 1
+internal const val SIDE_GUEST = 2
+
+/**
+ * MS4-05c, the paused clock: the samples that run an infinite animation (an indeterminate progress indicator, the
+ * refreshing indicator, `rememberInfiniteTransition`). The picture of such a sample depends on the frame of the loop it
+ * is captured at, so [renderPair] shows each side for the same number of frames from an empty slot and both are
+ * captured at the same frame. This is the test clock only: no widget draws differently for it.
+ * A sample is listed by its id's declaration (the part before `#`), or by the whole id for Google's samples.
+ */
+internal fun pausedClockSample(id: String): Boolean = id.substringBefore('#') in PAUSED_CLOCK_SAMPLES || id in PAUSED_CLOCK_SAMPLES
+
+private val PAUSED_CLOCK_SAMPLES: Set<String> = setOf(
+  "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
+  "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)",
+  "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
+  "google:material3/IndeterminateCircularProgressIndicatorSample",
+  "google:material3/IndeterminateLinearProgressIndicatorSample",
+  "google:animation-core/InfiniteProgressIndicator",
+)
 
 @Composable
 internal fun CorpusTheme(content: @Composable () -> Unit) {

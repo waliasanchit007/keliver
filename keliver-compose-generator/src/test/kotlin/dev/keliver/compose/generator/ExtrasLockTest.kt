@@ -27,8 +27,24 @@ class ExtrasLockTest {
   private val api = readApiExtras(apiXml)
   private val checkedIn = lockJson.decodeFromString(ExtrasLock.serializer(), File("core-extras.lock.json").readText())
 
-  private fun update(old: ExtrasLock?, api: ApiExtras = this.api, widgets: List<String> = core.extras, modifiers: List<String> = core.extraModifiers) =
-    updateExtrasLock(old, api, widgets, modifiers)
+  /** U67: defaults come from the schema sources, not the XML. */
+  private val sourceDefaults = readExtraDefaults(File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core"))
+
+  /** What a schema change would add to the sources: [extra] with a member, with or without a default (a modifier's, by default). */
+  private fun withSourceMember(extra: String, member: String, default: Boolean) =
+    sourceDefaults + (extra to (sourceDefaults.getValue(extra) + (member to default)))
+
+  private fun update(
+    old: ExtrasLock?,
+    api: ApiExtras = this.api,
+    widgets: List<String> = core.extras,
+    modifiers: List<String> = core.extraModifiers,
+    defaults: Map<String, Map<String, Boolean>> = sourceDefaults,
+    shapes: Map<String, Map<String, String>> = sourceShapes,
+  ) = updateExtrasLock(old, api, widgets, modifiers, defaults, shapes)
+
+  /** U68: the JSON shapes the sources declare with `@jsonShape`. */
+  private val sourceShapes = readExtraShapes(File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core"))
 
   /** An API with one more extra modifier (tag [tag]) or member, as a schema change would give. */
   private fun withModifier(tag: Int, name: String, members: Map<String, Pair<String, String>>) =
@@ -63,7 +79,13 @@ class ExtrasLockTest {
   }
 
   @Test fun aNewExtraMovesTheLevelByOne() {
-    val (next, problems) = update(checkedIn, withModifier(599, "ExtraNew", mapOf("property:a" to ("a" to "kotlin.Int"))), modifiers = core.extraModifiers + "New")
+    // A NEW extra may have required members: a host that does not know it refuses the bundle on the level.
+    val (next, problems) = update(
+      checkedIn,
+      withModifier(599, "ExtraNew", mapOf("property:a" to ("a" to "kotlin.Int"))),
+      modifiers = core.extraModifiers + "New",
+      defaults = sourceDefaults + ("ExtraNew" to mapOf("a" to false)),
+    )
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn.level + 1, next.level)
     assertEquals(next.level, next.modifiers.getValue("599").since)
@@ -76,21 +98,142 @@ class ExtrasLockTest {
   @Test fun aNewMemberOfAnExtraMovesTheLevelToo() {
     val semantics = api.modifiers.getValue(511)
     val grown = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")))
-    val (next, problems) = update(checkedIn, grown)
+    val withNew = withSourceMember("ExtraSemantics", "zNew", default = true)
+    val (next, problems) = update(checkedIn, grown, defaults = withNew)
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn.level + 1, next.level)
     val entry = next.modifiers.getValue("511")
     assertEquals(checkedIn.modifiers.getValue("511").since, entry.since)
     assertEquals(next.level, entry.members.getValue("property:zNew").since)
+    assertTrue(entry.members.getValue("property:zNew").default)
     // Two additions in one run move it by one.
     val twice = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")) + ("property:zOther" to ("zOther" to "kotlin.Int")))
-    assertEquals(checkedIn.level + 1, update(checkedIn, twice).first.level)
+    val twiceDefaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("zNew" to true) + ("zOther" to true)))
+    assertEquals(checkedIn.level + 1, update(checkedIn, twice, defaults = twiceDefaults).first.level)
+  }
+
+  /** U67: a new property of an existing extra without a default breaks a newer host on an older bundle: generation refuses it, by name. */
+  @Test fun aNewMemberWithoutADefaultIsRefusedByName() {
+    val semantics = api.modifiers.getValue(511)
+    val grown = withModifier(511, semantics.name, semantics.members + ("property:zNew" to ("zNew" to "kotlin.Int")))
+    val problems = update(checkedIn, grown, defaults = withSourceMember("ExtraSemantics", "zNew", default = false)).second
+    assertEquals(1, problems.size, "$problems")
+    assertTrue("ExtraSemantics" in problems.single() && "property:zNew" in problems.single() && "without a default" in problems.single(), problems.single())
+    // The same member of a widget: a property is refused too.
+    val shimmer = api.widgets.getValue(500)
+    val widgetGrown = ApiExtras(api.widgets + (500 to ApiExtra(shimmer.name, shimmer.members + ("property:2" to ("tint" to "kotlin.Int")))), api.modifiers)
+    val widgetProblems = update(checkedIn, widgetGrown, defaults = withSourceMember("ExtraShimmer", "tint", default = false)).second
+    assertEquals(1, widgetProblems.size, "$widgetProblems")
+    assertTrue("ExtraShimmer" in widgetProblems.single() && "property:2" in widgetProblems.single(), widgetProblems.single())
+    // A member the sources do not declare at all is refused as well (the XML and the sources disagree).
+    val missing = update(checkedIn, grown).second
+    assertTrue(missing.any { "zNew" in it }, "$missing")
+  }
+
+  /**
+   * U67 (#497): the rule holds from the lock alone. A lock this branch already wrote has the member (so it is not "new" to the run);
+   * its `since` above its extra's still marks it as added later, and without a default it is refused.
+   */
+  @Test fun aMemberAddedLaterWithoutADefaultIsRefusedEvenWhenTheLockAlreadyHasIt() {
+    val fling = checkedIn.modifiers.getValue("516")
+    val member = fling.members.getValue("property:fling")
+    assertTrue(member.since > fling.since && member.default, "$member")
+    assertEquals(emptyList(), update(checkedIn).second)
+    val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = false)
+    val problems = update(checkedIn, defaults = noDefault).second
+    assertTrue(problems.any { "ExtraAnchoredDraggable" in it && "property:fling" in it && "has no default" in it }, "$problems")
+  }
+
+  /** U67: a default is recorded for every member, from the sources, and a lost default is refused. */
+  @Test fun theLockRecordsEachMembersDefault() {
+    assertEquals(false, checkedIn.modifiers.getValue("511").members.getValue("property:block").default)
+    assertEquals(true, checkedIn.modifiers.getValue("511").members.getValue("property:actions").default)
+    assertEquals(true, checkedIn.modifiers.getValue("500").members.getValue("property:label").default)
+    assertEquals(true, checkedIn.widgets.getValue("500").members.getValue("event:1000").default)
+    val lost = update(checkedIn, defaults = withSourceMember("ExtraSemantics", "actions", default = false)).second
+    assertEquals(listOf("extra modifier 511 (ExtraSemantics) member property:actions (actions) lost its default: add a new member instead"), lost)
+  }
+
+  /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
+  @Test fun aChangeOfAJsonInStringMembersShapeIsRefused() {
+    assertEquals(
+      setOf("modifier:511:property:actions", "modifier:516:property:fling", "modifier:518:property:boundsTransform", "widget:505:property:2"),
+      checkedIn.jsonShapes.keys,
+    )
+    // 518's boundsTransform holds no JSON today: its empty shape means a later spec in it is refused and needs a new member.
+    assertEquals("\"\"", checkedIn.jsonShapes.getValue("modifier:518:property:boundsTransform"))
+    assertEquals("""[{"k":kind,"l":label,"n":true,"t":text}]""", checkedIn.jsonShapes.getValue("modifier:511:property:actions"))
+    // A new action kind is a new key in the entry: the line changes, the type (a String) does not, and the lock refuses it.
+    val edited = sourceShapes + ("ExtraSemantics" to mapOf("actions" to """[{"k":kind,"l":label,"n":true,"t":text,"x":extra}]"""))
+    val problems = update(checkedIn, shapes = edited).second
+    assertEquals(1, problems.size, "$problems")
+    assertTrue("modifier:511:property:actions" in problems.single() && "changed its JSON shape" in problems.single() && "add a new member" in problems.single(), problems.single())
+    // Deleting the marker is refused too, and so is a marker on a member that does not exist.
+    val removed = update(checkedIn, shapes = sourceShapes - "ExtraSemantics").second
+    assertEquals(1, removed.size, "$removed")
+    assertTrue("lost its @jsonShape" in removed.single(), removed.single())
+    val stray = update(checkedIn, shapes = sourceShapes + ("ExtraPress" to mapOf("nope" to "{}"))).second
+    assertTrue(stray.any { "ExtraPress" in it && "nope" in it }, "$stray")
+    // The same shape with a NEW member is how the change is made: the level moves and the old line stays.
+    val semantics = api.modifiers.getValue(511)
+    val grown = withModifier(511, semantics.name, semantics.members + ("property:actions2" to ("actions2" to "kotlin.String")))
+    val defaults = sourceDefaults + ("ExtraSemantics" to (sourceDefaults.getValue("ExtraSemantics") + ("actions2" to true)))
+    val shapes = sourceShapes + ("ExtraSemantics" to (sourceShapes.getValue("ExtraSemantics") + ("actions2" to """[{"k":kind,"x":extra}]""")))
+    val (next, none) = update(checkedIn, grown, defaults = defaults, shapes = shapes)
+    assertEquals(emptyList(), none)
+    assertEquals(checkedIn.level + 1, next.level)
+    assertEquals(checkedIn.jsonShapes.getValue("modifier:511:property:actions"), next.jsonShapes.getValue("modifier:511:property:actions"))
+  }
+
+  @Test fun theShapeReaderTakesTheMarkerAboveAParameter() {
+    val parsed = parseExtraShapes(
+      """
+      @Modifier(520)
+      public data class ExtraFixture(
+        val plain: String,
+        /**
+         * Prose.
+         * @jsonShape {"a":1,"b":[x]}
+         */
+        val json: String = "",
+        /** @jsonShape [1]  */
+        val other: String,
+      )
+      """.trimIndent(),
+    )
+    assertEquals(mapOf("ExtraFixture" to mapOf("json" to """{"a":1,"b":[x]}""", "other" to "[1]")), parsed)
+  }
+
+  @Test fun theSourceReaderSeesDefaultsThroughCommentsStringsAndLambdaTypes() {
+    val parsed = parseExtraDefaults(
+      """
+      @Modifier(520)
+      public data class ExtraFixture(
+        /** A comment with = and a ( paren. */
+        val plain: String,
+        @NeverCached val withText: String = "a = (b), c",
+        val lambda: ((Int) -> Unit)? = null,
+        val lambdaNoDefault: (Int) -> Unit,
+        val generic: Map<String, List<Int>>,
+        val num: Int = 3, // trailing = comment
+      )
+
+      @Modifier(10)
+      public data class Below(val a: Int = 1)
+      """.trimIndent(),
+    )
+    assertEquals(
+      mapOf("ExtraFixture" to mapOf("plain" to false, "withText" to true, "lambda" to true, "lambdaNoDefault" to false, "generic" to false, "num" to true)),
+      parsed,
+    )
   }
 
   @Test fun aRemovalOrATypeChangeIsRefused() {
     val semantics = api.modifiers.getValue(511)
     val lost = update(checkedIn, withModifier(511, semantics.name, semantics.members - "property:actions")).second
-    assertEquals(listOf("extra modifier 511 (ExtraSemantics) lost its member property:actions (actions): add a new member instead"), lost)
+    // (The member's JSON shape goes with it, and the sources still declare it: both say so too.)
+    assertTrue("extra modifier 511 (ExtraSemantics) lost its member property:actions (actions): add a new member instead" in lost, "$lost")
+    assertTrue(lost.any { "lost its @jsonShape" in it }, "$lost")
     val retyped = update(checkedIn, withModifier(511, semantics.name, semantics.members + ("property:actions" to ("actions" to "kotlin.Int")))).second
     assertEquals(listOf("extra modifier 511 (ExtraSemantics) changed member property:actions (actions) from kotlin.String to kotlin.Int: add a new member instead"), retyped)
     val removed = update(checkedIn, ApiExtras(api.widgets, api.modifiers - 512), modifiers = core.extraModifiers - "ProgressSemantics").second

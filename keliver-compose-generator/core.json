@@ -543,6 +543,67 @@
         "spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",
         "reason": "it takes a PullToRefreshState, a remote object the generated sample has no native twin for (`rememberPullToRefreshState()` in a native sample is Compose's, in the guest's a proxy the widget must bind), and it draws with the state of the PullToRefreshBox around it; PullToRefreshBox's own samples draw it as the default indicator (its `indicator` slot default calls it), and ContainersTest's M3PullToRefreshIndicator is the same-source sample with a colour passed through"
       }
+    ],
+    "handSamples": [
+      {
+        "id": "AnimatedContent#defaults",
+        "api": "AnimatedContent(targetState,modifier,transitionSpec,contentAlignment,label,contentKey,content)",
+        "imports": ["androidx.compose.animation.AnimatedContent", "androidx.compose.material3.Text"],
+        "body": ["AnimatedContent(targetState = 1) { state -> Text(\"State $state\") }"],
+        "notes": "K5, hand-written (design §36, extras 505; no lock entry): the first composition, with the default transition. The corpus draws one composition, so no transition runs; the frame-by-frame same-source tests (AnimatedContentSameSourceTest) are the pixel check of the animation itself"
+      },
+      {
+        "id": "AnimatedContent#explicit",
+        "api": "AnimatedContent(targetState,modifier,transitionSpec,contentAlignment,label,contentKey,content)",
+        "imports": [
+          "androidx.compose.animation.AnimatedContent", "androidx.compose.animation.core.tween", "androidx.compose.animation.fadeIn",
+          "androidx.compose.animation.fadeOut", "androidx.compose.animation.togetherWith", "androidx.compose.foundation.background",
+          "androidx.compose.foundation.layout.Box", "androidx.compose.foundation.layout.size", "androidx.compose.material3.Text",
+          "androidx.compose.ui.Alignment", "androidx.compose.ui.Modifier", "androidx.compose.ui.graphics.Color", "androidx.compose.ui.unit.dp"
+        ],
+        "body": [
+          "AnimatedContent(",
+          "  targetState = 12,",
+          "  modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),",
+          "  transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },",
+          "  contentAlignment = Alignment.BottomEnd,",
+          "  label = \"corpus\",",
+          "  contentKey = { it / 10 },",
+          ") { state ->",
+          "  Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))",
+          "  Text(\"State $state\")",
+          "}"
+        ],
+        "notes": "K5, hand-written (design §36): every parameter given, with a transitionSpec, the alignment in a container larger than the content, and a contentKey. One composition, so no transition runs (see the defaults sample)"
+      },
+      {
+        "id": "Crossfade#defaults",
+        "api": "Crossfade(targetState,modifier,animationSpec,label,content)",
+        "imports": ["androidx.compose.animation.Crossfade", "androidx.compose.material3.Text"],
+        "body": ["Crossfade(targetState = 1) { state -> Text(\"State $state\") }"],
+        "notes": "K5, hand-written (design §36, extras 506; no lock entry): the first composition, with the default spec. One composition, so no fade runs; CrossfadePanel in AnimatedContentSameSourceTest is the pixel check of the fade"
+      },
+      {
+        "id": "Crossfade#explicit",
+        "api": "Crossfade(targetState,modifier,animationSpec,label,content)",
+        "imports": [
+          "androidx.compose.animation.Crossfade", "androidx.compose.animation.core.tween", "androidx.compose.foundation.background",
+          "androidx.compose.foundation.layout.Box", "androidx.compose.foundation.layout.size", "androidx.compose.material3.Text",
+          "androidx.compose.ui.Modifier", "androidx.compose.ui.graphics.Color", "androidx.compose.ui.unit.dp"
+        ],
+        "body": [
+          "Crossfade(",
+          "  targetState = 12,",
+          "  modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),",
+          "  animationSpec = tween(200),",
+          "  label = \"corpus\",",
+          ") { state ->",
+          "  Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))",
+          "  Text(\"State $state\")",
+          "}"
+        ],
+        "notes": "K5, hand-written (design §36): every parameter Compose's own Crossfade has, with an animationSpec (the guest's contentKey has no native twin: Compose's top-level Crossfade takes none). One composition, so no fade runs (see the defaults sample)"
+      }
     ]
   },
   "frameRules": {
@@ -554,7 +615,20 @@
       "androidx.compose.ui.layout.onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)",
       "androidx.compose.ui.layout.onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)"
     ],
+    "origins": [
+      {"spec": "androidx.compose.material3.ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)", "param": "drawerState", "why": "a closed drawer at rest is what the first frame draws; an open or moving one blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)", "param": "drawerState", "why": "a closed drawer at rest is what the first frame draws; an open or moving one blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)", "param": "drawerState", "why": "a sheet of a closed drawer at rest; an open or moving drawer blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)", "param": "drawerState", "why": "a sheet of a closed drawer at rest; an open or moving drawer blocks (DrawerState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)", "param": "state", "why": "a row at rest, not swiped and not dismissed, is what the first frame draws (SwipeToDismissBoxState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)", "param": "state", "why": "a box that is not pulled and not animating back; a refreshing box blocks through isRefreshing (PullToRefreshState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)", "param": "state", "why": "the box's indicator, on the box's own state: drawn only while the box is not pulled; a refreshing indicator blocks through isRefreshing (PullToRefreshState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)", "param": "hostState", "why": "a host with no snackbar showing and none queued on the wire's commands: a snackbar is a message, which is data (SnackbarHostState.atFrameOrigin)"},
+      {"spec": "androidx.compose.material3.WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)", "param": "state", "why": "a collapsed rail at rest is what the first frame draws; an expanded or moving one blocks (WideNavigationRailState.atFrameOrigin)"}
+    ],
     "exceptions": [
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing indicator is a spinner that restarts at the replay and waits for data the frame does not hold"},
+      {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing box draws a spinner that restarts at the replay and waits for data the frame does not hold"},
       {"param": "maxLines", "rule": "NotData", "why": "a line limit: layout"},
       {"param": "minLines", "rule": "NotData", "why": "a line minimum: layout"},
       {"param": "softWrap", "rule": "NotData", "why": "whether a text wraps: layout"},

@@ -112,7 +112,7 @@ internal object PerFrameProbes {
    * Remembered probes made where the build was not known (a `Modifier.offset { … }`): the same stub settles their sampled-check
    * flag ([settlePerFrameRefusals]), so the debug build's sampled check covers them too (review of #471, item 2).
    */
-  val awaitingBuild = ArrayList<(Boolean) -> Unit>()
+  val awaitingBuild = ArrayList<(Boolean?) -> Unit>()
 }
 
 private const val RELEASE_NOTE = " Drawn at its value at rest in this build; a debug build (its host declares keliver.animationAudit@1) throws."
@@ -468,6 +468,9 @@ internal object PerFrameCache {
 
     /** The build for the sampled check: [debug], or what the stub the modifier is passed to settled ([settlePerFrameRefusals]). */
     var sampleDebug: Boolean? = debug
+
+    /** Whether this entry waits in [PerFrameProbes.awaitingBuild] for [sampleDebug]. */
+    var queued = false
   }
 
   /**
@@ -481,6 +484,7 @@ internal object PerFrameCache {
    * caller to what the lambda reads).
    */
   private fun sample(e: Entry, remembered: Probed) {
+    if (e.sampleDebug == null && e.debug == null && !e.queued) awaitBuild(e)
     if (e.sampleDebug != true || PerFrameProbes.sampleEvery <= 0) return
     e.hits++
     if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
@@ -507,7 +511,7 @@ internal object PerFrameCache {
    * (a correct `progress = { state.progress }` must not be reported once the host reports a new value). `in`, `out`
    * and `ctor` still must match.
    */
-  private fun sameForm(fresh: PerFrameForm, remembered: PerFrameForm): Boolean {
+  internal fun sameForm(fresh: PerFrameForm, remembered: PerFrameForm): Boolean {
     if (fresh == remembered) return true
     val a = fresh.json as? JsonObject ?: return false
     val b = remembered.json as? JsonObject ?: return false
@@ -528,8 +532,25 @@ internal object PerFrameCache {
     PerFrameProbes.awaitingBuild.clear()
   }
 
+  /**
+   * Queues [entry] for the build its modifier's stub settles ([settlePerFrameRefusals]). Past [SIZE] the oldest waiter is dropped
+   * with `null` (it is told it is no longer queued); its entry queues itself again at its next reuse ([sample]), so none is left
+   * unsampled for good.
+   */
+  private fun awaitBuild(entry: Entry) {
+    entry.queued = true
+    PerFrameProbes.awaitingBuild += { build ->
+      entry.queued = false
+      if (build != null) entry.sampleDebug = build
+    }
+    if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)(null)
+  }
+
   fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm {
+    // The build an earlier entry of this lambda was settled with: a re-probe of it (its input changed) keeps it.
+    var carried: Boolean? = null
     entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug }?.let { e ->
+      carried = e.sampleDebug
       val p = e.state.value
       // Re-probed just now into a refusal for the next stub: returned, no longer kept.
       if (p.unsettled) return p.form
@@ -542,7 +563,11 @@ internal object PerFrameCache {
     }
     // The budget's key is the lambda's class: one per lambda literal, so one per call site (not per instance, not per
     // parameter text). Only a RE-probe of a remembered entry counts: a new instance (a list item composing) is a miss.
-    val site0 = lambda::class
+    // Plus the generator's own site text (one per stub parameter: `LinearProgressIndicator(progress = { … })`,
+    // `Modifier.offset { … }`), because Kotlin/JS gives every function one class: without it every stub's lambdas pooled
+    // into one budget there (design §37.3). Two literals passed to the SAME stub still pool on Kotlin/JS: the generator
+    // cannot see the user's literal, and nothing else tells them apart.
+    val site0 = lambda::class to site
     var computed = false
     val state = derivedStateOf(structuralEqualityPolicy()) {
       if (computed) PerFrameBudget.count(site0, site)
@@ -553,11 +578,9 @@ internal object PerFrameCache {
     val p = state.value
     if (!p.unsettled) {
       val entry = Entry(site, debug, state, probe)
+      carried?.let { entry.sampleDebug = it }
       entries[lambda] = entry
-      if (debug == null) {
-        PerFrameProbes.awaitingBuild += { build -> entry.sampleDebug = build }
-        if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)
-      }
+      if (debug == null && entry.sampleDebug == null) awaitBuild(entry)
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }
     return p.form

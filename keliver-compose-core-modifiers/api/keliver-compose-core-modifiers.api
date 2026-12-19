@@ -1,5 +1,6 @@
 public abstract interface class dev/keliver/compose/core/modifier/ExtraAnchoredDraggable : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
+	public abstract fun getFling ()Ljava/lang/String;
 	public abstract fun getOnEvent ()I
 	public abstract fun getOrientation ()I
 	public abstract fun getReverseDirection ()I
