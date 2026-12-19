@@ -387,10 +387,21 @@ PY
           sleep 45
           xcrun simctl io "$UDID" screenshot "$EV/screen-home-ios.png" > /dev/null 2>&1
           kill "$lpid" 2>/dev/null; wait "$lpid" 2>/dev/null
-          swift "$REPO/reference/inventory/ci/ocr.swift" "$EV/screen-home-ios.png" > "$EV/screen-home-ios.ocr.txt" 2>"$EV/ocr.err"
-          grep -q 'Refresh' "$EV/screen-home-ios.ocr.txt" && ok "the screen the generated root draws is on the simulator: $(head -4 "$EV/screen-home-ios.ocr.txt" | tr '\n' '|')" \
-            || bad "the simulator's screen does not read 'Refresh': $(head -4 "$EV/screen-home-ios.ocr.txt" | tr '\n' '|')"
-          grep -q "KeliverHost:" "$EV/ios-console.txt" && ok "console: $(grep -m1 'KeliverHost:' "$EV/ios-console.txt" | cut -c1-120)" || bad "console: no KeliverHost: line"
+          # The host's own console is the gate (it names the bundle it loaded and the first frame); the OCR of the
+          # screenshot (Vision) is best-effort: where the machine's text recognition cannot run (a headless session,
+          # e5rt errors), the PNG itself is the evidence to read.
+          grep -q "KeliverHost: loading http://localhost:$PORT/bundles/v1/manifest.zipline.json" "$EV/ios-console.txt" \
+            && grep -q "KeliverTiming: first-frame" "$EV/ios-console.txt" \
+            && ok "console: the host loaded v1 from the scratch relay and drew its first frame ($(grep -m1 'KeliverTiming: frames' "$EV/ios-console.txt" | cut -c1-100))" \
+            || bad "console: no bundle load from :$PORT and first frame (ios-console.txt)"
+          v="$(python3 -I "$REPO/reference/inventory/ci/shot.py" "$EV/screen-home-ios.png")"
+          case "$v" in *VALID) ok "screenshot of the simulator's screen: $EV/screen-home-ios.png ($v)" ;; *) bad "the simulator's screenshot is not a picture ($v)" ;; esac
+          if swift "$REPO/reference/inventory/ci/ocr.swift" "$EV/screen-home-ios.png" > "$EV/screen-home-ios.ocr.txt" 2>"$EV/ocr.err" && [ -s "$EV/screen-home-ios.ocr.txt" ]; then
+            grep -q 'Refresh' "$EV/screen-home-ios.ocr.txt" && ok "OCR reads the screen the generated root draws: $(head -4 "$EV/screen-home-ios.ocr.txt" | tr '\n' '|')" \
+              || bad "OCR of the simulator's screen does not read 'Refresh': $(head -4 "$EV/screen-home-ios.ocr.txt" | tr '\n' '|')"
+          else
+            skip "OCR of the simulator's screenshot could not run here (ocr.err); read the PNG"
+          fi
         else
           bad "could not create a simulator"
         fi
