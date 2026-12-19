@@ -27,6 +27,7 @@ import dev.keliver.compose.material3.TextField
  * (`ProductCorpusFrameGateTest.emptyTextFieldsReplayEqualToLive`). Not in `samples/guest`: that directory holds exactly the
  * files the portal's ingest test checks.
  */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun TextFieldsHolding(text: String) {
   Column {

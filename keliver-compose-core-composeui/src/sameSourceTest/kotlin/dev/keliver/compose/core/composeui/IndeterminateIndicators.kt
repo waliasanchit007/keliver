@@ -26,6 +26,7 @@ import dev.keliver.compose.material3.LinearProgressIndicator
  * (`ProductCorpusFrameGateTest.indeterminateIndicatorsKeepTheirSize`). Not in `samples/guest`: that directory holds exactly the
  * files the portal's ingest test checks.
  */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun IndeterminateIndicators() {
   Column {
