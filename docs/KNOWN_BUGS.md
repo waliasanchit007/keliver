@@ -1031,8 +1031,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
   version 2; every other form stays version 1. What still differs: (a) a field and an animated value in ONE lambda are
   two inputs, refused with their message (`{ state.progress * fill }`); (b) any other field of a remote object is an
   ordinary observed read, a constant of the form that the host's report re-probes, so a lambda over a field nobody listed
-  (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`, not on main) steps at the report's rate, at most
-  once a frame, one frame late (U51's lag), with no report; (c) before the host has a value, `requireOffset()` throws in
+  (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`'s `lastVelocity`) steps at the report's rate, at most
+  once a frame, one frame late (U51's lag), with no report (`AnchoredDraggableState.offset`, `requireOffset()` and
+  `progress(from, to)` are inputs since MS4-47's remainder, design §41.4: a hand-written class sets its own metadata, class 1005
+  member 4; in a probe `progress` is the clamped line, without Compose's 1e-6 snap); (c) before the host has a value, `requireOffset()` throws in
   the guest outside a per-frame lambda, as Compose's does; inside one the probe uses the value it knows, or 0, and the
   host draws the form's fallback while its own state has no offset (NaN).
 - **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
@@ -1104,12 +1106,19 @@ host state, so the other bar does not collapse with it where in Compose both wou
 connection is back. Not shared per root and id (costed above 1.5 h).
 **Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
 `isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
-guest's copy one frame late, and `Modifier.offset { state.requireOffset() }` (a per-frame lambda) is, since #451, an ordinary guest-state read: probed
-again on each host report and one frame late, which trips the per-frame budget report while a drag lasts, until `offset` and
-`progress` are declared as per-frame fields (`perFrameFields`, MS4-51b; costed in §41.2). (14) `AnchoredDraggableDefaults.flingBehavior` (a threshold lambda that must
-answer at once, K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, `animateToWithDecay` and the deprecated `startDragImmediately`
-overloads are errors or absent; `flingBehavior`, `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent (the host's
-default fling applies). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
+guest's copy one frame late — **except in a per-frame lambda since MS4-47's remainder (design §41.4)**: `Modifier.offset { IntOffset(
+state.requireOffset().roundToInt(), 0) }` and `progress = { state.progress(A, B) }` are probed over the state's offset (class 1005, member 4,
+version-2 forms) and the host evaluates them against its own state each frame (same source on the JVM: 41 frames, 0 differing, 0 batches;
+the iOS simulator: the same, 41 frames, 0 differing, 0 batches). A read of `offset` anywhere else is still the guest's copy, one frame late; `lastVelocity`, `isAnimationRunning`
+and the values are not inputs. (14) `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the decay spec of `animateToWithDecay` (a
+`DecayAnimationSpec` has no guest value; the host's default `exponentialDecay()` applies; the four-argument overload is an error with its message) and
+the deprecated `startDragImmediately` overloads are errors or absent; `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent.
+`AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)` works since the remainder (§41.4) by answering the
+threshold in advance: the guest evaluates `positionalThreshold` at the distances between neighbouring anchors and 0 when the wire is built
+and sends the table, so the lambda must be a pure function of the distance; its result is the guest type `AnchoredFlingBehavior<T>`, taken
+only by the `anchoredDraggable` overloads that require it (a declaration typed `TargetedFlingBehavior` does not compile). The velocity
+threshold (125 dp/s) is not a parameter of Compose's `flingBehavior`. `animateToWithDecay`'s command starts on the host a guest frame or
+two after a native call would (8 of 31 frames differ in that lag). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
 animation running on the host when anchors change restarts as in Compose. A host state made again (the modifier left composition and
 came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
 position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
@@ -3812,7 +3821,7 @@ The check recomputes from the merged lock, so a resolution that keeps both PRs' 
 declare `extras@2` without the second extra, and the gate would admit a bundle that needs it. A possible guard: CI compares the lock with the base branch's, and
 refuses a level that two entries share across a merge. (The pre-freeze reset in MS4-23 regenerates at level 1 and does not meet this.)
 
-### U70. Three editor findings from the 2026-12-16 D14 round-trip — the column-0 move FIXED in MS4-30 slice 3 (PR #474), its undo's layout and the other two OPEN (found 2026-12-16)
+### U70. Three editor findings from the 2026-12-16 D14 round-trip — the column-0 move FIXED in MS4-30 slice 3 (PR #474) and its undo byte-exact through the relay, the other two OPEN (found 2026-12-16)
 
 Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. The first is fixed in MS4-30 slice 3; the other two are open.
 
@@ -3820,14 +3829,24 @@ Found in the D14 run (compile, ingest, device screenshot, write-back round-trip)
   line (no indentation of the container's body) and the source container keeps an empty `item { }` block behind. The file compiles; the
   diff is noisy and the formatter must run.
   **FIXED in MS4-30 slice 3 (PR #474), with one remainder:** Moving a statement into or out of a one-line lazy block (`item { Text("Header") }`) used to write it at column 0. Write-back now opens the
-  block first (its statements on their own lines, one step in), whitespace only. The undo gives the DOCUMENT back, not every byte: the block it
-  opened stays opened. `InspectorWriteBackTest` (`aTextMovedAfterAOneLineItemsTextLandsAtTheBlocksDepth`, `…Before…`) checks the file after the undo reads
+  block first (its statements on their own lines, one step in), whitespace only.
+  **Checked 2026-12-19 (the follow-up below was costed, then not built): through the relay the undo of that move, and its redo, DO restore the file
+  byte for byte** (`OneLineBlockUndoRelayTest`: a move into and out of a one-line block, undo, redo, undo; a block the author wrote on several lines
+  is never touched). The relay already keeps the text of every document it wrote or read (F4, `DocumentService.knownTexts`) and an undo that brings the
+  document back to one of them writes that text again, so a second memory of "blocks write-back opened" would repeat it. The undo stacks are in
+  memory and every read of the file that changes it clears them (with the remembered texts), so the cases the follow-up worried about are:
+  an edit then an external change = nothing left to undo, and the author's file is never rewritten by it (tested); a relay restart = no undo stack
+  at all (tested: the move back made BY HAND is document-equal, whitespace apart). **What remains:** only that last case: after a restart, or
+  after a read of the file, moving the statement back by hand leaves the block opened (whitespace only; the file compiles; `git diff` shows
+  the reopened block). Closing it then needs the memory the follow-up describes, which cannot be told from an author's multi-line block
+  after a restart, so it would have to be a persisted per-file record; not built, low value. Layer by layer:
+  the pure `WriteBack` call (no relay) still restores the document and leaves the block opened. `InspectorWriteBackTest` (`aTextMovedAfterAOneLineItemsTextLandsAtTheBlocksDepth`, `…Before…`) checks the file after the undo reads
   back as the same tree, with no statement at column 0 and the original once whitespace is collapsed, and that it is NOT byte-equal. What
   `git diff` shows after the undo of a move in `LazyColumn { item { Text("Header") } item { Text("Footer") } }`: both blocks changed from
-  `item { Text("Header") }` to `item {` / `Text("Header")` / `}` (the same for the footer), and nothing else. Why not fixed: write-back is stateless per
-  write, so at the undo it cannot tell a block it opened from one the author wrote on several lines (collapsing every single-statement block would
-  rewrite source nobody touched). Follow-up (about 1 agent-day): the relay remembers, per file, the blocks it opened (by handle, cleared on a
-  re-ingest that changes the file) and write-back closes those when the block's statements are back to the one it had, with a byte-for-byte test.
+  `item { Text("Header") }` to `item {` / `Text("Header")` / `}` (the same for the footer), and nothing else. Why the bare call cannot do
+  better: write-back is stateless per write, so at the undo it cannot tell a block it opened from one the author wrote on several lines
+  (collapsing every single-statement block would rewrite source nobody touched); the relay's remembered texts are what make its undo exact.
+  An in-memory record of the opened blocks would not cover the restart remainder above either: only a persisted per-file record would.
   Also fixed there: moving the only statement out of an `item { }` block deletes the emptied block in the same batch, and its undo restores the file
   byte for byte (that case is exact). U71 (the made-up root of a multi-statement body took no edit) is fixed; its edits, reorders and inserts are
   undone byte for byte, on generated and on legacy screens.

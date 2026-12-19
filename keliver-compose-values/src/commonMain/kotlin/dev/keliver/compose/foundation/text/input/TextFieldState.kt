@@ -58,6 +58,12 @@ public object HandWrittenRemoteTypes {
 public object AnchoredDraggableMembers {
   public const val AnimateTo: Int = 1
   public const val SnapTo: Int = 2
+
+  /** MS4-47 remainder (design §41.4): `animateToWithDecay(target, velocity, snapSpec)`, answered with the consumed velocity. */
+  public const val AnimateToWithDecay: Int = 3
+
+  /** MS4-47 remainder (design §41.4): the state's offset, a per-frame member (`PerFrameForm`'s `m`). Outside the lock, as the class. */
+  public const val Offset: Int = 4
 }
 
 /**

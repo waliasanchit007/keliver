@@ -35,14 +35,16 @@ SCREEN_FILE="$SCREENS_DIR/$lower.kt"
 PRESENTER_FILE="$LOGIC_DIR/${NAME}Presenter.kt"
 [ -e "$SCREEN_FILE" ] && { echo "refusing to overwrite $SCREEN_FILE"; exit 1; }
 [ -e "$PRESENTER_FILE" ] && { echo "refusing to overwrite $PRESENTER_FILE"; exit 1; }
-mkdir -p "$SCREENS_DIR" "$LOGIC_DIR"
 
 # MS4-32: the app's line picks the template. An app whose keliver.portal.json names an
 # appRuntime.keliverVersion on the 0.5 line (keliver-runtime-line.sh, beside this script) gets the
 # Bindings form on the generated Compose API; any other app (0.4, or no version named) gets the 0.4
-# widget-grammar screen, byte for byte as before.
+# widget-grammar screen, byte for byte as before. KELIVER_VERSION overrides the app's version (as it does
+# for keliver-new-device-target.sh). Every refusal comes BEFORE the first directory is made: a refused run
+# leaves the app as it was.
 IS05=0
-APP_KV="$(python3 -c 'import json,sys
+APP_KV="${KELIVER_VERSION:-}"
+[ -n "$APP_KV" ] || APP_KV="$(python3 -c 'import json,sys
 d=json.load(open(sys.argv[1]))
 a=d.get("appRuntime") if isinstance(d,dict) else None
 v=a.get("keliverVersion") if isinstance(a,dict) else None
@@ -53,13 +55,15 @@ if [ -n "$APP_KV" ]; then
     link="$(readlink "$SELF")"; case "$link" in /*) SELF="$link" ;; *) SELF="$(dirname "$SELF")/$link" ;; esac
   done
   HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
-  if [ -f "$HERE/keliver-runtime-line.sh" ]; then
-    # shellcheck source=keliver-runtime-line.sh
-    . "$HERE/keliver-runtime-line.sh"
-    keliver_zipline_line "$APP_KV" || { echo "error: $KELIVER_LINE_ERROR" >&2; exit 1; }
-    keliver_version_at_least "$KELIVER_LINE" 0.5 && IS05=1
-  fi
+  # The line picks the template: without its table the version cannot be read, and falling back to the
+  # 0.4 screen would hand a 0.5 app widgets its host does not draw (refused, as keliver-new-device-target.sh does).
+  [ -f "$HERE/keliver-runtime-line.sh" ] || { echo "error: keliver-runtime-line.sh is missing beside this script ($HERE)" >&2; exit 1; }
+  # shellcheck source=keliver-runtime-line.sh
+  . "$HERE/keliver-runtime-line.sh"
+  keliver_zipline_line "$APP_KV" || { echo "error: $KELIVER_LINE_ERROR" >&2; exit 1; }
+  keliver_version_at_least "$KELIVER_LINE" 0.5 && IS05=1
 fi
+mkdir -p "$SCREENS_DIR" "$LOGIC_DIR"
 
 if [ "$IS05" = 1 ]; then
 cat > "$SCREEN_FILE" <<EOF

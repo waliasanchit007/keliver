@@ -11,6 +11,12 @@ keliver-new-ios-host.sh), which write the host side.
       exit 0 when the app has app components (a module applies dev.keliver.app-components, or an app lock
       keliver-app.lock.json sits in the app), 1 when it has none. Exit 0/1 only: it prints nothing.
 
+  keliver-app-components.py guest <app>
+      (the GUEST side, keliver-new-device-target.sh) prints one JSON object: the app root's protocol on the guest:
+      rootPackage, rootName, factoryImport and factoryName (<rootPackage>.protocol.guest.<RootName>ProtocolWidgetSystemFactory)
+      and guestProject (the Gradle project of the module applying dev.keliver.generator.protocol.guest with
+      redwoodSchema { type = '<rootPackage>.<RootName>' }). Exit 0, or 3 with `ERROR <what to fix>` on stdout.
+
   keliver-app-components.py stage <kind> <app> <stage> <package> <templates-line-dir> <include-path> [--pickers] [--overlays] [--into-app]
       <kind>: android (the standalone host), embed (the Android library module) or ios (the iOS host framework).
       Rewrites the STAGED host (<stage>, the directory the scaffolder is about to move into place) for the app's
@@ -216,6 +222,45 @@ def describe(app):
     return d
 
 
+def guest_info(app):
+    """The app root's protocol on the GUEST side (keliver-new-device-target.sh), or a Refusal naming what to fix."""
+    dsl = None
+    for root, f in walk(app):
+        if is_build_file(f):
+            text = strip_comments(read(os.path.join(root, f)))
+            if re.search(r'\bkeliverAppComponents\s*\{', text):
+                dsl = block(text, 'keliverAppComponents')
+                break
+    if dsl is None:
+        raise Refusal("no build file of this app holds a keliverAppComponents { } block this can read: the app has "
+                      "components, but the guest's protocol is read from the block's root { packageName, name } "
+                      "(docs/USAGE.md, App components).")
+    root_dsl = block(dsl, 'root') or ''
+    pkg, name = string_of(root_dsl, 'packageName'), string_of(root_dsl, 'name')
+    if not pkg or not name:
+        raise Refusal("keliverAppComponents { root { } } names no readable packageName and name (each a string literal).")
+    for k, v in (('packageName', pkg), ('name', name)):
+        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*', v):
+            raise Refusal("keliverAppComponents root %s = '%s' is not a plain Kotlin name; write it out as a literal." % (k, v))
+    want = '%s.%s' % (pkg, name)
+    mod = None
+    for root, f in walk(app):
+        if is_build_file(f):
+            text = strip_comments(read(os.path.join(root, f)))
+            # The guest protocol marker in either spelling: the plugin id, or a catalog alias (libs.plugins.….protocol.guest).
+            if re.search(r'dev\.keliver\.generator\.protocol\.guest|protocol[.\-_]guest', text):
+                if string_of(block(text, 'redwoodSchema') or '', 'type') == want:
+                    mod = os.path.relpath(root, app)
+                    break
+    if mod is None:
+        raise Refusal("no module of this app applies the guest protocol generator (dev.keliver.generator.protocol.guest, by id or "
+                      "catalog alias) with redwoodSchema { type = '%s' }: the guest speaks the app root's protocol." % want)
+    return {'rootPackage': pkg, 'rootName': name,
+            'factoryImport': '%s.protocol.guest.%sProtocolWidgetSystemFactory' % (pkg, name),
+            'factoryName': '%sProtocolWidgetSystemFactory' % name,
+            'guestProject': project_path(app, mod)}
+
+
 def settings_mappings(app):
     """[(project path, directory)] from `project(':x').projectDir = file('dir')` lines of the app's settings."""
     out = []
@@ -419,6 +464,13 @@ def main(argv):
 def run(argv):
     if len(argv) >= 3 and argv[1] == 'detect':
         return 0 if has_components(argv[2]) else 1
+    if len(argv) >= 3 and argv[1] == 'guest':
+        try:
+            print(json.dumps(guest_info(argv[2])))
+        except Refusal as e:
+            print('ERROR %s' % e)
+            return 3
+        return 0
     if len(argv) >= 8 and argv[1] == 'stage':
         flags = argv[8:]
         try:

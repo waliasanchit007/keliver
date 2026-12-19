@@ -131,6 +131,42 @@ before="$(fingerprint "$G")"
 ( cd "$G" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
 [ "$rc" != 0 ] && [ "$(fingerprint "$G")" = "$before" ] && ok "MS4-32: a second run on the 0.5 line is refused, app unchanged" || bad "MS4-32: a second run on the 0.5 line (exit $rc)"
 
+# --- 1c. C8: an app WITH app components binds the APP ROOT's protocol ------------
+# The detection is the host scaffolders' and the publish target's (keliver-app-components.py, the shared
+# fixture): the guest speaks <Root>ProtocolWidgetSystemFactory from the app's root-protocol-guest module, whose
+# project the build file depends on, and not the library root's (which has no key-100 widgets).
+# shellcheck source=keliver-app-components-fixture.sh
+. "$ROOT/scripts/keliver-app-components-fixture.sh"
+add_guest_protocol() { # app dir: the app root's guest protocol module, beside the fixture's host one
+  mkdir -p "$1/root-protocol-guest"
+  printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\napply plugin: 'dev.keliver.generator.protocol.guest'\n\nredwoodSchema {\n  source = projects.rootSchema\n  type = 'com.example.demo.root.DemoRoot'\n}\n" > "$1/root-protocol-guest/build.gradle"
+  printf "include ':root-protocol-guest'\n" >> "$1/settings.gradle"
+}
+C="$(KELIVER_VERSION=0.5.0 scaffold Comp)"
+keliver_components_fixture "$C"; add_guest_protocol "$C"
+( cd "$C" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+M="$C/src/jsMain/kotlin/device/Main.kt"
+if [ "$rc" = 0 ] && [ -f "$M" ] \
+  && grep -q '^import com.example.demo.root.protocol.guest.DemoRootProtocolWidgetSystemFactory$' "$M" \
+  && grep -q 'protocolWidgetSystemFactory = DemoRootProtocolWidgetSystemFactory,' "$M" \
+  && ! grep -q 'KeliverComposeProtocolWidgetSystemFactory\|KeliverMaterial\|StyledText' "$M" \
+  && grep -q "^        implementation project(':root-protocol-guest')$" "$C/build.gradle" \
+  && ! grep -q 'keliver-compose-root-protocol-guest' "$C/build.gradle"; then
+  ok "C8: an app with components gets device/Main.kt on the APP ROOT's protocol and its root-protocol-guest project (not the library root's)"
+else
+  bad "C8: an app with components (exit $rc): $(grep -hE 'import com|Factory' "$M" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+fi
+# An app with components but no readable guest protocol module is refused, nothing written.
+C2="$(KELIVER_VERSION=0.5.0 scaffold CompNoGuest)"; keliver_components_fixture "$C2"; before="$(fingerprint "$C2")"
+out="$( cd "$C2" && env -u KELIVER_VERSION "$DEV" 2>&1 )"; rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q "no module of this app applies the guest protocol generator" && [ "$(fingerprint "$C2")" = "$before" ] \
+  && ok "C8: an app with components and no guest protocol module is refused with the reason, app unchanged" || bad "C8: no guest protocol module (exit $rc): $(printf '%s' "$out" | tail -1)"
+# The 0.4 line ignores components (the legacy protocol), byte for byte as before.
+C4="$(KELIVER_VERSION=0.4.1 scaffold Comp04)"; keliver_components_fixture "$C4"; add_guest_protocol "$C4"
+( cd "$C4" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+[ "$rc" = 0 ] && grep -q 'KeliverMaterialProtocolWidgetSystemFactory,' "$C4/src/jsMain/kotlin/device/Main.kt" && ! grep -q 'root-protocol-guest' "$C4/build.gradle" \
+  && ok "C8: the 0.4 line ignores components: the material protocol, as before" || bad "C8: the 0.4 line with components (exit $rc)"
+
 # --- 2. two screens, explicit selection --------------------------------------
 B="$(scaffold Twin)"; add_second_screen "$B" twin
 ( cd "$B" && "$DEV" --screen DetailScreen --presenter DetailPresenter >/dev/null 2>&1 ); rc=$?
