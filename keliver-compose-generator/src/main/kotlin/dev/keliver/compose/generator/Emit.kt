@@ -1426,7 +1426,7 @@ class Emitter(
         val sentNullable = t.nullable || c.defaultCase == DefaultCase.EXPRESSION
         val wt = TypeMap.wireType(t, sentNullable)
         val plain = t.fq == TypeMap.IMAGE_MODEL || TypeMap.isPrimitive(t)
-        val default = c.param.defaultText
+        val default = c.param.hostDefaultText ?: c.param.defaultText
         if (default != null && c.defaultCase != DefaultCase.NONE) imports += expressionImports(default, d, mirror = false)
         val conv = hostConversion(t)
         val local = when {

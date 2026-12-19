@@ -101,6 +101,7 @@ class SlotStubMessageTest {
   @Test fun aFactoryStubAnswersWithItsMessageAndTextFieldColorsAreGenerated() {
     val (code, text) = compile(
       """
+      import dev.keliver.compose.material3.AssistChipDefaults
       import dev.keliver.compose.material3.OutlinedTextFieldDefaults
       import dev.keliver.compose.material3.SwitchDefaults
       import dev.keliver.compose.material3.TextFieldDefaults
@@ -109,13 +110,15 @@ class SlotStubMessageTest {
         TextFieldDefaults.colors(focusedContainerColor = Color.Red)
         OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Red)
         SwitchDefaults.colors(checkedTrackColor = Color.Red)
+        AssistChipDefaults.assistChipBorder(enabled = true, borderColor = Color.Red)
       }
       """.trimIndent(),
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
-    assertTrue(text.lines().none { "Snippet.kt:6:" in it || "Snippet.kt:7:" in it }, "the text-field colours compile: $text")
-    val switchLine = text.lines().first { "Snippet.kt:8:" in it }
-    assertTrue("Keliver:" in switchLine && "No value passed" !in switchLine, switchLine)
+    // MS4-17f (§30.3): the switch's colours are generated now too, so only the chip border (a token default that cannot be read) stays an error.
+    assertTrue(text.lines().none { "Snippet.kt:7:" in it || "Snippet.kt:8:" in it || "Snippet.kt:9:" in it }, "the text-field and switch colours compile: $text")
+    val chipLine = text.lines().first { "Snippet.kt:10:" in it }
+    assertTrue("Keliver:" in chipLine && "No value passed" !in chipLine, chipLine)
   }
 
   /**

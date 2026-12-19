@@ -1671,8 +1671,9 @@ A password on a `TextFieldState` (the `TextFieldState` overloads take no `visual
   field compares against it) and on the host (Compose's call). `SecureFieldsTest` compares each field's password flag and IME action with
   native Compose's for the same source.
 - **Lock.** Core level 30 (the two widgets are tags 125 and 126, nothing renumbered); values level 3 (an append: 4 producers and `mask`).
-  An old host without the two widgets skips them (MS4-04) and MS4-23 refuses the bundle on the core level; an old host reading a new
-  `mask` replays a record it cannot make (it has no `mask` to read), so Compose's default bullet applies with one report (§30).
+  An old host without the two widgets skips them (MS4-04) and MS4-23 refuses the bundle on the core level. A `mask` sent to a host that
+  predates it is the values level's case (MS4-23 carries the values level, §30): that host's replay of tag 641 builds
+  `PasswordVisualTransformation()` from the arguments it knows, so the default bullet shows (not run against an older host here).
 - **Tests.** `SecureFieldsTest` (JVM; the iOS simulator build compiles it, its host side did not change): the guest draws 0 differing
   pixels from native Compose for a hidden field, a reveal-last-typed one, a visible one, a `'*'` one and a `String` field with
   `PasswordVisualTransformation('*')`; after a character is typed into the reveal field both sides still draw the same pixels (and the

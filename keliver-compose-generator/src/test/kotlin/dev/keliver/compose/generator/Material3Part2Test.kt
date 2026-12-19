@@ -139,12 +139,16 @@ class Material3Part2Test {
     )
   }
 
-  /** `labelPosition` and `contentPadding` are left to Compose's defaults (the config's `dropParams`). */
+  /**
+   * `labelPosition` is left to Compose's default (the config's `dropParams`). `contentPadding` is not any more (MS4-17f, §30.3: the
+   * three `PaddingValues` factories are computed in the guest, so the parameter crosses).
+   */
   @Test fun droppedParametersAreNotInTheGuestFunction() {
-    for (name in listOf("TextField", "OutlinedTextField")) {
+    for (name in listOf("TextField", "OutlinedTextField", "SecureTextField", "OutlinedSecureTextField")) {
       val widget = Regex("""public fun $name\(\n  state: [^\n]*\n(.*?)\n\) \{""", RegexOption.DOT_MATCHES_ALL).find(guest)
       assertTrue(widget != null, "$name(state) is generated")
-      assertTrue("labelPosition" !in widget.groupValues[1] && "contentPadding" !in widget.groupValues[1], "$name leaves labelPosition and contentPadding to the host")
+      assertTrue("labelPosition" !in widget.groupValues[1], "$name leaves labelPosition to the host")
+      assertTrue("  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = " in widget.groupValues[1], "$name takes contentPadding")
     }
   }
 

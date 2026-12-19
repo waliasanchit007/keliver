@@ -3547,7 +3547,7 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
-      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (p_labelPresent != true) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
       androidx.compose.material3.TextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTextField1),
@@ -3740,7 +3740,7 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
       val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
-      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (p_labelPresent != true) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
       androidx.compose.material3.SecureTextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecureTextField1),

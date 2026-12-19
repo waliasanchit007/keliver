@@ -54,6 +54,11 @@ data class ParamInfo(
   val hasDefault: Boolean,
   /** The default expression's source text, from the sources jar. */
   var defaultText: String? = null,
+  /**
+   * MS4-17f: the host's text where it differs from [defaultText] (a `defaultOverrides` entry's `;host:` part). The host's renderer has no
+   * local for a slot (`label`), only its presence flag, so a default that asks "is there a label" says it differently there.
+   */
+  var hostDefaultText: String? = null,
   /** The KDoc's `@param` text for this parameter, first sentence (MS4-10), from the sources jar. */
   var kdoc: String? = null,
 )

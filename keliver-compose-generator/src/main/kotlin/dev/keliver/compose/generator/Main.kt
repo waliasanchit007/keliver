@@ -343,7 +343,8 @@ fun generate(
       val entry = config.defaultOverrides.firstOrNull { it.startsWith("${d.spec}#${p.name}=") } ?: continue
       appliedOverrides += entry
       val parts = entry.substringAfter('=').split(";import:")
-      p.defaultText = parts.first()
+      p.defaultText = parts.first().substringBefore(";host:")
+      p.hostDefaultText = parts.first().substringAfter(";host:", "").ifEmpty { null }
       d.imports = d.imports + parts.drop(1).associate { it.substringAfterLast('.') to it }
     }
   }
