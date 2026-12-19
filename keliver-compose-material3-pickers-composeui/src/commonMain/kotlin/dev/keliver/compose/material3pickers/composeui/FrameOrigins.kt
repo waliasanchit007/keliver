@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /*
  * NF5 (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5; MS4-36 slice 2b): the origin of each picker the group's
- * `frameRules.origins` records. A generated renderer keeps the host state it resolved and answers `ScrollOrigin.atOrigin` with
+ * `frameRules.origins` records. A generated renderer keeps the host state it resolved and answers `FrameOrigin.atOrigin` with
  * `atFrameOrigin(wire)` of it; the replay builds a FRESH state from the stored wire. A picker's preset (a selected date, an
  * hour and minute) is the guest's data, and `Shell` keeps the handle's wire, so a picker is recorded only with no preset:
  * nothing selected, the first display mode, hour and minute 0, and no command on the wire. The first value of a state the

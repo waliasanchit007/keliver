@@ -25,6 +25,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import dev.keliver.layout.RedwoodLayout
+import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
@@ -36,7 +37,6 @@ import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
-import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Url
@@ -84,7 +84,7 @@ class FrameRulesGenerationTest {
   )
 
   @Replayable
-  @Scrolls
+  @AtOrigin
   @Widget(2)
   data class Feed(
     @Property(1) @BlocksFrameWhenTrue val refreshing: Boolean,
@@ -117,7 +117,7 @@ class FrameRulesGenerationTest {
   )
 
   @Replayable
-  @Scrolls
+  @AtOrigin
   @Modifier(3)
   data class ScrollY(@NotData val offset: Int)
 
@@ -131,8 +131,8 @@ class FrameRulesGenerationTest {
     val rules = FrameRules(parseTestSchema(Frames::class))
     assertThat(rules.replayableWidgets).containsExactly(1, 2)
     assertThat(rules.replayableModifiers).containsExactly(1, 2, 3)
-    assertThat(rules.scrollingWidgets).containsExactly(2)
-    assertThat(rules.scrollingModifiers).containsExactly(3)
+    assertThat(rules.atOriginWidgets).containsExactly(2)
+    assertThat(rules.atOriginModifiers).containsExactly(3)
     assertThat(rules.blockingWidgetProperties).isEqualTo(mapOf(2 to listOf(1)))
     assertThat(rules.blockingModifierProperties).isEqualTo(emptyMap())
     // A String, a structure with a String inside (a list of spans, a sealed type with a String in a
@@ -181,7 +181,7 @@ class FrameRulesGenerationTest {
     assertThat(generateFrameRules(schemaSet).toString()).all {
       contains("public object FrameRulesGenerationTestFramesFrameRules {")
       contains("public val replayableWidgets: Set<Int> = setOf(1, 2)")
-      contains("public val scrollingModifiers: Set<Int> = setOf(3)")
+      contains("public val atOriginModifiers: Set<Int> = setOf(3)")
       contains("public val blockingModifierProperties: Map<Int, Set<String>> = emptyMap()")
       contains("public val textWidgetProperties: Map<Int, Set<Int>> =")
       contains("mapOf(1 to setOf(1, 2, 7, 11, 14), 2 to setOf(2))")

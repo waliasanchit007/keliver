@@ -32,10 +32,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.LaidOutItems
 import dev.keliver.widget.PlaceholderText
-import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
@@ -49,7 +49,7 @@ public interface GeneratedWidget {
 
 /**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
- * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
+ * 2.3, 5.2): [FrameOrigin] (the scrollers the renderer carries: its own lazy list, or a
  * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
  * origin), [TextLines] (a string property the renderer draws answers from its layout; one the config
  * lists as never drawn answers with its own line lengths; anything else answers null, which blocks
@@ -61,7 +61,7 @@ public interface GeneratedWidget {
  */
 @RedwoodCodegenApi
 public interface FrameReporting :
-  ScrollOrigin,
+  FrameOrigin,
   TextLines,
   LaidOutItems {
   /** What the recorder reads from this renderer; null until a scroller, a lazy list or a text layout reports. */
