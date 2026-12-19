@@ -2189,9 +2189,18 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     side. Refusals, with nothing written: no readable block,
     renderers never generated, `--pickers`/`--overlays` for a root that lists no such group. A host of an app without
     components, and the whole 0.4 line, are byte for byte what they were (the 0.4.1 manifests did not move).
-    Not built here: the reference app's component and the local-maven legs' end-to-end check of key 100 (slice 3b, after
-    MS4-54 publishes the generator; MS4_PLAN, MS4-32 row). No real Gradle build of a scaffolded components host exists until
-    then; **slice 3b's local-maven legs (emulator and simulator) gate the freeze.**
+    Not built in slice 3: the reference app's component and the local-maven legs' end-to-end check of key 100 (slice 3b,
+    after MS4-54 publishes the generator; MS4_PLAN, MS4-32 row).
+  - *Slice 3b (draft PR, 2026-12-19): the route resolves the generator and the plugins from the local repository.* The
+    local-maven route publishes `keliver-compose-generator` (tool mode), `keliver-compose-annotations`, the tooling the
+    schema and generator plugins run and every plugin marker of `keliver-gradle-plugin` into its disposable repository, and
+    the reference app's nine component modules (design §27's layout, `reference/inventory/app-0.5`) apply
+    `dev.keliver.app-components`, `dev.keliver.schema` and the generator plugins from there (an exclusive filter for exactly
+    those ids; the fork's `dev.keliver.zipline` stays Maven Central's). The first real Gradle build of a scaffolded components
+    host passed on that repository (Android, locally); `generateKeliverAppComponents`, `checkKeliverAppComponents` and
+    `compileKotlinJs` ran on the published generator, and a leg checks that v1's signed manifest names `100@<the app
+    lock's level>`. No change to the plugin or the scaffolders was needed. **The local-maven legs' first runs (emulator
+    and simulator) still gate the freeze.**
   - *Limits of detection (U50):* detection (`keliver-app-components.py detect`, shared by the publish target and the host
     scaffolders) is a `keliver-app.lock.json` under the app or a build file naming the plugin id (comments stripped). It
     misses an app whose lock was renamed (`lock = …`) AND that applies the plugin through a version-catalog alias or a binary

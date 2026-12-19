@@ -1,0 +1,16 @@
+// The app's root (docs/COMPOSE_GENERATOR_DESIGN.md section 27): Keliver's core group at Keliver's tag (10) and the app
+// component group at 100. src/main/kotlin/…/Generated.kt and ../components/keliver-app-root.lock.json are written by
+// :components:generateKeliverAppComponents.
+plugins {
+  id 'org.jetbrains.kotlin.jvm' // the Redwood schema plugin requires it
+  id 'dev.keliver.schema'
+}
+
+dependencies {
+  api 'dev.keliver:keliver-compose-core-schema:0.3.3'
+  api project(':schema')
+}
+
+redwoodSchema {
+  type = 'inventory.app.root.InventoryRoot'
+}

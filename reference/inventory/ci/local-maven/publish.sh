@@ -31,8 +31,10 @@ EV="${3:?}"
 case "$PLATFORM" in
   # pluginMaven and the compose-manifest plugin's marker (java-gradle-plugin's publications of
   # :keliver-gradle-plugin; MS4-32 R1: the scaffolder applies dev.keliver.compose-manifest to the guest).
-  android) PUBLICATIONS=kotlinMultiplatform,js,jvm,androidRelease,maven,pluginMaven,keliverComposeManifestPluginMarkerMaven ;;
-  ios)     PUBLICATIONS=kotlinMultiplatform,js,iosSimulatorArm64,maven,pluginMaven,keliverComposeManifestPluginMarkerMaven ;;
+  # MS4-32 slice 3b: every plugin marker (pluginMarkers), because the app's component modules apply
+  # dev.keliver.app-components, dev.keliver.schema and the generator plugins by id.
+  android) PUBLICATIONS=kotlinMultiplatform,js,jvm,androidRelease,maven,pluginMaven,pluginMarkers ;;
+  ios)     PUBLICATIONS=kotlinMultiplatform,js,jvm,iosSimulatorArm64,maven,pluginMaven,pluginMarkers ;;
   *) echo "publish.sh: the platform is android or ios, not $PLATFORM" >&2; exit 2 ;;
 esac
 [ ! -e "$DIR" ] || { echo "publish.sh: $DIR already exists; the repository must be a fresh directory" >&2; exit 2; }

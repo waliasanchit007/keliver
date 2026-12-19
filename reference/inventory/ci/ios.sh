@@ -184,6 +184,10 @@ if [ "$LIBRARIES" = local-maven ]; then
   lm_check_artifacts "$EV/guest-dependencies.txt" "$EV/guest-keliver-artifacts.txt" \
     && ok "local-maven: all $(grep -c . "$EV/guest-keliver-artifacts.txt") dev.keliver artifacts of the guest (jsRuntimeClasspath) are $KELIVER_LOCAL_VERSION" \
     || bad "local-maven: the guest's dev.keliver artifacts (jsRuntimeClasspath): $LM_ERROR"
+  # MS4-32 slice 3b: the app's ONE component group is fresh against the generator published to the local repository.
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain :components:checkKeliverAppComponents ) > "$EV/app-components-check.log" 2>&1 \
+    && ok "local-maven: the app's component group is fresh against the generator published to the local repository (:components:checkKeliverAppComponents)" \
+    || { bad "local-maven: :components:checkKeliverAppComponents failed"; tail -30 "$EV/app-components-check.log"; }
 fi
 
 # --- 2. a relay for this app, isolated -----------------------------------------
@@ -221,6 +225,11 @@ curl -s -m 900 -X POST http://localhost:$RELAY_PORT/publish > "$EV/publish-v1.lo
 grep -q 'publish OK: bundle v1' "$EV/publish-v1.log" && ok "publish v1: $(grep 'publish OK' "$EV/publish-v1.log" | cut -c1-80)" \
   || { bad "publish v1 failed"; tail -20 "$EV/publish-v1.log"; }
 cp "$STORE/bundles/v1/manifest.zipline.json" "$EV/manifest-v1.zipline.json" 2>/dev/null
+# MS4-32 slice 3b: the signed manifest names the app component's key 100, at the app lock's level.
+if [ "$LIBRARIES" = local-maven ]; then
+  out="$(bash "$HERE/local-maven/manifest-key100.sh" "$EV/manifest-v1.zipline.json" "$APP/components/keliver-app.lock.json" 2>&1)" \
+    && ok "local-maven: v1's signed manifest carries $out" || bad "local-maven: v1's manifest: $out"
+fi
 
 # --- 3. P1: the iOS host, scaffolded, with THIS app's key ----------------------
 BID=inventory.ioshost
@@ -432,13 +441,9 @@ fi
 
 # --- P4 -------------------------------------------------------------------------
 V="$(curl -sf "http://localhost:$RELAY_PORT/doc?project=default&screen=inventory" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
-# The size edit: the legacy StyledText has an Int fontSize; the ported route's generated Text has a
-# TextUnit one, which the ingest carries as a "c" literal holding its wire JSON text ("30sp", quotes included).
-if [ "$LIBRARIES" = local-maven ]; then
-  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "c", "s": "\"30sp\""}'
-else
-  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'
-fi
+# The size edit: target 2 is a StyledText on every leg (the legacy one, and the ported route's app component
+# since MS4-32 slice 3b), both with an Int fontSize.
+FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'
 cat > "$WORK/op-title.json" <<EOF
 {"baseVersion": $V, "envelope": {"session": "reference-app-ios", "atMillis": 0}, "ops": [
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "text",
