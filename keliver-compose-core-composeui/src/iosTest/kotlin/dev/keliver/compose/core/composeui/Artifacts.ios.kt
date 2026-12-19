@@ -20,6 +20,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
+import okio.Path.Companion.toPath
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
@@ -62,6 +63,13 @@ internal actual val markerInterceptPin: Float = 2.9802337E-8f
  */
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun corpusEnabled(): Boolean = getenv("GATE_IOS_CORPUS")?.toKString() == "1"
+
+/** The same checked-in list the JVM reads (`GATE_IOS_INPUTS` is the module directory; the build sets it). */
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun expectedList(name: String): List<String> {
+  val dir = getenv("GATE_IOS_INPUTS")?.toKString() ?: error("GATE_IOS_INPUTS is not set: the build passes the module directory")
+  return okio.FileSystem.SYSTEM.read("$dir/$name".toPath()) { readUtf8() }.lines()
+}
 
 internal actual fun writePng(path: String, width: Int, height: Int, pixels: IntArray) {
   // BGRA in memory is an ARGB int written little-endian.
