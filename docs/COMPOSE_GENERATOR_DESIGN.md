@@ -2689,7 +2689,9 @@ C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfad
   report's count goes from 309 to 311 entries (the lock's 309 plus these two). No generator wire change and no lock change.
 - **Two samples each**, as for a lock entry: the defaults (the first composition, default transition or spec) and every
   parameter given (`transitionSpec` or `animationSpec`, `contentAlignment` in a box larger than the content, `label`,
-  `contentKey`).
+  `contentKey`). Crossfade's explicit sample has no `contentKey`: Compose's top-level `Crossfade` takes none (only
+  `Transition<T>.Crossfade` does), so the guest's `contentKey` has no native twin to compare against; the native copy would not
+  compile. It is a guest-only parameter, noted here.
 - **What they check.** The corpus draws one composition, so no transition runs: `CorpusTest` compares the guest and the native
   copy's first composition, and `ProductCorpusFrameGateTest` replays them through the frame recorder. The animation itself stays
   checked by the frame-by-frame same-source tests, which these samples do not replace.

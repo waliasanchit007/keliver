@@ -578,14 +578,14 @@
       },
       {
         "id": "Crossfade#defaults",
-        "api": "Crossfade(targetState,modifier,animationSpec,label,contentKey,content)",
+        "api": "Crossfade(targetState,modifier,animationSpec,label,content)",
         "imports": ["androidx.compose.animation.Crossfade", "androidx.compose.material3.Text"],
         "body": ["Crossfade(targetState = 1) { state -> Text(\"State $state\") }"],
         "notes": "K5, hand-written (design §36, extras 506; no lock entry): the first composition, with the default spec. One composition, so no fade runs; CrossfadePanel in AnimatedContentSameSourceTest is the pixel check of the fade"
       },
       {
         "id": "Crossfade#explicit",
-        "api": "Crossfade(targetState,modifier,animationSpec,label,contentKey,content)",
+        "api": "Crossfade(targetState,modifier,animationSpec,label,content)",
         "imports": [
           "androidx.compose.animation.Crossfade", "androidx.compose.animation.core.tween", "androidx.compose.foundation.background",
           "androidx.compose.foundation.layout.Box", "androidx.compose.foundation.layout.size", "androidx.compose.material3.Text",
@@ -597,13 +597,12 @@
           "    modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),",
           "    animationSpec = tween(200),",
           "    label = \"corpus\",",
-          "    contentKey = { it / 10 },",
           "  ) { state ->",
           "    Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))",
           "    Text(\"State $state\")",
           "  }"
         ],
-        "notes": "K5, hand-written (design §36): every parameter given, with an animationSpec and a contentKey. One composition, so no fade runs (see the defaults sample)"
+        "notes": "K5, hand-written (design §36): every parameter Compose's own Crossfade has, with an animationSpec (the guest's contentKey has no native twin: Compose's top-level Crossfade takes none). One composition, so no fade runs (see the defaults sample)"
       }
     ]
   },

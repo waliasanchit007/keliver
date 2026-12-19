@@ -2442,7 +2442,6 @@ private fun S440() {
       modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
       animationSpec = tween(200),
       label = "corpus",
-      contentKey = { it / 10 },
     ) { state ->
       Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))
       Text("State $state")
