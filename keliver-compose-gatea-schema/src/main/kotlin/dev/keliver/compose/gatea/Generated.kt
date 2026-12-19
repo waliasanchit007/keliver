@@ -5,6 +5,7 @@
 package dev.keliver.compose.gatea
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -20,6 +21,7 @@ import dev.keliver.schema.Url
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `gatea` (lock level in keliver-compose-generator/gatea.lock.json). */
+@ComposeGroup("gatea")
 @Schema(
   members = [
     GenBox1::class,

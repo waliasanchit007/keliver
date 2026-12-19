@@ -5,6 +5,7 @@
 package dev.keliver.compose.material3overlays
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -17,6 +18,7 @@ import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `material3-overlays` (lock level in keliver-compose-generator/material3-overlays.lock.json). */
+@ComposeGroup("material3-overlays")
 @Schema(
   members = [
     GenModalBottomSheet1::class,

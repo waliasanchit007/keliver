@@ -153,6 +153,7 @@ public abstract interface class dev/keliver/tooling/schema/ProtocolWidget$Protoc
 }
 
 public abstract interface class dev/keliver/tooling/schema/Schema {
+	public fun getComposeGroup ()Ljava/lang/String;
 	public abstract fun getDependencies ()Ljava/util/List;
 	public abstract fun getDocumentation ()Ljava/lang/String;
 	public abstract fun getModifiers ()Ljava/util/List;

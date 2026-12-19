@@ -69,20 +69,8 @@ internal fun SchemaSet.hostBaselineProfileRules(): List<String> {
   return (methods + classes).distinct()
 }
 
-/**
- * A group the Compose generator wrote (interim rule until the schema carries a marker, docs/ROADMAP.md): every widget and
- * modifier is named `Gen<Name><n>` (`GenBox1`) or `Extra<Name>` (the group's hand-written extras), and at least one is a `Gen`.
- */
-private val generatedName = Regex("Gen[A-Z]\\w*\\d+")
-private val extraName = Regex("Extra[A-Z]\\w*")
-
-private fun dev.keliver.tooling.schema.Schema.memberNames(): List<String> =
-  widgets.map { it.type.names.last() } + modifiers.map { it.type.names.last() }
-
-private fun dev.keliver.tooling.schema.Schema.isGeneratedGroup(): Boolean {
-  val names = memberNames()
-  return names.any { generatedName.matches(it) } && names.all { generatedName.matches(it) || extraName.matches(it) }
-}
+/** A group the Compose generator wrote: its schema interface carries `@ComposeGroup("<group>")` (MS4-14c). Names do not matter. */
+private fun dev.keliver.tooling.schema.Schema.isGeneratedGroup(): Boolean = composeGroup != null
 
 private fun dev.keliver.tooling.schema.Schema.isEmptyGroup(): Boolean = widgets.isEmpty() && modifiers.isEmpty()
 
