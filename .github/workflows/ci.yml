@@ -322,7 +322,7 @@ jobs:
 
       # keliver-new-device-target.sh and keliver-new-editor.sh: what they write
       # for each line, and what they refuse (no appRuntime.keliverVersion, a
-      # version past the newest line, the editor on a line other than 0.4).
+      # version past the newest line; the editor writes both lines since MS4-53 slice 3b).
       # Shell only (no --compile, which builds the generated guest); seconds.
       - name: Device target and editor scaffolders (no compile)
         env:
