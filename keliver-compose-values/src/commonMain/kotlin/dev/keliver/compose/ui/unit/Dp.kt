@@ -19,6 +19,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.floatOrUnspecified
+import dev.keliver.compose.wire.toComposeString
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -44,7 +45,7 @@ public value class Dp(public val value: Float) : Comparable<Dp> {
 
   @Stable public operator fun times(other: Int): Dp = Dp(value * other)
   override fun compareTo(other: Dp): Int = value.compareTo(other.value)
-  override fun toString(): String = if (isUnspecified) "Dp.Unspecified" else "$value.dp"
+  override fun toString(): String = if (isUnspecified) "Dp.Unspecified" else "${value.toComposeString()}.dp"
 
   public companion object {
     @Stable public val Hairline: Dp = Dp(0f)

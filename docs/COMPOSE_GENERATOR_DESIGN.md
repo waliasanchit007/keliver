@@ -3823,3 +3823,37 @@ emulator and gives both platforms one result format and a control.
 - **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
   locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
   job whose artifact is `corpus-golden-results`).
+
+### 43.1 MS4-05c: a paused clock for infinite animations, U66's density test, the `toString()` text
+
+Slice 1 left the corpus with differences that were not host bugs: five samples that run an infinite animation (the four indeterminate progress
+indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the emulator, and Google's samples that print a `Color` or a theme shape.
+
+- **The paused clock (the test clock only).** An infinite animation starts when its widget is first composed, and `renderPair` composed the native copy at
+  `setContent` but the guest's host widget one recomposition later, so the two were captured at different frames of the loop (56 to 239 differing pixels).
+  `pausedClockSample(id)` (CorpusShared.kt: the declarations of the four indicators and `PullToRefreshBox`, and Google's two Material 3 indeterminate
+  samples) makes `renderPair` show each side from an EMPTY slot for the same number of frames: one frame with nothing, the native copy for 40 frames
+  and capture, one frame with nothing, the guest for 40 frames and capture. Nothing a widget draws changes; `SameSourceTest`'s `M3Progress` did the same by hand.
+  `CorpusGoldenAndroidTest.renderPairOnDevice` does the same staging (not yet run on a device: the first corpus-golden run says whether its five
+  Android entries are now equal, and the ratchet then asks for their removal).
+- **A sample that is not a phase.** Google's `animation-core/InfiniteProgressIndicator` still differs after this (KNOWN_BUGS U73): shifting the native side by
+  up to 6 frames either way never reaches 0, so it is a host or guest finding (the dots' `initialStartOffset`s), not the clock. It stays listed.
+- **The corpus host tells the guest its theme.** `renderPair` now sends `UiConfiguration(density, theme = themeSnapshot())` from the content's first frame, as a
+  real host does (`keliver.themeSnapshot@1`, §44), and the guest's density is the window's (`guestDensity`, default `density`). All 540 corpus samples and
+  Google's stay equal with it.
+- **U66 at density 2 does not reproduce on the JVM.** `PagerDensityTest` (same-source, so the iOS simulator runs it too) draws the pager samples at window
+  density 2 with the guest told 2 (a device host's case) and told 1, and at window density 1 with the guest told 1: equal in pixels and semantics in all three
+  cases (12 renders over the four pager samples). The guest's pager window counts pages, never pixels or dp, so there
+  is no pixels-versus-dp error to fix; the Android run now records the host's events and the guest's wire for a differing sample, and KNOWN_BUGS U66
+  has the plan. Both pager ids stay in `CorpusGoldenAndroidTest`'s expected lists.
+- **`toString()` text.** The guest mirrors print as Compose prints them where the text can match: `CornerSize(size = 8.0.dp)` and `CornerSize(size = 50.0%)`,
+  `RoundedCornerShape(topStart = ..., topEnd = ..., bottomEnd = ..., bottomStart = ...)` (`ShapeToStringTest` compares each against Compose's own), `Dp`
+  with a `.0` on an integral value on Kotlin/JS too (`toComposeString`, Wire.kt), and a theme shape reference prints the shape it resolves to once the snapshot has
+  it (`Shape(ref=shapes.small)` only without a snapshot): Google's `ThemeShapeSample` is equal in pixels and semantics. The JVM and Kotlin/JS agree for integral
+  sizes only (JS prints more digits of a non-integral float; the M3 theme shapes are integral). **`Color.toString()` stays a stated divergence** (the maintainer's
+  ruling of 2026-12-05, re-examined: it needs the colour-space name and the channel floats, and a non-integral channel prints differently on Kotlin/JS, so a JVM-green
+  match would not hold in QuickJS); `google:foundation/SelectableSample` keeps its two listed lines with that reason.
+- **Counts (2026-12-19, local).** JVM corpus: 540 samples, 535 equal and 5 differing before, 540 equal after (semantics 540 equal both times). iOS simulator
+  corpus: 540 samples, 5 differing before (slice 1's record), 540 equal after, semantics 540 equal. Google's samples: 165 rendered; 7 samples listed as
+  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 4 after: `SelectableSample` (`Color.toString()`), `InfiniteProgressIndicator` (U73), and the
+  semantics-only `SimpleAnimatedContentSample` and `CrossfadeSample` (native's extra node, MS4-20c). Android: not run (CI's corpus-golden.yml).
