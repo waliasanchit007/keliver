@@ -287,6 +287,36 @@ class CanvasCorpusTest {
     return Outcome(s, "drawn", expected == actual)
   }
 
+  /** One reason's innermost cause as a short label (the leaf of a nested "`a`: `b`: …" reason). */
+  private fun rawLabel(reason: String): String {
+    Regex("""an? ([\w.<>?, ]+?) value is not in the ED0 value table""").findAll(reason).lastOrNull()?.let { return "value table: ${it.groupValues[1]}" }
+    return when {
+      "is not an action" in reason -> "not an action"
+      Regex("""slot parameter `\w+` is outside""").containsMatchIn(reason) -> "slot parameter: " + Regex("""slot parameter `(\w+)`""").find(reason)!!.groupValues[1]
+      "is delegated" in reason -> "delegated local (by)"
+      "is not a derived local" in reason -> "var local"
+      "is not a String literal, template or binding" in reason -> "template or binding"
+      "takes no trailing lambda" in reason -> "takes no trailing lambda"
+      Regex("""is not an? (Boolean|Int|Float)""").containsMatchIn(reason) -> "not a " + Regex("""is not an? (Boolean|Int|Float)""").find(reason)!!.groupValues[1]
+      else -> reason.replace(Regex("`[^`]*`"), "X").take(90)
+    }
+  }
+
+  private fun rawCauseTable(outcomes: List<Outcome>): String {
+    val perSample = outcomes.filter { it.cause == "RawCode" }.map { o ->
+      val labels = reported.getValue("${o.sample.file}:${o.sample.function}").map(::rawLabel).toSet()
+      labels
+    }
+    val withoutActions = perSample.count { "not an action" !in it }
+    val rows = perSample.flatten().toSet().sorted().map { label ->
+      val has = perSample.count { label in it }
+      val sole = perSample.count { it == setOf(label) }
+      val soleBesidesAction = perSample.count { it - "not an action" == setOf(label) && "not an action" in it }
+      "$label\tsamples=$has\tonly this cause=$sole\tthis + not-an-action only=$soleBesidesAction"
+    }
+    return "RawCode samples ${perSample.size}; without a 'not an action' reason ${withoutActions}\n" + rows.sortedByDescending { Regex("""samples=(\d+)""").find(it)!!.groupValues[1].toInt() }.joinToString("\n") + "\n"
+  }
+
   @Test fun everyDrawnSampleSendsTheCompiledSamplesProtocol() {
     // Old diffs would sit beside today's: start from an empty directory.
     File("build/canvas-corpus-diff").deleteRecursively()
@@ -301,6 +331,8 @@ class CanvasCorpusTest {
       .joinToString("\n") { "NOT DRAWN [${it.cause}] ${it.sample.file} ${it.sample.function}: ${reported.getValue("${it.sample.file}:${it.sample.function}").joinToString(" | ")}" }
     File("build/canvas-corpus-totals.txt").apply { parentFile.mkdirs() }
       .writeText(summary + "\n" + unequal.joinToString("\n") { "UNEQUAL ${it.sample.file} ${it.sample.function} ${it.sample.id}" } + "\n" + notDrawn + "\n")
+    // MS4-29f: the RawCode samples grouped by ingest's innermost cause, for the PR's before/after table (no assertion).
+    File("build/canvas-corpus-raw-causes.txt").writeText(rawCauseTable(outcomes))
     assertEquals(emptyList(), unequal.map { "${it.sample.file}:${it.sample.function}" }, "drawn samples whose protocol differs from the compiled sample's")
     assertEquals(EXPECTED_TOTALS, summary, "the corpus totals (re-record from build/canvas-corpus-totals.txt)")
   }
@@ -321,6 +353,8 @@ class CanvasCorpusTest {
     // drawing of the 16 parked lazy-list samples (drawn and equal 221, exempt or unequal 1, lazy grid, pager or carousel 5).
     // Merge of main (605: slice 2b's two RawCode samples, PerFrameLayerPanel and PerFrameDensityPanel) into MS4-29e (14 samples
     // read now: 2 templates over a lazy block's index, 12 carousels and staggered grids): RawCode 328 -> 314, lazy 5 -> 19.
-    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=314, drawn and equal=221, drawn, exempt or unequal=1, lazy grid, pager or carousel=19, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    // MS4-29f slice 1 (BorderStroke, IntrinsicSize, ToggleableState, PageSize, Long): 16 samples read, RawCode 314 -> 298; 13 draw and
+    // equal (221 -> 234) and 3 wait on the pager/carousel drawing (19 -> 22).
+    const val EXPECTED_TOTALS = "605 samples: {K11 event=1, RawCode=298, drawn and equal=234, drawn, exempt or unequal=1, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
   }
 }
