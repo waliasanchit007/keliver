@@ -15,11 +15,12 @@
  */
 package dev.keliver.compose.core.composeui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.core.composeui.samples.guest.StaggeredDots as GuestStaggeredDots
+import dev.keliver.compose.core.composeui.samples.native.StaggeredDots as NativeStaggeredDots
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -32,14 +33,14 @@ class CorpusHostFeaturesTest {
   private fun seenBy(features: Set<String> = emptySet()): Set<String> {
     var seen: Set<String>? = null
     val probe = CorpusEntry("probe") { Probe { seen = it } }
-    renderPair(901, CorpusEntry("probe") { Box {} }, probe, artifacts = "host-features", pausedClock = false, features = features)
+    renderPair(901, CorpusEntry("probe") { NativeStaggeredDots(true) }, probe, artifacts = "host-features", pausedClock = false, features = features)
     return seen!!
   }
 
   @Composable
   private fun Probe(record: (Set<String>) -> Unit) {
     record(LocalHostFeatures.current)
-    Box {}
+    GuestStaggeredDots(true)
   }
 
   @Test fun theGuestHasRecordedDrawWithNoExtras() {
