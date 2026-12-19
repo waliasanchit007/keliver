@@ -97,8 +97,8 @@ object TestSchema {
 fun testRecordingRules(
   replayableWidgets: Set<Int> = emptySet(),
   replayableModifiers: Set<Int> = emptySet(),
-  scrollingWidgets: Set<Int> = emptySet(),
-  scrollingModifiers: Set<Int> = emptySet(),
+  atOriginWidgets: Set<Int> = emptySet(),
+  atOriginModifiers: Set<Int> = emptySet(),
   blockingWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   blockingModifierProperties: Map<Int, Set<String>> = emptyMap(),
   textWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
@@ -116,7 +116,7 @@ fun testRecordingRules(
   reportEvents: Map<Int, Set<Int>> = emptyMap(),
   reportModifierHandles: Map<Int, Set<String>> = emptyMap(),
 ): RecordingRules = RecordingRules(
-  replayableWidgets, replayableModifiers, scrollingWidgets, scrollingModifiers,
+  replayableWidgets, replayableModifiers, atOriginWidgets, atOriginModifiers,
   blockingWidgetProperties, blockingModifierProperties, textWidgetProperties, textModifierProperties,
   neverCachedWidgetProperties, neverCachedModifierProperties, urlWidgetProperties, urlModifierProperties,
   positionKeyWidgetProperties, positionKeyModifierProperties, knownWidgetProperties, knownModifierProperties,
@@ -130,8 +130,8 @@ fun testRecordingRules(
 fun gateaRecordingRules(): RecordingRules = RecordingRules(
   replayableWidgets = GateaFrameRules.replayableWidgets,
   replayableModifiers = GateaFrameRules.replayableModifiers,
-  scrollingWidgets = GateaFrameRules.scrollingWidgets,
-  scrollingModifiers = GateaFrameRules.scrollingModifiers,
+  atOriginWidgets = GateaFrameRules.atOriginWidgets,
+  atOriginModifiers = GateaFrameRules.atOriginModifiers,
   blockingWidgetProperties = GateaFrameRules.blockingWidgetProperties,
   blockingModifierProperties = GateaFrameRules.blockingModifierProperties,
   textWidgetProperties = GateaFrameRules.textWidgetProperties,

@@ -40,10 +40,10 @@ import androidx.compose.ui.text.TextMeasurer
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.wire.AnnotatedStringWire
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.LaidOutItems
 import dev.keliver.widget.PlaceholderText
-import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
@@ -200,7 +200,7 @@ internal fun nthScope(type: KClass<*>, index: Int): Any? {
 
 /**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
- * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
+ * 2.3, 5.2): [FrameOrigin] (the scrollers the renderer carries: its own lazy list, or a
  * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
  * origin), [TextLines] (a string property the renderer draws answers from its layout; one the config
  * lists as never drawn answers with its own line lengths; anything else answers null, which blocks
@@ -212,7 +212,7 @@ internal fun nthScope(type: KClass<*>, index: Int): Any? {
  */
 @RedwoodCodegenApi
 public interface FrameReporting :
-  ScrollOrigin,
+  FrameOrigin,
   TextLines,
   LaidOutItems {
   /** What the recorder reads from this renderer; null until a scroller, a lazy list or a text layout reports. */
@@ -383,7 +383,7 @@ private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress &&
   when (this) {
     is ScrollState -> value == 0
     is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
-    // MS4-36 slice 2 (ScrollOrigin): the grids, the pagers and the carousels, at their first item or page, exactly.
+    // MS4-36 slice 2 (FrameOrigin): the grids, the pagers and the carousels, at their first item or page, exactly.
     is LazyGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
     is LazyStaggeredGridState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
     is PagerState -> currentPage == 0 && currentPageOffsetFraction == 0f
