@@ -142,7 +142,7 @@ class InsertWriteBackTest {
   }
 
   @Test fun aRequiredEventIsWiredToTheActionTheUserChoseNotTheFirst() {
-    val withSaved = screen.replace("      fun moved()\n", "      fun moved()\n      fun saved()\n")
+    val withSaved = splice(screen, "  fun moved()\n", "  fun moved()\n  fun saved()\n")
     val (mid, end) = roundTrip(withSaved) { d ->
       val built = (ComposeNodes.newNode(entry("Button"), argumentFree(d), chosenAction = "saved") as ComposeNodes.NewNode.Built).node
       listOf(DocOp.InsertNode(node(d, "Column").handle, null, built))

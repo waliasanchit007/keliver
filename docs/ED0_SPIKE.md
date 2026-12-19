@@ -238,7 +238,7 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     value parameter at a placeholder of its kind (the parameter's name as text, `0`, `false`, `0f`, black, `0.dp`,
     `14.sp`, `Icons.Filled.Add` only when the app has the icons-core group), each required slot empty (one content slot = the node's own children, several = `slot:<name>` nodes), a required
     event on the argument-free Bindings action the USER chose (never the first one silently: it would fire a real action nobody
-    picked; the engine takes `chosenAction`, the editor has no picker yet and refuses such a widget); no optional parameter. What would need a guess is
+    picked; the engine takes `chosenAction`; the editor's action picker lists the screen's argument-free actions and inserts with the one chosen, cancel writes nothing, none refuses); no optional parameter. What would need a guess is
     refused with the reason, never written: a required value with no placeholder (a state, a painter, a shape, a range, an
     alignment), a required event with no chosen action (an empty `{ }` is not written: owner question (a)), a pager.
     `ComposeEmitter` writes `Name(first, second = …) { children }` at the target's depth, the leading required parameters

@@ -17,6 +17,7 @@ public final class dev/keliver/portal/document/ComposeNodes {
 	public final fun newNode-MI269o4 (Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;JLjava/lang/String;Z)Ldev/keliver/portal/document/ComposeNodes$NewNode;
 	public static synthetic fun newNode-MI269o4$default (Ldev/keliver/portal/document/ComposeNodes;Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;JLjava/lang/String;ZILjava/lang/Object;)Ldev/keliver/portal/document/ComposeNodes$NewNode;
 	public final fun nextElementIndex (Ldev/keliver/portal/document/DocNode$Widget;)I
+	public final fun requiredEvent (Ldev/keliver/portal/ComposeWidgetCatalog$Entry;)Ljava/lang/String;
 	public final fun wireEvent (Ldev/keliver/portal/document/DocNode$Widget;Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/portal/document/DocOp;
 }
 
