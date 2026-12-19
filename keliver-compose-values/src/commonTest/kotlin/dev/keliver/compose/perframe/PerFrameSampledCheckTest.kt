@@ -29,6 +29,7 @@ import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.ui.unit.Density
 import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.PerFrameForm
 import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -166,6 +167,69 @@ class PerFrameSampledCheckTest {
     }
     // Reuses 1, 5 and 9 are sampled.
     assertEquals(listOf(1, 1, 1, 1, 2, 2, 2, 2, 3, 3), runs)
+  }
+
+  /**
+   * The sampled check for `graphicsLayer {}` blocks ([PerFrameLayerSampler], design §37.3): the block is probed again on the
+   * first composition and every [PerFrameProbes.sampleEvery]-th, in a debug host only, and a layer form that differs from the
+   * one held is reported.
+   */
+  @Test fun aLayerBlockWhoseFormChangedAfterProbingIsReportedInADebugHostOnly() {
+    val a = anim(1f)
+    var plain = 0f
+    fun layer(): PerFrameForm? = perFrameLayer("Modifier.graphicsLayer { … }", debug = true) { v -> v[LayerSlots.ALPHA] = a.value * 0.5f + plain }
+    val sampler = PerFrameLayerSampler("Modifier.graphicsLayer { … }")
+    sampler.held(layer(), 0f, 0f)
+    // Nothing changed: the sample is clean.
+    sampler.check(true) { _, _ -> layer() }
+    assertEquals(emptyList(), reports)
+    plain = 0.25f
+    // A release host never samples (and a host whose build is not known does not either).
+    val before = PerFrameProbeStats.runs
+    repeat(5) { sampler.check(false) { _, _ -> layer() } }
+    sampler.check(null) { _, _ -> layer() }
+    assertEquals(before, PerFrameProbeStats.runs)
+    // The next debug composition on the cadence (sampleEvery = 1 here) reports the difference, naming both forms.
+    sampler.check(true) { _, _ -> layer() }
+    assertEquals(1, reports.size, reports.toString())
+    assertTrue("gave a different layer form when probed again" in reports.single() && "[0.5]" in reports.single() && "[0.75]" in reports.single(), reports.single())
+  }
+
+  @Test fun aLayerBlockIsSampledOnTheFirstCompositionAndThenEveryNth() {
+    PerFrameProbes.sampleEvery = 4
+    val a = anim(1f)
+    val sampler = PerFrameLayerSampler("Modifier.graphicsLayer { … }")
+    fun layer(): PerFrameForm? = perFrameLayer("Modifier.graphicsLayer { … }", debug = true) { v -> v[LayerSlots.ALPHA] = a.value }
+    sampler.held(layer(), 0f, 0f)
+    var probes = 0
+    val seen = ArrayList<Int>()
+    repeat(10) {
+      sampler.check(true) { _, _ ->
+        probes++
+        layer()
+      }
+      seen += probes
+    }
+    assertEquals(listOf(1, 1, 1, 1, 2, 2, 2, 2, 3, 3), seen)
+  }
+
+  /** Design §37.3: a listed per-frame field read outside a per-frame lambda is reported once; inside one it is not. */
+  @Test fun aListedFieldReadOutsideAPerFrameLambdaIsReportedOnce() {
+    val s = RemoteObject(RemoteObject.nextId(), 9, name = "SwipeToDismissBoxState").apply {
+      perFrame(1, PerFrameField("SwipeToDismissBoxState.progress", 0f, 1f, 0f, 1f))
+      perFrame(2, PerFrameField("SwipeToDismissBoxState.requireOffset()", -100f, 100f, -100f, 100f))
+    }
+    perFrameFloat("LinearProgressIndicator(progress = { … })", { s.read(1)?.jsonPrimitive?.floatOrNull ?: 0f }, true)
+    assertEquals(emptyList(), reports, "a read inside the lambda is the binding's own")
+    s.read(1)
+    s.read(1)
+    assertEquals(1, reports.size, reports.toString())
+    assertTrue("SwipeToDismissBoxState.progress" in reports.single() && "outside a per-frame lambda" in reports.single(), reports.single())
+    s.read(2)
+    assertEquals(2, reports.size, "each listed field is said once")
+    // A member that is not listed is an ordinary read.
+    s.read(5)
+    assertEquals(2, reports.size)
   }
 
   @Test fun aHostThatIsNotADebugBuildNeverSamples() {

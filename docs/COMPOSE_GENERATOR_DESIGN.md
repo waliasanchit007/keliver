@@ -2656,7 +2656,58 @@ guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f
   same-named declaration is a generated one that needs an argument.
 - **Remainder, costed:** a host-reported sampled check (the host sends the form's value at a sampled input through a new event,
   the guest compares): 0.5 day; the sampled check for `graphicsLayer {}`: 0.1 day; an early exit in the fit's snap (QuickJS
-  time above): 0.25 day; a phone's probe time: with the A12 run.
+  time above): 0.25 day; a phone's probe time: with the A12 run. (§37.3 did the layer check, the early exit, the field report and
+  the per-stub site key; the host-reported check and a phone's time are what is left.)
+
+### 37.3 MS4-51b remainder: the layer sampled check, the snap's early exit, the field report, the site key, and C3's K12 sweep
+
+- **C3's K12 sweep** (`GenericSurveyTest.everyK12ParameterBindsOrFailsWithItsMessage`). It reads every K12 parameter (a function
+  type the slot classifier calls K12: a value lambda `() -> T` or `Density.() -> T`) on the surface of every package
+  `core.json` includes, and asserts that each one is accounted for BY WHAT THE GENERATOR EMITTED in the checked-in guest sources
+  (not by the message function, which answers K12 for any K12 type), per parameter and per declaration (every match is tied to
+  the declaration's package and name): it BINDS (a generated
+  `<param> = …perFrame…("<label>` call site names this parameter: the progress lambdas and `offset`/`absoluteOffset`), is SAMPLED by a
+  remote object's factory (an emitted `<name>(…, <param>: () -> …)` that RETURNS a class declared `(public val remote: RemoteObject)`:
+  `rememberPagerState`/`rememberCarouselState`; a plain wrapper that keeps the lambda is not this), FAILS WITH K12's MESSAGE (an emitted
+  `@Deprecated` text naming this parameter and its type, directly above the next declaration, which must be `<name>` with this
+  parameter), fails through its DECLARATION (an error stub of `<name>` in that package holding the parameter as `<param>: Any?`, whose
+  message names a parameter of the same stub: the declaration's first PROBLEM parameter, a K12 or a K13 one, e.g.
+  `AnchoredDraggableState`'s names `positionalThreshold`, not its K12 `velocityThreshold`), is a CONSTRUCTOR the remote object's class
+  refuses (`CarouselState()`, an ERROR: the guest cannot call it, and its factory is the sampled one), or is NOT IN THE GUEST API (no
+  declaration, or an ERROR-level "not in the generated API" one: a compile error). A K12
+  parameter in none of these fails the test, so a new one cannot arrive silent. Today: 24 parameters, 4 bind, 2 sampled by a factory,
+  6 fail with their message, 6 through their declaration's stub, 1 constructor refused, 5 not in the guest API, 0 neither (the counts go to
+  `build/k12-sweep.md`). `k12MatchersRefuseNearMisses` calls the matchers on synthetic text: a wrapper that keeps the lambda, a
+  normally emitted overload beside a stub, a message for another declaration (and in another package) each land in `neither`. The check
+  reads text, so it is as strong as the emitted wording: reword the message and the test says so.
+  A shape the binding serves
+  (`() -> Float`) binds only where a call site exists: `AnchoredDraggableState.velocityThreshold` and `SheetState`'s thresholds have
+  the same shape and are constructor or state lambdas, so they fail with the message. (They are what MS4-47's `anchoredDraggable`
+  and a later row's state objects take on, with one `perFrameFields` line each.)
+- **The sampled check for `graphicsLayer {}` blocks** (`PerFrameLayerSampler`, a debug host only). The block is probed AGAIN on
+  the first composition of the call site and every `PerFrameProbes.sampleEvery`-th after (the same rate as a lambda's check), at
+  the size its recording was made at, and its layer form is compared with the one the recording sent (`sameForm`: `in`, `out`,
+  `ctor`, and the value at rest only where the input is not remote). A difference is reported through `AnimationMismatches`, never
+  thrown. The recording is refreshed first without subscribing the composition to what the block reads. It still compares the
+  guest's second probe with its first, not with a host value.
+- **The fit's early exit.** When the unsnapped fit already reproduces every probe and every check point bit for bit, the
+  coefficient snap returns it without trying its 24 other candidates (same result, since the search keeps the first of equals and
+  the fit is its first candidate). `SnapStats` counts early exits and searches for the test.
+- **A listed field read outside a lambda.** `RemoteObject.read` of a `perFrameFields` member with no probe running is an
+  ordinary observed read: the host then reports the field to the guest on every change. It is reported once per message through
+  `AnimationMismatches` (whose sink prints by default), naming the field and the lambda to move the read into. It is reported in
+  every build, not only a debug one: the read is legal, only costly.
+- **The site key.** `PerFrameBudget`'s key is now the lambda's class AND the generator's site text (the stub's parameter text,
+  `LinearProgressIndicator(progress = { … })`, `Modifier.offset { … }`). On the JVM and Kotlin/Native the class still separates
+  literals; on Kotlin/JS, where every function has one class, the site text separates STUBS, so two stubs that each re-probe 16
+  times a second no longer report together. What the generator cannot do is tell two literals passed to the SAME stub apart (it
+  does not see the user's literal), so those still pool on Kotlin/JS. No new generated code: the text was already emitted, so no
+  lock level and no regeneration changed.
+- **Left, costed.** The host-reported sampled check (the host evaluates the form at a sampled input and sends the value to the
+  guest through a new host-to-guest event, a schema change with a lock level; the guest compares): 0.5 day plus the lock level's
+  review. A source position per literal (a compiler plugin or the Compose compiler's own key; not available to generated
+  stubs): 0.25 day only if a plugin route is taken. The layer form in `PerFrameCache` and `PerFrameBudget` (§37.2): 0.25 day. One form
+  per input in a layer block: 1 day. A phone's probe time: with the A12 run.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
