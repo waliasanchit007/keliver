@@ -39,6 +39,8 @@ class GeneratedCorpusIngestTest {
     "SampleOrders.kt" to listOf("SampleOrders"),
     "ItemDetail.kt" to listOf("ItemDetail", "StatCard"),
     "AnimatedPanel.kt" to listOf("AnimatedPanel", "FrameClockPanel", "InsertedModifierPanel"),
+    // #499 / U73: Google's InfiniteProgressIndicator as a same-source pair (private Dot + StaggeredDots).
+    "StaggeredDots.kt" to listOf("Dot", "StaggeredDots"),
     "FoundationPanel.kt" to listOf("FoundationPanel"),
     "SlotSamples.kt" to listOf("ScaffoldScreen", "ConstraintsPanel", "ListItems", "DecoratedField", "ScaffoldList", "ScaffoldArithmetic"),
     "LongList.kt" to listOf("LongList", "LongRow"),
