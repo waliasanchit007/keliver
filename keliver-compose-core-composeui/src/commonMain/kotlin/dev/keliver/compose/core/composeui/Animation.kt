@@ -83,6 +83,8 @@ import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.DecodedSpec
 import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.compose.LocalFrameReplay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -272,6 +274,15 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   return animatedFloatState(ref, this, last.label).value
 }
 
+/** True while a stored frame is being drawn (`CachedFrameContent` provides it). */
+@OptIn(KeliverFrameWidgetApi::class)
+@Composable
+private fun inFrameReplay(): Boolean = LocalFrameReplay.current
+
+/** A constant `State` of [value] (an infinite loop held at its start inside a replayed frame); it follows the guest's value if that changes. */
+@Composable
+internal fun frameReplaySnapped(value: Float): State<Float> = rememberUpdatedState(value)
+
 /**
  * The host's animation of [ref] towards [target], as the State Compose returns (MS4-51b reads it in a later phase: a
  * per-frame form's input, PerFrame.kt): `animateFloatAsState`, an infinite transition's value, or a transition's.
@@ -287,6 +298,9 @@ internal fun animatedFloatState(ref: AnimatedRef, target: Float, debugLabel: Str
   // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
+    // MS4-36 slice 2c: a replayed frame is inert and shows the loop at its start (the value the guest sent): a timer that runs in
+    // a stored frame would start at the replay and again at the hand-off, so it is held (frameReplaySnapped).
+    if (inFrameReplay()) return frameReplaySnapped(target)
     return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label)
   }
   // MS4-20e: a transition's value (a parameter whose reference switches between a transition's and another kind
@@ -324,6 +338,7 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   val label = last.label ?: "ColorAnimation"
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
+    if (inFrameReplay()) return target // snapped, as animatedFloatState's
     return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
   }
   if (ref.transition != 0) {

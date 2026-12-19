@@ -235,10 +235,16 @@ class Emitter(
             }
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
-              append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)},\n")
+              append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION || frameRules.replaysEmpty(w.decl.spec, c.param.name))},\n")
               // MS4-17 (review N1): the guest's count of handled value-change events, sent with `value`.
               if (c.param.name == "value" && w.decl.spec in TypeMap.reconciled) {
-                append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+                // MS4-36 slice 2c (review): the count is about one per keystroke, so in a stored frame of a field replayed
+                // empty it would reveal the typed length: `@NeverCached`, with the default the renderer starts from.
+                if (frameRules.replaysEmpty(w.decl.spec, "value")) {
+                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.neverCachedAnnotation()}val valueAnswered: kotlin.Int = 0,\n")
+                } else {
+                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+                }
               }
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
@@ -918,12 +924,12 @@ class Emitter(
         // The AnnotatedString's `Shell` replaces every string of its wire (the text, and each annotation's kind, url and tag), in
         // document order: the text answers from its layout, the rest with their own line lengths (`frameHooks.drawnAnnotatedLines`).
         if (annotatedText && drawsText) {
-          body.append("    ${w.entry.params.getValue("text")} -> frameHooks?.drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)\n")
+          body.append("    ${w.entry.params.getValue("text")} -> (frameHooks ?: FrameHooks.NotComposed).drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)\n")
         }
         for (c in answered) {
           val tag = w.entry.params.getValue(c.param.name)
           val value = "(p_${c.param.name} as? kotlin.String)"
-          body.append(if (drawsText && c.param.name == "text") "    $tag -> frameHooks?.drawnLines($value)\n" else "    $tag -> plainTextLines($value)\n")
+          body.append(if (drawsText && c.param.name == "text") "    $tag -> (frameHooks ?: FrameHooks.NotComposed).drawnLines($value)\n" else "    $tag -> plainTextLines($value)\n")
         }
         body.append("    else -> null\n  }\n")
       }
@@ -979,8 +985,8 @@ class Emitter(
           else -> {
             // A parameter with a default starts as "not sent" (null): a guest built before this
             // parameter travelled never sends it, and the renderer then uses Compose's default.
-            body.append("  private var p_$n: Any? = ${if (c.param.hasDefault) "null" else "Unset"}\n")
-            body.append("  override fun $n($n: ${TypeMap.wireType(c.param.type, c.param.type.nullable || c.defaultCase == DefaultCase.EXPRESSION)}) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
+            body.append("  private var p_$n: Any? = ${if (c.param.hasDefault || frameRules.replaysEmpty(d.spec, n)) "null" else "Unset"}\n")
+            body.append("  override fun $n($n: ${TypeMap.wireType(c.param.type, c.param.type.nullable || c.defaultCase == DefaultCase.EXPRESSION || frameRules.replaysEmpty(d.spec, n))}) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
             if (n == "value" && d.spec in TypeMap.reconciled) {
               body.append("  private var p_valueAnswered: Int = 0\n")
               body.append("  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }\n")
@@ -998,7 +1004,7 @@ class Emitter(
         }
       }
       body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
-      val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault }
+      val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault && !frameRules.replaysEmpty(d.spec, it.param.name) }
       if (scopeReceiver != null) {
         // Outside a parent's slot there is no scope: RenderIn draws nothing and reports once.
         body.append("  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }\n")
@@ -1058,6 +1064,10 @@ class Emitter(
         // A text that leaves the composition takes its kept layout and its place in the listening with it.
         imports += "androidx.compose.runtime.DisposableEffect"
         body.append("      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@$cls.frameHooks?.dispose() } }\n")
+        // U82: that this text composed with this string; one the layout never reaches (a placeholder under a floating label)
+        // draws nothing, and the recorder tells it from a text that is not there yet by this.
+        imports += "androidx.compose.runtime.SideEffect"
+        body.append("      if (frameListening?.isListening == true) SideEffect { this@$cls.hooks().composed(text.toString()) }\n")
       }
       // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
       val reconcile = d.spec in config.reconcileStringValue
@@ -1395,6 +1405,13 @@ class Emitter(
     val t = c.param.type
     // A remote object's state (MS4-43): the real state is made here, by the generated factory (GeneratedRemote.kt) the
     // guest's commands run on, from the first frame, and reports back through this widget's event.
+    // MS4-36 slice 2c (NF5's decision 14): a text input the config replays empty is optional here: a stored frame never holds the typed text
+    // (`@NeverCached`), so the host draws what the field has when nothing was typed: "" and a fresh state.
+    if (c.kind == ParamKind.VALUE && frameRules.replaysEmpty(d.spec, n)) {
+      if (t.fq == "kotlin.String") return "val $n = (p_$n as kotlin.String?) ?: \"\""
+      val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
+      return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} } ?: androidx.compose.runtime.remember { ${t.fq}() }"
+    }
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.remoteState) {
       // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
       // A hand-written class (MS4-17: TextFieldState) comes from handWrittenRemoteHost instead.

@@ -37,7 +37,7 @@ jobs:
     outputs:
       code: ${{ steps.paths.outputs.code }}
       # MS4-05a, Q6 (decided): the generated corpus runs on the iOS simulator on a pull request that
-      # touches what it checks (the generator, core's renderers and guest API, the values and the
+      # touches what it checks (the generator, core's renderers and guest API, the frame recorder (keliver-treehouse-host), the values and the
       # root, the Compose versions) and in full every night (nightly-full-build.yml). The corpus is
       # compiled into the iOS test binary on every pull request either way; this adds only its run.
       ios_corpus: ${{ steps.paths.outputs.ios_corpus }}
@@ -57,7 +57,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE" HEAD)"
-          if grep -Eq '^(keliver-compose-generator/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
+          if grep -Eq '^(keliver-compose-generator/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-treehouse-host/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
             echo "ios_corpus=1" >> "$GITHUB_OUTPUT"
           else
             echo "ios_corpus=0" >> "$GITHUB_OUTPUT"
@@ -338,6 +338,11 @@ jobs:
       - name: keliver-init writes each line's template
         run: bash scripts/keliver-init-selftest.sh "$RUNNER_TEMP/keliver-init"
 
+      # keliver-new-editor.sh on both lines (MS4-53 slice 3b): the 0.4 editor byte for byte, the 0.5 editor
+      # generated-only (no legacy module). Shell only; seconds.
+      - name: keliver-new-editor writes each line's editor
+        run: bash scripts/keliver-new-editor-selftest.sh "$RUNNER_TEMP/keliver-new-editor"
+
       # C8's rehearsal script (scripts/keliver-c8-rehearsal.sh): its refusals and its manifest and dependency
       # checks on fixtures. No Gradle, no device; seconds. The rehearsal itself is run by hand (heavy).
       - name: C8 rehearsal script's self-test
@@ -351,7 +356,7 @@ jobs:
 
       # keliver-new-device-target.sh and keliver-new-editor.sh: what they write
       # for each line, and what they refuse (no appRuntime.keliverVersion, a
-      # version past the newest line, the editor on a line other than 0.4).
+      # version past the newest line; the editor writes both lines since MS4-53 slice 3b).
       # Shell only (no --compile, which builds the generated guest); seconds.
       - name: Device target and editor scaffolders (no compile)
         env:

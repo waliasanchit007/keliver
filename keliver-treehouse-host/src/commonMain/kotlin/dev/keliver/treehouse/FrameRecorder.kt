@@ -223,6 +223,8 @@ public class RecordingRules(
  *   widget did lay the text out, but no placeholder of its lines would come out as tall (a script
  *   whose font has taller metrics than the placeholder's: Devanagari under Material's line height),
  *   so the frame is not stored rather than moving what is below it at the swap;
+ *   `notMeasured:noListening`: the UI layer never called [listeningProvided], so no text hooked its layout
+ *   (fail closed: a text without hooks would answer as one never composed);
  * - `layoutStarved`: the UI layer gave up waiting for a quiet layout after the ready edge ([layoutStarved]);
  * - `readyWithdrawn`: the waiting `ready` edge was taken back (or its marker removed) by a later batch
  *   before its layout. That edge was the only one that could write (condition 1), so the recording
@@ -295,6 +297,13 @@ public class FrameRecorder(
     }
 
   override var onFinished: (() -> Unit)? = null
+
+  /** Whether the UI layer said its texts hook their layouts for this recorder ([listeningProvided]). */
+  private var listening = false
+
+  override fun listeningProvided() {
+    listening = true
+  }
 
   /** The UI layer's wait for a quiet layout never ended: nothing is stored, and [recording] says why. */
   override fun layoutStarved() {
@@ -574,6 +583,12 @@ public class FrameRecorder(
     override fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>? {
       val key = nodeId.value to propertyTag
       asked[key] = maxOf(asked[key] ?: 0, stringIndex + 1)
+      if (!listening) {
+        // No listening was provided: no text hooked its layout, and a text without hooks answers as one never
+        // composed (its own line lengths). Fail closed: say nothing about any text.
+        if (unmeasuredTag == null) unmeasuredTag = "noListening"
+        return null
+      }
       val widget = widgets[nodeId.value] as? TextLines
       val perString = widget?.lines(propertyTag)
       val lines = perString?.getOrNull(stringIndex)
