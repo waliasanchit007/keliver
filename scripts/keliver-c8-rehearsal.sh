@@ -154,13 +154,16 @@ export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Duser.home=$WORK/home"
 unset PORTAL_STORE KELIVER_USE_MAVEN_LOCAL KELIVER_VERSION
 ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
 EMULATOR="${ANDROID_HOME:-$HOME/Library/Android/sdk}/emulator/emulator"
-SERIAL=""; EMU_STARTED=0; PORTAL=""; APP="$WORK/app"; RELAY_UP=0; REVERSED=0
+SERIAL=""; EMU_STARTED=0; PORTAL=""; APP="$WORK/app"; RELAY_UP=0; IOS_UDID=""
 
 cleanup() {
   [ "$RELAY_UP" = 1 ] && [ "$KEEP" = 0 ] && [ -n "$PORTAL" ] && { ( cd "$APP" && "$PORTAL" stop . >/dev/null 2>&1 ); RELAY_UP=0; }
   if [ -n "$SERIAL" ] && [ -x "$ADB" ]; then
     "$ADB" -s "$SERIAL" uninstall c8.rehearsal.host >/dev/null 2>&1 || true
     [ "$EMU_STARTED" = 1 ] && { "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1; EMU_STARTED=0; }
+  fi
+  if [ -n "$IOS_UDID" ]; then
+    xcrun simctl shutdown "$IOS_UDID" >/dev/null 2>&1; xcrun simctl delete "$IOS_UDID" >/dev/null 2>&1; IOS_UDID=""
   fi
   return 0
 }
@@ -325,8 +328,60 @@ fi
 
 # ---- 6. the iOS host --------------------------------------------------------------------------------------------
 if [ "$IOS" = 1 ]; then
-  step "6. the iOS host"
-  skip "--ios: the iOS host leg is not part of this run's script yet (see the PR body)"
+  step "6. the iOS host: its own library publish (the simulator klibs), keliver-new-ios-host.sh, xcodebuild, the simulator"
+  # The Android publish carries no iOS klibs: a second repository of the same checkout, the same version.
+  MAVEN_IOS="$WORK/maven-ios"
+  if bash "$REPO/reference/inventory/ci/local-maven/publish.sh" "$MAVEN_IOS" ios "$EV" > "$EV/publish-libraries-ios.log" 2>&1; then
+    ok "libraries published for the simulator into $MAVEN_IOS ($(grep -m1 KELIVER_LOCAL_VERSION "$MAVEN_IOS/keliver-ref-app.env"))"
+    IOS_ID=c8.rehearsal.ioshost
+    ( cd "$APP" && bash "$REPO/scripts/keliver-new-ios-host.sh" --bundle-server "http://localhost:$PORT" --bundle-id "$IOS_ID" ) > "$EV/ios-host-scaffold.log" 2>&1 \
+      && ok "keliver-new-ios-host.sh scaffolded host-ios/ (the key from the app's store)" || { bad "the iOS host scaffold failed"; tail -10 "$EV/ios-host-scaffold.log"; }
+    if [ -d "$APP/host-ios" ]; then
+      KELIVER_LOCAL_MAVEN="$MAVEN_IOS" lm_add_repository "$APP/host-ios/settings.gradle" \
+        && ok "host-ios resolves dev.keliver only from the simulator repository" || bad "$LM_ERROR"
+      CFG="$(find "$APP/host-ios/src/iosMain/kotlin" -name HostConfig.kt | head -1)"
+      grep -q "PORTAL_PUBLIC_KEY_HEX: String = \"$PUB\"" "$CFG" && ok "HostConfig.kt embeds the app's public key (${PUB:0:8}…)" || bad "HostConfig.kt's key is not the app's"
+      sed -i '' 's|UPDATES: String = ""|UPDATES: String = "next-launch"|' "$CFG"
+      ( cd "$APP" && xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator \
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath "$WORK/dd" CODE_SIGNING_ALLOWED=NO build ) > "$EV/xcodebuild.log" 2>&1 \
+        && ok "xcodebuild links and builds the host for the simulator" || { bad "xcodebuild failed"; grep -E '^e: |error:' "$EV/xcodebuild.log" | head -20; }
+      APPB="$(find "$WORK/dd/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' 2>/dev/null | head -1)"
+      ( cd "$APP/host-ios" && ../gradlew --console=plain --no-daemon -q dependencies --configuration iosSimulatorArm64CompileKlibraries ) > "$EV/host-ios-dependencies.txt" 2>&1
+      if r="$(check_deps "$EV/host-ios-dependencies.txt" "$KV")"; then ok "the iOS host (iosSimulatorArm64CompileKlibraries): ${r#ok   }"; else bad "the iOS host's dependencies: ${r#FAIL }"; fi
+      if [ -n "$APPB" ]; then
+        SIMRT="$(python3 -I - <<'PY'
+import json, subprocess
+j = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', '-j', 'runtimes']))
+rts = [r for r in j['runtimes'] if r.get('isAvailable') and r.get('platform', r['name']).startswith('iOS')]
+rt = sorted(rts, key=lambda r: [int(x) for x in r['version'].split('.')])[-1]
+phones = [d['identifier'] for d in rt.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone')]
+print(rt['identifier'], phones[-1])
+PY
+)"
+        UDID="$(xcrun simctl create keliver-c8-rehearsal ${SIMRT#* } ${SIMRT% *})" || UDID=""
+        if [ -n "$UDID" ]; then
+          IOS_UDID="$UDID"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1
+          xcrun simctl install "$UDID" "$APPB" && ok "the host is installed on the simulator ($IOS_ID)" || bad "install failed"
+          xcrun simctl launch --console-pty "$UDID" "$IOS_ID" > "$EV/ios-console.txt" 2>&1 &
+          lpid=$!
+          sleep 45
+          xcrun simctl io "$UDID" screenshot "$EV/screen-home-ios.png" > /dev/null 2>&1
+          kill "$lpid" 2>/dev/null; wait "$lpid" 2>/dev/null
+          swift "$REPO/reference/inventory/ci/ocr.swift" "$EV/screen-home-ios.png" > "$EV/screen-home-ios.ocr.txt" 2>"$EV/ocr.err"
+          grep -q 'Refresh' "$EV/screen-home-ios.ocr.txt" && ok "the screen the generated root draws is on the simulator: $(head -4 "$EV/screen-home-ios.ocr.txt" | tr '\n' '|')" \
+            || bad "the simulator's screen does not read 'Refresh': $(head -4 "$EV/screen-home-ios.ocr.txt" | tr '\n' '|')"
+          grep -q "KeliverHost:" "$EV/ios-console.txt" && ok "console: $(grep -m1 'KeliverHost:' "$EV/ios-console.txt" | cut -c1-120)" || bad "console: no KeliverHost: line"
+        else
+          bad "could not create a simulator"
+        fi
+      else
+        bad "no .app was built"
+      fi
+    fi
+  else
+    bad "the simulator publish failed"; tail -15 "$EV/publish-libraries-ios.log"
+  fi
 fi
 
 step "done"
