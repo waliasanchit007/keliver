@@ -3863,14 +3863,15 @@ frame shows it so until the guest runs, then the carousel moves by that part of 
 blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
 (Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.
 
-### U73. `InfiniteProgressIndicator` (animation-core's sample) draws its three dots in one phase where native staggers them — OPEN (found 2026-12-19, MS4-05c)
+### U73. `InfiniteProgressIndicator` (animation-core's sample) draws its three dots in one phase where native staggers them — FIXED (found 2026-12-19, MS4-05c; fixed 2026-12-19)
 
 Google's `InfiniteProgressIndicator` sample has three dots, each scaled by an infinite transition (`infiniteRepeatable(tween(600), Reverse)`), the second and
-third with `initialStartOffset = StartOffset(150 / 300, FastForward)`. With the paused clock (both sides drawn from an empty slot, the same frame count) it still
-differs by 238 to 274 pixels. It is not a clock phase: shifting the native side by up to 6 frames either way moves the count only between 220 and 274 and never
-to 0, and the guest picture shows the three dots at nearly one size where native's are staggered (the third dot smaller, as its 300 ms offset makes it). The offsets
-are encoded (`AnimationSpec.kt`, `startOffsetJson`) and decoded (`DecodedSpec.Infinite`, `composeDecoded`), so the suspicion is the host's side: three
-`rememberInfiniteTransition()`s, one per animated parameter, against native's one shared transition, or how the per-frame `graphicsLayer` lambda reads
-the animated values; unconfirmed. Not the same samples as the four indeterminate progress indicators, which the paused clock fixed. Listed in
-`expected-differences.txt` with a bound of 500 pixels. Follow-up (about 0.5 day): a same-source test of one `rememberInfiniteTransition` with three
-offset `animateFloat`s against the guest's, at one frame count, then the fix.
+third with `initialStartOffset = StartOffset(150 / 300, FastForward)`; the corpus guest drew them at nearly one size, 238 to 274 pixels from native's.
+**Cause: the test harness, not the host.** The corpus guest declared no host features, so it never sent `graphicsLayer { scaleX = …; scaleY = … }` (a guest sends
+a recorded draw scope only to a host that declares `keliver.recordedDraw@1`, and prints that it did not) and drew three unscaled dots. The offsets, their
+wire form (`startOffsetJson`/`DecodedSpec.Infinite`), the host's three infinite transitions and the per-frame `graphicsLayer` form were right: a same-source
+test (`StaggeredDotsTest`: one `rememberInfiniteTransition`, three offset `animateFloat`s, FastForward and Delay) differs by 795 to 1002 pixels without the
+feature and by 0 at all of 80 frames with it. A real host declares the feature, so a device was never affected. **Fix:** `CorpusHostFeatures` declares
+`recordedDraw@1` for the guest of `renderPair` (JVM, iOS simulator) and of the Android corpus run; the sample joined `PAUSED_CLOCK_SAMPLES` (it was never in it:
+the 149 pixels left after the feature were its clock phase); its line left `expected-differences.txt`. All 540 corpus samples and Google's other samples keep
+their results.

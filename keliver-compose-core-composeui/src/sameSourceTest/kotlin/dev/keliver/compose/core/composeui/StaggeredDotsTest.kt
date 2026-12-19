@@ -81,6 +81,12 @@ class StaggeredDotsTest {
     return (0 until frames).map { it to differingPixels(native[it], guest[it], "u73/ff$fastForward-$it-diff.png") }
   }
 
+  /** Through the corpus harness, as Google's sample is drawn (a paused clock, the harness's host features). */
+  @Test fun dotsThroughTheCorpusHarnessAreEqual() {
+    val o = renderPair(900, CorpusEntry("dots") { NativeStaggeredDots(true) }, CorpusEntry("dots") { GuestStaggeredDots(true) }, artifacts = "u73", pausedClock = true)
+    assertEquals(0, o.pixels, "differing pixels")
+  }
+
   @Test fun fastForwardOffsetsStaggerTheDotsAsComposeDoes() {
     val result = differing(fastForward = true)
     println("U73 fastForward: " + result.joinToString { "${it.first}=${it.second}" })

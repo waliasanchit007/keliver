@@ -51,6 +51,7 @@ private fun Dot(scale: State<Float>) {
 }
 
 /** Three dots from ONE infinite transition, the 2nd and 3rd with a start offset ([fastForward]: FastForward, else Delay). */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun StaggeredDots(fastForward: Boolean) {
   val kind = if (fastForward) StartOffsetType.FastForward else StartOffsetType.Delay

@@ -3836,8 +3836,12 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   and capture, one frame with nothing, the guest for 40 frames and capture. Nothing a widget draws changes; `SameSourceTest`'s `M3Progress` did the same by hand.
   `CorpusGoldenAndroidTest.renderPairOnDevice` does the same staging (not yet run on a device: the first corpus-golden run says whether its five
   Android entries are now equal, and the ratchet then asks for their removal).
-- **A sample that is not a phase.** Google's `animation-core/InfiniteProgressIndicator` still differs after this (KNOWN_BUGS U73): shifting the native side by
-  up to 6 frames either way never reaches 0, so it is a host or guest finding (the dots' `initialStartOffset`s), not the clock. It stays listed.
+- **A sample that was not a phase (U73, fixed).** Google's `animation-core/InfiniteProgressIndicator` still differed after the paused clock (shifting the native
+  side by up to 6 frames either way never reached 0). The offsets were not the cause: the corpus guest declared no host features, so the guest never sent
+  `graphicsLayer { scaleX = … }` (`keliver.recordedDraw@1` is what lets a guest send a recorded draw scope) and drew three unscaled dots against native's
+  staggered ones. `CorpusHostFeatures` (CorpusShared.kt) now declares `recordedDraw@1` for the guest of `renderPair` and of the Android run, as every real host does; the
+  sample's id joined `PAUSED_CLOCK_SAMPLES` (it was never in the list). `StaggeredDotsTest` (same-source: one `rememberInfiniteTransition`, three `animateFloat`s,
+  both `StartOffsetType`s) is equal at all of 80 frames on a stopped clock, so the host's infinite transitions, the offsets' wire and the per-frame layer were right all along.
 - **The corpus host tells the guest its theme.** `renderPair` now sends `UiConfiguration(density, theme = themeSnapshot())` from the content's first frame, as a
   real host does (`keliver.themeSnapshot@1`, §44), and the guest's density is the window's (`guestDensity`, default `density`). All 540 corpus samples and
   Google's stay equal with it.
@@ -3855,5 +3859,5 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   match would not hold in QuickJS); `google:foundation/SelectableSample` keeps its two listed lines with that reason.
 - **Counts (2026-12-19, local).** JVM corpus: 540 samples, 535 equal and 5 differing before, 540 equal after (semantics 540 equal both times). iOS simulator
   corpus: 540 samples, 5 differing before (slice 1's record), 540 equal after, semantics 540 equal. Google's samples: 165 rendered; 7 samples listed as
-  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 4 after: `SelectableSample` (`Color.toString()`), `InfiniteProgressIndicator` (U73), and the
+  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 3 after: `SelectableSample` (`Color.toString()`) and the
   semantics-only `SimpleAnimatedContentSample` and `CrossfadeSample` (native's extra node, MS4-20c). Android: not run (CI's corpus-golden.yml).

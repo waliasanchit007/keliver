@@ -82,6 +82,7 @@ private val PAUSED_CLOCK_SAMPLES: Set<String> = setOf(
   "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
   "google:material3/IndeterminateCircularProgressIndicatorSample",
   "google:material3/IndeterminateLinearProgressIndicatorSample",
+  "google:animation-core/InfiniteProgressIndicator",
 )
 
 @Composable
