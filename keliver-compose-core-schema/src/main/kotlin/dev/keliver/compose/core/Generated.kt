@@ -1332,6 +1332,7 @@ public data class GenTextField1(
   @Property(21) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(24) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1365,6 +1366,7 @@ public data class GenOutlinedTextField1(
   @Property(21) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(24) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1397,6 +1399,7 @@ public data class GenSecureTextField1(
   @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
   @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(22) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1429,6 +1432,7 @@ public data class GenOutlinedSecureTextField1(
   @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
   @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(22) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

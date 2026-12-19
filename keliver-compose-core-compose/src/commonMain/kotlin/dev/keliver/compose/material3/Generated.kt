@@ -2169,6 +2169,7 @@ public fun TextField(
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
   shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() },
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = LocalTextStyle.current
@@ -2176,6 +2177,7 @@ public fun TextField(
   val default_lineLimits = TextFieldLineLimits.Default
   val default_shape = TextFieldDefaults.shape
   val default_colors = TextFieldDefaults.colors()
+  val default_contentPadding = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
   GenTextField1(
@@ -2206,12 +2208,13 @@ public fun TextField(
     scrollState = scrollState.wire,
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun TextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
@@ -2237,9 +2240,9 @@ public fun TextField(
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
   shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = TODO("unreachable"),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() },
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
@@ -2263,6 +2266,7 @@ public fun OutlinedTextField(
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
   shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = LocalTextStyle.current
@@ -2270,6 +2274,7 @@ public fun OutlinedTextField(
   val default_lineLimits = TextFieldLineLimits.Default
   val default_shape = OutlinedTextFieldDefaults.shape
   val default_colors = OutlinedTextFieldDefaults.colors()
+  val default_contentPadding = OutlinedTextFieldDefaults.contentPadding()
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
   GenOutlinedTextField1(
@@ -2300,12 +2305,13 @@ public fun OutlinedTextField(
     scrollState = scrollState.wire,
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun OutlinedTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
@@ -2331,9 +2337,9 @@ public fun OutlinedTextField(
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
   shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = TODO("unreachable"),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design filled text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
@@ -2356,6 +2362,7 @@ public fun SecureTextField(
   onKeyboardAction: dev.keliver.compose.foundation.text.input.KeyboardActionHandler? = null,
   shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() },
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = LocalTextStyle.current
@@ -2364,6 +2371,7 @@ public fun SecureTextField(
   val default_keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
   val default_shape = TextFieldDefaults.shape
   val default_colors = TextFieldDefaults.colors()
+  val default_contentPadding = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
   GenSecureTextField1(
@@ -2393,12 +2401,13 @@ public fun SecureTextField(
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SecureTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
@@ -2422,9 +2431,9 @@ public fun SecureTextField(
   onTextLayout: (dev.keliver.compose.ui.unit.Density.(() -> dev.keliver.compose.ui.text.TextLayoutResult?) -> kotlin.Unit)? = null,
   shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = TODO("unreachable"),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() },
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design outlined text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
@@ -2447,6 +2456,7 @@ public fun OutlinedSecureTextField(
   onKeyboardAction: dev.keliver.compose.foundation.text.input.KeyboardActionHandler? = null,
   shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = LocalTextStyle.current
@@ -2455,6 +2465,7 @@ public fun OutlinedSecureTextField(
   val default_keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
   val default_shape = OutlinedTextFieldDefaults.shape
   val default_colors = OutlinedTextFieldDefaults.colors()
+  val default_contentPadding = OutlinedTextFieldDefaults.contentPadding()
   val stateWire = state.remote.bind()
   val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
   GenOutlinedSecureTextField1(
@@ -2484,12 +2495,13 @@ public fun OutlinedSecureTextField(
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun OutlinedSecureTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
@@ -2513,9 +2525,9 @@ public fun OutlinedSecureTextField(
   onTextLayout: (dev.keliver.compose.ui.unit.Density.(() -> dev.keliver.compose.ui.text.TextLayoutResult?) -> kotlin.Unit)? = null,
   shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
   colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = TODO("unreachable"),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable

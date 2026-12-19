@@ -2216,6 +2216,7 @@
         "onKeyboardAction": 30,
         "shape": 30,
         "colors": 30,
+        "contentPadding": 30,
         "state.report": 30,
         "onKeyboardAction.event": 30,
         "label.present": 30,
@@ -2294,7 +2295,8 @@
         "keyboardOptions": 18,
         "onKeyboardAction": 18,
         "lineLimits": 18,
-        "onKeyboardAction.event": 18
+        "onKeyboardAction.event": 18,
+        "contentPadding": 30
       }
     },
     "androidx.compose.material3/OutlinedTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
@@ -2602,6 +2604,7 @@
         "onKeyboardAction": 30,
         "shape": 30,
         "colors": 30,
+        "contentPadding": 30,
         "state.report": 30,
         "onKeyboardAction.event": 30,
         "label.present": 30,
@@ -3175,7 +3178,8 @@
         "keyboardOptions": 18,
         "onKeyboardAction": 18,
         "lineLimits": 18,
-        "onKeyboardAction.event": 18
+        "onKeyboardAction.event": 18,
+        "contentPadding": 30
       }
     },
     "androidx.compose.material3/TextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
@@ -4265,7 +4269,7 @@
       }
     }
   },
-  "nextFactoryTag": 103,
+  "nextFactoryTag": 104,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -5765,6 +5769,47 @@
       "params": {},
       "since": 12,
       "wire": {}
+    },
+    "androidx.compose.material3/SwitchDefaults#colors(checkedThumbColor:androidx.compose.ui.graphics.Color,checkedTrackColor:androidx.compose.ui.graphics.Color,checkedBorderColor:androidx.compose.ui.graphics.Color,checkedIconColor:androidx.compose.ui.graphics.Color,uncheckedThumbColor:androidx.compose.ui.graphics.Color,uncheckedTrackColor:androidx.compose.ui.graphics.Color,uncheckedBorderColor:androidx.compose.ui.graphics.Color,uncheckedIconColor:androidx.compose.ui.graphics.Color,disabledCheckedThumbColor:androidx.compose.ui.graphics.Color,disabledCheckedTrackColor:androidx.compose.ui.graphics.Color,disabledCheckedBorderColor:androidx.compose.ui.graphics.Color,disabledCheckedIconColor:androidx.compose.ui.graphics.Color,disabledUncheckedThumbColor:androidx.compose.ui.graphics.Color,disabledUncheckedTrackColor:androidx.compose.ui.graphics.Color,disabledUncheckedBorderColor:androidx.compose.ui.graphics.Color,disabledUncheckedIconColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 103,
+      "name": "SwitchDefaults.colors2",
+      "params": {
+        "checkedThumbColor": 1,
+        "checkedTrackColor": 2,
+        "checkedBorderColor": 3,
+        "checkedIconColor": 4,
+        "uncheckedThumbColor": 5,
+        "uncheckedTrackColor": 6,
+        "uncheckedBorderColor": 7,
+        "uncheckedIconColor": 8,
+        "disabledCheckedThumbColor": 9,
+        "disabledCheckedTrackColor": 10,
+        "disabledCheckedBorderColor": 11,
+        "disabledCheckedIconColor": 12,
+        "disabledUncheckedThumbColor": 13,
+        "disabledUncheckedTrackColor": 14,
+        "disabledUncheckedBorderColor": 15,
+        "disabledUncheckedIconColor": 16
+      },
+      "since": 30,
+      "wire": {
+        "checkedThumbColor": 30,
+        "checkedTrackColor": 30,
+        "checkedBorderColor": 30,
+        "checkedIconColor": 30,
+        "uncheckedThumbColor": 30,
+        "uncheckedTrackColor": 30,
+        "uncheckedBorderColor": 30,
+        "uncheckedIconColor": 30,
+        "disabledCheckedThumbColor": 30,
+        "disabledCheckedTrackColor": 30,
+        "disabledCheckedBorderColor": 30,
+        "disabledCheckedIconColor": 30,
+        "disabledUncheckedThumbColor": 30,
+        "disabledUncheckedTrackColor": 30,
+        "disabledUncheckedBorderColor": 30,
+        "disabledUncheckedIconColor": 30
+      }
     },
     "androidx.compose.material3/TextFieldDefaults#colors()": {
       "tag": 77,

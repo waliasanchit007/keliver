@@ -120,6 +120,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onFirstVisible
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -3529,6 +3530,8 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3544,6 +3547,7 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
       androidx.compose.material3.TextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTextField1),
@@ -3564,6 +3568,7 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
         scrollState = scrollState,
         shape = shape,
         colors = colors,
+        contentPadding = contentPadding,
       )
     }
   }
@@ -3623,6 +3628,8 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3638,6 +3645,7 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: OutlinedTextFieldDefaults.contentPadding()
       androidx.compose.material3.OutlinedTextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenOutlinedTextField1),
@@ -3658,6 +3666,7 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
         scrollState = scrollState,
         shape = shape,
         colors = colors,
+        contentPadding = contentPadding,
       )
     }
   }
@@ -3715,6 +3724,8 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3729,6 +3740,7 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
       val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
       androidx.compose.material3.SecureTextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecureTextField1),
@@ -3748,6 +3760,7 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
         onKeyboardAction = onKeyboardAction,
         shape = shape,
         colors = colors,
+        contentPadding = contentPadding,
       )
     }
   }
@@ -3805,6 +3818,8 @@ internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3819,6 +3834,7 @@ internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField
       val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: OutlinedTextFieldDefaults.contentPadding()
       androidx.compose.material3.OutlinedSecureTextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenOutlinedSecureTextField1),
@@ -3838,6 +3854,7 @@ internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField
         onKeyboardAction = onKeyboardAction,
         shape = shape,
         colors = colors,
+        contentPadding = contentPadding,
       )
     }
   }
@@ -6621,6 +6638,7 @@ internal fun dev.keliver.compose.material3.SliderColors.toCompose(): androidx.co
 @Composable
 internal fun dev.keliver.compose.material3.SwitchColors.toCompose(): androidx.compose.material3.SwitchColors? = when (call.factory) {
   72 -> androidx.compose.material3.SwitchDefaults.colors()
+  103 -> run { val checkedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: MaterialTheme.colorScheme.onPrimary; val checkedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: MaterialTheme.colorScheme.primary; val checkedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Transparent; val checkedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: MaterialTheme.colorScheme.onPrimaryContainer; val uncheckedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: MaterialTheme.colorScheme.outline; val uncheckedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val uncheckedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: MaterialTheme.colorScheme.outline; val uncheckedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val disabledCheckedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: MaterialTheme.colorScheme.surface .copy(alpha = 1f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledCheckedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.12f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledCheckedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(11)?.toCompose() ?: Color.Transparent; val disabledCheckedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.38f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.38f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest .copy(alpha = 0.12f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.12f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest .copy(alpha = 0.38f) .compositeOver(MaterialTheme.colorScheme.surface); androidx.compose.material3.SwitchDefaults.colors(checkedThumbColor = checkedThumbColor, checkedTrackColor = checkedTrackColor, checkedBorderColor = checkedBorderColor, checkedIconColor = checkedIconColor, uncheckedThumbColor = uncheckedThumbColor, uncheckedTrackColor = uncheckedTrackColor, uncheckedBorderColor = uncheckedBorderColor, uncheckedIconColor = uncheckedIconColor, disabledCheckedThumbColor = disabledCheckedThumbColor, disabledCheckedTrackColor = disabledCheckedTrackColor, disabledCheckedBorderColor = disabledCheckedBorderColor, disabledCheckedIconColor = disabledCheckedIconColor, disabledUncheckedThumbColor = disabledUncheckedThumbColor, disabledUncheckedTrackColor = disabledUncheckedTrackColor, disabledUncheckedBorderColor = disabledUncheckedBorderColor, disabledUncheckedIconColor = disabledUncheckedIconColor) }
   else -> { reportMismatchOnce("SwitchColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 

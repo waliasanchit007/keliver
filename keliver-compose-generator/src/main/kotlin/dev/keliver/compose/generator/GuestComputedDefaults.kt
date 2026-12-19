@@ -27,8 +27,46 @@ package dev.keliver.compose.generator
  * `CircleShape` (a 50 % rounded corner) whatever the theme: so the guest's `baseShape` is `CircleShape`.
  */
 object GuestComputedDefaults {
+  /** A `PaddingValues` factory over four `Dp`s, in Compose's parameter order, each with Compose's default. */
+  private fun paddingFactory(name: String, what: String, params: List<Pair<String, Float>>): String {
+    val dp = "dev.keliver.compose.ui.unit.Dp"
+    val decl = params.joinToString("\n") { (p, v) -> "|  $p: $dp = $dp(${v}f)," }
+    return """
+      |/** Compose's `$name`: the padding of $what, computed in the guest (design §30.3). */
+      |public fun $name(
+      $decl
+      |): dev.keliver.compose.foundation.layout.PaddingValues =
+      |  dev.keliver.compose.foundation.layout.PaddingValues(start = start, top = top, end = end, bottom = bottom)
+    """.trimMargin()
+  }
+
   /** `<owner fq>.<member>` → the members' guest text (indented inside the object by the caller), in order. */
   val known: Map<String, List<Pair<String, String>>> = mapOf(
+    // MS4-17f (§30.3): a `PaddingValues` factory is arithmetic over four `Dp`s the guest already mirrors, so it is computed in the guest
+    // (the host receives the `contentPadding` value, `PaddingValues`, as it does `ButtonDefaults.ContentPadding`). The numbers are Compose's
+    // (`TextFieldPadding`, `TextFieldWithLabelVerticalPadding`, `TextFieldWithoutLabelVerticalPadding`, `OutlinedTextFieldPadding`), which
+    // TextFieldPaddingTest compares with Compose's own factories.
+    "androidx.compose.material3.TextFieldDefaults.contentPaddingWithLabel" to listOf(
+      "contentPaddingWithLabel" to paddingFactory(
+        "contentPaddingWithLabel",
+        "[TextField]'s `contentPadding` when it has an inside label",
+        listOf("start" to 16f, "end" to 16f, "top" to 8f, "bottom" to 8f),
+      ),
+    ),
+    "androidx.compose.material3.TextFieldDefaults.contentPaddingWithoutLabel" to listOf(
+      "contentPaddingWithoutLabel" to paddingFactory(
+        "contentPaddingWithoutLabel",
+        "[TextField]'s `contentPadding` when the label is null or above the field",
+        listOf("start" to 16f, "top" to 16f, "end" to 16f, "bottom" to 16f),
+      ),
+    ),
+    "androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding" to listOf(
+      "contentPadding" to paddingFactory(
+        "contentPadding",
+        "[OutlinedTextField]'s `contentPadding`",
+        listOf("start" to 16f, "top" to 16f, "end" to 16f, "bottom" to 16f),
+      ),
+    ),
     "androidx.compose.material3.SegmentedButtonDefaults.itemShape" to listOf(
       "baseShape" to """
         |/** Compose's `baseShape` (`OutlinedSegmentedButtonTokens.Shape`, the full-corner token, drawn as `CircleShape`). */

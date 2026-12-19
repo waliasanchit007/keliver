@@ -72,6 +72,7 @@ fun loadConfig(file: File): Config {
     dropParams = strings("dropParams"),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
+    unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),

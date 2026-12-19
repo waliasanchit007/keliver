@@ -355,13 +355,9 @@
   ],
   "dropParams": [
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
-    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding",
     "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
-    "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding",
     "androidx.compose.material3.SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#labelPosition",
-    "androidx.compose.material3.SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#contentPadding",
     "androidx.compose.material3.OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#labelPosition",
-    "androidx.compose.material3.OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#contentPadding",
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.SegmentedButton@MultiChoiceSegmentedButtonRowScope(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
@@ -419,14 +415,41 @@
     "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#focusedSuffixColor",
     "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#unfocusedSuffixColor",
     "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#disabledSuffixColor",
-    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorSuffixColor"
+    "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#errorSuffixColor",
+    "androidx.compose.material3.SwitchDefaults.colors#checkedThumbColor",
+    "androidx.compose.material3.SwitchDefaults.colors#checkedTrackColor",
+    "androidx.compose.material3.SwitchDefaults.colors#checkedBorderColor",
+    "androidx.compose.material3.SwitchDefaults.colors#checkedIconColor",
+    "androidx.compose.material3.SwitchDefaults.colors#uncheckedThumbColor",
+    "androidx.compose.material3.SwitchDefaults.colors#uncheckedTrackColor",
+    "androidx.compose.material3.SwitchDefaults.colors#uncheckedBorderColor",
+    "androidx.compose.material3.SwitchDefaults.colors#uncheckedIconColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledCheckedThumbColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledCheckedTrackColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledCheckedBorderColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledCheckedIconColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedThumbColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedTrackColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedBorderColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedIconColor"
   ],
   "defaultOverrides": [
+    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding=if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() };import:androidx.compose.material3.TextFieldDefaults",
+    "androidx.compose.material3.SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#contentPadding=if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() };import:androidx.compose.material3.TextFieldDefaults",
     "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#iconPosition=if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top;import:androidx.compose.material3.NavigationItemIconPosition",
     "androidx.compose.material3.SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#textObfuscationCharacter='\\u2022'",
     "androidx.compose.material3.SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#keyboardOptions=KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password);import:androidx.compose.foundation.text.KeyboardOptions;import:androidx.compose.ui.text.input.KeyboardType",
     "androidx.compose.material3.OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#textObfuscationCharacter='\\u2022'",
     "androidx.compose.material3.OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#keyboardOptions=KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password);import:androidx.compose.foundation.text.KeyboardOptions;import:androidx.compose.ui.text.input.KeyboardType"
+  ],
+  "unspecifiedDefaults": [
+    "androidx.compose.material3.SwitchDefaults.colors#disabledCheckedThumbColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledCheckedTrackColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledCheckedIconColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedThumbColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedTrackColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedBorderColor",
+    "androidx.compose.material3.SwitchDefaults.colors#disabledUncheckedIconColor"
   ],
   "reconcileStringValue": [
     "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
@@ -455,7 +478,12 @@
     "androidx.compose.material3.SwipeToDismissBoxState#requireOffset()=-16777216..16777216;-1000..1000"
   ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
-  "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],
+  "guestComputedDefaults": [
+    "androidx.compose.material3.SegmentedButtonDefaults.itemShape",
+    "androidx.compose.material3.TextFieldDefaults.contentPaddingWithLabel",
+    "androidx.compose.material3.TextFieldDefaults.contentPaddingWithoutLabel",
+    "androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding"
+  ],
   "extraFactories": [
     "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
     "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
