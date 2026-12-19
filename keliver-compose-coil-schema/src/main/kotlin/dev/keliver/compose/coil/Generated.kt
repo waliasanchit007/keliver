@@ -5,6 +5,7 @@
 package dev.keliver.compose.coil
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -17,6 +18,7 @@ import dev.keliver.schema.Url
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `coil` (lock level in keliver-compose-generator/coil.lock.json). */
+@ComposeGroup("coil")
 @Schema(
   members = [
     GenAsyncImage1::class,

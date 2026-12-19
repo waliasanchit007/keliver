@@ -308,6 +308,12 @@ fun updateExtrasLock(
           problems += "extra $kind $tag (${extra.name}) gained the member $k ($name) without a default: a bundle built before it omits the " +
             "field and a newer host fails to decode it (U67): give `$name` a default value, or add a new extra instead"
         }
+        // The same rule from the lock alone, not from what this run adds: a member the lock says came AFTER its extra
+        // (a later `since`) needs a default whatever branch added it, so a lock this branch already wrote cannot hide it (#497).
+        if (was != null && before != null && was.since > before.since && k.startsWith("property:") && hasDefault != true) {
+          problems += "extra $kind $tag (${extra.name}) member $k ($name), added at level ${was.since} to an extra of level ${before.since}, " +
+            "has no default: a bundle built before it omits the field and a newer host fails to decode it (U67)"
+        }
         ExtraMember(name, type, was?.since ?: -1, hasDefault ?: false)
       }
       "$tag" to ExtraEntry(extra.name, before?.since ?: -1, members)

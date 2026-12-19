@@ -1,0 +1,26 @@
+// The host's protocol for the app's root (core and the app components): the scaffolded host takes it from this build
+// (scripts/keliver-app-components.py finds this module by the generator plugin and the root's schema type).
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'dev.keliver.generator.protocol.host'
+}
+
+kotlin {
+  jvm()
+  iosArm64()
+  iosSimulatorArm64()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api project(':root-widget')
+        api 'dev.keliver:keliver-compose-core-modifiers:0.3.3'
+        implementation 'dev.keliver:keliver-protocol-host:0.3.3'
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = project(':root-schema')
+  type = 'inventory.app.root.InventoryRoot'
+}

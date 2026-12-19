@@ -583,6 +583,12 @@ class CorpusEmitter(
         rows += Row(name, "remote object", Support.PARTIAL, listOf(s.id), "created and read, not driven: it draws `state.$member`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members")
       }
     }
+    // MS4-20c (design §36.1): hand-written guest API with no lock entry, sampled from the config's own bodies.
+    // One row per API (its samples, the notes of each in order).
+    for ((api, samples) in config.corpusHandSamples.groupBy { it.api }) {
+      for (h in samples) sampleList += Sample(h.id, emptySet(), h.body, h.imports.toSet())
+      rows += Row(api, "hand-written", Support.FULL, samples.map { it.id }, samples.first().notes)
+    }
     return render()
   }
 

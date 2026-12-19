@@ -338,6 +338,11 @@ jobs:
       - name: keliver-init writes each line's template
         run: bash scripts/keliver-init-selftest.sh "$RUNNER_TEMP/keliver-init"
 
+      # C8's rehearsal script (scripts/keliver-c8-rehearsal.sh): its refusals and its manifest and dependency
+      # checks on fixtures. No Gradle, no device; seconds. The rehearsal itself is run by hand (heavy).
+      - name: C8 rehearsal script's self-test
+        run: bash scripts/keliver-c8-rehearsal-selftest.sh "$RUNNER_TEMP/c8-selftest"
+
       # keliver-runtime-line.sh's one table of versions per line (Zipline, Kotlin,
       # AGP, compileSdk, Gradle): each Keliver version gets its line, and the
       # 0.4 line's wrapper is still templates/app-wrapper's. Shell only; seconds.

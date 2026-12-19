@@ -474,20 +474,40 @@ to `google_apis` would close D14's screenshot leg for this app (once a person
 has looked at the PNGs). It is a larger image; the switch is left as a decision,
 not made here.
 
-## The ported app (MS4-32 slice 2)
+## The ported app (MS4-32 slices 2 and 3b)
 
 `app/` is the legacy app: the published-only proof (tools 0.3.18, Keliver 0.3.3), run by the central legs. The local-maven
 legs (this checkout's libraries, the 0.5 line) run its **port onto the generated API**, `reference/inventory/app-0.5/`:
-the two screens as `portal-migrate` writes them (held to its output by `PortOverlayTest`, whose inputs are declared),
-`device/Main.kt` on `Text` and the generated root's `KeliverComposeProtocolWidgetSystemFactory` (the MS4-04 probe in
-`ci/ms4-04` delegates to it), and a `build.gradle` on the generated guest libraries. `ci/local-maven/route.sh`'s
-`lm_apply_port` lays it over the bootstrapped app before `lm_move_app` (`local-maven-port.diff`); `bootstrap.sh` and
-`hand-edits.diff` are unchanged. The production hosts on that route are the 0.5 line's: generated-only, core, coil,
-values and icons-core (pickers and overlays are opt-in flags of the scaffolders).
+the two screens as `portal-migrate` writes them (held to its output, byte for byte, by `PortOverlayTest`, whose inputs are
+declared), `device/Main.kt` on the **app root's** protocol factory (`InventoryRootProtocolWidgetSystemFactory`; the MS4-04
+probe in `ci/ms4-04` delegates to it), a `build.gradle` on the generated guest libraries and the app's own modules, and the
+app's one component (below). `ci/local-maven/route.sh`'s `lm_apply_port` lays it over the bootstrapped app before
+`lm_move_app` (`local-maven-port.diff`); `bootstrap.sh` and `hand-edits.diff` are unchanged. The production hosts on that
+route are the 0.5 line's: generated-only, core, coil, values and icons-core (pickers and overlays are opt-in flags of the
+scaffolders), plus the app's group at key 100.
 
-One gap: the tool writes the legacy `StyledText` as its recipe, an app component (key 100) a host renders only once
-slice 3 lands, so the overlay spells those calls as `Text(fontSize = N.sp, fontWeight = Bold)` (the one rewrite
-`PortOverlayTest` applies to the tool's output).
+**The one app component (slice 3b).** The tool writes the legacy `StyledText` as its recipe, an app component, so the
+screens keep `import dev.keliver.legacy.recipes.StyledText` and the port holds that recipe as the app's ONE component: the
+migration-recipes module's own `StyledText.kt`, byte for byte (`PortOverlayTest`), in the layout of design section 27, as
+nine directories of the app (each a Gradle project of its own: `components` applies `dev.keliver.app-components`, with
+`jvm()` and the iOS targets; `schema`, `widget`, `compose` (the guest stubs, JS), `composeui` (the host renderers: `jvm()`
+and the iOS targets, as the host scaffolders need), `root-schema` (core at 10, the group at 100), `root-widget`,
+`root-protocol-guest` (JS) and `root-protocol-host`). The generated files and both locks (`keliver-app.lock.json`, level 1,
+and `keliver-app-root.lock.json`) are checked in: the route runs `:components:checkKeliverAppComponents` against the
+generator it published (tool mode, MS4-54), so a stale file fails the leg. The lock's level is what the bundle's signed
+manifest carries as `100@1` (`ci/local-maven/manifest-key100.sh`, run by both legs after the first publish) and what the
+scaffolded host declares (`KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` from the app's own composeui),
+which MS4-23's R2b (`ci/w3/compose-levels.sh`) then raises by one in v7's manifest alone.
+
+**How the route resolves it.** `publish.sh` publishes, besides the libraries the hosts name, `keliver-compose-generator`,
+`keliver-compose-annotations`, the tooling and the libraries the generator plugins add by coordinate
+(`lm_publish_modules`), and every plugin marker of `keliver-gradle-plugin` (`pluginMarkers`: `dev.keliver.app-components`,
+`dev.keliver.schema`, the generator plugins and `dev.keliver.compose-manifest`). `local_maven.py` writes the plugin
+versions and the nine `include`s into the app's `settings.gradle` (the same disposable repository, an exclusive filter
+for exactly those plugin ids: never `dev.keliver.zipline`, which is Maven Central's), and moves every module build file's
+`dev.keliver` libraries onto the route's version. Nothing of the 0.5 line comes from `~/.m2` or Maven Central. The host
+scaffolders' composite build (`includeBuild('..')`) takes the app's `composeui` and `root-protocol-host` from the app's
+own build, which resolves the same repository.
 
 **The legacy-to-Compose comparison (owner decision D3).** A job in each workflow (`compare` in `reference-app.yml` and
 `ios-host.yml`) reads the two legs of one run (a pull request, the nightly run, or a dispatch with `libraries=both`) and

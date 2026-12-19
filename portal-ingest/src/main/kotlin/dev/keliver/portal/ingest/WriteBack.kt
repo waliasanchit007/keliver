@@ -492,7 +492,9 @@ object WriteBack {
     if (parsed.type != target.type) return bail("a ${parsed.type} became a ${target.type}")
 
     // ED0: only generated nodes need the catalog; legacy writes must not load it.
-    if (parsed.type.startsWith("dev.keliver.compose.")) {
+    // MS4-32 3b: an app component's guest (`dev.keliver.legacy.recipes.StyledText#100`) is in the catalog too, but
+    // not under `dev.keliver.compose.`; a generated type always carries its `#tag`, a legacy one never does.
+    if (parsed.type.startsWith("dev.keliver.compose.") || '#' in parsed.type) {
       val catalog = ComposeIngest.catalog()
       catalog.widget(parsed.type)?.let { return mergeCompose(parsed, target, it, catalog, psi, factory, components) }
     }

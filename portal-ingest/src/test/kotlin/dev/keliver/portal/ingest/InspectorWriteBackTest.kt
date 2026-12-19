@@ -386,7 +386,8 @@ class InspectorWriteBackTest {
    * What the undo gives back after a move into a one-line block: NOT every byte. The block the move opened onto lines stays
    * open (the file does not remember it was a one-liner: a source that was written multi-line must stay so), so the file
    * differs from the original in whitespace only. This checks exactly that: the same tree, no statement at column 0, and the
-   * file equal to the original once each block's whitespace is collapsed (U70, KNOWN_BUGS; the follow-up is costed there).
+   * file equal to the original once each block's whitespace is collapsed (U70, KNOWN_BUGS). Through the relay the undo IS byte-exact
+   * (it writes back the text it remembered: portal-relay's `OneLineBlockUndoRelayTest`); this pins the stateless call's behaviour.
    */
   private fun undoReadsBack(end: String) {
     assertTrue(end.lines().none { it.startsWith("Text(") }, end)

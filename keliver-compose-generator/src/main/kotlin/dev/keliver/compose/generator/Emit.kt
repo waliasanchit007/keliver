@@ -188,12 +188,15 @@ class Emitter(
     val body = buildString {
       append(header(config.group))
       append("@file:Suppress(\"ktlint\")\n\npackage $schemaPkg\n\n")
-      append("import dev.keliver.schema.Children\nimport dev.keliver.schema.Modifier\nimport dev.keliver.schema.Property\n")
+      append("import dev.keliver.schema.Children\n")
+      if (config.composeGroupMarker) append("import dev.keliver.schema.ComposeGroup\n")
+      append("import dev.keliver.schema.Modifier\nimport dev.keliver.schema.Property\n")
       append("import dev.keliver.schema.Schema\nimport dev.keliver.schema.Schema.Dependency\nimport dev.keliver.schema.Widget\n")
       append(frameRules.imports())
       append("\n")
       config.input?.let { append("// Read from: $it.\n") }
       append("/** Group `${config.group}` (lock level in keliver-compose-generator/${config.group}.lock.json). */\n")
+      if (config.composeGroupMarker) append("@ComposeGroup(\"${config.group}\")\n")
       append("@Schema(\n  members = [\n")
       members.forEach { append("    $it::class,\n") }
       append("  ],\n  dependencies = [\n")

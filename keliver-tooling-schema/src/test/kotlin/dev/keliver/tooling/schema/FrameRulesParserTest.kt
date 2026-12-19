@@ -29,6 +29,7 @@ import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.BlocksFrameWhenPresent
 import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
@@ -305,6 +306,20 @@ class FrameRulesParserTest {
 
   @Schema(members = [ClickOnly::class])
   interface ClickOnlySchema
+
+  @ComposeGroup("core")
+  @Schema(members = [ClickOnly::class])
+  interface ComposeGroupSchema
+
+  /** MS4-14c: `@ComposeGroup` is read into the schema and survives the embedded JSON a dependency is read from. */
+  @Test fun theComposeGroupMarkerIsReadAndSurvivesTheEmbeddedJson() {
+    val schema = parseTestSchema(ComposeGroupSchema::class).schema
+    assertThat(schema.composeGroup).isEqualTo("core")
+    assertThat(ParsedProtocolSchema.parseEmbeddedJson(schema.toEmbeddedSchema().json).composeGroup).isEqualTo("core")
+    assertThat(parseTestSchema(ClickOnlySchema::class).schema.composeGroup).isNull()
+    // An unmarked schema's JSON is unchanged.
+    assertThat(parseTestSchema(ClickOnlySchema::class).schema.toEmbeddedSchema().json.contains("composeGroup")).isFalse()
+  }
 
   @Widget(1)
   data class ClickOnly(@Property(1) val onClick: () -> Unit)

@@ -1684,6 +1684,7 @@
   </modifier>
   <modifier tag="516" type="dev.keliver.compose.core.ExtraAnchoredDraggable">
     <property name="enabled" type="kotlin.Boolean" />
+    <property name="fling" type="kotlin.String" />
     <property name="onEvent" type="kotlin.Int" />
     <property name="orientation" type="kotlin.Int" />
     <property name="reverseDirection" type="kotlin.Int" />

@@ -1,0 +1,14 @@
+{
+  "group": "inventory-root",
+  "level": 1,
+  "dependencies": {
+    "dev.keliver.compose.core.KeliverComposeCore": {
+      "tag": 10,
+      "since": 1
+    },
+    "inventory.app.schema.InventoryComponents": {
+      "tag": 100,
+      "since": 1
+    }
+  }
+}
