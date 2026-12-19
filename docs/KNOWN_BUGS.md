@@ -1031,8 +1031,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
   version 2; every other form stays version 1. What still differs: (a) a field and an animated value in ONE lambda are
   two inputs, refused with their message (`{ state.progress * fill }`); (b) any other field of a remote object is an
   ordinary observed read, a constant of the form that the host's report re-probes, so a lambda over a field nobody listed
-  (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`, not on main) steps at the report's rate, at most
-  once a frame, one frame late (U51's lag), with no report; (c) before the host has a value, `requireOffset()` throws in
+  (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`'s `lastVelocity`) steps at the report's rate, at most
+  once a frame, one frame late (U51's lag), with no report (`AnchoredDraggableState.offset`, `requireOffset()` and
+  `progress(from, to)` are inputs since MS4-47's remainder, design §41.4: a hand-written class sets its own metadata, class 1005
+  member 4; in a probe `progress` is the clamped line, without Compose's 1e-6 snap); (c) before the host has a value, `requireOffset()` throws in
   the guest outside a per-frame lambda, as Compose's does; inside one the probe uses the value it knows, or 0, and the
   host draws the form's fallback while its own state has no offset (NaN).
 - **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
@@ -1104,12 +1106,19 @@ host state, so the other bar does not collapse with it where in Compose both wou
 connection is back. Not shared per root and id (costed above 1.5 h).
 **Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
 `isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
-guest's copy one frame late, and `Modifier.offset { state.requireOffset() }` (a per-frame lambda) is, since #451, an ordinary guest-state read: probed
-again on each host report and one frame late, which trips the per-frame budget report while a drag lasts, until `offset` and
-`progress` are declared as per-frame fields (`perFrameFields`, MS4-51b; costed in §41.2). (14) `AnchoredDraggableDefaults.flingBehavior` (a threshold lambda that must
-answer at once, K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, `animateToWithDecay` and the deprecated `startDragImmediately`
-overloads are errors or absent; `flingBehavior`, `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent (the host's
-default fling applies). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
+guest's copy one frame late — **except in a per-frame lambda since MS4-47's remainder (design §41.4)**: `Modifier.offset { IntOffset(
+state.requireOffset().roundToInt(), 0) }` and `progress = { state.progress(A, B) }` are probed over the state's offset (class 1005, member 4,
+version-2 forms) and the host evaluates them against its own state each frame (same source on the JVM: 41 frames, 0 differing, 0 batches;
+the iOS simulator: the same, 41 frames, 0 differing, 0 batches). A read of `offset` anywhere else is still the guest's copy, one frame late; `lastVelocity`, `isAnimationRunning`
+and the values are not inputs. (14) `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the decay spec of `animateToWithDecay` (a
+`DecayAnimationSpec` has no guest value; the host's default `exponentialDecay()` applies; the four-argument overload is an error with its message) and
+the deprecated `startDragImmediately` overloads are errors or absent; `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent.
+`AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)` works since the remainder (§41.4) by answering the
+threshold in advance: the guest evaluates `positionalThreshold` at the distances between neighbouring anchors and 0 when the wire is built
+and sends the table, so the lambda must be a pure function of the distance; its result is the guest type `AnchoredFlingBehavior<T>`, taken
+only by the `anchoredDraggable` overloads that require it (a declaration typed `TargetedFlingBehavior` does not compile). The velocity
+threshold (125 dp/s) is not a parameter of Compose's `flingBehavior`. `animateToWithDecay`'s command starts on the host a guest frame or
+two after a native call would (8 of 31 frames differ in that lag). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
 animation running on the host when anchors change restarts as in Compose. A host state made again (the modifier left composition and
 came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
 position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each

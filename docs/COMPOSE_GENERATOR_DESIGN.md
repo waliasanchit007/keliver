@@ -3240,7 +3240,7 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **What is not in the guest (errors with a message):** `AnchoredDraggableDefaults.flingBehavior` (a `positionalThreshold` lambda the host asks
   at the end of each drag: K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the deprecated `startDragImmediately` overloads.
   `flingBehavior`, `overscrollEffect` and `interactionSource` can only be null or are not sent; the host's default fling applies.
-- **Drag-following visuals are the costed remainder.** `offset`/`requireOffset()` read the guest's copy (guest snapshot state, not a
+- **Drag-following visuals: built in §41.4 (this paragraph is the plan it followed).** `offset`/`requireOffset()` read the guest's copy (guest snapshot state, not a
   `RemoteObject.read` member), so after MS4-51b slice 2a (#451) a per-frame lambda that reads them
   (`Modifier.offset { IntOffset(state.requireOffset()…) }`) is an ordinary guest-state read: no refusal, but it re-probes when the guest's copy
   changes, one guest frame late. Following the drag every frame needs the state's offset listed as a `perFrameFields` member (#451's
@@ -3301,6 +3301,65 @@ words as a size. The fix is a generation in the handle, checked by the sink.
   input, so Compose CANCELS the gesture in progress, while Keliver delivers the rest of the gesture to the new state (the
   host's gesture is not told). A remaining gap, recorded in KNOWN_BUGS U64 (6). A new remote object at an index IS a new
   element (its identity is in the kind), so a late acknowledgement or report of the old object is dropped.
+
+### 41.4 MS4-47 remainder: the drag-following offset, fling thresholds, `animateToWithDecay`
+
+(§41.3 is the event handle generations; this is the section the plan reserved for the remainder.)
+
+- **How `Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }` over an `AnchoredDraggableState` binds.** The state is a
+  hand-written remote object (class tag 1005, §41.2), so the group config's `perFrameFields` (generated classes, a `types` line in the
+  lock) does not apply; the guest records the same metadata itself, at creation (`RemoteObject.perFrame`). **One field:**
+  `AnchoredDraggableMembers.Offset` (member 4, domain ±2^24 px, usual ±1000 px). `offset`, `requireOffset()` and `progress(from, to)`
+  all read it: inside a per-frame probe they go through `RemoteObject.probedFloat(4)` (public; null with no probe running, so the
+  guest's own copy is read and nothing is observed or reported: no U57 "read outside a lambda" message), which is `read`'s probe
+  path, and its newest known value at discovery is what the guest last stored with `preset` (the offset from a host report or a local
+  snap). The form is the slice 2a form, version 2, `{"v":2,"in":{"remote":{"obj":"r1","cls":1005,"m":4}},…}`.
+  `progress(from, to)` in a probe is the CLAMPED LINE `fraction.coerceIn(0f, 1f)`: Compose's own snap of a fraction within 1e-6 of 0 or 1
+  is a branch the fit refuses (a first attempt was refused as "jumps from 0.0 to 1.0E-6"), so the form leaves it out, a difference under
+  1e-6 of the bar. (The deprecated `progress` PROPERTY still branches, so a lambda that reads it is refused with the jump message.)
+  The first probe runs before the anchors exist (`progress` is the constant 1 there, as in Compose); setting the anchors changes
+  guest state the lambda read, so the remembered probe runs again and the stub sends the line (one extra property in the first batch).
+- **The registry for a state carried on a modifier.** No second registry: `applyExtraAnchoredDraggable` already composes `RemoteHost`
+  for the wire, and `RemoteHost` registers a state under its wire's id in the ROOT's `HostRemoteObjects` (§37.1) when its dispatcher says
+  `hasPerFrameMembers`. `AnchoredDraggableRemote` now does, and its `readFloat(state, 4)` is `state.offset` (NaN before the anchors:
+  the form draws `fb`, as the swipe's `requireOffset()` does). So a bar in a sibling slot, or the same widget's own `offset {}`, reads the
+  very state the gesture drives, in the phase that uses it (placement or draw): a drag or a settle re-places without a recomposition,
+  and nothing crosses to the guest for the visual. Per root, observable, removed when the modifier leaves.
+- **One lock level.** The extras lock (`core-extras.lock.json`) moves to level 3 (a bundle names `extras@3`; a host below refuses it):
+  `ExtraAnchoredDraggable` gained `fling: String` (since 3), below. `core.lock.json`, `values.lock.json` and `root.lock.json` do not move
+  (the class and its member are hand-written, outside the lock, as 1005 is). Append-only: `fling` is a new member.
+  A host without the registration entry would draw every drag-following form at its value at rest, so this gate is what keeps a
+  bundle with the forms off such a host.
+- **Fling thresholds, answered in advance.** In Compose 1.12.2 the settle after a drag asks `positionalThreshold(distance)` and a fixed
+  `125.dp` velocity threshold; the first is a K13 lambda. `AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)`
+  is now real: the host asks only `abs(left - right)` for the two anchors around the offset, which are neighbouring distinct positions (or 0
+  when the offset is on an anchor), so the guest EVALUATES its lambda at each such distance when the wire is built and sends the table
+  (`ExtraAnchoredDraggable.fling`: `{"pt":[[distance,threshold],…],"spec":<snap spec>}`; "" for the default fling). The host's thresholds
+  are a lookup by the distance's float bits (a distance the table lacks gets Compose's default, half of it), under Compose's own
+  `AnchoredDraggableDefaults.flingBehavior`. **The lambda must be a pure function of its distance**; it runs again whenever the anchors or
+  what it reads change, never at the drag. The return type is the guest's own `AnchoredFlingBehavior<T>` (Compose's `TargetedFlingBehavior`
+  has no guest value: its constructor is private), taken by two new `anchoredDraggable` overloads whose `flingBehavior` parameter is
+  required, so a call that leaves it out, or passes null, keeps the old overloads. A behaviour made for another state is refused. The
+  velocity threshold is not Compose's parameter here (it is the density's 125 dp), so nothing else crosses; the old six-argument
+  constructor with its `velocityThreshold` stays the K12/K13 error stub.
+- **`animateToWithDecay(target, velocity, snapAnimationSpec)`** is a remote command (member 3, answered with the consumed velocity; the
+  mirror is then at the target) over Compose's own, with its default `exponentialDecay()`. A `DecayAnimationSpec` has no guest value, so
+  the four-argument overload is an ERROR stub with a message (`decayAnimationSpec: Any?`).
+- **Gates** (`AnchoredPerFrameTest`, native and guest each in its own session, frame by frame on the test clock; samples
+  `AnchoredFollowPanel` and `AnchoredFlingPanel`, same source): the follow panel (a box on `requireOffset()`, a bar on
+  `progress(Closed, Open)`, a marker on half the offset) while a finger drags 12 px a frame for 10 frames and lets go, then 30 settle frames:
+  **41 frames, 0 differing pixels, 0 change batches from the drag's start**. The fling panel (positional threshold a quarter of the distance,
+  a release at about 60 px/s with the box at about 60 px, past the quarter and short of the default half): the box settles Open natively
+  and in the guest, 31 frames, 0 differing. `animateToWithDecay(Open, 2000f)`: 31 frames; the guest's command starts on the host a guest
+  frame or two later than the native call (8 frames differ in that lag, as `animateTo`'s do), the settled frames are identical.
+  `AnchoredPerFrameFormTest` (core-compose) pins the forms (member 4 of class 1005, a pass-through, the 1/160 line) and the threshold table.
+- **JVM against the iOS simulator** (`:keliver-compose-core-composeui:iosSimulatorArm64Test --tests '*Anchored*'`, the guest in Kotlin/Native):
+  slice 3's `AnchoredDraggableTest` (7 tests) and these three pass on both, with the same numbers: follow 41 frames, 0 differing, 5 v2
+  forms of the offset, 0 batches; fling 31 frames, 0 differing; decay 31 frames with the same 8-frame start lag and the last 20 identical.
+  No platform difference showed (unlike the swipe marker's intercept, §37.1): the offset marker's form is the same rounded line on both.
+- **Still true.** The host still sends the guest its snapshot (ten words and the handle) on every frame of a drag, even though no guest
+  state reads it any more in the follow panel: U64 (17), 0.5 d. A guest that reads `offset` outside a per-frame lambda still reads the
+  guest's copy, one frame late.
 
 ## 42. MS4-48: shared elements (design note and estimate)
 

@@ -1546,6 +1546,7 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final fun peek(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.peek|peek(kotlin.Int){}[0]
     final fun perFrame(kotlin/Int, dev.keliver.compose.remote/PerFrameField) // dev.keliver.compose.remote/RemoteObject.perFrame|perFrame(kotlin.Int;dev.keliver.compose.remote.PerFrameField){}[0]
     final fun preset(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.preset|preset(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
+    final fun probedFloat(kotlin/Int): kotlin/Float? // dev.keliver.compose.remote/RemoteObject.probedFloat|probedFloat(kotlin.Int){}[0]
     final fun read(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.read|read(kotlin.Int){}[0]
     final fun seed(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.seed|seed(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
     final fun send(kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.send|send(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
@@ -3393,6 +3394,10 @@ final object dev.keliver.compose.foundation.pager/PagerDefaults { // dev.keliver
 final object dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers { // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers|null[0]
     final const val AnimateTo // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.AnimateTo|{}AnimateTo[0]
         final fun <get-AnimateTo>(): kotlin/Int // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.AnimateTo.<get-AnimateTo>|<get-AnimateTo>(){}[0]
+    final const val AnimateToWithDecay // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.AnimateToWithDecay|{}AnimateToWithDecay[0]
+        final fun <get-AnimateToWithDecay>(): kotlin/Int // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.AnimateToWithDecay.<get-AnimateToWithDecay>|<get-AnimateToWithDecay>(){}[0]
+    final const val Offset // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.Offset|{}Offset[0]
+        final fun <get-Offset>(): kotlin/Int // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.Offset.<get-Offset>|<get-Offset>(){}[0]
     final const val SnapTo // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.SnapTo|{}SnapTo[0]
         final fun <get-SnapTo>(): kotlin/Int // dev.keliver.compose.foundation.text.input/AnchoredDraggableMembers.SnapTo.<get-SnapTo>|<get-SnapTo>(){}[0]
 }

@@ -247,7 +247,8 @@ public class AnchoredFlingBehavior<T> internal constructor(
 /**
  * Compose's `AnchoredDraggableState`: the state of [anchoredDraggable]. Its [anchors] and its commands ([animateTo], [snapTo]) go to the
  * host's real state; its fields are the host's, as last reported (a guest frame after the host moved), so a visual that follows the drag
- * reads them one frame late (the per-frame binding that follows every frame is the costed remainder, §41.2). Pass it to one
+ * reads them one frame late; a per-frame lambda (`Modifier.offset { … }`, `progress = { … }`) that reads [offset], [requireOffset] or [progress] is
+ * the host's offset each frame instead (§41.4). Pass it to one
  * [anchoredDraggable] at a time. [T] needs a stable `equals` and `hashCode` (an enum, an `Int`, a data class): each distinct value is kept,
  * with its id, for the life of the state, so values made fresh on each update with identity equality would accumulate.
  */
