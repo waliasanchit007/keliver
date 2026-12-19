@@ -3863,7 +3863,22 @@ frame shows it so until the guest runs, then the carousel moves by that part of 
 blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
 (Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.
 
-### U82. A Text that Material does not lay out blocks the Shell frame of its screen — OPEN (found 2026-12-19, MS4-36 slice 2c)
+### U82. A Text that Material does not lay out blocks the Shell frame of its screen — FIXED (found 2026-12-19, MS4-36 slice 2c; fixed 2026-12-19)
+
+**Fixed:** a text widget that is not in the host's composition (never composed in the recorded state, or composed and since
+gone: every one of the 9 samples) draws nothing, so the recorder is answered with its own line lengths, as for a description
+(`FrameHooks.drawnLines`, `FrameHooks.NotComposed` for a renderer that never allocated hooks). The renderer tells the hooks it
+composed (`composed`, a `SideEffect`, only while a recorder listens): a text that composed and has no layout is drawn and not
+measured (or its layout is pending), and still blocks as `notMeasured` (fail closed). The recorder decides two frames after the
+ready edge (`FrameLayoutWatch`), so a text that is going to compose has composed by then; once a hidden text shows (a label
+floats, `AnimatedVisibility` shows) its layout answers, so no stale placeholder is replayed (`aTextHiddenThenShownIsMeasuredOnceShown`).
+Placeholders hold line lengths only: a text field's typed text is never a text widget's string. All 9 samples are now recorded at
+`Shell` and replay as tall as live (`frame-gate-shell.expected.txt` lost its 9 `notMeasured` lines). A host that records without
+providing `LocalFrameListening` cannot get a Shell frame with a drawn text read as not composed: the recorder answers
+`notMeasured:noListening` for any text unless the UI layer called `FrameObserver.listeningProvided()` (`TreehouseContent` does,
+when it provides the listening; a host that wires a recorder itself must, as the corpus harness does;
+`FrameRecorderTest.shellWithoutAListeningBlocks`). What remains: a late-filling host slot that fills at replay but not at record
+time draws a placeholder of unmeasured width there, so its content could shift at the hand-off. The original report follows.
 
 NF5's `Shell` level replaces every text with a placeholder of the same lines, so the recorder asks each text widget for the lines its
 layout reported (`TextLines`) and writes no frame when a widget has none (`not recorded: notMeasured:<tag>`, fail closed). A `Text`

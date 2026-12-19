@@ -202,7 +202,11 @@ private fun <A : AppService> GatedTreehouseContent(
   // Snapshot state, so a text composed while listening recomposes without its hook when listening ends.
   val listeningOpen = remember(frameObserver) { mutableStateOf(true) }
   val listening = remember(frameObserver) {
-    frameObserver?.let { observer -> FrameListening { listeningOpen.value && !observer.finished } }
+    frameObserver?.let { observer ->
+      // Before the content composes: the recorder refuses a frame with a text in it unless it was told.
+      observer.listeningProvided()
+      FrameListening { listeningOpen.value && !observer.finished }
+    }
   }
   if (frameObserver != null && listening != null) {
     DisposableEffect(frameObserver, listening) {

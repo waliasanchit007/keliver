@@ -314,7 +314,10 @@ class FrameHooksTest {
     setContent { Box(Modifier.size(200.dp, 100.dp)) { text.value(Modifier) } }
     waitForIdle()
     assertNull(text.frameHooks, "no hooks were even allocated: nothing was hooked")
-    assertNull((text as TextLines).lines(1), "and nothing was kept")
+    // U82: the renderer alone answers a text with no hooks as one not in the composition (its own line lengths, nothing
+    // measured or kept). That is safe only because a recorder that was never told about a listening
+    // (FrameObserver.listeningProvided) refuses every text: FrameRecorderTest.shellWithoutAListeningBlocks.
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "and nothing was kept")
 
     // A recorder that has already finished is as good as none for a text that composes after it.
     val finished = ComposeUiGenText1()
@@ -337,12 +340,12 @@ class FrameHooksTest {
     // `TreehouseContent` runs this from the observer's `onFinished`.
     listener.on = false
     listener.listening.releaseAll()
-    assertNull((text as TextLines).lines(1), "released")
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "released: no measured layout is kept")
 
     // A layout after that keeps nothing (the text was composed hooked, and checks the listening).
     width = 150.dp
     waitForIdle()
-    assertNull((text as TextLines).lines(1), "nothing is kept once the recorder is done")
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "nothing is kept once the recorder is done")
   }
 
   @Test fun aTextThatLeavesTheCompositionLetsItsLayoutGoWhileTheRecorderStillListens() = runComposeUiTest {
@@ -356,8 +359,42 @@ class FrameHooksTest {
 
     shown = false
     waitForIdle()
-    assertNull((text as TextLines).lines(1), "a disposed text keeps no layout")
+    // U82: it keeps no measured layout; it is out of the composition, so it draws nothing: its own line lengths.
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "a disposed text keeps no layout")
     listener.listening.releaseAll()
+  }
+
+  /**
+   * U82: a text the host never composes in a state (a placeholder under a floating label, hidden `AnimatedVisibility` content)
+   * answers with its own line lengths; once it composes and lays out, its layout answers (no stale placeholder).
+   */
+  @Test fun aTextHiddenThenShownIsMeasuredOnceShown() = runComposeUiTest {
+    val text = ComposeUiGenText1()
+    text.text("shown later")
+    var shown by mutableStateOf(false)
+    val listener = Listener()
+    setContent { Listened(listener) { Box(Modifier.size(200.dp, 100.dp)) { if (shown) text.value(Modifier) } } }
+    waitForIdle()
+    val hidden = (text as TextLines).lines(1)!!.single().single()
+    assertEquals("shown later".length, hidden.characterCount, "never composed: its own line length")
+    assertEquals(0f, hidden.widthPx, "and no measured width")
+
+    shown = true
+    waitForIdle()
+    val measured = (text as TextLines).lines(1)!!.single().single()
+    assertTrue(measured.widthPx > 0f, "composed and laid out: the layout answers, not the earlier lengths: $measured")
+    listener.listening.releaseAll()
+  }
+
+  /** U82, fail closed: a text that composed (it is drawn) and whose layout has not arrived blocks the write. */
+  @Test fun aComposedTextWithNoLayoutYetStillBlocks() {
+    val hooks = FrameHooks()
+    assertEquals(1, hooks.drawnLines("not composed")!!.size, "not in the composition: own lengths")
+    hooks.composed("drawn")
+    assertNull(hooks.drawnLines("drawn"), "composed, no layout reported: blocked")
+    assertNull(hooks.drawnLines(null), "no text: blocked")
+    hooks.dispose()
+    assertNotNull(hooks.drawnLines("drawn"), "it left the composition: not drawn")
   }
 
   @Test fun aLazyListReportsTheRowsTheHostLaidOutNotTheWindowTheGuestComposed() = runComposeUiTest {
@@ -542,10 +579,13 @@ class FrameHooksTest {
     val hooks = FrameHooks()
     assertNull(hooks.drawnAnnotatedLines(null))
     assertNull(hooks.drawnAnnotatedLines(AnnotatedStringWire(JsonPrimitive("a bare string"))), "not [text, [annotation…]]")
-    assertNull(hooks.drawnAnnotatedLines(AnnotatedStringWire.of("never laid out", emptyList())), "no layout")
+    // U82: never composed (not drawn): own lengths; composed and not laid out: blocked.
+    assertNotNull(hooks.drawnAnnotatedLines(AnnotatedStringWire.of("never composed", emptyList())), "not in the composition")
+    hooks.composed("drawn")
+    assertNull(hooks.drawnAnnotatedLines(AnnotatedStringWire.of("drawn", emptyList())), "composed, no layout")
     val text = ComposeUiGenText2()
     text.text(AnnotatedStringWire.of("never composed", emptyList()))
-    assertNull((text as TextLines).lines(1))
+    assertNotNull((text as TextLines).lines(1), "no hooks: not in the composition")
   }
 
   /**
@@ -692,10 +732,11 @@ class FrameHooksTest {
     )
   }
 
-  @Test fun aTextThatIsNotLaidOutHasNoLines() {
+  /** U82: never composed draws nothing (own lengths); see aComposedTextWithNoLayoutYetStillBlocks for the drawn case. */
+  @Test fun aTextThatWasNeverComposedAnswersWithItsOwnLengths() {
     val text = ComposeUiGenText1()
     text.text("never composed")
-    assertNull((text as TextLines).lines(1))
+    assertEquals("never composed".length, (text as TextLines).lines(1)!!.single().single().characterCount)
   }
 
   @Test fun aStringThatIsNotDrawnAnswersWithItsOwnLineLengths() {

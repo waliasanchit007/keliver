@@ -71,7 +71,7 @@ class FrameRecorderGeneratedRulesTest {
       navigation = RetainedNavigation.NeverNavigated,
       contentVisible = { true },
       writer = FrameWriteExecutor.Inline,
-    )
+    ).also { it.listeningProvided() }
   }
 
   private fun feed(recorder: FrameRecorder, vararg changes: Change) {
