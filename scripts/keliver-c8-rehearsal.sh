@@ -297,6 +297,19 @@ if [ "$DEVICE" = 1 ]; then
   [ "$("$ADB" -s "$SERIAL" shell getprop ro.hardware | tr -d '\r')" != "" ] && case "$("$ADB" -s "$SERIAL" shell getprop ro.hardware | tr -d '\r')" in ranchu|goldfish) ;; *) die "$SERIAL is not an emulator" ;; esac
   "$ADB" -s "$SERIAL" uninstall "$HOST_ID" >/dev/null 2>&1
   "$ADB" -s "$SERIAL" install -r "$EV/production-host.apk" > "$EV/install.log" 2>&1 && ok "the host is installed on $SERIAL" || die "install failed" cat "$EV/install.log"
+  # The host looks its bundle up ONCE per start with a 5 s connect timeout, and a fresh emulator's route to the host
+  # machine can come up after adb answers (ci/device.sh: run 47569830849): radios on, then wait until the DEVICE
+  # reaches the relay's address, up to 4 minutes (toybox nc, an HTTP request answered with a status line).
+  "$ADB" -s "$SERIAL" shell settings put global airplane_mode_on 0 >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell svc wifi enable >/dev/null 2>&1; "$ADB" -s "$SERIAL" shell svc data enable >/dev/null 2>&1
+  reach_start=$SECONDS; reached=0
+  while [ $((SECONDS - reach_start)) -lt 240 ]; do
+    "$ADB" -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 10.0.2.2 $PORT" 2>/dev/null | tr -d '\r' | grep -q '^HTTP/' && { reached=1; break; }
+    sleep 3
+  done
+  { echo "reached=$reached after $((SECONDS - reach_start)) s"; "$ADB" -s "$SERIAL" shell ip route 2>&1; "$ADB" -s "$SERIAL" shell ip addr 2>&1 | grep -E "inet |^[0-9]+:"; } > "$EV/emulator-network.txt" 2>&1
+  [ "$reached" = 1 ] && ok "the emulator reaches the scratch relay (10.0.2.2:$PORT) after $((SECONDS - reach_start)) s" \
+    || bad "the emulator did not reach 10.0.2.2:$PORT within 240 s (emulator-network.txt)"
   "$ADB" -s "$SERIAL" logcat -c
   CMP="$("$ADB" -s "$SERIAL" shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$HOST_ID" | tail -1 | tr -d '\r')"
   "$ADB" -s "$SERIAL" shell am start -n "$CMP" > "$EV/launch.log" 2>&1
@@ -334,7 +347,10 @@ if [ "$IOS" = 1 ]; then
   step "6. the iOS host: its own library publish (the simulator klibs), keliver-new-ios-host.sh, xcodebuild, the simulator"
   # The Android publish carries no iOS klibs: a second repository of the same checkout, the same version.
   MAVEN_IOS="$WORK/maven-ios"
-  if bash "$REPO/reference/inventory/ci/local-maven/publish.sh" "$MAVEN_IOS" ios "$EV" > "$EV/publish-libraries-ios.log" 2>&1; then
+  # The version names this checkout's commit: a commit made between the two publishes would split them, and
+  # the host would ask the simulator repository for a version it does not hold.
+  if bash "$REPO/reference/inventory/ci/local-maven/publish.sh" "$MAVEN_IOS" ios "$EV" > "$EV/publish-libraries-ios.log" 2>&1 \
+     && [ "$(sed -n 's/^KELIVER_LOCAL_VERSION=//p' "$MAVEN_IOS/keliver-ref-app.env")" = "$KV" ]; then
     ok "libraries published for the simulator into $MAVEN_IOS ($(grep -m1 KELIVER_LOCAL_VERSION "$MAVEN_IOS/keliver-ref-app.env"))"
     IOS_ID=c8.rehearsal.ioshost
     ( cd "$APP" && bash "$REPO/scripts/keliver-new-ios-host.sh" --bundle-server "http://localhost:$PORT" --bundle-id "$IOS_ID" ) > "$EV/ios-host-scaffold.log" 2>&1 \
@@ -383,7 +399,7 @@ PY
       fi
     fi
   else
-    bad "the simulator publish failed"; tail -15 "$EV/publish-libraries-ios.log"
+    bad "the simulator publish failed, or its version differs from the Android repository's (a commit between the two)"; tail -15 "$EV/publish-libraries-ios.log"
   fi
 fi
 
