@@ -93,7 +93,12 @@ class CorpusEmitTest {
 
   @Test fun coreHasARowForEveryLockEntryAndNoneIsUncovered() {
     val report = core.report("core")
-    val rows = rows(report)
+    val all = rows(report)
+    // MS4-20c (§36.1): the config's hand-written samples have a row of their own, and no lock entry.
+    val handWritten = all.filter { it[1] == "hand-written" }
+    assertEquals(listOf("AnimatedContent", "Crossfade"), handWritten.map { it[0].substringBefore('(') }, "the hand-written API rows")
+    for (row in handWritten) assertEquals(listOf("full", "2"), listOf(row[2], row[3]), "a hand-written row has its defaults and explicit samples: ${row[0]}")
+    val rows = all - handWritten.toSet()
     assertEquals(entries(lock("core")), rows.size, "one row per lock entry")
     val none = rows.filter { it[2] == "none" }
     for (row in none) assertTrue(row[4].isNotBlank(), "an entry without a sample says why: ${row[0]}")
@@ -139,7 +144,8 @@ class CorpusEmitTest {
       // scroll behaviour is the same-source ScrollBehaviorTest's), so they are partial now: 277 full, 11 partial.
       // MS4-17h2 (§40 (5)): textFieldColors (a factory) is exempt (the same-source ExposedDropdownDefaultsPanel samples it) and
       // TrailingIcon (an object member) too: one more full (the factory's sample the corpus keeps) and one more none: 278 full, 20 none.
-      listOf(278, 11, 0, 20),
+      // MS4-20c (§36.1): the two hand-written rows (AnimatedContent, Crossfade; no lock entry) are counted here: 280 full.
+      listOf(280, 11, 0, 20),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

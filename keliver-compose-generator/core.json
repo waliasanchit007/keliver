@@ -543,6 +543,68 @@
         "spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",
         "reason": "it takes a PullToRefreshState, a remote object the generated sample has no native twin for (`rememberPullToRefreshState()` in a native sample is Compose's, in the guest's a proxy the widget must bind), and it draws with the state of the PullToRefreshBox around it; PullToRefreshBox's own samples draw it as the default indicator (its `indicator` slot default calls it), and ContainersTest's M3PullToRefreshIndicator is the same-source sample with a colour passed through"
       }
+    ],
+    "handSamples": [
+      {
+        "id": "AnimatedContent#defaults",
+        "api": "AnimatedContent(targetState,modifier,transitionSpec,contentAlignment,label,contentKey,content)",
+        "imports": ["androidx.compose.animation.AnimatedContent", "androidx.compose.material3.Text"],
+        "body": ["AnimatedContent(targetState = 1) { state -> Text(\"State $state\") }"],
+        "notes": "K5, hand-written (design §36, extras 505; no lock entry): the first composition, with the default transition. The corpus draws one composition, so no transition runs; the frame-by-frame same-source tests (AnimatedContentSameSourceTest) are the pixel check of the animation itself"
+      },
+      {
+        "id": "AnimatedContent#explicit",
+        "api": "AnimatedContent(targetState,modifier,transitionSpec,contentAlignment,label,contentKey,content)",
+        "imports": [
+          "androidx.compose.animation.AnimatedContent", "androidx.compose.animation.core.tween", "androidx.compose.animation.fadeIn",
+          "androidx.compose.animation.fadeOut", "androidx.compose.animation.togetherWith", "androidx.compose.foundation.background",
+          "androidx.compose.foundation.layout.Box", "androidx.compose.foundation.layout.size", "androidx.compose.material3.Text",
+          "androidx.compose.ui.Alignment", "androidx.compose.ui.Modifier", "androidx.compose.ui.graphics.Color", "androidx.compose.ui.unit.dp"
+        ],
+        "body": [
+          "AnimatedContent(",
+          "    targetState = 12,",
+          "    modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),",
+          "    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },",
+          "    contentAlignment = Alignment.BottomEnd,",
+          "    label = \"corpus\",",
+          "    contentKey = { it / 10 },",
+          "  ) { state ->",
+          "    Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))",
+          "    Text(\"State $state\")",
+          "  }"
+        ],
+        "notes": "K5, hand-written (design §36): every parameter given, with a transitionSpec, the alignment in a container larger than the content, and a contentKey. One composition, so no transition runs (see the defaults sample)"
+      },
+      {
+        "id": "Crossfade#defaults",
+        "api": "Crossfade(targetState,modifier,animationSpec,label,contentKey,content)",
+        "imports": ["androidx.compose.animation.Crossfade", "androidx.compose.material3.Text"],
+        "body": ["Crossfade(targetState = 1) { state -> Text(\"State $state\") }"],
+        "notes": "K5, hand-written (design §36, extras 506; no lock entry): the first composition, with the default spec. One composition, so no fade runs; CrossfadePanel in AnimatedContentSameSourceTest is the pixel check of the fade"
+      },
+      {
+        "id": "Crossfade#explicit",
+        "api": "Crossfade(targetState,modifier,animationSpec,label,contentKey,content)",
+        "imports": [
+          "androidx.compose.animation.Crossfade", "androidx.compose.animation.core.tween", "androidx.compose.foundation.background",
+          "androidx.compose.foundation.layout.Box", "androidx.compose.foundation.layout.size", "androidx.compose.material3.Text",
+          "androidx.compose.ui.Modifier", "androidx.compose.ui.graphics.Color", "androidx.compose.ui.unit.dp"
+        ],
+        "body": [
+          "Crossfade(",
+          "    targetState = 12,",
+          "    modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),",
+          "    animationSpec = tween(200),",
+          "    label = \"corpus\",",
+          "    contentKey = { it / 10 },",
+          "  ) { state ->",
+          "    Box(Modifier.size(40.dp, 24.dp).background(Color(0xFFCC6633)))",
+          "    Text(\"State $state\")",
+          "  }"
+        ],
+        "notes": "K5, hand-written (design §36): every parameter given, with an animationSpec and a contentKey. One composition, so no fade runs (see the defaults sample)"
+      }
     ]
   },
   "frameRules": {

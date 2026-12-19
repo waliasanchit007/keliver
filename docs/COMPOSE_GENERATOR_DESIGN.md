@@ -2671,9 +2671,29 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
   style offset lambdas (those functions take no lambda), and `animateItem`'s spec overload.
 - **Not built: `animateItem`'s spec overload.** It needs the §5 wire marker for a nullable parameter with a non-null default,
-  a generator change of its own; left for a follow-up row.
+  a generator change of its own; left for a follow-up row. (2026-12-19: that wire change is MS4-08's nullable-modifier half
+  (`animateItem` is a scoped modifier, whose serializer cannot carry a nullable property, which `Classify` drops), so the marker
+  and the three specs are folded into MS4-08, which lands after MS4-40; about 1 agent-day of its 1.5.)
 - **Known difference (U53).** The outgoing content is the host's copy of what the guest last composed for that key: it stops
   following the guest's state while it leaves.
+
+### 36.1 K5 samples in the generated corpus (MS4-20c step 3)
+
+C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfade` have no lock entry (extras 505 and 506,
+§33.2: outside the lock, no lock level of its own), so the generator never sampled them, and the hand-written same-source tests
+(`AnimatedContentSameSourceTest`) stood in. They now have samples in the generated corpus too:
+
+- **Where they are written.** In `core.json`'s `corpus.handSamples`: an id (`AnimatedContent#defaults`), the API the row names,
+  the imports (Compose's; the guest copy's are rewritten as for any sample) and the body. `CorpusEmitter` appends them to its
+  sample list after the generated ones and adds one report row per API (kind `hand-written`, support `full`, 2 samples), so the
+  report's count goes from 309 to 311 entries (the lock's 309 plus these two). No generator wire change and no lock change.
+- **Two samples each**, as for a lock entry: the defaults (the first composition, default transition or spec) and every
+  parameter given (`transitionSpec` or `animationSpec`, `contentAlignment` in a box larger than the content, `label`,
+  `contentKey`).
+- **What they check.** The corpus draws one composition, so no transition runs: `CorpusTest` compares the guest and the native
+  copy's first composition, and `ProductCorpusFrameGateTest` replays them through the frame recorder. The animation itself stays
+  checked by the frame-by-frame same-source tests, which these samples do not replace.
+- **Not covered.** `Transition<S>.AnimatedContent`/`Crossfade` stay error stubs (above); no sample, and no row.
 
 ## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
 

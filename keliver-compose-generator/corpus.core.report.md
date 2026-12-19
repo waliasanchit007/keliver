@@ -107,6 +107,8 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)` | factory | full | 1 | as `colors` of TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior) |
 | `WideNavigationRailDefaults.colors()` | factory | full | 1 | as `colors` of WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content) |
 | `WideNavigationRailItemDefaults.colors()` | factory | full | 1 | as `colors` of WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource) |
+| `AnimatedContent(targetState,modifier,transitionSpec,contentAlignment,label,contentKey,content)` | hand-written | full | 2 | K5, hand-written (design §36, extras 505; no lock entry): the first composition, with the default transition. The corpus draws one composition, so no transition runs; the frame-by-frame same-source tests (AnimatedContentSameSourceTest) are the pixel check of the animation itself |
+| `Crossfade(targetState,modifier,animationSpec,label,contentKey,content)` | hand-written | full | 2 | K5, hand-written (design §36, extras 506; no lock entry): the first composition, with the default spec. One composition, so no fade runs; CrossfadePanel in AnimatedContentSameSourceTest is the pixel check of the fade |
 | `BoxScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `BoxScope.matchParentSize()` | modifier | full | 1 | no optional parameter: one sample |
 | `CarouselItemScope.maskBorder(border,shape)` | modifier | full | 1 | no optional parameter: one sample |
@@ -315,4 +317,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors; not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 
-309 entries: 278 full, 11 partial, 0 defaults only, 20 none (each with its reason); 0 uncovered (no sample and no reason).
+311 entries: 280 full, 11 partial, 0 defaults only, 20 none (each with its reason); 0 uncovered (no sample and no reason).
