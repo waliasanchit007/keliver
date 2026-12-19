@@ -1059,28 +1059,26 @@ private fun insertPlaceForSelection(): Pair<Int, Int?>? {
 /**
  * MS4-30: the node a palette row of a generated widget inserts, built from the editor metadata (required parameters at their
  * placeholders, required slots empty); null, with the reason toasted, when it cannot be built without guessing (a required value
- * with no placeholder, an icon in an app without icons-core, and ANY required event: the editor has no picker yet for which
- * Bindings action to wire, and it never wires one nobody chose).
+ * with no placeholder, an icon in an app without icons-core). A required event asks which Bindings action to wire in a picker; a
+ * cancel inserts nothing, and no action is ever wired that the user did not choose.
  */
-private fun newComposeNode(type: String): DocNode? {
+private fun newComposeNode(type: String, onBuilt: (DocNode) -> Unit) {
   val entry = composeCatalog?.entry(type) ?: run {
     Ui.toast("The relay has not served the generated catalog, so $type cannot be added from the palette")
-    return null
+    return
   }
-  return when (val built = ComposeNodes.newNode(entry, argumentFreeActions(docContract), iconsAvailable = composeIconsAvailable(composeAppGroups))) {
-    is ComposeNodes.NewNode.Built -> built.node
-    is ComposeNodes.NewNode.Refused -> {
-      Ui.toast(built.why)
-      null
-    }
-  }
+  buildComposeNodeWithPicker(entry, argumentFreeActions(docContract), composeIconsAvailable(composeAppGroups), onBuilt)
+}
+
+/** Builds the node a palette row or drop of [type] adds (a required event asks which action in the picker) and hands it to [onBuilt]. */
+private fun buildPaletteNode(type: String, onBuilt: (DocNode) -> Unit) {
+  if (isComposeType(type)) newComposeNode(type, onBuilt) else onBuilt(newNode(type).toDocNode())
 }
 
 /** A palette row's insert at the selection: a generated widget through the metadata, anything else through [newNode]. */
 private fun addPaletteRow(type: String) {
   val place = insertPlaceForSelection() ?: return
-  val node = if (isComposeType(type)) newComposeNode(type) else newNode(type).toDocNode()
-  node?.let { sendOps(listOf(insertOp(place, it)), onResult = selectInsertedAt(place)) }
+  buildPaletteNode(type) { node -> sendOps(listOf(insertOp(place, node)), onResult = selectInsertedAt(place)) }
 }
 
 // ---------------------------------------------------------------------------
@@ -3513,8 +3511,7 @@ private fun handleDrop(payload: String?, targetId: Int, zone: DropZone = DropZon
   when {
     payload.startsWith("new:") -> {
       val type = payload.removePrefix("new:")
-      val node = if (isComposeType(type)) newComposeNode(type) else newNode(type).toDocNode()
-      node?.let { sendOps(listOf(insertOp(place, it)), onResult = selectInsertedAt(place)) }
+      buildPaletteNode(type) { node -> sendOps(listOf(insertOp(place, node)), onResult = selectInsertedAt(place)) }
     }
     payload.startsWith("move:") -> {
       val id = payload.removePrefix("move:").toIntOrNull() ?: return

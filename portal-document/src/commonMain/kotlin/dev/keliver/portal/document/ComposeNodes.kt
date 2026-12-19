@@ -113,6 +113,10 @@ public object ComposeNodes {
     else -> "$owner needs `$event`, which must be wired to an action you choose (${actions.joinToString()}); the editor does not pick one for you yet: add it in the source or wire it after inserting the rest"
   }
 
+  /** The first event [entry] cannot be called without (a required `onClick`), or null: what the editor's action picker asks about. */
+  public fun requiredEvent(entry: ComposeWidgetCatalog.Entry): String? =
+    entry.params.firstOrNull { it.kind == "event" && it.default == null }?.name
+
   /** The op wiring [node]'s event [event] to the screen's Bindings action [action]: written `{ b.action() }`. */
   public fun wireEvent(node: DocNode.Widget, event: String, action: String): DocOp =
     DocOp.SetProp(node.handle, event, PropValue.Action(action))

@@ -368,10 +368,7 @@ private fun addModifierControl(panel: HTMLElement, node: DocNode.Widget, env: Co
     val entry = offered.firstOrNull { it.key == sel.value }
     sel.value = ""
     if (entry != null) {
-      when (val r = ComposeNodes.addModifierElement(node, entry, env.actions, iconsAvailable = env.iconsAvailable)) {
-        is ComposeNodes.NewOps.Ops -> env.send(r.ops)
-        is ComposeNodes.NewOps.Refused -> Ui.toast(r.why)
-      }
+      addModifierWithPicker(node, entry, env.actions, env.iconsAvailable, env.send)
     }
   })
   panel.appendChild(sel)

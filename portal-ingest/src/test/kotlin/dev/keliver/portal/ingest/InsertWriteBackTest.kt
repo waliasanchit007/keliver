@@ -141,6 +141,18 @@ class InsertWriteBackTest {
     assertEquals(screen, end)
   }
 
+  @Test fun aRequiredEventIsWiredToTheActionTheUserChoseNotTheFirst() {
+    val withSaved = screen.replace("      fun moved()\n", "      fun moved()\n      fun saved()\n")
+    val (mid, end) = roundTrip(withSaved) { d ->
+      val built = (ComposeNodes.newNode(entry("Button"), argumentFree(d), chosenAction = "saved") as ComposeNodes.NewNode.Built).node
+      listOf(DocOp.InsertNode(node(d, "Column").handle, null, built))
+    }
+    assertTrue("    Button(onClick = { b.saved() }) {\n    }\n" in mid, mid)
+    assertTrue("b.moved()" !in mid, mid)
+    assertEquals(null, InsertCompile.errors(mid))
+    assertEquals(withSaved, end)
+  }
+
   @Test fun aScopedWidgetIsInsertedIntoARow() {
     val (mid, end) = roundTrip(screen) { d -> listOf(DocOp.InsertNode(node(d, "Row").handle, null, built(entry("NavigationBarItem"), d))) }
     assertEquals(
@@ -192,7 +204,8 @@ class InsertWriteBackTest {
   @Test fun aSlotThenPositionalInsertCompiles() {
     // Parameters after a slot are named, never positional after it (NavigationDrawerItem, SearchBar): compile each one.
     for (name in listOf("NavigationDrawerItem", "SearchBar")) {
-      val e = reader.widgetEntries.firstOrNull { it.name == name } ?: continue
+      // An expected widget missing from the catalog FAILS: it must never be skipped silently.
+      val e = reader.widgetEntries.firstOrNull { it.name == name } ?: throw AssertionError("$name is not in the generated catalog")
       val (mid, end) = roundTrip(screen) { d -> listOf(DocOp.InsertNode(node(d, "Column").handle, null, built(e, d))) }
       val errors = InsertCompile.errors(mid)
       assertEquals(null, errors, "$name does not compile:\n$errors\n$mid")
