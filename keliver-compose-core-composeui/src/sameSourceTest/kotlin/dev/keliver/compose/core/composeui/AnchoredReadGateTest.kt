@@ -87,7 +87,10 @@ class AnchoredReadGateTest {
         perFrame += tap.sent.size - before
         lines += line
       }
-      repeat(3) { mainClock.advanceTimeByFrame(); host?.pump(mainClock.currentTime * 1_000_000) }
+      repeat(3) {
+        mainClock.advanceTimeByFrame()
+        host?.pump(mainClock.currentTime * 1_000_000)
+      }
       var index = 0
       onNodeWithTag("slot").performTouchInput { down(Offset(20f, 24f)) }
       repeat(dragFrames) {
@@ -113,7 +116,7 @@ class AnchoredReadGateTest {
     val guest = run(guest = true)
     val inDrag = guest.reports(dragRange)
     val total = guest.reports(guest.eventsPerFrame.indices)
-    println("MS4-47 read gate, unread: $inDrag reports in the ${dragFrames}-frame drag, $total in all ${guest.eventsPerFrame.size} frames")
+    println("MS4-47 read gate, unread: $inDrag reports in the $dragFrames-frame drag, $total in all ${guest.eventsPerFrame.size} frames")
     assertTrue(inDrag <= 2, "reports in a drag of $dragFrames frames when nothing read the offset: $inDrag (was one a frame)")
     assertTrue(total <= 6, "reports over the drag, the hold and the settle: $total (was one on each frame the state moved)")
     assertEquals(native.lines.last(), guest.lines.last(), "the settled value comes back")

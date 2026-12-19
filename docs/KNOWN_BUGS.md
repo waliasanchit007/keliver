@@ -1125,11 +1125,14 @@ position; an explicit `updateAnchors(…, newTarget)` rides the wire until the h
 `updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
 clear the target). `interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.
 (16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
-two host states, and the guest cannot read its `value`. (17) **The host reports the offset and the velocity on every frame of every drag,
-settle and `animateTo`, even for a screen that reads only `currentValue`** (one event of ten words plus the handle per frame): a field
-should be reported only once the guest has read it (`RemoteObject`'s rule). Not fixed here: the guest's first read of `offset` would
-have to set a flag in the wire from inside a composition (a state write during composition, or the object's read-signal channel, which
-this object does not use because its fields are not `RemoteObject` fields); costed ~0.5 d with its own tests. A decision for the PR.
+two host states, and the guest cannot read its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
+settle and `animateTo`, even for a screen that reads only `currentValue`. Now they are reported only once the guest has read them
+(`RemoteObject`'s rule): the guest's first read outside a per-frame lambda goes through the read-signal channel
+(`RemoteObject.observe`, which writes no state), into the wire's `observed`. Unread, a ten-frame drag and its settle send 2 reports
+instead of 28. What stays: the first read is the guest's copy (at rest: the current value's anchor) until the host's first report
+arrives, two frames later in the test (a read mid-drag sees one stale frame, as every read of `offset` outside a per-frame lambda does,
+(13)); `velocity` is `0` until its first report likewise. A guest from before this (its wire lacks the marker `ReadGatedReports`) is
+still reported both on every change.
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
 
