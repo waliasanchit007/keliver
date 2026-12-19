@@ -239,14 +239,12 @@ portal_up "$APP" "$EV/relay-A-1.log" && ok "the relay for this app is up" || bad
 ( cd "$APP/src/jsMain/kotlin/logic" && sha256 *.kt ) > "$EV/logic-before.sha256"
 ( cd "$APP" && git status --porcelain ) > "$EV/git-status-before-edit.txt"
 V="$(curl -sf "http://localhost:$RELAY_PORT/doc?project=default&screen=inventory" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
-# The size edit, in the shape the screen's code takes: the legacy StyledText has an Int fontSize; the
-# ported route's generated Text has a TextUnit one, which the ingest's codec carries as the JSON text of
-# its wire form ("30sp", quotes included) in a "c" literal (the legacy legs keep the Int).
-if [ "$LIBRARIES" = local-maven ]; then
-  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "c", "s": "\"30sp\""}'; FS_SRC='fontSize = 30.sp,'
-else
-  FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'; FS_SRC='fontSize = 30,'
-fi
+# The size edit, in the shape the screen's code takes: target 2 is a StyledText on every leg. The legacy
+# one and the ported route's app component (MS4-32 slice 3b; recipe `fontSize: Int`) both have an Int
+# fontSize, so the literal is an Int. (Before 3b the ported route's target was the generated Text, whose
+# TextUnit fontSize is a "c" literal of its wire JSON text, "30sp"; the relay refuses that on an Int
+# parameter: "its properties would read differently".)
+FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'; FS_SRC='fontSize = 30,'
 cat > "$WORK/op-title.json" <<EOF
 {"baseVersion": $V, "envelope": {"session": "reference-app", "atMillis": 0}, "ops": [
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "text",

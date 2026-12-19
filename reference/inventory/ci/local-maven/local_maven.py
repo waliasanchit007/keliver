@@ -80,6 +80,69 @@ def add_plugin_repo(text, repo, fname):
     return text[:rep.end()] + block + text[rep.end():].lstrip(' ')
 
 
+# MS4-32 slice 3b: the app's own component modules (docs/COMPOSE_GENERATOR_DESIGN.md section 27), laid over the app by
+# the port (reference/inventory/app-0.5). Directory = Gradle project name, as scripts/keliver-app-components.py reads them.
+COMPONENT_MODULES = ['components', 'schema', 'widget', 'compose', 'composeui',
+                     'root-schema', 'root-widget', 'root-protocol-guest', 'root-protocol-host']
+# The Keliver plugins those modules apply by id (the marker artifacts are published into the route's repository).
+COMPONENT_PLUGINS = ['dev.keliver.app-components', 'dev.keliver.schema', 'dev.keliver.generator.widget',
+                     'dev.keliver.generator.compose', 'dev.keliver.generator.protocol.guest',
+                     'dev.keliver.generator.protocol.host']
+
+
+def add_components(app, kv):
+    """An app with app components (a ./components module): its plugins' versions and its modules in settings.gradle, its
+    plugins' marker groups in the exclusive plugin repository, and every dev.keliver library of its module build files
+    at <kv>. Idempotent. Nothing is written when the app has no components module."""
+    if not os.path.isfile(os.path.join(app, 'components', 'build.gradle')):
+        return
+    ps = os.path.join(app, 'settings.gradle')
+    s = open(ps, encoding='utf-8').read()
+    missing = [m for m in COMPONENT_MODULES if not os.path.isfile(os.path.join(app, m, 'build.gradle'))]
+    if missing:
+        fail(f"the app has a components module but no build.gradle in: {', '.join(missing)}")
+    # pluginManagement { plugins { ... } }: the plugin versions (the modules apply them without one).
+    pm = re.search(r"pluginManagement\s*\{", s)
+    pl = re.compile(r"\n([ \t]*)plugins\s*\{").search(s, pm.end()) if pm else None
+    if not pl:
+        fail("settings.gradle: no pluginManagement { plugins { } } block to add the app components' plugins to")
+    for pid in COMPONENT_PLUGINS:
+        line = f"id '{pid}' version '{kv}'"
+        if re.search(r"id '" + re.escape(pid) + r"' version '[^']+'", s):
+            s = re.sub(r"id '" + re.escape(pid) + r"' version '[^']+'", line, s)
+        else:
+            ind = pl.group(1) + "  "
+            at = pl.end()
+            s = s[:at] + f"\n{ind}{line}" + s[at:]
+            pl = re.compile(r"\n([ \t]*)plugins\s*\{").search(s, pm.end())
+    # The schema modules apply the Kotlin JVM plugin (the Redwood schema plugin requires it), at the multiplatform plugin's version.
+    km = re.search(r"id 'org\.jetbrains\.kotlin\.multiplatform' version '([^']+)'", s)
+    if not km:
+        fail("settings.gradle: no org.jetbrains.kotlin.multiplatform plugin version to put org.jetbrains.kotlin.jvm beside")
+    if "id 'org.jetbrains.kotlin.jvm' version" in s:
+        s = re.sub(r"id 'org\.jetbrains\.kotlin\.jvm' version '[^']+'", f"id 'org.jetbrains.kotlin.jvm' version '{km.group(1)}'", s)
+    else:
+        s = s.replace(km.group(0), km.group(0) + f"\n{pl.group(1)}  id 'org.jetbrains.kotlin.jvm' version '{km.group(1)}'", 1)
+    # The marker groups, in the exclusive plugin repository's filter (never the Plugin Portal for these).
+    m = re.search(r"(keliverLocalMavenPlugins[^\n]*\n[ \t]*)filter \{([^}]*)\}", s)
+    if not m:
+        fail("settings.gradle: no keliverLocalMavenPlugins filter to add the app components' plugin groups to")
+    body = m.group(2)
+    for pid in COMPONENT_PLUGINS:
+        if f"includeGroup('{pid}')" not in body:
+            body = body.rstrip() + f"; includeGroup('{pid}') "
+    s = s[:m.start()] + m.group(1) + "filter {" + body + "}" + s[m.end():]
+    inc = "include " + ", ".join(f"':{x}'" for x in COMPONENT_MODULES)
+    if inc not in s:
+        s = s.rstrip('\n') + f"\n// MS4-32 slice 3b: the app's own component modules (the port's, docs/COMPOSE_GENERATOR_DESIGN.md section 27).\n{inc}\n"
+    open(ps, 'w', encoding='utf-8').write(s)
+    for mod in COMPONENT_MODULES:
+        pb = os.path.join(app, mod, 'build.gradle')
+        b = open(pb, encoding='utf-8').read()
+        b = re.sub(r"'dev\.keliver:([a-z0-9-]+):[^']+'", r"'dev.keliver:\g<1>:" + kv + "'", b)
+        open(pb, 'w', encoding='utf-8').write(b)
+
+
 def move_app(app, kv, repo, fork, zg, zid, zv, kotlin, compose, coroutines, serialization):
     fork = fork == 'true'
     pj = os.path.join(app, 'keliver.portal.json')
@@ -127,6 +190,7 @@ def move_app(app, kv, repo, fork, zg, zid, zv, kotlin, compose, coroutines, seri
     open(pj, 'w', encoding='utf-8').write(json.dumps(c, indent=2) + '\n')
     open(ps, 'w', encoding='utf-8').write(s)
     open(pb, 'w', encoding='utf-8').write(b)
+    add_components(app, kv)
 
 
 def main(argv):
