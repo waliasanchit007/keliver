@@ -1372,7 +1372,7 @@ public data class GenOutlinedTextField1(
 @Widget(79)
 public data class GenTextField2(
   @Property(1) @NeverCached val value: kotlin.String?,
-  @Property(31) @NotData val valueAnswered: kotlin.Int,
+  @Property(31) @NeverCached val valueAnswered: kotlin.Int = 0,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,
@@ -1409,7 +1409,7 @@ public data class GenTextField2(
 @Widget(80)
 public data class GenOutlinedTextField2(
   @Property(1) @NeverCached val value: kotlin.String?,
-  @Property(31) @NotData val valueAnswered: kotlin.Int,
+  @Property(31) @NeverCached val valueAnswered: kotlin.Int = 0,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,
@@ -1528,7 +1528,7 @@ public data class GenBoxWithConstraints1(
 @Widget(34)
 public data class GenBasicTextField1(
   @Property(1) @NeverCached val value: kotlin.String?,
-  @Property(17) @NotData val valueAnswered: kotlin.Int,
+  @Property(17) @NeverCached val valueAnswered: kotlin.Int = 0,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,

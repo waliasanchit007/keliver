@@ -235,7 +235,13 @@ class Emitter(
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION || frameRules.replaysEmpty(w.decl.spec, c.param.name))},\n")
               // MS4-17 (review N1): the guest's count of handled value-change events, sent with `value`.
               if (c.param.name == "value" && w.decl.spec in TypeMap.reconciled) {
-                append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+                // MS4-36 slice 2c (review): the count is about one per keystroke, so in a stored frame of a field replayed
+                // empty it would reveal the typed length: `@NeverCached`, with the default the renderer starts from.
+                if (frameRules.replaysEmpty(w.decl.spec, "value")) {
+                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.neverCachedAnnotation()}val valueAnswered: kotlin.Int = 0,\n")
+                } else {
+                  append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+                }
               }
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {

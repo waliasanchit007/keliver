@@ -293,6 +293,9 @@ class FrameRuleEmitterTest {
     assertEquals("@Replayable\n", emitter.memberAnnotations(p))
     assertTrue(emitter.replaysEmpty(label.spec, "value"))
     assertTrue(!emitter.replaysEmpty(label.spec, "other"))
+    // The answered count (about one per keystroke) of such a field is `@NeverCached` too; without rules there is no annotation.
+    assertEquals("@NeverCached ", emitter.neverCachedAnnotation())
+    assertEquals("", FrameRuleEmitter(config(null), listOf(p)).neverCachedAnnotation())
     emitter.checkExceptions()
 
     // A parameter that is neither a String nor a TextFieldState, an unknown one, or a member that is also off: refused.

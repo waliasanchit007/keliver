@@ -51,6 +51,8 @@ import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.Change
+import dev.keliver.protocol.Create
+import dev.keliver.protocol.PropertyChange
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocolAdapter
 import dev.keliver.protocol.host.UiChange
@@ -336,6 +338,31 @@ class ProductCorpusFrameGateTest {
   }
 
   /**
+   * The most differing pixels a sample may have for the cause [differsFor] names (null: no cause is named, the expected list alone
+   * rules). Measured on the JVM (2026-12, 360 x 640 dp slot) and rounded up by half, for the platforms' text rendering: a
+   * regression is a different, larger picture, which the cause's own words must not excuse (review of #496). The empty text fields'
+   * `#defaults` and `#factory` forms differ by the guest's "Sample" (395 px); the `#explicit` forms set a label, a placeholder and
+   * more, so more is drawn without the typed text (5.5 to 6.0 thousand); `TimeInput` by its focus ring (676 px); the indicators
+   * by the arc's phase.
+   */
+  private fun differsBound(id: String): Int? {
+    val explicit = id.endsWith("#explicit")
+    val state = id.contains("(state,")
+    return when {
+      id.startsWith("BasicTextField(") -> if (explicit) 650 else 500 // 423, 320
+      id.startsWith("OutlinedTextField(") || id.startsWith("TextField(") -> when {
+        !explicit -> 600 // 395
+        id.startsWith("OutlinedTextField(") -> if (state) 9000 else 8500 // 6002, 5696
+        else -> if (state) 8800 else 8300 // 5858, 5552
+      }
+      id.startsWith("TimeInput(") -> 1000 // 676
+      id.startsWith("CircularProgressIndicator(") -> if (explicit) 650 else 200 // 435, 131
+      id.startsWith("LinearProgressIndicator(") -> if (explicit) 420 else 360 // 280, 236
+      else -> null
+    }
+  }
+
+  /**
    * MS4-36 slice 2c, item (4) (NF5's decision 14): the six text-field forms (Material 3 `TextField` and `OutlinedTextField`, and
    * `BasicTextField`, each with a `String` value and with a `TextFieldState`) are recorded and drawn EMPTY from a stored frame.
    * (1) Empty on the guest: the replay is pixel-equal to the live host, so the only difference the corpus lists (the guest's "Sample")
@@ -351,9 +378,23 @@ class ProductCorpusFrameGateTest {
 
     for ((i, level) in listOf(FrameContent.Whole, FrameContent.Shell).withIndex()) {
       var stored = ""
-      val outcome = run1(2010 + i, typed.id, batchesOf(typed, level), onFrame = { stored = it.snapshot.changes.toString() })
+      var answeredStored = listOf<String>()
+      val outcome = run1(
+        2010 + i,
+        typed.id,
+        batchesOf(typed, level),
+        onFrame = {
+          stored = it.snapshot.changes.toString()
+          // The count of handled value changes (about one per keystroke) would reveal how long the typed text is (review of #496):
+          // it is `@NeverCached`, so no change of a text field's `valueAnswered` is stored, at either level.
+          val widgetOf = it.snapshot.changes.filterIsInstance<Create>().associate { c -> c.id to c.tag.value }
+          answeredStored = it.snapshot.changes.filterIsInstance<PropertyChange>()
+            .filter { c -> ANSWERED_TAGS[widgetOf[c.id]] == c.propertyTag.value }.map { c -> c.toString() }
+        },
+      )
       assertTrue(outcome.endsWith("differing pixels"), "$level: recorded, drawn without the typed text: $outcome")
       assertTrue(stored.isNotEmpty() && TYPED !in stored, "$level: the typed text is not stored")
+      assertEquals(emptyList(), answeredStored, "$level: the typed length (valueAnswered) is not stored")
     }
 
     assertEquals("equal", run1(2020, typed.id, batchesOf(typed, FrameContent.Shell), heightsOnly = true))
@@ -445,6 +486,13 @@ class ProductCorpusFrameGateTest {
     // The ratchet (MS4-36, review M1). The expected list may only shrink: a sample that fails, differs, or is
     // refused for a new reason fails here; a sample that is now equal, or no longer refused, is fine.
     assertEquals(emptyList(), results.filter { it.second.startsWith("failed") }, "samples that failed to run")
+    // A named cause excuses only its own size of difference (review of #496): more pixels than the bound is a regression.
+    val overBound = results.filter { (id, outcome) ->
+      val bound = differsBound(id)
+      val pixels = outcome.substringBefore(' ').toIntOrNull() ?: Int.MAX_VALUE // -1: the pictures differ in size
+      outcome.endsWith("differing pixels") && bound != null && (pixels < 0 || pixels > bound)
+    }
+    assertEquals(emptyList(), overBound, "samples that differ by more pixels than the cause named for them explains (differsBound)")
     val expected = expectedList(expectedFile).filter { it.isNotBlank() }.associate { line ->
       line.substringBefore('\t') to line.substringAfter('\t')
     }
@@ -477,6 +525,9 @@ class ProductCorpusFrameGateTest {
 
 /** The text the typed-text test puts in every field; it must never reach a stored frame. */
 private const val TYPED = "typed 4242"
+
+/** The core schema's `valueAnswered` property tag by widget tag: GenTextField2 (79), GenOutlinedTextField2 (80), GenBasicTextField1 (34). */
+private val ANSWERED_TAGS = mapOf(79 to 31, 80 to 31, 34 to 17)
 
 private fun <W : Any> HostProtocolAdapter<W>.widgetsUnderForTest(id: dev.keliver.protocol.Id): Map<Int, dev.keliver.widget.Widget<*>> =
   @OptIn(dev.keliver.protocol.KeliverFrameMarksApi::class)

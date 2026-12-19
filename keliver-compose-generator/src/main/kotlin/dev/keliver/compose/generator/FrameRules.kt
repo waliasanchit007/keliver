@@ -226,6 +226,9 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
   /** The annotation of wire bookkeeping (`…IsDefault`, an event handle, a window count), or "". */
   fun bookkeepingAnnotation(): String = if (rules == null) "" else "${use("NotData")} "
 
+  /** `@NeverCached` with a trailing space, or "" without frame rules (a field the config replays empty: its answered count). */
+  fun neverCachedAnnotation(): String = if (rules == null) "" else "${use("NeverCached")} "
+
   /**
    * The annotation of an event the host's renderer sends about its own state, never on the user's
    * input (a lazy list's window, a slot's padding or constraints, a remote object's state): `@Report`,

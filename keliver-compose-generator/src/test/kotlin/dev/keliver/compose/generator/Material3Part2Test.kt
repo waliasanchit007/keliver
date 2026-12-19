@@ -69,7 +69,9 @@ class Material3Part2Test {
   /** MS4-17 (N1): the three `String` fields send the guest's count of handled events with `value`, one more property on the wire. */
   @Test fun stringFieldsSendTheGuestsAcknowledgement() {
     val schema = File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core/Generated.kt").readText()
-    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    // Never stored (review of #496): the count is about one per keystroke, so a stored frame of a password field would reveal its length.
+    assertEquals(3, Regex("""@NeverCached val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "valueAnswered is @NeverCached")
     assertEquals(3, Regex("""valueAnswered = valueAnswered\.intValue,""").findAll(guest + File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/Generated.kt").readText()).count())
     assertEquals(3, Regex("""rememberReconciledText\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
   }
