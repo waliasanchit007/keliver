@@ -1870,8 +1870,13 @@ server fed by `keliver-publish`:
   Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0. An app on another Kotlin
   can't embed it as source. A prebuilt, published host library would remove
   that; it isn't published.
-- **The theme** is Material 1: your Material 3 theme doesn't reach the Keliver
-  screen.
+- **The theme.** Your own Material theme doesn't reach the Keliver screen. A
+  0.5-line host (`appRuntime.keliverVersion` 0.5.0 or later) draws and tells the
+  guest a Material 3 theme of its own: the light or dark scheme by the system's
+  setting (`isSystemInDarkTheme()`), so a guest's theme reads follow dark mode.
+  Dynamic colour (Android 12+) is off; to turn it on, set `DYNAMIC_COLOR` to
+  `true` in the host's `KeliverLine.kt`. To use your own colours, edit
+  `KeliverTheme` in the same file. A 0.4-line host has Material 1 (no snapshot).
 - **Dependency versions.** Compose, OkHttp, Coil and the rest resolve together
   with your app's. From 0.3.15, `--embed` prints the module's dependency floor
   beside your app's declared versions before it writes, and says which of
