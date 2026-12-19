@@ -222,9 +222,10 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     is refused (added in the source).
   - *U70* (MoveNode write-back): a move into a one-line block (`item { Text("a") }`) opened the block on the
     statement's line at column 0. Write-back now opens a one-line block first (its statements on their own
-    lines, indented one step inside the call), whitespace only; through the relay the undo (and redo) restores every byte, by the relay's remembered texts
-    (F4); `WriteBack` alone, with no such memory, restores the document and leaves the block opened. Moving the only statement out of an `item { }` block deletes the emptied
-    block in the same batch (the editor sends `MoveNode` + `DeleteNode`), so no `item { }` is left behind, and
+    lines, indented one step inside the call), whitespace only; through the relay the undo (and redo)
+    restores every byte, by the relay's remembered texts (F4); `WriteBack` alone, with no such memory,
+    restores the document and leaves the block opened. Moving the only statement out of an `item { }`
+    block deletes the emptied block in the same batch (the editor sends `MoveNode` + `DeleteNode`), so no `item { }` is left behind, and
     its undo puts the block back byte for byte.
   - *U71* (the made-up root): the recognizer now tracks the made-up root to the body itself, so a screen whose
     body has several statements takes edits (they were all refused: the root had no source) and reorders its

@@ -3832,10 +3832,10 @@ Found in the D14 run (compile, ingest, device screenshot, write-back round-trip)
   the pure `WriteBack` call (no relay) still restores the document and leaves the block opened. `InspectorWriteBackTest` (`aTextMovedAfterAOneLineItemsTextLandsAtTheBlocksDepth`, `…Before…`) checks the file after the undo reads
   back as the same tree, with no statement at column 0 and the original once whitespace is collapsed, and that it is NOT byte-equal. What
   `git diff` shows after the undo of a move in `LazyColumn { item { Text("Header") } item { Text("Footer") } }`: both blocks changed from
-  `item { Text("Header") }` to `item {` / `Text("Header")` / `}` (the same for the footer), and nothing else. Why not fixed: write-back is stateless per
-  write, so at the undo it cannot tell a block it opened from one the author wrote on several lines (collapsing every single-statement block would
-  rewrite source nobody touched). Follow-up (about 1 agent-day): the relay remembers, per file, the blocks it opened (by handle, cleared on a
-  re-ingest that changes the file) and write-back closes those when the block's statements are back to the one it had, with a byte-for-byte test.
+  `item { Text("Header") }` to `item {` / `Text("Header")` / `}` (the same for the footer), and nothing else. Why the bare call cannot do
+  better: write-back is stateless per write, so at the undo it cannot tell a block it opened from one the author wrote on several lines
+  (collapsing every single-statement block would rewrite source nobody touched); the relay's remembered texts are what make its undo exact.
+  An in-memory record of the opened blocks would not cover the restart remainder above either: only a persisted per-file record would.
   Also fixed there: moving the only statement out of an `item { }` block deletes the emptied block in the same batch, and its undo restores the file
   byte for byte (that case is exact). U71 (the made-up root of a multi-statement body took no edit) is fixed; its edits, reorders and inserts are
   undone byte for byte, on generated and on legacy screens.
