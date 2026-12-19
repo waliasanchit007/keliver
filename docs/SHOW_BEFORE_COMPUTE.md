@@ -1943,7 +1943,7 @@ generated file; an exception that matches nothing fails generation.
 | a per-frame binding (`() -> Float`, `Density.() -> IntOffset`) | `@StyleToken` | one JSON form (binding name, numbers); `@NotData` refuses its type, as it may hold a String |
 | `IntrinsicSize`, `GridCells`, `StaggeredGridCells`, `PageSize` | `@NotData` | layout rules: numbers and enum names |
 | `ToggleableState` | none (review list) | a control's own state, like `checked` |
-| a host-state handle (`RemoteObjectWire`), structured text (`AnnotatedStringWire`) | none: **the member is not `@Replayable`** | fail closed until slice 2's hook (the handle) and a text-path rule for the span codec (structured text) |
+| a host-state handle (`RemoteObjectWire`), structured text (`AnnotatedStringWire`) | none: **the member is not `@Replayable`** | fail closed until slice 2's hook (the handle) and a text-path rule for the span codec (structured text); slice 2b gives each its rule, below |
 
 Declarations taken off `@Replayable` by `notReplayable` exceptions: **window or popup**
 (`ModalBottomSheet`, `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`, `ExposedDropdownMenu`, both
@@ -2054,13 +2054,117 @@ reason: windows, popups and live input off `@Replayable` by config (about 53), a
 hook (the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`,
 the four pickers, about 25) and `AnnotatedString` text (`Text`, `BasicText`).
 
-**Costed, not done in this PR** (agent-days, by the plan row's numbering): (1) the non-null handles, one hook per widget
+**Costed, not done in this PR** (agent-days, by the plan row's numbering; slice 2b, below, did (1) and (3)): (1) the non-null handles, one hook per widget
 (a drawer's state is `Closed` at the first frame, a picker's selection is data), about 1.5; (3) `TextLines` and text
 paths for `AnnotatedString` on `Text`, `BasicText` and the Material 3 text widgets, with I4's height test (the
 generator's host emitter, then the gate on `Shell`), about 1.5; (4) text fields replayed empty (decision 14), about 0.5;
 (5) the pager's auto-advance held for `LocalContentShown`, about 0.5; (8) `Semantics` and the draw scopes, about 1;
 (9) the timer-driven widgets (the 4 differing indicator samples: exclude, snap or accept as an expected difference),
 about 0.5; (10) I4's height-equality test and the gate's iOS run, about 0.5.
+
+### The product groups' rules (MS4-36 slice 2b)
+
+Slice 2b does the plan row's items (1), the non-null host-state handles, and (3), `TextLines` on the `AnnotatedString` text
+paths. Items (4), (5), (8), (9) and (10) are costed below, not built; item (7)'s recorder guard (an owner decision is open) and the
+determinate progress fraction are untouched.
+
+**(1) A non-null handle is recorded only at its origin.** A group's config lists each such handle under `frameRules.origins`,
+one entry per widget and parameter, each with its reason (`core.json`, `material3-pickers.json`). An entry does four things:
+
+- the member is `@Scrolls` (the recorder already asks a `@Scrolls` widget's `ScrollOrigin` at the ready edge and blocks with
+  `notAtOrigin` or `noScrollOrigin:<tag>`; the name is reused for "has a position", see the question at the end);
+- the handle is `@StyleToken`: the stored frame keeps its wire (`id`, `type`, `init`, `observed`, `restore`; at an origin it
+  holds codes and numbers, never text) and the replay builds a FRESH state from it;
+- the generated renderer keeps the host state it resolved (`h_<param>`) and answers `ScrollOrigin.atOrigin` with the hand-written
+  `State.atFrameOrigin(wire)` of the group's `FrameOrigins.kt`: a missing function is a compile error in the generated module;
+- the review list gets the member's line (one per widget).
+
+A fresh state is the drawn state when three things hold, and each `atFrameOrigin` checks all three: the host state is at rest at
+its first value; the wire's factory arguments ask for no other first value (`init` carries "the position the guest last knew":
+a state the guest started elsewhere is a preset, which is data and which `Shell` would keep inside the handle); and no guest
+command is on the wire (a replay would run it again). A handle the guest did not send (a defaulted `state`) is the host's own
+fresh default state, with nothing on a wire to check. The user's own input before the recording ends it already (`input`), so
+the origin rule covers what is not input: a guest command, a preset, an animation still running.
+
+| Widget (handle) | Origin | Blocks when |
+|---|---|---|
+| `ModalNavigationDrawer`, `DismissibleNavigationDrawer`, `ModalDrawerSheet`, `DismissibleDrawerSheet` (`drawerState`) | `Closed`, target `Closed`, no animation; `initialValue` absent or `Closed` | open, opening or closing; started open |
+| `SwipeToDismissBox` (`state`) | `Settled`, target `Settled`, `dismissDirection` `Settled`; `initialValue` absent or `Settled` | held part way, settled on a dismiss value, started dismissed |
+| `PullToRefreshBox`, `PullToRefreshDefaults.Indicator` (`state`) | `distanceFraction == 0` and not animating; the widget's `isRefreshing` is `@BlocksFrameWhenTrue` | pulled, animating back, refreshing |
+| `WideNavigationRail` (`state`) | `Collapsed`, target `Collapsed`; `initialValue` absent or `Collapsed` | expanded, expanding, started expanded |
+| `DatePicker`, `DateRangePicker` (`state`) | nothing selected, picker mode, no preset on the wire | any selection (a preset date is the guest's data) |
+| `TimePicker` (`state`) | 00:00 (the factory's defaults), no other `initialHour` or `initialMinute` on the wire | any other time |
+| `SnackbarHost` (`hostState`) | no snackbar showing, no command on the wire | a message showing (a message is data) |
+
+`SnackbarHost` is not on the plan row's list; it is the one other non-null handle in core, and without it every `Scaffold` that has a
+snackbar host stays unrecorded. **`TimeInput` is not recorded.** It had an origin rule like `TimePicker`'s, and the gate showed
+its 4 samples differ against live (two live text fields: focus and caret), so the config takes it off `@Replayable` until item
+(4) (text fields replayed empty) exists. A refreshing `PullToRefreshBox` is the corpus's `#defaults` sample: the origin check
+(the indicator is animating) refuses it before the fold's `refreshing` would, so its reason in the ratchet changes to `notAtOrigin`.
+
+`FrameHooksTest` has a case per widget kind: at its origin the renderer is `atOrigin`, and moved off it (by a guest command,
+by a preset, or by a held touch) it is not. They pass on the JVM. A command still on the wire (sent, not yet acknowledged) is the one
+case they do not reach on its own: the host runs a command within the frames the test pumps, so the guest-command cases move the
+host state too. `wire.commands.isEmpty()` is the check; a test that holds a command back is left to item (10)'s iOS run.
+
+**(3) `TextLines` on an `AnnotatedString` text.** `Text` and `BasicText`'s `AnnotatedString` overloads (`GenText2`, `GenBasicText2`;
+no other Material 3 widget holds a text of its own: the rest take slots) hook `onTextLayout` while a recorder listens, as the String
+overloads do (`onTextLayout` is passed `{}` when nobody listens: Compose's `Text(AnnotatedString)` takes a non-null callback), and are
+`@Replayable`: the `AnnotatedStringWire` is text, with no annotation. The wire is `[text, [annotation…]]`, and `Shell` replaces EVERY
+string of a value that has no `@TextPaths`, in document order: the text, then each annotation's kind (`"s"`, `"u"`, …), link target
+and tag. So the renderer's `TextLines.lines` answers one entry per string: the text from its layout (`FrameHooks.drawnAnnotatedLines`:
+the same lines and placeholder counts as a plain String, measured in the text's base style), every other string with its own line
+lengths (`plainTextLines`: not drawn). What a `Shell` frame then draws is the plain placeholder: the placeholder is shorter than
+the text, so the host's parse skips every annotation whose range is outside it, and a replaced kind names no annotation, which
+the parse also skips. So no link target reaches the disk in `Shell` (`Whole` keeps the value, as it keeps every text), and a
+span cannot make the replayed lines wrap differently from the placeholder's measurement. The parse reports each skip once
+(`reportMismatchOnce`, a fixed message with no text in it), which a `Shell` frame will show in the host's mismatch log. A
+span that makes a line taller than the base style (a bigger font, an emoji line) makes the placeholder shorter than the text:
+`toTextLines` refuses it as `notMeasured:height` and the write is blocked, which is the I4 rule's own answer. I did not use
+`@TextPaths` for this: its parser checks each path against the property's type, and `AnnotatedStringWire` wraps a `JsonElement`.
+
+Tests: `FrameHooksTest` (the answer's shape: the first entry holds the text's laid-out lines, one entry per other string, the link
+target among them; a malformed wire or an unlaid text answers null); `ProductCorpusFrameGateTest.anAnnotatedTextInAShellFrameKeepsItsHeight`
+(the real recorder at the `Shell` level: a narrow box with a bold span and a link, and one with no annotation, replay as tall as
+live; the rich-text panel (`RichTextPanel`) is refused with `notMeasured:height:<Text>` on this Mac, as the rule says).
+**The ratchet has no `AnnotatedString` sample:** the generated corpus only draws the String overloads, so no line of
+`frame-gate.expected.txt` is about item (3).
+
+**The ratchet, at this PR.** 478 equal, 4 differ, 58 not recorded, 0 failed (454, 4 and 82 before). Line by line, 24 listed samples
+left the list (each shows 0 differing pixels replayed against live) and 1 changed its reason; nothing was added:
+
+| Samples | Was | Now |
+|---|---|---|
+| `ModalNavigationDrawer`, `DismissibleNavigationDrawer` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `ModalDrawerSheet`, `DismissibleDrawerSheet` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `SwipeToDismissBox` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `PullToRefreshBox#explicit` | not recorded: notReplayable | equal |
+| `PullToRefreshBox#defaults` | not recorded: notReplayable | not recorded: **notAtOrigin** (a refreshing box; the only changed line) |
+| `WideNavigationRail` (#defaults, #explicit, `WideNavigationRailDefaults.colors()`) | not recorded: notReplayable | equal |
+| `DatePicker` (#defaults, #explicit, three factory samples), `DateRangePicker` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `TimePicker` (#defaults, #explicit, `TimePickerDefaults.layoutType()`) | not recorded: notReplayable | equal |
+| `TimeInput` (4 samples) | not recorded: notReplayable | unchanged (taken off `@Replayable` by config: it differed) |
+
+What stays not recorded: windows and popups (36 samples), live text input (21, of them 4 `TimeInput`) and the one refreshing box.
+The review list gained 17 lines, changed 4 and opened a section for the pickers group. Ten are member lines, one per newly replayable
+widget (the two drawers, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `SnackbarHost`, `WideNavigationRail`, the three
+pickers); the `Text`, `BasicText`, `ModalDrawerSheet` and `DismissibleDrawerSheet` lines now say `x2` (the second overload became
+replayable). Seven are kept values, each an interaction toggle the frame keeps as it is: `gesturesEnabled` on both drawers and on
+`SwipeToDismissBox`, `SwipeToDismissBox`'s two `enableDismissFrom…`, and `showModeToggle` on both date pickers. None is a name-wide
+exception.
+
+**Wire:** none. `FrameHooks.drawnAnnotatedLines`, `FrameOrigins.kt` and the generated renderers are host code; the schemas gain only
+frame-rule annotations; the `keliver-api.xml` files, the locks and the protocol are unchanged.
+
+**Costed, not built** (agent-days; (1) and (3) are done): (4) text fields replayed empty (NF5's decision 14), now with `TimeInput` and
+`DatePicker`'s input mode behind it: about 0.5 for the fields, +0.25 to bring `TimeInput` back; (5) the pagers' auto-advance held for
+`LocalContentShown`, about 0.5; (8) `Semantics` and the draw scopes (`ExtraSemantics`, `ExtraDrawBehind`, `ExtraDrawWithContent`,
+`ExtraGraphicsLayer`, `ExtraProgressSemantics`), about 1; (9) the timer-driven widgets (the 4 differing indicator samples: exclude,
+snap or accept), about 0.5; (10) I4's height-equality test over every generated text-bearing widget (the `Text` AnnotatedString
+now joins the String one) and the gate's iOS run on the simulator, about 0.5. **A question for the maintainers, cheap before the
+0.5.0 freeze:** reusing `@Scrolls` for "a drawer, a swipe box, a picker has a position" works with no recorder change, but its name
+says scroll; a rename to `@AtOrigin` (keliver-schema, the parser, the codegen's `scrollingWidgets`, three API dumps) is about
+0.5 day if wanted.
 
 ## 8. Alternatives considered and rejected
 
