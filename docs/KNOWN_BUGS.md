@@ -3807,8 +3807,9 @@ Found in the same run (PR #460's screens). The first is fixed in MS4-30 slice 3;
 - **A local `val` followed by a `Column` body ingests as 2 RawCode.** The statements before the root composable and the composable
   itself are each recognized as RawCode.
   **FIXED in MS4-29f (draft PR):** on a Compose-shaped component a plain body-level `val x = <expression>` (no `var`, delegate, annotation
-  or parameter shadow) is code the editor leaves alone: no node and no RawCode, so the root is the composable itself (no made-up wrapper),
-  and an edit is written and undone byte for byte (`ValBeforeRootIngestTest`). Still RawCode: a `var`, a delegated local (`by remember`),
+  or parameter shadow) placed before the first composable statement is code the editor leaves alone: no node and no RawCode, so the root is
+  the composable itself (no made-up wrapper), and an edit is written and undone byte for byte (`ValBeforeRootIngestTest`). Still RawCode: a
+  `val` AFTER a composable (moving a node above it would no longer compile), a `var`, a delegated local (`by remember`),
   a local that shadows a parameter, and a widget that READS the local (`Text(greeting)`: the local is no binding). A legacy (Redwood
   schema) component stays opaque on a local it cannot read, as K6 says.
 - **A component with a multi-statement body overlaps in component editing.** The statements' boxes overlap on the canvas.

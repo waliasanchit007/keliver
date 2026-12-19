@@ -615,10 +615,17 @@ object Recognizer {
       if (ctx is NameCtx.Component) body.statements.filterIsInstance<KtProperty>().mapNotNullTo(pendingLocals) { it.name }
       // Top-level statements have no layout parent: no scope receiver in source.
       val single = body.statements.count { !isLocal(it) } == 1
+      var seenNode = false
       val statements = body.statements.mapNotNull { st ->
-        // MS4-29f (U71): a plain `val x = <expression>` that is no derived condition stays code the editor does not touch (no node, no
-        // RawCode); a `var`, a delegated or annotated local and a name that shadows a parameter are state or ambiguous: RawCode as before.
-        if (isLocal(st)) localWhy(st)?.let { if (isPlainValueLocal(st)) null else raw(st, it) } else statementToNode(st, emptySet(), null, isRoot = single)
+        // MS4-29f (U71): a plain `val x = <expression>` that is no derived condition and comes BEFORE the first composable statement stays
+        // code the editor does not touch (no node, no RawCode); a later one stays RawCode (a node moved above it would no longer compile),
+        // as do a `var`, a delegated or annotated local and a name that shadows a parameter.
+        if (isLocal(st)) {
+          localWhy(st)?.let { if (!seenNode && isPlainValueLocal(st)) null else raw(st, it) }
+        } else {
+          seenNode = true
+          statementToNode(st, emptySet(), null, isRoot = single)
+        }
       }
       // MS4-30 slice 3 (U71): the made-up root's handle names the body itself, so write-back merges its children there.
       return statements.singleOrNull() as? DocNode.Widget

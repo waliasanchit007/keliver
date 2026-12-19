@@ -95,6 +95,19 @@ class ValBeforeRootIngestTest {
     assertTrue(read.root.type.contains(".Column#"))
   }
 
+  @Test fun aValAfterAComposableStaysVisibleSoNoMoveCanHideIt() {
+    // [A, B, val g, C(g)]: moving C above `val g` would not compile, so `val g` must not be hidden (it is RawCode, and C reads it).
+    val src = source("Text(\"A\")", "Text(\"B\")", "val g = \"g\"", "Text(g)")
+    val rec = recognize(src)
+    val kids = rec.root.children
+    assertEquals(4, kids.size, kids.toString())
+    val g = kids[2]
+    assertTrue(g is DocNode.RawCode && "val g" in g.text, g.toString())
+    // A val BEFORE the first composable is still hidden.
+    val before = recognize(source("val g = \"g\"", "Text(\"A\")", "Text(\"B\")"))
+    assertEquals(2, before.root.children.size)
+  }
+
   @Test fun twoComposablesAfterAValKeepTheMadeUpRoot() {
     val src = source("val greeting = \"Hello\"", "Text(\"a\")", "Text(\"b\")")
     val rec = recognize(src)

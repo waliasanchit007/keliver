@@ -258,8 +258,9 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
   per-frame lambdas (`progress = { fill }`), state handles held in a local, the other transitions and specs.
 - **A template part over an item** (MS4-29f): the item of an `items(list) { name -> }` / `itemsIndexed` block is a bare-name binding when
   the list is a declared `List<String|Int|Long|Boolean>`; the canvas does not substitute it per row yet (as it does not an index).
-- **A `val` before the root** (MS4-29f, U71): a plain `val x = <expression>` on a Compose-shaped component is code the editor does not touch
-  (no node, no RawCode); a `var`, a delegated local and a read of the local by a widget stay RawCode.
+- **A `val` before the root** (MS4-29f, U71): a plain `val x = <expression>` on a Compose-shaped component, placed BEFORE the first
+  composable statement, is code the editor does not touch (no node, no RawCode); a `val` after a composable (a node moved above it would no
+  longer compile), a `var`, a delegated local and a read of the local by a widget stay RawCode.
 - **Resolution is by the file's imports only.** A same-package declaration in *another* file, and
   a legacy star import that also gives a generated name, are not seen.
 - **Conditions on the canvas** read single-term Boolean and emptiness tests only (ingest reads
