@@ -18,7 +18,19 @@ export const T = GENERATED
  * panel reads `verticalArrangement`, `horizontalAlignment`); the legacy one humanises a schema prop name.
  * (A component's props are labelled from its signature in both: `Label`.)
  */
-export const L = GENERATED ? { text: 'text' } : { text: 'Text' };
+export const L = GENERATED
+  ? { text: 'text', maxLines: 'maxLines', fontSize: 'fontSize', color: 'color' }
+  : { text: 'Text', maxLines: 'Max lines', fontSize: 'Font size', color: 'Color argb' };
+
+/**
+ * The divider the palette tests insert. Legacy's is keliver-material's `Divider`; the generated palette offers Material 3's
+ * `HorizontalDivider` (and `VerticalDivider`, so the search is the whole name and the row is matched exactly). It has no
+ * required event, so a click or a drop inserts it without the action picker (#491). `header` is a regex source for the
+ * properties panel's first line once it is selected; `importPkg` is the package its import line names.
+ */
+export const DIVIDER = GENERATED
+  ? { name: 'HorizontalDivider', header: '^HorizontalDivider', importPkg: 'dev.keliver.compose.material3' }
+  : { name: 'Divider', header: '^Divider #', importPkg: 'dev.keliver.material.compose' };
 
 /** The outline row type a relay document node type is shown as: the generated outline drops the package and tag. */
 export const outlineType = (type) => (GENERATED ? type.replace(/#\d+$/, '').split('.').pop() : type);
@@ -86,12 +98,25 @@ export const SRC = GENERATED
   ? {
     visitsLabelLine: (suffix) => `            label = "Visits${suffix}",`,
     textCallOpen: 'Text(',
+    // Where an insert next to the "Recent sites" title lands: the title is a CardTitle inside a Box here, so a drop on its
+    // lower edge lands after it, inside the Box (E15); a drop beside it, in the root's margin, lands after the Box (F3).
+    afterTitle: /text = "Recent sites",\n {6}\)\n {6}HorizontalDivider\(\)\n/,
+    afterTitleBeside: /text = "Recent sites",\n {6}\)\n {4}\}\n {4}HorizontalDivider\(\)\n/,
+    // Whether an outline row is the "Recent sites" title: the generated outline lists the type only.
+    isTitleRow: (r) => r?.type === 'CardTitle',
+    // The fontSize / colour literals the generated inspector writes (TextUnit and Color values).
+    fontSizeLine: (n) => `      fontSize = ${n}.sp,`,
+    colorLine: (hex8) => `      color = Color(0x${hex8}),`,
     archiveCall: 'Text(\n        text = "Archive",\n        fontSize = 14.sp,\n        color = Color(0xFF1B1B1F),\n      )',
     archiveAuthored: 'Text(fontSize = 14.sp, text = "Archive", color = Color(0xFF1B1B1F))',
   }
   : {
     visitsLabelLine: (suffix) => `          label = "Visits${suffix}",`,
     textCallOpen: 'StyledText(',
+    afterTitle: /tintArgb = -5051406,\n {4}\)\n {4}Divider\(\)\n/,
+    afterTitleBeside: /tintArgb = -5051406,\n {4}\)\n {4}Divider\(\)\n/,
+    isTitleRow: (r) => /Recent sites/.test(r?.text ?? ''),
+    fontSizeLine: (n) => `      fontSize = ${n},`,
     archiveCall: 'StyledText(\n        text = "Archive",\n        fontSize = 14,\n        colorArgb = -15000801,\n      )',
     archiveAuthored: 'StyledText(fontSize = 14, text = "Archive", colorArgb = -15000801)',
   };

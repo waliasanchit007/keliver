@@ -47,7 +47,9 @@ for (const f of fs.readdirSync(testDir).filter((f) => f.endsWith('.test.mjs')).s
 const kind = process.env.E2E_FIXTURE_KIND || 'legacy';
 if (kind !== 'legacy' && kind !== 'generated') { console.error(`run.mjs: E2E_FIXTURE_KIND must be legacy or generated, not ${kind}`); process.exit(2); }
 const matching = tests.filter((t) => !grep || grep.test(`${t.id} ${t.title}`));
-const skipped = kind === 'generated' ? matching.filter((t) => t.legacyOnly) : [];
+// A test with a `generatedOnly` string is the generated counterpart of a legacy-only test (E8g beside E8): it runs on the
+// generated pair only, and the legacy pair lists it as skipped the same way.
+const skipped = matching.filter((t) => (kind === 'generated' ? t.legacyOnly : t.generatedOnly));
 const selected = matching.filter((t) => !skipped.includes(t));
 if (!selected.length) { console.error('run.mjs: no test matches E2E_GREP'); process.exit(2); }
 
@@ -57,7 +59,7 @@ const results = [];
 const started = Date.now();
 
 console.log(`editor-e2e: ${selected.length} test(s) against ${editorUrl} (relay :${relay.port}, ${kind} fixture)\n`);
-for (const t of skipped) console.log(`skip  ${t.id.padEnd(6)} ${t.title}\n      legacy-only: ${t.legacyOnly}`);
+for (const t of skipped) console.log(`skip  ${t.id.padEnd(6)} ${t.title}\n      ${t.legacyOnly ? `legacy-only: ${t.legacyOnly}` : `generated-only: ${t.generatedOnly}`}`);
 if (skipped.length) console.log('');
 
 for (const t of selected) {
@@ -141,9 +143,9 @@ const failed = results.filter((r) => !r.ok);
 const total = Date.now() - started;
 fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify({
   editorUrl, fixture: kind, total, results,
-  skipped: skipped.map((t) => ({ id: t.id, title: t.title, file: t.file, legacyOnly: t.legacyOnly })),
+  skipped: skipped.map((t) => ({ id: t.id, title: t.title, file: t.file, legacyOnly: t.legacyOnly, generatedOnly: t.generatedOnly })),
 }, null, 2));
 const xfail = results.filter((r) => r.status === 'xfail').length;
 console.log(`\neditor-e2e (${kind} fixture): ${results.filter((r) => r.status === 'ok').length} passed, ${failed.length} failed` +
-  `${xfail ? `, ${xfail} known bug(s)` : ''}${skipped.length ? `, ${skipped.length} legacy-only skipped` : ''}, ${results.length} total (${(total / 1000).toFixed(1)}s)`);
+  `${xfail ? `, ${xfail} known bug(s)` : ''}${skipped.length ? `, ${skipped.length} ${kind === 'generated' ? 'legacy-only' : 'generated-only'} skipped` : ''}, ${results.length} total (${(total / 1000).toFixed(1)}s)`);
 process.exit(failed.length ? 1 : 0);
