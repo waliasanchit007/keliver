@@ -105,7 +105,7 @@ Each group has a page listing every widget and modifier with its parameters (typ
 ## Rules an author must keep
 
 - Use only names from these pages. A name that exists in Compose but is not listed fails to compile with a message; follow it.
-- Parameters marked `unsupported` are left out. Parameters of kind `event lambda` are callbacks; the guest receives each call.
+- Parameters marked `unsupported` are left out. A parameter typed as a callback (`onValueChange: (String) -> Unit`) is an event; the guest receives each call with those arguments.
 - Modifier order matters, as in Compose.
 - Where a widget lists an opt-in, add `@OptIn(<that annotation>::class)` to the function (or the file).
 - Import values (`Color`, `dp`, `Arrangement`, `Alignment`, `MaterialTheme`, `TextStyle`, `FontWeight`, …) from `dev.keliver.compose.…`, listed on the Value mirrors page; `remember`, `mutableStateOf`, `LaunchedEffect` and `@Composable` stay `androidx.compose.runtime`.

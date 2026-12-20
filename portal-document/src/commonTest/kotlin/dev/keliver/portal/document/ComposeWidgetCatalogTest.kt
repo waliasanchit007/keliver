@@ -239,6 +239,32 @@ class ComposeWidgetCatalogTest {
     assertTrue("defined 2 times (groups t and v)" in twice.message.orEmpty(), twice.message)
   }
 
+  /** MS4-34 slice 2b: an event's callback arguments are read when present, and unknown (null) in metadata written before. */
+  @Test fun anEventsSignatureIsAdditive() {
+    val withArgs = ComposeWidgetCatalog.parse(
+      """
+      {"group": "e", "widgets": [
+        {"name": "Field", "guest": "$m3.Field", "tag": 1, "params": [
+          {"name": "onValueChange", "kind": "event", "eventArgs": [{"name": "newValue", "type": "kotlin.String"}]},
+          {"name": "onCheckedChange", "kind": "event", "nullable": true, "eventArgs": [{"type": "kotlin.Boolean"}]},
+          {"name": "onMove", "kind": "event", "eventArgs": [{"name": "from", "type": "kotlin.Int"}, {"type": "kotlin.Int"}]},
+          {"name": "onClick", "kind": "event", "eventArgs": []},
+          {"name": "title", "kind": "string", "type": "kotlin.String"}]}],
+       "modifiers": []}
+      """.trimIndent(),
+    )
+    fun arg(name: String) = withArgs.widgetEntries.single().params.single { it.name == name }.eventArgs
+    assertEquals(listOf("newValue: kotlin.String"), arg("onValueChange")?.map { it.toString() })
+    assertEquals(listOf(null), arg("onCheckedChange")?.map { it.name })
+    assertTrue(withArgs.widgetEntries.single().params.single { it.name == "onCheckedChange" }.nullable)
+    assertEquals(listOf("from: kotlin.Int", "kotlin.Int"), arg("onMove")?.map { it.toString() })
+    assertEquals(emptyList(), arg("onClick"))
+    assertNull(arg("title"), "a value parameter has no event arguments")
+    // The metadata before slice 2b: the same event, no field: unknown, not "no arguments", and nothing fails.
+    val old = catalog.widgetEntries.single { it.name == "Button" }.params.single { it.name == "onClick" }
+    assertNull(old.eventArgs)
+  }
+
   /** The reader drives a generated document's ops: scoped modifiers by the parent's content scope, as legacy's do. */
   @Test fun aGeneratedDocumentUnderTheReader() {
     fun c(json: String) = PropValue.Lit("c", s = json)
