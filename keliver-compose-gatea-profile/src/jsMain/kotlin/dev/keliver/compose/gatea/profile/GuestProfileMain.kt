@@ -464,12 +464,13 @@ internal class ProfileRun(
    * [b1Slice] to compose one slice per step. [shell] other than [B1Shell.Full] composes that loading
    * shell (B1Shells.kt) instead of the detail.
    */
-  fun b1Prepare(row: Int, sliced: Boolean, shell: B1Shell = B1Shell.Full): StepResult {
+  fun b1Prepare(row: Int, sliced: Boolean, shell: B1Shell = B1Shell.Full, variant: String? = null): StepResult {
     val stack = checkNotNull(b1Stack) { "b1prep needs b1=1" }
     reset()
     val start = now()
     stack.sliced = sliced
     stack.shell = shell
+    stack.variant = variant
     stack.target = page.items[row]
     settle()
     return result("b1prep", start)
@@ -707,7 +708,9 @@ private fun command(c: String): String {
     // (B1Shells.kt's loading shells).
     "b1prep" -> {
       val parts = arg.split(':')
-      current!!.b1Prepare(parts[0].toInt(), parts[1] == "1", B1Shell.of(parts.getOrElse(2) { "full" })).toJson()
+      // <shell> may carry a speed-spike variant: `simple@v-spacer-size` (B1Variants.kt).
+      val spec = parts.getOrElse(2) { "full" }
+      current!!.b1Prepare(parts[0].toInt(), parts[1] == "1", B1Shell.of(spec.substringBefore('@')), spec.substringAfter('@', "").ifEmpty { null }).toJson()
     }
     "b1slice" -> current!!.b1Slice(arg.toInt())
     // NF5 B1 sections: one call of a sectioned preparation (the chrome, then each section).
@@ -766,6 +769,21 @@ fun main() {
   val items = (a["items"] ?: "20").toInt()
   val warmup = (a["warmup"] ?: "3").toInt()
   val iterations = (a["iterations"] ?: "30").toInt()
+  a["b1shell"]?.let { shell ->
+    // NF5 B1 speed spike (docs/nf5-b1/SPEED.md): `b1shell=simple|heavy|list|full[,b1mode=none]`
+    // composes that shell hidden, in one go, `warmup + iterations` times, for a Node CPU profile.
+    command("init:mode=${a["b1mode"] ?: "kotlinx"},items=$items,b1=1,heavy=${a["heavy"] ?: "0"}")
+    command("first")
+    var sum = 0.0
+    repeat(warmup + iterations) { i ->
+      val ms = command("b1prep:${i % 5}:0:$shell").substringAfter("\"ms\":").substringBefore(',').toDouble()
+      if (i >= warmup) sum += ms
+      command("b1reset")
+    }
+    println("B1_NODE shell=$shell n=$iterations meanMs=${(sum / iterations * 1000).toLong() / 1000.0}")
+    command("close")
+    return
+  }
   for (mode in modes) {
     println("GUEST_PROFILE " + runMode(mode, items, warmup, iterations, a["timeCalls"] == "1", a["reload"] == "1", a["retain"] == "1", Nf3.of(a)))
   }

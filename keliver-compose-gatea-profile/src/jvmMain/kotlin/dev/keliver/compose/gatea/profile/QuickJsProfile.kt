@@ -83,7 +83,7 @@ fun main(args: Array<String>) {
     // (default full: the detail with its data), `budgets=<checks>+…`.
     try {
       runBlocking(dispatcher) {
-        b1Runs(bundle, manifest, dispatcher, (a["heavy"] ?: "0").split('+'), (a["shells"] ?: "full").split('+'), (a["budgets"] ?: "4+16+64+1000000").split('+').map { it.toInt() }, warmup, iterations, items, File(out, "$label.jsonl"))
+        b1Runs(bundle, manifest, dispatcher, (a["heavy"] ?: "0").split('+'), (a["shells"] ?: "full").split('+'), (a["budgets"] ?: "4+16+64+1000000").split('+').map { it.toInt() }, warmup, iterations, items, File(out, "$label.jsonl"), a["b1mode"] ?: "kotlinx")
       }
     } finally {
       dispatcher.close()
@@ -693,9 +693,12 @@ private fun b1Runs(
   iterations: Int,
   items: Int,
   file: File,
+  mode: String = "kotlinx",
 ) {
   val lines = ArrayList<String>()
   // The cases: the full detail per `heavy`, and each loading shell (B1Shells.kt; `heavy` irrelevant).
+  // A shell may be `<shell>@v-<trim>…` (the speed spike's variants, B1Variants.kt); `mode` is the
+  // recording encoding (`kotlinx` as shipped; `direct`, `modcache`, `none` are the library-side bounds).
   val cases = shells.flatMap { shell -> if (shell == "full") heavies.map { it to shell } else listOf("0" to shell) }
   for ((heavy, shell) in cases) {
     val zipline = Zipline.create(dispatcher)
@@ -715,22 +718,26 @@ private fun b1Runs(
         return (System.nanoTime() - t) / 1e6 to r
       }
       fun checkTitle(i: Int) {
+        if (mode == "none") return // nothing is encoded: the wire holds no text
+        if ("-part" in shell && !shell.endsWith("part0")) return // a section without the header's title
         // The hidden batch: the item's title for the detail, a text only that shell has for a shell.
-        val title = when (shell) {
+        val title = when (shell.substringBefore('@')) {
           "full" -> "Order #${1000 + i % 5}"
           "list" -> "Load 1,000"
           else -> "Loading"
         }
         check(title in cmd("wire")) { "b1 heavy=$heavy shell=$shell step $i: the batch does not show $title" }
       }
-      cmd("init:mode=kotlinx,items=$items,b1=1,heavy=$heavy")
+      cmd("init:mode=$mode,items=$items,b1=1,heavy=$heavy")
       cmd("first")
       val nop = ArrayList<Double>()
       repeat(200) { nop += timed("nop").first }
 
       val full = ArrayList<Double>()
       repeat(warmup + iterations) { i ->
-        val (ms, _) = timed("b1prep:${i % 5}:0:$shell")
+        val (ms, stepJson) = timed("b1prep:${i % 5}:0:$shell")
+        // What was composed, for comparing variants: the first step's counts and batch hash.
+        if (i == 0) println("QJS B1 shape heavy=$heavy shell=$shell mode=$mode: $stepJson")
         checkTitle(i)
         cmd("b1reset")
         if (i >= warmup) full += ms
@@ -756,6 +763,7 @@ private fun b1Runs(
           val (emitMs, _) = timed("b1emit")
           checkTitle(i)
           cmd("b1reset")
+          if (i == warmup + 1) println("QJS B1 slices shell=$shell budget=$budget: " + slices.joinToString(" ") { "%.1f".format(it) })
           if (i >= warmup) {
             start += startMs
             emit += emitMs
