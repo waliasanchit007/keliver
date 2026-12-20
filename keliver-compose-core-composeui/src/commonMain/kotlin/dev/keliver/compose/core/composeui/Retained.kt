@@ -151,16 +151,28 @@ internal class ComposeUiExtraRetained :
       val shown = hostShown
       if (shown != null && guestHandled < sent) {
         val index = widgets.indexOfFirst { (it as? ComposeUiExtraRetainedEntry)?.key == shown }
-        if (index >= 0 && effectiveState(index).drawable) return index
+        if (index >= 0) {
+          if (!statesDeclared) return index
+          // The host went back to this entry. If it stopped being drawable before the guest answered (Pending), the
+          // nearest drawable entry BELOW it shows: never the entry the user left, which sits above it (I14).
+          return nearestDrawableAtOrBelow(index)
+        }
       }
       if (!statesDeclared) return widgets.lastIndex
-      // I14: the nearest drawable entry from the top. A `Pending` or `Prepared` entry is skipped, and an
-      // earlier state of it is never used: the entry below it shows until its content agrees with its state.
-      for (index in widgets.indices.reversed()) {
-        if (effectiveState(index).drawable) return index
-      }
-      return -1
+      // I14: anchored on the topmost entry the guest declares `Shown`. If its content agrees it shows; while it is
+      // `Pending` the nearest drawable entry below it shows. A `Prepared` entry is skipped, and an earlier state of
+      // an entry is never used. With no `Shown` declared (a parked stack), the topmost drawable entry.
+      val anchor = widgets.indices.lastOrNull { (widgets[it] as? ComposeUiExtraRetainedEntry)?.state == ENTRY_STATE_SHOWN }
+      return nearestDrawableAtOrBelow(anchor ?: widgets.lastIndex)
     }
+
+  /** The highest drawable entry at [from] or under it, or -1. */
+  private fun nearestDrawableAtOrBelow(from: Int): Int {
+    for (index in from downTo 0) {
+      if (effectiveState(index).drawable) return index
+    }
+    return -1
+  }
 
   /**
    * Whether a back press now would be handled here, on the host. Every condition [goBack] needs is
@@ -246,8 +258,11 @@ internal class ComposeUiExtraRetained :
       // Only the shown entry is placed: a hidden one is not laid out, drawn or hit.
       val placeable = measurables.getOrNull(shown)?.measure(constraints)
       // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
-      // frame only places it. The read of `input.active` lays this out again when the finger lifts.
-      if (!input.active) {
+      // frame only places it. The read of `input.active` lays this out again when the finger lifts; it is not read
+      // for a guest that declares no state (`&&` short-circuits), so an old guest never re-lays out on a touch.
+      // TODO(NF5 B3): the measure in the first frame after a finger lifts is a fling's first frame, in the visible
+      // tree's layout. B3's "user input active" signal (touch down or a fling runs) replaces this container-local read.
+      if (statesDeclared && !input.active) {
         for (index in measurables.indices) {
           if (index != shown && effectiveState(index) == EffectiveState.Prepared) measurables[index].measure(constraints)
         }

@@ -338,6 +338,99 @@ class RetainedEntryStatesTest {
   }
 
   @Test
+  fun coalescedPark_contentFirst_theContentArrivesBeforeTheState() = runComposeUiTest {
+    val host = Host()
+    host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+    host.content("list", 1, "list")
+    host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+    host.content("detail", 1, "item 7")
+    start(host)
+    // The parked content (epoch 3, skipping 2) lands while the declared state is still (Shown, 1): Pending, not item 7.
+    batch { host.content("detail", 3, "shell") }
+    assertEquals(EffectiveState.Pending, host.effectiveOf("detail"))
+    assertDrawn("list")
+    assertNoNode("item 7", "shell")
+    batch { host.declare("detail", ENTRY_STATE_PREPARED, 2) }
+    assertDrawn("list")
+    assertNoNode("item 7", "shell")
+    batch { host.declare("detail", ENTRY_STATE_PREPARED, 3) }
+    assertEquals(EffectiveState.Prepared, host.effectiveOf("detail"))
+    assertDrawn("list")
+    assertNoNode("item 7", "shell")
+  }
+
+  @Test
+  fun coalescedPark_afterAHostBack_theLeftEntryIsNeverDrawnAgain() = runComposeUiTest {
+    val host = Host()
+    host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+    host.content("list", 1, "list")
+    host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+    host.content("detail", 1, "item 7")
+    start(host)
+    waitForIdle()
+    runOnIdle { assertTrue(host.back.press()) }
+    waitForIdle()
+    assertEquals(listOf("list"), host.backsToGuest)
+    assertDrawn("list")
+    batch { host.declare("detail", ENTRY_STATE_PREPARED, 2) }
+    batch { host.content("detail", 3, "shell") }
+    assertDrawn("list")
+    assertNoNode("item 7", "shell")
+    batch { host.container.backHandled(1) }
+    batch { host.declare("detail", ENTRY_STATE_PREPARED, 3) }
+    assertDrawn("list")
+    assertNoNode("item 7", "shell")
+  }
+
+  @Test
+  fun hostBackTargetThatGoesPendingBeforeTheGuestAnswersNeverShowsTheEntryTheUserLeft() = runComposeUiTest {
+    val host = Host()
+    host.addEntry("root", ENTRY_STATE_RETAINED, 1)
+    host.content("root", 1, "root")
+    host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+    host.content("list", 1, "list")
+    host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+    host.content("detail", 1, "item 7")
+    start(host)
+    waitForIdle()
+    runOnIdle { assertTrue(host.back.press()) }
+    waitForIdle()
+    assertDrawn("list")
+    // Before the guest has answered the back, the target is declared Shown again at an epoch its content lacks: Pending.
+    batch { host.declare("list", ENTRY_STATE_SHOWN, 2) }
+    assertEquals(EffectiveState.Pending, host.effectiveOf("list"))
+    assertEquals(0, host.container.shownIndex, "the nearest drawable entry below the target, not the one above it")
+    assertDrawn("root")
+    assertNoNode("item 7", "list")
+    batch { host.content("list", 2, "list two") }
+    assertDrawn("list two")
+    assertNoNode("item 7")
+  }
+
+  @Test
+  fun thePendingFallbackIsTheNearestDrawableBelowEvenWithARetainedEntryAboveTheShownOne() = runComposeUiTest {
+    val host = Host()
+    host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+    host.content("list", 1, "list")
+    host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+    host.content("detail", 1, "detail one")
+    host.addEntry("above", ENTRY_STATE_RETAINED, 1)
+    host.content("above", 1, "above")
+    start(host)
+    waitForIdle()
+    assertEquals(1, host.container.shownIndex, "the declared Shown entry, not the topmost drawable")
+    assertDrawn("detail one")
+    assertNoNode("above")
+    batch { host.declare("detail", ENTRY_STATE_SHOWN, 2) }
+    assertEquals(0, host.container.shownIndex, "Pending: the nearest drawable below it")
+    assertDrawn("list")
+    assertNoNode("above", "detail one")
+    batch { host.content("detail", 2, "detail two") }
+    assertDrawn("detail two")
+    assertNoNode("above", "list")
+  }
+
+  @Test
   fun aTapOnItem8AfterTheParkFindsOnlyAnEffectivelyPreparedEntry() = runComposeUiTest {
     val host = Host()
     host.addEntry("list", ENTRY_STATE_RETAINED, 1)
