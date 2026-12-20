@@ -29,34 +29,56 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * ED0 (docs/ED0_SPIKE.md): what the canvas needs from the editor for one document — preview
- * values for bindings, a sink for the actions a tap runs, and a place to report what it could not
- * draw.
+ * What the canvas needs from its host for one document (ED0, docs/ED0_SPIKE.md): preview values for bindings, a sink for
+ * the actions a tap runs, a place to report what it could not draw, the app's components, and the editor's selection
+ * mode. Every member has a default, so a host implements what it has and a member added later is a compatible default
+ * ([CanvasEnv] holds nothing but this: its constructor never grows).
  */
-public class CanvasEnv(
+public interface CanvasHost {
+  /**
+   * MS4-30 slice 2, the editor's selection: each drawn widget also carries the guest's `Modifier.testTag` of
+   * [EDITOR_NODE_TAG] and its document node's handle (a Repeat's rows, their template's), which the editor's host hook
+   * turns into the node's bounds. Off (the default) the canvas sends exactly what the compiled screen sends. A member of
+   * the host, not a constructor parameter of [CanvasEnv], so a later canvas option is one more default member here.
+   */
+  public val tagNodes: Boolean get() = false
+
   /**
    * A binding's preview value (a component parameter, a screen field `x` of `b.x`), or null. A Repeat's source is a
    * [List]; a row that is a [Map] answers its item's fields (`note.title` is row `note`'s `title`). A [String] bound
    * where a number or a Boolean is asked for is read as one (the editor's preview values are text).
    */
-  public val bind: (String) -> Any? = { null },
+  public fun bind(field: String): Any? = null
+
   /** An action the canvas ran: its name and argument. */
-  public val action: (String, Any?) -> Unit = { _, _ -> },
+  public fun action(name: String, argument: Any?) {}
+
   /** Something the canvas did not draw, and why. */
-  public val problem: (String) -> Unit = {},
+  public fun problem(message: String) {}
+
   /**
-   * MS4-30 slice 2, the editor's selection: each drawn widget also carries the guest's `Modifier.testTag` of
-   * [EDITOR_NODE_TAG] and its document node's handle (a Repeat's rows, their template's), which the editor's host hook
-   * turns into the node's bounds. Off (the default) the canvas sends exactly what the compiled screen sends.
-   */
-  public val tagNodes: Boolean = false,
-  /**
-   * MS4-30 follow-up (owner decision 8): the app component named [String], or null when the name is no component of the
+   * MS4-30 follow-up (owner decision 8): the app component named [name], or null when the name is no component of the
    * app (the canvas then reports it as a widget missing from the generated catalog). An instance is drawn by expanding
    * the component's [CanvasComponent.body]; a component that has none is drawn as a labelled placeholder.
    */
-  public val component: (String) -> CanvasComponent? = { null },
-) {
+  public fun component(name: String): CanvasComponent? = null
+}
+
+/**
+ * ED0 (docs/ED0_SPIKE.md): the environment [ComposeCanvas] draws in, around its [host]. The constructor takes nothing
+ * else and will not: what the canvas asks of the editor is a member of [CanvasHost].
+ */
+public class CanvasEnv(public val host: CanvasHost = object : CanvasHost {}) {
+  internal val tagNodes: Boolean get() = host.tagNodes
+
+  internal fun bind(field: String): Any? = host.bind(field)
+
+  internal fun action(name: String, argument: Any?) = host.action(name, argument)
+
+  internal fun problem(message: String) = host.problem(message)
+
+  internal fun component(name: String): CanvasComponent? = host.component(name)
+
   /** Set on the environment of a component's expansion (see [inComponent]); null on the screen's own. */
   internal var frame: ComponentFrame? = null
     private set
@@ -68,52 +90,61 @@ public class CanvasEnv(
   internal fun inComponent(frame: ComponentFrame): CanvasEnv {
     val outer = this
     val events = frame.component.events
-    return CanvasEnv(
-      bind = bind,
-      action = { name, arg ->
+    val inner = object : CanvasHost by host {
+      override fun action(name: String, argument: Any?) {
         if (name !in events) {
-          outer.action(name, arg)
+          outer.action(name, argument)
         } else {
           (frame.instance.props[name] as? PropValue.Action)?.let { a ->
-            val argument = a.arg
+            val given = a.arg
             val sent = when {
-              argument == "it" -> arg
-              argument != null && argument.substringBefore('.') in frame.callerItems -> valueOf(argument, frame.callerItems, frame.caller)
-              else -> argument
+              given == "it" -> argument
+              given != null && given.substringBefore('.') in frame.callerItems -> valueOf(given, frame.callerItems, frame.caller)
+              else -> given
             }
             frame.caller.action(a.name, sent)
           }
         }
-      },
-      problem = problem,
-      tagNodes = tagNodes,
-      component = component,
-    ).also { it.frame = frame }
+      }
+    }
+    return CanvasEnv(inner).also { it.frame = frame }
   }
 }
 
 /**
  * An app component as the canvas needs it (MS4-30 follow-up, owner decision 8). A [body] that is null is a component the
  * canvas cannot expand (its body holds code outside the grammar, or it reads a parameter the canvas cannot bind); the
- * canvas draws a placeholder with [reason].
+ * canvas draws a placeholder with [reason]. An interface with default members, so a later member is a compatible default.
  */
-public class CanvasComponent(
-  public val name: String,
-  /** The definition's root, its parameters read as bindings. Null: not expandable. */
-  public val body: DocNode.Widget?,
-  /** Every value parameter: a body binding to one reads the instance's argument, else its default. */
-  public val params: Set<String> = emptySet(),
-  /** The lambda parameters: a body action named so runs the instance's action of that name. */
-  public val events: Set<String> = emptySet(),
-  /** The signature's literal defaults, by parameter. */
-  public val defaults: Map<String, Any?> = emptyMap(),
-  /** The content slot's name (the instance's own children are drawn where the body calls it), or null. */
-  public val slot: String? = null,
-  /** Why [body] is null, as the placeholder and the problems panel say it. */
-  public val reason: String? = null,
-)
+public interface CanvasComponent {
+  public val name: String
 
-/** One component instance being expanded: what its body's nodes are tagged with and where its content slot draws. */
+  /** The definition's root, its parameters read as bindings. Null: not expandable. */
+  public val body: DocNode.Widget?
+
+  /** Every value parameter: a body binding to one reads the instance's argument, else its default. */
+  public val params: Set<String> get() = emptySet()
+
+  /** The lambda parameters: a body action named so runs the instance's action of that name. */
+  public val events: Set<String> get() = emptySet()
+
+  /**
+   * The signature's literal defaults, by parameter, as a binding's preview value is read: a [String], a [Number] (Int,
+   * Long, Float or Double), a [Boolean], or a Compose value as its wire JSON [String]. A parameter with no default is absent.
+   */
+  public val defaults: Map<String, Any?> get() = emptyMap()
+
+  /**
+   * The content slots' names (a `Slot` node of the body so named draws the instance's content). The content for slot `s`
+   * is the instance's child node of type `slot:s`; a component with ONE slot also takes the instance's own children.
+   */
+  public val slots: Set<String> get() = emptySet()
+
+  /** Why [body] is null, as the placeholder and the problems panel say it. */
+  public val reason: String? get() = null
+}
+
+/** One component instance being expanded: what its body's nodes are tagged with and where its content slots draw. */
 internal class ComponentFrame(
   /** The handle every drawn node of the expansion carries: the outermost instance's (a click selects the instance). */
   val handle: Long,
@@ -125,6 +156,8 @@ internal class ComponentFrame(
   val callerScopes: ScopeChain,
   /** The components being expanded, outermost first (a cycle is a placeholder). */
   val stack: List<String>,
+  /** The instance's arguments bound to the component's parameters (the body's items). */
+  val args: Map<String, Any?> = emptyMap(),
 )
 
 /** The prefix of the test tag [CanvasEnv.tagNodes] puts on each drawn widget; the document handle follows it. */
@@ -189,10 +222,15 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
         val chosen = if (holds) node.children.filter { it !== elseNode } else elseNode?.children.orEmpty()
         for (c in chosen) CanvasNode(c, env, items, scopes)
       }
-      node.type == "Slot" && env.frame?.component?.slot?.let { it == (node.props["name"] as? PropValue.Lit)?.s } == true -> {
-        // The component's content slot: the instance's own children, drawn where the instance stands (their own handles).
+      node.type == "Slot" && env.frame?.component?.slots?.contains((node.props["name"] as? PropValue.Lit)?.s) == true -> {
+        // A content slot of the component: the instance's content for it, drawn where the instance stands (their own handles).
         val f = env.frame!!
-        for (c in f.instance.children) CanvasNode(c, f.caller, f.callerItems, f.callerScopes)
+        for (c in slotContent(f, (node.props["name"] as PropValue.Lit).s.orEmpty())) CanvasNode(c, f.caller, f.callerItems, f.callerScopes)
+      }
+      // The expansion of a component's body, inside the Box that carries the instance's own modifiers (ComponentInstance).
+      node.type == COMPONENT_BODY && env.frame != null -> {
+        val f = env.frame!!
+        f.component.body?.let { CanvasNode(it, env, f.args, ScopeChain.Empty) }
       }
       env.component(node.type) != null -> ComponentInstance(node, env.component(node.type)!!, env, items, scopes)
       else -> {
@@ -219,11 +257,17 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
   val body = component.body
   val stack = outer?.stack.orEmpty() + component.name
   val cycle = component.name in outer?.stack.orEmpty()
-  val frame = ComponentFrame(handle, node, component, env, items, scopes, stack)
+  // The instance's own modifiers: the Compose elements are drawn on the box around the expansion (the placeholder's own box
+  // when it is one); any other (a legacy-shaped modifier, which a generated screen's instance gets from the recognizer) is reported.
+  val own = node.modifiers.filterKeys { ELEMENT.matches(it.substringBefore('.')) }
+  node.modifiers.keys.firstOrNull { it !in own }?.let {
+    env.problem("${component.name}: the instance's modifier `${it.substringBefore('.')}` is not a Compose modifier; it is not drawn")
+  }
   if (body == null || cycle) {
+    val frame = ComponentFrame(handle, node, component, env, items, scopes, stack)
     val reason = if (cycle) "a component that contains itself" else component.reason ?: "its body is not drawn"
     env.problem("${component.name} is an app component drawn as a placeholder: $reason")
-    CanvasNode(placeholderNode(node, component.name, reason), env.inComponent(frame), emptyMap(), ScopeChain.Empty)
+    CanvasNode(placeholderNode(node, component.name, reason, own), env.inComponent(frame), emptyMap(), ScopeChain.Empty)
     return
   }
   val args = LinkedHashMap<String, Any?>()
@@ -231,7 +275,31 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
     val given = node.props[p]
     args[p] = if (given != null) instanceArgument(given, items, env) else component.defaults[p]
   }
-  CanvasNode(body, env.inComponent(frame), args, ScopeChain.Empty)
+  val frame = ComponentFrame(handle, node, component, env, items, scopes, stack, args)
+  val inside = env.inComponent(frame)
+  if (own.isEmpty()) {
+    CanvasNode(body, inside, args, ScopeChain.Empty)
+  } else {
+    // A Compose-shaped body cannot forward a `modifier` parameter (the recognizer reads a forwarded one as opaque, a placeholder),
+    // so the instance's modifiers wrap the expansion in a Box, as they sit around the call on a device.
+    val wrapper = DocNode.Widget(
+      handle = node.handle,
+      type = PLACEHOLDER_BOX,
+      modifiers = own,
+      children = listOf(DocNode.Widget(handle = node.handle, type = COMPONENT_BODY)),
+    )
+    CanvasNode(wrapper, inside, args, ScopeChain.Empty)
+  }
+}
+
+/** The content the instance gives the component's slot [name]: its `slot:<name>` child's, or, for a one-slot component, its own children. */
+private fun slotContent(f: ComponentFrame, name: String): List<DocNode> {
+  val named = f.instance.children.firstOrNull { it is DocNode.Widget && it.type == "slot:$name" } as? DocNode.Widget
+  return when {
+    named != null -> named.children
+    f.component.slots.size == 1 -> f.instance.children
+    else -> emptyList()
+  }
 }
 
 /** An instance's argument as the component's parameter holds it: its value in the caller's context. */
@@ -246,18 +314,25 @@ private fun instanceArgument(v: PropValue, items: Map<String, Any?>, env: Canvas
 private const val PLACEHOLDER_BOX = "dev.keliver.compose.foundation.layout.Box#1"
 private const val PLACEHOLDER_TEXT = "dev.keliver.compose.material3.Text#7"
 
-/** Decision 8's placeholder: a tinted box with the component's name and why it is not drawn, standing at the instance's place. */
-private fun placeholderNode(instance: DocNode.Widget, name: String, reason: String): DocNode.Widget {
+/** The canvas's own node type for "the component's body goes here" (inside the Box that carries the instance's modifiers). */
+private const val COMPONENT_BODY = "keliver.canvas.ComponentBody"
+
+/**
+ * Decision 8's placeholder: a tinted box with the component's name and why it is not drawn, standing at the instance's
+ * place, with the instance's own Compose modifiers [own] first (so its padding or size changes the box as it would the instance).
+ */
+private fun placeholderNode(instance: DocNode.Widget, name: String, reason: String, own: Map<String, PropValue>): DocNode.Widget {
   fun lit(tag: String, s: String) = PropValue.Lit(tag, s = s)
+  val shift = own.keys.maxOfOrNull { it.substringBefore(':').toInt() + 1 } ?: 0
   return DocNode.Widget(
     handle = instance.handle,
     type = PLACEHOLDER_BOX,
-    modifiers = mapOf(
-      "0:background#18" to PropValue.Lit("b", b = true),
-      "0:background#18.color" to lit("c", "{\"ref\":\"colorScheme.surfaceVariant\"}"),
-      "1:padding#2" to PropValue.Lit("b", b = true),
-      "1:padding#2.horizontal" to lit("c", "12"),
-      "1:padding#2.vertical" to lit("c", "12"),
+    modifiers = own + mapOf(
+      "$shift:background#18" to PropValue.Lit("b", b = true),
+      "$shift:background#18.color" to lit("c", "{\"ref\":\"colorScheme.surfaceVariant\"}"),
+      "${shift + 1}:padding#2" to PropValue.Lit("b", b = true),
+      "${shift + 1}:padding#2.horizontal" to lit("c", "12"),
+      "${shift + 1}:padding#2.vertical" to lit("c", "12"),
     ),
     children = listOf(
       DocNode.Widget(

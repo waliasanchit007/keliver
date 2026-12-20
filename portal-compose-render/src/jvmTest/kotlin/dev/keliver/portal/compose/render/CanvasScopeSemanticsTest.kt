@@ -87,7 +87,7 @@ class CanvasScopeSemanticsTest {
     assertEquals(0, rawCount(rec.root), "no RawCode node")
     val root = edit(rec.root)
     val problems = mutableListOf<String>()
-    val canvas = GuestWire { ComposeCanvas(root, CanvasEnv(bind = { binds[it] }, problem = { problems += it })) }
+    val canvas = GuestWire { ComposeCanvas(root, testEnv(bind = { binds[it] }, problem = { problems += it })) }
     val actual = try {
       canvas.take()
     } finally {
@@ -358,7 +358,7 @@ class CanvasScopeSemanticsTest {
     val root = edit(rec.root)
     assertTrue(root !== notFound, "the edit found its node")
     val problems = mutableListOf<String>()
-    val canvas = GuestWire { ComposeCanvas(root, CanvasEnv(bind = { binds[it] }, problem = { problems += it })) }
+    val canvas = GuestWire { ComposeCanvas(root, testEnv(bind = { binds[it] }, problem = { problems += it })) }
     val wire = try {
       canvas.take()
     } finally {

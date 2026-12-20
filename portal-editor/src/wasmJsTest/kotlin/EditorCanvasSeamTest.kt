@@ -21,6 +21,7 @@ import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSyste
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.portal.compose.render.CanvasEnv
+import dev.keliver.portal.compose.render.CanvasHost
 import dev.keliver.portal.compose.render.ComposeCanvas
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.Handle
@@ -167,14 +168,14 @@ class EditorCanvasSeamTest {
   @Test fun anEditorCanvasEnvTagsNodesAndSendsActionsToTheSink() {
     val doc = w(1, column)
     val env = editorCanvasEnv(doc, mapOf("title" to "Hi"))
-    assertTrue(env.tagNodes)
-    assertEquals("Hi", env.bind("title"))
+    assertTrue(env.host.tagNodes)
+    assertEquals("Hi", env.host.bind("title"))
     val sunk = mutableListOf<Pair<String, String?>>()
     val before = dev.keliver.portal.render.PreviewBindings.actionSink
     dev.keliver.portal.render.PreviewBindings.actionSink = { n, a -> sunk += n to a }
     try {
-      env.action("open", 3)
-      env.action("close", null)
+      env.host.action("open", 3)
+      env.host.action("close", null)
     } finally {
       dev.keliver.portal.render.PreviewBindings.actionSink = before
     }
@@ -191,7 +192,11 @@ class EditorCanvasSeamTest {
     val root = ScopedChildren()
     val untagged = ScopedChildren()
     val a = canvasOnHost(root) {
-      val env = CanvasEnv(tagNodes = true)
+      val env = CanvasEnv(
+        object : CanvasHost {
+          override val tagNodes: Boolean = true
+        },
+      )
       ComposeCanvas(first, env)
       ComposeCanvas(second, env)
     }
@@ -232,7 +237,16 @@ class EditorCanvasSeamTest {
     assertEquals(setOf("onTap"), tap.events)
     assertEquals("body contains code outside the portal grammar (opaque)", tap.reason)
     assertEquals(null, canvasComponentOf("Nothing", registry, bodies), "no component by that name")
-    assertEquals(emptyMap(), parseComponentBodies("not json"), "a relay older than docBody: no bodies, placeholders")
+    assertEquals(emptyMap(), parseComponentBodies("not json") {}, "a relay older than docBody: no bodies, placeholders")
+  }
+
+  /** Review nit: one malformed entry loses only its own body, and says so. */
+  @Test fun aMalformedComponentEntryLosesOnlyItsOwnBody() {
+    val reported = mutableListOf<String>()
+    val broken = componentsJson.replaceFirst("[", "[ {\"docBody\":{\"kind\":\"dev.keliver.portal.document.DocNode.Widget\",\"handle\":1,\"type\":\"x\"}},\n {\"name\":\"Bad\",\"docBody\":{\"kind\":\"nonsense\"}},")
+    val bodies = parseComponentBodies(broken) { reported += it }
+    assertEquals(setOf("Badge"), bodies.keys, "the good component keeps its body")
+    assertEquals(2, reported.size, reported.toString())
   }
 
   /**

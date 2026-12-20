@@ -43,7 +43,7 @@ class CanvasComponentTest {
     w(h, name, args.toMap(), children)
 
   /** `Badge(label)`: a Box around a Text reading the parameter. */
-  private val badge = CanvasComponent(
+  private val badge = TestComponent(
     name = "Badge",
     body = w(-10, box, children = listOf(text(-11, PropValue.Bind("label")))),
     params = setOf("label"),
@@ -51,7 +51,7 @@ class CanvasComponentTest {
   )
 
   /** `Card(title)`: a Column holding a Badge that reads the Card's parameter (a nested component). */
-  private val card = CanvasComponent(
+  private val card = TestComponent(
     name = "Card",
     body = w(-20, column, children = listOf(instance(-21, "Badge", "label" to PropValue.Bind("title")))),
     params = setOf("title"),
@@ -61,7 +61,7 @@ class CanvasComponentTest {
 
   private fun env(problems: MutableList<String> = mutableListOf(), tags: Boolean = false, extra: List<CanvasComponent> = emptyList()): CanvasEnv {
     val all = components + extra.associateBy { it.name }
-    return CanvasEnv(problem = { problems += it }, tagNodes = tags, component = { all[it] })
+    return testEnv(problem = { problems += it }, tagNodes = tags, component = { all[it] })
   }
 
   private fun wire(root: DocNode, env: CanvasEnv): String {
@@ -89,7 +89,7 @@ class CanvasComponentTest {
 
   @Test fun anArgumentThatIsABindingReadsTheCallersValue() {
     val screen = w(1, column, children = listOf(instance(100, "Badge", "label" to PropValue.Bind("subtitle"))))
-    val bound = CanvasEnv(bind = { if (it == "subtitle") "From screen" else null }, component = { components[it] })
+    val bound = testEnv(bind = { if (it == "subtitle") "From screen" else null }, component = { components[it] })
     assertEquals(wire(w(1, column, children = listOf(badgeInline("From screen"))), env()), wire(screen, bound))
   }
 
@@ -115,10 +115,10 @@ class CanvasComponentTest {
   }
 
   @Test fun theInstancesContentFillsTheComponentsSlotWithItsOwnTags() {
-    val frame = CanvasComponent(
+    val frame = TestComponent(
       name = "Frame",
       body = w(-30, box, children = listOf(w(-31, "Slot", mapOf("name" to lit("content"))))),
-      slot = "content",
+      slots = setOf("content"),
     )
     val screen = w(1, column, children = listOf(instance(100, "Frame", children = listOf(text(7, lit("Inside"))))))
     val text = wire(screen, env(tags = true, extra = listOf(frame)))
@@ -128,7 +128,7 @@ class CanvasComponentTest {
   }
 
   @Test fun aComponentWithNoBodyIsAPlaceholderAtTheInstanceWithItsReason() {
-    val opaque = CanvasComponent(name = "Opaque", body = null, reason = "body contains code outside the portal grammar (opaque)")
+    val opaque = TestComponent(name = "Opaque", body = null, reason = "body contains code outside the portal grammar (opaque)")
     val problems = mutableListOf<String>()
     val text = wire(w(1, column, children = listOf(instance(100, "Opaque"))), env(problems, tags = true, extra = listOf(opaque)))
     assertTrue("▢ Opaque: body contains code outside the portal grammar (opaque)" in text, "the box says what it is")
@@ -137,11 +137,90 @@ class CanvasComponentTest {
   }
 
   @Test fun aComponentThatContainsItselfIsAPlaceholderNotALoop() {
-    val loop = CanvasComponent(name = "Loop", body = w(-40, column, children = listOf(instance(-41, "Loop"))))
+    val loop = TestComponent(name = "Loop", body = w(-40, column, children = listOf(instance(-41, "Loop"))))
     val problems = mutableListOf<String>()
     val text = wire(w(1, column, children = listOf(instance(100, "Loop"))), env(problems, extra = listOf(loop)))
     assertTrue("▢ Loop: a component that contains itself" in text)
     assertEquals(1, problems.size)
+  }
+
+  @Test fun twoComponentsThatContainEachOtherAreAPlaceholderAtTheSecondUseNotALoop() {
+    val a = TestComponent(name = "Ping", body = w(-60, column, children = listOf(instance(-61, "Pong"))))
+    val b = TestComponent(name = "Pong", body = w(-70, box, children = listOf(instance(-71, "Ping"))))
+    val problems = mutableListOf<String>()
+    val text = wire(w(1, column, children = listOf(instance(100, "Ping"))), env(problems, tags = true, extra = listOf(a, b)))
+    // Ping's Column and Pong's Box are drawn; Ping again (inside Pong) is the placeholder, named and reported once.
+    assertTrue("▢ Ping: a component that contains itself" in text, text)
+    assertEquals(listOf("Ping is an app component drawn as a placeholder: a component that contains itself"), problems)
+    assertEquals(4, tagCount(text, 100), "Ping's Column, Pong's Box, the placeholder's box and label: all the screen's instance")
+    for (inner in listOf(-60L, -61L, -70L, -71L)) assertEquals(0, tagCount(text, inner))
+  }
+
+  @Test fun aComponentWithSeveralSlotsFillsEachFromTheInstancesMatchingContent() {
+    val two = TestComponent(
+      name = "TwoSlots",
+      body = w(
+        -80,
+        column,
+        children = listOf(
+          w(-81, box, children = listOf(w(-82, "Slot", mapOf("name" to lit("header"))))),
+          w(-83, box, children = listOf(w(-84, "Slot", mapOf("name" to lit("footer"))))),
+        ),
+      ),
+      slots = setOf("header", "footer"),
+    )
+    val screen = w(
+      1,
+      column,
+      children = listOf(
+        instance(
+          100,
+          "TwoSlots",
+          children = listOf(
+            w(101, "slot:header", children = listOf(text(7, lit("Top")))),
+            w(102, "slot:footer", children = listOf(text(8, lit("Bottom")))),
+          ),
+        ),
+      ),
+    )
+    val problems = mutableListOf<String>()
+    val actual = wire(screen, env(problems, extra = listOf(two)))
+    val expected = w(1, column, children = listOf(w(-80, column, children = listOf(w(-81, box, children = listOf(text(-1, lit("Top")))), w(-83, box, children = listOf(text(-2, lit("Bottom"))))))))
+    assertEquals(wire(expected, env()), actual)
+    assertEquals(emptyList(), problems, "no `Slot is not a widget of the generated catalog`")
+  }
+
+  private val padded = mapOf(
+    "0:padding#2" to PropValue.Lit("b", b = true),
+    "0:padding#2.horizontal" to PropValue.Lit("c", s = "20"),
+    "0:padding#2.vertical" to PropValue.Lit("c", s = "20"),
+  )
+
+  private fun withModifiers(node: DocNode.Widget, modifiers: Map<String, PropValue>) = node.copy(modifiers = modifiers)
+
+  @Test fun anExpandedInstancesModifiersWrapTheExpansionInABox() {
+    val screen = w(1, column, children = listOf(withModifiers(instance(100, "Badge", "label" to lit("Hi")), padded)))
+    val problems = mutableListOf<String>()
+    val actual = wire(screen, env(problems))
+    val wrapper = DocNode.Widget(Handle(-9), box, emptyMap(), padded, listOf(badgeInline("Hi")))
+    assertEquals(wire(w(1, column, children = listOf(wrapper)), env()), actual, "the padding is the instance's, around what the body draws")
+    assertTrue(actual != wire(w(1, column, children = listOf(badgeInline("Hi"))), env()), "and it changes what is drawn")
+    assertEquals(emptyList(), problems)
+  }
+
+  @Test fun aPlaceholdersBoxCarriesTheInstancesModifiersFirst() {
+    val opaque = TestComponent(name = "Opaque", body = null, reason = "opaque")
+    val plain = wire(w(1, column, children = listOf(instance(100, "Opaque"))), env(extra = listOf(opaque)))
+    val sized = wire(w(1, column, children = listOf(withModifiers(instance(100, "Opaque"), padded))), env(extra = listOf(opaque)))
+    assertTrue(plain != sized, "the instance's padding changes the placeholder box")
+    assertTrue("▢ Opaque: opaque" in sized)
+  }
+
+  @Test fun anInstanceModifierThatIsNotAComposeOneIsReportedNotSilentlyDropped() {
+    val problems = mutableListOf<String>()
+    val legacy = withModifiers(instance(100, "Badge", "label" to lit("Hi")), mapOf("Padding.allDp" to PropValue.Lit("i", i = 8)))
+    wire(w(1, column, children = listOf(legacy)), env(problems))
+    assertEquals(listOf("Badge: the instance's modifier `Padding` is not a Compose modifier; it is not drawn"), problems)
   }
 
   @Test fun aNameThatIsNoComponentIsStillAMissingWidget() {
@@ -153,9 +232,9 @@ class CanvasComponentTest {
 
   @Test fun aBodyEventRunsTheInstancesActionWithTheRightArgument() {
     val fired = mutableListOf<Pair<String, Any?>>()
-    val tap = CanvasComponent(name = "Tap", body = w(-50, box), events = setOf("onTap", "onPick"))
+    val tap = TestComponent(name = "Tap", body = w(-50, box), events = setOf("onTap", "onPick"))
     val instance = instance(100, "Tap", "onTap" to PropValue.Action("restock"), "onPick" to PropValue.Action("open", "it"))
-    val outer = CanvasEnv(action = { n, a -> fired += n to a }, component = { if (it == "Tap") tap else null })
+    val outer = testEnv(action = { n, a -> fired += n to a }, component = { if (it == "Tap") tap else null })
     val inside = outer.inComponent(ComponentFrame(100, instance, tap, outer, emptyMap(), ScopeChain.Empty, listOf("Tap")))
     inside.action("onTap", null)
     inside.action("onPick", 5)

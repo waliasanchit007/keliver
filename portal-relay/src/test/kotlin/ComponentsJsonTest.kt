@@ -113,6 +113,58 @@ class ComponentsJsonTest {
     }
   }
 
+  /**
+   * A component that declares `modifier: Modifier` is expanded by the canvas (its docBody ships) when its body does not
+   * forward it; the instance's modifiers then wrap the expansion. A body that FORWARDS it (`Box(modifier = modifier)`) is
+   * opaque today: the Compose grammar reads only a `Modifier.…` chain, so it ships a diagnostic and no body, and the canvas
+   * draws the placeholder (with the instance's modifiers on it).
+   */
+  @Test fun aModifierParameterIsExpandedWhenNotForwardedAndOpaqueWhenForwarded() {
+    val dir = Files.createTempDirectory("components-json").toFile()
+    try {
+      val imports = """
+        import androidx.compose.runtime.Composable
+        import dev.keliver.compose.foundation.layout.Box
+        import dev.keliver.compose.material3.Text
+        import dev.keliver.compose.ui.Modifier
+      """.trimIndent()
+      dir.resolve("Plain.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun Plain(label: String, modifier: Modifier = Modifier) {
+          Box {
+            Text(text = label)
+          }
+        }
+        """.trimIndent(),
+      )
+      dir.resolve("Forwarding.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun Forwarding(label: String, modifier: Modifier = Modifier) {
+          Box(modifier = modifier) {
+            Text(text = label)
+          }
+        }
+        """.trimIndent(),
+      )
+      Components.rebuild("json-modifier", dir)
+      val byName = Json.parseToJsonElement(Components.toJson("json-modifier")).jsonArray.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
+      val plain = byName.getValue("Plain").jsonObject
+      assertTrue("docBody" in plain, "a component that takes a modifier and does not forward it is expanded: $plain")
+      assertTrue(plain.getValue("paramTypes").jsonObject.containsKey("modifier"), plain.toString())
+      val forwarding = byName.getValue("Forwarding").jsonObject
+      assertFalse("docBody" in forwarding, "a forwarded modifier is opaque today (a placeholder): $forwarding")
+      assertTrue(forwarding.containsKey("diagnostic"), forwarding.toString())
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
   @Test fun parameterTypesAreListed() {
     val dir = Files.createTempDirectory("components-json").toFile()
     try {

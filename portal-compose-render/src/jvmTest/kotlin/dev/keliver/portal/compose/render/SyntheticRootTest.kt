@@ -51,7 +51,7 @@ class SyntheticRootTest {
 
   private fun draw(root: DocNode): Pair<String, List<String>> {
     val problems = mutableListOf<String>()
-    val wire = GuestWire { ComposeCanvas(root, CanvasEnv(problem = { problems += it }, tagNodes = true)) }
+    val wire = GuestWire { ComposeCanvas(root, testEnv(problem = { problems += it }, tagNodes = true)) }
     val text = wire.take()
     wire.cancel()
     return text to problems

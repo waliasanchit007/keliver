@@ -47,7 +47,9 @@ import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMat
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
+import dev.keliver.portal.compose.render.CanvasComponent
 import dev.keliver.portal.compose.render.CanvasEnv
+import dev.keliver.portal.compose.render.CanvasHost
 import dev.keliver.portal.compose.render.ComposeCanvas
 import dev.keliver.portal.compose.render.EDITOR_NODE_TAG
 import dev.keliver.portal.document.DocNode
@@ -182,11 +184,17 @@ internal class MockRow(
 internal fun editorCanvasEnv(root: DocNode, mocks: Map<String, String> = PreviewBindings.mocks): CanvasEnv {
   val repeats = repeatSources(root)
   return CanvasEnv(
-    bind = { field -> previewValue(field, repeats, mocks) },
-    action = { name, arg -> PreviewBindings.actionSink(name, arg?.toString()) },
-    problem = { CanvasProblems.report(describeProblem(it)) },
-    tagNodes = true,
-    component = { canvasComponentOf(it) },
+    object : CanvasHost {
+      override val tagNodes: Boolean = true
+
+      override fun bind(field: String): Any? = previewValue(field, repeats, mocks)
+
+      override fun action(name: String, argument: Any?) = PreviewBindings.actionSink(name, argument?.toString())
+
+      override fun problem(message: String) = CanvasProblems.report(describeProblem(message))
+
+      override fun component(name: String): CanvasComponent? = canvasComponentOf(name)
+    },
   )
 }
 

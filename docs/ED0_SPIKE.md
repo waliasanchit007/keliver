@@ -187,17 +187,27 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     is drawn by expanding the component's body, as the legacy canvas expands a legacy component
     (`expandForPreview`). `GET /components` ships, for a transparent component of Compose-shaped code, its recognized
     body as `docBody` (a `DocNode` tree whose parameters are `Bind`s; `ComponentSpec.body` is only the legacy
-    projection and loses Compose values). The editor hands the canvas each component as a `CanvasComponent`
-    (`CanvasEnv.component`); the canvas binds the instance's arguments to the parameters (a literal, a binding or
-    template in the caller's context; a parameter left out takes the signature's default), runs the body's events
-    through the instance's own actions, fills the content slot with the instance's children (drawn in the caller's
-    context, with their own handles), and expands nested components (a cycle is a placeholder). *Selection*: every
+    projection and loses Compose values). *Published shape* (settled before the 0.5.0 freeze; neither type was
+    released): `CanvasEnv(host: CanvasHost)` holds one interface, `CanvasHost`, with default members `tagNodes`,
+    `bind`, `action`, `problem` and `component(name): CanvasComponent?`, so a later canvas need is a compatible
+    default member and the constructor never grows (`tagNodes` is an interface property, not a constructor
+    parameter, for the same reason); `CanvasComponent` is an interface (`name`, `body`, and defaulted `params`,
+    `events`, `defaults`, `slots`, `reason`; a default is a String, a Number, a Boolean or a Compose value's wire JSON).
+    The editor hands the canvas each component as a `CanvasComponent`; the canvas binds the instance's arguments to
+    the parameters (a literal, a binding or template in the caller's context; a parameter left out takes the
+    signature's default), runs the body's events through the instance's own actions, fills each content slot with
+    the instance's content for it (its `slot:<name>` child, or for a one-slot component its children; drawn in the
+    caller's context, with their own handles), and expands nested components (a cycle, direct or through another
+    component, is a placeholder). *The instance's modifiers*: its Compose modifiers draw on a Box around the
+    expansion (or first on the placeholder's box): a Compose-shaped body cannot forward a `modifier` parameter (the
+    recognizer reads `modifier = modifier` as opaque, below), so the Box is what the device's layout gives a caller's
+    modifiers. A modifier that is not a Compose element (the recognizer gives an instance the legacy grammar's
+    `Padding.allDp`-style keys) is reported in the problems panel, not drawn. *Selection*: every
     widget of the expansion carries the OUTERMOST instance's handle (`ComponentFrame.handle`), so a click anywhere in
     it selects the instance and a double-click opens the component, as on the legacy canvas; slotted content keeps its
     own handles (it belongs to the caller). *Placeholder*: a component with no body (opaque body, a cycle, a relay
     older than `docBody`) is a tinted box with `▢ <Name>: <reason>` at the instance's place and tagged with it, and
-    the problems panel says `<Name> is an app component drawn as a placeholder: <reason>`; the box has no size of
-    its own (the instance's modifiers are not applied to it). *Opacity*: a body that reads a `Color` (or `Dp`,
+    the problems panel says `<Name> is an app component drawn as a placeholder: <reason>`. *Opacity*: a body that reads a `Color` (or `Dp`,
     any Compose-typed) parameter, or forwards a `modifier: Modifier` parameter, is RawCode in the recognizer
     (the walker's parameter set is scalar kinds and lists; `modifier` is forwarded only at the legacy
     grammar's single root) so the component is opaque and drawn as a placeholder. Lifting it is NOT cheap on the

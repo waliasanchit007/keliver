@@ -88,12 +88,12 @@ class CanvasWireTest {
     canvas.cancel()
   }
 
-  private fun tagEnv(problems: MutableList<String>, tagList: List<String>) = CanvasEnv(
+  private fun tagEnv(problems: MutableList<String>, tagList: List<String>) = testEnv(
     bind = { mapOf("tags" to tagList)[it] },
     problem = { problems += it },
   )
 
-  private fun env(problems: MutableList<String>, tagList: List<String> = tags, titleValue: String = title) = CanvasEnv(
+  private fun env(problems: MutableList<String>, tagList: List<String> = tags, titleValue: String = title) = testEnv(
     bind = { mapOf("title" to titleValue, "quantity" to quantity, "tags" to tagList)[it] },
     problem = { problems += it },
   )

@@ -268,7 +268,7 @@ class CanvasCorpusTest {
       return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = rec.rawReasons.ifEmpty { listOf("RawCode node") } }
     }
     val problems = mutableListOf<String>()
-    val env = CanvasEnv(bind = { s.binds[it] }, problem = { problems += it })
+    val env = testEnv(bind = { s.binds[it] }, problem = { problems += it })
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
     val actual = try {
       canvas.take()

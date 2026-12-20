@@ -62,16 +62,23 @@ internal fun setEditorComponentBodies(bodies: Map<String, DocNode.Widget>) {
 }
 
 /** The `docBody` of each component in a `/components` response (those of Compose-shaped code), by name. */
-internal fun parseComponentBodies(json: String): Map<String, DocNode.Widget> = runCatching {
-  buildMap {
-    for (el in Json.parseToJsonElement(json).jsonArray) {
-      val o = el.jsonObject
-      val doc = o["docBody"] ?: continue
-      val root = DocJson.decodeFromString(DocNode.serializer(), doc.toString()) as? DocNode.Widget ?: continue
-      put(o["name"]!!.jsonPrimitive.content, root)
+internal fun parseComponentBodies(json: String, report: (String) -> Unit = { println("component bodies: $it") }): Map<String, DocNode.Widget> {
+  val entries = runCatching { Json.parseToJsonElement(json).jsonArray }.getOrElse {
+    report("/components is not a JSON array: no component bodies (${it.message?.take(80)})")
+    return emptyMap()
+  }
+  return buildMap {
+    for (el in entries) {
+      // One malformed entry costs that component its body (it is drawn as a placeholder), not every other component's.
+      runCatching {
+        val o = el.jsonObject
+        val doc = o["docBody"] ?: return@runCatching
+        val root = DocJson.decodeFromString(DocNode.serializer(), doc.toString()) as? DocNode.Widget ?: return@runCatching
+        put(o.getValue("name").jsonPrimitive.content, root)
+      }.onFailure { report("a component's docBody is not read (${it::class.simpleName}: ${it.message?.take(80)}); it is drawn as a placeholder") }
     }
   }
-}.getOrDefault(emptyMap())
+}
 
 /**
  * [name] as the generated canvas draws an app component, or null when it is none. Expandable when the relay sent its
@@ -85,17 +92,28 @@ internal fun canvasComponentOf(
 ): CanvasComponent? {
   val spec = registry.spec(name) ?: return null
   val events = spec.events.mapTo(HashSet()) { it.name }
-  val slots = spec.slots.mapTo(HashSet()) { it.name }
-  return CanvasComponent(
+  val slots = spec.slots.mapTo(LinkedHashSet()) { it.name }
+  return EditorCanvasComponent(
     name = name,
     body = bodies[name],
     params = spec.paramTypes.keys.filterTo(LinkedHashSet()) { it !in events && it !in slots && it != "modifier" },
     events = events,
     defaults = spec.defaults,
-    slot = spec.slots.singleOrNull()?.name,
+    slots = slots,
     reason = spec.diagnostic ?: "its definition is not read from Compose code",
   )
 }
+
+/** A registry component as the generated canvas draws it ([CanvasComponent]; the canvas's published type is the interface). */
+private class EditorCanvasComponent(
+  override val name: String,
+  override val body: DocNode.Widget?,
+  override val params: Set<String>,
+  override val events: Set<String>,
+  override val defaults: Map<String, Any?>,
+  override val slots: Set<String>,
+  override val reason: String?,
+) : CanvasComponent
 
 /**
  * Bumped when something the canvas draws with changes outside the screen's tree — the
