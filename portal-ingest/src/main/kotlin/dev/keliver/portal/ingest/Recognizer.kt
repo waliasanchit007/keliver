@@ -513,7 +513,7 @@ object Recognizer {
 
   private fun composeParamType(typeText: String): String? = AppComponentEntry.composeParamType(typeText)
 
-  private fun scalarKind(typeText: String): PropKind? =when (typeText.removeSuffix("?").trim()) {
+  private fun scalarKind(typeText: String): PropKind? = when (typeText.removeSuffix("?").trim()) {
     "String" -> PropKind.Text
     "Int" -> PropKind.Int
     "Boolean" -> PropKind.Bool

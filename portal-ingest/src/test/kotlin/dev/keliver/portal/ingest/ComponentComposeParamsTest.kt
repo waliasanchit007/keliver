@@ -17,7 +17,6 @@ package dev.keliver.portal.ingest
 
 import dev.keliver.portal.COMPONENT_FORWARDS_MODIFIER_PROP
 import dev.keliver.portal.document.Contract
-import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.UiDocument

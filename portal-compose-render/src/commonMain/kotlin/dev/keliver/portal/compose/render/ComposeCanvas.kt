@@ -335,7 +335,7 @@ private fun instanceArgument(v: PropValue, items: Map<String, Any?>, env: Canvas
  */
 internal const val COMPONENT_FORWARDS_MODIFIER_PROP = "portal.forwardsModifier"
 
-private const val PLACEHOLDER_BOX ="dev.keliver.compose.foundation.layout.Box#1"
+private const val PLACEHOLDER_BOX = "dev.keliver.compose.foundation.layout.Box#1"
 private const val PLACEHOLDER_TEXT = "dev.keliver.compose.material3.Text#7"
 
 /** The canvas's own node type for "the component's body goes here" (inside the Box that carries the instance's modifiers). */
@@ -383,8 +383,8 @@ private fun condition(node: DocNode.Widget, env: CanvasEnv, items: Map<String, A
 
 /** A Compose node's modifier map, element by element in chain order, applied through the stubs. */
 @Composable
-private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<String, Any?>, scopes: ScopeChain, start: Modifier = Modifier): Modifier {
-  var m: Modifier = start
+private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<String, Any?>, scopes: ScopeChain, modifier: Modifier = Modifier): Modifier {
+  var m: Modifier = modifier
   val heads = mods.keys.filter { '.' !in it && ELEMENT.matches(it) }.sortedBy { it.substringBefore(':').toInt() }
   for (h in heads) {
     val args = mods.filterKeys { it.startsWith("$h.") }.mapKeys { it.key.substringAfter("$h.") }
