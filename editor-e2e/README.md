@@ -24,7 +24,19 @@ editor-e2e/run.sh                      # build the generic editor + relay, run e
 editor-e2e/run.sh --no-build           # use what this checkout already built
 editor-e2e/run.sh --grep 'E14|E15'     # only tests whose "id title" matches
 editor-e2e/run.sh --editor-dist DIR --relay BIN   # test another build (e.g. a baseline)
+editor-e2e/run.sh --generated          # the GENERATED pair (below): build, then run
 ```
+
+There are two fixture/editor pairs (MS4-53 slice 4; 0.5.0 ships no legacy group, Q17):
+
+| Pair | Fixture | Editor | Built by |
+|---|---|---|---|
+| legacy (default; CI's first leg) | `fixture/`, written with keliver-material | the generic `web-spike` (`-Pkeliver.genericEditor=true`), which plugs in legacy's canvas | `:web-spike:wasmJsBrowserDistribution` |
+| generated (`--generated`; CI's second leg) | `fixture-generated/`, written on the generated groups (`dev.keliver.compose.*`: core, values; `composeGroups` names core, coil, values, icons-core) | `editor/` (`:editor-e2e-generated-editor`), the 0.5 line's shell: `portal-editor`, `portal-preview`, `portal-compose-render` and the groups' guest modules, no legacy module and no legacy argument to `runPortalEditor`; what `keliver-new-editor.sh` writes for 0.5, built from this checkout | `:editor-e2e-generated-editor:wasmJsBrowserDistribution` |
+
+Both use the same relay and the same tests. A test that cannot run on the generated pair yet carries
+`legacyOnly: '<reason> (<MS4 item>)'`: `--generated` lists it as skipped (and in `summary.json`'s `skipped`), and
+its assertions are never changed to fit the generated fixture.
 
 `run.sh` does the following, in order:
 
@@ -76,6 +88,20 @@ fixture. The relay assigns handles in document order, starting at 1 for the
 screen's root. A component's definition is numbered separately, so changing
 the fixture can move or remove the id collisions. E2 asserts that they exist,
 and fails if they do not.
+
+### The generated fixture (`fixture-generated/`)
+
+The same app (the same two screens and six components, the same tree shape, the same colours: `tests/fixture-map.mjs`
+is shared, and the sources hold the same ARGB values as hex) on the generated groups. Three differences come from
+what the generated grammar reads, each checked by `E2EGeneratedFixtureTest` (`:portal-relay:test`, which ingests the
+fixture the way the relay does: 0 RawCode, every component transparent but `CountBadge`):
+
+- a generated component's body does not read a `Color` or a forwarded `modifier: Modifier` parameter (it turns the
+  component opaque), so `StatTile` and `CardTitle` take no colour: `SummaryCard` colours each `StatTile` with a
+  `Box` around it, and the screen's tinted `CardTitle` sits in a coloured `Box`;
+- `Button` is `Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = …)) { Text("Start") }`;
+- handles are numbered in document order, so the wrapper boxes move them: ids a test hard-codes
+  (`ActionCard #35`) are not the legacy fixture's.
 
 ## The tests
 
@@ -172,4 +198,7 @@ The `editor-e2e` job in `.github/workflows/ci.yml` runs on `ubuntu-latest`
   `keliver-material-composeui`, `web-spike`, or `editor-e2e`.
 
 On failure it uploads `build/editor-e2e/` (screenshots and logs) as an
-artifact.
+artifact. After the legacy run it builds the generated-only editor and runs
+`run.sh --generated --no-build` (artifacts in `build/editor-e2e-generated/`);
+those two steps are `continue-on-error` until the generated run has been green
+on CI once.
