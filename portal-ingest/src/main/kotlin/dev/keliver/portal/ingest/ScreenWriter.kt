@@ -198,7 +198,7 @@ object ScreenWriter {
 
     val surgical = WriteBack.attempt(lf, doc, components, tokens, fileName, fileBase)
     if (surgical is WriteBack.Outcome.Merged) {
-      val text = contract(surgical.text, tree, functionName, components)
+      val text = contract(surgical.text, tree, functionName, components, generatedFields(doc))
       readsBack(text)?.let { return Refuse("the file with its Bindings interface updated would not read back as the document: $it") }
       return restored(text, How.SURGICAL)
     }
@@ -222,6 +222,41 @@ object ScreenWriter {
     val text = export(doc, pkg, functionName, components, compact)
     readsBack(text)?.let { return Refuse("$why, and the full export would not read back as the document either: $it") }
     return restored(text, How.EXPORT)
+  }
+
+  /** The value types a screen field may be declared with from the generated inspector (each has a default for its marked member). */
+  private val DECLARABLE_TYPES = setOf("String", "Int", "Boolean", "Float", "Long", "Double")
+
+  /**
+   * MS4-30: the screen's fields a generated document reads: the legacy export of a generated widget does not see them, so
+   * the Bindings pass takes them from the document's contract (the editor adds a new field there with a contract edit). Only
+   * plain screen fields of a type that has a default; empty for a legacy document, whose export lists its fields itself.
+   */
+  private fun generatedFields(doc: UiDocument): Map<String, String> {
+    if (!containsGeneratedComposeNode(doc.root)) return emptyMap()
+    val read = LinkedHashSet<String>()
+    fun value(v: PropValue?) {
+      when (v) {
+        is PropValue.Bind -> read += v.field
+        is PropValue.Template -> v.parts.forEach(::value)
+        is PropValue.ListOf -> v.items.forEach(::value)
+        is PropValue.Conditional -> {
+          read += v.docFields()
+          value(v.whenTrue)
+          value(v.whenFalse)
+        }
+        is PropValue.Arith, is PropValue.IntDp -> dev.keliver.portal.document.arithOperandsOf(v).forEach(::value)
+        else -> {}
+      }
+    }
+    fun walk(n: DocNode) {
+      if (n !is DocNode.Widget) return
+      n.props.values.forEach(::value)
+      n.modifiers.values.forEach(::value)
+      n.children.forEach(::walk)
+    }
+    walk(doc.root)
+    return doc.contract.fields.filter { (name, type) -> name in read && '.' !in name && type in DECLARABLE_TYPES }
   }
 
   private fun slotCount(n: DocNode): Int =
@@ -280,7 +315,13 @@ object ScreenWriter {
    * defaulted, TODO(portal)-marked members so the guest keeps compiling;
    * marker-carrying members that ops un-required are removed.
    */
-  private fun contract(text: String, tree: WidgetNode, functionName: String, components: ComponentRegistry): String =
-    runCatching { ContractWriteBack.ensure(text, tree, functionName, components) }.getOrDefault(text)
+  private fun contract(
+    text: String,
+    tree: WidgetNode,
+    functionName: String,
+    components: ComponentRegistry,
+    declared: Map<String, String> = emptyMap(),
+  ): String =
+    runCatching { ContractWriteBack.ensure(text, tree, functionName, components, declared) }.getOrDefault(text)
       .let { afterContractForTest.get()?.invoke(it) ?: it }
 }

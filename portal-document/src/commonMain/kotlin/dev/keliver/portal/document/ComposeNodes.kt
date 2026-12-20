@@ -15,6 +15,7 @@
  */
 package dev.keliver.portal.document
 
+import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.ComposeWidgetCatalog
 
 /**
@@ -120,6 +121,54 @@ public object ComposeNodes {
   /** The op wiring [node]'s event [event] to the screen's Bindings action [action]: written `{ b.action() }`. */
   public fun wireEvent(node: DocNode.Widget, event: String, action: String): DocOp =
     DocOp.SetProp(node.handle, event, PropValue.Action(action))
+
+  /** The first event [spec] cannot be called without (a required handler), or null: what the action picker asks about. */
+  public fun requiredEvent(spec: ComponentSpec): String? = spec.events.firstOrNull { it.required }?.name
+
+  /** The placeholder a REQUIRED app-component parameter of Kotlin type [typeText] starts with, or null (a type with no safe literal). */
+  private fun componentPlaceholder(name: String, typeText: String): PropValue? = when (typeText.trim()) {
+    "String" -> PropValue.Lit("s", s = words(name.replaceFirstChar { it.uppercase() }))
+    "Int" -> PropValue.Lit("i", i = 0)
+    "Boolean" -> PropValue.Lit("b", b = false)
+    // No Float: the component recognizer reads no Float parameter (a Float is not one of its value kinds), so the call would not read back.
+    "Double" -> PropValue.Lit("d", d = 0.0)
+    "Color" -> PropValue.Lit("c", s = "4278190080") // Color(0xFF000000)
+    "Dp" -> PropValue.Lit("c", s = "0")
+    "TextUnit" -> PropValue.Lit("c", s = "\"14sp\"")
+    "Shape" -> PropValue.Lit("c", s = "\"rect\"") // RectangleShape
+    else -> null
+  }
+
+  /**
+   * MS4-30: the node for a new instance of the app component [spec], written like a generated widget's call: each REQUIRED
+   * parameter at a placeholder of its kind (`Color`, `Dp`, `TextUnit` and `Shape` included), the required content slot empty, a
+   * required event wired only to the action the caller CHOSE among [actions], never silently. No optional parameter and no
+   * `modifier` is written. A required parameter of a type with no placeholder (a list, a custom class) refuses with its name.
+   */
+  public fun newComponentNode(
+    spec: ComponentSpec,
+    actions: List<String>,
+    handle: Handle = Handle(0),
+    chosenAction: String? = null,
+  ): NewNode {
+    val props = LinkedHashMap<String, PropValue>()
+    val eventNames = spec.events.map { it.name }.toSet()
+    for ((name, typeText) in spec.paramTypes) {
+      if (name in eventNames || name in spec.defaults || name == "modifier" || spec.slots.any { it.name == name }) continue
+      props[name] = componentPlaceholder(name, typeText)
+        ?: return NewNode.Refused("${spec.name} needs `$name` ($typeText), which has no placeholder to start from: insert it in the source")
+    }
+    for (e in spec.events) {
+      if (!e.required) continue
+      if (e.paramType != null) {
+        return NewNode.Refused("${spec.name} needs `${e.name}`, which takes a value (${e.paramType}): wire it in the source")
+      }
+      props[e.name] = PropValue.Action(
+        eventAction(actions, chosenAction) ?: return NewNode.Refused(eventRefusal(spec.name, e.name, actions, chosenAction)),
+      )
+    }
+    return NewNode.Built(DocNode.Widget(handle, spec.name, props, emptyMap(), emptyList()))
+  }
 
   /**
    * The node for a new [entry] widget. [actions] are the screen's Bindings actions that take no argument (the only ones a

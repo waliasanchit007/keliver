@@ -430,7 +430,12 @@ internal object ComposeWriteBack {
         "s" -> kotlinStringLiteral(v.s!!)
         "i" -> v.i!!.let { if (it == Int.MAX_VALUE && p.type == "kotlin.Int") "Int.MAX_VALUE" else it.toString() }
         "b" -> v.b!!.toString()
-        "d" -> if (p.type == "kotlin.Float") floatText(v.d!!) + "f" else no("a Double is not a ${p.type}")
+        "d" -> when (p.type) {
+          "kotlin.Float" -> floatText(v.d!!) + "f"
+          // An app component's Double parameter (MS4-30): written with its decimal point, so it is a Double literal.
+          "kotlin.Double" -> v.d!!.toString()
+          else -> no("a Double is not a ${p.type}")
+        }
         "c" -> try {
           ComposeValues.spell(p.type ?: return no("`${p.name}` has no value type"), v.s!!).also { imports += it.imports }.text
         } catch (e: RuntimeException) {

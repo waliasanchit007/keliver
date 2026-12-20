@@ -62,6 +62,34 @@ export default [
     },
   },
   {
+    id: 'E15c',
+    generatedOnly: 'inserting an app component whose parameters are Compose values (a `Color`, a forwarded `modifier`) exists only in the generated fixture (StatusChip): the legacy emitter writes neither',
+    title: 'clicking an app component in the palette inserts its call with each required parameter at a placeholder (a Color too), no modifier, and its import; Undo is byte-exact',
+    async run({ page, editor, relay, fixtureDir, log }) {
+      await editor.open('overview', { readyColor: COLORS.summaryCard });
+      const file = path.join(fixtureDir, 'src/screens/overview.kt');
+      const original = fs.readFileSync(file, 'utf8');
+      await editor.clickOn('.pane.left input');
+      await page.type('StatusChip');
+      const row = await editor.centreOf('.pal-row .t', 'StatusChip', { exact: true });
+      ok(row, 'the palette lists the StatusChip component');
+      await page.click(row.x, row.y);
+      await new Promise((r) => setTimeout(r, 1500)); log(`DEBUGPILL ${JSON.stringify(await editor.pill())} ${await page.eval(`[...document.querySelectorAll('[title]')].map(e=>e.title).filter(t=>/refus|cannot|not /i.test(t)).join(' || ')`)}`);
+      // No selection: the call is added at the end of the root Column, after the instance the fixture has.
+      const text = await waitForFile(file, (t) => t !== original, { message: 'the palette click was never written to overview.kt' });
+      log(`written: ${text.slice(text.lastIndexOf('    StatusChip('))}`);
+      ok(text.endsWith('    )\n    StatusChip(label = "Label", tint = Color(0xFF000000))\n  }\n}\n') || text.includes('\n    StatusChip(label = "Label", tint = Color(0xFF000000))\n'),
+        'the call has its label and tint at placeholders, and no modifier');
+      equal(text.split('import fieldnotes.components.StatusChip\n').length - 1, 1, 'the import is already there, and is not added twice');
+      equal(text.split('StatusChip(').length - 1, 2, 'one new call beside the fixture\'s own');
+      await page.waitFor(`/^StatusChip/.test(document.querySelector('.pane.right .card')?.firstElementChild?.textContent ?? '')`,
+        { timeout: 5000, message: 'the new StatusChip was not selected' });
+      await page.click(1, 1);
+      await editor.clickUndo();
+      await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
+    },
+  },
+  {
     id: 'F3',
     title: 'a drop beside a node, where only the root is under the pointer, lands next to that node (not at the end of the root)',
     async run({ page, editor, fixtureDir, log }) {

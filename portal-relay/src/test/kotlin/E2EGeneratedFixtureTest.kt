@@ -13,8 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.document.ComposeNodes
 import dev.keliver.portal.document.DocNode
+import dev.keliver.portal.document.DocOp
+import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.ingest.Recognizer
+import dev.keliver.portal.ingest.ScreenWriter
+import dev.keliver.portal.LegacyCatalog
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,7 +52,7 @@ class E2EGeneratedFixtureTest {
 
   @Test fun theFixtureIsOnTheGeneratedGroupsOnly() {
     val files = sources()
-    assertEquals(8, files.size, files.map { it.name }.toString())
+    assertEquals(9, files.size, files.map { it.name }.toString())
     for (f in files) {
       val text = f.readText()
       assertTrue("dev.keliver.material" !in text && "dev.keliver.layout" !in text, "${f.name} names a legacy widget")
@@ -57,7 +62,7 @@ class E2EGeneratedFixtureTest {
 
   @Test fun everyScreenIngestsWithNoRawCodeAndEveryComponentButCountBadgeIsTransparent() {
     val registry = Components.rebuild("e2e-generated", components)
-    assertEquals(setOf("ActionCard", "CardTitle", "CountBadge", "EntryRow", "StatTile", "SummaryCard"), registry.names().toSet())
+    assertEquals(setOf("ActionCard", "CardTitle", "CountBadge", "EntryRow", "StatTile", "StatusChip", "SummaryCard"), registry.names().toSet())
     for (name in registry.names()) {
       val spec = assertNotNull(registry.spec(name))
       // CountBadge computes its text: the editor's grammar stops there (an opaque component, E2's fixture rule).
@@ -72,7 +77,7 @@ class E2EGeneratedFixtureTest {
     assertEquals(listOf("logbook.kt", "overview.kt"), ingested.keys.toList())
     // Not vacuous: the instances the tests click are widgets of the document, not text.
     val overview = widgets(ingested.getValue("overview.kt").root).map { it.type }
-    for (instance in listOf("SummaryCard", "CardTitle", "CountBadge", "ActionCard")) assertTrue(instance in overview, "$instance in $overview")
+    for (instance in listOf("SummaryCard", "CardTitle", "CountBadge", "ActionCard", "StatusChip")) assertTrue(instance in overview, "$instance in $overview")
     val logbook = widgets(ingested.getValue("logbook.kt").root).map { it.type }
     assertTrue("EntryRow" in logbook, logbook.toString())
   }
@@ -98,5 +103,25 @@ class E2EGeneratedFixtureTest {
       val literal = "Color(0x" + hex.toString(16).uppercase() + ")"
       assertTrue(literal in all, "no source holds $literal")
     }
+  }
+
+  /**
+   * MS4-30 (E15c): the palette's insert of the fixture's `StatusChip` (a `Color` parameter, a forwarded `modifier`) is applied by
+   * the document the way the relay builds it (`LegacyCatalog`) and written onto `overview.kt`.
+   */
+  @Test fun aStatusChipInsertIsAppliedAndWrittenAsTheE2ETestExpects() {
+    val registry = Components.rebuild("e2e-generated", components)
+    val spec = assertNotNull(registry.spec("StatusChip"))
+    val text = screens.resolve("overview.kt").readText()
+    val rec = assertNotNull(Recognizer.recognize("src/screens/overview.kt", text, registry))
+    val doc = UiDocument("overview", rec.root, rec.contract, 0, 1000, LegacyCatalog)
+    val column = widgets(doc.root).first { it.type.endsWith(".Column#${it.type.substringAfter('#')}") }
+    val node = (ComposeNodes.newComponentNode(spec, emptyList()) as ComposeNodes.NewNode.Built).node
+    val applied = doc.applyBatch(listOf(DocOp.InsertNode(column.handle, column.children.last().handle, node)))
+    val result = assertNotNull(applied.result, applied.error)
+    val plan = ScreenWriter.plan(text, result.doc, doc, components = registry, fileName = "src/screens/overview.kt", functionName = "OverviewScreen", packageName = "fieldnotes.screens")
+    val written = (plan as? ScreenWriter.Write)?.text ?: throw AssertionError("not written: $plan")
+    assertTrue("    StatusChip(label = \"Label\", tint = Color(0xFF000000))\n  }\n}\n" in written, written.takeLast(300))
+    assertEquals(1, written.split("import fieldnotes.components.StatusChip\n").size - 1)
   }
 }
