@@ -6,13 +6,34 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:portal-compose-render>
+final class dev.keliver.portal.compose.render/CanvasComponent { // dev.keliver.portal.compose.render/CanvasComponent|null[0]
+    constructor <init>(kotlin/String, dev.keliver.portal.document/DocNode.Widget?, kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/Any?> = ..., kotlin/String? = ..., kotlin/String? = ...) // dev.keliver.portal.compose.render/CanvasComponent.<init>|<init>(kotlin.String;dev.keliver.portal.document.DocNode.Widget?;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.Any?>;kotlin.String?;kotlin.String?){}[0]
+
+    final val body // dev.keliver.portal.compose.render/CanvasComponent.body|{}body[0]
+        final fun <get-body>(): dev.keliver.portal.document/DocNode.Widget? // dev.keliver.portal.compose.render/CanvasComponent.body.<get-body>|<get-body>(){}[0]
+    final val defaults // dev.keliver.portal.compose.render/CanvasComponent.defaults|{}defaults[0]
+        final fun <get-defaults>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // dev.keliver.portal.compose.render/CanvasComponent.defaults.<get-defaults>|<get-defaults>(){}[0]
+    final val events // dev.keliver.portal.compose.render/CanvasComponent.events|{}events[0]
+        final fun <get-events>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal.compose.render/CanvasComponent.events.<get-events>|<get-events>(){}[0]
+    final val name // dev.keliver.portal.compose.render/CanvasComponent.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.keliver.portal.compose.render/CanvasComponent.name.<get-name>|<get-name>(){}[0]
+    final val params // dev.keliver.portal.compose.render/CanvasComponent.params|{}params[0]
+        final fun <get-params>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal.compose.render/CanvasComponent.params.<get-params>|<get-params>(){}[0]
+    final val reason // dev.keliver.portal.compose.render/CanvasComponent.reason|{}reason[0]
+        final fun <get-reason>(): kotlin/String? // dev.keliver.portal.compose.render/CanvasComponent.reason.<get-reason>|<get-reason>(){}[0]
+    final val slot // dev.keliver.portal.compose.render/CanvasComponent.slot|{}slot[0]
+        final fun <get-slot>(): kotlin/String? // dev.keliver.portal.compose.render/CanvasComponent.slot.<get-slot>|<get-slot>(){}[0]
+}
+
 final class dev.keliver.portal.compose.render/CanvasEnv { // dev.keliver.portal.compose.render/CanvasEnv|null[0]
-    constructor <init>(kotlin/Function1<kotlin/String, kotlin/Any?> = ..., kotlin/Function2<kotlin/String, kotlin/Any?, kotlin/Unit> = ..., kotlin/Function1<kotlin/String, kotlin/Unit> = ..., kotlin/Boolean = ...) // dev.keliver.portal.compose.render/CanvasEnv.<init>|<init>(kotlin.Function1<kotlin.String,kotlin.Any?>;kotlin.Function2<kotlin.String,kotlin.Any?,kotlin.Unit>;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/Function1<kotlin/String, kotlin/Any?> = ..., kotlin/Function2<kotlin/String, kotlin/Any?, kotlin/Unit> = ..., kotlin/Function1<kotlin/String, kotlin/Unit> = ..., kotlin/Boolean = ..., kotlin/Function1<kotlin/String, dev.keliver.portal.compose.render/CanvasComponent?> = ...) // dev.keliver.portal.compose.render/CanvasEnv.<init>|<init>(kotlin.Function1<kotlin.String,kotlin.Any?>;kotlin.Function2<kotlin.String,kotlin.Any?,kotlin.Unit>;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Boolean;kotlin.Function1<kotlin.String,dev.keliver.portal.compose.render.CanvasComponent?>){}[0]
 
     final val action // dev.keliver.portal.compose.render/CanvasEnv.action|{}action[0]
         final fun <get-action>(): kotlin/Function2<kotlin/String, kotlin/Any?, kotlin/Unit> // dev.keliver.portal.compose.render/CanvasEnv.action.<get-action>|<get-action>(){}[0]
     final val bind // dev.keliver.portal.compose.render/CanvasEnv.bind|{}bind[0]
         final fun <get-bind>(): kotlin/Function1<kotlin/String, kotlin/Any?> // dev.keliver.portal.compose.render/CanvasEnv.bind.<get-bind>|<get-bind>(){}[0]
+    final val component // dev.keliver.portal.compose.render/CanvasEnv.component|{}component[0]
+        final fun <get-component>(): kotlin/Function1<kotlin/String, dev.keliver.portal.compose.render/CanvasComponent?> // dev.keliver.portal.compose.render/CanvasEnv.component.<get-component>|<get-component>(){}[0]
     final val problem // dev.keliver.portal.compose.render/CanvasEnv.problem|{}problem[0]
         final fun <get-problem>(): kotlin/Function1<kotlin/String, kotlin/Unit> // dev.keliver.portal.compose.render/CanvasEnv.problem.<get-problem>|<get-problem>(){}[0]
     final val tagNodes // dev.keliver.portal.compose.render/CanvasEnv.tagNodes|{}tagNodes[0]
@@ -22,7 +43,9 @@ final class dev.keliver.portal.compose.render/CanvasEnv { // dev.keliver.portal.
 final const val dev.keliver.portal.compose.render/EDITOR_NODE_TAG // dev.keliver.portal.compose.render/EDITOR_NODE_TAG|{}EDITOR_NODE_TAG[0]
     final fun <get-EDITOR_NODE_TAG>(): kotlin/String // dev.keliver.portal.compose.render/EDITOR_NODE_TAG.<get-EDITOR_NODE_TAG>|<get-EDITOR_NODE_TAG>(){}[0]
 
+final val dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasComponent$stableprop // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasComponent$stableprop|#static{}dev_keliver_portal_compose_render_CanvasComponent$stableprop[0]
 final val dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop|#static{}dev_keliver_portal_compose_render_CanvasEnv$stableprop[0]
 
 final fun dev.keliver.portal.compose.render/ComposeCanvas(dev.keliver.portal.document/DocNode, dev.keliver.portal.compose.render/CanvasEnv, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.portal.compose.render/ComposeCanvas|ComposeCanvas(dev.keliver.portal.document.DocNode;dev.keliver.portal.compose.render.CanvasEnv;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasComponent$stableprop_getter(): kotlin/Int // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasComponent$stableprop_getter|dev_keliver_portal_compose_render_CanvasComponent$stableprop_getter(){}[0]
 final fun dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter(): kotlin/Int // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter|dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter(){}[0]

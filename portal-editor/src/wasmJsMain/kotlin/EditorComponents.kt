@@ -24,7 +24,10 @@ import dev.keliver.portal.PropChoice
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.PropSpec
 import dev.keliver.portal.WidgetNode
+import dev.keliver.portal.compose.render.CanvasComponent
 import dev.keliver.portal.deserializeTree
+import dev.keliver.portal.document.DocJson
+import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.isColorParamName
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -45,6 +48,53 @@ internal var editorComponents: ComponentRegistry = EmptyComponentRegistry
 
 internal fun setEditorComponents(reg: ComponentRegistry) {
   editorComponents = reg
+}
+
+/**
+ * MS4-30 follow-up: the Compose-shaped components' bodies as the relay read them (`docBody` in `/components`), what the
+ * generated canvas expands an instance into. Reassigned with the registry.
+ */
+internal var editorComponentBodies: Map<String, DocNode.Widget> = emptyMap()
+  private set
+
+internal fun setEditorComponentBodies(bodies: Map<String, DocNode.Widget>) {
+  editorComponentBodies = bodies
+}
+
+/** The `docBody` of each component in a `/components` response (those of Compose-shaped code), by name. */
+internal fun parseComponentBodies(json: String): Map<String, DocNode.Widget> = runCatching {
+  buildMap {
+    for (el in Json.parseToJsonElement(json).jsonArray) {
+      val o = el.jsonObject
+      val doc = o["docBody"] ?: continue
+      val root = DocJson.decodeFromString(DocNode.serializer(), doc.toString()) as? DocNode.Widget ?: continue
+      put(o["name"]!!.jsonPrimitive.content, root)
+    }
+  }
+}.getOrDefault(emptyMap())
+
+/**
+ * [name] as the generated canvas draws an app component, or null when it is none. Expandable when the relay sent its
+ * body; otherwise the canvas draws a placeholder with the registry's diagnostic (an opaque body, a cycle) or, for a
+ * component the relay sent no Compose body for, the plain fact.
+ */
+internal fun canvasComponentOf(
+  name: String,
+  registry: ComponentRegistry = editorComponents,
+  bodies: Map<String, DocNode.Widget> = editorComponentBodies,
+): CanvasComponent? {
+  val spec = registry.spec(name) ?: return null
+  val events = spec.events.mapTo(HashSet()) { it.name }
+  val slots = spec.slots.mapTo(HashSet()) { it.name }
+  return CanvasComponent(
+    name = name,
+    body = bodies[name],
+    params = spec.paramTypes.keys.filterTo(LinkedHashSet()) { it !in events && it !in slots && it != "modifier" },
+    events = events,
+    defaults = spec.defaults,
+    slot = spec.slots.singleOrNull()?.name,
+    reason = spec.diagnostic ?: "its definition is not read from Compose code",
+  )
 }
 
 /**

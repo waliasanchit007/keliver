@@ -1,10 +1,24 @@
+public final class dev/keliver/portal/compose/render/CanvasComponent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ldev/keliver/portal/document/DocNode$Widget;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/portal/document/DocNode$Widget;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBody ()Ldev/keliver/portal/document/DocNode$Widget;
+	public final fun getDefaults ()Ljava/util/Map;
+	public final fun getEvents ()Ljava/util/Set;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getParams ()Ljava/util/Set;
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getSlot ()Ljava/lang/String;
+}
+
 public final class dev/keliver/portal/compose/render/CanvasEnv {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Z)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAction ()Lkotlin/jvm/functions/Function2;
 	public final fun getBind ()Lkotlin/jvm/functions/Function1;
+	public final fun getComponent ()Lkotlin/jvm/functions/Function1;
 	public final fun getProblem ()Lkotlin/jvm/functions/Function1;
 	public final fun getTagNodes ()Z
 }

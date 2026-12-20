@@ -77,8 +77,8 @@ private fun isLogicType(type: String): Boolean =
 /**
  * The kind of [root]: Generated when its widgets are all Compose nodes (`<fq>#<tag>`), Legacy when none is, Mixed when
  * it has both. A document with no widget at all (only code, or nothing loaded yet) is Legacy, as before MS4-30. An app
- * component's instance ([isComponent]) is of neither kind: a generated screen may use one (owner decision 8: the
- * canvas reports it, not drawn, until app components get their canvas row).
+ * component's instance ([isComponent]) is of neither kind: a generated screen may use one (owner decision 8; the
+ * generated canvas expands it, or draws a placeholder).
  */
 internal fun canvasKindOf(root: DocNode?, isComponent: (String) -> Boolean = { editorComponents.spec(it) != null }): CanvasKind {
   var compose = false
@@ -186,19 +186,21 @@ internal fun editorCanvasEnv(root: DocNode, mocks: Map<String, String> = Preview
     action = { name, arg -> PreviewBindings.actionSink(name, arg?.toString()) },
     problem = { CanvasProblems.report(describeProblem(it)) },
     tagNodes = true,
+    component = { canvasComponentOf(it) },
   )
 }
 
 private const val NOT_IN_CATALOG = " is not a widget of the generated catalog"
 
 /**
- * The canvas's [problem] as the panel words it: an app component the generated canvas does not draw yet (owner
- * decision 8; a placeholder is the follow-up) is named as one, not as a widget missing from the generated catalog.
+ * The canvas's [problem] as the panel words it. An app component is drawn by the canvas (expanded, or as a placeholder
+ * it reports as `<Name> is an app component drawn as a placeholder: <why>`); a name the canvas found in no catalog and
+ * [isComponent] knows as one (a registry the canvas was not given) is named as a component, not as a missing widget.
  */
 internal fun describeProblem(problem: String, isComponent: (String) -> Boolean = { editorComponents.spec(it) != null }): String {
   if (!problem.endsWith(NOT_IN_CATALOG)) return problem
   val name = problem.removeSuffix(NOT_IN_CATALOG)
-  return if (isComponent(name)) "$name is an app component; the generated canvas does not draw app components yet" else problem
+  return if (isComponent(name)) "$name is an app component the canvas was not given a definition for" else problem
 }
 
 // ── Problems ────────────────────────────────────────────────────────────────

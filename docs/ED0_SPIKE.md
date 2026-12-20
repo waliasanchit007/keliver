@@ -183,9 +183,30 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     outer bounds to the same `SelectionRegistry` the legacy canvas fills, so click-to-select, hover and the
     outline's reveal work on both canvases. A Repeat's rows carry their template's handle, as on the
     legacy canvas.
+  - *App components* (decision 8's follow-up): an app component's instance (a node whose type is a component's name)
+    is drawn by expanding the component's body, as the legacy canvas expands a legacy component
+    (`expandForPreview`). `GET /components` ships, for a transparent component of Compose-shaped code, its recognized
+    body as `docBody` (a `DocNode` tree whose parameters are `Bind`s; `ComponentSpec.body` is only the legacy
+    projection and loses Compose values). The editor hands the canvas each component as a `CanvasComponent`
+    (`CanvasEnv.component`); the canvas binds the instance's arguments to the parameters (a literal, a binding or
+    template in the caller's context; a parameter left out takes the signature's default), runs the body's events
+    through the instance's own actions, fills the content slot with the instance's children (drawn in the caller's
+    context, with their own handles), and expands nested components (a cycle is a placeholder). *Selection*: every
+    widget of the expansion carries the OUTERMOST instance's handle (`ComponentFrame.handle`), so a click anywhere in
+    it selects the instance and a double-click opens the component, as on the legacy canvas; slotted content keeps its
+    own handles (it belongs to the caller). *Placeholder*: a component with no body (opaque body, a cycle, a relay
+    older than `docBody`) is a tinted box with `▢ <Name>: <reason>` at the instance's place and tagged with it, and
+    the problems panel says `<Name> is an app component drawn as a placeholder: <reason>`; the box has no size of
+    its own (the instance's modifiers are not applied to it). *Opacity*: a body that reads a `Color` (or `Dp`,
+    any Compose-typed) parameter, or forwards a `modifier: Modifier` parameter, is RawCode in the recognizer
+    (the walker's parameter set is scalar kinds and lists; `modifier` is forwarded only at the legacy
+    grammar's single root) so the component is opaque and drawn as a placeholder. Lifting it is NOT cheap on the
+    canvas side alone: the recognizer must read a Compose-typed parameter as a binding (valueParams, the Compose value
+    reader, instance arguments as Compose literals), `ContractWriteBack`/the writer must write such arguments, the
+    inspector needs a control for them, and the canvas must decode a bound `c` literal (a small change in
+    `CanvasArgs.value`); about 1.5-2 agent-days, not done here.
   - *Not yet*: the typed-value preview before a commit (E9; the generated canvas redraws on the relay's document), the
-    app's guest screen wrapper (K5; it is the legacy guest's), app components drawn as placeholders
-    (decision 8: reported and not drawn until their row), and widgets inside a retained navigation entry
+    app's guest screen wrapper (K5; it is the legacy guest's), and widgets inside a retained navigation entry
     (`ExtraRetained` draws its own children, undecorated).
 - **The inspector and outline on the generated metadata (MS4-30 slice 3).** `portal-editor`'s
   `EditorComposeInspector.kt` and `EditorComposeValues.kt`, internal (the published API is unchanged). The shell
