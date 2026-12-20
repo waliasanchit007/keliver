@@ -19,6 +19,7 @@ import dev.keliver.compose.ui.unit.sp
 import fieldnotes.components.ActionCard
 import fieldnotes.components.CardTitle
 import fieldnotes.components.CountBadge
+import fieldnotes.components.StatusChip
 import fieldnotes.components.SummaryCard
 
 /** The field station's overview: a root Column whose children are mostly component instances. */
@@ -167,6 +168,11 @@ fun OverviewScreen(b: OverviewScreenBindings) {
       label = "Restock the kit",
       hint = "Gloves, vials and labels",
       onAction = { b.restock() },
+    )
+    StatusChip(
+      label = "Synced",
+      tint = Color(0xFF00897B),
+      modifier = Modifier.padding(4.dp),
     )
   }
 }

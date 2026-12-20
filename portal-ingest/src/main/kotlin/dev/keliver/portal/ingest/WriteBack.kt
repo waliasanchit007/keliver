@@ -1319,6 +1319,20 @@ object WriteBack {
         }
       }
     }
+    // MS4-30: an app component's instance that holds a Compose value or a Compose modifier chain is written like a generated
+    // widget's call, from the component's signature (the legacy exporter writes neither a Compose argument nor a modifier).
+    if (node is DocNode.Widget && components.spec(node.type) != null && AppComponentEntry.routes(node)) {
+      return@place when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components)) {
+        is ComposeEmitter.Result.Ok -> {
+          need(r.imports)
+          statementOf(factory, r.text)
+        }
+        is ComposeEmitter.Result.No -> {
+          bail(r.why)
+          null
+        }
+      }
+    }
     // P0 indent fix: the statement text is emitted re-indented to the destination depth.
     val emitted = NodeEmitter.statement(node, indent, components, parentType, bindings.get(), compact = true)
     need(emitted.imports)

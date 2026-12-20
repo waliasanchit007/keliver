@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.document.ComposeNodes
 import dev.keliver.portal.document.DocNode
@@ -89,6 +90,22 @@ internal fun buildComposeNodeWithPicker(
   val event = ComposeNodes.requiredEvent(entry)
   if (event != null && actions.isNotEmpty()) {
     pickEventAction(entry.name, event, actions) { attempt(it) }
+  } else {
+    attempt(null)
+  }
+}
+
+/** [buildComposeNodeWithPicker] for an instance of the app component [spec] (MS4-30): the same picker, the same refusals. */
+internal fun buildComponentNodeWithPicker(spec: ComponentSpec, actions: List<String>, onBuilt: (DocNode) -> Unit) {
+  fun attempt(chosen: String?) {
+    when (val built = ComposeNodes.newComponentNode(spec, actions, chosenAction = chosen)) {
+      is ComposeNodes.NewNode.Built -> onBuilt(built.node)
+      is ComposeNodes.NewNode.Refused -> Ui.toast(built.why)
+    }
+  }
+  val event = ComposeNodes.requiredEvent(spec)
+  if (event != null && actions.isNotEmpty()) {
+    pickEventAction(spec.name, event, actions) { attempt(it) }
   } else {
     attempt(null)
   }

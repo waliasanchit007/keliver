@@ -93,6 +93,37 @@ class EditorActionPickerTest {
     assertNull(picker(), "the picker closes")
   }
 
+  private val chip = dev.keliver.portal.ComponentSpec(
+    name = "StatusChip",
+    props = emptyList(),
+    events = listOf(dev.keliver.portal.ComponentEventSpec("onTap")),
+    paramTypes = linkedMapOf("label" to "String", "tint" to "Color", "onTap" to "() -> Unit", "modifier" to "Modifier"),
+  )
+
+  @Test fun anAppComponentWithARequiredEventAsksForTheActionAndWritesItsColourAtAPlaceholder() {
+    dismiss()
+    var built: DocNode? = null
+    buildComponentNodeWithPicker(chip, listOf("moved", "saved")) { built = it }
+    assertNull(built, "nothing is inserted before the user chooses")
+    assertNotNull(picker())
+    choose("saved")
+    press("Insert")
+    val node = built as DocNode.Widget
+    assertEquals("StatusChip", node.type)
+    assertEquals(PropValue.Action("saved"), node.props["onTap"])
+    assertEquals(PropValue.Lit("c", s = "4278190080"), node.props["tint"])
+    assertNull(node.props["modifier"])
+  }
+
+  @Test fun anAppComponentWithNoActionToWireIsRefused() {
+    dismiss()
+    var built: DocNode? = null
+    buildComponentNodeWithPicker(chip, emptyList()) { built = it }
+    assertNull(built)
+    assertNull(picker())
+    assertTrue("onTap" in toasts(), toasts())
+  }
+
   @Test fun cancellingInsertsNothing() {
     dismiss()
     var built: DocNode? = null

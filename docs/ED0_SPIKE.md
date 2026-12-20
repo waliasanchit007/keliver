@@ -235,9 +235,21 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     argument (`appComponentComposeRows`, a "Compose arguments" section under the component's own rows). **Stays opaque**:
     a modifier forwarded to two widgets or used otherwise (above); a Compose-typed parameter whose type is not one of the
     four (`Brush`, `PaddingValues`, `TextStyle`, a lambda or state type: a placeholder, as before); a Compose-typed
-    argument the value table cannot read (RawCode with its reason); a NEW instance inserted from the palette is still
-    emitted by the legacy emitter without Compose arguments or modifiers (a follow-up). The corpus moved one row:
+    argument the value table cannot read (RawCode with its reason). The corpus moved one row:
     `ItemDetail.kt` `StatCard` (`Card(modifier = modifier, …)`) is read.
+  - *Inserting an app component* (MS4-30 remainder): a palette click or drop of an app component on a generated SCREEN
+    is built from the component's signature (`ComposeNodes.newComponentNode`), not the legacy sample node: each required
+    parameter at a placeholder of its kind (`String` `Label`-style text, `Int` 0, `Boolean` false, `Double` 0.0, `Color`
+    `Color(0xFF000000)`, `Dp` `0.dp`, `TextUnit` `14.sp`, `Shape` `RectangleShape`), no optional parameter and no `modifier`,
+    the required content slot empty, and a required event ONLY through the action picker (the choice among the screen's
+    argument-free actions; with no action, or a cancel, nothing is inserted and the toast names the event; never wired
+    silently). A required parameter of a type with no placeholder (a list, a custom class) refuses by name. The writer
+    (`WriteBack`'s insert routes an instance holding a Compose value or modifier through `ComposeEmitter` with
+    `AppComponentEntry`'s entry, all arguments named) adds the call and, for a component in another package, its import;
+    the undo is byte-exact (`ComponentInsertTest`), and the written file compiles together with the component's file
+    (`InsertCompile` on both files, the harness `InsertWriteBackTest` uses). Inside an opened component, and on a legacy
+    screen, a component keeps the legacy sample node. With nothing selected, a palette click on a generated screen now adds
+    at the end of the root Column (it went into the root's first widget, which the writer refused).
   - *Not yet*: the typed-value preview before a commit (E9; the generated canvas redraws on the relay's document), the
     app's guest screen wrapper (K5; it is the legacy guest's), and widgets inside a retained navigation entry
     (`ExtraRetained` draws its own children, undecorated).
@@ -256,7 +268,15 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
   - *Binding and in-place text (MS4-30, the 0.4 editor's controls on the generated document)*: a String, Int,
     Boolean or Float row has `@` (a picker of the screen's — or the opened component's — declared fields of that
     type; picking one is one `SetProp` of a `Bind`, written `text = b.field`, and the Bindings interface is not
-    touched: a new field is declared in the source, the picker offers no "New field…" here); a String row also
+    touched). On the SCREEN's inspector (not an opened component, whose parameters are its callers') the picker
+    also offers "New field…" for the kinds the inspector binds (String, Int, Boolean, Float, Long, Double): the
+    name and the parameter's kind are confirmed in the picker's form, and one batch of `ContractEdit` (the field
+    joins the document's contract) plus the `SetProp` is sent, so ONE undo gives both back. The relay's contract
+    write path declares it: `ScreenWriter.generatedFields` reads the fields the generated document binds and
+    `ContractWriteBack.ensure` adds each as a defaulted `TODO(portal)`-marked member of the screen's Bindings
+    interface (kept while the document reads it, removed, being marked, when the bind is gone), as the legacy
+    exporter's fields are (`DeclareFieldWriteBackTest`); a name the contract has with another type is refused
+    inline. A String row also
     has `{}` (a template: the text so far, then a picked field). A bound row shows `@ field`, `⇄` (another
     field) and `unbind` (one `RemoveProp`: back to the default). A required argument cannot be unbound to
     nothing: the document accepts the op and `ComposeWriteBack` refuses the write by name ("`text` is a required

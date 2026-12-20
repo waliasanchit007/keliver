@@ -1054,6 +1054,9 @@ private fun insertPlaceForSelection(): Pair<Int, Int?>? {
   return when {
     sel != null && acceptsChildren -> sel to lastChildHandle(sel)?.v?.toInt()
     sel != null && sel != portalTree.value.id -> dropPlace(portalTree.value, sel, DropZone.After, ::acceptsChildrenNode)
+    // A generated screen's root IS the Column (a legacy tree wraps its content in the first child): with nothing selected the
+    // new node goes at the end of the root, not into the first widget under it (MS4-30).
+    isComposeType(portalTree.value.type) -> portalTree.value.id to lastChildHandle(portalTree.value.id)?.v?.toInt()
     else -> (portalTree.value.children.firstOrNull()?.id ?: portalTree.value.id).let { it to lastChildHandle(it)?.v?.toInt() }
   }
 }
@@ -1074,7 +1077,16 @@ private fun newComposeNode(type: String, onBuilt: (DocNode) -> Unit) {
 
 /** Builds the node a palette row or drop of [type] adds (a required event asks which action in the picker) and hands it to [onBuilt]. */
 private fun buildPaletteNode(type: String, onBuilt: (DocNode) -> Unit) {
-  if (isComposeType(type)) newComposeNode(type, onBuilt) else onBuilt(newNode(type).toDocNode())
+  val component = editorComponents.spec(type)
+  when {
+    isComposeType(type) -> newComposeNode(type, onBuilt)
+    // MS4-30: an app component on a generated SCREEN is built from its signature (a Color/Dp/TextUnit/Shape parameter at a
+    // placeholder, a required event only through the action picker); inside an opened component, and on a legacy screen,
+    // the component keeps the legacy sample node.
+    component != null && editTarget().component == null && documentIsGenerated(portalDoc.value, legacySupport != null) ->
+      buildComponentNodeWithPicker(component, argumentFreeActions(docContract), onBuilt)
+    else -> onBuilt(newNode(type).toDocNode())
+  }
 }
 
 /** A palette row's insert at the selection: a generated widget through the metadata, anything else through [newNode]. */
@@ -3586,6 +3598,7 @@ private fun renderProps() {
         it.iconsAvailable = composeIconsAvailable(composeAppGroups)
         it.contract = docContract
         it.bindOwner = editTarget().component ?: "the screen's Bindings"
+        it.canDeclare = editTarget().component == null
       },
     )
     return

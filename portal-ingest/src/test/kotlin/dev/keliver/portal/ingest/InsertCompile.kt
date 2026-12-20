@@ -29,14 +29,17 @@ internal object InsertCompile {
   private val classpath = System.getProperty("dev.keliver.portal.insertCompile.classpath") ?: error("insertCompile.classpath is not set")
   private val plugin = System.getProperty("dev.keliver.portal.insertCompile.plugin") ?: error("insertCompile.plugin is not set")
 
-  fun errors(source: String): String? {
+  fun errors(source: String): String? = errors(mapOf("S.kt" to source))
+
+  /** [sources] (file name → text) compiled together, for a screen that calls a component declared in another file and package. */
+  fun errors(sources: Map<String, String>): String? {
     val dir = Files.createTempDirectory("insert-compile").toFile()
     try {
-      File(dir, "S.kt").writeText(source)
+      val files = sources.map { (name, text) -> File(dir, name).also { it.writeText(text) }.path }
       val out = ByteArrayOutputStream()
       val exit = K2JVMCompiler().exec(
         PrintStream(out),
-        File(dir, "S.kt").path,
+        *files.toTypedArray(),
         "-d",
         File(dir, "classes").path,
         "-classpath",

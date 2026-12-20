@@ -143,7 +143,11 @@ On the generated pair, `legacyOnly` tests are skipped, with their reasons, in th
 | E8 | asserts legacy's Int-coded enums, which the generated groups do not have | none: its generated counterpart is E8g (a Column's `horizontalAlignment` / `verticalArrangement` dropdowns by Compose's names; choosing writes `Alignment.CenterHorizontally` / `Arrangement.Center`) |
 | R4c | a generated Box has no colour parameter | none |
 
-A test with a `generatedOnly` string (E11g, E10g, E8g) runs on the generated pair only; the legacy pair lists it as
+E15c (inserting the fixture's `StatusChip` component from the palette: placeholders incl. a `Color`, no modifier, byte-exact
+Undo) and E10c (editing that instance's `Color` argument in the inspector, one changed line, byte-exact Undo) are
+`generatedOnly` too: `StatusChip` (a forwarded `modifier` and a `Color` parameter) exists only in the generated fixture.
+
+A test with a `generatedOnly` string (E11g, E10g, E8g, E15c, E10c) runs on the generated pair only; the legacy pair lists it as
 skipped. The palette tests (E19, E15, F3) insert Material 3's `HorizontalDivider` where legacy inserts `Divider`
 (`vocab.mjs`'s `DIVIDER`); E15's drop on the title's lower edge lands inside the Box after the `CardTitle`, F3's drop
 beside it after the Box (`SRC.afterTitle`, `SRC.afterTitleBeside`). H1, E12, E18 and F1 run on both pairs since #513.

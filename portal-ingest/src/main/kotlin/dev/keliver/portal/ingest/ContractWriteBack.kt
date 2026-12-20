@@ -91,13 +91,19 @@ object ContractWriteBack {
     tree: WidgetNode,
     functionName: String,
     components: dev.keliver.portal.ComponentRegistry = dev.keliver.portal.EmptyComponentRegistry,
+    /**
+     * MS4-30: fields (name → Kotlin type) the document reads that [tree]'s legacy export cannot see (a generated widget's
+     * argument), each declared as the exporter's fields are: a defaulted, marked member of the Bindings interface when the file
+     * has none, kept while the document reads it, removed (the marked ones) when it no longer does.
+     */
+    generatedFields: Map<String, String> = emptyMap(),
   ): String {
     // C2 gap found live (P3-12 build loop): surgical inserts of COMPONENT
     // instances emit the call but not its import — ensure them here (adds
     // only; removing unused imports is a human decision).
     val withImports = ensureComponentImports(fileText, tree, components)
     val exported = exportKotlin(tree, functionName = functionName, components = components)
-    return ensureContract(withImports, exported, functionName)
+    return ensureContract(withImports, exported, functionName, generatedFields)
   }
 
   /** Insert `import <pkg>.<Name>` for every component instance in [tree] the file lacks. */
@@ -256,7 +262,7 @@ object ContractWriteBack {
     PsiEnv.parse("Exported.kt", exported).declarations.filterIsInstance<KtClass>()
       .firstOrNull { it.isInterface() && it.name == "${functionName}Bindings" }
 
-  private fun ensureContract(fileText: String, exported: String, functionName: String): String {
+  private fun ensureContract(fileText: String, exported: String, functionName: String, generatedFields: Map<String, String> = emptyMap()): String {
     val exportFile = PsiEnv.parse("Exported.kt", exported)
     val exportIfaces = exportFile.declarations.filterIsInstance<KtClass>().filter { it.isInterface() }
     val requiredBindings = exportIfaces.firstOrNull { it.name == "${functionName}Bindings" }
@@ -283,6 +289,8 @@ object ContractWriteBack {
         else -> {}
       }
     }
+
+    generatedFields.forEach { (name, type) -> requiredMembers.getOrPut(name) { defaultedVal("val $name: $type") } }
 
     val edits = mutableListOf<Edit>()
 
@@ -384,6 +392,7 @@ object ContractWriteBack {
     val default = when {
       type == "String" -> "\"\""
       type == "Int" -> "0"
+      type == "Long" -> "0L"
       type == "Double" -> "0.0"
       type == "Float" -> "0f"
       type == "Boolean" -> "false"

@@ -194,6 +194,26 @@ internal class ComposeInspectorEnv(
 
   /** What `@` calls the owner of the fields ("the screen's Bindings", or the component). */
   var bindOwner: String = "the screen's Bindings"
+
+  /**
+   * Whether `@` may declare a NEW field ("New field…"): the screen's Bindings, never an opened component (its parameters are
+   * its callers'). A field is declared only for the kinds the inspector binds (String, Int, Boolean, Float, Long, Double).
+   */
+  var canDeclare: Boolean = false
+}
+
+/**
+ * The ops binding [param] to [field]: just the bind for a field the contract has; for a new one, the contract edit first (the
+ * field joins the screen's contract, as the document must type it) and the bind after, as ONE batch (one undo step, which gives
+ * the contract back too). The relay's contract write path then declares the member in the file's Bindings interface.
+ */
+internal fun bindOps(handle: Long, param: String, value: PropValue, field: String, contract: Contract, type: String, isNew: Boolean): List<DocOp> {
+  val bind = composeSetOp(handle, param, value)
+  return if (isNew && contract.fields[field] != type) {
+    listOf(DocOp.ContractEdit(contract.copy(fields = contract.fields + (field to type))), bind)
+  } else {
+    listOf(bind)
+  }
 }
 
 /** Renders [node]'s inspector into [panel]. */
@@ -482,9 +502,9 @@ private fun valueRow(handle: Long, p: ComposeWidgetCatalog.Param, value: PropVal
       if (picker.firstChild != null) {
         Ui.clear(picker)
       } else {
-        // Choosing a field binds the argument and declares nothing: a new field is the source's (canDeclare = false).
-        renderBindPicker(picker, contract, bindType, suggest = p.name, current = current, owner = env.bindOwner, canDeclare = false) { field, _ ->
-          env.send(listOf(composeSetOp(handle, p.name, bind(field))))
+        // Choosing a field binds the argument and declares nothing; "New field…" (the screen's, not a component's) declares it on confirm.
+        renderBindPicker(picker, contract, bindType, suggest = p.name, current = current, owner = env.bindOwner, canDeclare = env.canDeclare) { field, isNew ->
+          env.send(bindOps(handle, p.name, bind(field), field, contract, bindType, isNew))
         }
       }
     }.also {

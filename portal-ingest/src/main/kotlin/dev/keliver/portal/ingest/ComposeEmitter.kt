@@ -15,6 +15,7 @@
  */
 package dev.keliver.portal.ingest
 
+import dev.keliver.portal.ComponentRegistry
 import dev.keliver.portal.document.DocNode
 
 /**
@@ -36,10 +37,20 @@ internal object ComposeEmitter {
     class No(val why: String) : Result
   }
 
-  fun statement(node: DocNode, indent: String, catalog: ComposeCatalog, bindingsParam: String?): Result {
+  /**
+   * [components] (MS4-30): the app's components. A node whose type is one is written through [AppComponentEntry]'s entry
+   * for its signature, and imports the component from its package; without it only generated widgets are written.
+   */
+  fun statement(
+    node: DocNode,
+    indent: String,
+    catalog: ComposeCatalog,
+    bindingsParam: String?,
+    components: ComponentRegistry? = null,
+  ): Result {
     val imports = LinkedHashSet<String>()
     val text = try {
-      write(node, indent, catalog, ComposeWriteBack.Speller(bindingsParam, imports), imports)
+      write(node, indent, Env(catalog, ComposeWriteBack.Speller(bindingsParam, imports), imports, components))
     } catch (e: Refused) {
       return Result.No(e.message!!)
     }
@@ -50,18 +61,32 @@ internal object ComposeEmitter {
 
   private const val STEP = "  "
 
-  private fun write(node: DocNode, indent: String, catalog: ComposeCatalog, spell: ComposeWriteBack.Speller, imports: MutableSet<String>): String {
+  private class Env(
+    val catalog: ComposeCatalog,
+    val spell: ComposeWriteBack.Speller,
+    val imports: MutableSet<String>,
+    val components: ComponentRegistry?,
+  )
+
+  private fun write(node: DocNode, indent: String, env: Env): String {
+    val catalog = env.catalog
+    val spell = env.spell
+    val imports = env.imports
     if (node is DocNode.RawCode) return node.text
     node as DocNode.Widget
     if (node.type == LAZY_ITEM) {
       if (node.props.isNotEmpty() || node.modifiers.isNotEmpty()) throw Refused("a new `item { }` block is written without a key or content type (add them in the source)")
-      return block("item", node.children, indent, catalog, spell, imports)
+      return block("item", node.children, indent, env)
     }
-    val entry = catalog.widget(node.type) ?: throw Refused("`${node.type}` is not a generated widget the editor can write")
-    imports += entry.guest
+    val component = if (catalog.widget(node.type) == null) env.components?.spec(node.type) else null
+    val entry = catalog.widget(node.type) ?: component?.let(AppComponentEntry::entry)
+      ?: throw Refused("`${node.type}` is not a generated widget the editor can write")
+    // An app component is imported from its own package (the file's own package and existing imports are skipped when it is added).
+    if (component != null) component.packageName?.let { imports += "$it.${component.name}" } else imports += entry.guest
     // `Name(…)`: the leading required parameters positional, the rest named.
     val args = mutableListOf<String>()
-    var positional = true
+    // An app component's arguments are all named, as its call is written everywhere else (a component's parameter order is its author's).
+    var positional = component == null
     val lambdas = mutableListOf<Pair<ComposeCatalog.Param, String>>()
     for (p in entry.params) {
       when (p.kind) {
@@ -75,11 +100,11 @@ internal object ComposeEmitter {
         "slot" -> {
           positional = false
           val children = slotChildren(node, entry, p) ?: continue
-          lambdas += p to block(null, children, indent, catalog, spell, imports)
+          lambdas += p to block(null, children, indent, env)
         }
         "lazy-content" -> {
           positional = false
-          lambdas += p to block(null, node.children, indent, catalog, spell, imports)
+          lambdas += p to block(null, node.children, indent, env)
         }
         else -> {
           val v = node.props[p.name]
@@ -119,14 +144,12 @@ internal object ComposeEmitter {
     name: String?,
     children: List<DocNode>,
     indent: String,
-    catalog: ComposeCatalog,
-    spell: ComposeWriteBack.Speller,
-    imports: MutableSet<String>,
+    env: Env,
   ): String {
     val inner = indent + STEP
     val open = if (name == null) "{" else "$name {"
     if (children.isEmpty()) return "$open\n$indent}"
-    val body = children.joinToString("\n") { inner + write(it, inner, catalog, spell, imports) }
+    val body = children.joinToString("\n") { inner + write(it, inner, env) }
     return "$open\n$body\n$indent}"
   }
 }

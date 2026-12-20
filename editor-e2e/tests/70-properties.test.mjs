@@ -8,7 +8,7 @@ import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
 import { changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
 import { sleep } from '../lib/browser.mjs';
-import { clickTextRow, L, SRC } from '../lib/vocab.mjs';
+import { clickTextRow, L, SRC, outlineTypes } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 const overviewKt = (dir) => path.join(dir, 'src/screens/overview.kt');
@@ -383,6 +383,41 @@ export default [
       equal(await page.eval(`!!document.querySelector('.inline-edit')`), false, 'the in-place editor is closed, not reopened over the old text');
       equal((await editor.propField(L.text))?.value, 'Synced this morning!', 'the panel shows the text just written');
       await page.click(1, 1);
+      await editor.clickUndo();
+      await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
+    },
+  },
+  {
+    id: 'E10c',
+    generatedOnly: 'an app component\'s instance with a forwarded `modifier` and a `Color` parameter (fixture-generated/src/components/StatusChip.kt) exists only in the generated fixture: the generated grammar reads them (#515); the legacy grammar turns such a component opaque',
+    title: 'an app component instance\'s Color argument is edited in the inspector, written as the call\'s own line, and undone byte for byte',
+    async run({ page, editor, relay, fixtureDir, log }) {
+      await editor.open('overview', { readyColor: COLORS.summaryCard });
+      const file = overviewKt(fixtureDir);
+      const original = fs.readFileSync(file, 'utf8');
+      const pristine = snapshot(fixtureDir);
+      const i = outlineTypes(await relay.doc('overview')).indexOf('StatusChip');
+      ok(i >= 0, 'the overview has a StatusChip instance');
+      await editor.clickOutlineRow(i);
+      ok(/^StatusChip/.test((await editor.propsHeader()) ?? ''), 'the instance is selected');
+      let r = await row(page, 'tint');
+      const argb = 0xFF00897B | 0;
+      const hex = (v) => '#' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      equal(r?.hex, hex(argb), 'the Color argument shows as #AARRGGBB in the "Compose arguments" rows');
+      await page.click(r.alpha.x, r.alpha.y);
+      await selectAll(page);
+      await page.type('50');
+      await page.press('Enter');
+      const half = ((argb & 0xFFFFFF) | 0x80000000) | 0;
+      const halfHex = (half >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      await waitForFile(file, (t) => t.includes(`      tint = Color(0x${halfHex}),`), { message: `${hex(half)} was never written as the instance's tint = Color(0x${halfHex})` });
+      const changes = changedSources(pristine, snapshot(fixtureDir));
+      log(`write-back: ${JSON.stringify(changes)}`);
+      equal(changes.map((c) => [c.lines.removed, c.lines.added]),
+        [[['      tint = Color(0xFF00897B),'], [`      tint = Color(0x${halfHex}),`]]],
+        'only the instance\'s tint line changed (its label and modifier lines, and the component\'s own file, untouched)');
+      r = await row(page, 'tint');
+      equal(r.hex, hex(half), 'the hex shows the new alpha');
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
     },

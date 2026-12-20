@@ -186,6 +186,80 @@ class EditorComposeBindTest {
     assertEquals(listOf(listOf<DocOp>(DocOp.SetProp(Handle(2), "text", PropValue.Bind("subtitle")))), sent, "one SetProp, no ContractEdit")
   }
 
+  private fun declarable(node: DocNode.Widget, sent: MutableList<List<DocOp>>): HTMLElement {
+    val host = document.createElement("div") as HTMLElement
+    renderComposeInspector(
+      host,
+      node,
+      ComposeInspectorEnv(catalog, node) { sent += it }.also {
+        it.contract = contract
+        it.canDeclare = true
+      },
+    )
+    return host
+  }
+
+  @Test fun newFieldDeclaresAFieldOfTheParametersTypeAndBindsItInOneBatch() {
+    val sent = mutableListOf<List<DocOp>>()
+    val host = declarable(w(2, text, mapOf("text" to lit("Synced this morning"))), sent)
+    val row = host.rowOf("text")
+    row.buttonLabelled("@")!!.click()
+    row.buttonLabelled("New field…")!!.click()
+    assertTrue(sent.isEmpty(), "opening the form writes nothing")
+    val name = row.querySelector("[aria-label='new field name']") as org.w3c.dom.HTMLInputElement
+    assertEquals("text", name.value, "suggested from the parameter")
+    name.value = "headline"
+    name.dispatchEvent(org.w3c.dom.events.Event("input"))
+    row.buttonLabelled("Add field and bind")!!.click()
+    assertEquals(
+      listOf(
+        listOf(
+          DocOp.ContractEdit(contract.copy(fields = contract.fields + ("headline" to "String"))),
+          DocOp.SetProp(Handle(2), "text", PropValue.Bind("headline")),
+        ),
+      ),
+      sent,
+      "the contract edit and the bind are one batch (one undo step)",
+    )
+  }
+
+  @Test fun theNewFieldTakesTheParametersKind() {
+    val sent = mutableListOf<List<DocOp>>()
+    val host = declarable(w(2, text, mapOf("text" to lit("Hi"))), sent)
+    val row = host.rowOf("maxLines")
+    row.buttonLabelled("@")!!.click()
+    row.buttonLabelled("New field…")!!.click()
+    val name = row.querySelector("[aria-label='new field name']") as org.w3c.dom.HTMLInputElement
+    name.value = "limit"
+    name.dispatchEvent(org.w3c.dom.events.Event("input"))
+    row.buttonLabelled("Add field and bind")!!.click()
+    val ops = sent.single()
+    assertEquals(DocOp.ContractEdit(contract.copy(fields = contract.fields + ("limit" to "Int"))), ops[0])
+    assertEquals(DocOp.SetProp(Handle(2), "maxLines", PropValue.Bind("limit")), ops[1])
+  }
+
+  @Test fun pickingAFieldTheContractHasDeclaresNothingEvenWhereNewFieldIsOffered() {
+    val sent = mutableListOf<List<DocOp>>()
+    val host = declarable(w(2, text, mapOf("text" to lit("Hi"))), sent)
+    val row = host.rowOf("text")
+    row.buttonLabelled("@")!!.click()
+    (row.querySelector("[data-field=subtitle]") as HTMLElement).click()
+    assertEquals(listOf(listOf<DocOp>(DocOp.SetProp(Handle(2), "text", PropValue.Bind("subtitle")))), sent)
+  }
+
+  @Test fun aFieldNameTheContractHasWithAnotherTypeIsRefusedAndNothingIsSent() {
+    val sent = mutableListOf<List<DocOp>>()
+    val host = declarable(w(2, text, mapOf("text" to lit("Hi"))), sent)
+    val row = host.rowOf("text")
+    row.buttonLabelled("@")!!.click()
+    row.buttonLabelled("New field…")!!.click()
+    val name = row.querySelector("[aria-label='new field name']") as org.w3c.dom.HTMLInputElement
+    name.value = "lines" // an Int field
+    name.dispatchEvent(org.w3c.dom.events.Event("input"))
+    row.buttonLabelled("Add field and bind")!!.click()
+    assertTrue(sent.isEmpty(), "a name already used for another type is refused inline")
+  }
+
   @Test fun aNumberRowOffersTheIntFieldsAndAColourRowNoBinding() {
     val host = panel(w(2, text, mapOf("text" to lit("Hi"))))
     val lines = host.rowOf("maxLines")
