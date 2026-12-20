@@ -327,12 +327,16 @@ class PerFrameProbeTest {
     assertEquals(listOf(0f, 0f), form.fallback.toList())
   }
 
-  /** An animated value and a remote field in one lambda are two inputs, refused like two animated values. */
-  @Test fun aRemoteFieldAndAnAnimatedValueAreTwoInputs() {
+  /**
+   * An animated value and a remote field in one lambda are two inputs (design §37.4): a sum or a product of one form of each
+   * is a form; anything that mixes them is refused with both inputs named.
+   */
+  @Test fun aRemoteFieldAndAnAnimatedValueThatMixAreRefusedWithBothNamed() {
     val s = swipe(progress = 0.5f)
     val a = anim(1f, label = "fade")
-    val e = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { s.progress() * a.value } }
+    val e = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { s.progress() * a.value + s.progress() + a.value } }
     assertTrue("two host values" in e.message!! && "`SwipeToDismissBoxState.progress`" in e.message!! && "'fade'" in e.message!!, e.message)
+    assertTrue("a sum" in e.message!! && "a product" in e.message!!, e.message)
   }
 
   /**
@@ -687,7 +691,8 @@ class PerFrameProbeTest {
   @Test fun twoInputsAreRefusedAtRestAndWhenTheSecondIsReadOnlyAtSomeInputs() {
     val a = anim(0.2f, label = "a")
     val b = anim(0.9f, label = "b")
-    val atRest = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { a.value * b.value } }
+    // A product of the two is a form since §37.4 (PerFrameTwoInputTest); a lambda that mixes them is not.
+    val atRest = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { a.value * b.value + a.value + b.value } }
     assertTrue("two host values" in atRest.message!!, atRest.message)
     val later = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { if (a.value < 0.5f) a.value else b.value } }
     assertTrue("the second only at some inputs" in later.message!!, later.message)

@@ -89,13 +89,15 @@ public object PerFrameLayerForm {
     if (keep.isEmpty()) return null
     return PerFrameForm(
       JsonObject(
-        mapOf(
-          "v" to JsonPrimitive(2),
-          "in" to input,
-          "out" to JsonArray(keep.map { out[it] }),
-          "ctor" to JsonPrimitive(ctor(keep.map { names[it] })),
-          "fb" to JsonArray(keep.map { fb[it] }),
-        ),
+        buildMap {
+          put("v", JsonPrimitive(2))
+          put("in", input)
+          // A block over two inputs (design §37.4): its components are over both, so the second input travels too.
+          o["in2"]?.let { put("in2", it) }
+          put("out", JsonArray(keep.map { out[it] }))
+          put("ctor", JsonPrimitive(ctor(keep.map { names[it] })))
+          put("fb", JsonArray(keep.map { fb[it] }))
+        },
       ),
     )
   }

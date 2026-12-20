@@ -593,6 +593,7 @@ internal object ComposeValues {
       "kotlin.Float" -> floatArgument(expression)?.let(::floatWire)
       "kotlin.Double" -> doubleLiteral(expression)?.let(::JsonPrimitive)
       "kotlin.String" -> stringLiteral(expression)
+      "kotlin.Char" -> charLiteral(expression)
       "androidx.compose.ui.unit.Dp" -> dp(expression)?.let { DpCodec.toJson(it) }
       "androidx.compose.ui.unit.TextUnit" -> textUnit(expression)?.let { TextUnitCodec.toJson(it) }
       "androidx.compose.ui.graphics.Color" -> color(expression)?.let { ColorCodec.toJson(it) }
@@ -641,6 +642,37 @@ internal object ComposeValues {
     }
     if (!text.startsWith('"') || !text.endsWith('"') || '$' in text) return null
     return runCatching { Json.parseToJsonElement(text) as? JsonPrimitive }.getOrNull()?.takeIf { it.isString }
+  }
+
+  /** MS4-17e (§30.2): a `Char` literal (`'*'`, `'\u2022'`, `'\n'`) as the one-character string it travels as in a record. */
+  private fun charLiteral(e: KtExpression): JsonElement? {
+    val text = e.text
+    if (text.length < 3 || !text.startsWith('\'') || !text.endsWith('\'')) return null
+    val body = text.substring(1, text.length - 1)
+    val c = when {
+      body.length == 1 && body[0] != '\\' && body[0] != '\'' -> body[0]
+      body.length == 6 && body.startsWith("\\u") -> body.substring(2).toIntOrNull(16)?.toChar() ?: return null
+      body.length == 2 && body[0] == '\\' -> when (body[1]) {
+        'n' -> '\n'
+        'r' -> '\r'
+        't' -> '\t'
+        'b' -> '\b'
+        '\'', '"', '\\', '$' -> body[1]
+        else -> return null
+      }
+      else -> return null
+    }
+    return JsonPrimitive(c.toString())
+  }
+
+  private fun charText(c: Char): String = when {
+    c == '\'' -> "\\'"
+    c == '\\' -> "\\\\"
+    c == '\n' -> "\\n"
+    c == '\r' -> "\\r"
+    c == '\t' -> "\\t"
+    c.code < 0x20 || c.code > 0x7E -> "\\u" + c.code.toString(16).padStart(4, '0')
+    else -> c.toString()
   }
 
   private fun floatWire(value: Float): JsonElement = when {
@@ -787,6 +819,7 @@ internal object ComposeValues {
         Spelled(float, emptySet())
       }
       "kotlin.String" -> value.jsonPrimitive.content.let { Spelled(kotlinString(it), emptySet()) }
+      "kotlin.Char" -> value.jsonPrimitive.content.singleOrNull()?.let { Spelled("'${charText(it)}'", emptySet()) }
       "androidx.compose.ui.unit.Dp" -> {
         val v = DpCodec.fromJson(value).value
         if (v.isNaN()) Spelled("Dp.Unspecified", setOf("$UNIT.Dp")) else Spelled("${num(v)}.dp", setOf("$UNIT.dp"))

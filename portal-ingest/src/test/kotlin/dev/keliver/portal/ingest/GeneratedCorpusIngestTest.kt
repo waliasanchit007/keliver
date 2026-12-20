@@ -47,6 +47,9 @@ class GeneratedCorpusIngestTest {
     "SizeCallbackSamples.kt" to listOf("SizeReadout", "PositionReadout", "PlacedReadout", "VisibilityReadout"),
     // MS4-17d: a login form (text-field input options; stateful, like MS4-17's screens).
     "M3LoginForm.kt" to listOf("M3LoginForm"),
+    // MS4-17e/f (§30.2, §30.3): secure fields on a TextFieldState, a coloured switch and padded fields (stateful like the login form).
+    "SecureFields.kt" to listOf("SecureFields"),
+    "SwitchColorsPadding.kt" to listOf("SwitchColorsPadding"),
     // MS4-49: rich text with links, and inline content in a line of text (an AnnotatedString is RawCode in the editor: MS4-29).
     "RichText.kt" to listOf("RichTextPanel", "PressedLinkPanel"),
     "InlineContent.kt" to listOf("InlineContentPanel"),
@@ -126,7 +129,10 @@ class GeneratedCorpusIngestTest {
       // MS4-17h2 on top: + one sample (the exposed-dropdown colours' factory is exempt; the object-member TrailingIcon is too).
       // MS4-20c: + the four K5 samples (AnimatedContent, Crossfade; #495): AnimatedContent and Crossfade are hand-written composables in
       // dev.keliver.compose.animation, not in the generated catalog, so each call is RawCode (2 + 2) and its content is not read.
-      functions = 440,
+      // MS4-17e/f (§30.2, §30.3): + 5 functions and 5 widgets (the two secure fields' samples, the SwitchDefaults.colors factory sample
+      // and the explicit samples that now pass it or a contentPadding): one more "is not an action" row and two "not in the ED0 value
+      // table" rows (not traced row by row: the cause list is the same as before, only these counts moved).
+      functions = 445,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -140,10 +146,11 @@ class GeneratedCorpusIngestTest {
       // (the same cause in the hand-written files is pinned by the row inventory below).
       // Then `fadeIn()` / `fadeOut()` (no arguments) and `tween(300)`: "not in the ED0 value table" 3 -> 0, "matches no generated overload"
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
-      widgets = 1076,
+      widgets = 1081,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
-        "is not an action" to 150,
+        "is not an action" to 151,
+        "is not in the ED0 value table" to 2,
         "is outside the Compose ingest subset" to 2,
         "matches no generated overload" to 50,
         "other: `AnimatedContent(…)` is `dev.keliver.compose.animation.AnimatedContent`, which the generated catalog does not include" to 2,

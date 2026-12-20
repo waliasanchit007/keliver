@@ -61,6 +61,19 @@ import kotlinx.serialization.json.intOrNull
  * ```
  * A guest writes the LOWEST version that carries its form: every form version 1 can express is still written as version 1,
  * byte for byte. A `remote` input in a version-1 form is an error.
+ *
+ * **Two inputs** (MS4-51b remainder, design §37.4; version 2 too: before the 0.5.0 freeze the output kinds and the inputs of
+ * version 2 are one grammar, as §37.1's version rule says, and a form's payload is not in the lock): a second input `"in2"`
+ * of either kind, and three component kinds over the two inputs (`x` is `in`, `y` is `in2`; each part is one of the
+ * one-input kinds `k`, `pass` or `lines`, never nested):
+ * ```
+ * {"v":2,"in":<input>,"in2":<input>,"out":[…],"fb":[…]}
+ * <component> = {"sum":[<part of x>,<part of y>]}      // a(x) + b(y), in Float
+ *             | {"prod":[<part of x>,<part of y>]}     // a(x) * b(y), in Float
+ *             | {"y":<part of y>}                      // follows the second input only
+ * ```
+ * (a part of `x` alone is the one-input kinds above). A two-input form has a Float or a `Layer:` constructor, never an
+ * `IntOffset`; a component kind of this list in a form without `in2` is an error.
  */
 @Immutable
 @Serializable(with = PerFrameForm.Codec::class)
@@ -92,6 +105,9 @@ public class PerFrameForm(
 
     /** The version a form with a remote-object input is written as (design §37.1). */
     public const val VERSION_REMOTE_INPUT: Int = 2
+
+    /** The version a form with a second input is written as (design §37.4; the same grammar as the remote input's). */
+    public const val VERSION_TWO_INPUTS: Int = 2
     public const val CTOR_INT_OFFSET: String = "IntOffset"
     public const val INPUT_FLOAT: String = "f"
     public const val INPUT_DP: String = "dp"
@@ -125,6 +141,30 @@ public class PerFrameRemoteInput(public val obj: String, public val cls: Int, pu
 public sealed class PerFrameComponent {
   /** The value for input [x], in `Float` (an Int output's value as a Float). */
   public abstract fun eval(x: Float): Float
+
+  /** The value for the two inputs [x] and [y] (a form with `in2`); a one-input component follows [x] only. */
+  public open fun eval2(x: Float, y: Float): Float = eval(x)
+
+  /** Follows the SECOND input only (version 2, `{"y":…}`): [inner] over `y`. */
+  public class OfSecond(public val inner: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a second-input component needs both inputs")
+    override fun eval2(x: Float, y: Float): Float = inner.eval(y)
+    override fun toString(): String = "of the second input: $inner"
+  }
+
+  /** `a(x) + b(y)`, in `Float` (version 2, `{"sum":[a,b]}`). */
+  public class Sum(public val a: PerFrameComponent, public val b: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a sum of two inputs needs both inputs")
+    override fun eval2(x: Float, y: Float): Float = a.eval(x) + b.eval(y)
+    override fun toString(): String = "($a) + ($b)"
+  }
+
+  /** `a(x) * b(y)`, in `Float` (version 2, `{"prod":[a,b]}`). */
+  public class Prod(public val a: PerFrameComponent, public val b: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a product of two inputs needs both inputs")
+    override fun eval2(x: Float, y: Float): Float = a.eval(x) * b.eval(y)
+    override fun toString(): String = "($a) * ($b)"
+  }
 
   /** The value for input [x] as an `Int` output takes it (`roundToInt()`, exact beyond 2^24 where [eval]'s Float is not). */
   public open fun evalInt(x: Float): Int = eval(x).roundToInt()
@@ -191,12 +231,25 @@ public class CompiledPerFrameForm(
   public val fallback: FloatArray,
   /** A remote object's per-frame field (version 2), or null. */
   public val remote: PerFrameRemoteInput?,
+  /** The second input (version 2, design §37.4): an animated one, or null. At most one of [input2] and [remote2]. */
+  public val input2: PerFrameInput?,
+  /** The second input when it is a remote object's per-frame field, or null. */
+  public val remote2: PerFrameRemoteInput?,
 ) {
+  public constructor(input: PerFrameInput?, components: List<PerFrameComponent>, ctor: String?, fallback: FloatArray, remote: PerFrameRemoteInput?) :
+    this(input, components, ctor, fallback, remote, null, null)
+
   public constructor(input: PerFrameInput?, components: List<PerFrameComponent>, ctor: String?, fallback: FloatArray) :
-    this(input, components, ctor, fallback, null)
+    this(input, components, ctor, fallback, null, null, null)
+
+  /** Whether the form has a second input. */
+  public val hasSecond: Boolean get() = input2 != null || remote2 != null
 
   /** Component [index]'s value for input [x]. */
   public fun eval(index: Int, x: Float): Float = components[index].eval(x)
+
+  /** Component [index]'s value for the two inputs (a form with a second input). */
+  public fun eval2(index: Int, x: Float, y: Float): Float = components[index].eval2(x, y)
 
   /** Component [index]'s value for input [x], as an `Int` output takes it. */
   public fun evalInt(index: Int, x: Float): Int = components[index].evalInt(x)
@@ -220,15 +273,23 @@ private fun JsonElement?.finite(what: String): Float {
 
 private fun decode(json: JsonElement): CompiledPerFrameForm {
   val o = json as? JsonObject ?: fail("not an object")
-  o.closed(setOf("v", "in", "out", "ctor", "fb"), "the form")
+  o.closed(setOf("v", "in", "in2", "out", "ctor", "fb"), "the form")
   val v = (o["v"] as? JsonPrimitive)?.intOrNull ?: fail("no version")
   if (v !in 1..PerFrameForm.VERSION) fail("version $v (this host knows 1 to ${PerFrameForm.VERSION})")
   val inJson = o["in"]
   val remote = (inJson as? JsonObject)?.takeIf { "remote" in it }?.let { decodeRemoteInput(it, v) }
   val input = if (remote == null) inJson?.let { decodeInput(it) } else null
+  val in2Json = o["in2"]
+  if (in2Json != null) {
+    if (v < PerFrameForm.VERSION_TWO_INPUTS) fail("a second input in a version-$v form (it needs version ${PerFrameForm.VERSION_TWO_INPUTS})")
+    if (inJson == null) fail("'in2' without 'in'")
+  }
+  val remote2 = (in2Json as? JsonObject)?.takeIf { "remote" in it }?.let { decodeRemoteInput(it, v) }
+  val input2 = if (remote2 == null) in2Json?.let { decodeInput(it) } else null
+  val twoInputs = in2Json != null
   val out = o["out"] as? JsonArray ?: fail("no 'out'")
   if (out.isEmpty()) fail("'out' is empty")
-  val components = out.mapIndexed { i, c -> decodeComponent(c, i) }
+  val components = out.mapIndexed { i, c -> decodeComponent(c, i, twoInputs, nested = false) }
   val ctor = o["ctor"]?.let { c ->
     val s = (c as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("'ctor' is not a string")
     // MS4-51b slice 2b: the layer output kind (PerFrameLayerForm), version 2 and later; its component count is its setter list's.
@@ -241,10 +302,11 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   if (components.size != expected) fail("${components.size} components where ${ctor ?: "a Float"} has $expected")
   if (input == null && remote == null && components.any { it !is PerFrameComponent.Constant }) fail("a form with no input must be constant")
   if (ctor == PerFrameForm.CTOR_INT_OFFSET && components.any { it is PerFrameComponent.PassThrough }) fail("an Int component cannot pass a Float input through")
+  if (twoInputs && ctor == PerFrameForm.CTOR_INT_OFFSET) fail("an IntOffset form with two inputs (version 2 has two inputs for a Float or a layer form)")
   val fb = o["fb"] as? JsonArray ?: fail("no 'fb'")
   if (fb.size != expected) fail("'fb' has ${fb.size} values where $expected are needed")
   val fallback = FloatArray(fb.size) { fb[it].finite("fb[$it]") }
-  return CompiledPerFrameForm(input, components, ctor, fallback, remote)
+  return CompiledPerFrameForm(input, components, ctor, fallback, remote, input2, remote2)
 }
 
 /** Version 2's remote input: `{"remote":{"obj":<string>,"cls":<int>,"m":<int>}}`, closed. */
@@ -273,9 +335,24 @@ private fun decodeInput(json: JsonElement): PerFrameInput {
   return PerFrameInput(ref, t, o["to"].finite("'to'"))
 }
 
-private fun decodeComponent(json: JsonElement, index: Int): PerFrameComponent {
+private fun decodeComponent(json: JsonElement, index: Int, twoInputs: Boolean, nested: Boolean): PerFrameComponent {
   val o = json as? JsonObject ?: fail("component $index is not an object")
   return when {
+    "sum" in o || "prod" in o || "y" in o -> {
+      val kind = listOf("sum", "prod", "y").first { it in o }
+      o.closed(setOf(kind), "component $index")
+      if (nested) fail("component $index nests a '$kind' inside another component")
+      if (!twoInputs) fail("component $index is a '$kind' in a form with one input")
+      if (kind == "y") {
+        PerFrameComponent.OfSecond(decodeComponent(o.getValue("y"), index, twoInputs, nested = true))
+      } else {
+        val parts = o.getValue(kind) as? JsonArray ?: fail("component $index's '$kind' is not an array")
+        if (parts.size != 2) fail("component $index's '$kind' has ${parts.size} parts (2 needed)")
+        val a = decodeComponent(parts[0], index, twoInputs, nested = true)
+        val b = decodeComponent(parts[1], index, twoInputs, nested = true)
+        if (kind == "sum") PerFrameComponent.Sum(a, b) else PerFrameComponent.Prod(a, b)
+      }
+    }
     "k" in o -> {
       o.closed(setOf("k"), "component $index")
       PerFrameComponent.Constant(o["k"].finite("component $index's constant"))
@@ -326,6 +403,9 @@ private const val MAX_PIECES = 5
 public fun PerFrameComponent.toJson(): JsonElement = when (this) {
   is PerFrameComponent.Constant -> JsonObject(mapOf("k" to JsonPrimitive(value.toCompact())))
   PerFrameComponent.PassThrough -> JsonObject(mapOf("pass" to JsonPrimitive(true)))
+  is PerFrameComponent.OfSecond -> JsonObject(mapOf("y" to inner.toJson()))
+  is PerFrameComponent.Sum -> JsonObject(mapOf("sum" to JsonArray(listOf(a.toJson(), b.toJson()))))
+  is PerFrameComponent.Prod -> JsonObject(mapOf("prod" to JsonArray(listOf(a.toJson(), b.toJson()))))
   is PerFrameComponent.Lines -> JsonObject(
     buildMap {
       put(
@@ -369,6 +449,44 @@ public fun perFrameFormJson(remote: PerFrameRemoteInput, components: List<PerFra
       },
     ),
   )
+
+private fun animatedInputJson(input: PerFrameInput): JsonElement = JsonObject(
+  mapOf("anim" to AnimatedRefCodec.toJson(input.ref), "t" to JsonPrimitive(input.type), "to" to JsonPrimitive(input.target.toCompact())),
+)
+
+private fun remoteInputJson(remote: PerFrameRemoteInput): JsonElement = JsonObject(
+  mapOf("remote" to JsonObject(mapOf("obj" to JsonPrimitive(remote.obj), "cls" to JsonPrimitive(remote.cls), "m" to JsonPrimitive(remote.member)))),
+)
+
+/**
+ * Writes a form with TWO inputs (design §37.4), each an animated reference ([first], [second]) or a remote object's
+ * per-frame field ([firstRemote], [secondRemote]): version 2, `in` and `in2`. The components are over the two inputs
+ * (`sum`, `prod`, `y`, or the one-input kinds over the first).
+ */
+@KeliverGeneratedApi
+public fun perFrameFormJson(
+  first: PerFrameInput?,
+  firstRemote: PerFrameRemoteInput?,
+  second: PerFrameInput?,
+  secondRemote: PerFrameRemoteInput?,
+  components: List<PerFrameComponent>,
+  ctor: String?,
+  fallback: FloatArray,
+): PerFrameForm {
+  require((first == null) != (firstRemote == null) && (second == null) != (secondRemote == null)) { "each input is animated or remote" }
+  return PerFrameForm(
+    JsonObject(
+      buildMap {
+        put("v", JsonPrimitive(PerFrameForm.VERSION_TWO_INPUTS))
+        put("in", first?.let(::animatedInputJson) ?: remoteInputJson(firstRemote!!))
+        put("in2", second?.let(::animatedInputJson) ?: remoteInputJson(secondRemote!!))
+        put("out", JsonArray(components.map { it.toJson() }))
+        if (ctor != null) put("ctor", JsonPrimitive(ctor))
+        put("fb", JsonArray(fallback.map { JsonPrimitive(it.toCompact()) }))
+      },
+    ),
+  )
+}
 
 /** Writes a whole form with an animated input or none: version 1, as slice 1 wrote it (the guest's side of the codec). */
 @KeliverGeneratedApi

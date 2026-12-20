@@ -6,7 +6,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-208 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. 17 more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
+209 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. 17 more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -368,6 +368,15 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `KeyboardOptions(capitalization: KeyboardCapitalization = …, autoCorrect: Boolean, keyboardType: KeyboardType = …, imeAction: ImeAction = …, showKeyboardOnFocus: Boolean? = …)`
 - `KeyboardOptions(capitalization: KeyboardCapitalization = …, autoCorrectEnabled: Boolean? = …, keyboardType: KeyboardType = …, imeAction: ImeAction = …, showKeyboardOnFocus: Boolean? = …)`
 - `KeyboardOptions.Default`
+
+### `TextObfuscationMode`
+
+`import dev.keliver.calls.compose.foundation.text.input.TextObfuscationMode`
+
+- `TextObfuscationMode.Hidden`
+- `TextObfuscationMode.RevealLastTyped`
+- `TextObfuscationMode.System`
+- `TextObfuscationMode.Visible`
 
 ### `ButtonColors`
 
@@ -1546,7 +1555,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 `import dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation`
 
-- `PasswordVisualTransformation()`
+- `PasswordVisualTransformation(mask: Char = …)`
 
 ### `SetComposingRegionCommand`
 

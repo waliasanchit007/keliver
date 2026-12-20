@@ -35,6 +35,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -99,6 +100,16 @@ fun PerFrameSwipePanel(done: Boolean) {
     Box(Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }.size(24.dp).background(Color(0xFF386A20)))
     Box(Modifier.size(16.dp))
     LinearProgressIndicator(progress = { fill }, modifier = Modifier.width(160.dp))
+    // Design §37.4: two host values in one lambda: the swipe's progress (a remote field) times the animated fill.
+    Box(Modifier.size(16.dp))
+    LinearProgressIndicator(progress = { state.progress * fill }, modifier = Modifier.width(160.dp))
+    Box(Modifier.size(16.dp))
+    Box(
+      Modifier.graphicsLayer {
+        translationX = state.progress * fill * 160f
+        alpha = state.progress * fill
+      }.size(24.dp).background(Color(0xFFB3261E)),
+    )
   }
 }
 

@@ -72,6 +72,7 @@ fun loadConfig(file: File): Config {
     dropParams = strings("dropParams"),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
+    unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
@@ -341,9 +342,10 @@ fun generate(
     for (p in d.params) {
       val entry = config.defaultOverrides.firstOrNull { it.startsWith("${d.spec}#${p.name}=") } ?: continue
       appliedOverrides += entry
-      val parts = entry.substringAfter('=').split(";import:")
-      p.defaultText = parts.first()
-      d.imports = d.imports + parts.drop(1).associate { it.substringAfterLast('.') to it }
+      val o = parseDefaultOverride(entry.substringAfter('='))
+      p.defaultText = o.guest
+      p.hostDefaultText = o.host
+      d.imports = d.imports + o.imports.associate { it.substringAfterLast('.') to it }
     }
   }
   require(appliedOverrides.size == config.defaultOverrides.size) { "defaultOverrides: no parameter matches ${config.defaultOverrides - appliedOverrides}" }
@@ -692,4 +694,17 @@ fun editorDispatcherMain(groups: List<String>, outRender: File, check: Boolean) 
     file.writeText(text)
     println("generated editor dispatcher over ${groups.joinToString()}")
   }
+}
+
+/** A `defaultOverrides` entry's text after the `=`: the guest's default, the optional host's (`;host:`) and the imports (`;import:`). */
+data class DefaultOverride(val guest: String, val host: String?, val imports: List<String>)
+
+/** Splits at `;host:` and `;import:` in any order (MS4-17f, design §30.3): the first part is the guest's default. */
+fun parseDefaultOverride(text: String): DefaultOverride {
+  val parts = text.split(Regex(";(?=host:|import:)"))
+  return DefaultOverride(
+    guest = parts.first(),
+    host = parts.drop(1).firstOrNull { it.startsWith("host:") }?.removePrefix("host:")?.ifEmpty { null },
+    imports = parts.drop(1).filter { it.startsWith("import:") }.map { it.removePrefix("import:") },
+  )
 }

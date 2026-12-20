@@ -73,7 +73,7 @@ object TypeMap {
     "androidx.compose.animation.core.FiniteAnimationSpec" to "dev.keliver.compose.animation.core.AnimationSpecWire",
     "androidx.compose.animation.core.AnimationSpec" to "dev.keliver.compose.animation.core.AnimationSpecWire",
   )
-  private val primitives = setOf("kotlin.String", "kotlin.Boolean", "kotlin.Int", "kotlin.Float", "kotlin.Long", "kotlin.Double")
+  private val primitives = setOf("kotlin.String", "kotlin.Boolean", "kotlin.Int", "kotlin.Float", "kotlin.Long", "kotlin.Double", "kotlin.Char")
 
   /** Types only a `*Defaults` factory makes (`ButtonColors`): generated `DefaultsValue` classes. */
   val opaque: MutableSet<String> = sortedSetOf()

@@ -147,8 +147,17 @@ class Config(
    * write and the host reads the same way (`WideNavigationRailItem`'s `iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded)`,
    * a factory of a call-record type the guest cannot mirror, becomes `if (railExpanded) …Start else …Top`, Compose's own function body).
    * The entry's text names its imports by simple name from the widget's file or `import:<fq>` suffixes (`;import:`-separated).
+   * MS4-17f (§30.3): a `;host:<text>` part gives the host renderer's own text where it differs (the renderer has no local for a slot such as
+   * `label`, only `p_labelPresent`); the parts after the guest's text (`;host:`, `;import:`) may come in any order ([parseDefaultOverride]).
    */
   val defaultOverrides: List<String> = emptyList(),
+  /**
+   * MS4-17f (design §30.3): `<pkg>.<Owner>.<factory>#<parameter>` of a `Color` parameter whose default Compose computes from the theme
+   * with arithmetic a guest cannot do (`SwitchDefaults.colors(disabledCheckedThumbColor = onSurface.copy(0.38f).compositeOver(surface))`:
+   * a theme colour in the guest is a reference, which has no value to blend). The guest's default is `Color.Unspecified`, "not passed"
+   * (sent only when the guest gives another colour), and the host's is Compose's expression, so an unset colour is Compose's own.
+   */
+  val unspecifiedDefaults: List<String> = emptyList(),
   /**
    * MS4-18 remainder (design §32): `remember*` factories (`<package>.<function>`) of the group's remote objects that also send an
    * enum argument whose default is one of its entries (`rememberSwipeToDismissBoxState(initialValue = Settled)`). Elsewhere such a
@@ -467,6 +476,7 @@ fun unmatchedFactoryDrops(entries: List<String>, matched: Set<String>): List<Str
 
 fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> {
   val matchedFactoryDrops = mutableSetOf<String>()
+  val matchedUnspecified = mutableSetOf<String>()
   return defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
     f.overloads.map { o ->
       // MS4-17 (M1): a `dropParams` entry `<pkg>.<Owner>.<factory>#<parameter>` leaves a defaulted parameter that
@@ -499,7 +509,9 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
           problem = problem ?: "Keliver: '${c.param.name}': its default `$text` names a value that could not be read ($DESIGN §5)."
           continue
         }
-        guestDefaults[c.param.name] = guest
+        val unspecified = "${o.pkg}.${o.owner}.${o.name}#${c.param.name}" in config.unspecifiedDefaults
+        if (unspecified) matchedUnspecified += "${o.pkg}.${o.owner}.${o.name}#${c.param.name}"
+        guestDefaults[c.param.name] = if (unspecified) "dev.keliver.compose.ui.graphics.Color.Unspecified" else guest
         hostDefaults[c.param.name] = host
       }
       val returns = o.returns.fq
@@ -520,8 +532,13 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
     // the error stub back.
     val unmatched = unmatchedFactoryDrops(config.dropParams, matchedFactoryDrops)
     require(unmatched.isEmpty()) { "dropParams: no defaulted, non-crossing factory parameter matches $unmatched" }
+    val unmatchedUnspecified = unmatchedUnspecifiedDefaults(config.unspecifiedDefaults, matchedUnspecified)
+    require(unmatchedUnspecified.isEmpty()) { "unspecifiedDefaults: no factory parameter with a default matches $unmatchedUnspecified" }
   }
 }
+
+/** The `unspecifiedDefaults` entries that matched no defaulted factory parameter (the config's typo, which would silently keep a blend the guest cannot compute). */
+fun unmatchedUnspecifiedDefaults(entries: List<String>, matched: Set<String>): List<String> = entries.filter { it !in matched }
 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()

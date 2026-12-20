@@ -19,7 +19,9 @@ import androidx.compose.runtime.Composable
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.text.BasicTextField
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState
+import dev.keliver.compose.material3.OutlinedSecureTextField
 import dev.keliver.compose.material3.OutlinedTextField
+import dev.keliver.compose.material3.SecureTextField
 import dev.keliver.compose.material3.TextField
 
 /**
@@ -37,5 +39,8 @@ fun TextFieldsHolding(text: String) {
     OutlinedTextField(state = rememberTextFieldState(text))
     BasicTextField(value = text, onValueChange = { })
     BasicTextField(state = rememberTextFieldState(text))
+    // MS4-17e: the two secure fields hold the text too (a password must never reach a stored frame either).
+    SecureTextField(state = rememberTextFieldState(text))
+    OutlinedSecureTextField(state = rememberTextFieldState(text))
   }
 }
