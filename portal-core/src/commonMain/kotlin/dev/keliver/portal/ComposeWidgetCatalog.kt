@@ -46,8 +46,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * gives is valid anywhere (never stripped).
  *
  * What it does not know: the guest's hand-written semantics modifiers (`testTag`, `semantics`,
- * `clearAndSetSemantics`: the generator lists only what it generates) and, for [eventParamType], an event's
- * parameter type (null; the metadata's [Param.eventArgs] has it since MS4-34 slice 2b, not yet used here). The `Text(AnnotatedString)` overloads are left
+ * `clearAndSetSemantics`: the generator lists only what it generates) and, for [eventParamType], events whose
+ * metadata has no [Param.eventArgs] (written before MS4-34 slice 2b) or that take no or several arguments (null). One
+ * argument is its type: Kotlin's own by simple name (`Boolean`), any other fully qualified. The `Text(AnnotatedString)` overloads are left
  * out, as the recognizer leaves them out of its candidates (MS4-49).
  */
 public class ComposeWidgetCatalog private constructor(
@@ -239,7 +240,12 @@ public class ComposeWidgetCatalog private constructor(
   override fun widgetPropSourceType(nodeType: String, key: String): String? =
     entry(nodeType)?.params?.firstOrNull { it.name == key && it.propKind != null }?.let(::sourceTypeOf)
 
-  override fun eventParamType(nodeType: String, key: String): String? = null
+  override fun eventParamType(nodeType: String, key: String): String? {
+    val args = entry(nodeType)?.params?.firstOrNull { it.name == key && it.kind == "event" }?.eventArgs ?: return null
+    val type = args.singleOrNull()?.type ?: return null
+    // `kotlin.Boolean` -> `Boolean`, as the bindings write it; any other type stays fully qualified (compiles with no import).
+    return if (type.startsWith("kotlin.") && type.count { it == '.' } == 1) type.removePrefix("kotlin.") else type
+  }
 
   override fun toString(): String = "ComposeWidgetCatalog(${groups.joinToString()})"
 
