@@ -176,10 +176,12 @@ public final class dev/keliver/portal/ComponentSpec {
 
 public final class dev/keliver/portal/ComposeWidgetCatalog : dev/keliver/portal/WidgetCatalog {
 	public static final field Companion Ldev/keliver/portal/ComposeWidgetCatalog$Companion;
+	public static final field GROUPS_HEADER Ljava/lang/String;
 	public static final field LAZY_ITEM_SCOPE Ljava/lang/String;
 	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun entry (Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog$Entry;
 	public fun eventParamType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun fitsUnder (Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;)Z
 	public final fun getGroups ()Ljava/util/List;
 	public final fun getModifierEntries ()Ljava/util/List;
 	public fun getModifiers ()Ljava/util/List;
@@ -188,12 +190,15 @@ public final class dev/keliver/portal/ComposeWidgetCatalog : dev/keliver/portal/
 	public fun isDpProp (Ljava/lang/String;Ljava/lang/String;)Z
 	public final fun modifierEntry (Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog$Entry;
 	public fun modifierSpec (Ljava/lang/String;)Ldev/keliver/portal/ModifierSpec;
+	public final fun offeredUnder (Ljava/util/List;)Ljava/util/List;
+	public final fun scopesGivenBy (Ljava/lang/String;)Ljava/util/List;
 	public fun toString ()Ljava/lang/String;
 	public fun widgetPropSourceType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public fun widgetSpec (Ljava/lang/String;)Ldev/keliver/portal/WidgetSpec;
 }
 
 public final class dev/keliver/portal/ComposeWidgetCatalog$Companion {
+	public final fun groupsFromHeader (Ljava/lang/String;)Ljava/util/List;
 	public final fun parse ([Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog;
 	public final fun parseCatalog (Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog;
 	public final fun slotScopeKey (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
