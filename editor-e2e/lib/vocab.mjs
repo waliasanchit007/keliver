@@ -101,7 +101,7 @@ export const SRC = GENERATED
     // Where an insert next to the "Recent sites" title lands: the title is a CardTitle inside a Box here, so a drop on its
     // lower edge lands after it, inside the Box (E15); a drop beside it, in the root's margin, lands after the Box (F3).
     afterTitle: /text = "Recent sites",\n {6}\)\n {6}HorizontalDivider\(\)\n/,
-    afterTitleBeside: /\n {4}\}\n {4}HorizontalDivider\(\)\n/,
+    afterTitleBeside: /text = "Recent sites",\n {6}\)\n {4}\}\n {4}HorizontalDivider\(\)\n/,
     // Whether an outline row is the "Recent sites" title: the generated outline lists the type only.
     isTitleRow: (r) => r?.type === 'CardTitle',
     // The fontSize / colour literals the generated inspector writes (TextUnit and Color values).

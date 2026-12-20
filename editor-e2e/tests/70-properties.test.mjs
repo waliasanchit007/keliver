@@ -257,12 +257,12 @@ export default [
       await page.type('50');
       await page.press('Enter');
       const half = ((argb & 0xFFFFFF) | 0x80000000) | 0;
-      const wrote = (t) => t.toLowerCase().includes(`color = color(0x${(half >>> 0).toString(16)}),`);
-      await waitForFile(file, wrote, { message: `${hex(half)} was never written as Color(0x…)` });
+      const halfHex = (half >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      await waitForFile(file, (t) => t.includes(SRC.colorLine(halfHex)), { message: `${hex(half)} was never written as Color(0x${halfHex})` });
       const changes = changedSources(pristine, snapshot(fixtureDir));
       log(`write-back: ${JSON.stringify(changes)}`);
-      equal(changes.map((c) => [c.lines.removed.map((l) => l.toLowerCase()), c.lines.added.map((l) => l.toLowerCase())]),
-        [[[SRC.colorLine('ff5f6368')], [SRC.colorLine((half >>> 0).toString(16))]]].map(([a, b]) => [a.map((l) => l.toLowerCase()), b.map((l) => l.toLowerCase())]), 'only the colour argument changed, its RGB kept');
+      equal(changes.map((c) => [c.lines.removed, c.lines.added]),
+        [[[SRC.colorLine('FF5F6368')], [SRC.colorLine(halfHex)]]], 'only the colour argument changed, its RGB kept');
       r = await row(page, L.color);
       equal(r.hex, hex(half), 'the hex shows the new alpha');
       await editor.clickUndo();
@@ -298,6 +298,13 @@ export default [
       await waitForFile(file, (t) => t.includes('horizontalAlignment = Alignment.CenterHorizontally'), { message: 'choosing CenterHorizontally was never written' });
       const changes = changedSources(pristine, snapshot(fixtureDir));
       log(`write-back: ${JSON.stringify(changes)}`);
+      // The line diff pairs the shifted lines positionally, so compare the file with the edit undone by hand: the only
+      // differences are the new import and the root Column's first argument list.
+      const now = fs.readFileSync(file, 'utf8');
+      equal(now, original
+        .replace('import dev.keliver.compose.ui.Modifier\n', 'import dev.keliver.compose.ui.Alignment\nimport dev.keliver.compose.ui.Modifier\n')
+        .replace('\n  Column {\n', '\n  Column(horizontalAlignment = Alignment.CenterHorizontally) {\n'),
+        'only the Alignment import and the root Column\'s horizontalAlignment argument were added');
       equal(changes.map((c) => c.file), ['src/screens/overview.kt'], 'only overview.kt changed');
       equal((await row(page, 'horizontalAlignment'))?.selected, 'CenterHorizontally', 'the dropdown shows the choice');
       await pick('verticalArrangement', 'Center');

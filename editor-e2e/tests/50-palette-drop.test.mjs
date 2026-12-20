@@ -23,7 +23,7 @@ export default [
       const source = await editor.centreOf('.pal-row .t', DIVIDER.name, { exact: true });
       ok(source, `the palette lists ${DIVIDER.name}`);
       const title = await editor.findColor(COLORS.recentSitesTitle);
-      ok(title,'the "Recent sites" title is drawn');
+      ok(title, 'the "Recent sites" title is drawn');
 
       let marker = null;
       const dragged = await page.dragAndDrop(source.x, source.y, title.cx, title.bottom - 3, {
@@ -52,8 +52,8 @@ export default [
         { timeout: 5000, message: `the new ${DIVIDER.name} was not selected after the drop` });
       const rows = await editor.outline();
       const i = rows.findIndex((r) => r.selected);
-      equal(rows[i]?.type, outlineType(DIVIDER.name),'the selected outline row is the new Divider');
-      ok(SRC.isTitleRow(rows[i - 1]),'the row above it is the "Recent sites" title');
+      equal(rows[i]?.type, outlineType(DIVIDER.name), 'the selected outline row is the new Divider');
+      ok(SRC.isTitleRow(rows[i - 1]), 'the row above it is the "Recent sites" title');
       await page.screenshot('E15-after-drop');
 
       await page.click(1, 1);
