@@ -236,6 +236,59 @@ class CanvasComponentTest {
     assertTrue(actual != wire(w(1, column, children = listOf(badgeInline("Hi"))), env()), "the align is drawn")
   }
 
+  private val forwards = "portal.forwardsModifier" to PropValue.Lit("b", b = true)
+
+  /** MS4-30: a body that forwards `modifier` to one widget: the instance's modifiers go on THAT widget, no wrapper Box. */
+  @Test fun aForwardedModifierGoesOnTheBodysWidgetNotAWrapper() {
+    val chip = TestComponent(name = "Chip", body = w(-90, box, mapOf(forwards)), params = emptySet())
+    val screen = w(1, column, children = listOf(withModifiers(instance(100, "Chip"), padded)))
+    val problems = mutableListOf<String>()
+    val actual = wire(screen, env(problems, extra = listOf(chip)))
+    val direct = DocNode.Widget(Handle(-9), box, emptyMap(), padded)
+    assertEquals(wire(w(1, column, children = listOf(direct)), env()), actual)
+    assertTrue(actual != wire(w(1, column, children = listOf(w(-9, box))), env()), "the padding is drawn")
+    assertEquals(emptyList(), problems)
+  }
+
+  @Test fun theBodysOwnChainFollowsTheInstancesModifiers() {
+    val own = mapOf(
+      "0:padding#2" to PropValue.Lit("b", b = true),
+      "0:padding#2.horizontal" to PropValue.Lit("c", s = "4"),
+      "0:padding#2.vertical" to PropValue.Lit("c", s = "4"),
+    )
+    val chip = TestComponent(name = "Chip", body = DocNode.Widget(Handle(-90), box, mapOf(forwards), own))
+    val screen = w(1, column, children = listOf(withModifiers(instance(100, "Chip"), padded)))
+    val both = padded + own.mapKeys { (k, _) -> k.replaceFirst("0:", "1:") }
+    val expected = w(1, column, children = listOf(DocNode.Widget(Handle(-9), box, emptyMap(), both)))
+    assertEquals(wire(expected, env()), wire(screen, env(extra = listOf(chip))))
+  }
+
+  @Test fun aForwardedModifierStillReadsTheCallersScope() {
+    val weight = scoped("weight#12", "weight" to PropValue.Lit("d", d = 1.0))
+    val chip = TestComponent(name = "Chip", body = w(-90, box, mapOf(forwards)))
+    val problems = mutableListOf<String>()
+    val actual = wire(w(1, row, children = listOf(withModifiers(instance(100, "Chip"), weight))), env(problems, extra = listOf(chip)))
+    assertEquals(wire(w(1, row, children = listOf(DocNode.Widget(Handle(-9), box, emptyMap(), weight))), env()), actual)
+    assertEquals(emptyList(), problems, "the RowScope reached the instance's modifier")
+  }
+
+  /** MS4-30: a Compose-typed parameter holds its wire JSON (the instance's literal, or the signature's default); a bound argument decodes it. */
+  @Test fun aColorArgumentIsDecodedWhereTheBodyBindsIt() {
+    val tint = TestComponent(
+      name = "Tint",
+      body = w(-91, text, mapOf("text" to lit("Hi"), "color" to PropValue.Bind("color"))),
+      params = setOf("color"),
+      defaults = mapOf("color" to "4278190335"),
+    )
+    val problems = mutableListOf<String>()
+    fun drawn(vararg args: Pair<String, PropValue>) = wire(w(1, column, children = listOf(instance(100, "Tint", *args))), env(problems, extra = listOf(tint)))
+    fun inline(color: String) = wire(w(1, column, children = listOf(w(-9, text, mapOf("text" to lit("Hi"), "color" to PropValue.Lit("c", s = color))))), env())
+    assertEquals(inline("4280229663"), drawn("color" to PropValue.Lit("c", s = "4280229663")))
+    assertEquals(inline("4278190335"), drawn(), "a color left out takes the signature's default")
+    assertTrue(inline("4280229663") != inline("4278190335"))
+    assertEquals(emptyList(), problems)
+  }
+
   @Test fun aPlaceholdersBoxCarriesTheInstancesModifiersFirst() {
     val opaque = TestComponent(name = "Opaque", body = null, reason = "opaque")
     val plain = wire(w(1, column, children = listOf(instance(100, "Opaque"))), env(extra = listOf(opaque)))

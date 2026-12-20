@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.document.ComposeNodes
 import dev.keliver.portal.document.Contract
@@ -21,6 +22,10 @@ import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.Handle
 import dev.keliver.portal.document.PropValue
 import kotlinx.browser.document
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.HTMLOptionElement
 import org.w3c.dom.HTMLSelectElement
@@ -209,6 +214,57 @@ internal fun renderComposeInspector(panel: HTMLElement, node: DocNode.Widget, en
     node.type.startsWith("slot:") -> slotPanel(panel, node, env)
     else -> widgetPanel(panel, node, env)
   }
+}
+
+/**
+ * MS4-30: the Compose-typed parameters (`Color`, `Dp`, `TextUnit`, `Shape`) of the app component [spec], as rows on [node], one
+ * of its instances: the controls of the same kinds on a generated widget, committing `SetProp` on the instance (write-back spells
+ * the literal as the instance's argument). The component's own parameters are made into a one-entry catalog, so no second control
+ * set exists.
+ */
+internal fun appComponentComposeRows(panel: HTMLElement, node: DocNode.Widget, spec: ComponentSpec, env: ComposeInspectorEnv) {
+  val rows = spec.paramTypes.mapNotNull { (name, typeText) ->
+    appComposeKind(typeText)?.let { (kind, type) -> Triple(name, kind, type) to typeText.trim().endsWith("?") }
+  }
+  if (rows.isEmpty()) return
+  val params = rows.map { (r, nullable) ->
+    buildJsonObject {
+      put("name", r.first)
+      put("kind", r.second)
+      put("type", r.third)
+      put("nullable", nullable)
+      if (r.first in spec.defaults) put("default", "the component's default")
+    }
+  }
+  val entry = ComposeWidgetCatalog.parse(
+    buildJsonObject {
+      put("group", "app")
+      put(
+        "widgets",
+        buildJsonArray {
+          add(
+            buildJsonObject {
+              put("name", spec.name)
+              put("guest", spec.name)
+              put("tag", 0)
+              put("params", JsonArray(params))
+            },
+          )
+        },
+      )
+    }.toString(),
+  ).entry("${spec.name}#0") ?: return
+  section(panel, "Compose arguments")
+  for (p in entry.params) panel.appendChild(valueRow(node.handle.v, p, node.props[p.name], null, env))
+}
+
+/** A component parameter's declared type as the editor's value kind and guest type, or null when it is not one the controls edit. */
+private fun appComposeKind(typeText: String): Pair<String, String>? = when (typeText.removeSuffix("?").trim()) {
+  "Color" -> "color" to "dev.keliver.compose.ui.graphics.Color"
+  "Dp" -> "dp" to "dev.keliver.compose.ui.unit.Dp"
+  "TextUnit" -> "textUnit" to "dev.keliver.compose.ui.unit.TextUnit"
+  "Shape" -> "shape" to "dev.keliver.compose.ui.graphics.Shape"
+  else -> null
 }
 
 private fun section(panel: HTMLElement, title: String) {
