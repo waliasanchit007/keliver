@@ -237,6 +237,35 @@ class EditorComposeBindTest {
     assertEquals(listOf(listOf<DocOp>(DocOp.RemoveProp(Handle(2), "text"))), sent)
   }
 
+  @Test fun aNullableParameterWithoutADefaultIsRequiredToo() {
+    // Kotlin wants the argument (`Note(label = null)`), and write-back's Param.required says so: editor, tooltip and relay agree.
+    val nullable = ComposeWidgetCatalog.parseCatalog(
+      """
+      [{"group":"core","widgets":[
+        {"name":"Note","guest":"$material.Note","tag":20,"params":[
+          {"name":"label","kind":"string","type":"kotlin.String","nullable":true},
+          {"name":"hint","kind":"string","type":"kotlin.String","nullable":true,"default":"null"}]}
+      ],"modifiers":[]}]
+      """.trimIndent(),
+    )
+    val type = "$material.Note#20"
+    val entry = nullable.entry(type)!!
+    assertTrue(isRequiredArgument(entry.params.first { it.name == "label" }))
+    assertFalse(isRequiredArgument(entry.params.first { it.name == "hint" }))
+    assertEquals("label", inlineTextKey(w(2, type, mapOf("label" to lit("Hi"))), entry))
+    val sent = mutableListOf<List<DocOp>>()
+    val host = document.createElement("div") as HTMLElement
+    val node = w(2, type, mapOf("label" to PropValue.Bind("title")))
+    renderComposeInspector(host, node, ComposeInspectorEnv(nullable, node) { sent += it }.also { it.contract = contract })
+    val unbind = host.rowOf("label").buttonLabelled("unbind") ?: error("a bound row has unbind")
+    assertTrue("required" in unbind.getAttribute("title").orEmpty(), unbind.getAttribute("title"))
+  }
+
+  @Test fun theHintForAGeneratedWidgetWithNothingToEditInPlaceIsNotTheLegacyNoSuchComponent() {
+    val hint = noInlineTextHint("Text")
+    assertTrue("inspector" in hint && "no such component" !in hint, hint)
+  }
+
   // ── The palette ──
 
   @Test fun thePaletteSearchCountsWhatItLists() {

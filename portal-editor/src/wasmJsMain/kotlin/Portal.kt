@@ -2659,9 +2659,11 @@ private fun openOrEditInline(handle: Int) {
   val node = portalTree.value.findNode(handle) ?: return
   // MS4-30: a generated widget with a literal required text is edited in place (it is no legacy widget: the branches below would not).
   val generated = findDocNode(portalDoc.value, handle.toLong()) as? DocNode.Widget
-  if (generated != null && isComposeType(generated.type) &&
-    editGeneratedTextInline(generated, composeCatalog?.entry(generated.type)) { ops -> sendOps(ops) }
-  ) {
+  if (generated != null && isComposeType(generated.type)) {
+    // Nothing to edit in place (a bound or templated text, or no required text): say so, not the legacy "no such component".
+    if (!editGeneratedTextInline(generated, composeCatalog?.entry(generated.type)) { ops -> sendOps(ops) }) {
+      showCanvasHint(noInlineTextHint(outlineLabel(generated.type)))
+    }
     return
   }
   when {

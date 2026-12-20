@@ -343,11 +343,16 @@ internal fun bindTypeOf(p: ComposeWidgetCatalog.Param): String? = when (p.kind) 
   "int" -> "Int"
   "boolean" -> "Boolean"
   "float" -> "Float"
+  "long" -> "Long"
+  "double" -> "Double"
   else -> null
 }
 
-/** Whether [p] must be given in every call (no default, not null-able, not a slot): such an argument cannot be unbound to nothing. */
-internal fun isRequiredArgument(p: ComposeWidgetCatalog.Param): Boolean = p.default == null && !p.nullable && !p.optional
+/**
+ * Whether [p] must be given in every call (no default, not a slot with a default): such an argument cannot be unbound to nothing.
+ * A nullable parameter without a default is still required (Kotlin wants the argument), as write-back's `Param.required` says.
+ */
+internal fun isRequiredArgument(p: ComposeWidgetCatalog.Param): Boolean = p.default == null && !p.optional
 
 /**
  * The parameter an in-place edit of a generated [node] changes: the one required String argument written as a literal (`Text("Hi")`
@@ -359,6 +364,9 @@ internal fun inlineTextKey(node: dev.keliver.portal.document.DocNode.Widget, ent
     .filter { it.kind == "string" && isRequiredArgument(it) && (node.props[it.name] as? PropValue.Lit)?.tag == "s" }
   return (literal.singleOrNull() ?: literal.firstOrNull { it.name == "text" })?.name
 }
+
+/** The canvas hint when Enter finds nothing to edit in place on a generated [label] widget (a bound or templated text). */
+internal fun noInlineTextHint(label: String): String = "$label has no literal text to edit in place (bound text: edit it in the inspector)"
 
 /** The palette search box's placeholder for [count] listed widgets. */
 internal fun paletteSearchPlaceholder(count: Int): String = "Search $count widget${if (count == 1) "" else "s"}…"
