@@ -230,6 +230,18 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     its events (read-only: wired in code); its unsupported parameters by name; its modifier chain, one element
     per `<i>:<name>#<tag>` with that modifier's own parameters and a ✕ that removes the element (later
     elements re-numbered, one batch).
+  - *Binding and in-place text (MS4-30, the 0.4 editor's controls on the generated document)*: a String, Int,
+    Boolean or Float row has `@` (a picker of the screen's — or the opened component's — declared fields of that
+    type; picking one is one `SetProp` of a `Bind`, written `text = b.field`, and the Bindings interface is not
+    touched: a new field is declared in the source, the picker offers no "New field…" here); a String row also
+    has `{}` (a template: the text so far, then a picked field). A bound row shows `@ field`, `⇄` (another
+    field) and `unbind` (one `RemoveProp`: back to the default). A required argument cannot be unbound to
+    nothing: the document accepts the op and `ComposeWriteBack` refuses the write by name ("`text` is a required
+    argument of `Text`"), so the pill says "Change refused" and the file is unchanged. Enter (or F2, a double
+    click) on a selected generated widget whose one required String argument is a literal (`Text`'s `text`;
+    of several the one called `text`) opens the in-place box over it: Enter writes one `SetProp`, Escape or an
+    unchanged text writes nothing; a bound or templated text opens nothing. The palette's search placeholder
+    counts the rows the palette lists (it counted the legacy catalog: "Search 0 widgets…").
   - *A control per kind*, committing a `c` literal written with the guest's own codecs (so the JSON is
     exactly what ingest reads back; a bias written as `1` instead of `1.0` would be refused by the safety net):
     colour (ARGB picker, or the theme's `colorScheme` roles as references), dp, text unit (sp/em), shape

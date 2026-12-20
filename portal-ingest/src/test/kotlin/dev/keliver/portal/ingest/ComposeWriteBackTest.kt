@@ -435,6 +435,23 @@ class ComposeWriteBackTest {
     assertTrue(o is WriteBack.Outcome.Merged, o.toString())
   }
 
+  @Test fun aLiteralTextBoundToAFieldIsOneTokenAndUnbindingItsOptionalSiblingGivesTheDefault() {
+    // MS4-30: the inspector's @ writes PropValue.Bind over the literal; the inverse gives the literal back byte for byte.
+    val (mid, end) = roundTrip(messageScreen, fileName = messageFile) { d ->
+      listOf(DocOp.SetProp(node(d, ".Text#10", 1).handle, "text", PropValue.Bind("subject")))
+    }
+    assertEquals(splice(messageScreen, "Text(\"Archive\", Modifier", "Text(b.subject, Modifier"), mid)
+    assertEquals(messageScreen, end)
+  }
+
+  @Test fun unbindingARequiredArgumentIsRefusedByName() {
+    val d0 = doc(messageScreen, messageFile)
+    val bound = node(d0, ".Text#10", 4) // Text(b.subject)
+    val target = d0.apply(DocOp.RemoveProp(bound.handle, "text")).doc
+    val o = ed0 { WriteBack.attempt(messageScreen, target, fileName = messageFile, base = d0) }
+    assertTrue(o is WriteBack.Outcome.NotSurgical && "`text` is a required argument of `Text`" in o.reason, o.toString())
+  }
+
   @Test fun aChangeThatIsNotSurgicalSaysWhy() {
     val d0 = doc(INBOX_SCREEN)
     val row = node(d0, ".Row#3")
