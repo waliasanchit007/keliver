@@ -263,6 +263,51 @@ class ComposeWidgetCatalogTest {
     // The metadata before slice 2b: the same event, no field: unknown, not "no arguments", and nothing fails.
     val old = catalog.widgetEntries.single { it.name == "Button" }.params.single { it.name == "onClick" }
     assertNull(old.eventArgs)
+    // MS4-34 follow-up: eventParamType is the one argument's type, null for none, several or unknown.
+    val field = "$m3.Field#1"
+    assertEquals("String", withArgs.eventParamType(field, "onValueChange"))
+    assertEquals("Boolean", withArgs.eventParamType(field, "onCheckedChange"))
+    assertNull(withArgs.eventParamType(field, "onMove"), "two arguments")
+    assertNull(withArgs.eventParamType(field, "onClick"), "no arguments")
+    assertNull(withArgs.eventParamType(field, "title"), "not an event")
+    assertNull(catalog.eventParamType("$m3.Button#30", "onClick"), "unknown arguments")
+    val other = ComposeWidgetCatalog.parse(
+      """
+      {"group": "e", "widgets": [
+        {"name": "Slider", "guest": "$m3.Slider", "tag": 2, "params": [
+          {"name": "onValueChangeFinished", "kind": "event", "eventArgs": [{"type": "kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>"}]},
+          {"name": "onSize", "kind": "event", "eventArgs": [{"type": "dev.keliver.compose.ui.unit.IntSize"}]},
+          {"name": "onF", "kind": "event", "eventArgs": [{"type": "kotlin.Float"}]}]}],
+       "modifiers": []}
+      """.trimIndent(),
+    )
+    assertEquals("kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>", other.eventParamType("$m3.Slider#2", "onValueChangeFinished"))
+    assertEquals("dev.keliver.compose.ui.unit.IntSize", other.eventParamType("$m3.Slider#2", "onSize"))
+    assertEquals("Float", other.eventParamType("$m3.Slider#2", "onF"))
+  }
+
+  /** MS4-34 follow-up: the bindings types `{ onToggle(it) }` by the event's argument, not `String` for every event. */
+  @Test fun aBindingsActionTakesTheEventsArgumentType() {
+    val switch = ComposeWidgetCatalog.parse(
+      """
+      {"group": "e", "widgets": [
+        {"name": "Switch", "guest": "$m3.Switch", "tag": 3, "params": [
+          {"name": "checked", "kind": "boolean", "type": "kotlin.Boolean"},
+          {"name": "onCheckedChange", "kind": "event", "eventArgs": [{"type": "kotlin.Boolean"}]}]},
+        {"name": "Button", "guest": "$m3.Button", "tag": 4, "params": [{"name": "onClick", "kind": "event"}]}],
+       "modifiers": []}
+      """.trimIndent(),
+    )
+    val tree = dev.keliver.portal.WidgetNode(
+      "$m3.Switch#3",
+      props = mapOf("checked" to dev.keliver.portal.Bind("on"), "onCheckedChange" to dev.keliver.portal.Action("onToggle", "it")),
+    )
+    val contract = dev.keliver.portal.collectContract(switch, tree)
+    assertEquals(listOf("onToggle"), contract.actions)
+    assertEquals(mapOf("onToggle" to "Boolean"), contract.actionParams)
+    // Unknown arguments keep the old answer, `String`.
+    val unknown = dev.keliver.portal.WidgetNode("$m3.Button#4", props = mapOf("onClick" to dev.keliver.portal.Action("go", "it")))
+    assertEquals(mapOf("go" to "String"), dev.keliver.portal.collectContract(switch, unknown).actionParams)
   }
 
   /** The reader drives a generated document's ops: scoped modifiers by the parent's content scope, as legacy's do. */
