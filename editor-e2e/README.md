@@ -40,7 +40,8 @@ its assertions are never changed to fit the generated fixture.
 
 `run.sh` does the following, in order:
 
-1. Copies `fixture/` to a temp dir.
+1. Copies the fixture to a temp dir: `fixture/` (legacy, the default) or
+   `fixture-generated/` (`--generated`).
 2. Starts `portal-relay` on that copy. The relay gets its own `PORTAL_STORE`
    and a free port.
 3. Serves the built editor from a free port. `lib/serve.mjs` serves with no
@@ -139,9 +140,9 @@ On the generated pair, `legacyOnly` tests are skipped, with their reasons, in th
 | Test | Reason | Item |
 |---|---|---|
 | E19, E15, F3 | the palette is empty on the generated catalog | MS4-30 (the palette on the generated catalog) |
-| E11, E10 | the properties panel does not edit generated TextUnit/Dp/Color values | MS4-30 (the inspector on the generated kinds; no row of its own yet) |
-| E8 | asserts legacy's enums; the generated Alignment/Arrangement dropdowns have no test | none (new test, about 0.25) |
-| H1 | in-place text edit reads the legacy projection; unverified, not known missing | MS4-30 (editor features on the generated document) |
+| E11, E10 | assert the legacy panel's rows and messages (`Font size`, `Color argb`, Int writes); the generated inspector (`EditorComposeInspector.kt`) edits fontSize (TextUnit) and color under `fontSize`/`color` and writes `14.sp`/`Color(…)` | none: a generated variant of each is new test work (about 0.25 each) |
+| E8 | asserts legacy's enums; the generated inspector's alignment/arrangement dropdowns (`wireSelect`, e.g. a Box's `contentAlignment`) have no test | none (new test, about 0.25) |
+| H1 | Enter on a selected generated Text does not open the in-place editor (verified 2026-12-20); the test is ported, ready for the feature | MS4-30 (in-place text edit on the generated canvas; no row yet) |
 | E18, F1, E12 | the generated inspector has no bind/unbind (@) controls on a property row | MS4-30 (bindings in the generated inspector; no row yet) |
 | R4c | a generated Box has no colour parameter | none |
 
@@ -219,5 +220,5 @@ The `editor-e2e` job in `.github/workflows/ci.yml` runs on `ubuntu-latest`
 On failure it uploads `build/editor-e2e/` (screenshots and logs) as an
 artifact. After the legacy run it builds the generated-only editor and runs
 `run.sh --generated --no-build` (artifacts in `build/editor-e2e-generated/`);
-those two steps are `continue-on-error` until the generated run has been green
-on CI once.
+a red generated leg fails the job. Locally with #511 the generated run is 23
+passed, 11 legacy-only skipped, 132 s; the legacy run is 34 of 34, 206 s.

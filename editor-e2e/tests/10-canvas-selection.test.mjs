@@ -28,7 +28,7 @@ export default [
       // Any instance of the screen's own tree: the generated fixture wraps the tinted CardTitle in a coloured Box
       // (a generated component takes no colour), so it is not a direct child of the root there.
       const instances = nodes(doc).filter((n) => componentNames.has(n.type) && OVERVIEW_INSTANCE_COLORS[n.type] != null);
-      ok(instances.length >= 3, `the overview's root Column holds component instances (found ${instances.length})`);
+      ok(instances.length >= 3, `the overview's tree holds at least 3 component instances drawn in a colour of their own (found ${instances.length})`);
 
       // Where each instance is drawn, measured before anything is selected (no overlay on top).
       const drawn = new Map();

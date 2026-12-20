@@ -889,16 +889,11 @@ jobs:
           E2E_OUT: ${{ github.workspace }}/build/editor-e2e
       # MS4-53 slice 4 (C6): the same suite on the GENERATED pair: editor-e2e/fixture-generated and the
       # generated-only editor (editor-e2e/editor: the 0.5 line's shell and the product groups, no legacy
-      # module). The legacy pair above keeps running while legacy stays in the repository. continue-on-error until
-      # the suite's generated run has been green on CI once (a red leg is then a failure, not a note): the PR
-      # that adds this leg says where it has run.
+      # module). The legacy pair above keeps running while legacy stays in the repository. A red leg fails the job:
+      # the suite is green on the generated pair locally (23 passed, 11 legacy-only skipped, 132 s).
       - name: Build the generated-only editor
-        id: generated-build
-        continue-on-error: true
         run: bash scripts/ci-retry-on-resolution-flake.sh ./gradlew --console=plain :editor-e2e-generated-editor:wasmJsBrowserDistribution -DRELEASE_SIGNING_ENABLED=false
       - name: Run the editor E2E suite on the generated fixture
-        if: steps.generated-build.outcome == 'success'
-        continue-on-error: true
         run: editor-e2e/run.sh --generated --no-build
         env:
           E2E_OUT: ${{ github.workspace }}/build/editor-e2e-generated

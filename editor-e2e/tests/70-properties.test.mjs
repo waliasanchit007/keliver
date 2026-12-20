@@ -46,7 +46,7 @@ async function undoDepth(editor) {
 export default [
   {
     id: 'E11',
-    legacyOnly: 'the number field is for Int-coded props; a generated Text\'s fontSize is a TextUnit (`14.sp`), which the properties panel shows as a disabled text input (Portal.kt, "the generated kinds come from ComposeWidgetCatalog"), so nothing can be typed, refused or committed (MS4-30, the inspector on the generated kinds; no row of its own: the maintainer to add one)',
+    legacyOnly: 'it asserts the legacy panel\'s row and messages ("Font size", "Enter a whole number", "Font size must be at least 1", `fontSize = 18,`); a generated Text\'s fontSize is a TextUnit, which the generated inspector (EditorComposeInspector.kt: textUnitEditor, a number field with its own rule and an sp/em unit) edits under the label `fontSize` and writes as `fontSize = 18.sp,`. The feature exists; the test needs a generated variant (no item: new test work, about 0.25)',
     title: 'a number field refuses non-numbers and out-of-range values inline and writes a valid one once, on Enter',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -97,7 +97,7 @@ export default [
   },
   {
     id: 'E10',
-    legacyOnly: 'the colour control edits an Int (`colorArgb = -10525848`); a generated colour is a `Color(0xFF5F6368)` value, which the panel does not read as an Int, so there is no #AARRGGBB to show or alpha to set (MS4-30, the inspector on the generated kinds; no row of its own: the maintainer to add one)',
+    legacyOnly: 'it asserts the legacy panel\'s row ("Color argb") and Int write (`colorArgb = -10525848,`); a generated Text\'s color is a `Color(0xFF5F6368)` value, which the generated inspector (EditorComposeInspector.kt: colorEditor, a colour control and a theme-colour dropdown) edits under the label `color` and writes as a Color argument. The feature exists; the test needs a generated variant (no item: new test work, about 0.25)',
     title: 'a colour shows #AARRGGBB; setting its opacity writes the same colour with the new alpha byte',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -127,7 +127,7 @@ export default [
   },
   {
     id: 'E8',
-    legacyOnly: 'it asserts legacy\'s enums by name (Constraint Fill/Wrap, Overflow, CrossAxisAlignment, StyledText.align\'s KDoc codes), none of which exists in the generated groups: the generated Column\'s panel has `verticalArrangement` and `horizontalAlignment` dropdowns of Compose\'s `Arrangement`/`Alignment.Horizontal`, which no test covers (no item: a generated-enum test is new work, about 0.25, for the maintainer to add)',
+    legacyOnly: 'it asserts legacy\'s enums by name (Constraint Fill/Wrap, Overflow, CrossAxisAlignment, StyledText.align\'s KDoc codes), none of which exists in the generated groups: the generated inspector has dropdowns for Compose\'s alignments and arrangements (EditorComposeInspector.kt: `wireSelect`; the maintainer saw a Box\'s `contentAlignment` as "default" with "default: Alignment.TopStart" under it, and a Column\'s `verticalArrangement`/`horizontalAlignment`), which no test covers (no item: a generated-enum test is new work, about 0.25, for the maintainer to add)',
     title: "an Int-coded prop is a dropdown of the schema's names; choosing one writes its code",
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -236,13 +236,13 @@ export default [
   },
   {
     id: 'H1',
-    legacyOnly: 'unverified, not known missing: editTextInline (Portal.kt) opens only when the selected node\'s `props["text"]` is a String in the editor\'s widget tree and the legacy selection holds its bounds; a generated Text\'s literal is a Kotlin value (kind c) there, and the generated canvas\'s bounds go through the shell\'s default selection. The maintainer\'s run of this test on the generated pair (remove this mark) decides (MS4-30, editor features on the generated document; no row of its own)',
+    legacyOnly: 'Enter on a selected generated Text does not open the in-place editor (verified 2026-12-20: "Enter did not open the in-place editor") (MS4-30: in-place text edit on the generated canvas; no row yet, the maintainer adds it). The test is ported, so it is ready when the feature lands: remove this mark then',
     title: 'a text edited in place on the canvas is committed by Enter once; the panel then shows the new text',
-    async run({ page, editor, fixtureDir, log }) {
+    async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
       const file = overviewKt(fixtureDir);
       const original = fs.readFileSync(file, 'utf8');
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
       await page.press('Enter'); // edit the selected text in place
       await page.waitFor(`document.activeElement?.classList.contains('inline-edit')`, { message: 'Enter did not open the in-place editor' });
       await page.caretToEnd();
@@ -251,7 +251,7 @@ export default [
       await waitForFile(file, (t) => t.includes('"Synced this morning!"'), { message: 'the in-place edit was never written' });
       await sleep(800);
       equal(await page.eval(`!!document.querySelector('.inline-edit')`), false, 'the in-place editor is closed, not reopened over the old text');
-      equal((await editor.propField('Text'))?.value, 'Synced this morning!', 'the panel shows the text just written');
+      equal((await editor.propField(L.text))?.value, 'Synced this morning!', 'the panel shows the text just written');
       await page.click(1, 1);
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
