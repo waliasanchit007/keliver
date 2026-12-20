@@ -1852,6 +1852,17 @@ class Emitter(
           if (c.kind == ParamKind.SLOT && (c.param.hasDefault || t.nullable)) append(", \"optional\": true")
           if (c.slotArg != SlotArg.NONE) append(", \"slotArg\": \"${c.slotArg.name.lowercase()}\"")
           if (t.nullable && c.kind != ParamKind.SLOT) append(", \"nullable\": true")
+          // MS4-34 slice 2b: the callback's arguments, in order, as the guest stub writes the types and with Compose's own
+          // names where its declaration names them (`onValueChange: (newValue: String) -> Unit`). Always present for an
+          // event, `[]` for `() -> Unit`; a reader that does not know the field ignores it.
+          if (c.kind == ParamKind.EVENT) {
+            append(
+              ", \"eventArgs\": [" + t.functionParams.withIndex().joinToString(", ") { (i, a) ->
+                val n = t.functionParamNames.getOrNull(i)
+                "{" + (if (n != null) "\"name\": ${jsonString(n)}, " else "") + "\"type\": ${jsonString(guestType(a))}}"
+              } + "]",
+            )
+          }
           if (c.kind != ParamKind.MODIFIER) {
             c.param.defaultText?.let { append(", \"default\": ${jsonString(it)}, \"defaultCase\": \"${c.defaultCase.name.lowercase()}\"") }
           }

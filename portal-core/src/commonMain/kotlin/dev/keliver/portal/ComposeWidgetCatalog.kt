@@ -46,8 +46,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * gives is valid anywhere (never stripped).
  *
  * What it does not know: the guest's hand-written semantics modifiers (`testTag`, `semantics`,
- * `clearAndSetSemantics`: the generator lists only what it generates) and an event's parameter type
- * (the metadata names none, so [eventParamType] is null). The `Text(AnnotatedString)` overloads are left
+ * `clearAndSetSemantics`: the generator lists only what it generates) and, for [eventParamType], an event's
+ * parameter type (null; the metadata's [Param.eventArgs] has it since MS4-34 slice 2b, not yet used here). The `Text(AnnotatedString)` overloads are left
  * out, as the recognizer leaves them out of its candidates (MS4-49).
  */
 public class ComposeWidgetCatalog private constructor(
@@ -114,6 +114,12 @@ public class ComposeWidgetCatalog private constructor(
     public val optional: Boolean,
     /** The parameter's KDoc, first sentence, or null. */
     public val doc: String?,
+    /**
+     * An event's callback arguments in order (`onValueChange: (newValue: String) -> Unit` has one), as the guest stub
+     * types them; empty for `() -> Unit`. Null for any other kind, and for metadata written before MS4-34 slice 2b
+     * (it has no `eventArgs`: the arguments are unknown, not none).
+     */
+    public val eventArgs: List<EventArg>? = null,
   ) {
     /** The editor's kind for this parameter, or null when it is not a value prop (a slot, an event, the modifier). */
     public val propKind: PropKind? get() = propKindOf(kind, type)
@@ -121,6 +127,16 @@ public class ComposeWidgetCatalog private constructor(
     internal val isSlot: Boolean get() = kind == "slot" || kind == "lazy-content"
 
     override fun toString(): String = "$name: $kind"
+  }
+
+  /** One argument of an event's callback: Compose's name for it where the declaration names it, and the guest type. */
+  public class EventArg internal constructor(
+    /** `newValue` in `(newValue: String) -> Unit`; null when Compose's declaration names none. */
+    public val name: String?,
+    /** The type as the guest writes it, fully qualified (`kotlin.String`). */
+    public val type: String,
+  ) {
+    override fun toString(): String = if (name != null) "$name: $type" else type
   }
 
   private val byType: Map<String, Entry> = widgetEntries.associateBy { it.type }
@@ -301,6 +317,10 @@ public class ComposeWidgetCatalog private constructor(
           scope = po.string("scope"),
           optional = po.flag("optional"),
           doc = po.string("doc"),
+          eventArgs = (po["eventArgs"] as? JsonArray)?.map { a ->
+            val ao = a.jsonObject
+            EventArg(ao.string("name"), ao.string("type") ?: error("editor metadata eventArgs entry without `type` in group $group"))
+          },
         )
       },
     )
