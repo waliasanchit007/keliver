@@ -775,6 +775,15 @@ KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && ok "NF5 H0: an app on 0.5.0 gets the 0.5 line's KeliverLine.kt and HostFeatures.kt in its iOS host" \
   || bad "NF5 H0: the iOS host's KeliverLine.kt or HostFeatures.kt of an app on 0.5.0"
+# MS4-14b: the same Material 3 theme (system appearance; no dynamic colour on iOS: the iOS platform file answers null) and the
+# material3 dependency it compiles against.
+[ -n "$PH" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \
+  && grep -q '^private const val DYNAMIC_COLOR: Boolean = false$' "$KF" && grep -q '^  KeliverTheme {$' "$KF" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformTheme.kt" | cmp -s - "${KF%/*}/KeliverPlatformTheme.kt" \
+  && grep -q 'platformDynamicColorScheme(dark: Boolean): ColorScheme? = null' "${KF%/*}/KeliverPlatformTheme.kt" \
+  && grep -q "implementation 'org.jetbrains.compose.material3:material3:" "$HF" \
+  && ok "MS4-14b: an app on 0.5.0 gets the Material 3 theme in its iOS host (system appearance), its iOS platform file and material3" \
+  || bad "MS4-14b: the iOS host's Material 3 theme, KeliverPlatformTheme.kt or the material3 dependency of an app on 0.5.0"
 # MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
 # reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
 # renderers in iosMain; pickers and overlays are the "no-" files without the flags.

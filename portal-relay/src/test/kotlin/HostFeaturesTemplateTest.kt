@@ -212,7 +212,8 @@ class HostFeaturesTemplateTest {
       lines("line-0.4/dependencies"),
     )
     assertFalse(File(templates, "production-host/src/line-0.4/groups").exists(), "the 0.4 line has no optional groups")
-    fun artifacts(name: String) = lines(name).map { Regex("""implementation 'dev\.keliver:([a-z0-9-]+):@@KELIVER_VERSION@@'""").matchEntire(it)!!.groupValues[1] }
+    fun keliverLines(name: String) = lines(name).filter { it.startsWith("implementation 'dev.keliver:") }
+    fun artifacts(name: String) = keliverLines(name).map { Regex("""implementation 'dev\.keliver:([a-z0-9-]+):@@KELIVER_VERSION@@'""").matchEntire(it)!!.groupValues[1] }
     assertEquals(
       listOf(
         "keliver-compose-root-composeui",
@@ -224,6 +225,13 @@ class HostFeaturesTemplateTest {
         "keliver-compose",
       ),
       artifacts("line-0.5/dependencies"),
+    )
+    // MS4-14b: the one library that is not Keliver's is Material 3 (the template's theme), pinned to the build's own version.
+    val material3 = Regex("""jetbrains-compose-material3 = \{ module = "org\.jetbrains\.compose\.material3:material3", version = "([^"]+)" \}""")
+      .find(File("../gradle/libs.versions.toml").readText())!!.groupValues[1]
+    assertEquals(
+      listOf("implementation 'org.jetbrains.compose.material3:material3:$material3'"),
+      lines("line-0.5/dependencies") - keliverLines("line-0.5/dependencies").toSet(),
     )
     assertEquals(listOf("keliver-compose-material3-pickers-composeui"), artifacts("line-0.5/dependencies-pickers"))
     assertEquals(listOf("keliver-compose-material3-overlays-composeui"), artifacts("line-0.5/dependencies-overlays"))

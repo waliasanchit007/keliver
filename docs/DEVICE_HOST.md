@@ -1267,7 +1267,9 @@ say who knows the signed-in account (`FrameAccounts.NONE`: the app has no accoun
 at every start and on every login and logout, next to `discardPrefetched()`; `GUEST`: the store opens from the session recorded at the last
 start, but this host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST`). **Until the account is known
 the store refuses every read and write** (fail closed): an app that calls neither gets no frames. A session change deletes every frame
-before `session()` returns.
+before `session()` returns. **The key's `configuration` part must include the system's dark-mode setting** (design 5.1): the host's theme
+follows it (MS4-14b), so a frame recorded in light mode must not be drawn in dark mode, and your `keyFor` is what tells them apart
+(the template builds no key: it is yours). Left out, a dark-mode switch replays a light frame once a start mode is wired.
 
 **What this PR's wiring does not do yet** (it needs three calls in the shared host files, `KeliverHost.kt` and `KeliverScreen.kt`, which
 every line ships byte for byte, so adding them moves the 0.4 line's recorded output: the decision is in the A5 PR): the host does not yet
@@ -1873,8 +1875,13 @@ server fed by `keliver-publish`:
   Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0. An app on another Kotlin
   can't embed it as source. A prebuilt, published host library would remove
   that; it isn't published.
-- **The theme** is Material 1: your Material 3 theme doesn't reach the Keliver
-  screen.
+- **The theme.** Your own Material theme doesn't reach the Keliver screen. A
+  0.5-line host (`appRuntime.keliverVersion` 0.5.0 or later) draws and tells the
+  guest a Material 3 theme of its own: the light or dark scheme by the system's
+  setting (`isSystemInDarkTheme()`), so a guest's theme reads follow dark mode.
+  Dynamic colour (Android 12+) is off; to turn it on, set `DYNAMIC_COLOR` to
+  `true` in the host's `KeliverLine.kt`. To use your own colours, edit
+  `KeliverTheme` in the same file. A 0.4-line host has Material 1 (no snapshot).
 - **Dependency versions.** Compose, OkHttp, Coil and the rest resolve together
   with your app's. From 0.3.15, `--embed` prints the module's dependency floor
   beside your app's declared versions before it writes, and says which of

@@ -4011,11 +4011,15 @@ reference, the wire, the host feature and what an old host does.
   builds the theme under its own `MaterialTheme` (`themeSnapshot()` in keliver-compose-core-composeui, remembered per theme)
   and provides it as `LocalThemeSnapshot`. Consequently `LocalUiConfiguration.current.theme` is null on an unchanged
   configuration: read a theme through `ThemeSnapshotState.current` or the `Color` reads, not through the configuration.
-- **A scaffolded host has no Material 3 theme.** The Android template wraps its content in `androidx.compose.material.MaterialTheme`
-  (Material 2) and the iOS template in none, so `themeSnapshot()` returns Material 3's default light scheme there and no
-  dark-mode or dynamic-colour switch happens: the snapshot is correct (it equals what `resolveColor` renders) but constant. The path
-  that switches needs the adopter's own Material 3 `MaterialTheme` around the content. A Material 3 theme in the templates is a
-  separate row (MS4_PLAN, MS4-14b).
+- **A scaffolded 0.5 host has a Material 3 theme (MS4-14b).** Before it, the Android template wrapped its content in
+  `androidx.compose.material.MaterialTheme` (Material 2) and the iOS template in none, so `themeSnapshot()` was Material 3's
+  default light scheme there, correct but constant. Now the 0.5 line's `KeliverLine.kt` wraps `KeliverTreehouseContent`, the live
+  content and the cached first frame alike, in `KeliverTheme`: Material 3's light or dark scheme by `isSystemInDarkTheme()`
+  (Android's night mode, iOS's appearance), so the snapshot, and with it a guest's `colorScheme.primary.luminance()`, follows the
+  system setting, and every rendered reference follows with it (both read the same theme). Dynamic colour (Android 12+) is an
+  opt-in: `private const val DYNAMIC_COLOR = false` in that file, one line to turn on; the Android platform file
+  (`KeliverPlatformTheme.kt`) supplies the scheme, the iOS one answers null. The 0.4 line's templates are unchanged (its host has
+  no theme snapshot).
 - **A reference stays a reference.** `MaterialTheme.colorScheme.primary` is still `Color.reference("colorScheme.primary")`: the
   wire of a widget parameter is unchanged and the host still resolves it where the widget renders (§7). The snapshot is read only
   by a *read*: `Color.red/green/blue` and `luminance()` on a reference look the name up in the guest's current snapshot. That
