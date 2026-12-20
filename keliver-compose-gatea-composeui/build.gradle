@@ -59,6 +59,9 @@ kotlin {
     }
     jvmTest {
       dependsOn sameSourceTest
+      // NF5 B1, a spike (docs/nf5-b1/README.md): the guest side, common Kotlin, also copied into the
+      // guest profile (keliver-compose-gatea-profile) for the slice measurements on QuickJS.
+      kotlin.srcDir('src/b1Guest/kotlin')
       dependencies {
         implementation libs.kotlin.test
         implementation libs.kotlinx.coroutines.test

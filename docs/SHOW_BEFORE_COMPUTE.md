@@ -1388,7 +1388,13 @@ It does not change:
   live, one token at a time, the epoch rule with `Pending` (and the reveal's override of it, N1),
   `Cancelled`'s end on each listed entry's `e_ack` (N2, M2), the holder across recreation (M1), and the host tests of I12, I13 and I14 against the guest profile's stack.
 - **A slice budget in A12 milliseconds**, stated before the spike: at most 8 ms of guest work per
-  slice on the A12 (about 0.3–0.7 ms on the Mac at ratios of 12–30).
+  slice on the A12 (about 0.3–0.7 ms on the Mac at ratios of 12–30). **Replaced by the owner on
+  2026-12-20 with a PROVISIONAL tap-delay limit: at most 100 ms of guest work per preparation call
+  on the A12.** No real shell meets 8 ms (A12 one go, p90: simple 70, heavy 283, list 326 ms; the
+  smallest largest slice 32 / 120 / 142 ms). A speed spike (`feat/nf5-b1-speed`: cheaper shells,
+  slices that respect a small budget) runs in parallel, and the limit is tightened before 0.5.0 if it
+  delivers. Preparation pauses at touch-down (B3's idle policy): after the host's press signal no new
+  preparation work starts.
 - **A hidden entry recomposes when what it reads changes.** The three-way detail reads the app's
   navigation counter, so its hidden copy recomposes at every back (+0.5 to +2 ms on the Mac). Shells
   should read only their arguments; a debug counter reports recompositions of `Prepared` entries.
@@ -2354,10 +2360,10 @@ review is done):
 | **R0** | none (a phone session) | the floor step under Perfetto (appendix D), 2026-11-25; its files dry-run end to end on an emulator on 2026-11-24 (decision 12) | — | appendix D's rule: is the simple target reachable? |
 | **R1** | sample (bench only, prototype) | the reveal-only arm (section 7) | — | R1's bar (section 7), B-1f's |
 | **Review** | this document | done: round 3 reviewed 3.2, 3.5, I4b, I13 and I14; (B) approved after fixes, made in revision 4 | — | — |
-| **B1** | `keliver-nav` (spike, guest profile, gate A's container) | held-effect sub-composition, slices, a tap during a slice; **the reveal protocol** (the generated click dispatch, tokens one at a time, per-token answers, the token-scoped cancel, the back callback's lifetime, the held back while cancelled, `REVEAL_LIMIT` from tap to live, the one-task send) and **the epoch rule with `Pending`**; the checklist in 3.7 | the guest profile; I12's, I13's and I14's host tests against the prototype, **including round 3's**: the state first with the content coalesced to e+3; the ack first with the parked content a batch later; the guest killed and the code swapped at 50 ms; two backs within 100 ms with the guest busy; a `Bind` whose content never arrives; an answer inside the indicator's window; the two-finger tap; back then a re-tap within 50 ms; `otherKind` then back; the entry removed mid-reveal; the non-clicks | "feasible with public Compose API, within the slice budget, **and I12, I13 and I14 hold with both orders of the two recomposers' changes**"; else (B) stops and goes back to the owner |
+| **B1** | `keliver-nav` (spike, guest profile, gate A's container) | held-effect sub-composition, slices, a tap during a slice; **the reveal protocol** (the generated click dispatch, tokens one at a time, per-token answers, the token-scoped cancel, the back callback's lifetime, the held back while cancelled, `REVEAL_LIMIT` from tap to live, the one-task send) and **the epoch rule with `Pending`**; the checklist in 3.7 | the guest profile; I12's, I13's and I14's host tests against the prototype, **including round 3's**: the state first with the content coalesced to e+3; the ack first with the parked content a batch later; the guest killed and the code swapped at 50 ms; two backs within 100 ms with the guest busy; a `Bind` whose content never arrives; an answer inside the indicator's window; the two-finger tap; back then a re-tap within 50 ms; `otherKind` then back; the entry removed mid-reveal; the non-clicks | "feasible with public Compose API, within the slice budget, **and I12, I13 and I14 hold with both orders of the two recomposers' changes**"; else (B) stops and goes back to the owner. **Spike, 2026-12-05 (PR #386, [`nf5-b1/README.md`](nf5-b1/README.md)):** the protocol and I12–I14 pass; the slice budget is not met (slices are bounded by the frontier). The owner chose decision 1 (d): measure real shells on the A12 (the kit and run sheet are in the README), then (a) or (b) per kind. **A12, 2026-12-05:** no real shell fits 8 ms per slice, in one go or sliced (every verdict `neither`, 3 of 3 launches). One go's tap delay (p90) is 70 ms for the simple shell, 283 ms for the heavy shell and 326 ms for the 16-row list shell. The smallest sliced largest slice is 32 to 142 ms. The A12 is 11.2–11.9× the Mac. **Owner, 2026-12-20:** the budget becomes a provisional 100 ms per preparation call on the A12; decision 1 per kind: simple = (a) one go, heavy and list = (b) sections at the screen's own blocks, each at most 100 ms (a kind that cannot be cut under 100 ms is not prepared and opens the ordinary way); preparation pauses at touch-down. **B1's gate verdict against that:** feasible with public Compose API, I12–I14 hold with both recomposer orders; the budget is met by the simple kind (one go 70 ms p90) and not yet shown for heavy and list (sections neither built nor measured). Unverified, and written down as the next phone checkpoint's checklist ([README](nf5-b1/README.md), "A12 follow-up"): a scripted session counting taps delayed with the touch-down pause, MS4-20d's animated-values arm, the sectioned shells' largest section, the iOS simulator ratio |
 | **B0** | precondition (NF1's production step), the container's renderer | the retained container in the production widget system, with the entry state, the epoch rule and the idle measure (3.5); `keliver.nav.retainedContainer@2` | NF1's; back never reaches a `Prepared` entry; I14's host tests | NF1's |
 | **B2** | `keliver-nav`, docs | kinds, shells, epochs, bind and park, the park check, `Prepared`, per-visit counts, `dataArrives`, the generated tests (all seven), the token-scoped cancel and `revealLive`, park and dispose counts, the retention docs rewrite with the Style B presenter | I6 and I7 unit tests, "inert after a visit" | apiCheck |
-| **B3** | `keliver-nav`, templates | the idle policy and the two host signals | idle policy with a fake clock; host signal tests | apiCheck |
+| **B3** | `keliver-nav`, templates | the idle policy and the two host signals. **Owner, 2026-12-20 (section 11, items 18–20):** the policy pauses preparation at touch-down (after the press signal no new preparation work starts); the unit of preparation is at most 100 ms of guest work on the A12 (provisional): the simple kind in one go, heavy and list kinds in sections at the screen's own blocks | idle policy with a fake clock, including "no new section starts after a press"; host signal tests | apiCheck |
 | **B4** | the container's renderer, `keliver-treehouse-host`, `keliver-nav` | the production reveal: `keliver.nav.reveal@1`, `revealsPrepared`, `revealBack`, the inert states, the reveal's back, `REVEAL_LIMIT`, accessibility, telemetry (3.2, 3.5) | I12's and I13's host tests, Android and the iOS simulator | apiCheck |
 | **B5** | sample, benchmarks, the reference app | the arms in section 7 | — | **B-1 to B-10 on the A12** and the simulator |
 
@@ -2525,6 +2531,21 @@ cost.
     over it explains why in its description. *Cost:* the fold, store and replay may come close; the
     limit then forces trimming or your waiver. **Round 3: agrees, keep 50 KB, measured on an R8
     release build of the reference app, per half** (section 7, "APK size").
+
+**Decided by the owner on 2026-12-20 (B1's A12 result; PR #386, [`nf5-b1/README.md`](nf5-b1/README.md)),
+adding to the list above:**
+
+18. **The slice budget is a PROVISIONAL tap-delay limit: at most 100 ms of guest work per preparation
+    call on the A12** (it replaces 3.7's 8 ms, which no real shell meets: one go p90 simple 70, heavy
+    283, list 326 ms). A speed spike (`feat/nf5-b1-speed`) runs in parallel; the limit is tightened
+    before 0.5.0 if it delivers.
+19. **B1's decision 1, per kind:** simple = (a) one go; heavy and list = (b) sections at the screen's
+    own blocks (cards, list rows, top-level children), each at most 100 ms on the A12. A kind whose
+    sections cannot be cut under 100 ms is not prepared: it opens the ordinary way, no worse than
+    today.
+20. **Preparation pauses at touch-down:** after the host's press signal no new preparation work
+    starts (B3's idle policy). A tap fires on finger-up, usually 50–150 ms later, so a running
+    section mostly finishes first.
 
 ## Appendix A: review response
 

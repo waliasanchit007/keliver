@@ -54,6 +54,8 @@ kotlin {
       }
     }
     val jsMain by getting {
+      // NF5 B1's spike guest code (EntryComposition), for the A12 kit (B1Kit.kt; docs/nf5-b1/README.md).
+      kotlin.srcDir(rootDir.resolve("../keliver-compose-gatea-composeui/src/b1Guest/kotlin"))
       dependencies {
         implementation(libs.keliver.compose)
         implementation(libs.keliver.treehouse.guest)
