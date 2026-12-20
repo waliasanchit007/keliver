@@ -1,0 +1,187 @@
+# NF5 B1 sections, first step: two sections as separate compositions
+
+Spike of 2026-12-20. The owner's decision (ii) ([`README.md`](README.md), "Decisions") prepares the heavy and
+list kinds in sections of at most 100 ms on the A12, and the speed spike (#516, `SPEED.md`, option (c))
+found that sections as separate compositions are the only way to bound the apply. This is the first step
+that document names: **can one prepared entry be composed as separate per-section compositions without
+breaking B1's invariants, and what does a section really cost?** Test and bench code only; no published
+API changed. **Nothing was run on a phone.**
+
+**Answer.** Yes on the invariants: I4b, I14, I12/I13 and I6 hold with all 24 orders of the four
+recomposers (the main composition, the entry's chrome, two sections), in 13 new host tests (and the 43
+existing B1 tests still pass). On cost, **two sections do not fit 100 ms and neither does a chrome that
+holds the fixed widgets**: the largest call is 130 ms (two sections) or 107 ms (four sections, the
+chrome's call) on the A12 estimate. **A skeleton-only chrome with six sections fits: the largest call is
+66 ms (p90 70).** One entry start serves all sections (measured, 1.3 ms once), but the sections' own
+overhead makes the whole preparation **+26 to +32%** against one go for six sections (+7 to +13% for two,
++14 to +20% for four). The B2 implication is at the end.
+
+## What was built
+
+All in the B1 spike's source sets ([`README.md`](README.md), "What was built").
+
+- **`Sections.kt`** (`keliver-compose-gatea-composeui/src/b1Guest`): `Section(index) { route -> … }`, a
+  composable in the entry's chrome. It emits a placeholder entry keyed `@section=<index>` (a child of
+  whatever layout the chrome puts it in) and, when the chrome is applied, registers a second
+  `EntryComposition` for it in the entry's `SectionSet`: its own `Recomposer`, its own `HeldDispatcher`
+  (its own held effects), the main Redwood applier moved down to the placeholder's node (`EntryApplier`,
+  exactly as for an entry). The section's content root is `@epoch=N` under the placeholder, **the same
+  ContentEpoch marker the chrome's root carries, and N is the epoch the entry has when the section is
+  composed**. The chrome, the sections and the main composition share the entry's snapshot state (its
+  `route` and `epoch`, one snapshot per bind or park), so they are four recomposers that each see the
+  bind in their own frame.
+- **`B1Nav`** works on all of an entry's compositions: preparation is a sequence of CALLS (`slice()`:
+  the chrome first, which registers the sections, then one section per call; true when none is left);
+  a bind releases every held dispatcher in the click's own task and a park holds every one again;
+  a dropped, discarded or disposed entry disposes all of them; the park check runs once the chrome AND
+  every section have composed the park, over all their coroutines (`parkComposed`).
+- **The host** (`B1Host.kt`, test code): an entry's state is effective only when **every** content root
+  under it (its own and each `@section=` placeholder's) is at the entry's epoch (`allContentAt`); a
+  placeholder without a content root is a section not prepared yet. `allWidgetsUnder` gives a drawn
+  tree's node identities.
+- **The guest fixture**: `clockPerComposition`, one frame clock per entry composition in creation order
+  (chrome, section 0, section 1), so a test steps any recomposer alone; `batches` keeps the guest's
+  changes as objects. `B1Fixture(sectioned = true)` is a detail whose chrome has a fixed label
+  ("Summary"), a bound "Order n" and the action "Pay", and two sections each with a fixed title, a
+  bound data line (a load that completes when the test says) and a bound line, plus a
+  `LaunchedEffect(Unit)` per composition.
+- **The measurement**: `heavy-s2`, `heavy-s4` and `heavy-s6` shells (`B1Shells.kt`), `b1call` and
+  `b1sec=1` (`B1Slices.kt`, `QuickJsProfile.kt`), run on Zipline QuickJS.
+
+**The route rule (a finding).** A section's content gets the entry's CURRENT route as a parameter and
+must derive everything that changes at the bind from it. A lambda that captures the enclosing
+composition's `id` is stale in the section's composition until the chrome has recomposed, and the
+section would already have written its content root at the new epoch: **old data under the new epoch,
+which the host's rule cannot see** (it is B1's stale-lambda finding, worse here). The fixture's sections
+never read the chrome's `id`.
+
+## The four invariants
+
+`B1SectionsTest` (13 tests). "All 24 orders": the four recomposers' frame clocks stepped in every
+permutation, one host frame after each step. Each assertion was checked to bite by two mutations (the
+host's rule looking at the chrome's root only: six tests fail; a bind that does not release the sections'
+effects: three fail).
+
+| Invariant | Result | What the tests show |
+|---|---|---|
+| **I4b** the shell does not move under the data | **PASS**, 24 orders | The widgets under the entry (nodes of the chrome and both sections) are the same objects, in the same places, before the tap, after the bind and after each section's data arrives. The fixed labels ("Summary", "Part 0", "Part 1", "Pay") keep their place in the entry's tree. On the wire, after the tap no change creates, adds, moves or removes anything except the container's own children (the bound entry becoming the top one, B1's existing reorder). |
+| **I14** state takes effect only with ALL roots at the bound epoch | **PASS**, 24 orders, both paths | Revealing path: the entry stays Pending (the revealed shell inert) after every prefix of every order, effective Shown only after the fourth recomposer sent. Non-revealing path: the list stays drawn until the fourth. One section lagging: chrome and section 0 at the bound epoch, section 1 at the old (`[2, 2, 1]`): Pending through five host frames and another guest run, effective when section 1 sends (`[2, 2, 2]`). |
+| **I12/I13** a cancel or a tap between the sections' preparation | **PASS** | A half-prepared entry is Pending, so a tap is not a reveal (`revealSkipped(detail, notPrepared)`); it reaches the guest as a click, which drops the entry (B1's tap-during-a-slice rule) and composes the route fresh and whole. After one call or after two, section 1 was never composed, all of the half-prepared entry's compositions are disposed, it leaves the container, it is never drawn, and back from the fresh detail reaches the list (it is no back target). A memory trim (`discard`) between the calls: same, and nothing is left to slice. A `cancel` for a token nobody started only acks and the preparation continues to a revealable entry. A cancel while a section lags the bound epoch (24 orders, the back after the first two recomposers): the list is drawn in every frame, the host stays `Cancelled` until every root reaches the ack's epoch, the entry is parked (not dropped) and Prepared again. |
+| **I6** effects held per section, released together | **PASS**, 24 orders | Prepared: no effect and no load started, each of the three compositions holds its own queue. The click's own task releases all three in order (`chrome, s0, s1`) with no guest frame between; each section's load starts after its own bind (in the order the batches went); the park holds all three again. A leaking effect in section 1 disposes the entry, and only after the chrome and both sections composed the park (not early). |
+
+**A side finding, not about sections** (`findingAKeyedEffectRelaunchedHeldAtThePark`): an effect keyed on
+the route and composed for the unbound key relaunches at the park into the HELD dispatcher. The coroutine
+is unstarted but active, so the park check counts it as alive and disposes the parked entry. B1's own
+detail avoids it by composing the load only for an item. The park check should count started coroutines,
+or the rule should be written down for B2.
+
+## What a section costs
+
+Zipline QuickJS (the 2026-06-04 fork), the Mac, 3 warm-up + 20 iterations, **three separate runs** (cases
+in a different order each run; `build/sections/r1-r3` for one go, two and four sections, `q1-q3` for six
+sections; the median of the three runs' medians, the range in brackets, ms). A12 = Mac × 11.5, p90 = +5%
+(SPEED.md's calibration; estimates, not run on a phone). A call is what the host would run on the guest
+thread between two frames: `slice` (compose and apply) plus `emit` (that call's batch). The entry
+**start** (the main composition adds the entry) is a call of its own, 1.2-1.5 ms, **paid once**: the
+chrome's apply creates every section's placeholder, so no further main-composition step is needed.
+
+| Design | Calls (slice + emit), Mac | Largest call, Mac | Largest call, A12 est. (p90) | Total (start + calls), Mac | vs one go |
+|---|---|---|---|---|---|
+| **One go** (the 99-widget heavy shell, start and batch included) | 28.54 (26.98-29.67) | 28.54 | 328 (344) | 28.54 | |
+| **2 sections** (chrome with the fixed rows; 2 blocks each) | chrome 8.54 (7.88-8.55), sections 11.00 and 11.15 (10.41-11.29) | 11.29 (10.42-11.32) | **130 (136)** | 32.33 (29.92-32.37) | +7 to +13% |
+| **4 sections** (chrome 30 widgets; 1 block each) | chrome 9.29 (8.88-9.36), sections 5.85 5.79 5.79 5.79 (5.53-5.85) | 9.29 (8.88-9.39) | **107 (112)**: the chrome | 33.87 (32.26-34.05) | +14 to +20% |
+| **6 sections, skeleton chrome** | skeleton 4.38 (4.36-4.72); header, amount, chips 3.91 (3.87-4.21); four blocks 5.71-5.73 (5.67-6.10); actions, footer 3.48 (3.45-3.83) | 5.77 (5.74-6.42) | **66 (70)** | 36.00 (35.86-39.33) | +26 to +32% |
+| *Computed, not built:* 6 sections, **each its own entry start** (+1.26 ms per call, one start per section and the skeleton) | blocks 5.73 + 1.26 = 6.99 | 6.99 | 80 (84) | 36.00 + 6 × 1.26 = 43.56 | +52% |
+| *Computed, not built:* 4 sections, each its own start | section 5.85 + 1.30 = 7.15 | chrome 9.29 + 1.30 = 10.59 | 122 (128) | 33.87 + 4 × 1.30 = 39.07 | +37% |
+
+"vs one go" is the range of the same-run ratios (each run's total over that run's one-go shell; the six
+runs drifted up to 11% between sessions, so absolute numbers compare only inside a run). The one-go
+shell of the sections' own shape (the same code unpaused) is 31.33 (two), 33.51 (four) and 35.48 (six):
+the **splitting into calls costs 1-3% over that; the sections' structure costs the rest**.
+
+Reading:
+
+- **One start serves all sections** (SPEED.md asked). It was +6% in the estimate; measured it is +7 to
+  +32% because a section costs more than its widgets: about **0.9-1.1 ms (Mac) per section** (six sections
+  against two: (36.00 - 32.33) / 4, or against the q-runs' two-section totals, 31.62, (36.00 - 31.62) / 4), which is the section's `EntryComposition` (a `Recomposer`, a `Job`,
+  a coroutine, a `PausableComposition`; the skeleton call is 4.4 ms for six of them) and about three
+  more protocol nodes per section (the placeholder entry, its `@epoch` root and the app's wrapper
+  Column: 6-19% more nodes than the plain shell, at 0.23 ms per node). With its own start per section
+  the same preparation is +52%.
+- **The chrome is a composition too, and its call is bounded by the same limit.** A chrome holding the
+  fixed widgets (30 here: header, amount row, chips, actions, footer) costs 107 (112) ms with the
+  placeholders, over 100. The rule that fits: **everything is in a section; the entry's own composition
+  is the skeleton** (the layout and the placeholders). The fixed labels and actions still keep their
+  nodes through the bind (I4b), because they are in sections composed once.
+- **Section size:** 5.7-5.85 ms Mac (about 20 widgets: 66-67 ms on the A12, p90 70) per call; the
+  largest sections of 38 widgets are 11 ms (130 ms): over 100. The A12 estimate puts 100 ms at about
+  **8.7 ms Mac, so 30-35 widgets per call** including the section's own three nodes and its batch.
+  75 ms is 6.2 ms Mac, about 25 widgets: six sections pass it with 66 (70) ms, and the outlier run
+  (q1's p90 of the largest call, 10.7 ms) would not. Low confidence, as in SPEED.md.
+- **What the tap sees.** A tap arrives between calls (one thread). The preparation is now 8 calls (start,
+  skeleton, six sections) = at least 8 frames, 130 ms of wall time on an idle phone, so a tap during the
+  preparation is likelier than before; it drops the half-prepared entry and composes **fresh, in one go,
+  with the sections' overhead**: 35.5 ms Mac (408 ms A12) against 28.6 for a plain heavy detail. That
+  is the cost B3's idle policy should weigh (prepare a kind only when its preparation is likely to
+  finish before a tap).
+
+## What productizing sections in B2 costs, and what changes B0's or B2's design
+
+SPEED.md put productizing sections at 7-9 agent-days. **This step does not move that estimate**; what it
+adds is inside it:
+
+1. **B0's wire needs a section node and a per-section ContentEpoch.** The host's I14 rule is "every
+   content root of the entry is at the entry's epoch", and it must know the entry's sections. The spike
+   did it in band (`@section=k` entries with a nested `@epoch=N` root, found by walking the entry's
+   tree). A real section node that carries its own `ContentEpoch` property saves two of the three extra
+   nodes per section (untested: two nodes at 0.23 ms is about 0.5 ms Mac, 5 ms A12, per section) and gives the
+   host a list instead of a walk. Rule to write down: **every Section placeholder exists from the
+   skeleton's first apply** (no conditional Section calls: the host would call the entry effective
+   between the skeleton and a late placeholder; not tested, the fixture's Sections are unconditional).
+2. **B2's section API is `Section(index) { route -> … }`, and the route rule is part of it** (a lint or a
+   type: the content lambda may not capture what the bind changes). 0.5 day inside the 7-9.
+3. **The entry controller (B1Nav's successor) owns a set of compositions**: release, hold, dispose, the
+   park check and `changeCount` over all of them, preparation as a sequence of calls. Done in the
+   spike's controller and tested; B2 re-implements it in keliver-nav. The park check should count only
+   started coroutines (side finding).
+4. **B3's idle policy schedules calls**, not entries: one call per frame, the skeleton before the
+   sections, and it should create each section's composition at its own call rather than all at the
+   skeleton's (unmeasured; moves about 0.4 ms Mac from the skeleton, which is already under the limit).
+5. **Chrome-free kinds:** the heavy kind's app code puts the header and actions in sections
+   (the skeleton rule), so a kind's layout guidance changes (a doc item in the 7-9).
+
+Nothing here changes B0's schema beyond item 1 or B2's gate; no invariant needed a change of the host's
+reveal protocol (3.2): a half-prepared entry is simply never `Prepared and effective`, so the existing
+tap rules apply unchanged.
+
+## Not covered
+
+- The A12: the sectioned shells (this document's six-section skeleton included) on the phone; SPEED.md's
+  "A12 follow-up (c)", 1 agent-day, now with `b1call`.
+- The **bind**'s cost with four to eight recomposers (each recomposes and sends its own batch), and the
+  host's cost of applying N batches in the reveal; the first step measured preparation only.
+- The list kind (sections of rows, the viewport-sized skeleton), `heavy=2` (varied structure), iOS,
+  nested sections, a tap that arrives while a call runs (a call is synchronous; it cannot), a Section
+  that appears conditionally.
+- The host's section lookup uses reflection over the widgets (test code).
+
+## What is left (agent-days)
+
+- A12 run of the sectioned shells and the bind: 1.5.
+- The list kind's sections and the 11-row skeleton on this stack: 0.5-1.
+- B0's section node design and the lazy-creation variant, measured: 1 (inside B0 and B2's estimates).
+- Productizing sections (B2): 7-9, unchanged.
+
+## How to rerun
+
+```
+# the host tests (all orders; about 2 s)
+./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*B1SectionsTest*'
+# the cost (one go, 2, 4 and 6 sections; run it three times with the shells in another order)
+./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+  "-PprofileArgs=b1sec=1,shells=heavy+heavy-s2+heavy-s4+heavy-s6,warmup=3,iterations=20,label=sec" -PprofileOut=<dir>
+```
+
+Code: `Sections.kt`, `B1Nav.kt` (the multi-composition controller), `B1SectionsTest.kt`, `B1Fixture.kt`
+(`sectioned`), `B1Host.kt` (`allContentAt`), `B1Shells.kt` (`HeavyDetailShellSectioned`,
+`HeavyDetailShellSkeleton`), `B1Slices.kt` (`sliceCall`), `QuickJsProfile.kt` (`b1SectionRuns`).

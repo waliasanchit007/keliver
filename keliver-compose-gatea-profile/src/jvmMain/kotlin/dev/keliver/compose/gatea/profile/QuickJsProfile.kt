@@ -66,6 +66,18 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["b1sec"] != null) {
+    // NF5 B1 sections (docs/nf5-b1/SECTIONS.md): `b1sec=1`, `shells=heavy+heavy-s2+heavy-s4`.
+    try {
+      runBlocking(dispatcher) {
+        b1SectionRuns(bundle, manifest, dispatcher, (a["shells"] ?: "heavy+heavy-s2+heavy-s4").split('+'), warmup, iterations, items, File(out, "$label.jsonl"))
+      }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   if (a["b1"] != null) {
     // NF5 B1's slices (docs/nf5-b1/README.md): `b1=1`, `heavy=0+1`, `shells=full+simple+heavy+list`
     // (default full: the detail with its data), `budgets=<checks>+…`.
@@ -776,6 +788,111 @@ private fun b1Runs(
       lines += line
       println("QUICKJS_B1 $line")
       println("QJS B1 heavy=$heavy shell=$shell: full ${med(full)}/p90 ${p90(full).r()} ms, cancel after one slice ${med(cancel)} ms, nop ${med(nop)} ms")
+    } finally {
+      zipline.close()
+    }
+  }
+  file.writeText(lines.joinToString("\n", postfix = "\n"))
+}
+
+/**
+ * NF5 B1 sections' cost (docs/nf5-b1/SECTIONS.md): the heavy shell as ONE go (`heavy`, the baseline) and as
+ * a chrome plus N sections (`heavy-s2`, `heavy-s4`), each in a CALL of its own. Per iteration, timed on
+ * this clock: `start` (the main composition adds the entry), then per call the slice (compose + apply:
+ * call 0 is the chrome, which also creates and registers the sections' compositions; calls 1..N each
+ * one section) and the emit (that call's batch). One entry start serves the chrome and all sections.
+ * Also the sectioned shell in one go (`heavy-sN` unpaused), to price the sections' own overhead.
+ */
+private fun b1SectionRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  shells: List<String>,
+  warmup: Int,
+  iterations: Int,
+  items: Int,
+  file: File,
+) {
+  val lines = ArrayList<String>()
+  for (shell in shells) {
+    val zipline = Zipline.create(dispatcher)
+    try {
+      val quickJs = zipline.quickJs
+      for ((id, module) in manifest.modules) {
+        val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+        zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+      }
+      if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+        quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+      }
+      fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+      fun timed(c: String): Pair<Double, String> {
+        val t = System.nanoTime()
+        val r = cmd(c)
+        return (System.nanoTime() - t) / 1e6 to r
+      }
+      cmd("init:mode=kotlinx,items=$items,b1=1,heavy=0")
+      cmd("first")
+
+      val oneGo = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        val (ms, _) = timed("b1prep:${i % 5}:0:$shell")
+        check("Loading" in cmd("wire")) { "b1 sections shell=$shell one go: the batch does not show the header" }
+        cmd("b1reset")
+        if (i >= warmup) oneGo += ms
+      }
+      val starts = ArrayList<Double>()
+      val slices = ArrayList<ArrayList<Double>>()
+      val emits = ArrayList<ArrayList<Double>>()
+      val calls = ArrayList<ArrayList<Double>>()
+      val totals = ArrayList<Double>()
+      val maxCalls = ArrayList<Double>()
+      val callsPerIteration = ArrayList<Double>()
+      if (shell.contains("-s")) {
+        repeat(warmup + iterations) { i ->
+          val (startMs, _) = timed("b1prep:${i % 5}:1:$shell")
+          val s = ArrayList<Double>()
+          val e = ArrayList<Double>()
+          while (true) {
+            check(s.size < 100) { "b1 sections shell=$shell: no end to the calls" }
+            val (sliceMs, r) = timed("b1call")
+            val (emitMs, _) = timed("b1emit")
+            s += sliceMs
+            e += emitMs
+            if ("\"done\":true" in r) break
+          }
+          // The last call's batch: the last detail block ("Invoice"), or for the skeleton the actions ("Email").
+          val lastText = if (shell.endsWith("s6")) "Email" else "Invoice"
+          check(lastText in cmd("wire")) { "b1 sections shell=$shell: the last batch does not show $lastText" }
+          cmd("b1reset")
+          if (i >= warmup) {
+            starts += startMs
+            while (slices.size < s.size) {
+              slices += ArrayList<Double>()
+              emits += ArrayList<Double>()
+              calls += ArrayList<Double>()
+            }
+            s.indices.forEach { k ->
+              slices[k] += s[k]
+              emits[k] += e[k]
+              calls[k] += s[k] + e[k]
+            }
+            totals += startMs + s.sum() + e.sum()
+            maxCalls += s.indices.maxOf { s[it] + e[it] }
+            callsPerIteration += s.size.toDouble()
+          }
+        }
+      }
+      cmd("close")
+      val perCall = slices.indices.joinToString(",") { k ->
+        """{"call":$k,"slice":${med(slices[k])},"emit":${med(emits[k])},"sliceEmit":${med(calls[k])}}"""
+      }
+      val line = """{"b1sections":1,"shell":"$shell","engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,""" +
+        """"oneGoMs":${med(oneGo)},"startMs":${if (starts.isEmpty()) "null" else med(starts)},"calls":${if (callsPerIteration.isEmpty()) "null" else med(callsPerIteration)},""" +
+        """"totalMs":${if (totals.isEmpty()) "null" else med(totals)},"maxCallMs":${if (maxCalls.isEmpty()) "null" else med(maxCalls)},"maxCallP90Ms":${if (maxCalls.isEmpty()) "null" else p90(maxCalls).r()},"perCall":[$perCall]}"""
+      lines += line
+      println("QUICKJS_B1_SECTIONS $line")
+      println("QJS B1 sections shell=$shell: one go ${med(oneGo)} ms; " + if (starts.isEmpty()) "(no sections)" else "start ${med(starts)}, calls (slice+emit) " + slices.indices.joinToString(" ") { med(calls[it]) } + "; total ${med(totals)}; max call ${med(maxCalls)}/p90 ${p90(maxCalls).r()} ms")
     } finally {
       zipline.close()
     }

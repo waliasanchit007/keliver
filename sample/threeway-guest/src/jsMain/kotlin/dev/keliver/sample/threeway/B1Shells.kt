@@ -48,7 +48,7 @@ private val ShellActionBg = Color(0xFFE8EAF6)
 private val Bar = Color(0x1F1C1B1F)
 
 /** The shell the B1 measurement composes (`b1shell`): a loading shell, or [Full], the detail with its data. */
-enum class B1Shell(val code: String) {
+enum class B1Shell(val code: String, val sections: Int = 0) {
   /** The simple detail's shell ([DetailShell]). */
   Simple("simple"),
 
@@ -60,6 +60,18 @@ enum class B1Shell(val code: String) {
 
   /** Not a shell: the full detail for an item, the worst case (what B1's first numbers composed). */
   Full("full"),
+
+  /** NF5 B1 sections: the heavy shell as a chrome plus two sections of two detail blocks each ([HeavyDetailShellSectioned]). */
+  HeavyS2("heavy-s2", sections = 2),
+
+  /** The same with four sections of one detail block each (19 widgets, SPEED.md's "about 20 widgets"). */
+  HeavyS4("heavy-s4", sections = 4),
+
+  /**
+   * Six sections and a chrome that is only the skeleton (a Column and the placeholders): the header, the
+   * amount row and the chips; the four detail blocks; the actions and the footer ([HeavyDetailShellSkeleton]).
+   */
+  HeavyS6("heavy-s6", sections = 6),
   ;
 
   companion object {
@@ -72,7 +84,93 @@ fun b1ShellContent(shell: B1Shell): (@Composable () -> Unit)? = when (shell) {
   B1Shell.Simple -> { { DetailShell(onBack = {}) } }
   B1Shell.Heavy -> { { HeavyDetailShell(onBack = {}) } }
   B1Shell.List -> { { ListShell() } }
-  B1Shell.Full -> null
+  B1Shell.Full, B1Shell.HeavyS2, B1Shell.HeavyS4, B1Shell.HeavyS6 -> null
+}
+
+/**
+ * [HeavyDetailShell] as a skeleton: a Column whose six children are [section]s (0: header, amount row
+ * and chips; 1-4: the detail blocks; 5: the actions and the footer), so the entry's own composition
+ * holds nothing but the placeholders. Each section is wrapped in one Column.
+ */
+@Composable
+fun HeavyDetailShellSkeleton(onBack: () -> Unit, section: @Composable (Int, @Composable () -> Unit) -> Unit) {
+  Column(Modifier.fillMaxWidth()) {
+    section(0) {
+      Column(Modifier.fillMaxWidth()) {
+        ShellHeader(onBack)
+        Row(Modifier.height(40.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+          Box(Modifier.weight(1f)) { PlaceholderBar(120.dp, 28.dp) }
+          ChipBar()
+        }
+        Row(Modifier.height(28.dp).padding(horizontal = 16.dp)) {
+          repeat(4) { ChipBar() }
+        }
+      }
+    }
+    for (block in 0 until HeavyLabels.size) {
+      section(1 + block) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+          val (title, labels) = HeavyLabels[block]
+          HeavyBlock(title, labels)
+        }
+      }
+    }
+    section(5) {
+      Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(top = 8.dp)) {
+          for (label in HeavyActions) ShellAction(label, Modifier.weight(1f))
+        }
+        Box(Modifier.padding(top = 8.dp)) { PlaceholderBar(160.dp, 14.dp) }
+      }
+    }
+  }
+}
+
+/**
+ * NF5 B1 sections: [HeavyDetailShell] with its four detail blocks (title + six label rows each) handed
+ * to [section] in [count] groups (2 or 4): the caller composes each group as a [section] of its own.
+ * What stays in this composition, the chrome, is the header, the amount row, the chips, the actions
+ * and the footer. Each group is wrapped in one Column (+[count] widgets against [HeavyDetailShell]).
+ */
+@Composable
+fun HeavyDetailShellSectioned(onBack: () -> Unit, count: Int, section: @Composable (Int, @Composable () -> Unit) -> Unit) {
+  if (count == 6) {
+    HeavyDetailShellSkeleton(onBack, section)
+    return
+  }
+  ShellHeader(onBack)
+  Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+      Box(Modifier.weight(1f)) { PlaceholderBar(120.dp, 28.dp) }
+      ChipBar()
+    }
+    Row(Modifier.height(28.dp)) {
+      repeat(4) { ChipBar() }
+    }
+    val per = HeavyLabels.size / count
+    for (block in 0 until count) {
+      section(block) {
+        Column(Modifier.fillMaxWidth()) {
+          for ((title, labels) in HeavyLabels.subList(block * per, (block + 1) * per)) HeavyBlock(title, labels)
+        }
+      }
+    }
+    Row(Modifier.fillMaxWidth().height(48.dp).padding(top = 8.dp)) {
+      for (label in HeavyActions) ShellAction(label, Modifier.weight(1f))
+    }
+    Box(Modifier.padding(top = 8.dp)) { PlaceholderBar(160.dp, 14.dp) }
+  }
+}
+
+@Composable
+private fun HeavyBlock(title: String, labels: List<String>) {
+  Text(title, Modifier.padding(top = 8.dp), color = ShellIndigo, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+  for (label in labels) {
+    Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+      Text(label, Modifier.width(112.dp), color = ShellMuted, fontSize = 13.sp)
+      PlaceholderBar(140.dp, 14.dp)
+    }
+  }
 }
 
 /**

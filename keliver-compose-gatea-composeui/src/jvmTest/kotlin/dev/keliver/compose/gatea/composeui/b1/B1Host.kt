@@ -96,6 +96,18 @@ internal class B1HostEntry :
   /** ContentEpoch: the epoch of the applied content root (a nested entry keyed `@epoch=N`); null: none yet. */
   val contentEpoch: Int? get() = (content.widgets.firstOrNull() as? B1HostEntry)?.key?.let(B1Wire::parseContentEpoch)
 
+  /** NF5 B1 sections: the section placeholders (`@section=k`) under this entry, in tree order. */
+  fun sectionEntries(): List<B1HostEntry> = allWidgetsUnder(this).filterIsInstance<B1HostEntry>().filter { it.key?.startsWith("@section=") == true }
+
+  /**
+   * Every ContentEpoch root of the entry: its own and each section's, null for a root not applied yet
+   * (a section's placeholder with no content root is a section still being prepared).
+   */
+  val contentEpochs: List<Int?> get() = listOf(contentEpoch) + sectionEntries().map { it.contentEpoch }
+
+  /** I14 with sections: every root of the entry is at [epoch]. */
+  fun allContentAt(epoch: Int): Boolean = contentEpochs.all { it == epoch }
+
   /** The epoch at which state and content last agreed (I14). */
   var effectiveEpoch: Int = -1
 
@@ -103,7 +115,7 @@ internal class B1HostEntry :
   val effective: EntryState?
     get() {
       val p = parsed ?: return null
-      return if (contentEpoch == p.epoch) p.state else null
+      return if (allContentAt(p.epoch)) p.state else null
     }
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -121,6 +133,25 @@ internal class B1HostEntry :
     Box(incoming.applyGenerated(modifier, this)) { content.Render(this) }
   }
 }
+
+/** The widgets directly under [w]: an entry's content, or the children of any generated widget (by its fields). */
+private fun childrenOf(w: Widget<*>): List<Widget<*>> {
+  if (w is B1HostEntry) return w.content.widgets
+  val out = mutableListOf<Widget<*>>()
+  var cls: Class<*>? = w.javaClass
+  while (cls != null) {
+    for (f in cls.declaredFields) {
+      f.isAccessible = true
+      val v = f.get(w)
+      if (v is ScopedChildren) out += v.widgets
+    }
+    cls = cls.superclass
+  }
+  return out
+}
+
+/** Every widget under [w] (not [w] itself), depth first in tree order: a drawn tree's node identities. */
+internal fun allWidgetsUnder(w: Widget<*>): List<Widget<*>> = childrenOf(w).flatMap { listOf(it) + allWidgetsUnder(it) }
 
 /** The host's states for one token (3.2). */
 internal sealed class Reveal {
@@ -434,7 +465,7 @@ internal class B1Container(private val host: B1Host) :
   fun updateEffectiveEpochs() {
     for (e in entries()) {
       val p = e.parsed ?: continue
-      if (e.contentEpoch == p.epoch && p.epoch > e.effectiveEpoch) e.effectiveEpoch = p.epoch
+      if (e.allContentAt(p.epoch) && p.epoch > e.effectiveEpoch) e.effectiveEpoch = p.epoch
     }
   }
 

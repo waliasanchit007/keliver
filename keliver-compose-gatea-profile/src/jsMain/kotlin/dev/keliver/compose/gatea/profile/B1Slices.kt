@@ -5,6 +5,7 @@
 package dev.keliver.compose.gatea.profile
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentComposer
@@ -22,9 +23,16 @@ import dev.keliver.compose.gatea.compose.ExtraRetained
 import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.nf5.b1.B1Env
+import dev.keliver.nf5.b1.B1Wire
 import dev.keliver.nf5.b1.EntryComposition
+import dev.keliver.nf5.b1.LocalSectionHost
+import dev.keliver.nf5.b1.Section
+import dev.keliver.nf5.b1.SectionHost
+import dev.keliver.nf5.b1.SectionSet
 import dev.keliver.nf5.b1.SubcomposedEntry
 import dev.keliver.sample.threeway.B1Shell
+import dev.keliver.sample.threeway.HeavyDetailShellSectioned
 import dev.keliver.sample.threeway.ThreewayStack
 import dev.keliver.sample.threeway.b1ShellContent
 import kotlinx.coroutines.CoroutineDispatcher
@@ -54,6 +62,20 @@ internal class B1SliceStack(
   var entry: EntryComposition? = null
     private set
 
+  /** NF5 B1 sections: the hidden entry's sections (a [B1Shell] with `sections` > 0), else null. */
+  var sectionSet: SectionSet? = null
+    private set
+
+  /**
+   * One CALL of a sectioned preparation: the chrome first (it registers the sections), then one section
+   * per call, each composed in one go and applied. True when nothing is left.
+   */
+  fun sliceCall(): Boolean {
+    val e = checkNotNull(entry)
+    if (!e.isComplete) e.slice { false } else checkNotNull(sectionSet).sliceNext { false }
+    return e.isComplete && sectionSet?.hasPending() != true
+  }
+
   @Composable
   override fun Show(keys: List<Any>, next: Any?, onBack: () -> Unit, content: @Composable (Any) -> Unit) {
     BackHandler(enabled = keys.size > 1) { onBack() }
@@ -80,7 +102,28 @@ internal class B1SliceStack(
         entry = e
         // A shell is composed in the screen's own wrapper (ThreewayApp's white full-size column).
         val shellBody = b1ShellContent(shell)
-        val body: @Composable () -> Unit = if (shellBody == null) {
+        val count = shell.sections
+        val body: @Composable () -> Unit = if (count > 0) {
+          // NF5 B1 sections: the chrome, and a Section (its own composition) per group of detail blocks.
+          val set = SectionSet(B1Env(loopScope = { scope }, effects = effects, sliced = sliced), applier, prepared = sliced)
+          sectionSet = set
+          val host = object : SectionHost {
+            override val epoch: Int = 1
+            override val route: Any = item
+            override val sections: SectionSet = set
+            override val parkPending: Boolean = false
+            override fun parkComposed(who: Any) = Unit
+          }
+          {
+            CompositionLocalProvider(LocalSectionHost provides host) {
+              ExtraRetainedEntry(key = B1Wire.contentEpochKey(1), hostBack = false, modifier = Fill) {
+                Column(Fill.background(Color.White)) {
+                  HeavyDetailShellSectioned(onBack = {}, count = count) { i, block -> Section(i) { block() } }
+                }
+              }
+            }
+          }
+        } else if (shellBody == null) {
           { content(item) }
         } else {
           { Column(Fill.background(Color.White)) { shellBody() } }
@@ -90,6 +133,8 @@ internal class B1SliceStack(
     }
     DisposableEffect(Unit) {
       onDispose {
+        sectionSet?.dispose()
+        sectionSet = null
         entry?.dispose()
         entry = null
       }
