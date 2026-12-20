@@ -54,15 +54,40 @@ class ExtrasLockTest {
     val (now, problems) = update(checkedIn)
     assertEquals(emptyList(), problems)
     assertEquals(checkedIn, now, "core-extras.lock.json is stale: run :keliver-compose-generator:generateComposeApiCore")
-    // Every extra of the schema is in it, by tag, and nothing else: core's widgets 500-508 (508: MS4-46's
-    // ExtraSharedTransitionLayout, #473) and modifiers 500 and up.
+    // Every extra of the schema is in it, by tag, and nothing else: core's widgets 500-509 (508: MS4-46's
+    // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..508).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..509).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)
     assertEquals("(kotlin.String)", checkedIn.widgets.getValue("502").members.getValue("event:2").type)
+  }
+
+  /**
+   * NF5 B0 (docs/SHOW_BEFORE_COMPUTE.md 3.5): the retained entry's state and epoch and the epoch marker `ExtraContentEpoch` (tag 509)
+   * are the extras level 4 additions. The entry's two new members carry a default (an older bundle carries the entry without them,
+   * and a host that has them reads them as "undeclared"), and what level 3 locked is unchanged.
+   */
+  @Test fun theEntryStatesAreLockedAtLevelFourWithDefaults() {
+    val entry = checkedIn.widgets.getValue("503")
+    assertEquals("ExtraRetainedEntry", entry.name)
+    assertEquals(1, entry.since)
+    assertEquals(1, entry.members.getValue("property:1").since)
+    assertEquals(1, entry.members.getValue("property:2").since)
+    for ((member, name) in listOf("property:3" to "state", "property:4" to "epoch")) {
+      val m = entry.members.getValue(member)
+      assertEquals(name, m.name)
+      assertEquals("kotlin.Int", m.type)
+      assertEquals(4, m.since)
+      assertTrue(m.default, "$name has a default: an old guest's entry has none")
+    }
+    val epoch = checkedIn.widgets.getValue("509")
+    assertEquals("ExtraContentEpoch", epoch.name)
+    assertEquals(4, epoch.since)
+    assertEquals("kotlin.Int", epoch.members.getValue("property:1").type)
+    assertTrue(checkedIn.level >= 4)
   }
 
   @Test fun aFreshLockIsLevelOne() {

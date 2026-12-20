@@ -15,6 +15,13 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraAnimate
     abstract fun transition(kotlin/String) // dev.keliver.compose.core.widget/ExtraAnimatedContent.transition|transition(kotlin.String){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraContentEpoch : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/ExtraContentEpoch|null[0]
+    abstract val content // dev.keliver.compose.core.widget/ExtraContentEpoch.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/ExtraContentEpoch.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun epoch(kotlin/Int) // dev.keliver.compose.core.widget/ExtraContentEpoch.epoch|epoch(kotlin.Int){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraCrossfade : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/ExtraCrossfade|null[0]
     abstract val content // dev.keliver.compose.core.widget/ExtraCrossfade.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/ExtraCrossfade.content.<get-content>|<get-content>(){}[0]
@@ -52,8 +59,10 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraRetaine
     abstract val content // dev.keliver.compose.core.widget/ExtraRetainedEntry.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/ExtraRetainedEntry.content.<get-content>|<get-content>(){}[0]
 
+    abstract fun epoch(kotlin/Int) // dev.keliver.compose.core.widget/ExtraRetainedEntry.epoch|epoch(kotlin.Int){}[0]
     abstract fun hostBack(kotlin/Boolean) // dev.keliver.compose.core.widget/ExtraRetainedEntry.hostBack|hostBack(kotlin.Boolean){}[0]
     abstract fun key(kotlin/String) // dev.keliver.compose.core.widget/ExtraRetainedEntry.key|key(kotlin.String){}[0]
+    abstract fun state(kotlin/Int) // dev.keliver.compose.core.widget/ExtraRetainedEntry.state|state(kotlin.Int){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraSharedTransitionLayout : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/ExtraSharedTransitionLayout|null[0]
@@ -1848,6 +1857,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun ExtraAnchoredDraggable(#A, dev.keliver.compose.core.modifier/ExtraAnchoredDraggable) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraAnchoredDraggable|ExtraAnchoredDraggable(1:0;dev.keliver.compose.core.modifier.ExtraAnchoredDraggable){}[0]
     abstract fun ExtraAnimated(#A, dev.keliver.compose.core.modifier/ExtraAnimated) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraAnimated|ExtraAnimated(1:0;dev.keliver.compose.core.modifier.ExtraAnimated){}[0]
     abstract fun ExtraAnimatedContent(): dev.keliver.compose.core.widget/ExtraAnimatedContent<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraAnimatedContent|ExtraAnimatedContent(){}[0]
+    abstract fun ExtraContentEpoch(): dev.keliver.compose.core.widget/ExtraContentEpoch<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraContentEpoch|ExtraContentEpoch(){}[0]
     abstract fun ExtraCrossfade(): dev.keliver.compose.core.widget/ExtraCrossfade<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraCrossfade|ExtraCrossfade(){}[0]
     abstract fun ExtraDraggable(#A, dev.keliver.compose.core.modifier/ExtraDraggable) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraDraggable|ExtraDraggable(1:0;dev.keliver.compose.core.modifier.ExtraDraggable){}[0]
     abstract fun ExtraDrawBehind(#A, dev.keliver.compose.core.modifier/ExtraDrawBehind) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraDrawBehind|ExtraDrawBehind(1:0;dev.keliver.compose.core.modifier.ExtraDrawBehind){}[0]

@@ -32,10 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.ui.Cancellable
@@ -126,6 +129,21 @@ internal class ComposeUiExtraRetained :
     this.onBack = onBack
   }
 
+  /**
+   * Whether any entry declares a state (NF5 B0). A guest that declares none, every guest built before
+   * `keliver.nav.retainedContainer@2`, gets the container as it was: the last entry is shown, the others
+   * hidden, and back goes one entry down.
+   */
+  internal val statesDeclared: Boolean
+    get() = entries.widgets.any { it is ComposeUiExtraRetainedEntry && it.state != ENTRY_STATE_UNDECLARED }
+
+  /** The entry's effective state: the legacy order rule for a guest that declares none. */
+  internal fun effectiveState(index: Int): EffectiveState {
+    val entry = entries.widgets.getOrNull(index) as? ComposeUiExtraRetainedEntry ?: return EffectiveState.Retained
+    if (!statesDeclared) return if (index == entries.widgets.lastIndex) EffectiveState.Shown else EffectiveState.Retained
+    return entry.effective()
+  }
+
   /** The index of the entry on screen. */
   internal val shownIndex: Int
     get() {
@@ -133,9 +151,15 @@ internal class ComposeUiExtraRetained :
       val shown = hostShown
       if (shown != null && guestHandled < sent) {
         val index = widgets.indexOfFirst { (it as? ComposeUiExtraRetainedEntry)?.key == shown }
-        if (index >= 0) return index
+        if (index >= 0 && effectiveState(index).drawable) return index
       }
-      return widgets.lastIndex
+      if (!statesDeclared) return widgets.lastIndex
+      // I14: the nearest drawable entry from the top. A `Pending` or `Prepared` entry is skipped, and an
+      // earlier state of it is never used: the entry below it shows until its content agrees with its state.
+      for (index in widgets.indices.reversed()) {
+        if (effectiveState(index).drawable) return index
+      }
+      return -1
     }
 
   /**
@@ -147,13 +171,19 @@ internal class ComposeUiExtraRetained :
   internal val canGoBack: Boolean
     get() = keyBelowShown() != null
 
-  /** The key of the entry below the shown one, if the host may go back to it; else null. */
+  /**
+   * The key of the entry below the shown one, if the host may go back to it; else null. A `Prepared` or
+   * `Pending` entry is never a back target: back goes to the nearest drawable entry below.
+   */
   private fun keyBelowShown(): String? {
     val index = shownIndex
     if (index <= 0 || onBack == null) return null
     val widgets = entries.widgets
     if ((widgets[index] as? ComposeUiExtraRetainedEntry)?.hostBack != true) return null
-    return (widgets[index - 1] as? ComposeUiExtraRetainedEntry)?.key
+    for (below in index - 1 downTo 0) {
+      if (effectiveState(below).drawable) return (widgets[below] as? ComposeUiExtraRetainedEntry)?.key
+    }
+    return null
   }
 
   /** Shows the entry below the shown one and tells the guest; false if this stack cannot go back. */
@@ -190,8 +220,18 @@ internal class ComposeUiExtraRetained :
       onDispose { cancellable?.cancel() }
     }
     val widgets = entries.widgets
+    // Whether a finger is down inside this container: a Prepared entry is measured only while none is (3.2, M5).
+    // The container cannot tell about a fling, or a touch outside it, until B3's signals.
+    val input = remember { InputActive() }
     Layout(
-      modifier = incoming.applyGenerated(modifier, this),
+      modifier = incoming.applyGenerated(modifier, this).pointerInput(input) {
+        awaitPointerEventScope {
+          while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            input.active = event.changes.any { it.pressed }
+          }
+        }
+      },
       content = {
         for (index in widgets.indices) {
           val widget = widgets[index]
@@ -203,8 +243,15 @@ internal class ComposeUiExtraRetained :
         }
       },
     ) { measurables, constraints ->
-      // Only the shown entry is measured and placed: a hidden one is not laid out, drawn or hit.
+      // Only the shown entry is placed: a hidden one is not laid out, drawn or hit.
       val placeable = measurables.getOrNull(shown)?.measure(constraints)
+      // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
+      // frame only places it. The read of `input.active` lays this out again when the finger lifts.
+      if (!input.active) {
+        for (index in measurables.indices) {
+          if (index != shown && effectiveState(index) == EffectiveState.Prepared) measurables[index].measure(constraints)
+        }
+      }
       layout(placeable?.width ?: constraints.minWidth, placeable?.height ?: constraints.minHeight) {
         placeable?.place(0, 0)
       }
@@ -259,8 +306,43 @@ internal class ComposeUiExtraRetainedEntry :
   var hostBack: Boolean by mutableStateOf(false)
     private set
 
+  /** The newest declared state, [ENTRY_STATE_UNDECLARED] for a guest that declares none. */
+  var state: Int by mutableIntStateOf(ENTRY_STATE_UNDECLARED)
+    private set
+
+  /** The epoch the newest declared [state] was declared at. */
+  var epoch: Int by mutableIntStateOf(0)
+    private set
+
   override fun key(key: String) {
     this.key = key
+  }
+
+  override fun state(state: Int) {
+    this.state = state
+  }
+
+  override fun epoch(epoch: Int) {
+    this.epoch = epoch
+  }
+
+  /** The epoch of the applied content root, null until a root that carries one has been applied. */
+  val contentEpoch: Int?
+    get() = content.widgets.firstNotNullOfOrNull { (it as? ComposeUiExtraContentEpoch)?.epoch }
+
+  /**
+   * I14: the newest declared `(state, epoch)` takes effect only when its epoch is the applied content's;
+   * until then the entry is [EffectiveState.Pending]. Never an earlier state's.
+   */
+  fun effective(): EffectiveState {
+    if (state == ENTRY_STATE_UNDECLARED) return EffectiveState.Retained
+    if (contentEpoch != epoch) return EffectiveState.Pending
+    return when (state) {
+      ENTRY_STATE_SHOWN -> EffectiveState.Shown
+      ENTRY_STATE_RETAINED -> EffectiveState.Retained
+      ENTRY_STATE_PREPARED -> EffectiveState.Prepared
+      else -> EffectiveState.Pending // a state this host does not know: never drawn
+    }
   }
 
   override fun hostBack(hostBack: Boolean) {
@@ -271,5 +353,48 @@ internal class ComposeUiExtraRetainedEntry :
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     Box(incoming.applyGenerated(modifier, this)) { content.Render(this) }
+  }
+}
+
+// The wire values of `ExtraRetainedEntry.state`: the schema's `ENTRY_STATE_*` constants (the host module does not
+// depend on the schema; a jvm test compares them).
+internal const val ENTRY_STATE_UNDECLARED: Int = 0
+internal const val ENTRY_STATE_SHOWN: Int = 1
+internal const val ENTRY_STATE_RETAINED: Int = 2
+internal const val ENTRY_STATE_PREPARED: Int = 3
+
+/**
+ * An entry's state as the host applies it (NF5 B0, I14): the declared state once its content agrees with
+ * it, else [Pending]. Only [Shown] and [Retained] entries can be drawn or be back targets.
+ */
+internal enum class EffectiveState(val drawable: Boolean) {
+  Shown(true),
+  Retained(true),
+  Prepared(false),
+  Pending(false),
+}
+
+private class InputActive {
+  var active: Boolean by mutableStateOf(false)
+}
+
+/** `ExtraContentEpoch`: the content root of a state-declaring entry. Transparent: it adds no layout. */
+internal class ComposeUiExtraContentEpoch :
+  ExtraContentEpoch<@Composable (Modifier) -> Unit>,
+  GeneratedWidget {
+  override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
+  override var modifierEventSink: ((Int) -> Unit)? = null
+
+  var epoch: Int by mutableIntStateOf(0)
+    private set
+
+  override fun epoch(epoch: Int) {
+    this.epoch = epoch
+  }
+
+  override val content: ScopedChildren = ScopedChildren()
+
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    Box(incoming.applyGenerated(modifier, this), propagateMinConstraints = true) { content.Render(this) }
   }
 }

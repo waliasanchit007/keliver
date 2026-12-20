@@ -71,6 +71,7 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field FRAME_SCOPE_1 Ljava/lang/String;
 	public static final field INSTANCE Ldev/keliver/compose/KeliverHostFeatures;
 	public static final field NAV_RETAINED_CONTAINER_1 Ljava/lang/String;
+	public static final field NAV_RETAINED_CONTAINER_2 Ljava/lang/String;
 	public static final field PRESS_1 Ljava/lang/String;
 	public static final field RECORDED_DRAW_1 Ljava/lang/String;
 	public static final field SCHEMA_MISMATCH_REPORTS_1 Ljava/lang/String;

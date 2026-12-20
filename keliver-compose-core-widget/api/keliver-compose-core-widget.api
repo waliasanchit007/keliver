@@ -5,6 +5,11 @@ public abstract interface class dev/keliver/compose/core/widget/ExtraAnimatedCon
 	public abstract fun transition (Ljava/lang/String;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/ExtraContentEpoch : dev/keliver/widget/Widget {
+	public abstract fun epoch (I)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+}
+
 public abstract interface class dev/keliver/compose/core/widget/ExtraCrossfade : dev/keliver/widget/Widget {
 	public abstract fun animationSpec (Ldev/keliver/compose/animation/core/AnimationSpecWire;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
@@ -31,9 +36,11 @@ public abstract interface class dev/keliver/compose/core/widget/ExtraRetained : 
 }
 
 public abstract interface class dev/keliver/compose/core/widget/ExtraRetainedEntry : dev/keliver/widget/Widget {
+	public abstract fun epoch (I)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun hostBack (Z)V
 	public abstract fun key (Ljava/lang/String;)V
+	public abstract fun state (I)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/ExtraSharedTransitionLayout : dev/keliver/widget/Widget {
@@ -1537,6 +1544,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraAnchoredDraggable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnchoredDraggable;)V
 	public abstract fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public abstract fun ExtraAnimatedContent ()Ldev/keliver/compose/core/widget/ExtraAnimatedContent;
+	public abstract fun ExtraContentEpoch ()Ldev/keliver/compose/core/widget/ExtraContentEpoch;
 	public abstract fun ExtraCrossfade ()Ldev/keliver/compose/core/widget/ExtraCrossfade;
 	public abstract fun ExtraDraggable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDraggable;)V
 	public abstract fun ExtraDrawBehind (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V

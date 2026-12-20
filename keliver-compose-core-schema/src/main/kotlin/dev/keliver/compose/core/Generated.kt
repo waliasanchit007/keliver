@@ -160,6 +160,7 @@ import dev.keliver.schema.StyleToken
     ExtraCrossfade::class,
     ExtraInlineContent::class,
     ExtraSharedTransitionLayout::class,
+    ExtraContentEpoch::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
