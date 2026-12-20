@@ -208,6 +208,34 @@ class CanvasComponentTest {
     assertEquals(emptyList(), problems)
   }
 
+  private val row = "dev.keliver.compose.foundation.layout.Row#3"
+
+  private fun scoped(key: String, vararg args: Pair<String, PropValue>): Map<String, PropValue> =
+    mapOf("0:$key" to PropValue.Lit("b", b = true)) + args.associate { (n, v) -> "0:$key.$n" to v }
+
+  /** Re-review: the instance's own modifiers read the CALLER's scopes, so a Row's `weight` reaches an instance in it. */
+  @Test fun anInstanceInARowDrawsWithItsWeight() {
+    val weight = scoped("weight#12", "weight" to PropValue.Lit("d", d = 1.0))
+    val problems = mutableListOf<String>()
+    val screen = w(1, row, children = listOf(withModifiers(instance(100, "Badge", "label" to lit("Hi")), weight)))
+    val actual = wire(screen, env(problems))
+    val wrapper = DocNode.Widget(Handle(-9), box, emptyMap(), weight, listOf(badgeInline("Hi")))
+    assertEquals(wire(w(1, row, children = listOf(wrapper)), env()), actual)
+    assertEquals(emptyList(), problems, "the RowScope reached the modifier")
+    assertTrue(actual != wire(w(1, row, children = listOf(badgeInline("Hi"))), env()), "the weight is drawn")
+  }
+
+  @Test fun anInstanceInAColumnDrawsWithItsAlign() {
+    val align = scoped("align#15", "alignment" to PropValue.Lit("c", s = "1"))
+    val problems = mutableListOf<String>()
+    val screen = w(1, column, children = listOf(withModifiers(instance(100, "Badge", "label" to lit("Hi")), align)))
+    val actual = wire(screen, env(problems))
+    val wrapper = DocNode.Widget(Handle(-9), box, emptyMap(), align, listOf(badgeInline("Hi")))
+    assertEquals(wire(w(1, column, children = listOf(wrapper)), env()), actual)
+    assertEquals(emptyList(), problems)
+    assertTrue(actual != wire(w(1, column, children = listOf(badgeInline("Hi"))), env()), "the align is drawn")
+  }
+
   @Test fun aPlaceholdersBoxCarriesTheInstancesModifiersFirst() {
     val opaque = TestComponent(name = "Opaque", body = null, reason = "opaque")
     val plain = wire(w(1, column, children = listOf(instance(100, "Opaque"))), env(extra = listOf(opaque)))

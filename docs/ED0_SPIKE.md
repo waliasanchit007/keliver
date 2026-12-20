@@ -201,7 +201,7 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     component, is a placeholder). *The instance's modifiers*: its Compose modifiers draw on a Box around the
     expansion (or first on the placeholder's box): a Compose-shaped body cannot forward a `modifier` parameter (the
     recognizer reads `modifier = modifier` as opaque, below), so the Box is what the device's layout gives a caller's
-    modifiers. A modifier that is not a Compose element (the recognizer gives an instance the legacy grammar's
+    modifiers; they read the caller's items and scopes, so a Row's `weight` or a Column's `align` reaches an instance in it. *Opened component (K2)*: an opened component is drawn inside an inset stage (a Box, 16 dp at the sides and 24 dp above and below, no document node), as on the legacy canvas, so its root's selection tag fits above it; a screen is unchanged. A modifier that is not a Compose element (the recognizer gives an instance the legacy grammar's
     `Padding.allDp`-style keys) is reported in the problems panel, not drawn. *Selection*: every
     widget of the expansion carries the OUTERMOST instance's handle (`ComponentFrame.handle`), so a click anywhere in
     it selects the instance and a double-click opens the component, as on the legacy canvas; slotted content keeps its

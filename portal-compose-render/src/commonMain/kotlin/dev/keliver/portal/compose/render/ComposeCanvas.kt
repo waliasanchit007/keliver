@@ -267,7 +267,7 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
     val frame = ComponentFrame(handle, node, component, env, items, scopes, stack)
     val reason = if (cycle) "a component that contains itself" else component.reason ?: "its body is not drawn"
     env.problem("${component.name} is an app component drawn as a placeholder: $reason")
-    CanvasNode(placeholderNode(node, component.name, reason, own), env.inComponent(frame), emptyMap(), ScopeChain.Empty)
+    CanvasNode(placeholderNode(node, component.name, reason, own), env.inComponent(frame), items, scopes)
     return
   }
   val args = LinkedHashMap<String, Any?>()
@@ -288,7 +288,8 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
       modifiers = own,
       children = listOf(DocNode.Widget(handle = node.handle, type = COMPONENT_BODY)),
     )
-    CanvasNode(wrapper, inside, args, ScopeChain.Empty)
+    // The wrapper stands where the instance stands: its modifiers read the caller's items and scopes (a RowScope's `weight`).
+    CanvasNode(wrapper, inside, items, scopes)
   }
 }
 
