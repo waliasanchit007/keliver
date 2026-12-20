@@ -51,6 +51,9 @@ internal class B1SliceStack(
   /** What is composed hidden: the detail for [target] ([B1Shell.Full]) or a loading shell (B1Shells.kt). */
   var shell: B1Shell = B1Shell.Full
 
+  /** The speed spike's variant of [shell] (B1Variants.kt: `v-spacer-size…`), or null for the sample's shell. */
+  var variant: String? = null
+
   var entry: EntryComposition? = null
     private set
 
@@ -79,7 +82,7 @@ internal class B1SliceStack(
         val e = EntryComposition(applier, node[0]!!, scope, effects)
         entry = e
         // A shell is composed in the screen's own wrapper (ThreewayApp's white full-size column).
-        val shellBody = b1ShellContent(shell)
+        val shellBody = variant?.let { b1VariantContent(shell, it) } ?: b1ShellContent(shell)
         val body: @Composable () -> Unit = if (shellBody == null) {
           { content(item) }
         } else {
