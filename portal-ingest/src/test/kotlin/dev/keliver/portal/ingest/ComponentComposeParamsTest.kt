@@ -100,7 +100,13 @@ class ComponentComposeParamsTest {
       "Card(modifier = Modifier.padding(4.dp).then(modifier)) { Text(text = label) }",
     )
     assertFalse(c.spec.transparent)
-    assertNotNull(c.spec.diagnostic)
+    assertTrue("`.then(…)` is not a generated modifier" in c.spec.diagnostic.orEmpty(), c.spec.diagnostic)
+    val conditional = component(
+      "label: String, modifier: Modifier = Modifier",
+      "Card(modifier = if (label.isEmpty()) modifier else Modifier) { Text(text = label) }",
+    )
+    assertFalse(conditional.spec.transparent)
+    assertTrue("uses the `modifier` parameter other than as the start of a chain" in conditional.spec.diagnostic.orEmpty(), conditional.spec.diagnostic)
   }
 
   @Test fun aColorParameterIsABinding() {
@@ -264,6 +270,141 @@ class ComponentComposeParamsTest {
   @Test fun anInstanceArgumentOfTheWrongKindIsRawWithItsReason() {
     val rec = home(screen.replace("color = Color(0xFFE53935)", "color = 12.dp"))
     assertTrue(rec.rawReasons.any { "StatusChip" in it && "color" in it }, "${rec.rawReasons}")
+  }
+
+  // ── Review fixes (rv-515) ───────────────────────────────────────────────────────────────────
+
+  private val screenImports = """
+    package app.screens
+    import androidx.compose.runtime.Composable
+    import app.components.Widget
+    import dev.keliver.compose.foundation.layout.Column
+    import dev.keliver.compose.foundation.layout.padding
+    import dev.keliver.compose.foundation.shape.RoundedCornerShape
+    import dev.keliver.compose.ui.Modifier
+    import dev.keliver.compose.ui.unit.dp
+  """.trimIndent()
+
+  /** A screen holding one `Widget(…)` instance with [args] and a following [bindings] body, whose [component] is `Widget`. */
+  private class Case(val component: RecognizedComponent, val screen: String)
+
+  private fun case(signature: String, body: String, instance: String, bindings: String = ""): Case =
+    Case(
+      component(signature, body, name = "Widget"),
+      "$screenImports\n\n@Composable\nfun HomeScreen(b: HomeScreenBindings) {\n  Column {\n$instance\n  }\n}\n\ninterface HomeScreenBindings {\n$bindings\n}\n",
+    )
+
+  private fun checkCase(c: Case, old: String, new: String) {
+    val reg = dev.keliver.portal.MapComponentRegistry(listOf(c.component.spec))
+    val name = "app/screens/HomeScreen.kt"
+    fun read(text: String) = ed0 { Recognizer.recognize(name, text, reg)!! }
+    fun instanceOf(d: UiDocument) = widgets(d.root).single { it.type == "Widget" }
+    val first = read(c.screen)
+    assertEquals(emptyList(), first.rawReasons)
+    val edited = c.screen.replace(old, new)
+    assertTrue(edited != c.screen, "the edit changes the screen")
+    val changed = instanceOf(UiDocument("home", read(edited).root, Contract(), 0, 1000))
+    val d0 = UiDocument("home", first.root, first.contract, 0, 1000)
+    val before = instanceOf(d0)
+    val ops = before.props.filter { (k, v) -> changed.props[k] != v }.map { (k, _) -> DocOp.SetProp(before.handle, k, changed.props.getValue(k)) } +
+      before.modifiers.filter { (k, v) -> changed.modifiers[k] != v }.map { (k, _) -> DocOp.SetModifier(before.handle, k, changed.modifiers.getValue(k)) }
+    assertTrue(ops.isNotEmpty(), "the edit is a document change")
+    val applied = d0.applyBatch(ops).result ?: error(d0.applyBatch(ops).error!!)
+    fun merge(text: String, target: UiDocument, base: UiDocument): String = ed0 {
+      when (val o = WriteBack.attempt(text, target, reg, fileName = name, base = base)) {
+        is WriteBack.Outcome.Merged -> o.text
+        is WriteBack.Outcome.NotSurgical -> throw AssertionError("the change is written surgically, not: ${o.reason}")
+      }
+    }
+    val mid = merge(c.screen, applied.doc, d0)
+    assertEquals(edited, mid)
+    assertEquals(c.screen, merge(mid, applied.doc.replay(applied.inverseBatch), applied.doc))
+  }
+
+  private val body = "Card(modifier = modifier) { Text(text = label) }"
+
+  @Test fun aDoubleArgumentDoesNotMakeTheModifierEditAddASecondOne() = checkCase(
+    case(
+      "label: String, ratio: Double, modifier: Modifier = Modifier",
+      body,
+      "    Widget(label = \"A\", ratio = 0.5, modifier = Modifier.padding(4.dp))",
+    ),
+    "padding(4.dp)",
+    "padding(6.dp)",
+  )
+
+  @Test fun aListBindingDoesNotMakeTheModifierEditAddASecondOne() = checkCase(
+    case(
+      "label: String, tags: List<String>, modifier: Modifier = Modifier",
+      body,
+      "    Widget(label = \"A\", tags = b.tags, modifier = Modifier.padding(4.dp))",
+      "  val tags: List<String>",
+    ),
+    "padding(4.dp)",
+    "padding(6.dp)",
+  )
+
+  @Test fun aStringLabelOnARoutedInstanceIsWrittenByteForByte() = checkCase(
+    case(
+      "label: String, pad: Dp = 4.dp, modifier: Modifier = Modifier",
+      body,
+      "    Widget(\n      label = \"A\", // the label\n      pad = 8.dp,\n      modifier = Modifier.padding(4.dp),\n    )",
+    ),
+    "\"A\"",
+    "\"Beta\"",
+  )
+
+  @Test fun anEventOnARoutedInstanceIsWrittenByteForByte() = checkCase(
+    case(
+      "label: String, onTap: () -> Unit, modifier: Modifier = Modifier",
+      body,
+      "    Widget(label = \"A\", onTap = { b.go() }, modifier = Modifier.padding(4.dp))",
+      "  fun go()\n  fun stop()",
+    ),
+    "b.go()",
+    "b.stop()",
+  )
+
+  @Test fun aShapeArgumentIsWrittenSurgically() = checkCase(
+    case(
+      "label: String, shape: Shape = RoundedCornerShape(8.dp), modifier: Modifier = Modifier",
+      "Card(modifier = modifier, shape = shape) { Text(text = label) }",
+      "    Widget(label = \"A\", shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(4.dp))",
+    ),
+    "RoundedCornerShape(12.dp)",
+    "RoundedCornerShape(16.dp)",
+  )
+
+  @Test fun aShapeParameterIsABinding() {
+    val c = component("label: String, shape: Shape = RoundedCornerShape(8.dp)", "Card(shape = shape) { Text(text = label) }")
+    assertTrue(c.spec.transparent, c.spec.diagnostic)
+    assertEquals(PropValue.Bind("shape"), widgets(c.root!!).first { it.type.contains("Card") }.props["shape"])
+    assertNotNull(c.spec.defaults["shape"], "${c.spec.defaults}")
+  }
+
+  @Test fun aDuplicateNamedArgumentIsRawCodeWithItsReason() {
+    val c = case("label: String, modifier: Modifier = Modifier", body, "    Widget(label = \"A\", modifier = Modifier.padding(4.dp), modifier = Modifier.padding(6.dp))")
+    val rec = ed0 { Recognizer.recognize("app/screens/HomeScreen.kt", c.screen, dev.keliver.portal.MapComponentRegistry(listOf(c.component.spec)))!! }
+    assertTrue(rec.rawReasons.any { "`modifier` given twice" in it }, "${rec.rawReasons}")
+  }
+
+  @Test fun aStringParameterFeedsNoColorArgument() {
+    val c = component("label: String, modifier: Modifier = Modifier", "Card(modifier = modifier) { Text(text = label, color = label) }")
+    assertFalse(c.spec.transparent)
+    assertTrue("String parameter, not a Color" in c.spec.diagnostic.orEmpty(), c.spec.diagnostic)
+  }
+
+  @Test fun aLegacyRootForwarderAndAComposeForwarderCountAsTwoWidgets() {
+    val other = component("label: String, modifier: Modifier = Modifier", body, name = "Other")
+    val c = ed0 {
+      Recognizer.recognizeComponent(
+        "Both.kt",
+        "$imports\nimport app.components.Other\n@Composable\nfun Both(label: String, modifier: Modifier = Modifier) {\n" +
+          "  Row {\n    Other(label = label, modifier = modifier)\n    Card(modifier = modifier) { Text(text = label) }\n  }\n}\n",
+        dev.keliver.portal.MapComponentRegistry(listOf(other.spec)),
+      )!!
+    }
+    assertFalse(c.spec.transparent, "forwarding to Other and to Card is two widgets: ${c.spec.diagnostic}")
   }
 
   @Test fun aColorParameterFeedsOnlyAColorArgument() {

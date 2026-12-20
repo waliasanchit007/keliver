@@ -56,7 +56,9 @@ internal object AppComponentEntry {
             "Int" -> "kotlin.Int"
             "Boolean" -> "kotlin.Boolean"
             "Float" -> "kotlin.Float"
-            else -> null
+            "Double" -> "kotlin.Double"
+            // A List parameter is a binding a Repeat iterates; the entry only has to bind the argument (an edit of it is a binding's).
+            else -> if (typeText.removeSuffix("?").trim().startsWith("List<")) "kotlin.collections.List" else null
           }
           ComposeCatalog.Param(name, type?.substringAfterLast('.')?.lowercase() ?: "unsupported", type, nullable, if (hasDefault) "default" else null, null, false)
         }

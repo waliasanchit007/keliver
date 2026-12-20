@@ -67,6 +67,10 @@ internal object ComposeWriteBack {
     // 1. The modifier list (the modifier argument's expression, in place).
     if (!WriteBack.sameModifiers(parsed.modifiers, target.modifiers)) {
       val arg = binding(call, entry)["modifier"]
+      // A call the entry did not bind has no arguments here: adding a `modifier` would be a second one.
+      if (arg == null && call.valueArguments.any { it.getArgumentName()?.asName?.asString() == "modifier" }) {
+        return Result.No("the call's `modifier` argument is not bound by `${entry.name}`'s signature")
+      }
       if (arg == null) {
         val text = spell.chain(target.modifiers, catalog) ?: return Result.No(spell.why!!)
         val r = editList(call, entry, mapOf("modifier" to Change.Add(text)), factory)

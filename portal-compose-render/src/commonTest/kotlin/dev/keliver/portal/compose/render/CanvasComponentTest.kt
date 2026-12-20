@@ -289,6 +289,26 @@ class CanvasComponentTest {
     assertEquals(emptyList(), problems)
   }
 
+  /** A `Shape` parameter holds its wire JSON too: a bound `clip(shape)` decodes the instance's literal, or the signature's default. */
+  @Test fun aShapeArgumentIsDecodedWhereTheBodyBindsIt() {
+    val round = "{\"rr\":[\"50%\",\"50%\",\"50%\",\"50%\"]}"
+    val square = "{\"rr\":[\"0%\",\"0%\",\"0%\",\"0%\"]}"
+    fun clipped(shape: PropValue) = mapOf("0:clip#24" to PropValue.Lit("b", b = true), "0:clip#24.shape" to shape)
+    val clip = TestComponent(
+      name = "Clip",
+      body = DocNode.Widget(Handle(-92), box, emptyMap(), clipped(PropValue.Bind("shape"))),
+      params = setOf("shape"),
+      defaults = mapOf("shape" to square),
+    )
+    val problems = mutableListOf<String>()
+    fun drawn(vararg args: Pair<String, PropValue>) = wire(w(1, column, children = listOf(instance(100, "Clip", *args))), env(problems, extra = listOf(clip)))
+    fun inline(shape: String) = wire(w(1, column, children = listOf(DocNode.Widget(Handle(-9), box, emptyMap(), clipped(PropValue.Lit("c", s = shape))))), env())
+    assertEquals(inline(round), drawn("shape" to PropValue.Lit("c", s = round)))
+    assertEquals(inline(square), drawn(), "a shape left out takes the signature's default")
+    assertTrue(inline(round) != inline(square))
+    assertEquals(emptyList(), problems)
+  }
+
   @Test fun aPlaceholdersBoxCarriesTheInstancesModifiersFirst() {
     val opaque = TestComponent(name = "Opaque", body = null, reason = "opaque")
     val plain = wire(w(1, column, children = listOf(instance(100, "Opaque"))), env(extra = listOf(opaque)))

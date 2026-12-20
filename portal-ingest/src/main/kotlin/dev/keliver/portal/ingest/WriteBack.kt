@@ -503,7 +503,14 @@ object WriteBack {
     // widget is, through an entry made from the component's signature.
     if (AppComponentEntry.routes(parsed) || AppComponentEntry.routes(target)) {
       components.spec(parsed.type)?.let { spec ->
-        return mergeCompose(parsed, target, AppComponentEntry.entry(spec), ComposeIngest.catalog(), psi, factory, components)
+        val entry = AppComponentEntry.entry(spec)
+        // An edit is spliced by the arguments the call binds to: a call the entry cannot bind (a parameter type it has no kind for)
+        // is refused with the bind's reason, never edited as if it had no such argument (a second `modifier = …`).
+        val call = psi[parsed.handle.v] as? KtCallExpression
+        if (call != null && (parsed.props != target.props || !sameModifiers(parsed.modifiers, target.modifiers))) {
+          (ComposeSyntax.bind(call, listOf(entry)) { _, _ -> null } as? ComposeSyntax.Bound.No)?.let { return bail(it.why) }
+        }
+        return mergeCompose(parsed, target, entry, ComposeIngest.catalog(), psi, factory, components)
       }
     }
 

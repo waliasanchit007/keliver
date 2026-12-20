@@ -772,11 +772,13 @@ object Recognizer {
       // K1: Margin-valued widget props (Row/Column/Box `margin`) ride as four sides.
       val margins = widgetSpec(type!!)?.let { marginProps(it.props) }.orEmpty()
       val conds = CondParser { cond(it, itemScope) }
+      val seenNames = HashSet<String>()
       for (arg in call.valueArguments) {
         if (arg is KtLambdaArgument) continue
         val name = arg.getArgumentName()?.asName?.asString()
           ?: return raw(expr, "`$type(…)` has a positional argument `${arg.text.oneLine()}`; grammar arguments are named")
         val ve = arg.getArgumentExpression() ?: return raw(expr, "`$type(…)` has an empty argument `$name`")
+        if (!seenNames.add(name)) return raw(expr, "`$type(…)` argument `$name` given twice")
         templateWhy = null
         condWhy = null
         arithWhy = null
@@ -792,6 +794,10 @@ object Recognizer {
           if (ctx is NameCtx.Component && ctx.modifierParam) {
             val own = forwardedModifier(ve.text, conds)
             if (own != null && isRoot) {
+              forwardedAt?.let {
+                return raw(call, "the `modifier` parameter is forwarded to two widgets (here and at `${it.text.oneLine().take(40)}`); forward it to one")
+              }
+              forwardedAt = call
               props[COMPONENT_FORWARDS_MODIFIER_PROP] = PropValue.Lit("b", b = true)
               modifiers += own
               continue
@@ -1128,7 +1134,10 @@ object Recognizer {
         is PropValue.Bind -> {
           // MS4-30: a `Color`/`Dp`/`TextUnit`/`Shape` component parameter feeds only an argument of that type.
           val declared = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.let(::composeParamType)
-          return if (declared == null || declared == p.type) {
+          val plain = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.takeIf { declared == null }
+          return if (plain != null && p.type in setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)) {
+            no("`${v.field}` is a ${plain.trim()} parameter, not a ${p.type?.substringAfterLast('.')}")
+          } else if (declared == null || declared == p.type) {
             v
           } else {
             no("`${v.field}` is a ${declared.substringAfterLast('.')} parameter, not a ${p.type?.substringAfterLast('.')}")
@@ -1169,7 +1178,7 @@ object Recognizer {
       chainForwarded = forwarded
       val calls = ComposeSyntax.chain(expr, if (forwarded) "modifier" else "Modifier")
         ?: return null.also {
-          composeWhy = if ((ctx as? NameCtx.Component)?.modifierParam == true && expr?.text?.trim()?.startsWith("modifier") == true) {
+          composeWhy = if ((ctx as? NameCtx.Component)?.modifierParam == true && expr?.text?.let { Regex("(?<![.\\w])modifier\\b").containsMatchIn(it) } == true) {
             "`${expr.text.oneLine()}` uses the `modifier` parameter other than as the start of a chain (`modifier`, `modifier.padding(8.dp)`)"
           } else {
             "`${expr?.text?.oneLine()}` is not a `Modifier.…` chain"

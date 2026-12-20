@@ -214,9 +214,13 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     recognized. *The forwarded modifier*: the widget that receives it carries `portal.forwardsModifier`
     (`COMPONENT_FORWARDS_MODIFIER_PROP`, which the legacy root forwarding already set) and the body's own chain after
     `modifier`; the widget need not be the root (an `if` or a `Row` may hold it). A body that forwards it to two widgets is
-    opaque (`the modifier parameter is forwarded to two widgets …`), and one that uses it otherwise
-    (`Modifier.padding(4.dp).then(modifier)`, `Foo(modifier)`, a local) stays opaque with `… uses the modifier parameter
-    other than as the start of a chain`. *Compose-typed parameters*: such a parameter is a binding in the body, typed (a
+    opaque (`the modifier parameter is forwarded to two widgets …`; a legacy root forwarder and a Compose one count as
+    two too); `Modifier.padding(4.dp).then(modifier)` stays opaque with the chain's own reason (`.then(…) is not a
+    generated modifier`), and one that uses the parameter in another expression (`if (c) modifier else Modifier`) with
+    `… uses the modifier parameter other than as the start of a chain`. Passed to an app component positionally
+    (`Foo(modifier)`) the call is RawCode (grammar arguments are named); a local (`val m = modifier`) gives the generic
+    `… is not a Modifier.… chain`; a generated widget's positional `Column(modifier)` binds the parameter and reads as
+    forwarding, like `Column(modifier = modifier)`. *Compose-typed parameters*: such a parameter is a binding in the body, typed (a
     `Color` parameter feeds only a Color argument; the reason names both types), and its signature default is kept as the
     value's wire JSON when the value table reads it (`color: Color = Color(0xFF112233)`). An INSTANCE's argument of that
     type is a Compose literal (a `"c"` value: `Color(0xFF…)`, `12.dp`, `14.sp`, a shape, or a theme reference when the
