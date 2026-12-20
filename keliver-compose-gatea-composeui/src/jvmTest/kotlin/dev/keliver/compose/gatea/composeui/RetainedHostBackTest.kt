@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.RecomposerInfo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.KeliverRetainedStack
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -108,6 +110,13 @@ class RetainedHostBackTest {
   }
 
   private val back = BackDispatcher()
+
+  /** The recomposers already running when this test began (leaked by other test classes in the JVM); [framesAsked] ignores them. */
+  private var recomposersBefore: Set<RecomposerInfo> = emptySet()
+
+  @BeforeTest fun noteRunningRecomposers() {
+    recomposersBefore = Recomposer.runningRecomposers.value
+  }
   private val tap = EventTap()
   private var keys by mutableStateOf(listOf("home"))
   private var handlerOn by mutableStateOf(false)
@@ -465,8 +474,13 @@ class RetainedHostBackTest {
     mainClock.autoAdvance = true
   }
 
-  /** Whether anything in the composition waits for a frame (a running animation always does). */
-  private fun framesAsked(): Boolean = Recomposer.runningRecomposers.value.any { it.hasPendingWork }
+  /**
+   * Whether anything in THIS test's composition waits for a frame (a running animation always does): only recomposers that
+   * were not already running when the test began, so a composition another test class left running in the same JVM
+   * cannot make it read true.
+   */
+  private fun framesAsked(): Boolean =
+    Recomposer.runningRecomposers.value.any { it !in recomposersBefore && it.hasPendingWork }
 
   @Test
   fun aHiddenShimmerAsksForNoFramesAndAnimatesAgainWhenShown() = runComposeUiTest {

@@ -318,7 +318,7 @@ internal fun b1VariantContent(shell: B1Shell, spec: String): (@Composable () -> 
     B1Shell.Simple -> { { VDetailShell(v) } }
     B1Shell.Heavy -> if (blocks) { { VHeavyBlocks(v, chunk) } } else { { VHeavyShell(v) } }
     B1Shell.List -> if (blocks) { { VListBlocks(v, chunk) } } else { { VListShell(v) } }
-    B1Shell.Full -> null
+    B1Shell.Full, B1Shell.HeavyS2, B1Shell.HeavyS4, B1Shell.HeavyS6 -> null
   }
 }
 

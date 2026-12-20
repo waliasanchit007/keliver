@@ -17,6 +17,7 @@ package dev.keliver.nf5.b1
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ShouldPauseCallback
 import androidx.compose.runtime.SideEffect
@@ -76,10 +77,42 @@ public class B1NavEntry<R : Any> internal constructor(
   public var composition: EntryComposition? = null
     internal set
 
+  /** The entry's sections (NF5 B1 sections): each its own composition, created with the chrome. Null: not sectioned. */
+  public var sections: SectionSet? = null
+    internal set
+
   /** The entry's recomposer's change count when it last became Prepared (the debug counter's base). */
   internal var preparedBase = 0L
 
   internal var parkPending = false
+
+  /** The compositions that have composed the park (the chrome and each section): the park check waits for all. */
+  internal val parkReported = HashSet<Any>()
+
+  /** Every composition of the entry: the chrome first, then the sections in index order. */
+  public fun compositions(): List<EntryComposition> = listOfNotNull(composition) + sections?.compositions.orEmpty()
+
+  /** Whether the entry's preparation is unfinished: the chrome or a registered section not yet composed and applied. */
+  internal fun preparationUnfinished(): Boolean = composition?.isComplete == false || sections?.hasPending() == true
+
+  internal fun releaseAll() {
+    composition?.held?.release()
+    sections?.release()
+  }
+
+  internal fun holdAll() {
+    composition?.held?.hold()
+    sections?.hold()
+  }
+
+  internal fun disposeAll() {
+    sections?.dispose()
+    sections = null
+    composition?.dispose()
+    composition = null
+  }
+
+  internal fun changeCount(): Long = compositions().sumOf { it.recomposer.changeCount }
 }
 
 /** The reveal a token started: the stack as it was at `reveal(t)` (3.2). */
@@ -152,17 +185,26 @@ public class B1Nav<R : Any>(
     val entry = prepared.firstOrNull { it.kind === kind } ?: return
     log += "discard ${entry.id}"
     prepared.remove(entry)
-    entry.composition?.dispose()
-    entry.composition = null
+    entry.disposeAll()
   }
 
-  /** The Prepared entry still being composed in slices, if any. */
-  public fun slicing(): B1NavEntry<R>? = prepared.firstOrNull { it.composition?.isComplete == false }
+  /** The Prepared entry still being composed in slices, if any (its chrome or one of its sections). */
+  public fun slicing(): B1NavEntry<R>? = prepared.firstOrNull { it.preparationUnfinished() }
 
-  /** One slice of the Prepared entry being composed; true when none is left to slice. */
+  /**
+   * One slice of the Prepared entry being composed; true when none is left to slice. A sectioned
+   * entry is prepared in CALLS: the chrome first (which registers the sections), then one section
+   * per call (NF5 B1 sections).
+   */
   public fun slice(shouldPause: ShouldPauseCallback): Boolean {
     val entry = slicing() ?: return true
-    return entry.composition!!.slice(shouldPause)
+    val chrome = entry.composition!!
+    if (!chrome.isComplete) {
+      if (!chrome.slice(shouldPause)) return false
+    } else {
+      entry.sections!!.sliceNext(shouldPause)
+    }
+    return slicing() == null
   }
 
   /**
@@ -173,22 +215,20 @@ public class B1Nav<R : Any>(
   public fun navigate(route: R) {
     val kind = kindOf(route)
     val ready = if (kind == null) null else prepared.firstOrNull { it.kind === kind }
-    if (ready != null && ready.composition?.isComplete == false) {
+    if (ready != null && ready.preparationUnfinished()) {
       log += "tap during a slice: ${ready.id} dropped"
       prepared.remove(ready)
-      ready.composition?.dispose()
-      ready.composition = null
+      ready.disposeAll()
     } else if (ready != null && ready.parkPending && bindOnlyComposedParks) {
       log += "park not composed yet: ${ready.id} dropped"
       prepared.remove(ready)
-      ready.composition?.dispose()
-      ready.composition = null
+      ready.disposeAll()
     } else if (ready != null) {
       prepared.remove(ready)
       ready.route = route
       ready.epoch++
       ready.visitShows = 0
-      ready.composition?.held?.release()
+      ready.releaseAll()
       stack += ready
       // A revealed bind counts its first show at revealLive (3.3); any other bind, now.
       if (record?.let { it.entryId == ready.id && !it.answered && !it.cancelled } != true) ready.visitShows++
@@ -214,36 +254,42 @@ public class B1Nav<R : Any>(
   private fun park(entry: B1NavEntry<R>): Boolean {
     val kind = entry.kind
     if (kind == null || prepared.any { it.kind === kind }) {
-      entry.composition?.dispose()
-      entry.composition = null
+      entry.disposeAll()
       return false
     }
     entry.route = kind.unbound
     entry.epoch++
-    entry.composition?.held?.hold()
+    entry.holdAll()
     entry.parkPending = true
-    entry.preparedBase = entry.composition?.recomposer?.changeCount ?: 0L
+    entry.parkReported.clear()
+    entry.preparedBase = entry.changeCount()
     prepared += entry
     parks++
     return true
   }
 
-  /** The park check, from the parked content's first composition (a SideEffect in it). */
-  internal fun parkCheck(entry: B1NavEntry<R>) {
+  /**
+   * The park check, from each composition's first composition of the parked content (a SideEffect in
+   * it): it runs once the chrome AND every section have composed the park, over all their coroutines.
+   */
+  internal fun parkComposed(entry: B1NavEntry<R>, who: Any) {
     if (!entry.parkPending) return
+    entry.parkReported += who
+    if (entry.parkReported.size < entry.compositions().size) return
     entry.parkPending = false
-    val live = entry.composition?.liveCoroutines() ?: 0
+    entry.parkReported.clear()
+    val perComposition = entry.compositions().map { it.liveCoroutines() }
+    val live = perComposition.sum()
     if (live > 0) {
-      log += "park check: ${entry.id} disposed, $live coroutines from the visit alive"
+      log += "park check: ${entry.id} disposed, $live coroutines from the visit alive (chrome, sections: $perComposition)"
       leakedParks++
       prepared.remove(entry)
     }
-    entry.preparedBase = entry.composition?.recomposer?.changeCount ?: 0L
+    entry.preparedBase = entry.changeCount()
   }
 
   /** The recompose-when-read hazard's debug counter (3.7): recompositions of Prepared entries since they became Prepared. */
-  public fun preparedRecompositions(): Long =
-    prepared.sumOf { (it.composition?.recomposer?.changeCount ?: 0L) - it.preparedBase }
+  public fun preparedRecompositions(): Long = prepared.sumOf { it.changeCount() - it.preparedBase }
 
   /** An event the host sent through the container's `onBack(String)`. */
   public fun onHostEvent(event: String) {
@@ -400,6 +446,9 @@ private fun <R : Any> KindEntry(
     if (entry.composition == null) {
       val composition = EntryComposition(applier, box.node!!, env.loopScope(), env.effects)
       entry.composition = composition
+      // The entry's sections (if its content has any) are composed by compositions of their own,
+      // registered when this one is applied.
+      entry.sections = SectionSet(env, applier, prepared = state == EntryState.Prepared)
       val body: @Composable () -> Unit = { ContentRoot(nav, entry, content) }
       if (state == EntryState.Prepared && env.sliced) {
         composition.startPaused({ locals.value }, body)
@@ -411,10 +460,18 @@ private fun <R : Any> KindEntry(
   }
   DisposableEffect(entry) {
     onDispose {
-      entry.composition?.dispose()
-      entry.composition = null
+      entry.disposeAll()
     }
   }
+}
+
+/** What a [Section] sees of its entry: the epoch and route (the entry's state), its sections, the park check. */
+private class EntrySectionHost<R : Any>(private val nav: B1Nav<R>, private val entry: B1NavEntry<R>) : SectionHost {
+  override val epoch: Int get() = entry.epoch
+  override val route: Any get() = entry.route
+  override val sections: SectionSet? get() = entry.sections
+  override val parkPending: Boolean get() = entry.parkPending
+  override fun parkComposed(who: Any) = nav.parkComposed(entry, who)
 }
 
 /** The content root: ContentEpoch (the epoch its route was composed for) around the app's content. */
@@ -422,8 +479,11 @@ private fun <R : Any> KindEntry(
 private fun <R : Any> ContentRoot(nav: B1Nav<R>, entry: B1NavEntry<R>, content: @Composable (R) -> Unit) {
   val epoch = entry.epoch
   val route = entry.route
-  if (entry.parkPending) SideEffect { nav.parkCheck(entry) }
-  ExtraRetainedEntry(key = B1Wire.contentEpochKey(epoch), hostBack = false, modifier = Modifier.fillMaxSize()) {
-    content(route)
+  val host = remember { EntrySectionHost(nav, entry) }
+  if (entry.parkPending) SideEffect { nav.parkComposed(entry, host) }
+  CompositionLocalProvider(LocalSectionHost provides host) {
+    ExtraRetainedEntry(key = B1Wire.contentEpochKey(epoch), hostBack = false, modifier = Modifier.fillMaxSize()) {
+      content(route)
+    }
   }
 }

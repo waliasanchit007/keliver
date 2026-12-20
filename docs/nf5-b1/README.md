@@ -22,6 +22,8 @@ both orders forced. **The 8 ms slice budget is not met**; the owner replaced it 
 Two more findings change (B)'s design: the coalesced park and stale click lambdas. Nothing was run
 on a phone. The Mac numbers are converted with ratios 12 to 30.
 
+**Sections, first step (2026-12-20):** one prepared entry composed as a chrome plus separate per-section compositions keeps I4b, I14, I12/I13 and I6 in all 24 recomposer orders, but only a skeleton chrome with six sections fits 100 ms per call on the A12 estimate: [`SECTIONS.md`](SECTIONS.md).
+
 ## What was built (test and bench code only)
 
 No published API changes. Everything is in test or prototype source sets.
