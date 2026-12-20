@@ -281,6 +281,12 @@ internal class B1Fixture(
   /** The sections' load effect is composed for the unbound key too (it then relaunches, held, at every park). */
   var relaunchAtPark = false
 
+  /** A third Section that appears only for an item (after the bind): a data-dependent branch (SECTIONS.md, "A late section"). */
+  var lateSection = false
+
+  /** Section 0's content captures the CHROME's `id` instead of deriving from the route it is given (the route rule's hazard). */
+  var captureChromeId = false
+
   /**
    * The detail as a chrome (the fixed label "Summary", the bound "Order n", the action "Pay") and two
    * sections, each with a fixed title, a bound data line and a bound line. The sections take the
@@ -293,8 +299,9 @@ internal class B1Fixture(
     Column {
       Text("Summary")
       Text(if (id == null) "Order …" else "Order $id")
-      Section(0) { route -> SectionBody(0, (route as? Route.Detail)?.id) }
+      Section(0) { route -> SectionBody(0, if (captureChromeId) id else (route as? Route.Detail)?.id) }
       Section(1) { route -> SectionBody(1, (route as? Route.Detail)?.id) }
+      if (lateSection && id != null) Section(2) { route -> SectionBody(2, (route as? Route.Detail)?.id) }
       Text("Pay", Modifier.clickable { pays += id })
     }
   }

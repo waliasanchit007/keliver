@@ -387,7 +387,14 @@ class B1SectionsTest {
           assertTrue(f.host.reveal is Reveal.Cancelled, "${f.host.reveal}")
           val frames = mutableListOf(f.hostFrame())
           f.guestTasks()
-          for (which in order.drop(2)) frames += f.step(which)
+          val rest = order.drop(2)
+          for ((i, which) in rest.withIndex()) {
+            frames += f.step(which)
+            // Between the steps (before guestSettle): Cancelled holds until the LAST root reaches the ack's epoch.
+            if (i < rest.lastIndex) {
+              assertTrue(f.host.reveal is Reveal.Cancelled, "still Cancelled while a root lags (after ${NAMES[which]}): $order ${f.host.reveal}")
+            }
+          }
           f.guestSettle()
           frames += f.hostFrame()
           frames += f.hostFrame()
@@ -463,6 +470,67 @@ class B1SectionsTest {
       f.guestTasks()
       f.guestSettle()
       assertEquals(1, f.nav.leakedParks, "${f.nav.log}")
+    } finally {
+      f.close()
+    }
+  }
+
+  /**
+   * KNOWN BROKEN (review of #519, SECTIONS.md "A late section"): pins today's behaviour, which B2 must
+   * change. A Section that first appears AFTER the bind (a data-dependent branch) is registered paused
+   * (the entry was first composed as Prepared) and nothing ever slices it (`slice()` looks only at
+   * entries in `prepared`, and this one is on the stack): its placeholder never gets a content root, so
+   * the entry stays Pending for the rest of the visit and the host keeps drawing the list.
+   * When B2 fixes it (a section registered on a bound entry composes at once), flip the assertions.
+   */
+  @Test
+  fun aLateSectionNeverComposesAndTheBoundEntryStaysPendingUnderTheList() = runComposeUiTest {
+    val f = fixture()
+    try {
+      f.lateSection = true
+      f.prepare()
+      val id = f.nav.prepared.single().id
+      f.tap("plain 2") // the non-revealing path: the list stays drawn until the entry is effective
+      f.guestTasks()
+      f.guestSettle()
+      repeat(5) { f.hostFrame() }
+      val entry = f.host.container!!.entry(id)!!
+      assertNull(entry.effective, "BROKEN: still Pending, the late section has no content root: ${entry.contentEpochs}")
+      assertTrue(entry.contentEpochs.last() == null, "the late section's placeholder has no content root: ${entry.contentEpochs}")
+      assertFalse("s2:2" in f.composed, "BROKEN: the late section was never composed: ${f.composed}")
+      assertTrue(f.hostFrame().has("row 1"), "BROKEN: the list is still drawn under the bound entry")
+    } finally {
+      f.close()
+    }
+  }
+
+  /**
+   * The route rule's hazard, pinned (SECTIONS.md): a composable lambda is updated in place when the
+   * chrome recomposes (and then invalidates the section), so a lambda that captures the chrome's `id` is
+   * STALE in the section's composition until the chrome has recomposed. With the section stepping before
+   * the chrome, its content root is written at the NEW epoch with the OLD data; once the chrome's root
+   * is at the epoch too, the host calls the entry effective, and the section shows old data until its
+   * own next frame (a window of frames, shown and live: the host cannot see it).
+   */
+  @Test
+  fun aSectionLambdaCapturingTheChromesIdClaimsTheNewEpochWithOldData() = runComposeUiTest {
+    val f = fixture()
+    try {
+      f.captureChromeId = true
+      f.prepare()
+      val id = f.nav.prepared.single().id
+      f.tap("row 1")
+      f.guestTasks()
+      for (which in listOf(MAIN, S0, S1, CHROME)) f.step(which)
+      val entry = f.host.container!!.entry(id)!!
+      assertEquals(EntryState.Shown, entry.effective, "the host sees every root at the bound epoch")
+      val texts = f.textsOf(id)
+      assertTrue("Order 1" in texts && "line 1 of 1" in texts, "the chrome and the route-derived section are bound: $texts")
+      assertTrue("line 0 …" in texts && "line 0 of 1" !in texts, "section 0 shows the OLD data under the new epoch, live: $texts")
+      assertFalse(f.hostFrame().inert, "and the entry is live")
+      // Only the section's next frame (invalidated by the chrome's recomposition) repairs it.
+      f.step(S0)
+      assertTrue("line 0 of 1" in f.textsOf(id), "${f.textsOf(id)}")
     } finally {
       f.close()
     }

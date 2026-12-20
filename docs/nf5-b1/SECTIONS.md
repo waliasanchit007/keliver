@@ -8,7 +8,7 @@ breaking B1's invariants, and what does a section really cost?** Test and bench 
 API changed. **Nothing was run on a phone.**
 
 **Answer.** Yes on the invariants: I4b, I14, I12/I13 and I6 hold with all 24 orders of the four
-recomposers (the main composition, the entry's chrome, two sections), in 13 new host tests (and the 43
+recomposers (the main composition, the entry's chrome, two sections), in 13 new host tests (plus two that pin hazards: a late section and the route rule) (and the 43
 existing B1 tests still pass). On cost, **two sections do not fit 100 ms and neither does a chrome that
 holds the fixed widgets**: the largest call is 130 ms (two sections) or 107 ms (four sections, the
 chrome's call) on the A12 estimate. **A skeleton-only chrome with six sections fits: the largest call is
@@ -49,15 +49,20 @@ All in the B1 spike's source sets ([`README.md`](README.md), "What was built").
   `b1sec=1` (`B1Slices.kt`, `QuickJsProfile.kt`), run on Zipline QuickJS.
 
 **The route rule (a finding).** A section's content gets the entry's CURRENT route as a parameter and
-must derive everything that changes at the bind from it. A lambda that captures the enclosing
-composition's `id` is stale in the section's composition until the chrome has recomposed, and the
-section would already have written its content root at the new epoch: **old data under the new epoch,
-which the host's rule cannot see** (it is B1's stale-lambda finding, worse here). The fixture's sections
-never read the chrome's `id`.
+must derive everything that changes at the bind from it. A composable lambda that captures the enclosing
+composition's `id` is **not frozen** (a review of this PR assumed it was; the test showed otherwise):
+Compose updates it in place when the chrome recomposes and then invalidates the section. But until the
+chrome has recomposed it is stale in the section's composition, and a section that steps first writes
+its content root at the new epoch with the old data. Once the chrome's root is at the epoch too, the
+entry is effective and live, and the section shows **old data under the new epoch for a window of
+frames, which the host's rule cannot see** (B1's stale-lambda finding, worse here). Pinned by
+`aSectionLambdaCapturingTheChromesIdClaimsTheNewEpochWithOldData` (order main, s0, s1, chrome). The
+fixture's other sections never read the chrome's `id`. Enforcement is by API shape, not by lint: see
+B2 requirement 2 below.
 
 ## The four invariants
 
-`B1SectionsTest` (13 tests). "All 24 orders": the four recomposers' frame clocks stepped in every
+`B1SectionsTest` (13 tests for the invariants, 2 more that pin hazards, below). "All 24 orders": the four recomposers' frame clocks stepped in every
 permutation, one host frame after each step. Each assertion was checked to bite by two mutations (the
 host's rule looking at the chrome's root only: six tests fail; a bind that does not release the sections'
 effects: three fail).
@@ -72,8 +77,13 @@ effects: three fail).
 **A side finding, not about sections** (`findingAKeyedEffectRelaunchedHeldAtThePark`): an effect keyed on
 the route and composed for the unbound key relaunches at the park into the HELD dispatcher. The coroutine
 is unstarted but active, so the park check counts it as alive and disposes the parked entry. B1's own
-detail avoids it by composing the load only for an item. The park check should count started coroutines,
-or the rule should be written down for B2.
+detail avoids it by composing the load only for an item. It costs speed, not correctness (the next open
+composes fresh, the slow path), but a route-keyed load (`LaunchedEffect(route)`) is the usual pattern,
+so many real detail screens would lose the fast back: **a B2 design requirement**. The first idea,
+counting only started coroutines, has an objection (review of this PR): the held, unstarted effect
+starts at the NEXT bind, before the recomposition for the new key cancels it, so the unbound key's
+load would run once. B2 needs a rule of its own (for example, the park cancels the held effects of
+the unbound key before the check, or the unbound key never launches a load).
 
 ## What a section costs
 
@@ -102,8 +112,9 @@ the **splitting into calls costs 1-3% over that; the sections' structure costs t
 Reading:
 
 - **One start serves all sections** (SPEED.md asked). It was +6% in the estimate; measured it is +7 to
-  +32% because a section costs more than its widgets: about **0.9-1.1 ms (Mac) per section** (six sections
-  against two: (36.00 - 32.33) / 4, or against the q-runs' two-section totals, 31.62, (36.00 - 31.62) / 4), which is the section's `EntryComposition` (a `Recomposer`, a `Job`,
+  +32% because a section costs more than its widgets: about **1.1 ms (Mac) per section** (six sections
+  against two, both from the same session, the q-runs: (36.00 - 31.62) / 4; the 32.33 total is from the
+  r-runs, another session, and is not mixed in), which is the section's `EntryComposition` (a `Recomposer`, a `Job`,
   a coroutine, a `PausableComposition`; the skeleton call is 4.4 ms for six of them) and about three
   more protocol nodes per section (the placeholder entry, its `@epoch` root and the app's wrapper
   Column: 6-19% more nodes than the plain shell, at 0.23 ms per node). With its own start per section
@@ -127,32 +138,72 @@ Reading:
 
 ## What productizing sections in B2 costs, and what changes B0's or B2's design
 
-SPEED.md put productizing sections at 7-9 agent-days. **This step does not move that estimate**; what it
-adds is inside it:
+SPEED.md put productizing sections at 7-9 agent-days. **B2's estimate is not moved by this step, but a
+B0 ADDITION comes before B2** (item 1); the rest is inside the 7-9:
 
-1. **B0's wire needs a section node and a per-section ContentEpoch.** The host's I14 rule is "every
-   content root of the entry is at the entry's epoch", and it must know the entry's sections. The spike
-   did it in band (`@section=k` entries with a nested `@epoch=N` root, found by walking the entry's
-   tree). A real section node that carries its own `ContentEpoch` property saves two of the three extra
-   nodes per section (untested: two nodes at 0.23 ms is about 0.5 ms Mac, 5 ms A12, per section) and gives the
-   host a list instead of a walk. Rule to write down: **every Section placeholder exists from the
-   skeleton's first apply** (no conditional Section calls: the host would call the entry effective
-   between the skeleton and a late placeholder; not tested, the fixture's Sections are unconditional).
-2. **B2's section API is `Section(index) { route -> … }`, and the route rule is part of it** (a lint or a
-   type: the content lambda may not capture what the bind changes). 0.5 day inside the 7-9.
+1. **Sections need a B0 ADDITION before B2, at extras level 5.** B0 (PR #517, merging at extras level 4)
+   takes an entry's epoch from ONE `ExtraContentEpoch`, the content's direct root, and the production
+   host cannot walk widget trees (this spike's walk is reflection, `B1Host.kt` `childrenOf`, test code).
+   With sections, a host that implements #517 as it stands looks only at the chrome's root: that is
+   exactly the "host looks only at the chrome's root" mutation, which fails six of the 13 tests, so **I14
+   breaks** (a section lagging the bound epoch would be drawn). The addition, free before the freeze's
+   lock reset (`core-extras.lock.json` moves to level 5 instead of being final at 4):
+   - **a section widget**, `ExtraEntrySection` (a new tag), a transparent wrapper like
+     `ExtraContentEpoch`: one `Int` property, `contentEpoch` (the epoch its content was composed for),
+     one children slot (the section's content), placed by the guest in the chrome's layout where the
+     section goes; it replaces the spike's three nodes per section (placeholder entry, `@epoch` root,
+     the app's wrapper Column) by one;
+   - **how the host lists an entry's sections without reflection:** the host's `ExtraRetainedEntry`
+     widget already receives every descendant's `ChildrenChange` through its own content slot; each
+     `ExtraEntrySection` registers itself with the nearest enclosing entry when the factory creates it
+     (an `onAttach`-style callback on the widget, so the entry holds a set, not a tree walk) and
+     unregisters at `detach`. The entry's rule becomes: `effective()` is `Pending` unless `contentEpoch`
+     AND every registered section's `contentEpoch` equal `epoch`. A section widget with no content yet
+     has the unset value (0) and so holds the entry Pending, which is the spike's "placeholder without
+     a content root";
+   - **the host tests:** `RetainedEntryStatesTest`'s two orders extended with N sections, and the
+     spike's 24-order matrix ported (the four-recomposer tests port nearly line for line).
+   Cost: **about 1.5 agent-days** (the widget and its lock/API files 0.5, the registry and the rule 0.5,
+   the tests 0.5), in B0's PR if it is still open or a follow-up PR if not; it is NOT inside B2's 7-9,
+   and **B2's design is blocked on it**. The statement in an earlier draft that nothing changes B0's
+   schema beyond a "section node" was wrong: it is a schema change with its own lock-file step.
+   Rule to write down: **every Section exists from the skeleton's first apply**, because a section that
+   appears later breaks the entry (item 6).
+2. **B2's section API: the route rule is enforced by the API's shape.** Documented only, the rule is
+   not enforceable by a lint (a lint cannot know which captured values the bind changes). The shape
+   that enforces it: **sections are declared on the kind, outside composition**, with a typed route:
+   `KeliverNavKind<R>(sections = listOf(Section(0) { route: R -> … }, …))`, and the chrome contains
+   placeholders by index only (`SectionSlot(0)`). A content lambda declared on the kind cannot capture
+   the chrome's locals, because it is not nested in the chrome's composition: it gets `route` and
+   nothing else that changes at the bind. Pinned today by the test that shows the hazard
+   (`aSectionLambdaCapturingTheChromesIdClaimsTheNewEpochWithOldData`). 0.5-1 day inside the 7-9.
 3. **The entry controller (B1Nav's successor) owns a set of compositions**: release, hold, dispose, the
    park check and `changeCount` over all of them, preparation as a sequence of calls. Done in the
-   spike's controller and tested; B2 re-implements it in keliver-nav. The park check should count only
-   started coroutines (side finding).
-4. **B3's idle policy schedules calls**, not entries: one call per frame, the skeleton before the
+   spike's controller and tested; B2 re-implements it in keliver-nav. The park check has the
+   route-keyed-effect problem of the side finding above: **a B2 design requirement**, with a rule
+   of its own (not only "count started coroutines").
+4. **A late section (B2 requirement, found by review, pinned today as broken).** A `Section` that first
+   appears after the bind (a data-dependent branch) is registered paused, because the entry was first
+   composed as Prepared (`SectionSet.register`, `prepared && env.sliced`), and nothing ever slices it
+   (`slice()` looks only at entries in `prepared`; a bound entry is on the stack). Its placeholder never
+   gets a content root, so the entry stays Pending for the rest of the visit and, on the non-revealing
+   path, the host keeps drawing the list under the live screen (`aLateSectionNeverComposesAndThe
+   BoundEntryStaysPendingUnderTheList`). **The fix's shape:** a section registered on a BOUND entry (the
+   entry's epoch is past its prepared one, or its state is not Prepared) composes at once, as the
+   non-prepared branch already does (`setContentNow`); and, because the host calls the entry effective
+   between the chrome's apply and that section's, the rule in item 1 (every section exists from the
+   skeleton's first apply) is what keeps a late section from being a late *placeholder*: a conditional
+   section should be a section whose content is conditional, not a conditional section. The API shape of
+   item 2 (sections declared on the kind) makes that the only form.
+5. **B3's idle policy schedules calls**, not entries: one call per frame, the skeleton before the
    sections, and it should create each section's composition at its own call rather than all at the
    skeleton's (unmeasured; moves about 0.4 ms Mac from the skeleton, which is already under the limit).
-5. **Chrome-free kinds:** the heavy kind's app code puts the header and actions in sections
+6. **Chrome-free kinds:** the heavy kind's app code puts the header and actions in sections
    (the skeleton rule), so a kind's layout guidance changes (a doc item in the 7-9).
 
-Nothing here changes B0's schema beyond item 1 or B2's gate; no invariant needed a change of the host's
-reveal protocol (3.2): a half-prepared entry is simply never `Prepared and effective`, so the existing
-tap rules apply unchanged.
+B0's schema DOES change (item 1: a section widget, extras level 5). What does not change is the host's
+reveal protocol (3.2): no invariant needed one, since a half-prepared entry is simply never `Prepared
+and effective`, so the existing tap rules apply unchanged. B2's gate is unchanged.
 
 ## Not covered
 
@@ -162,15 +213,21 @@ tap rules apply unchanged.
   host's cost of applying N batches in the reveal; the first step measured preparation only.
 - The list kind (sections of rows, the viewport-sized skeleton), `heavy=2` (varied structure), iOS,
   nested sections, a tap that arrives while a call runs (a call is synchronous; it cannot), a Section
-  that appears conditionally.
+  that appears conditionally (pinned as broken, B2 requirement 4).
 - The host's section lookup uses reflection over the widgets (test code).
 
 ## What is left (agent-days)
 
-- A12 run of the sectioned shells and the bind: 1.5.
+Next steps BEFORE B2, in this order:
+
+- (a) **The bind's cost across the 7 compositions, measured** (main, chrome, six sections: each recomposes
+  and sends its own batch, the host applies N batches in the reveal; unmeasured today): with the A12 run
+  of the sectioned shells, 1.5.
+- (b) **B0's section node** (item 1 above: `ExtraEntrySection` at extras level 5, the host's registry and
+  the rule, the 24-order matrix ported): about 1.5, in or after #517.
 - The list kind's sections and the 11-row skeleton on this stack: 0.5-1.
-- B0's section node design and the lazy-creation variant, measured: 1 (inside B0 and B2's estimates).
-- Productizing sections (B2): 7-9, unchanged.
+- The lazy-creation variant (each section's composition at its own call), measured: 0.5.
+- Productizing sections (B2): 7-9, not moved by this step (the B0 addition above is separate).
 
 ## How to rerun
 
