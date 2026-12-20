@@ -195,6 +195,8 @@ class CallRecordEmitter(
     "kotlin.Long" to "long",
     "kotlin.Boolean" to "boolean",
     "kotlin.String" to "content",
+    // MS4-17e (§30.2): a `Char` travels as a one-character JSON string (it has no JSON type of its own).
+    "kotlin.Char" to "content",
   )
 
   private fun fqOf(t: KmType): String? = when (val c = t.classifier) {
@@ -253,6 +255,7 @@ class CallRecordEmitter(
       // A float that is not finite is not a JSON number: "NaN", "inf" and "-inf" travel as strings (Offset and Size do the same).
       fq == "kotlin.Float" -> "dev.keliver.calls.runtime.floatWire($v)"
       fq == "kotlin.Double" -> "dev.keliver.calls.runtime.doubleWire($v)"
+      fq == "kotlin.Char" -> "kotlinx.serialization.json.JsonPrimitive($v.toString())"
       fq in primitives -> "kotlinx.serialization.json.JsonPrimitive($v)"
       fq in hand -> hand.getValue(fq).enc(v)
       else -> "$v.call.toJson()"
@@ -267,6 +270,7 @@ class CallRecordEmitter(
       fq == "kotlin.Pair" -> "$j.jsonArray.let { Pair(${dec(t.arguments[0].type!!, "it[0]")}, ${dec(t.arguments[1].type!!, "it[1]")}) }"
       fq == "kotlin.Float" -> "decodeFloat($j)"
       fq == "kotlin.Double" -> "decodeDouble($j)"
+      fq == "kotlin.Char" -> "$j.jsonPrimitive.content.single()"
       fq in primitives -> "$j.jsonPrimitive.${primitives.getValue(fq)}"
       fq in hand -> hand.getValue(fq).dec(j)
       else -> "(GeneratedReplay.replay($j) as ${hostType(t).removeSuffix("?")})"

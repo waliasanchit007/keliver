@@ -1646,6 +1646,76 @@ onValueChange)` were error stubs: the type was unmapped, and a required one bloc
   so the guest can get a repeat of a value (`slider:75, slider:75`) where native Compose's own state stops it. The sequence
   of distinct values and the steps are native's (`SliderRangeTest` compares them with consecutive repeats collapsed).
 
+### 30.2 MS4-17e: `SecureTextField` / `OutlinedSecureTextField` (a `Char` in a call record, `TextObfuscationMode`)
+
+A password on a `TextFieldState` (the `TextFieldState` overloads take no `visualTransformation`) was an error stub: its
+`textObfuscationMode` had no mirror, and `textObfuscationCharacter` (a `Char`) crossed nowhere. Both blockers are one mechanism with
+`PasswordVisualTransformation(mask)`'s error overload, which this section also closes.
+
+- **`Char` crosses in a record.** `kotlin.Char` is a primitive of the values run (`CallRecordEmit.primitives`): one-character JSON string
+  on the wire (`JsonPrimitive(c.toString())`, read with `.content.single()`: JSON has no character type), `kotlin.Char` in the guest. A
+  producer parameter with a default is `kotlin.Char? = null` in the guest, as every defaulted parameter is. `PasswordVisualTransformation`
+  therefore takes its `mask` (`PasswordVisualTransformation('*')`), at its old lock tag 641 with a new wire field; the hand-written
+  error overload (`PasswordMask.kt`) is gone.
+- **`TextObfuscationMode` is a recorded alias.** Its companion constants (`Hidden`, `RevealLastTyped`, `System`, `Visible`) are four new
+  producers (values lock tags 956–959), the type a `widgetAliases` entry (so the guest writes `TextObfuscationMode.Hidden` under
+  `dev.keliver`) and a core `callRecordTypes` entry (§30). The values run now also reads `androidx.compose.foundation.text.input`; its
+  other types (`TextFieldState`, `TextFieldLineLimits`, `ExpandPolicy`) are `excludeTypes`, so the package adds the four producers and
+  nothing else.
+- **The widget parameter `Char`.** A `Char` is a wire primitive of the widget schema too (`Classify.primitives`): `kotlin.Char?` on the
+  wire, `null` when the guest's value is Compose's default. The editor's canvas reads one as the first character of the document's
+  string.
+- **A `Char` is `@StyleToken`.** The recorder's `Shell` level treats a `Char` as a String-bearing property (it replaces its text and asks the
+  widget for its lines), and a field's `textObfuscationCharacter` is a mask glyph, a style, never typed text: `FrameRules.category` gives a
+  `Char` `@StyleToken` (kept), so the secure fields' Shell frame is recorded (`notMeasured:10000125` otherwise). The two secure fields
+  join `ProductCorpusFrameGateTest`'s typed-text test (`TextFieldsHolding`): an empty one replays equal to live, and typed text never
+  reaches a stored frame at either level; their `#defaults`/`#explicit` rows in `frame-gate.expected.txt` are `differs: typed text` as
+  the other text fields' (the guest's "Sample", drawn as bullets, which a replayed-empty field omits).
+- **Defaults that name private members.** Compose's `SecureTextField` defaults `textObfuscationCharacter` to a private constant and
+  `keyboardOptions` to a private `SecureTextFieldKeyboardOptions` (neither importable). The config's `defaultOverrides` write them out:
+  `'\u2022'` and `KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)`, the same text in the guest (where the
+  field compares against it) and on the host (Compose's call). `SecureFieldsTest` compares each field's password flag and IME action with
+  native Compose's for the same source.
+- **Lock.** Core level 30 (the two widgets are tags 125 and 126, nothing renumbered); values level 3 (an append: 4 producers and `mask`).
+  An old host without the two widgets skips them (MS4-04) and MS4-23 refuses the bundle on the core level. A `mask` sent to a host that
+  predates it is the values level's case (MS4-23 carries the values level, §30): that host's replay of tag 641 builds
+  `PasswordVisualTransformation()` from the arguments it knows, so the default bullet shows (not run against an older host here).
+- **Tests.** `SecureFieldsTest` (it runs on the JVM and on the iOS simulator: `:keliver-compose-core-composeui:iosSimulatorArm64Test` with this test and `SwitchPaddingTest` passed, 5 tests, on 2026-12-20; the host side did change, with the two renderers, factory 103 and the `Char` decode): the guest draws 0 differing
+  pixels from native Compose for a hidden field, a reveal-last-typed one, a visible one, a `'*'` one and a `String` field with
+  `PasswordVisualTransformation('*')`; after a character is typed into the reveal field both sides still draw the same pixels (and the
+  picture differs from before the edit: the last character is shown); the password flag and IME action of each field are native's.
+  `CallRecordParamTest` pins the generated shapes; `PasswordVisualTransformation()` (a `String` field, the login form of §30) is
+  unchanged.
+
+### 30.3 MS4-17f: `SwitchDefaults.colors(...)` and the text fields' `contentPadding`
+
+- **`SwitchDefaults.colors(checkedTrackColor = …)`.** The 16 colour defaults name `SwitchTokens` values (`SwitchTokens.SelectedHandleColor.value`),
+  which §32's `themeTokenDefaults` already rewrites to the public theme value they stand for (`MaterialTheme.colorScheme.onPrimary`); all 16
+  parameters are listed, so the factory is an ordinary `DefaultsCall` (the guest sends only the colours that differ from its default, the
+  host's factory-tag-103 branch reads each of the 16 arguments, an unsent one falling back to the host's own copy of Compose's default
+  expression, and passes all 16 to `SwitchDefaults.colors`). Seven disabled colours are blends
+  (`onSurface.copy(alpha = 0.38f).compositeOver(surface)`): a guest's theme colour is a reference with no value to blend, so the
+  config's new `unspecifiedDefaults` gives those parameters the guest default `Color.Unspecified` ("not passed"; sent only when the screen
+  gives another colour) and the host keeps Compose's own expression. `colors()` with no argument is the old tag 72; the new overload is
+  factory tag 103 (core's lock), so an old host reads an unknown factory: MS4-04 reports it and the switch draws Compose's colours.
+- **`contentPadding` on the `TextFieldState` fields.** `PaddingValues` already crosses (`ButtonDefaults.ContentPadding`); the parameter
+  was in `dropParams` only because no factory could make a default. `TextField(state)` and `SecureTextField` default it to
+  `if (label == null || labelPosition is Above) contentPaddingWithoutLabel() else contentPaddingWithLabel()`; the guest cannot set
+  `labelPosition` (dropped: the host's `Attached` applies), so the config's `defaultOverrides` write `if (label == null) …` for the guest. The
+  host's renderer has no `label` local (a slot is only its presence flag, `p_labelPresent`), so an override may carry a second text after
+  `;host:` (`ParamInfo.hostDefaultText`) and the host's emitter uses that one: `if (p_labelPresent != true) …`. The merge with #496 (the
+  text fields replay empty) also puts both secure fields in the group's `replayEmpty` (their `state` is nullable on the wire, like the
+  other text fields', and `keliver-api.xml` carries that for the two new widgets; the frame-gate list lost its `notReplayable` rows).
+- **The three factories are computed in the guest** (`GuestComputedDefaults`, §31): `TextFieldDefaults.contentPaddingWithLabel` (16, 8,
+  16, 8), `contentPaddingWithoutLabel` (16 all round) and `OutlinedTextFieldDefaults.contentPadding` (16 all round) are
+  `PaddingValues(start, top, end, bottom)` over four `Dp`s. They replace the error stubs the generator wrote ("a factory of PaddingValues
+  is not mirrored"): a computed member now replaces a generated error stub of its name (it still refuses a real generated member).
+  `SwitchPaddingTest.theGuestComputedPaddingFactoriesAreComposes` compares each, with and without arguments, with Compose's.
+- **Lock.** The same core level 30 as §30.2 (one PR, one level): `contentPadding` joins the two `TextFieldState` fields' wire maps
+  (the parameters keep their position tags; `since` 30) and the factory tag 103. The values lock is unchanged by this part.
+- **Tests.** `SwitchPaddingTest`: a coloured switch (checked, unchecked, disabled checked, disabled unchecked) and a padded field of
+  each kind (`TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField`) draw 0 differing pixels from native.
+
 ## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
 
 (§31 is MS4-17b's scope receivers.)

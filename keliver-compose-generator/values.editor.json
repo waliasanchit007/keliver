@@ -2797,6 +2797,37 @@
         }
       ]
     },
+    "androidx.compose.foundation.text.input.TextObfuscationMode": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.foundation.text.input.TextObfuscationMode",
+      "interface": false,
+      "producers": [
+        {
+          "tag": 956,
+          "key": "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Hidden",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 957,
+          "key": "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#RevealLastTyped",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 958,
+          "key": "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#System",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 959,
+          "key": "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Visible",
+          "call": "static_prop",
+          "params": []
+        }
+      ]
+    },
     "androidx.compose.material3.ButtonColors": {
       "kind": "call-record",
       "guest": "dev.keliver.calls.compose.material3.ButtonColors",
@@ -12786,7 +12817,14 @@
           "tag": 641,
           "key": "androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)",
           "call": "ctor",
-          "params": []
+          "params": [
+            {
+              "name": "mask",
+              "type": "Char",
+              "optional": true,
+              "vararg": false
+            }
+          ]
         }
       ]
     },

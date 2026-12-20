@@ -125,6 +125,9 @@ KeliverComposeCore: widget OutlinedIconButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget OutlinedIconToggleButton
 KeliverComposeCore: widget OutlinedIconToggleButton.checked: kotlin.Boolean
 KeliverComposeCore: widget OutlinedIconToggleButton.enabled: kotlin.Boolean
+KeliverComposeCore: widget OutlinedSecureTextField
+KeliverComposeCore: widget OutlinedSecureTextField.enabled: kotlin.Boolean
+KeliverComposeCore: widget OutlinedSecureTextField.isError: kotlin.Boolean
 KeliverComposeCore: widget OutlinedTextField x2
 KeliverComposeCore: widget OutlinedTextField.enabled: kotlin.Boolean
 KeliverComposeCore: widget OutlinedTextField.isError: kotlin.Boolean
@@ -154,6 +157,9 @@ KeliverComposeCore: widget RowScopeNavigationBarItem.selected: kotlin.Boolean
 KeliverComposeCore: widget Scaffold
 KeliverComposeCore: widget SecondaryTabRow
 KeliverComposeCore: widget SecondaryTabRow.selectedTabIndex: kotlin.Int
+KeliverComposeCore: widget SecureTextField
+KeliverComposeCore: widget SecureTextField.enabled: kotlin.Boolean
+KeliverComposeCore: widget SecureTextField.isError: kotlin.Boolean
 KeliverComposeCore: widget SingleChoiceSegmentedButtonRow
 KeliverComposeCore: widget SingleChoiceSegmentedButtonRowScopeSegmentedButton
 KeliverComposeCore: widget SingleChoiceSegmentedButtonRowScopeSegmentedButton.enabled: kotlin.Boolean

@@ -1443,7 +1443,7 @@ class Emitter(
         val sentNullable = t.nullable || c.defaultCase == DefaultCase.EXPRESSION
         val wt = TypeMap.wireType(t, sentNullable)
         val plain = t.fq == TypeMap.IMAGE_MODEL || TypeMap.isPrimitive(t)
-        val default = c.param.defaultText
+        val default = c.param.hostDefaultText ?: c.param.defaultText
         if (default != null && c.defaultCase != DefaultCase.NONE) imports += expressionImports(default, d, mirror = false)
         val conv = hostConversion(t)
         val local = when {
@@ -1633,7 +1633,11 @@ class Emitter(
       // An entry without ':' (the prototype's `gatea`) writes the object here with no supertype (review of #433, H2).
       val supertype = config.objectSupertypes.firstOrNull { it.substringBefore(':') == ownerFq }?.takeIf { ':' in it }?.substringAfter(':')?.let { " : $it" }.orEmpty()
       sb.append("/** The guest's `$ownerFq`: the members the generated API names (design §5–§7). */\npublic object $simple$supertype {\n")
-      for (m in group.sortedBy { it.name }) {
+      // MS4-17f (§30.3): a member the guest computes itself replaces the error stub the generator would write for it
+      // (`TextFieldDefaults.contentPaddingWithLabel`: "a factory of PaddingValues is not mirrored").
+      val computedNames = config.guestComputedDefaults.filter { it.substringBeforeLast('.') == ownerFq }
+        .flatMap { GuestComputedDefaults.known.getValue(it).map { (name, _) -> name } }.toSet()
+      for (m in group.sortedBy { it.name }.filter { it.name !in computedNames }) {
         when (m) {
           is DefaultsMirror.Member.Reference -> {
             val (type, value) = when (m.type.fq) {
@@ -1668,7 +1672,10 @@ class Emitter(
       // MS4-17b (§31): members the guest computes itself (GuestComputedDefaults.kt), after the generated ones.
       for (key in config.guestComputedDefaults.filter { it.substringBeforeLast('.') == ownerFq }) {
         for ((name, text) in GuestComputedDefaults.known.getValue(key)) {
-          require(group.none { it.name == name }) { "guestComputedDefaults: $ownerFq.$name is already a generated member" }
+          // A generated member of that name is an error stub only (a computed one replaces it); anything else is the config's mistake.
+          require(group.none { it.name == name && !(it is DefaultsMirror.Member.Factory && factories.filter { f -> f.decl.owner == simple && f.decl.name == name }.all { f -> f.error != null }) }) {
+            "guestComputedDefaults: $ownerFq.$name is already a generated member"
+          }
           sb.append(text.prependIndent("  ")).append("\n\n")
         }
       }
@@ -2043,6 +2050,7 @@ class Emitter(
       t.fq == TypeMap.IMAGE_MODEL -> "a.string(\"$n\")"
       t.fq == "kotlin.String" -> "a.string(\"$n\")"
       t.fq == "kotlin.Int" -> "a.int(\"$n\")"
+      t.fq == "kotlin.Char" -> "a.string(\"$n\")?.singleOrNull()"
       t.fq == "kotlin.Boolean" -> "a.bool(\"$n\")"
       t.fq == "kotlin.Float" -> "a.float(\"$n\")"
       t.fq == "kotlin.Long" -> "a.long(\"$n\")"

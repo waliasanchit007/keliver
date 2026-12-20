@@ -935,8 +935,40 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedIconT
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenOutlinedSecureTextField1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/TextFieldColors;)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun enabled (Z)V
+	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getLeadingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getPlaceholder ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getPrefix ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSuffix ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun isError (Z)V
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun labelPresent (Z)V
+	public abstract fun leadingIconPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onKeyboardAction (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun onKeyboardActionEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun placeholderPresent (Z)V
+	public abstract fun prefixPresent (Z)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun suffixPresent (Z)V
+	public abstract fun supportingTextPresent (Z)V
+	public abstract fun textObfuscationCharacter (Ljava/lang/Character;)V
+	public abstract fun textObfuscationMode (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun textStyle (Ldev/keliver/compose/ui/text/TextStyle;)V
+	public abstract fun trailingIconPresent (Z)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextField1 : dev/keliver/widget/Widget {
 	public abstract fun colors (Ldev/keliver/compose/material3/TextFieldColors;)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
 	public abstract fun enabled (Z)V
 	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getLeadingIcon ()Ldev/keliver/widget/Widget$Children;
@@ -1113,6 +1145,37 @@ public abstract interface class dev/keliver/compose/core/widget/GenSecondaryTabR
 	public abstract fun getTabs ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun selectedTabIndex (I)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenSecureTextField1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/TextFieldColors;)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun enabled (Z)V
+	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getLeadingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getPlaceholder ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getPrefix ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSuffix ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun isError (Z)V
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun labelPresent (Z)V
+	public abstract fun leadingIconPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onKeyboardAction (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun onKeyboardActionEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun placeholderPresent (Z)V
+	public abstract fun prefixPresent (Z)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun suffixPresent (Z)V
+	public abstract fun supportingTextPresent (Z)V
+	public abstract fun textObfuscationCharacter (Ljava/lang/Character;)V
+	public abstract fun textObfuscationMode (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun textStyle (Ldev/keliver/compose/ui/text/TextStyle;)V
+	public abstract fun trailingIconPresent (Z)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRow1 : dev/keliver/widget/Widget {
@@ -1341,6 +1404,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextButton1 :
 
 public abstract interface class dev/keliver/compose/core/widget/GenTextField1 : dev/keliver/widget/Widget {
 	public abstract fun colors (Ldev/keliver/compose/material3/TextFieldColors;)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
 	public abstract fun enabled (Z)V
 	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getLeadingIcon ()Ldev/keliver/widget/Widget$Children;
@@ -1608,6 +1672,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenOutlinedCard2 ()Ldev/keliver/compose/core/widget/GenOutlinedCard2;
 	public abstract fun GenOutlinedIconButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedIconButton1;
 	public abstract fun GenOutlinedIconToggleButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedIconToggleButton1;
+	public abstract fun GenOutlinedSecureTextField1 ()Ldev/keliver/compose/core/widget/GenOutlinedSecureTextField1;
 	public abstract fun GenOutlinedTextField1 ()Ldev/keliver/compose/core/widget/GenOutlinedTextField1;
 	public abstract fun GenOutlinedTextField2 ()Ldev/keliver/compose/core/widget/GenOutlinedTextField2;
 	public abstract fun GenPadding1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding1;)V
@@ -1637,6 +1702,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public abstract fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public abstract fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
+	public abstract fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
 	public abstract fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
 	public abstract fun GenSelectableGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectableGroup1;)V
 	public abstract fun GenShadow1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenShadow1;)V

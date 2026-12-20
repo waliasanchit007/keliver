@@ -140,6 +140,28 @@ class GeneratedComposeValuesTest {
         "KeyboardOptions(autoCorrectEnabled = null)",
         setOf("dev.keliver.calls.compose.foundation.text.KeyboardOptions"),
       ),
+      // MS4-17e (§30.2): a Char in a record travels as a one-character string; the bullet is spelled as its escape.
+      Golden(
+        "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation",
+        "PasswordVisualTransformation('*')",
+        """{"call":641,"args":{"mask":"*"}}""",
+        "PasswordVisualTransformation('*')",
+        setOf("dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation"),
+      ),
+      Golden(
+        "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation",
+        "PasswordVisualTransformation('\\u2022')",
+        "{\"call\":641,\"args\":{\"mask\":\"\\u2022\"}}",
+        "PasswordVisualTransformation('\\u2022')",
+        setOf("dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation"),
+      ),
+      Golden(
+        "dev.keliver.calls.compose.foundation.text.input.TextObfuscationMode",
+        "TextObfuscationMode.Hidden",
+        """{"call":956}""",
+        "TextObfuscationMode.Hidden",
+        setOf("dev.keliver.calls.compose.foundation.text.input.TextObfuscationMode"),
+      ),
       Golden(
         "dev.keliver.calls.compose.ui.unit.DpSize",
         "DpSize(8.dp, 4.dp).times(2)",
@@ -287,6 +309,7 @@ class GeneratedComposeValuesTest {
       "kotlin.Long" -> JsonPrimitive(1L)
       "kotlin.Float", "kotlin.Double" -> JsonPrimitive(1.25)
       "kotlin.String" -> JsonPrimitive("value")
+      "kotlin.Char" -> JsonPrimitive("*")
       "kotlin.collections.List" -> JsonArray(listOf(exampleArgument(arguments.single(), visiting)))
       "kotlin.Pair" -> JsonArray(arguments.map { exampleArgument(it, visiting) })
       "androidx.compose.ui.unit.Dp" -> readExample("8.dp", ComposeValues.DP)

@@ -1967,19 +1967,19 @@ public object OutlinedTextFieldDefaults {
     return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(80, args))
   }
 
-  /** Default content padding of the input field within the [OutlinedTextField]. */
-  @Deprecated("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
-  public fun contentPadding(
-    start: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    top: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    end: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    bottom: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.foundation.layout.PaddingValues = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
-
   /** A reference: the host reads `OutlinedTextFieldDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("OutlinedTextFieldDefaults.shape")
+
+  /** Compose's `contentPadding`: the padding of [OutlinedTextField]'s `contentPadding`, computed in the guest (design §30.3). */
+  public fun contentPadding(
+    start: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    top: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    end: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    bottom: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+  ): dev.keliver.compose.foundation.layout.PaddingValues =
+    dev.keliver.compose.foundation.layout.PaddingValues(start = start, top = top, end = end, bottom = bottom)
 }
 
 /** The guest's `androidx.compose.material3.ProgressIndicatorDefaults`: the members the generated API names (design §5–§7). */
@@ -2393,26 +2393,44 @@ public object SwitchDefaults {
   ): dev.keliver.compose.material3.SwitchColors = dev.keliver.compose.material3.SwitchColors(dev.keliver.compose.wire.DefaultsCall(72))
 
   /** Creates a [SwitchColors] that represents the different colors used in a [Switch] in different states. */
-  @Deprecated("Keliver: 'checkedThumbColor': its default `SwitchTokens.SelectedHandleColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
   public fun colors(
-    checkedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    checkedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    checkedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    checkedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    uncheckedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    uncheckedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    uncheckedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    uncheckedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledCheckedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledCheckedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledCheckedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledCheckedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledUncheckedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledUncheckedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledUncheckedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-  ): dev.keliver.compose.material3.SwitchColors = throw UnsupportedOperationException("Keliver: 'checkedThumbColor': its default `SwitchTokens.SelectedHandleColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    checkedThumbColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimary,
+    checkedTrackColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    checkedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
+    checkedIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    uncheckedThumbColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.outline,
+    uncheckedTrackColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    uncheckedBorderColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.outline,
+    uncheckedIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    disabledCheckedThumbColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
+    disabledCheckedTrackColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
+    disabledCheckedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
+    disabledCheckedIconColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
+    disabledUncheckedThumbColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
+    disabledUncheckedTrackColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
+    disabledUncheckedBorderColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
+    disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
+  ): dev.keliver.compose.material3.SwitchColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (checkedThumbColor != (MaterialTheme.colorScheme.onPrimary)) args[1] = dev.keliver.compose.wire.defaultsArg(checkedThumbColor)
+    if (checkedTrackColor != (MaterialTheme.colorScheme.primary)) args[2] = dev.keliver.compose.wire.defaultsArg(checkedTrackColor)
+    if (checkedBorderColor != (Color.Transparent)) args[3] = dev.keliver.compose.wire.defaultsArg(checkedBorderColor)
+    if (checkedIconColor != (MaterialTheme.colorScheme.onPrimaryContainer)) args[4] = dev.keliver.compose.wire.defaultsArg(checkedIconColor)
+    if (uncheckedThumbColor != (MaterialTheme.colorScheme.outline)) args[5] = dev.keliver.compose.wire.defaultsArg(uncheckedThumbColor)
+    if (uncheckedTrackColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[6] = dev.keliver.compose.wire.defaultsArg(uncheckedTrackColor)
+    if (uncheckedBorderColor != (MaterialTheme.colorScheme.outline)) args[7] = dev.keliver.compose.wire.defaultsArg(uncheckedBorderColor)
+    if (uncheckedIconColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[8] = dev.keliver.compose.wire.defaultsArg(uncheckedIconColor)
+    if (disabledCheckedThumbColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledCheckedThumbColor)
+    if (disabledCheckedTrackColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledCheckedTrackColor)
+    if (disabledCheckedBorderColor != (Color.Transparent)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledCheckedBorderColor)
+    if (disabledCheckedIconColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(disabledCheckedIconColor)
+    if (disabledUncheckedThumbColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedThumbColor)
+    if (disabledUncheckedTrackColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedTrackColor)
+    if (disabledUncheckedBorderColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedBorderColor)
+    if (disabledUncheckedIconColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedIconColor)
+    return dev.keliver.compose.material3.SwitchColors(dev.keliver.compose.wire.DefaultsCall(103, args))
+  }
 }
 
 /** The guest's `androidx.compose.material3.TabRowDefaults`: the members the generated API names (design §5–§7). */
@@ -2569,28 +2587,28 @@ public object TextFieldDefaults {
     return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(79, args))
   }
 
-  /** Default content padding of the input field within the [TextField] when there is an inside label. */
-  @Deprecated("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
-  public fun contentPaddingWithLabel(
-    start: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    end: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    top: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    bottom: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.foundation.layout.PaddingValues = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
-
-  /** Default content padding of the input field within the [TextField] when the label is null or positioned [TextFieldLabelPosition.Above]. */
-  @Deprecated("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
-  public fun contentPaddingWithoutLabel(
-    start: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    top: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    end: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-    bottom: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
-  ): dev.keliver.compose.foundation.layout.PaddingValues = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
-
   /** A reference: the host reads `TextFieldDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TextFieldDefaults.shape")
+
+  /** Compose's `contentPaddingWithLabel`: the padding of [TextField]'s `contentPadding` when it has an inside label, computed in the guest (design §30.3). */
+  public fun contentPaddingWithLabel(
+    start: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    end: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    top: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8.0f),
+    bottom: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8.0f),
+  ): dev.keliver.compose.foundation.layout.PaddingValues =
+    dev.keliver.compose.foundation.layout.PaddingValues(start = start, top = top, end = end, bottom = bottom)
+
+  /** Compose's `contentPaddingWithoutLabel`: the padding of [TextField]'s `contentPadding` when the label is null or above the field, computed in the guest (design §30.3). */
+  public fun contentPaddingWithoutLabel(
+    start: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    top: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    end: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+    bottom: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(16.0f),
+  ): dev.keliver.compose.foundation.layout.PaddingValues =
+    dev.keliver.compose.foundation.layout.PaddingValues(start = start, top = top, end = end, bottom = bottom)
 }
 
 /** The guest's `androidx.compose.material3.TimePickerDefaults`: the members the generated API names (design §5–§7). */
