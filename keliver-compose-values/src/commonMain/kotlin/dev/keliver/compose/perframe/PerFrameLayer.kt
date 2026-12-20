@@ -54,18 +54,53 @@ public object LayerSlots {
  * reported once and leaves the recording at rest.
  */
 @KeliverGeneratedApi
-public fun perFrameLayer(site: String, debug: Boolean?, run: (FloatArray) -> Unit): PerFrameForm? {
+public fun perFrameLayer(site: String, debug: Boolean?, run: (FloatArray) -> Unit): PerFrameForm? = perFrameLayer(site, debug, ProbeRun(), run)
+
+/** A layer block's recording and its form, as [perFrameLayerRemembered] keeps them. */
+@KeliverGeneratedApi
+public class RememberedLayer<T>(public val form: PerFrameForm?, public val value: T)
+
+/**
+ * MS4-51b remainder (design §37.4): [perFrameLayer] in [PerFrameCache], keyed by the block instance (Compose's strong skipping
+ * keeps an instance while its captures are the same) and the size it is recorded at, and counted by [PerFrameBudget] under
+ * [site] as a lambda's probe is. [record] is what the caller does in one probing run: it calls the function it is given (the
+ * layer probe, which runs the block at rest and at the probe values) and builds its value from the first run (a
+ * `graphicsLayer` block's recording at rest); both are kept together. The probe is recomputed only when a snapshot state the
+ * block read changed (guest state, an animated target), when the block's animated reference changed its spec or label, or
+ * when the block is a new instance or is recorded at another size (a first probe: not counted). A re-probe more than
+ * [PerFrameBudget.PER_SECOND] times a second reports once, as a lambda's does.
+ */
+@KeliverGeneratedApi
+public fun <T : Any> perFrameLayerRemembered(
+  block: Any,
+  site: String,
+  debug: Boolean?,
+  widthPx: Float,
+  heightPx: Float,
+  record: (probe: ((FloatArray) -> Unit) -> PerFrameForm?) -> T,
+): RememberedLayer<T> {
+  val p = PerFrameCache.remembered(block, site, debug, variant = widthPx.toRawBits() to heightPx.toRawBits(), sampled = false) { run ->
+    var form: PerFrameForm? = null
+    val value = record { r -> perFrameLayer(site, debug, run, r).also { form = it } }
+    ProbeOutcome(form, value)
+  }
+  @Suppress("UNCHECKED_CAST")
+  return RememberedLayer(p.form, p.extra as T)
+}
+
+internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, run: (FloatArray) -> Unit): PerFrameForm? {
   val names = PerFrameLayerForm.SETTERS.keys.toList()
   val rest = PerFrameLayerForm.SETTERS.values.toFloatArray()
-  val probeRun = ProbeRun()
   // One block run gives every setter at once; the probe asks per component, so the runs are kept by input.
-  val memo = HashMap<Int, FloatArray>()
+  val memo = HashMap<Long, FloatArray>()
   val lambda: () -> FloatArray = {
-    val key = probeRun.x.toRawBits()
+    // The input pair (the second is 0 for a block of one host value).
+    val key = (probeRun.x.toRawBits().toLong() shl 32) xor (probeRun.y.toRawBits().toLong() and 0xffffffffL)
     val hit = if (probeRun.discovering) null else memo[key]
     if (hit != null) {
-      // A value already computed for this input (by another component's probe): the read was made then.
+      // A value already computed for these inputs (by another component's probe): the reads were made then.
       probeRun.readChosen = true
+      probeRun.readChosen2 = true
       hit
     } else {
       val values = rest.copyOf()
