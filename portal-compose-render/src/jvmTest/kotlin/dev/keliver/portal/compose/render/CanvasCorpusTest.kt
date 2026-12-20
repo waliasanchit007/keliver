@@ -72,8 +72,10 @@ import dev.keliver.compose.core.composeui.samples.guest.ScaffoldArithmetic
 import dev.keliver.compose.core.composeui.samples.guest.ScaffoldList
 import dev.keliver.compose.core.composeui.samples.guest.ScaffoldScreen
 import dev.keliver.compose.core.composeui.samples.guest.ScopeReceiversPanel
+import dev.keliver.compose.core.composeui.samples.guest.SecureFields
 import dev.keliver.compose.core.composeui.samples.guest.SizeReadout
 import dev.keliver.compose.core.composeui.samples.guest.StaggeredDots
+import dev.keliver.compose.core.composeui.samples.guest.SwitchColorsPadding
 import dev.keliver.compose.core.composeui.samples.guest.TooltipPositionPanel
 import dev.keliver.compose.core.composeui.samples.guest.TooltipsPanel
 import dev.keliver.compose.core.composeui.samples.guest.VisibilityReadout
@@ -114,7 +116,8 @@ class CanvasCorpusTest {
   private val exempt = mapOf(
     // The guest's factory elides the arguments equal to the default (pressed, focused, hovered elevation = defaultElevation here);
     // portal-ingest keeps all six as written. The same elevations, a different wire.
-    "GeneratedCorpus.kt:S375" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
+    // MS4-17e/f: S375 before four new samples were generated ahead of it (CardDefaults.outlinedCardElevation's sample).
+    "GeneratedCorpus.kt:S379" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
     // MS4-29f: ingest reads `animateContentSize(animationSpec = tween(300))` now, but the generated renderer takes the stub's default for an
     // animation spec by design (the canvas draws the start state: the emitter's "animation spec (Gate B-e)" rule), so the canvas sends the
     // default spring where the compiled sample sends the tween. Exact cause: the spec is read and kept in the document, not drawn.
@@ -163,6 +166,8 @@ class CanvasCorpusTest {
     hand("SizeCallbackSamples.kt", "PlacedReadout") { PlacedReadout() },
     hand("SizeCallbackSamples.kt", "VisibilityReadout") { VisibilityReadout() },
     hand("M3LoginForm.kt", "M3LoginForm") { M3LoginForm {} },
+    hand("SecureFields.kt", "SecureFields") { SecureFields() },
+    hand("SwitchColorsPadding.kt", "SwitchColorsPadding") { SwitchColorsPadding() },
     hand("RichText.kt", "RichTextPanel") { RichTextPanel {} },
     hand("RichText.kt", "PressedLinkPanel") { PressedLinkPanel {} },
     hand("RichTextFields.kt", "RichTextFieldsPanel", mapOf("variant" to 0)) { RichTextFieldsPanel(0) },
@@ -268,7 +273,7 @@ class CanvasCorpusTest {
       return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = rec.rawReasons.ifEmpty { listOf("RawCode node") } }
     }
     val problems = mutableListOf<String>()
-    val env = CanvasEnv(bind = { s.binds[it] }, problem = { problems += it })
+    val env = testEnv(bind = { s.binds[it] }, problem = { problems += it })
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
     val actual = try {
       canvas.take()
@@ -369,6 +374,6 @@ class CanvasCorpusTest {
     // draw with a named exemption (S008, S010: the canvas takes the default for an animation spec): exempt 1 -> 3.
     // MS4-20c (#495): + four K5 samples (AnimatedContent, Crossfade: hand-written, not in the generated catalog): RawCode 288 -> 292.
     // #499 / U73: StaggeredDots.kt adds two samples (Dot, StaggeredDots), both RawCode (`graphicsLayer {}` and a private helper are not read): 609 -> 611, RawCode 292 -> 294.
-    const val EXPECTED_TOTALS = "611 samples: {K11 event=1, RawCode=294, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=44, unreadable value=4}"
+    const val EXPECTED_TOTALS = "618 samples: {K11 event=1, RawCode=299, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=46, unreadable value=4}"
   }
 }

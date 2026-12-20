@@ -165,6 +165,11 @@ internal class ProbeRun {
   var chosen: Any? = null
   var x = 0f
 
+  /** The second input of a lambda that reads two host values (design §37.4), with its probe value; null: one input. */
+  var chosen2: Any? = null
+  var y = 0f
+  var readChosen2 = false
+
   /** The hooked reads at discovery, in order, with the value each returned. */
   val discovered = LinkedHashMap<Any, Any?>()
 
@@ -172,8 +177,8 @@ internal class ProbeRun {
   var second: Any? = null
   var readChosen = false
 
-  /** The animated input and the reference its form carries (a changed spec or label re-probes: design §37.1). */
-  var inputRef: Pair<ReadHandle<*>, AnimatedRef>? = null
+  /** The animated inputs and the reference each form carries (a changed spec or label re-probes: design §37.1). */
+  val inputRefs = ArrayList<Pair<ReadHandle<*>, AnimatedRef>>()
 
   /** A refusal left for the next widget stub to settle: such a result is not remembered. */
   var unsettled = false
@@ -188,6 +193,10 @@ internal class ProbeRun {
     if (handle === chosen) {
       readChosen = true
       return handle.probeValue(x)
+    }
+    if (handle === chosen2) {
+      readChosen2 = true
+      return handle.probeValue(y)
     }
     second = handle
     throw ProbeAbort
@@ -211,6 +220,10 @@ internal class ProbeRun {
       readChosen = true
       return JsonPrimitive(x)
     }
+    if (key == chosen2) {
+      readChosen2 = true
+      return JsonPrimitive(y)
+    }
     second = key
     throw ProbeAbort
   }
@@ -219,7 +232,11 @@ internal class ProbeRun {
 /** What a stub's message calls the lambda's parameter: `LinearProgressIndicator(progress = { … })`. */
 internal class Site(val text: String)
 
+/** The two inputs of a lambda that reads two host values (design §37.4), as a message names them. */
+internal class TwoReads(val a: Any, val b: Any)
+
 private fun describe(h: Any): String = when (h) {
+  is TwoReads -> "two host values (${describe(h.a)} and ${describe(h.b)})"
   is ReadHandle<*> -> h.ref.label?.let { "the animated value '$it' (${h.kind})" } ?: "an animated value of ${h.kind}"
   is RemoteRead -> "the host's per-frame field `${h.field.name}`"
   else -> h.toString()
@@ -243,6 +260,9 @@ private fun message(site: Site, input: Any?, e: NotBindable): String {
     NotBindable.Kind.TWO_INPUTS ->
       "$head ${e.detail}. A per-frame lambda may follow one host value; give the derived value its own `animate*AsState`, or " +
         "combine the targets in guest state and animate the result."
+    NotBindable.Kind.NOT_SEPARABLE ->
+      "$head ${e.detail}. With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each, or a shifted or scaled product `k + m * f(a) * g(b)` " +
+        "($FORMS); give the combined value its own `animate*AsState`, or combine the targets in guest state and animate the result."
     NotBindable.Kind.UNOBSERVABLE ->
       "$head ${e.detail}: it reads something the guest cannot observe (a plain `var`, a clock, a random number). Keep it in " +
         "`mutableStateOf`, or pass the value itself."
@@ -273,6 +293,28 @@ private fun usualRange(h: ReadHandle<*>, target: Float): ProbeRange =
  */
 private fun remoteRange(f: PerFrameField, rest: Float): ProbeRange =
   ProbeRange(minOf(f.usualStart, rest), maxOf(f.usualEnd, rest), lo = f.domainStart, hi = f.domainEnd)
+
+private fun targetOf(v: Any?): Float = when (v) {
+  is Float -> v
+  is dev.keliver.compose.ui.unit.Dp -> v.value
+  else -> error("Keliver: an animated value of an unexpected type: $v")
+}
+
+/** The usual range and domain an input is probed over (an animated value's, or a remote per-frame field's). */
+private fun rangeOf(h: Any, target: Float): ProbeRange = when (h) {
+  is RemoteRead -> remoteRange(h.field, target)
+  else -> usualRange(h as ReadHandle<*>, target)
+}
+
+/** [h] as the form's animated input (null when it is a remote field); records the reference so a changed spec re-probes. */
+private fun animatedInput(h: Any, target: Float, run: ProbeRun): PerFrameInput? {
+  if (h !is ReadHandle<*>) return null
+  run.inputRefs += h to h.ref
+  return PerFrameInput(h.ref, if (h.type == DP_READ) PerFrameForm.INPUT_DP else PerFrameForm.INPUT_FLOAT, fr(target))
+}
+
+/** [h] as the form's remote input (null when it is an animated value). */
+private fun remoteInput(h: Any): PerFrameRemoteInput? = (h as? RemoteRead)?.let { PerFrameRemoteInput(it.obj.id, it.obj.type, it.member) }
 
 /** Counts of the last probe run, for tests and MS4-20d's cost records. */
 @KeliverGeneratedApi
@@ -320,10 +362,67 @@ internal fun <R> probe(
       if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
       val reads = run.discovered.keys.toList()
       reads.firstOrNull { it is ReadHandle<*> && it.type == COLOR_READ }?.let { throw NotBindable(describe(it), NotBindable.Kind.COLOUR) }
-      if (reads.size > 1) {
-        throw NotBindable("it reads two host values (${reads.joinToString(" and ") { describe(it) }})", NotBindable.Kind.TWO_INPUTS)
+      if (reads.size > 2 || (reads.size == 2 && rounded)) {
+        throw NotBindable("it reads ${if (reads.size == 2) "two" else reads.size.toString()} host values (${reads.joinToString(" and ") { describe(it) }})", NotBindable.Kind.TWO_INPUTS)
       }
       fallback.forEachIndexed { k, v -> if (!v.isFinite()) throw NotBindable("its component $k is not finite at rest ($v)", NotBindable.Kind.NOT_FINITE) }
+      if (reads.size == 2) {
+        // Two host values (design §37.4): a sum or a product of one form of each.
+        val (h1, h2) = reads
+        val t1 = targetOf(run.discovered.getValue(h1))
+        val t2 = targetOf(run.discovered.getValue(h2))
+        if (!t1.isFinite()) throw NotBindable("${describe(h1)} is not finite ($t1)", NotBindable.Kind.NOT_FINITE)
+        if (!t2.isFinite()) throw NotBindable("${describe(h2)} is not finite ($t2)", NotBindable.Kind.NOT_FINITE)
+        run.discovering = false
+        run.chosen = h1
+        run.chosen2 = h2
+        fun at2(x: Float, y: Float, k: Int): Float {
+          calls++
+          run.x = x
+          run.y = y
+          run.readChosen = false
+          run.readChosen2 = false
+          run.second = null
+          val result = try {
+            lambda()
+          } catch (e: ProbeAbort) {
+            null
+          } catch (e: NotBindable) {
+            throw e
+          } catch (e: Exception) {
+            if (run.second == null) throw NotBindable("it throws at inputs ($x, $y) (${e.message ?: e::class.simpleName})", NotBindable.Kind.THROWS)
+            null
+          }
+          run.second?.let {
+            throw NotBindable(
+              "it reads three host values (${describe(h1)}, ${describe(h2)} and ${describe(it)}), the third only at some inputs",
+              NotBindable.Kind.TWO_INPUTS,
+            )
+          }
+          if (!run.readChosen || !run.readChosen2) {
+            throw NotBindable(
+              "it reads ${describe(h1)} and ${describe(h2)} at rest but not both at inputs ($x, $y), so it follows another value there",
+              NotBindable.Kind.TWO_INPUTS,
+            )
+          }
+          if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
+          @Suppress("UNCHECKED_CAST")
+          return components(result as R, k)
+        }
+        val r1 = rangeOf(h1, t1)
+        val r2 = rangeOf(h2, t2)
+        input = TwoReads(h1, h2) // the message names both
+        val out = List(size) { k -> recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2).component }
+        return@observe perFrameFormJson(
+          first = animatedInput(h1, t1, run),
+          firstRemote = remoteInput(h1),
+          second = animatedInput(h2, t2, run),
+          secondRemote = remoteInput(h2),
+          components = out,
+          ctor = ctor,
+          fallback = fallback,
+        )
+      }
       val h = reads.singleOrNull()
       if (h == null) {
         // A constant (rows 4 and 5): still a re-probe when the guest state it read changes. One repeat for a plain var.
@@ -337,11 +436,7 @@ internal fun <R> probe(
         return@observe perFrameFormJson(null, List(size) { PerFrameComponent.Constant(fr(fallback[it])) }, ctor, fallback)
       }
       input = h
-      val target = when (val v = run.discovered[h]) {
-        is Float -> v
-        is dev.keliver.compose.ui.unit.Dp -> v.value
-        else -> error("Keliver: an animated value of an unexpected type: $v")
-      }
+      val target = targetOf(run.discovered[h])
       if (!target.isFinite()) throw NotBindable("${describe(h)} is not finite ($target)", NotBindable.Kind.NOT_FINITE)
       run.discovering = false
       run.chosen = h
@@ -373,21 +468,14 @@ internal fun <R> probe(
         @Suppress("UNCHECKED_CAST")
         return components(result as R, k)
       }
-      val range = when (h) {
-        is RemoteRead -> remoteRange(h.field, target)
-        else -> usualRange(h as ReadHandle<*>, target)
-      }
+      val range = rangeOf(h, target)
       val out = List(size) { k ->
         val f: (Float) -> Float = { x -> at(fr(x), k) }
         (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
       }
       when (h) {
         is RemoteRead -> perFrameFormJson(PerFrameRemoteInput(h.obj.id, h.obj.type, h.member), out, ctor, fallback)
-        else -> {
-          h as ReadHandle<*>
-          run.inputRef = h to h.ref
-          perFrameFormJson(PerFrameInput(h.ref, if (h.type == DP_READ) PerFrameForm.INPUT_DP else PerFrameForm.INPUT_FLOAT, fr(target)), out, ctor, fallback)
-        }
+        else -> perFrameFormJson(animatedInput(h, target, run), out, ctor, fallback)
       }
     }
   } catch (e: NotBindable) {
@@ -448,10 +536,17 @@ public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debu
   }
 
 /** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */
-private class Probed(val form: PerFrameForm, val inputRef: Pair<ReadHandle<*>, AnimatedRef>?, val unsettled: Boolean) {
-  override fun equals(other: Any?): Boolean = other is Probed && other.form == form
-  override fun hashCode(): Int = form.hashCode()
+internal class Probed(val form: PerFrameForm?, val inputRefs: List<Pair<ReadHandle<*>, AnimatedRef>>, val unsettled: Boolean, val extra: Any? = null) {
+  override fun equals(other: Any?): Boolean = other is Probed && other.form == form && other.extra == extra
+  override fun hashCode(): Int = (form?.hashCode() ?: 0) * 31 + (extra?.hashCode() ?: 0)
 }
+
+/**
+ * What one probe run gives [PerFrameCache]: the form (null for a layer block none of whose setters follows a host value) and
+ * [extra], what the caller computed in the same run and wants kept with it (a `graphicsLayer` block's recording at rest;
+ * compared with `equals`, so an unchanged re-probe does not recompose).
+ */
+internal class ProbeOutcome(val form: PerFrameForm?, val extra: Any? = null)
 
 /**
  * MS4-51b slice 2a (design §37.1): probes remembered. Each lambda's probe is a `derivedStateOf`, so it runs again only when
@@ -463,7 +558,14 @@ private class Probed(val form: PerFrameForm, val inputRef: Pair<ReadHandle<*>, A
 internal object PerFrameCache {
   const val SIZE: Int = 256
 
-  private class Entry(val site: String, val debug: Boolean?, val state: State<Probed>, val probe: (ProbeRun) -> PerFrameForm) {
+  private class Entry(
+    val site: String,
+    val debug: Boolean?,
+    val variant: Any?,
+    val sampled: Boolean,
+    val state: State<Probed>,
+    val probe: (ProbeRun) -> ProbeOutcome,
+  ) {
     var hits = 0
 
     /** The build for the sampled check: [debug], or what the stub the modifier is passed to settled ([settlePerFrameRefusals]). */
@@ -484,18 +586,21 @@ internal object PerFrameCache {
    * caller to what the lambda reads).
    */
   private fun sample(e: Entry, remembered: Probed) {
+    // A graphicsLayer block's check is PerFrameLayerSampler's (it also holds the size the recording was made at).
+    if (!e.sampled) return
+    val held = remembered.form ?: return
     if (e.sampleDebug == null && e.debug == null && !e.queued) awaitBuild(e)
     if (e.sampleDebug != true || PerFrameProbes.sampleEvery <= 0) return
     e.hits++
     if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
     val fresh = try {
-      Snapshot.withoutReadObservation { e.probe(ProbeRun()) }
+      Snapshot.withoutReadObservation { e.probe(ProbeRun()).form }
     } catch (x: PerFrameLambdaException) {
       AnimationMismatches.report(x.message + SAMPLED_NOTE)
       return
     }
-    if (sameForm(fresh, remembered.form)) return
-    val host = remembered.form.fallback()?.joinToString(prefix = "[", postfix = "]")
+    if (fresh == null || sameForm(fresh, held)) return
+    val host = held.fallback()?.joinToString(prefix = "[", postfix = "]")
     val guest = fresh.fallback()?.joinToString(prefix = "[", postfix = "]")
     AnimationMismatches.report(
       "Keliver: `${e.site}` gave a different form when probed again (its value at rest is $guest in the guest, $host in the form the " +
@@ -515,7 +620,7 @@ internal object PerFrameCache {
     if (fresh == remembered) return true
     val a = fresh.json as? JsonObject ?: return false
     val b = remembered.json as? JsonObject ?: return false
-    val remote = (a["in"] as? JsonObject)?.containsKey("remote") == true
+    val remote = (a["in"] as? JsonObject)?.containsKey("remote") == true || (a["in2"] as? JsonObject)?.containsKey("remote") == true
     return remote && a.filterKeys { it != "fb" } == b.filterKeys { it != "fb" }
   }
 
@@ -546,19 +651,27 @@ internal object PerFrameCache {
     if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)(null)
   }
 
-  fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm {
+  fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm =
+    remembered(lambda, site, debug, null, sampled = true) { run -> ProbeOutcome(probe(run)) }.form!!
+
+  /**
+   * The remembered probe of [lambda] (a value lambda, or a `graphicsLayer {}` block: design §37.4). [variant] is what else the
+   * probe depends on without reading snapshot state (a layer block's size): an entry made for another variant is dropped and
+   * probed again as a first probe. [sampled] says [sample] covers the entry (a layer block's check is [PerFrameLayerSampler]'s).
+   */
+  fun remembered(lambda: Any, site: String, debug: Boolean?, variant: Any?, sampled: Boolean, probe: (ProbeRun) -> ProbeOutcome): Probed {
     // The build an earlier entry of this lambda was settled with: a re-probe of it (its input changed) keeps it.
     var carried: Boolean? = null
-    entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug }?.let { e ->
+    entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug && it.variant == variant && it.sampled == sampled }?.let { e ->
       carried = e.sampleDebug
       val p = e.state.value
       // Re-probed just now into a refusal for the next stub: returned, no longer kept.
-      if (p.unsettled) return p.form
-      val current = p.inputRef?.let { (h, ref) -> h.ref == ref } ?: true
+      if (p.unsettled) return p
+      val current = p.inputRefs.all { (h, ref) -> h.ref == ref }
       if (current) {
         entries[lambda] = e
         sample(e, p)
-        return p.form
+        return p
       }
     }
     // The budget's key is the lambda's class: one per lambda literal, so one per call site (not per instance, not per
@@ -573,17 +686,18 @@ internal object PerFrameCache {
       if (computed) PerFrameBudget.count(site0, site)
       computed = true
       val run = ProbeRun()
-      Probed(probe(run), run.inputRef, run.unsettled)
+      val out = probe(run)
+      Probed(out.form, run.inputRefs.toList(), run.unsettled, out.extra)
     }
     val p = state.value
     if (!p.unsettled) {
-      val entry = Entry(site, debug, state, probe)
+      val entry = Entry(site, debug, variant, sampled, state, probe)
       carried?.let { entry.sampleDebug = it }
       entries[lambda] = entry
       if (debug == null && entry.sampleDebug == null) awaitBuild(entry)
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }
-    return p.form
+    return p
   }
 }
 

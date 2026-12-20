@@ -33,6 +33,13 @@ data class TypeRef(
   val functionReturn: TypeRef? get() = if (isFunction) args.last() else null
   val simpleName: String get() = fq.substringAfterLast('.')
 
+  /**
+   * A function type's argument names as Compose declares them (`(newValue: String) -> Unit`), parallel to [functionParams],
+   * null where the declaration names none. Kept out of the constructor so it is not part of equality or [canonical]:
+   * a name changes no lock key (MS4-34 slice 2b).
+   */
+  var functionParamNames: List<String?> = emptyList()
+
   /** The canonical form used in lock keys: stable, readable, independent of imports. */
   fun canonical(): String = buildString {
     if (isFunction) {
@@ -54,6 +61,11 @@ data class ParamInfo(
   val hasDefault: Boolean,
   /** The default expression's source text, from the sources jar. */
   var defaultText: String? = null,
+  /**
+   * MS4-17f: the host's text where it differs from [defaultText] (a `defaultOverrides` entry's `;host:` part). The host's renderer has no
+   * local for a slot (`label`), only its presence flag, so a default that asks "is there a label" says it differently there.
+   */
+  var hostDefaultText: String? = null,
   /** The KDoc's `@param` text for this parameter, first sentence (MS4-10), from the sources jar. */
   var kdoc: String? = null,
 )

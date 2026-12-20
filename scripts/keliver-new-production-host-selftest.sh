@@ -785,6 +785,15 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "${KF%/*}/HostFeatures.kt" \
     && ok "NF5 H0: an app on $v gets the 0.5 line's KeliverLine.kt and HostFeatures.kt (host features handed over, the back gate passed through)" \
     || bad "NF5 H0: the KeliverLine.kt or HostFeatures.kt of an app on $v"
+  # MS4-14b: the 0.5 line's Material 3 theme (system light/dark, dynamic colour a one-line opt-in, off) around the content, its
+  # Android platform file, and the material3 dependency it compiles against.
+  [ -n "$PHL" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \
+    && grep -q '^private const val DYNAMIC_COLOR: Boolean = false$' "$KF" && grep -q '^  KeliverTheme {$' "$KF" \
+    && sed -e 's/@@PACKAGE@@/com.example.demo.host/' -e 's/@@OWNS_COIL_SINGLETON@@/true/' "$PHL/src/line-0.5/android/KeliverPlatformTheme.kt" | cmp -s - "${KF%/*}/KeliverPlatformTheme.kt" \
+    && grep -q 'dynamicDarkColorScheme' "${KF%/*}/KeliverPlatformTheme.kt" && grep -q 'OWNS_WINDOW: Boolean = true$' "${KF%/*}/KeliverPlatformTheme.kt" \
+    && grep -q "implementation 'org.jetbrains.compose.material3:material3:" "$HF" \
+    && ok "MS4-14b: an app on $v gets the Material 3 theme around its content (light/dark from the system, dynamic colour off), the Android platform file and material3" \
+    || bad "MS4-14b: the Material 3 theme, KeliverPlatformTheme.kt or the material3 dependency of an app on $v"
   # MS4-04: the line declares schema-mismatch reports, and its own test file (not the shared
   # HostFeaturesTest.kt, which the 0.4.1 manifests hold) checks what the feature does.
   TF="$APPF/host-android/src/test/kotlin/com/example/demo/host/SchemaMismatchReportsTest.kt"
@@ -1117,6 +1126,10 @@ grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" &&
   && grep -q 'OWNS_COIL_SINGLETON: Boolean = true$' "$KF" \
   && ok "M1: an --embed host leaves the app's Coil singleton alone (the standalone host owns it)" \
   || bad "M1: the Coil singleton ownership of the embedded / standalone 0.5 host"
+# MS4-14b: nor does an embedded host touch the adopter's activity window (the system bars follow the theme only in the standalone host).
+grep -rq 'OWNS_WINDOW: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_WINDOW: Boolean = true' "$EXF/keliver-host/src/main" \
+  && ok "MS4-14b: an --embed host leaves the adopter's window and system bars alone" \
+  || bad "MS4-14b: the window ownership of the embedded 0.5 host"
 printf '%s' "$out" | grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" \
   && printf '%s' "$out" | grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" \
   && ! printf '%s' "$out" | grep -q "could not read .*AGP version" \

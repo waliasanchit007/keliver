@@ -1,6 +1,6 @@
 {
-  "level": 2,
-  "nextTag": 956,
+  "level": 3,
+  "nextTag": 960,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
       "tag": 1,
@@ -1290,6 +1290,26 @@
         "maxFontSize": 1,
         "stepSize": 1
       }
+    },
+    "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Hidden": {
+      "tag": 956,
+      "since": 3,
+      "wire": {}
+    },
+    "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#RevealLastTyped": {
+      "tag": 957,
+      "since": 3,
+      "wire": {}
+    },
+    "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#System": {
+      "tag": 958,
+      "since": 3,
+      "wire": {}
+    },
+    "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Visible": {
+      "tag": 959,
+      "since": 3,
+      "wire": {}
     },
     "androidx.compose.material3.ButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)": {
       "tag": 206,
@@ -4869,7 +4889,9 @@
     "androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)": {
       "tag": 641,
       "since": 1,
-      "wire": {}
+      "wire": {
+        "mask": 3
+      }
     },
     "androidx.compose.ui.text.input.SetComposingRegionCommand#<init>(start:Int,end:Int)": {
       "tag": 642,

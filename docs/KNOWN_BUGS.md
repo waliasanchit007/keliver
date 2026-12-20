@@ -1028,8 +1028,12 @@ differs from Compose, each a compile error or a documented difference, not a sil
   lists in `perFrameFields` (today `SwipeToDismissBoxState.progress` and `requireOffset()`) is the form's input, read by
   the host from its own state each frame (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`:
   41 frames while a finger drags and the box settles, 0 differing pixels, 0 batches, on the JVM and the iOS simulator). Such a form is `PerFrameForm`
-  version 2; every other form stays version 1. What still differs: (a) a field and an animated value in ONE lambda are
-  two inputs, refused with their message (`{ state.progress * fill }`); (b) any other field of a remote object is an
+  version 2; every other form stays version 1. What still differs: (a) two host values in ONE lambda or `graphicsLayer {}` block (a field and an animated value, or two
+  animated values) are a form only as a SUM, a PRODUCT, or a SHIFTED or SCALED PRODUCT `k + m·f(x)·g(y)` of one form of each (`{ state.progress * fill }`, `alpha = p * q`,
+  `{ 1f - state.progress * fill }`, `alpha = 1f - p * q`, `p * q + p + q`; design §37.4, MS4-51b remainder:
+  the form is `in` and `in2` with `sum`/`prod`/`sprod`/`y` components, wire version 2; `1f - p * fill` is bit for bit, a product whose parts have a clamp
+  or a scale that is not a power of two is within 8 ULPs, not always bit for bit, where `p * fill` is exact); anything else (a curve of
+  the product, a division, a branch, a clamp of the product, `lerp` of three values, a third value, an `offset {}` over two values) is refused with the message that names both values and the forms the host evaluates; (b) any other field of a remote object is an
   ordinary observed read, a constant of the form that the host's report re-probes, so a lambda over a field nobody listed
   (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`'s `lastVelocity`) steps at the report's rate, at most
   once a frame, one frame late (U51's lag), with no report (`AnchoredDraggableState.offset`, `requireOffset()` and
@@ -3889,6 +3893,33 @@ half an item off item 0 reads as at its origin: the frame is recorded with item 
 frame shows it so until the guest runs, then the carousel moves by that part of an item. A held drag counts as scrolling and
 blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
 (Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.
+
+### U82. A Text that Material does not lay out blocks the Shell frame of its screen — FIXED (found 2026-12-19, MS4-36 slice 2c; fixed 2026-12-19)
+
+**Fixed:** a text widget that is not in the host's composition (never composed in the recorded state, or composed and since
+gone: every one of the 9 samples) draws nothing, so the recorder is answered with its own line lengths, as for a description
+(`FrameHooks.drawnLines`, `FrameHooks.NotComposed` for a renderer that never allocated hooks). The renderer tells the hooks it
+composed (`composed`, a `SideEffect`, only while a recorder listens): a text that composed and has no layout is drawn and not
+measured (or its layout is pending), and still blocks as `notMeasured` (fail closed). The recorder decides two frames after the
+ready edge (`FrameLayoutWatch`), so a text that is going to compose has composed by then; once a hidden text shows (a label
+floats, `AnimatedVisibility` shows) its layout answers, so no stale placeholder is replayed (`aTextHiddenThenShownIsMeasuredOnceShown`).
+Placeholders hold line lengths only: a text field's typed text is never a text widget's string. All 9 samples are now recorded at
+`Shell` and replay as tall as live (`frame-gate-shell.expected.txt` lost its 9 `notMeasured` lines). A host that records without
+providing `LocalFrameListening` cannot get a Shell frame with a drawn text read as not composed: the recorder answers
+`notMeasured:noListening` for any text unless the UI layer called `FrameObserver.listeningProvided()` (`TreehouseContent` does,
+when it provides the listening; a host that wires a recorder itself must, as the corpus harness does;
+`FrameRecorderTest.shellWithoutAListeningBlocks`). What remains: a late-filling host slot that fills at replay but not at record
+time draws a placeholder of unmeasured width there, so its content could shift at the hand-off. The original report follows.
+
+NF5's `Shell` level replaces every text with a placeholder of the same lines, so the recorder asks each text widget for the lines its
+layout reported (`TextLines`) and writes no frame when a widget has none (`not recorded: notMeasured:<tag>`, fail closed). A `Text`
+that Material composes but never lays out in the state it was recorded in has no lines: a `TextField`'s placeholder, prefix or suffix
+under a floating label, a collapsed `ExtendedFloatingActionButton`'s text, an `InputChip`'s, and the content of an
+`AnimatedVisibility` that is not visible. `ProductCorpusFrameGateTest.theProductCorpusAtShellKeepsEveryHeight` lists the 9 corpus
+samples (`frame-gate-shell.expected.txt`: all `#explicit`, all `notMeasured:10000007`, the `Text` widget). A screen with a labelled
+text field that also has a placeholder or a prefix therefore gets no `Shell` frame (`Whole` is unaffected). No height ever moves: the
+write is refused. Fix: the host answers an unlaid text with the line lengths of its own text (the way `notDrawnStrings` do) when its
+widget says it is not drawn (it knows `visible` and the label state), or the corpus's states are split so only drawn texts are measured.
 
 ### U73. `InfiniteProgressIndicator` (animation-core's sample) draws its three dots in one phase where native staggers them — FIXED (found 2026-12-19, MS4-05c; fixed 2026-12-19)
 

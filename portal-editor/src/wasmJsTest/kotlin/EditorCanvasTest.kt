@@ -75,16 +75,6 @@ class EditorCanvasTest {
     assertEquals(1.0 * kotlin.math.exp(0.01), wheelZoom(1.0, -4.0), 1e-9) // a pinch's small delta is as before
   }
 
-  @Test fun anOpenedComponentSitsInsetOnAStageNothingSelects() {
-    val body = selectionTagged(dev.keliver.portal.WidgetNode("Column", id = 7))
-    val stage = componentStage(body)
-    assertEquals(listOf(body), stage.children, "the component's body is drawn whole, inside the stage")
-    assertEquals(16.0, stage.props["margin.start"])
-    assertEquals(24.0, stage.props["margin.top"], "not flush with the frame's top edge")
-    assertTrue("mod.SelectionTag.handle" !in stage.props, "a click on the stage selects nothing")
-    assertTrue(stage.id < 0, "the stage's id is no document handle")
-  }
-
   @Test fun aSmallComponentOpensZoomedInAndATallOneAsBefore() {
     // L10: the frame's width and the component's drawn height decide, at most 200%.
     assertEquals(2.0, componentZoom(390, 172.0, 1000.0, 860.0), "a short component in a wide canvas: 200%")

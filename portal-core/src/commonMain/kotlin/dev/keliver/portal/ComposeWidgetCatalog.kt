@@ -46,8 +46,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * gives is valid anywhere (never stripped).
  *
  * What it does not know: the guest's hand-written semantics modifiers (`testTag`, `semantics`,
- * `clearAndSetSemantics`: the generator lists only what it generates) and an event's parameter type
- * (the metadata names none, so [eventParamType] is null). The `Text(AnnotatedString)` overloads are left
+ * `clearAndSetSemantics`: the generator lists only what it generates) and, for [eventParamType], events whose
+ * metadata has no [Param.eventArgs] (written before MS4-34 slice 2b) or that take no or several arguments (null). One
+ * argument is its type: Kotlin's own by simple name (`Boolean`), any other fully qualified. The `Text(AnnotatedString)` overloads are left
  * out, as the recognizer leaves them out of its candidates (MS4-49).
  */
 public class ComposeWidgetCatalog private constructor(
@@ -114,6 +115,12 @@ public class ComposeWidgetCatalog private constructor(
     public val optional: Boolean,
     /** The parameter's KDoc, first sentence, or null. */
     public val doc: String?,
+    /**
+     * An event's callback arguments in order (`onValueChange: (newValue: String) -> Unit` has one), as the guest stub
+     * types them; empty for `() -> Unit`. Null for any other kind, and for metadata written before MS4-34 slice 2b
+     * (it has no `eventArgs`: the arguments are unknown, not none).
+     */
+    public val eventArgs: List<EventArg>? = null,
   ) {
     /** The editor's kind for this parameter, or null when it is not a value prop (a slot, an event, the modifier). */
     public val propKind: PropKind? get() = propKindOf(kind, type)
@@ -121,6 +128,16 @@ public class ComposeWidgetCatalog private constructor(
     internal val isSlot: Boolean get() = kind == "slot" || kind == "lazy-content"
 
     override fun toString(): String = "$name: $kind"
+  }
+
+  /** One argument of an event's callback: Compose's name for it where the declaration names it, and the guest type. */
+  public class EventArg internal constructor(
+    /** `newValue` in `(newValue: String) -> Unit`; null when Compose's declaration names none. */
+    public val name: String?,
+    /** The type as the guest writes it, fully qualified (`kotlin.String`). */
+    public val type: String,
+  ) {
+    override fun toString(): String = if (name != null) "$name: $type" else type
   }
 
   private val byType: Map<String, Entry> = widgetEntries.associateBy { it.type }
@@ -174,6 +191,43 @@ public class ComposeWidgetCatalog private constructor(
   /** The widget overload a node's [type] (`<guest>#<tag>`) names, or null. */
   public fun entry(type: String): Entry? = byType[type]
 
+  private val scopesByParent: Map<String, List<String>> = buildMap<String, MutableList<String>> {
+    for ((scope, parents) in scopeParents) for (p in parents) getOrPut(p) { mutableListOf() } += scope
+  }
+
+  /**
+   * The scopes the content of a node keyed [parentKey] gives: a widget type with one content slot, an
+   * `<owner>/slot:<name>` key ([slotScopeKey]) for a slot of a widget with several, or a lazy item block.
+   */
+  public fun scopesGivenBy(parentKey: String): List<String> = scopesByParent[parentKey].orEmpty()
+
+  /**
+   * MS4-30 (MS4-53 precondition (a)): whether the widget [entry] may be placed in content whose enclosing
+   * nodes are [ancestors], innermost first (each a widget type, a `<owner>/slot:<name>` key or a lazy block
+   * type; a `Condition`/`Repeat` is looked through by the caller). Only a widget that is itself a scope
+   * extension ([Entry.receiverScope], `RowScope.NavigationBarItem`) is restricted: it needs an enclosing node
+   * that gives the scope. The search is the canvas's `ScopeChain` rule: it stops at an inner scope with the
+   * same DSL marker (`Column { Box { weight } }` has no `ColumnScope` receiver, as Kotlin refuses it). The
+   * metadata carries no marker, so [scopeMarker] derives it the way the generator reads it from Compose.
+   */
+  public fun fitsUnder(entry: Entry, ancestors: List<String>): Boolean {
+    val needed = entry.receiverScope
+    if (needed == null) {
+      // The recognizer binds a call to the scope-extension overload when one fits (`ColumnScope.AnimatedVisibility`) and to the plain
+      // one otherwise: a plain overload written where an extension fits would read back as the extension.
+      return widgetEntries.none { it.guest == entry.guest && it.receiverScope != null && fitsUnder(it, ancestors) }
+    }
+    for (a in ancestors) {
+      val given = scopesGivenBy(a)
+      if (needed in given) return true
+      if (given.any { scopeMarker(it) == scopeMarker(needed) }) return false
+    }
+    return false
+  }
+
+  /** The widget entries a palette offers under [ancestors] (innermost first), grouped by their group in input order. */
+  public fun offeredUnder(ancestors: List<String>): List<Entry> = widgetEntries.filter { fitsUnder(it, ancestors) }
+
   /** The modifier a catalog key (`padding#2`) or a modifier-map element key (`0:padding#2`) names, or null. */
   public fun modifierEntry(key: String): Entry? = modifierByKey[key.substringAfter(':')]
 
@@ -186,7 +240,12 @@ public class ComposeWidgetCatalog private constructor(
   override fun widgetPropSourceType(nodeType: String, key: String): String? =
     entry(nodeType)?.params?.firstOrNull { it.name == key && it.propKind != null }?.let(::sourceTypeOf)
 
-  override fun eventParamType(nodeType: String, key: String): String? = null
+  override fun eventParamType(nodeType: String, key: String): String? {
+    val args = entry(nodeType)?.params?.firstOrNull { it.name == key && it.kind == "event" }?.eventArgs ?: return null
+    val type = args.singleOrNull()?.type ?: return null
+    // `kotlin.Boolean` -> `Boolean`, as the bindings write it; any other type stays fully qualified (compiles with no import).
+    return if (type.startsWith("kotlin.") && type.count { it == '.' } == 1) type.removePrefix("kotlin.") else type
+  }
 
   override fun toString(): String = "ComposeWidgetCatalog(${groups.joinToString()})"
 
@@ -200,6 +259,23 @@ public class ComposeWidgetCatalog private constructor(
   }
 
   public companion object {
+    /**
+     * The DSL marker a guest scope carries: Compose's layout scopes (`RowScope`, `ColumnScope`, `BoxScope`, the flow
+     * scopes) share `LayoutScopeMarker`, every other scope is its own (`LazyItemScope` has the lazy marker).
+     */
+    internal fun scopeMarker(scope: String): String =
+      if (scope.startsWith("dev.keliver.compose.foundation.layout.")) "layout" else scope
+
+    /** The relay's response header naming the app's whole group set (`core,coil,values,icons-core`), on `GET /compose-catalog`. */
+    public const val GROUPS_HEADER: String = "X-Keliver-Compose-Groups"
+
+    /**
+     * The app's group set from the [GROUPS_HEADER] value, or null when the relay sent none: a relay older than MS4-53 slice 2 serves
+     * every packaged group and no header, so "no header" reads as "every group" (MS4-53 precondition (c)), never as "no group".
+     */
+    public fun groupsFromHeader(header: String?): List<String>? =
+      header?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.takeIf { it.isNotEmpty() }
+
     /** The scope of a lazy list's `item { }` / `items { }` content. */
     public const val LAZY_ITEM_SCOPE: String = "dev.keliver.compose.foundation.lazy.LazyItemScope"
 
@@ -301,6 +377,10 @@ public class ComposeWidgetCatalog private constructor(
           scope = po.string("scope"),
           optional = po.flag("optional"),
           doc = po.string("doc"),
+          eventArgs = (po["eventArgs"] as? JsonArray)?.map { a ->
+            val ao = a.jsonObject
+            EventArg(ao.string("name"), ao.string("type") ?: error("editor metadata eventArgs entry without `type` in group $group"))
+          },
         )
       },
     )

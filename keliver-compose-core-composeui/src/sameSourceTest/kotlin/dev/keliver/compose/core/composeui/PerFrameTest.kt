@@ -359,7 +359,15 @@ class PerFrameTest {
     runComposeUiTest {
       mainClock.autoAdvance = false
       val done = mutableStateOf(false)
-      val host = if (guest) guestOnHost { GuestPerFrameSwipePanel(done.value) }.also(guests::add) else null
+      // The panel's layer block (design §37.4) is a recorded draw: the host declares it, as a production host does (a release host:
+      // the audit feature is not declared).
+      val host = if (guest) {
+        guestOnHost {
+          CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.RECORDED_DRAW_1)) { GuestPerFrameSwipePanel(done.value) }
+        }.also(guests::add)
+      } else {
+        null
+      }
       slot { if (host != null) host.root.Render(null) else NativePerFrameSwipePanel(done.value) }
       fun frame() {
         mainClock.advanceTimeByFrame()
@@ -407,6 +415,18 @@ class PerFrameTest {
     assertEquals(markerInterceptPin, marker!!.groupValues[1].toFloat(), "the marker's fitted intercept, exactly (per platform)")
     println("MS4-51b slice 2a gate, swipe: the marker's form ${marker.value}")
     assertTrue("{\"v\":1,\"in\":{\"anim\":" in all, "the animated bar's form stays version 1: $all")
+    // Design §37.4: `{ state.progress * fill }` is ONE version-2 form over the swipe's progress (a remote field, `in`) and the animated
+    // fill (`in2`): a product of two pass-throughs. The layer block `{ translationX = progress * fill * 160f; alpha = progress * fill }`
+    // is one `Layer:` form over the same two inputs, in the block's commands (its setters in the order of `PerFrameLayerForm.SETTERS`).
+    val product = Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":1}},"in2":\{"anim":[^\n]*?"out":\[\{"prod":\[\{"pass":true},\{"pass":true}]}]""")
+    assertTrue(product.containsMatchIn(all), "progress * fill: a v2 product of two pass-throughs with in2: $all")
+    val layer = Regex("""Layer:alpha,translationX""").containsMatchIn(all) && """\"out\":[{\"prod\":[{\"pass\":true},{\"pass\":true}]},{\"prod\":[{\"lines\":[[160,0]]},{\"pass\":true}]}]""" in all
+    assertTrue(layer, "the layer block: one Layer: form over two inputs (alpha a product of two pass-throughs, translationX 160x times y): $all")
+    // Design §37.4, the shifted product: `{ 1f - state.progress * fill }` and `graphicsLayer { alpha = 1f - state.progress * fill }` are
+    // version-2 forms over the same two inputs, `1 + -1 * (x * y)`: native's `1f - p * q`, bit for bit.
+    val fade = Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":1}},"in2":\{"anim":[^\n]*?"out":\[\{"sprod":\[1,-1,\{"pass":true},\{"pass":true}]}]""")
+    assertTrue(fade.containsMatchIn(all), "1f - progress * fill: a v2 shifted product of two pass-throughs: $all")
+    assertTrue(Regex("""Layer:alpha[^\n]*?"out":\[\{"sprod":\[1,-1,\{"pass":true},\{"pass":true}]}]""").containsMatchIn(all), "alpha = 1f - progress * fill: a Layer: form with a shifted product: $all")
     val frames = native.shots.indices.map { i ->
       val label = when {
         i == 0 -> "swipe-start"

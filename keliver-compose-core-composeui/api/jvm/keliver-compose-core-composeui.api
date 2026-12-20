@@ -190,6 +190,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenOutlinedCard2 ()Ldev/keliver/compose/core/widget/GenOutlinedCard2;
 	public fun GenOutlinedIconButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedIconButton1;
 	public fun GenOutlinedIconToggleButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedIconToggleButton1;
+	public fun GenOutlinedSecureTextField1 ()Ldev/keliver/compose/core/widget/GenOutlinedSecureTextField1;
 	public fun GenOutlinedTextField1 ()Ldev/keliver/compose/core/widget/GenOutlinedTextField1;
 	public fun GenOutlinedTextField2 ()Ldev/keliver/compose/core/widget/GenOutlinedTextField2;
 	public synthetic fun GenPadding1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding1;)V
@@ -234,6 +235,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public synthetic fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public fun GenScale1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
+	public fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
 	public synthetic fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
 	public fun GenSelectable1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
 	public synthetic fun GenSelectableGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectableGroup1;)V

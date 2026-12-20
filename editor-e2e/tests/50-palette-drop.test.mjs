@@ -9,6 +9,7 @@ import { COLORS } from './fixture-map.mjs';
 export default [
   {
     id: 'E15',
+    legacyOnly: 'the generated editor\'s palette is empty ("Search 0 widgets": the shell\'s palette reads editorCatalog, which is empty without legacy); a drag from it cannot start (MS4-30, "the palette on the generated catalog", about 1)',
     title: 'dragging a palette item onto the canvas shows a drop line, inserts there and selects the new node',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -62,6 +63,7 @@ export default [
   },
   {
     id: 'F3',
+    legacyOnly: 'the same empty palette as E15, and its Divider is a legacy widget (MS4-30, "the palette on the generated catalog", about 1)',
     title: 'a drop beside a node, where only the root is under the pointer, lands next to that node (not at the end of the root)',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });

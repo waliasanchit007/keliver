@@ -27,6 +27,7 @@ import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameFormException
 import dev.keliver.compose.wire.PerFrameInput
 import dev.keliver.compose.wire.PerFrameLayerForm
+import dev.keliver.compose.wire.PerFrameRemoteInput
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
@@ -54,6 +55,7 @@ private fun hostForm(form: PerFrameForm?, components: Int): HostForm = remember(
     try {
       val compiled = form.compile()
       compiled.input?.let(::checkInput)
+      compiled.input2?.let(::checkInput)
       HostForm(compiled, form.fallback()!!)
     } catch (e: PerFrameFormException) {
       reportMismatchOnce(e.message ?: "a per-frame form this host cannot evaluate")
@@ -107,9 +109,15 @@ private fun inputState(input: PerFrameInput?): State<Float>? {
  * has no value yet (the form then draws its fallback). Null for a constant form.
  */
 @Composable
-private fun inputReader(c: CompiledPerFrameForm?): (() -> Float)? {
-  val animated = inputState(c?.input)
-  val remote = c?.remote
+private fun inputReader(c: CompiledPerFrameForm?): (() -> Float)? = readerOf(c?.input, c?.remote)
+
+/** The SECOND input of a two-input form (design §37.4), read as the first is: an animation run here, or a remote field. */
+@Composable
+private fun secondReader(c: CompiledPerFrameForm?): (() -> Float)? = readerOf(c?.input2, c?.remote2)
+
+@Composable
+private fun readerOf(input: PerFrameInput?, remote: PerFrameRemoteInput?): (() -> Float)? {
+  val animated = inputState(input)
   val registry = hostRemoteReader()
   return remember(animated, remote, registry) {
     when {
@@ -130,10 +138,19 @@ internal fun rememberHostPerFrameFloat(form: PerFrameForm?): () -> Float {
   val h = hostForm(form, 1)
   val c = h.compiled
   val input = inputReader(c)
-  return remember(h, input) {
+  val input2 = secondReader(c)
+  return remember(h, input, input2) {
     when {
       c == null -> h.fallback[0].let { fb -> { fb } }
       input == null -> c.eval(0, 0f).let { k -> { k } }
+      input2 != null -> {
+        // Two inputs (design §37.4): both read here, in the phase that reads the value.
+        {
+          val x = input()
+          val y = input2()
+          if (x.isNaN() || y.isNaN()) h.fallback[0] else c.eval2(0, x, y)
+        }
+      }
       else -> {
         {
           val x = input()
@@ -182,11 +199,17 @@ internal fun rememberHostPerFrameLayer(form: PerFrameForm?): ((GraphicsLayerScop
   val c = h.compiled ?: return null
   val names = remember(c) { PerFrameLayerForm.names(c.ctor) } ?: return null
   val input = inputReader(c)
-  return remember(h, input, names) {
+  val input2 = secondReader(c)
+  return remember(h, input, input2, names) {
     { scope ->
       val x = if (input == null) 0f else input()
+      val y = if (input2 == null) 0f else input2()
       for (i in names.indices) {
-        val v = if (x.isNaN()) h.fallback[i] else c.eval(i, x)
+        val v = when {
+          x.isNaN() || y.isNaN() -> h.fallback[i]
+          input2 != null -> c.eval2(i, x, y)
+          else -> c.eval(i, x)
+        }
         when (names[i]) {
           "alpha" -> scope.alpha = v
           "translationX" -> scope.translationX = v

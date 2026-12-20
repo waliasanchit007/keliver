@@ -1,8 +1,8 @@
 // AUDIT E3: a screen taller than the frame scrolls with the mouse wheel, and
 // a click on what scrolled into view selects it.
 import { equal, ok } from '../lib/assert.mjs';
-import { nodes } from '../lib/editor.mjs';
 import { diffFraction } from '../lib/png.mjs';
+import { expectSelectedWidget, nodeWithColor, T } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 export default [
@@ -12,9 +12,8 @@ export default [
     async run({ page, editor, relay, log }) {
       await editor.open('logbook', { readyColor: COLORS.entryRow });
       const doc = await relay.doc('logbook');
-      const byColor = (argb) => nodes(doc).find((n) => n.props.colorArgb === argb);
-      const footer = byColor(COLORS.footer);
-      const archive = byColor(COLORS.archive);
+      const footer = nodeWithColor(doc, COLORS.footer);
+      const archive = nodeWithColor(doc, COLORS.archive);
       ok(footer && archive, 'the logbook has its footer and archive boxes');
       const frame = await editor.frameRect();
 
@@ -41,7 +40,7 @@ export default [
         const b = await editor.findColor(color);
         ok(b, `the ${what} is visible after scrolling`);
         await page.click(b.cx, b.cy);
-        equal(await editor.propsHeader(), `StyledBox #${node.handle}`, `clicking the ${what} after scrolling selects it`);
+        await expectSelectedWidget(editor, equal, T.box, node.handle, `clicking the ${what} after scrolling selects it`);
         // Where the whole box is in view, the selection overlay must sit on it.
         if (b.top > frame.y + 1 && b.bottom < frame.y + frame.height - 1) {
           overlaysChecked++;

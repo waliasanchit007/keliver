@@ -413,6 +413,13 @@ for f in "$TEMPLATES"/src/iosMain/kotlin/*.kt; do
 done
 # NF5 H0: the app's line's KeliverLine.kt, and the release identity (checked above).
 subst "$LINE_SRC/KeliverLine.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverLine.kt"
+# MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
+# directory, and its output is unchanged.
+if [ -d "$LINE_SRC/../ios" ]; then
+  for f in "$LINE_SRC"/../ios/*.kt; do
+    subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+fi
 subst "$PH_SRC/main/kotlin/ReleaseIdentity.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/ReleaseIdentity.kt"
 # Pure Kotlin shared with the JVM target that runs its checks (K2: RequestPolicy), and the
 # simulator tests of HostHttp (B2: iosTest).

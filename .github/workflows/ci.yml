@@ -37,7 +37,7 @@ jobs:
     outputs:
       code: ${{ steps.paths.outputs.code }}
       # MS4-05a, Q6 (decided): the generated corpus runs on the iOS simulator on a pull request that
-      # touches what it checks (the generator, core's renderers and guest API, the values and the
+      # touches what it checks (the generator, core's renderers and guest API, the frame recorder (keliver-treehouse-host), the values and the
       # root, the Compose versions) and in full every night (nightly-full-build.yml). The corpus is
       # compiled into the iOS test binary on every pull request either way; this adds only its run.
       ios_corpus: ${{ steps.paths.outputs.ios_corpus }}
@@ -57,7 +57,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE" HEAD)"
-          if grep -Eq '^(keliver-compose-generator/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
+          if grep -Eq '^(keliver-compose-generator/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-treehouse-host/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
             echo "ios_corpus=1" >> "$GITHUB_OUTPUT"
           else
             echo "ios_corpus=0" >> "$GITHUB_OUTPUT"
@@ -338,6 +338,11 @@ jobs:
       - name: keliver-init writes each line's template
         run: bash scripts/keliver-init-selftest.sh "$RUNNER_TEMP/keliver-init"
 
+      # keliver-new-editor.sh on both lines (MS4-53 slice 3b): the 0.4 editor byte for byte, the 0.5 editor
+      # generated-only (no legacy module). Shell only; seconds.
+      - name: keliver-new-editor writes each line's editor
+        run: bash scripts/keliver-new-editor-selftest.sh "$RUNNER_TEMP/keliver-new-editor"
+
       # C8's rehearsal script (scripts/keliver-c8-rehearsal.sh): its refusals and its manifest and dependency
       # checks on fixtures. No Gradle, no device; seconds. The rehearsal itself is run by hand (heavy).
       - name: C8 rehearsal script's self-test
@@ -351,7 +356,7 @@ jobs:
 
       # keliver-new-device-target.sh and keliver-new-editor.sh: what they write
       # for each line, and what they refuse (no appRuntime.keliverVersion, a
-      # version past the newest line, the editor on a line other than 0.4).
+      # version past the newest line; the editor writes both lines since MS4-53 slice 3b).
       # Shell only (no --compile, which builds the generated guest); seconds.
       - name: Device target and editor scaffolders (no compile)
         env:
@@ -443,9 +448,12 @@ jobs:
           ./gradlew
           :portal-render:wasmJsTest
           :portal-render:jsTest
+          :portal-preview:wasmJsTest
+          :portal-preview:jsTest
           :portal-document:jvmTest
           :portal-document:jsTest
           :portal-editor:wasmJsTest
+          :portal-editor-legacy:wasmJsTest
           :portal-app-lib:wasmJsTest
           :portal-sql:jvmTest
           :keliver-material-composeui:jvmTest
@@ -463,6 +471,19 @@ jobs:
           :keliver-http-fixtures:wasmJsTest
           :keliver-http-replay-debug:jvmTest
           :keliver-http-replay-debug:jsTest
+          -DRELEASE_SIGNING_ENABLED=false
+
+      # MS4-53 slice 3: legacy's modules publish only with -PkeliverLegacy, so the root `apiCheck` above has no
+      # task for them. Their dumps are still checked in (they publish at 0.4.x and with the flag); keep them honest.
+      - name: API check (legacy modules, -PkeliverLegacy)
+        run: >
+          ./gradlew
+          -PkeliverLegacy
+          :keliver-material-api:apiCheck :keliver-material-compose:apiCheck :keliver-material-composeui:apiCheck
+          :keliver-material-modifiers:apiCheck :keliver-material-protocol-guest-web:apiCheck
+          :keliver-material-protocol-host-web:apiCheck :keliver-material-schema:apiCheck
+          :keliver-material-testing:apiCheck :keliver-material-widget:apiCheck
+          :portal-render:apiCheck :portal-legacy-catalog:apiCheck :portal-editor-legacy:apiCheck
           -DRELEASE_SIGNING_ENABLED=false
 
       # Every library's Kotlin/JS and wasm tests. Linking a test EXECUTABLE is the only place a
@@ -866,6 +887,16 @@ jobs:
         run: editor-e2e/run.sh --no-build
         env:
           E2E_OUT: ${{ github.workspace }}/build/editor-e2e
+      # MS4-53 slice 4 (C6): the same suite on the GENERATED pair: editor-e2e/fixture-generated and the
+      # generated-only editor (editor-e2e/editor: the 0.5 line's shell and the product groups, no legacy
+      # module). The legacy pair above keeps running while legacy stays in the repository. A red leg fails the job:
+      # the suite is green on the generated pair locally (23 passed, 11 legacy-only skipped, 132 s).
+      - name: Build the generated-only editor
+        run: bash scripts/ci-retry-on-resolution-flake.sh ./gradlew --console=plain :editor-e2e-generated-editor:wasmJsBrowserDistribution -DRELEASE_SIGNING_ENABLED=false
+      - name: Run the editor E2E suite on the generated fixture
+        run: editor-e2e/run.sh --generated --no-build
+        env:
+          E2E_OUT: ${{ github.workspace }}/build/editor-e2e-generated
       - name: Upload screenshots and logs
         if: failure()
         uses: actions/upload-artifact@v4
@@ -873,3 +904,11 @@ jobs:
           name: editor-e2e-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/editor-e2e
           retention-days: 14
+      - name: Upload the generated run's screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-e2e-generated-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/editor-e2e-generated
+          retention-days: 14
+          if-no-files-found: ignore

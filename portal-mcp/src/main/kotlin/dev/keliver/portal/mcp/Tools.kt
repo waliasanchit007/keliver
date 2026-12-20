@@ -15,12 +15,16 @@
  */
 package dev.keliver.portal.mcp
 
+import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.LegacyCatalog
+import dev.keliver.portal.WidgetCatalog
 import dev.keliver.portal.document.DocNode
+import dev.keliver.portal.document.DocumentKind
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.document.condition
 import dev.keliver.portal.document.operands
+import dev.keliver.portal.document.typedByItsKind
 import dev.keliver.portal.modifierSpecs
 import dev.keliver.portal.widgetSpecs
 import java.io.File
@@ -46,6 +50,23 @@ object Tools {
       HttpRequest.newBuilder(URI.create("$server$path")).GET().build(),
       HttpResponse.BodyHandlers.ofString(),
     ).body()
+
+  /**
+   * MS4-30: the relay's `GET /compose-catalog` (the app's own groups' editor metadata; an older relay serves every group and sends no
+   * `X-Keliver-Compose-Groups` header, which reads as "every group"), or null when the relay has none (a relay older than MS4-53).
+   */
+  private val composeCatalog: ComposeWidgetCatalog? by lazy {
+    runCatching { ComposeWidgetCatalog.parseCatalog(get("/compose-catalog")) }.getOrNull()
+  }
+
+  /**
+   * The relay's document [json] typed against the catalog of its own kind: generated screens by the generated metadata, legacy ones
+   * by legacy's. A screen with no widget (empty, only app components) is generated when the relay serves `/compose-catalog` (an app
+   * on the generated line), legacy when it does not (a relay older than MS4-53).
+   */
+  internal fun decodeDocument(json: String, generated: ComposeWidgetCatalog? = composeCatalog): UiDocument =
+    UiDocument.decode(json, WidgetCatalog.Empty)
+      .typedByItsKind(generated, LegacyCatalog, neutral = if (generated != null) DocumentKind.Generated else DocumentKind.Legacy)
 
   private fun post(path: String, body: String, session: String): Pair<Int, String> {
     val r = http.send(
@@ -140,7 +161,7 @@ object Tools {
     val screens = Regex("\"([^\"]+)\"").findAll(get("/screens?project=$project")).map { it.groupValues[1] }
     val hits = StringBuilder()
     screens.forEach { screen ->
-      val doc = runCatching { UiDocument.decode(get("/doc?project=$project&screen=$screen&tokens=1&conditionals=1&extendedConditions=1&templates=1&lists=1&arithmetic=1"), LegacyCatalog) }.getOrNull()
+      val doc = runCatching { decodeDocument(get("/doc?project=$project&screen=$screen&tokens=1&conditionals=1&extendedConditions=1&templates=1&lists=1&arithmetic=1")) }.getOrNull()
         ?: return@forEach
       usagesIn(screen, doc, name).forEach { hits.appendLine(it) }
     }

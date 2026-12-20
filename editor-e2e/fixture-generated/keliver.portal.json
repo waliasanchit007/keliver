@@ -1,0 +1,6 @@
+{
+  "port": 8099,
+  "screensDir": "src/screens",
+  "componentsDir": "src/components",
+  "composeGroups": ["core", "coil", "values", "icons-core"]
+}

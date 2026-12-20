@@ -89,7 +89,7 @@ class CanvasPixelTest {
   @Test fun theCanvasDrawsTheNativeScreensPixels() = runComposeUiTest {
     val actions = mutableListOf<String>()
     val problems = mutableListOf<String>()
-    val env = CanvasEnv(
+    val env = testEnv(
       bind = { mapOf("title" to title, "quantity" to quantity, "tags" to tags)[it] },
       action = { name, _ -> actions += name },
       problem = { problems += it },
@@ -135,7 +135,7 @@ class CanvasPixelTest {
   @Test fun theCanvasDrawsTheRepeatChipsPixels() = runComposeUiTest {
     val problems = mutableListOf<String>()
     val chips = listOf("Fragile", "Bulk", "In stock", "Ships today", "Gift wrap", "Returnable")
-    val env = CanvasEnv(bind = { mapOf("tags" to chips)[it] }, problem = { problems += it })
+    val env = testEnv(bind = { mapOf("tags" to chips)[it] }, problem = { problems += it })
     val doc = ingestTagChips()
     val host = canvasOnHost { ComposeCanvas(doc, env) }
     var showCanvas by mutableStateOf(false)

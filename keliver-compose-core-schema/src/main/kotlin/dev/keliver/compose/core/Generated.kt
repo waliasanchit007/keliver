@@ -15,6 +15,7 @@ import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.BlocksFrameWhenPresent
 import dev.keliver.schema.BlocksFrameWhenTrue
 import dev.keliver.schema.HostReport
+import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Report
@@ -98,6 +99,8 @@ import dev.keliver.schema.StyleToken
     GenRangeSlider1::class,
     GenTextField1::class,
     GenOutlinedTextField1::class,
+    GenSecureTextField1::class,
+    GenOutlinedSecureTextField1::class,
     GenTextField2::class,
     GenOutlinedTextField2::class,
     GenBasicTextField2::class,
@@ -1301,9 +1304,10 @@ public data class GenRangeSlider1(
 )
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
 @Widget(77)
 public data class GenTextField1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(26) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
   @Property(4) val readOnly: kotlin.Boolean,
@@ -1324,19 +1328,21 @@ public data class GenTextField1(
   @Property(33) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(18) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(34) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
-  @Property(19) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
+  @Property(19) @NotData val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
   @Property(21) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(24) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
 @Widget(78)
 public data class GenOutlinedTextField1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(26) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
   @Property(4) val readOnly: kotlin.Boolean,
@@ -1357,20 +1363,90 @@ public data class GenOutlinedTextField1(
   @Property(33) @NotData val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(18) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(34) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
-  @Property(19) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
+  @Property(19) @NotData val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
   @Property(21) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(24) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SecureTextField`: [Material Design filled text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(125)
+public data class GenSecureTextField1(
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(24) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(6) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(26) @NotData val labelPresent: kotlin.Boolean,
+  @Children(7) val placeholder: () -> Unit,
+  @Property(27) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(8) val leadingIcon: () -> Unit,
+  @Property(28) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(9) val trailingIcon: () -> Unit,
+  @Property(29) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(10) val prefix: () -> Unit,
+  @Property(30) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(11) val suffix: () -> Unit,
+  @Property(31) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(12) val supportingText: () -> Unit,
+  @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(13) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val textObfuscationCharacter: kotlin.Char?,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
+  @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(22) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedSecureTextField`: [Material Design outlined text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(126)
+public data class GenOutlinedSecureTextField1(
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(24) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(6) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(26) @NotData val labelPresent: kotlin.Boolean,
+  @Children(7) val placeholder: () -> Unit,
+  @Property(27) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(8) val leadingIcon: () -> Unit,
+  @Property(28) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(9) val trailingIcon: () -> Unit,
+  @Property(29) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(10) val prefix: () -> Unit,
+  @Property(30) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(11) val suffix: () -> Unit,
+  @Property(31) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(12) val supportingText: () -> Unit,
+  @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(13) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val textObfuscationCharacter: kotlin.Char?,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
+  @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(22) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
 @Widget(79)
 public data class GenTextField2(
-  @Property(1) val value: kotlin.String,
-  @Property(31) @NotData val valueAnswered: kotlin.Int,
+  @Property(1) @NeverCached val value: kotlin.String?,
+  @Property(31) @NeverCached val valueAnswered: kotlin.Int = 0,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,
@@ -1392,7 +1468,7 @@ public data class GenTextField2(
   @Property(14) val isError: kotlin.Boolean,
   @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
   @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(17) val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(18) val singleLine: kotlin.Boolean,
   @Property(19) @NotData val maxLines: kotlin.Int?,
@@ -1403,10 +1479,11 @@ public data class GenTextField2(
 )
 
 /** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
 @Widget(80)
 public data class GenOutlinedTextField2(
-  @Property(1) val value: kotlin.String,
-  @Property(31) @NotData val valueAnswered: kotlin.Int,
+  @Property(1) @NeverCached val value: kotlin.String?,
+  @Property(31) @NeverCached val valueAnswered: kotlin.Int = 0,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,
@@ -1428,7 +1505,7 @@ public data class GenOutlinedTextField2(
   @Property(14) val isError: kotlin.Boolean,
   @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
   @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(17) val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(18) val singleLine: kotlin.Boolean,
   @Property(19) @NotData val maxLines: kotlin.Int?,
@@ -1439,17 +1516,18 @@ public data class GenOutlinedTextField2(
 )
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic text composable that provides an interactive box that accepts text input through software or hardware keyboard, but provides no decorations like hint or placeholder. */
+@Replayable
 @Widget(81)
 public data class GenBasicTextField2(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(16) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
   @Property(4) val readOnly: kotlin.Boolean,
   @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
   @Property(7) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(8) val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(8) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(17) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
-  @Property(9) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
+  @Property(9) @NotData val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
   @Property(15) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1520,16 +1598,17 @@ public data class GenBoxWithConstraints1(
 )
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@Replayable
 @Widget(34)
 public data class GenBasicTextField1(
-  @Property(1) val value: kotlin.String,
-  @Property(17) @NotData val valueAnswered: kotlin.Int,
+  @Property(1) @NeverCached val value: kotlin.String?,
+  @Property(17) @NeverCached val valueAnswered: kotlin.Int = 0,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,
   @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
   @Property(7) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(8) val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(8) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
   @Property(18) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(9) val singleLine: kotlin.Boolean,
   @Property(10) @NotData val maxLines: kotlin.Int?,

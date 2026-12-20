@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
 import { sleep } from '../lib/browser.mjs';
-import { nodes } from '../lib/editor.mjs';
 import { changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
 import { diffFraction } from '../lib/png.mjs';
+import { clickTextRow, L, outlineTypes, SRC, T } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 /** The breadcrumb's places (["overview", "SummaryCard"]), or null while the screen itself is edited. */
@@ -30,8 +30,8 @@ async function waitCrumbs(page, want, message) {
   await sleep(400); // the canvas draws the newly opened document
 }
 
-/** The outline's node types, in order, for a component body / screen tree from the relay. */
-const types = (tree) => nodes(tree).map((n) => n.type);
+/** The outline's node types, in order, for a component body / screen tree from the relay (as the outline names them). */
+const types = outlineTypes;
 
 async function componentTree(relay, name) {
   const d = await relay.get(`/doc?project=default&component=${name}`);
@@ -50,15 +50,15 @@ async function waitHeader(editor, want, message) {
 }
 
 /** G1 / G1b: a screen edit, then an edit inside SummaryCard; after a reload ([forget]: in a browser that never saw them), Undo goes newest first. */
-async function componentUndoOrder({ page, editor, fixtureDir, log }, forget) {
+async function componentUndoOrder({ page, editor, relay, fixtureDir, log }, forget) {
   await editor.open('overview', { readyColor: COLORS.summaryCard });
   const screenFile = path.join(fixtureDir, 'src/screens/overview.kt');
   const componentFile = path.join(fixtureDir, 'src/components/SummaryCard.kt');
   const screenOriginal = fs.readFileSync(screenFile, 'utf8');
   const componentOriginal = fs.readFileSync(componentFile, 'utf8');
   // 1. A screen edit.
-  await editor.clickOutlineRowOf('StyledText', 'Field station');
-  await editor.appendToField('Text', '!', { commit: true });
+  await clickTextRow(editor, relay, 'overview', 'Field station');
+  await editor.appendToField(L.text, '!', { commit: true });
   await waitForFile(screenFile, (t) => t.includes('"Field station!"'), { message: 'the screen edit was never written' });
   // 2. An edit inside SummaryCard.
   await page.click(1, 1);
@@ -187,7 +187,7 @@ export default [
       log(`write-back: ${JSON.stringify(changes)}`);
       equal(changes.map((c) => c.file), ['src/components/SummaryCard.kt'], 'only components/SummaryCard.kt changed');
       equal({ removed: changes[0].lines.removed, added: changes[0].lines.added },
-        { removed: ['          label = "Visits",'], added: ['          label = "Visits!",'] }, 'the edit changed only the Visits label argument');
+        { removed: [SRC.visitsLabelLine('')], added: [SRC.visitsLabelLine('!')] }, 'the edit changed only the Visits label argument');
 
       // The screen's crumb goes back, with the instance selected again, drawing the edit.
       await page.click(1, 1);
@@ -272,6 +272,7 @@ export default [
   },
   {
     id: 'E18',
+    legacyOnly: 'the generated inspector has no bind/unbind (@) controls on a property row (MS4-30: bindings in the generated inspector; no row yet, the maintainer adds it)',
     title: 'an edit the relay refuses leaves the pill at "Change refused" (not "Saved") and the file unchanged',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -281,9 +282,9 @@ export default [
       await editor.clickOutlineRowOf('CardTitle', 'Recent sites');
       await page.press('Enter');
       await waitCrumbs(page, ['overview', 'CardTitle'], 'Enter on the selected CardTitle opens it');
-      await editor.clickOutlineRowOf('StyledText');
+      await editor.clickOutlineRowOf(T.text);
       const at = await page.eval(`(() => {
-        const row = [...document.querySelectorAll('.pane.right .prop')].find(r => r.querySelector('.prop-label')?.textContent === 'Text');
+        const row = [...document.querySelectorAll('.pane.right .prop')].find(r => r.querySelector('.prop-label')?.textContent === ${JSON.stringify(L.text)});
         const b = row && [...row.querySelectorAll('button')].find(b => b.textContent.trim() === 'unbind');
         if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
       })()`);
@@ -300,6 +301,7 @@ export default [
   },
   {
     id: 'F1',
+    legacyOnly: 'the generated inspector has no bind/unbind (@) controls on a property row (MS4-30: bindings in the generated inspector; no row yet, the maintainer adds it)',
     title: 'after a refusal re-renders the panel, Backspace and Delete delete nothing; from the outline Delete deletes and Undo restores',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -309,11 +311,11 @@ export default [
       await editor.clickOutlineRowOf('CardTitle', 'Recent sites');
       await page.press('Enter');
       await waitCrumbs(page, ['overview', 'CardTitle'], 'Enter on the selected CardTitle opens it');
-      await editor.clickOutlineRowOf('StyledText');
+      await editor.clickOutlineRowOf(T.text);
       const rows = (await editor.outline()).length;
       // The refused unbind (as in E18) re-reads the document and re-renders the panel it was clicked in.
       const at = await page.eval(`(() => {
-        const row = [...document.querySelectorAll('.pane.right .prop')].find(r => r.querySelector('.prop-label')?.textContent === 'Text');
+        const row = [...document.querySelectorAll('.pane.right .prop')].find(r => r.querySelector('.prop-label')?.textContent === ${JSON.stringify(L.text)});
         const b = row && [...row.querySelectorAll('button')].find(b => b.textContent.trim() === 'unbind');
         if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
       })()`);
@@ -330,9 +332,9 @@ export default [
       equal(changedSources(pristine, snapshot(fixtureDir)), [], 'no source file changed');
 
       // Pointing at the tree again, Delete deletes the selection; Undo gives the file back byte for byte.
-      await editor.clickOutlineRowOf('StyledText');
+      await editor.clickOutlineRowOf(T.text);
       await page.press('Delete');
-      await waitForFile(file, (t) => !t.includes('StyledText('), { message: 'Delete on the selected outline row did not delete it' });
+      await waitForFile(file, (t) => !t.includes(SRC.textCallOpen), { message: 'Delete on the selected outline row did not delete it' });
       equal((await editor.outline()).length, rows - 1, 'the outline lost the deleted row');
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not restore CardTitle.kt byte for byte');

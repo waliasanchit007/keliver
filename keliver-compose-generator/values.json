@@ -8,6 +8,7 @@
     "androidx.compose.foundation.layout",
     "androidx.compose.foundation.shape",
     "androidx.compose.foundation.text",
+    "androidx.compose.foundation.text.input",
     "androidx.compose.material3",
     "androidx.compose.ui",
     "androidx.compose.ui.autofill",
@@ -56,10 +57,14 @@
     "androidx.compose.ui.graphics.Canvas",
     "androidx.compose.ui.graphics.ImageBitmap",
     "androidx.compose.ui.graphics.PathMeasure",
-    "androidx.compose.ui.graphics.PathHitTester"
+    "androidx.compose.ui.graphics.PathHitTester",
+    "androidx.compose.foundation.text.input.TextFieldState",
+    "androidx.compose.foundation.text.input.TextFieldLineLimits",
+    "androidx.compose.foundation.text.input.ExpandPolicy"
   ],
   "widgetAliases": [
     "androidx.compose.foundation.text.KeyboardOptions",
+    "androidx.compose.foundation.text.input.TextObfuscationMode",
     "androidx.compose.material3.ExposedDropdownMenuAnchorType",
     "androidx.compose.material3.FabPosition",
     "androidx.compose.material3.NavigationItemIconPosition",

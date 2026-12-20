@@ -279,6 +279,36 @@ class FrameRuleEmitterTest {
     }
   }
 
+  /**
+   * MS4-36 slice 2c (NF5's decision 14): a text input the config replays empty (`replayEmpty`: a field's `String` value, or its
+   * `TextFieldState` handle) is `@NeverCached` (the typed text is never stored) and its member stays `@Replayable`; an entry that
+   * names no such parameter, or a member also taken off `@Replayable`, fails generation.
+   */
+  @Test fun aTextInputTheConfigReplaysEmptyIsNeverCachedAndItsMemberReplays() {
+    val value = Classified(ParamInfo("value", TypeRef("kotlin.String"), false), ParamKind.VALUE, DefaultCase.NONE)
+    val p = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("value" to 1), 1), listOf(value))
+    val entry = FrameRuleOrigin(label.spec, "value", "live text input")
+    val emitter = FrameRuleEmitter(config(FrameRulesConfig(emptyList(), replayEmpty = listOf(entry))), listOf(p))
+    assertEquals("@NeverCached ", emitter.valueAnnotation(p, value))
+    assertEquals("@Replayable\n", emitter.memberAnnotations(p))
+    assertTrue(emitter.replaysEmpty(label.spec, "value"))
+    assertTrue(!emitter.replaysEmpty(label.spec, "other"))
+    // The answered count (about one per keystroke) of such a field is `@NeverCached` too; without rules there is no annotation.
+    assertEquals("@NeverCached ", emitter.neverCachedAnnotation())
+    assertEquals("", FrameRuleEmitter(config(null), listOf(p)).neverCachedAnnotation())
+    emitter.checkExceptions()
+
+    // A parameter that is neither a String nor a TextFieldState, an unknown one, or a member that is also off: refused.
+    val flag = Classified(ParamInfo("value", TypeRef("kotlin.Boolean"), false), ParamKind.VALUE, DefaultCase.NONE)
+    val q = Plan.Generated(label, LockEntry(1, "GenLabel1", mapOf("value" to 1), 1), listOf(flag))
+    assertFailsWith<IllegalArgumentException> { FrameRuleEmitter(config(FrameRulesConfig(emptyList(), replayEmpty = listOf(entry))), listOf(q)).checkExceptions() }
+    assertFailsWith<IllegalArgumentException> {
+      FrameRuleEmitter(config(FrameRulesConfig(emptyList(), replayEmpty = listOf(FrameRuleOrigin(label.spec, "missing", "x")))), listOf(p)).checkExceptions()
+    }
+    val off = FrameRuleException(label.spec, null, null, true, "a window")
+    assertFailsWith<IllegalArgumentException> { FrameRuleEmitter(config(FrameRulesConfig(listOf(off), replayEmpty = listOf(entry))), listOf(p)).checkExceptions() }
+  }
+
   /** MS4-36 slice 2b: an `AnnotatedString` is text: `Shell` replaces every string of its wire, so the member replays with no annotation. */
   @Test fun anAnnotatedStringIsTextAndItsMemberReplays() {
     val annotated = Classified(ParamInfo("text", TypeRef(TypeMap.ANNOTATED_STRING), false), ParamKind.VALUE, DefaultCase.NONE)

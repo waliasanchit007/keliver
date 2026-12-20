@@ -21,11 +21,11 @@ import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.CondTest
 import dev.keliver.portal.Conditional
 import dev.keliver.portal.ELSE_TYPE
-import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropChoice
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.Template
 import dev.keliver.portal.Token
+import dev.keliver.portal.WidgetCatalog
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.acceptsModifier
 import dev.keliver.portal.collectContract
@@ -43,18 +43,15 @@ import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.document.lit
 import dev.keliver.portal.document.toDocNode
 import dev.keliver.portal.document.toWidgetTree
+import dev.keliver.portal.document.typedByItsKind
 import dev.keliver.portal.editableProps
-import dev.keliver.portal.exportKotlin
 import dev.keliver.portal.findNode
 import dev.keliver.portal.isValidUnder
 import dev.keliver.portal.kotlinTypeOf
-import dev.keliver.portal.modifierSpecs
 import dev.keliver.portal.propSourceType
 import dev.keliver.portal.render.PreviewBindings
 import dev.keliver.portal.render.resolvePersona
 import dev.keliver.portal.updateProps
-import dev.keliver.portal.widgetSpec
-import dev.keliver.portal.widgetSpecs
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
@@ -259,7 +256,7 @@ private fun demoTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
-  catalog = LegacyCatalog,
+  catalog = editorCatalog,
 )
 
 private fun formTemplate(): UiDocument = UiDocument(
@@ -286,7 +283,7 @@ private fun formTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
-  catalog = LegacyCatalog,
+  catalog = editorCatalog,
 )
 
 private fun profileTemplate(): UiDocument = UiDocument(
@@ -306,7 +303,7 @@ private fun profileTemplate(): UiDocument = UiDocument(
   dev.keliver.portal.document.Contract(),
   version = 0,
   nextHandle = 20,
-  catalog = LegacyCatalog,
+  catalog = editorCatalog,
 )
 
 private fun loadTemplate(doc: UiDocument, mocks: Map<String, String>) {
@@ -412,6 +409,9 @@ private lateinit var liveBtn: HTMLElement
 private var flowSel: HTMLSelectElement? = null // #13 F2: null when the app registered no flows
 private var personaSel: HTMLSelectElement? = null // #16: null when the app registered no personas
 private lateinit var paletteListEl: HTMLElement
+
+/** The palette's search box: its placeholder counts what the palette lists (MS4-30), so [renderPalette] sets it. */
+private var paletteSearchEl: org.w3c.dom.HTMLInputElement? = null
 private lateinit var saveDotEl: HTMLElement
 private lateinit var saveTextEl: HTMLElement
 private lateinit var undoBtn: HTMLElement
@@ -615,7 +615,12 @@ private fun refetchDoc(refreshPanels: Boolean = true, cb: (() -> Unit)? = null) 
       goToCrumb(target.components.size - 1, opened = false)
       return@addEventListener
     }
-    val decoded = runCatching { UiDocument.decode(xhr.responseText, LegacyCatalog) }
+    // MS4-30: the document is typed against the catalog of its own kind (the generated metadata for a generated screen, the
+    // plugged legacy catalog for a legacy one); the wire does not carry the kind, so it is read from the node types first.
+    val decoded = runCatching {
+      UiDocument.decode(xhr.responseText, WidgetCatalog.Empty)
+        .typedByItsKind(composeCatalog, editorCatalog, neutralKind(legacySupport != null))
+    }
     if (decoded.getOrNull()?.let { !target.isAnsweredBy(it.screen) } == true) {
       // K1: a relay older than component editing sent its screen — never show (and edit) it as the
       // component. Review 6: checked before its undo depths are read (they are the screen's).
@@ -972,7 +977,7 @@ private fun buildPaletteCard() {
 private fun paletteKind(type: String): String = editorComponents.spec(type)?.let { c ->
   "Project component" + (if (c.slots.size == 1) " · container" else "") + " · " +
     (if (c.props.isEmpty()) "no parameters" else "${c.props.size} parameter" + (if (c.props.size == 1) "" else "s"))
-} ?: widgetSpec(type)?.let { it.category + if (it.acceptsChildren) " · container" else "" } ?: ""
+} ?: editorCatalog.widgetSpec(type)?.let { it.category + if (it.acceptsChildren) " · container" else "" } ?: ""
 
 private fun schedulePalettePreview(type: String, row: HTMLElement) {
   kotlinx.browser.window.clearTimeout(palettePreviewTimer)
@@ -984,8 +989,9 @@ private fun schedulePalettePreview(type: String, row: HTMLElement) {
 
 private fun showPalettePreview(type: String, row: HTMLElement) {
   // Logic draws nothing by itself, and a Spacer is empty space: no picture to show.
-  if (type in setOf("Condition", "Repeat", ELSE_TYPE, "Spacer") || !::paletteCard.isInitialized) return hidePalettePreview()
-  val accepts = widgetSpec(type)?.acceptsChildren == true || editorComponents.spec(type)?.slots?.size == 1
+  // A generated widget has no card yet (the card draws a legacy node): MS4-30's follow-up.
+  if (type in setOf("Condition", "Repeat", ELSE_TYPE, "Spacer") || isComposeType(type) || !::paletteCard.isInitialized) return hidePalettePreview()
+  val accepts = editorCatalog.widgetSpec(type)?.acceptsChildren == true || editorComponents.spec(type)?.slots?.size == 1
   palettePreview.value = previewOf(newNode(type), accepts)
   Snapshot.sendApplyNotifications()
   (paletteCard.querySelector(".pcard-name") as? HTMLElement)?.textContent = type
@@ -1026,24 +1032,55 @@ private fun newNode(type: String): WidgetNode {
     newConditionField(docContract)?.let { return WidgetNode(type, mapOf("field" to it)) }
     Ui.toast("This screen has no Boolean field yet: the condition adds one (showThis) — rename it in its properties")
   }
-  return WidgetNode(type, widgetSpec(type)?.sampleProps ?: emptyMap())
+  return WidgetNode(type, editorCatalog.widgetSpec(type)?.sampleProps ?: emptyMap())
 }
 
 private fun addToSelectedOrRoot(node: WidgetNode) {
+  val place = insertPlaceForSelection() ?: return
+  sendOps(listOf(insertOp(place, node.toDocNode())), onResult = selectInsertedAt(place))
+}
+
+/**
+ * Where a click on a palette row adds a node (E17): inside a selected container; otherwise right after the selected node (where
+ * the author is looking), and with no selection at the end of the root. Null when there is no such place.
+ */
+private fun insertPlaceForSelection(): Pair<Int, Int?>? {
   val sel = selectedId
   val selType = sel?.let { portalTree.value.findNode(it)?.type }
   val acceptsChildren = selType?.let { type ->
-    widgetSpec(type)?.acceptsChildren == true || type == ELSE_TYPE || editorComponents.spec(type)?.slots?.size == 1
+    editorCatalog.widgetSpec(type)?.acceptsChildren == true || type == ELSE_TYPE || editorComponents.spec(type)?.slots?.size == 1 ||
+      composeAcceptsChildren(type, composeCatalog)
   } == true
-  // E17: inside a selected container; otherwise right after the selected node
-  // (where the author is looking), and with no selection at the end of the root.
-  val place: Pair<Int, Int?> = when {
+  return when {
     sel != null && acceptsChildren -> sel to lastChildHandle(sel)?.v?.toInt()
     sel != null && sel != portalTree.value.id -> dropPlace(portalTree.value, sel, DropZone.After, ::acceptsChildrenNode)
-      ?: return
     else -> (portalTree.value.children.firstOrNull()?.id ?: portalTree.value.id).let { it to lastChildHandle(it)?.v?.toInt() }
   }
-  sendOps(listOf(insertOp(place, node.toDocNode())), onResult = selectInsertedAt(place))
+}
+
+/**
+ * MS4-30: the node a palette row of a generated widget inserts, built from the editor metadata (required parameters at their
+ * placeholders, required slots empty); null, with the reason toasted, when it cannot be built without guessing (a required value
+ * with no placeholder, an icon in an app without icons-core). A required event asks which Bindings action to wire in a picker; a
+ * cancel inserts nothing, and no action is ever wired that the user did not choose.
+ */
+private fun newComposeNode(type: String, onBuilt: (DocNode) -> Unit) {
+  val entry = composeCatalog?.entry(type) ?: run {
+    Ui.toast("The relay has not served the generated catalog, so $type cannot be added from the palette")
+    return
+  }
+  buildComposeNodeWithPicker(entry, argumentFreeActions(docContract), composeIconsAvailable(composeAppGroups), onBuilt)
+}
+
+/** Builds the node a palette row or drop of [type] adds (a required event asks which action in the picker) and hands it to [onBuilt]. */
+private fun buildPaletteNode(type: String, onBuilt: (DocNode) -> Unit) {
+  if (isComposeType(type)) newComposeNode(type, onBuilt) else onBuilt(newNode(type).toDocNode())
+}
+
+/** A palette row's insert at the selection: a generated widget through the metadata, anything else through [newNode]. */
+private fun addPaletteRow(type: String) {
+  val place = insertPlaceForSelection() ?: return
+  buildPaletteNode(type) { node -> sendOps(listOf(insertOp(place, node)), onResult = selectInsertedAt(place)) }
 }
 
 // ---------------------------------------------------------------------------
@@ -1435,7 +1472,7 @@ private fun buildLeftPane() {
 
   pane.appendChild(Ui.section("Palette"))
   val search = Ui.input()
-  search.setAttribute("placeholder", "Search ${widgetSpecs.size} widgets…")
+  paletteSearchEl = search
   search.setAttribute("style", "width:100%; margin-bottom:6px;")
   search.addEventListener("input", { _ -> renderPalette(search.value) })
   pane.appendChild(search)
@@ -1553,7 +1590,7 @@ private fun installClickToSelect(frame: HTMLElement, host: HTMLElement) {
     val y = ((clientY - r.top) / canvasZoom * dpr).toFloat()
     // E47: a stale rect (a node no longer in the tree) is passed over for the next one under the click.
     val tree = portalTree.value
-    return dev.keliver.material.composeui.SelectionRegistry.hitTest(x, y) { tree.findNode(it) != null }
+    return editorSelection.hitTest(x, y) { tree.findNode(it) != null }
   }
 
   var downX = 0.0
@@ -1610,7 +1647,7 @@ private fun installClickToSelect(frame: HTMLElement, host: HTMLElement) {
   frame.appendChild(dropLine)
   // A node's box: its own bounds, else (a condition, a list) the union of what it draws.
   fun boxOf(n: WidgetNode): DropBox? =
-    dev.keliver.material.composeui.SelectionRegistry.bounds[n.id]
+    editorSelection.bounds[n.id]
       ?.let { DropBox(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) }
       ?: n.children.mapNotNull { boxOf(it) }.reduceOrNull { a, b -> a union b }
   fun canvasDrop(ev: org.w3c.dom.events.Event): Pair<Int, DropZone>? {
@@ -1690,8 +1727,27 @@ private fun installClickToSelect(frame: HTMLElement, host: HTMLElement) {
 internal fun editTextInline(handle: Int) {
   val node = portalTree.value.findNode(handle) ?: return
   val current = node.props["text"] as? String ?: return
-  val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[handle] ?: return
-  val frame = document.querySelector(".frame") as? HTMLElement ?: return
+  openInlineEditor(handle, current) { text ->
+    sendOps(listOf(DocOp.SetProp(Handle(handle.toLong()), "text", PropValue.Lit("s", s = text))))
+  }
+}
+
+/**
+ * MS4-30: the same in-place edit for a generated widget: Enter on a selected `Text("…")` (or any widget whose one required String
+ * argument is a literal, [inlineTextKey]) opens the box over it; Enter writes ONE `SetProp` of that argument through [send] (the
+ * relay's generated write-back changes only the literal's token), Escape or an unchanged text writes nothing. False: nothing
+ * opened (no such argument, a bound or templated text, or the node is not drawn).
+ */
+internal fun editGeneratedTextInline(node: DocNode.Widget, entry: ComposeWidgetCatalog.Entry?, send: (List<DocOp>) -> Unit): Boolean {
+  val key = inlineTextKey(node, entry) ?: return false
+  val current = (node.props[key] as? PropValue.Lit)?.s ?: return false
+  return openInlineEditor(node.handle.v.toInt(), current) { text -> send(listOf(DocOp.SetProp(node.handle, key, PropValue.Lit("s", s = text)))) }
+}
+
+/** The in-place box over [handle]'s canvas rect, holding [current]; [onCommit] gets the text once, on Enter or leaving, when it changed. */
+private fun openInlineEditor(handle: Int, current: String, onCommit: (String) -> Unit): Boolean {
+  val rect = editorSelection.bounds[handle] ?: return false
+  val frame = document.querySelector(".frame") as? HTMLElement ?: return false
   (document.querySelector(".inline-edit") as? HTMLElement)?.remove()
   val dpr = kotlinx.browser.window.devicePixelRatio
   val input = document.createElement("textarea") as org.w3c.dom.HTMLTextAreaElement
@@ -1707,9 +1763,7 @@ internal fun editTextInline(handle: Int) {
     done = true
     val text = input.value
     input.remove()
-    if (commit && text != current) {
-      sendOps(listOf(DocOp.SetProp(Handle(handle.toLong()), "text", PropValue.Lit("s", s = text))))
-    }
+    if (commit && text != current) onCommit(text)
   }
   input.addEventListener("keydown", { ev ->
     val k = ev as KeyboardEvent
@@ -1730,6 +1784,7 @@ internal fun editTextInline(handle: Int) {
   frame.appendChild(input)
   input.focus()
   input.select()
+  return true
 }
 
 /** Select (click selects, the app does not see it) or Interact (the app gets the pointer). */
@@ -1748,7 +1803,7 @@ internal fun setSelectMode(on: Boolean) {
  * a Repeat with no rows), say so instead of doing nothing.
  */
 internal fun revealOnCanvas(handle: Int) {
-  val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[handle]
+  val rect = editorSelection.bounds[handle]
   if (rect == null) {
     val node = portalTree.value.findNode(handle)
     showCanvasHint(
@@ -1799,7 +1854,7 @@ private fun showOnCanvasWhenDrawn(
 ) {
   kotlinx.browser.window.requestAnimationFrame {
     if (target != editTarget()) return@requestAnimationFrame // another document was opened meanwhile
-    val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[handle]
+    val rect = editorSelection.bounds[handle]
     when {
       // J4: after the new state is drawn — a few frames, then the same rect twice (a rect read
       // right after the switch was where the block had been in the state before).
@@ -1833,7 +1888,7 @@ private fun revealWhenDrawn(handle: Int, framesLeft: Int = 60, settle: Int = 2) 
     when {
       selectedId != handle -> {} // the selection moved on meanwhile
       settle > 0 -> revealWhenDrawn(handle, framesLeft, settle - 1)
-      dev.keliver.material.composeui.SelectionRegistry.bounds[handle] != null || framesLeft <= 0 -> revealOnCanvas(handle)
+      editorSelection.bounds[handle] != null || framesLeft <= 0 -> revealOnCanvas(handle)
       else -> revealWhenDrawn(handle, framesLeft - 1, 0)
     }
   }
@@ -1862,7 +1917,7 @@ private fun showCanvasHint(text: String, millis: Int = 3500) {
 private var hoverHandle: Int? = null
 
 private fun positionOverlay(el: HTMLElement, handle: Int, at: Pair<Double, Double>? = null) {
-  val union = dev.keliver.material.composeui.SelectionRegistry.bounds[handle] ?: run {
+  val union = editorSelection.bounds[handle] ?: run {
     hideOverlay(el)
     return
   }
@@ -1871,7 +1926,7 @@ private fun positionOverlay(el: HTMLElement, handle: Int, at: Pair<Double, Doubl
   // F11: a node drawn several times (a list's rows) is outlined where it was clicked (or its first
   // instance); the selection shows the others faintly.
   val instances = instanceBoxes(
-    dev.keliver.material.composeui.SelectionRegistry.rectsOf(handle).map { DropBox(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) },
+    editorSelection.rectsOf(handle).map { DropBox(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) },
   )
   val point = at ?: selectedAt?.takeIf { el === selOverlay && it.first == handle }?.second
   val box = (if (instances.size > 1) point?.let { (x, y) -> instances.firstOrNull { it.contains(x, y) } } ?: instances.first() else null)
@@ -2283,7 +2338,7 @@ private fun renderInspector() {
     inspectorEl.appendChild(Ui.el("div", "", "$k = \"$v\""))
   }
   // Fire wired actions from here too (DOM-reliable; complements canvas taps).
-  val contract = collectContract(LegacyCatalog, portalTree.value, editorComponents)
+  val contract = collectContract(editorCatalog, portalTree.value, editorComponents)
   if (contract.actions.isNotEmpty()) {
     val row = Ui.el("div", "row")
     row.setAttribute("style", "margin-top:6px; flex-wrap:wrap; gap:4px;")
@@ -2445,7 +2500,7 @@ private fun showExport() {
   flowGraphOverlay.setAttribute("style", "display:none;") // E36: one overlay at a time
   exportOverlay.removeAttribute("style")
   if (playground) {
-    showExportText("Kotlin snippet — the playground saves no file", null, exportKotlin(portalTree.value), "Screen.kt")
+    showExportText("Kotlin snippet — the playground saves no file", null, legacySupport?.exportKotlin(portalTree.value) ?: "// This editor has no legacy exporter (a generated screen is written by its own code).", "Screen.kt")
     return
   }
   showExportText("Loading…", null, "", "")
@@ -2602,10 +2657,19 @@ private fun closeTopmostLayer(): Boolean {
 /** E14: double-click / Enter — open a component instance, edit a text in place. */
 private fun openOrEditInline(handle: Int) {
   val node = portalTree.value.findNode(handle) ?: return
+  // MS4-30: a generated widget with a literal required text is edited in place (it is no legacy widget: the branches below would not).
+  val generated = findDocNode(portalDoc.value, handle.toLong()) as? DocNode.Widget
+  if (generated != null && isComposeType(generated.type)) {
+    // Nothing to edit in place (a bound or templated text, or no required text): say so, not the legacy "no such component".
+    if (!editGeneratedTextInline(generated, composeCatalog?.entry(generated.type)) { ops -> sendOps(ops) }) {
+      showCanvasHint(noInlineTextHint(outlineLabel(generated.type)))
+    }
+    return
+  }
   when {
     isComponentInstance(node, editorComponents) -> openComponent(node.type)
     // An instance of a component the app no longer has (its file was deleted or renamed).
-    widgetSpec(node.type) == null && node.type !in setOf("Condition", "Repeat", "RawCode", "Slot", ELSE_TYPE) ->
+    editorCatalog.widgetSpec(node.type) == null && node.type !in setOf("Condition", "Repeat", "RawCode", "Slot", ELSE_TYPE) ->
       showCanvasHint("“${node.type}” cannot be opened: the app has no such component (its file is gone or renamed)")
     else -> editTextInline(handle)
   }
@@ -2625,7 +2689,7 @@ private fun openComponent(name: String) {
 private fun zoomToComponentWhenDrawn(target: EditTarget, framesLeft: Int = 60, last: androidx.compose.ui.geometry.Rect? = null) {
   kotlinx.browser.window.requestAnimationFrame {
     if (target != editTarget() || target.component == null) return@requestAnimationFrame
-    val rect = dev.keliver.material.composeui.SelectionRegistry.bounds[portalTree.value.id]
+    val rect = editorSelection.bounds[portalTree.value.id]
     when {
       // Its bottom in CSS px at 100%, with the stage's margin below it (K2).
       rect != null && rect == last -> zoomToComponent(rect.bottom / kotlinx.browser.window.devicePixelRatio + 24.0)
@@ -2911,12 +2975,17 @@ private fun loadHttpFixtureCatalog(then: (() -> Unit)? = null) {
 /** MS4-30 slice 3: the app's generated groups' editor metadata (`GET /compose-catalog`), or null (an older relay). */
 internal var composeCatalog: ComposeWidgetCatalog? = null
 
+/** The app's group set from the relay's `X-Keliver-Compose-Groups` header; null = no header (an older relay) = every group. */
+internal var composeAppGroups: List<String>? = null
+
 private fun loadComposeCatalog() {
   val xhr = XMLHttpRequest()
   xhr.open("GET", "$SERVER/compose-catalog")
   xhr.addEventListener("load", { _ ->
     if (xhr.status.toInt() in 200..299) {
       composeCatalog = runCatching { ComposeWidgetCatalog.parseCatalog(xhr.responseText) }.getOrNull()
+      composeAppGroups = ComposeWidgetCatalog.groupsFromHeader(xhr.getResponseHeader(ComposeWidgetCatalog.GROUPS_HEADER))
+      renderPalette(paletteFilter)
       renderOutline()
       renderProps()
     }
@@ -2965,6 +3034,7 @@ private fun fetchComponents(then: (() -> Unit)? = null) {
   }
   serverGet("/components?project=$currentProject") { txt ->
     setEditorComponents(parseComponents(txt))
+    setEditorComponentBodies(parseComponentBodies(txt))
     if (txt != componentsJsonSeen) {
       componentsJsonSeen = txt
       canvasGeneration.value++ // the canvas redraws every instance from the new definitions
@@ -3233,24 +3303,36 @@ private fun FocusedField.restore() {
 
 private var paletteFilter = ""
 
+/** What the generated palette was last drawn for (scope keys of the insertion parent + filter), so a selection that offers the same rows redraws nothing. */
+private var paletteDrawnFor: String? = null
+
+/** MS4-30: the palette offers a scope-extension widget only under its scope, so a new selection may change the rows. */
+private fun refreshPaletteForSelection() {
+  if (composeCatalog == null || !documentIsGenerated(portalDoc.value, legacySupport != null)) return
+  val parent = insertPlaceForSelection()?.first
+  val key = parent?.let { scopeKeysFrom(portalDoc.value, it.toLong()) }.orEmpty().joinToString("|") + "#" + paletteFilter
+  if (key != paletteDrawnFor) renderPalette(paletteFilter)
+}
+
 private fun renderPalette(filter: String) {
   paletteFilter = filter
   Ui.clear(paletteListEl)
   val q = filter.trim().lowercase()
-  fun paletteRow(type: String, tag: String?, cycle: Boolean) {
+  paletteSearchEl?.setAttribute("placeholder", paletteSearchPlaceholder(paletteOfferedCount()))
+  fun paletteRow(type: String, tag: String?, cycle: Boolean, label: String = type, title: String? = null) {
     val row = Ui.el("div", "pal-row")
-    row.appendChild(Ui.el("span", "t", type))
+    row.appendChild(Ui.el("span", "t", label))
     if (tag != null) row.appendChild(Ui.el("span", "cat", tag))
     row.setAttribute("draggable", "true")
     row.addEventListener("dragstart", { ev ->
       hidePalettePreview()
       (ev as DragEvent).dataTransfer?.setData("text", "new:$type")
     })
-    row.addEventListener("click", { _ -> addToSelectedOrRoot(newNode(type)) })
-    // Owner, 25 Oct: hovering a row shows what it adds, drawn by the canvas's own renderer.
+    row.addEventListener("click", { _ -> addPaletteRow(type) })
+    // Owner, 25 Oct: hovering a row shows what it adds, drawn by the canvas's own renderer (a generated widget: no card yet).
     row.addEventListener("mouseenter", { _ -> schedulePalettePreview(type, row) })
     row.addEventListener("mouseleave", { _ -> hidePalettePreview() })
-    row.setAttribute("title", "Click: add $type after the selection (or inside it). Drag: drop it where the line shows")
+    row.setAttribute("title", title ?: "Click: add $type after the selection (or inside it). Drag: drop it where the line shows")
     paletteListEl.appendChild(row)
   }
   // C3: project components FIRST — the app's own vocabulary is what authors reach for.
@@ -3267,12 +3349,42 @@ private fun renderPalette(filter: String) {
       paletteRow(c.name, tag, false)
     }
   }
-  widgetSpecs.groupBy { it.category }.forEach { (category, specs) ->
+  // MS4-30: a generated screen's palette is the app's groups' widgets (the relay's /compose-catalog), by group, each with its KDoc; a
+  // scope-extension widget only under a parent that gives its scope. A legacy screen keeps the plugged legacy catalog's widgets.
+  val generated = composeCatalog
+  if (generated != null && documentIsGenerated(portalDoc.value, legacySupport != null)) {
+    val parent = insertPlaceForSelection()?.first
+    val ancestors = parent?.let { scopeKeysFrom(portalDoc.value, it.toLong()) }.orEmpty()
+    paletteDrawnFor = ancestors.joinToString("|") + "#" + filter
+    paletteSections(generated, ancestors, filter, composeAppGroups).forEach { section ->
+      paletteListEl.appendChild(Ui.el("div", "section", section.group))
+      section.rows.forEach { r ->
+        paletteRow(r.entry.type, if (r.entry.singleContentSlot != null) "container" else null, false, r.label, r.title)
+      }
+    }
+    return
+  }
+  editorCatalog.widgets.groupBy { it.category }.forEach { (category, specs) ->
     val hits = specs.filter { q.isEmpty() || it.type.lowercase().contains(q) }
     if (hits.isEmpty()) return@forEach
     paletteListEl.appendChild(Ui.el("div", "section", category))
     hits.forEach { spec -> paletteRow(spec.type, if (spec.acceptsChildren) "container" else null, false) }
   }
+}
+
+/**
+ * MS4-30: how many widgets the palette lists with no filter: the project's components plus, on a generated screen, the generated
+ * groups' widgets under the selection's scope, else the plugged legacy catalog's (it was always the legacy catalog's: "Search 0 widgets…").
+ */
+private fun paletteOfferedCount(): Int {
+  val generated = composeCatalog
+  val components = editorComponents.names().size
+  if (generated != null && documentIsGenerated(portalDoc.value, legacySupport != null)) {
+    val parent = insertPlaceForSelection()?.first
+    val ancestors = parent?.let { scopeKeysFrom(portalDoc.value, it.toLong()) }.orEmpty()
+    return components + paletteSections(generated, ancestors, "", composeAppGroups).sumOf { it.rows.size }
+  }
+  return components + editorCatalog.widgets.size
 }
 
 private val collapsedRows = mutableSetOf<Int>()
@@ -3292,7 +3404,7 @@ private fun selectInsertedAt(place: Pair<Int, Int?>): (Boolean) -> Unit {
 
 /** Whether [node] can hold children in the editor (a container, an Else, a one-slot component). */
 private fun acceptsChildrenNode(node: WidgetNode): Boolean =
-  widgetSpec(node.type)?.acceptsChildren == true ||
+  editorCatalog.widgetSpec(node.type)?.acceptsChildren == true ||
     node.type == ELSE_TYPE ||
     node.type == "Condition" ||
     node.type == "Repeat" ||
@@ -3444,7 +3556,8 @@ private fun handleDrop(payload: String?, targetId: Int, zone: DropZone = DropZon
   if (parentComponent != null && parentComponent.slots.size != 1) return
   when {
     payload.startsWith("new:") -> {
-      sendOps(listOf(insertOp(place, newNode(payload.removePrefix("new:")).toDocNode())), onResult = selectInsertedAt(place))
+      val type = payload.removePrefix("new:")
+      buildPaletteNode(type) { node -> sendOps(listOf(insertOp(place, node)), onResult = selectInsertedAt(place)) }
     }
     payload.startsWith("move:") -> {
       val id = payload.removePrefix("move:").toIntOrNull() ?: return
@@ -3456,6 +3569,7 @@ private fun handleDrop(payload: String?, targetId: Int, zone: DropZone = DropZon
 
 private fun renderProps() {
   flushPendingField() // a focused field removed below would lose its typed edit
+  refreshPaletteForSelection()
   Ui.clear(propsEl)
   val node = selectedId?.let { portalTree.value.findNode(it) }
   if (node == null) {
@@ -3464,7 +3578,16 @@ private fun renderProps() {
   }
   // MS4-30 slice 3: a generated node, a slot, a lazy block or the made-up root is inspected on the generated metadata.
   selectedComposeNode()?.let { doc ->
-    renderComposeInspector(propsEl, doc, ComposeInspectorEnv(composeCatalog, portalDoc.value) { ops -> sendOps(ops) })
+    renderComposeInspector(
+      propsEl,
+      doc,
+      ComposeInspectorEnv(composeCatalog, portalDoc.value) { ops -> sendOps(ops) }.also {
+        it.actions = argumentFreeActions(docContract)
+        it.iconsAvailable = composeIconsAvailable(composeAppGroups)
+        it.contract = docContract
+        it.bindOwner = editTarget().component ?: "the screen's Bindings"
+      },
+    )
     return
   }
   // C3: a component instance uses its SIGNATURE spec; internals are not shown.
@@ -3497,7 +3620,7 @@ private fun renderProps() {
     )
   }
   if (node.type == ELSE_TYPE) propsEl.appendChild(Ui.el("div", "muted", "else branch: its children render when the Condition does not hold"))
-  val spec = widgetSpec(node.type)
+  val spec = editorCatalog.widgetSpec(node.type)
   // K6: an equality or compound Condition is shown, not edited (its shape is the code's).
   val readOnlyCond = if (node.type == "Condition") condOf(node)?.takeIf(::isReadOnlyCondition) else null
   if (readOnlyCond != null) {
@@ -3523,13 +3646,13 @@ private fun renderProps() {
     )
     propsEl.appendChild(slot)
   }
-  val specs = if (readOnlyCond != null || node.type == "Condition") emptyList() else comp?.props ?: editableProps(node.type)
+  val specs = if (readOnlyCond != null || node.type == "Condition") emptyList() else comp?.props ?: editorCatalog.editableProps(node.type)
   if (specs.isEmpty() && readOnlyCond == null && node.type != "Condition") propsEl.appendChild(Ui.el("div", "muted", "No editable properties"))
   specs.forEach { s ->
     // F8: a component's Int parameter that it passes to a widget's named values shows those names.
     val choices = s.choices.ifEmpty {
       if (comp != null && s.kind == PropKind.Int) {
-        forwardedChoices(comp, s.name, editorComponents, { t, p -> widgetSpec(t)?.props?.firstOrNull { it.name == p }?.choices.orEmpty() })
+        forwardedChoices(comp, s.name, editorComponents, { t, p -> editorCatalog.widgetSpec(t)?.props?.firstOrNull { it.name == p }?.choices.orEmpty() })
       } else {
         emptyList()
       }
@@ -3597,7 +3720,7 @@ private fun conditionOps(id: Int, cur: dev.keliver.portal.Cond?, field: String, 
  */
 private fun renderBindings() {
   Ui.clear(bindingsEl)
-  val contract = collectContract(LegacyCatalog, portalTree.value, editorComponents)
+  val contract = collectContract(editorCatalog, portalTree.value, editorComponents)
   val fields = stateFields(portalTree.value, contract)
   val key = "portal.state.${editTarget().key}"
   var state = decodeScreenState(runCatching { localStorage.getItem(key) }.getOrNull())
@@ -3897,7 +4020,7 @@ private fun propRowInner(
   // E8: an Int-coded prop (a layout enum, a KDoc-listed code) is a dropdown of its names.
   if (kind == PropKind.Int && choices.isNotEmpty()) {
     // A layout enum (`Constraint`, …) is no Int in source: a binding would not compile.
-    val enumBindable = bindable && LegacyCatalog.propSourceType(nodeType, key, editorComponents) == "Int"
+    val enumBindable = bindable && editorCatalog.propSourceType(nodeType, key, editorComponents) == "Int"
     return PropRow(label, PropRow.Layout.Compact)
       .control(choiceSelect(choices, props[key] as? Int ?: 0) { v -> sendOps(listOf(literalOp(nodeId, key, v))) })
       .action(tokenButtonIfAny(nodeId, nodeType, key, picker))
@@ -4201,7 +4324,7 @@ private fun renderMods() {
   val parentType = scopeParentType(portalTree.value, node.id)
 
   onNode.forEach { name ->
-    val spec = modifierSpecs.firstOrNull { it.name == name }
+    val spec = editorCatalog.modifiers.firstOrNull { it.name == name }
     val chip = Ui.el("div", "mod-chip")
     val head = Ui.el("div", "mod-head")
     head.appendChild(Ui.el("span", "t", name))
@@ -4259,7 +4382,7 @@ private fun renderMods() {
   addRow.appendChild(
     Ui.button("Add", "btn") {
       val name = sel.value.ifEmpty { return@button }
-      val spec = modifierSpecs.firstOrNull { it.name == name } ?: return@button
+      val spec = editorCatalog.modifiers.firstOrNull { it.name == name } ?: return@button
       val defaults: Map<String, Any?> = if (spec.props.isEmpty()) {
         mapOf(name to true)
       } else {

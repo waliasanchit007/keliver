@@ -37,7 +37,9 @@ class Material3Part2Test {
   @Test fun textFieldStateBindsThroughTheHandWrittenHost() {
     assertTrue("handWrittenRemoteHost(" in host, "a renderer calls handWrittenRemoteHost")
     assertTrue(
-      Regex("""handWrittenRemoteHost\(p_state as dev\.keliver\.compose\.remote\.RemoteObjectWire\)""").containsMatchIn(host),
+      // A text field's state is replayed empty (MS4-36 slice 2c): optional, a fresh `TextFieldState` when the frame holds none.
+      Regex("""handWrittenRemoteHost\(w_state\)""").containsMatchIn(host) ||
+        Regex("""handWrittenRemoteHost\(p_state as dev\.keliver\.compose\.remote\.RemoteObjectWire\)""").containsMatchIn(host),
       "the renderers' `state` comes from handWrittenRemoteHost",
     )
     val shared = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/GeneratedRemote.kt")
@@ -67,7 +69,9 @@ class Material3Part2Test {
   /** MS4-17 (N1): the three `String` fields send the guest's count of handled events with `value`, one more property on the wire. */
   @Test fun stringFieldsSendTheGuestsAcknowledgement() {
     val schema = File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core/Generated.kt").readText()
-    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    // Never stored (review of #496): the count is about one per keystroke, so a stored frame of a password field would reveal its length.
+    assertEquals(3, Regex("""@NeverCached val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "valueAnswered is @NeverCached")
     assertEquals(3, Regex("""valueAnswered = valueAnswered\.intValue,""").findAll(guest + File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/Generated.kt").readText()).count())
     assertEquals(3, Regex("""rememberReconciledText\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
   }
@@ -139,13 +143,59 @@ class Material3Part2Test {
     )
   }
 
-  /** `labelPosition` and `contentPadding` are left to Compose's defaults (the config's `dropParams`). */
+  /**
+   * `labelPosition` is left to Compose's default (the config's `dropParams`). `contentPadding` is not any more (MS4-17f, §30.3: the
+   * three `PaddingValues` factories are computed in the guest, so the parameter crosses).
+   */
   @Test fun droppedParametersAreNotInTheGuestFunction() {
-    for (name in listOf("TextField", "OutlinedTextField")) {
+    for (name in listOf("TextField", "OutlinedTextField", "SecureTextField", "OutlinedSecureTextField")) {
       val widget = Regex("""public fun $name\(\n  state: [^\n]*\n(.*?)\n\) \{""", RegexOption.DOT_MATCHES_ALL).find(guest)
       assertTrue(widget != null, "$name(state) is generated")
-      assertTrue("labelPosition" !in widget.groupValues[1] && "contentPadding" !in widget.groupValues[1], "$name leaves labelPosition and contentPadding to the host")
+      assertTrue("labelPosition" !in widget.groupValues[1], "$name leaves labelPosition to the host")
+      assertTrue("  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = " in widget.groupValues[1], "$name takes contentPadding")
     }
+  }
+
+  /** MS4-17f (§30.3): a `defaultOverrides` entry's `;host:` and `;import:` parts, in either order, apart from the guest's text. */
+  @Test fun aDefaultOverrideSplitsGuestHostAndImportsInAnyOrder() {
+    val a = parseDefaultOverride("if (label == null) { X() } else { Y() };host:if (p_labelPresent != true) { X() } else { Y() };import:a.b.C;import:d.E")
+    assertEquals("if (label == null) { X() } else { Y() }", a.guest)
+    assertEquals("if (p_labelPresent != true) { X() } else { Y() }", a.host)
+    assertEquals(listOf("a.b.C", "d.E"), a.imports)
+    val b = parseDefaultOverride("g();import:a.b.C;host:h();import:d.E")
+    assertEquals(DefaultOverride("g()", "h()", listOf("a.b.C", "d.E")), b)
+    assertEquals(DefaultOverride("g()", null, listOf("a.b.C")), parseDefaultOverride("g();import:a.b.C"))
+    assertEquals(DefaultOverride("g()", null, emptyList()), parseDefaultOverride("g()"))
+  }
+
+  /** The host's renderer uses the `;host:` text (`p_labelPresent`, it has no `label` local); the guest keeps `label == null`. */
+  @Test fun theHostRendererUsesTheHostTextOfADefaultOverride() {
+    assertEquals(2, Regex("""if \(p_labelPresent != true\) \{ TextFieldDefaults\.contentPaddingWithoutLabel\(\) \} else \{ TextFieldDefaults\.contentPaddingWithLabel\(\) \}""").findAll(host).count(), "TextField(state) and SecureTextField")
+    assertTrue("if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() }" in guest, "the guest's default names its own `label`")
+    assertTrue("p_labelPresent" !in guest, "the guest never names the host's flag")
+  }
+
+  /** MS4-17f (§30.3): an `unspecifiedDefaults` colour is `Color.Unspecified` in the guest and sent only when the screen gives another. */
+  @Test fun unspecifiedDefaultsAreNotPassedByTheGuest() {
+    val values = File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt").readText()
+    val blends = Regex("""disabled(?:Checked|Unchecked)(?:Thumb|Track|Border|Icon)Color""").findAll(values).map { it.value }.toSet()
+    val config = File("core.json").readText()
+    val listed = Regex(""""androidx\.compose\.material3\.SwitchDefaults\.colors#(disabled\w+)"""").findAll(config.substringAfter("\"unspecifiedDefaults\"").substringBefore("]")).map { it.groupValues[1] }.toSet()
+    assertEquals(7, listed.size)
+    for (name in listed) {
+      assertTrue(name in blends, name)
+      assertTrue("    $name: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified," in values, "$name defaults to Unspecified in the guest")
+      assertTrue(Regex("""if \($name != \(dev\.keliver\.compose\.ui\.graphics\.Color\.Unspecified\)\) args\[\d+\]""").containsMatchIn(values), "$name is sent only when it is given")
+    }
+    // The colours not listed keep the guest's own default (a theme reference), so they are not Unspecified.
+    assertTrue("    checkedThumbColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified," !in values)
+  }
+
+  /** An `unspecifiedDefaults` entry that matches no defaulted factory parameter is the config's mistake (it would keep an uncomputable blend). */
+  @Test fun anUnmatchedUnspecifiedDefaultIsRefused() {
+    val entries = listOf("a.O.f#x", "a.O.f#y")
+    assertEquals(listOf("a.O.f#y"), unmatchedUnspecifiedDefaults(entries, setOf("a.O.f#x")))
+    assertEquals(emptyList(), unmatchedUnspecifiedDefaults(entries, entries.toSet()))
   }
 
   /**

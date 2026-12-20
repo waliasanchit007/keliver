@@ -47,8 +47,9 @@ import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMat
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
-import dev.keliver.material.composeui.SelectionRegistry
+import dev.keliver.portal.compose.render.CanvasComponent
 import dev.keliver.portal.compose.render.CanvasEnv
+import dev.keliver.portal.compose.render.CanvasHost
 import dev.keliver.portal.compose.render.ComposeCanvas
 import dev.keliver.portal.compose.render.EDITOR_NODE_TAG
 import dev.keliver.portal.document.DocNode
@@ -78,8 +79,8 @@ private fun isLogicType(type: String): Boolean =
 /**
  * The kind of [root]: Generated when its widgets are all Compose nodes (`<fq>#<tag>`), Legacy when none is, Mixed when
  * it has both. A document with no widget at all (only code, or nothing loaded yet) is Legacy, as before MS4-30. An app
- * component's instance ([isComponent]) is of neither kind: a generated screen may use one (owner decision 8: the
- * canvas reports it, not drawn, until app components get their canvas row).
+ * component's instance ([isComponent]) is of neither kind: a generated screen may use one (owner decision 8; the
+ * generated canvas expands it, or draws a placeholder).
  */
 internal fun canvasKindOf(root: DocNode?, isComponent: (String) -> Boolean = { editorComponents.spec(it) != null }): CanvasKind {
   var compose = false
@@ -183,23 +184,31 @@ internal class MockRow(
 internal fun editorCanvasEnv(root: DocNode, mocks: Map<String, String> = PreviewBindings.mocks): CanvasEnv {
   val repeats = repeatSources(root)
   return CanvasEnv(
-    bind = { field -> previewValue(field, repeats, mocks) },
-    action = { name, arg -> PreviewBindings.actionSink(name, arg?.toString()) },
-    problem = { CanvasProblems.report(describeProblem(it)) },
-    tagNodes = true,
+    object : CanvasHost {
+      override val tagNodes: Boolean = true
+
+      override fun bind(field: String): Any? = previewValue(field, repeats, mocks)
+
+      override fun action(name: String, argument: Any?) = PreviewBindings.actionSink(name, argument?.toString())
+
+      override fun problem(message: String) = CanvasProblems.report(describeProblem(message))
+
+      override fun component(name: String): CanvasComponent? = canvasComponentOf(name)
+    },
   )
 }
 
 private const val NOT_IN_CATALOG = " is not a widget of the generated catalog"
 
 /**
- * The canvas's [problem] as the panel words it: an app component the generated canvas does not draw yet (owner
- * decision 8; a placeholder is the follow-up) is named as one, not as a widget missing from the generated catalog.
+ * The canvas's [problem] as the panel words it. An app component is drawn by the canvas (expanded, or as a placeholder
+ * it reports as `<Name> is an app component drawn as a placeholder: <why>`); a name the canvas found in no catalog and
+ * [isComponent] knows as one (a registry the canvas was not given) is named as a component, not as a missing widget.
  */
 internal fun describeProblem(problem: String, isComponent: (String) -> Boolean = { editorComponents.spec(it) != null }): String {
   if (!problem.endsWith(NOT_IN_CATALOG)) return problem
   val name = problem.removeSuffix(NOT_IN_CATALOG)
-  return if (isComponent(name)) "$name is an app component; the generated canvas does not draw app components yet" else problem
+  return if (isComponent(name)) "$name is an app component the canvas was not given a definition for" else problem
 }
 
 // ── Problems ────────────────────────────────────────────────────────────────
@@ -283,7 +292,7 @@ internal fun editorHandleOf(modifier: KeliverModifier): Int? {
 
 /**
  * The host hook (keliver-compose-core-composeui's [WidgetDecorator]): a widget the generated canvas tagged reports its
- * bounds for its node to [SelectionRegistry], as the legacy canvas's `SelectionTag` does, so click-to-select, hover and
+ * bounds for its node to [editorSelection], as the legacy canvas's `SelectionTag` does, so click-to-select, hover and
  * the outline's reveal work on both canvases alike.
  */
 internal object EditorSelectionDecorator : WidgetDecorator {
@@ -304,16 +313,16 @@ private class SelectionBoundsNode(private var handle: Int) :
   GlobalPositionAwareModifierNode {
   override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
     val full = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
-    SelectionRegistry.report(handle, this, full, coordinates.boundsInRoot())
+    editorSelection.report(handle, this, full, coordinates.boundsInRoot())
   }
 
   override fun onDetach() {
-    SelectionRegistry.remove(this)
+    editorSelection.remove(this)
   }
 
   fun retag(newHandle: Int) {
     if (newHandle != handle) {
-      SelectionRegistry.remove(this)
+      editorSelection.remove(this)
       handle = newHandle
     }
   }
@@ -363,9 +372,32 @@ private fun GeneratedDocument() {
   androidx.compose.runtime.key(canvasGeneration.value) {
     val env = remember(doc) { editorCanvasEnv(doc) }
     CanvasProblems.begin(doc)
-    ComposeCanvas(doc, env)
+    ComposeCanvas(componentStaged(doc, canvasShowsComponent.value), env)
     SideEffect { CanvasProblems.flush() }
   }
+}
+
+/** The stage's handle: no document node has it (the stage is selectable by no click; a hit on an absent node is passed over). */
+private const val STAGE_HANDLE = Int.MAX_VALUE.toLong()
+
+/**
+ * K2, as the legacy canvas's `componentStage`: an opened component ([showsComponent]) sits inset (16 dp at the sides, 24
+ * above and below), not flush with the frame's edges, so the selection tag of its root fits above it. A screen is
+ * [doc] unchanged. The stage is a Box the canvas draws, no node of the document.
+ */
+internal fun componentStaged(doc: DocNode, showsComponent: Boolean): DocNode {
+  if (!showsComponent) return doc
+  fun dp(v: Int) = PropValue.Lit("c", s = v.toString())
+  return DocNode.Widget(
+    handle = dev.keliver.portal.document.Handle(STAGE_HANDLE),
+    type = "dev.keliver.compose.foundation.layout.Box#1",
+    modifiers = mapOf(
+      "0:padding#2" to PropValue.Lit("b", b = true),
+      "0:padding#2.horizontal" to dp(16),
+      "0:padding#2.vertical" to dp(24),
+    ),
+    children = listOf(doc),
+  )
 }
 
 /** Owner decision 7: a screen mixing legacy and generated widgets is not drawn; the canvas says why. */

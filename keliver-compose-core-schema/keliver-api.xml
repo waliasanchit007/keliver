@@ -289,7 +289,7 @@
     <children tag="4" name="content" />
   </widget>
   <widget tag="34" type="dev.keliver.compose.core.GenBasicTextField1">
-    <property tag="1" name="value" type="kotlin.String" />
+    <property tag="1" name="value" type="kotlin.String?" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -742,7 +742,7 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
   <widget tag="77" type="dev.keliver.compose.core.GenTextField1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="readOnly" type="kotlin.Boolean" />
     <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -753,6 +753,7 @@
     <property tag="21" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
     <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="24" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
     <property tag="27" name="labelPresent" type="kotlin.Boolean" />
     <property tag="28" name="placeholderPresent" type="kotlin.Boolean" />
     <property tag="29" name="leadingIconPresent" type="kotlin.Boolean" />
@@ -772,7 +773,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="78" type="dev.keliver.compose.core.GenOutlinedTextField1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="readOnly" type="kotlin.Boolean" />
     <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -783,6 +784,7 @@
     <property tag="21" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
     <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="24" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
     <property tag="27" name="labelPresent" type="kotlin.Boolean" />
     <property tag="28" name="placeholderPresent" type="kotlin.Boolean" />
     <property tag="29" name="leadingIconPresent" type="kotlin.Boolean" />
@@ -802,7 +804,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="79" type="dev.keliver.compose.core.GenTextField2">
-    <property tag="1" name="value" type="kotlin.String" />
+    <property tag="1" name="value" type="kotlin.String?" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -835,7 +837,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="80" type="dev.keliver.compose.core.GenOutlinedTextField2">
-    <property tag="1" name="value" type="kotlin.String" />
+    <property tag="1" name="value" type="kotlin.String?" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -868,7 +870,7 @@
     <children tag="13" name="supportingText" />
   </widget>
   <widget tag="81" type="dev.keliver.compose.core.GenBasicTextField2">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
     <property tag="3" name="enabled" type="kotlin.Boolean" />
     <property tag="4" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
@@ -1295,6 +1297,66 @@
   <widget tag="124" type="dev.keliver.compose.core.GenExposedDropdownMenuDefaultsTrailingIcon1">
     <property tag="1" name="expanded" type="kotlin.Boolean" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="125" type="dev.keliver.compose.core.GenSecureTextField1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <property tag="3" name="enabled" type="kotlin.Boolean" />
+    <property tag="4" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="13" name="isError" type="kotlin.Boolean" />
+    <property tag="15" name="textObfuscationMode" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="16" name="textObfuscationCharacter" type="kotlin.Char?" />
+    <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="18" name="onKeyboardAction" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="20" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="21" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="22" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="26" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="27" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="28" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="29" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="30" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="31" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="32" name="supportingTextPresent" type="kotlin.Boolean" />
+    <event tag="24" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="25" name="onKeyboardActionEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="label" />
+    <children tag="7" name="placeholder" />
+    <children tag="8" name="leadingIcon" />
+    <children tag="9" name="trailingIcon" />
+    <children tag="10" name="prefix" />
+    <children tag="11" name="suffix" />
+    <children tag="12" name="supportingText" />
+  </widget>
+  <widget tag="126" type="dev.keliver.compose.core.GenOutlinedSecureTextField1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <property tag="3" name="enabled" type="kotlin.Boolean" />
+    <property tag="4" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="13" name="isError" type="kotlin.Boolean" />
+    <property tag="15" name="textObfuscationMode" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="16" name="textObfuscationCharacter" type="kotlin.Char?" />
+    <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="18" name="onKeyboardAction" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="20" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="21" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="22" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="26" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="27" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="28" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="29" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="30" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="31" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="32" name="supportingTextPresent" type="kotlin.Boolean" />
+    <event tag="24" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="25" name="onKeyboardActionEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="label" />
+    <children tag="7" name="placeholder" />
+    <children tag="8" name="leadingIcon" />
+    <children tag="9" name="trailingIcon" />
+    <children tag="10" name="prefix" />
+    <children tag="11" name="suffix" />
+    <children tag="12" name="supportingText" />
   </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />

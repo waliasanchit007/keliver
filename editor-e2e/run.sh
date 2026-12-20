@@ -10,6 +10,9 @@
 #   editor-e2e/run.sh --editor-dist DIR   test this built editor (skips its build)
 #   editor-e2e/run.sh --relay BIN         use this relay launcher (skips its build)
 #   editor-e2e/run.sh --no-build          use the editor and relay already built in this checkout
+#   editor-e2e/run.sh --generated         the GENERATED pair: fixture-generated/ and the generated-only editor
+#                                         (editor-e2e/editor, no legacy module); the default is the legacy pair
+#                                         (fixture/ and the generic web-spike editor)
 #
 # Environment: E2E_OUT (artifacts; default build/editor-e2e), E2E_RELAY_PORT and
 # E2E_EDITOR_PORT (default: free ports), E2E_KEEP=1 (keep the temp dir),
@@ -22,14 +25,16 @@ EDITOR_DIST=""
 RELAY_BIN=""
 BUILD=1
 GREP="${E2E_GREP:-}"
+FIXTURE_KIND=legacy
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --generated) FIXTURE_KIND=generated; shift ;;
     --grep) GREP="$2"; shift 2 ;;
     --editor-dist) EDITOR_DIST="$(cd "$2" && pwd)"; shift 2 ;;
     --relay) RELAY_BIN="$2"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "run.sh: unknown argument: $1" >&2; exit 64 ;;
   esac
 done
@@ -41,18 +46,33 @@ fi
 
 # ── Build what was not given ────────────────────────────────────────────────
 TASKS=""
+# The legacy pair is the generic web-spike editor (-Pkeliver.genericEditor=true) on fixture/; the generated pair is the
+# generated-only editor (editor-e2e/editor, MS4-53 slice 4) on fixture-generated/, which names no legacy module.
+GRADLE_FLAGS=""
+if [ "$FIXTURE_KIND" = generated ]; then
+  FIXTURE="$HERE/fixture-generated"
+  EDITOR_DEFAULT="$HERE/editor/build/dist/wasmJs/productionExecutable"
+  EDITOR_TASK=":editor-e2e-generated-editor:wasmJsBrowserDistribution"
+  EDITOR_KIND="generated-only editor"
+else
+  FIXTURE="$HERE/fixture"
+  EDITOR_DEFAULT="$ROOT/web-spike/build/dist/wasmJs/productionExecutable"
+  EDITOR_TASK=":web-spike:wasmJsBrowserDistribution"
+  EDITOR_KIND="generic editor"
+  GRADLE_FLAGS="-Pkeliver.genericEditor=true"
+fi
 if [ -z "$EDITOR_DIST" ]; then
-  EDITOR_DIST="$ROOT/web-spike/build/dist/wasmJs/productionExecutable"
-  TASKS="$TASKS :web-spike:wasmJsBrowserDistribution"
+  EDITOR_DIST="$EDITOR_DEFAULT"
+  TASKS="$TASKS $EDITOR_TASK"
 fi
 if [ -z "$RELAY_BIN" ]; then
   RELAY_BIN="$ROOT/portal-relay/build/install/portal-relay/bin/portal-relay"
   TASKS="$TASKS :portal-relay:installDist"
 fi
 if [ "$BUILD" = 1 ] && [ -n "$TASKS" ]; then
-  echo "editor-e2e: building$TASKS (generic editor)"
-  # shellcheck disable=SC2086 # TASKS is a space-separated task list
-  (cd "$ROOT" && ./gradlew -q -Pkeliver.genericEditor=true $TASKS)
+  echo "editor-e2e: building$TASKS ($EDITOR_KIND)"
+  # shellcheck disable=SC2086 # TASKS is a space-separated task list, GRADLE_FLAGS empty or one flag
+  (cd "$ROOT" && ./gradlew -q $GRADLE_FLAGS $TASKS)
 fi
 [ -f "$EDITOR_DIST/index.html" ] || { echo "editor-e2e: no built editor at $EDITOR_DIST" >&2; exit 1; }
 [ -x "$RELAY_BIN" ] || { echo "editor-e2e: no relay launcher at $RELAY_BIN" >&2; exit 1; }
@@ -94,7 +114,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-cp -R "$HERE/fixture" "$WORK/app"
+cp -R "$FIXTURE" "$WORK/app"
 node -e '
   const fs = require("fs"), f = process.argv[1];
   const c = JSON.parse(fs.readFileSync(f, "utf8")); c.port = +process.argv[2];
@@ -123,7 +143,7 @@ wait_http "http://127.0.0.1:$EDITOR_PORT/" "editor server" "$SERVER_PID"
 set +e
 # shellcheck disable=SC2086 # NODE_FLAGS is empty or one flag
 E2E_EDITOR_URL="http://127.0.0.1:$EDITOR_PORT" E2E_RELAY_PORT="$RELAY_PORT" E2E_FIXTURE_DIR="$WORK/app" \
-  E2E_OUT="$OUT" E2E_GREP="$GREP" node $NODE_FLAGS "$HERE/run.mjs"
+  E2E_OUT="$OUT" E2E_GREP="$GREP" E2E_FIXTURE_KIND="$FIXTURE_KIND" node $NODE_FLAGS "$HERE/run.mjs"
 RESULT=$?
 set -e
 echo "editor-e2e: artifacts in $OUT"

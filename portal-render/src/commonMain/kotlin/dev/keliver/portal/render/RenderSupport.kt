@@ -20,6 +20,9 @@ import dev.keliver.layout.api.CrossAxisAlignment
 import dev.keliver.layout.api.MainAxisAlignment
 import dev.keliver.layout.api.Overflow
 import dev.keliver.portal.WidgetNode
+import dev.keliver.portal.condOf
+import dev.keliver.portal.elseNode
+import dev.keliver.portal.thenChildren
 import dev.keliver.ui.Dp
 import dev.keliver.ui.Margin
 
@@ -56,3 +59,9 @@ internal fun marginOf(node: WidgetNode, prefix: String): Margin = Margin(
   top = Dp(node.dblB("$prefix.top").coerceAtLeast(0.0)),
   bottom = Dp(node.dblB("$prefix.bottom").coerceAtLeast(0.0)),
 )
+
+/** K3: the children a `Condition` node renders — its then-branch, or its `else` branch's children. */
+internal fun WidgetNode.previewBranch(): List<WidgetNode> {
+  val cond = condOf(this) ?: return thenChildren()
+  return if (PreviewBindings.holds(cond)) thenChildren() else elseNode()?.children.orEmpty()
+}

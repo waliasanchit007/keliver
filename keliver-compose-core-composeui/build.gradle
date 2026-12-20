@@ -24,6 +24,9 @@ configurations {
 def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/KeliverLine.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt'))
+  // MS4-14b: the theme's platform half. The iOS file (pure Kotlin: no dynamic colour) stands in for the Android one, which needs
+  // android.os.Build and does not compile on the JVM.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/ios/KeliverPlatformTheme.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
     include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
   }
@@ -100,6 +103,9 @@ kotlin {
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
+        // MS4-36 slice 2c: ProductCorpusFrameGateTest records and replays frames on the JVM and the simulator.
+        implementation projects.keliverTreehouseHost
+        implementation projects.keliverTreehouseHostComposeui
       }
     }
     iosTest {
@@ -135,9 +141,6 @@ kotlin {
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
-        // MS4-36: ProductCorpusFrameGateTest records and replays frames (NF5 A4b's pixel test over the corpus).
-        implementation projects.keliverTreehouseHost
-        implementation projects.keliverTreehouseHostComposeui
         // RetainedHostBackTest, PressSignalTest: keliver-nav's retained stack on the host container
         // (keliver-nav has jvm and js targets only, so not in sameSourceTest).
         implementation projects.keliverNav
@@ -223,6 +226,8 @@ tasks.matching { it.name == 'jvmTest' }.configureEach {
     .withPropertyName('productLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   // ProductCorpusFrameGateTest (MS4-36) reads its expected list from the working directory.
   inputs.file('frame-gate.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
+  // The Shell pass (MS4-36 slice 2c, item 10) has its own list.
+  inputs.file('frame-gate-shell.expected.txt').withPropertyName('frameGateShellExpected').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The iOS same-source run writes its captures (native, guest, diff) beside the JVM ones. simctl
@@ -233,7 +238,11 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
   def out = layout.buildDirectory.dir("gate-ios/${name}").get().asFile
   environment('SIMCTL_CHILD_GATE_IOS_ARTIFACTS', out.absolutePath)
   // MS4-05a (Q6): the generated corpus runs on the simulator only when the nightly sets this.
-  environment('SIMCTL_CHILD_GATE_IOS_CORPUS', System.getenv('KELIVER_IOS_CORPUS') ?: '0')
+  // (-Pkeliver.iosCorpus=1 does the same, for a run by hand.)
+  environment('SIMCTL_CHILD_GATE_IOS_CORPUS', System.getenv('KELIVER_IOS_CORPUS') ?: providers.gradleProperty('keliver.iosCorpus').getOrElse('0'))
+  // ProductCorpusFrameGateTest's expected lists (the same files the JVM reads), declared so a cached pass cannot outlive a change.
+  environment('SIMCTL_CHILD_GATE_IOS_INPUTS', projectDir.absolutePath)
+  inputs.files('frame-gate.expected.txt', 'frame-gate-shell.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
   if (iosTestDevice.present) device.set(iosTestDevice.get())
   doFirst { out.mkdirs() }
 }

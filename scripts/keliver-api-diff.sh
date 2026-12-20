@@ -55,11 +55,32 @@ published() { # <ref> <guarded|unguarded>
     f="$(g show "$ref:$dir/build.gradle" 2>/dev/null)" || continue
     if [ "$mode" = unguarded ]; then
       printf '%s\n' "$f" | grep -Eq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' && echo "$dir"
+    elif [ "$mode" = legacy ]; then
+      # MS4-53 slice 3 (Q17): `if (rootProject.hasProperty('keliverLegacy')) publishing()`: publishes only with -PkeliverLegacy.
+      printf '%s\n' "$f" | grep -E "hasProperty\(['\"]keliverLegacy['\"]\).*publishing\(\)" | grep -Evq '^[[:space:]]*//' && echo "$dir"
     else
-      printf '%s\n' "$f" | grep -E 'publishing\(\)' | grep -Evq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' \
+      printf '%s\n' "$f" | grep -E 'publishing\(\)' | grep -Ev 'keliverLegacy' | grep -Evq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' \
         && ! printf '%s\n' "$f" | grep -Eq '^[[:space:]]*publishing\(\)[[:space:]]*(//.*)?$' && echo "$dir"
     fi
   done | LC_ALL=C sort -u
+}
+
+# <ref> <module> -> the modules a PUBLISHED module's POM would name: its main-source-set `api`/`implementation`/
+# `runtimeOnly` project dependencies (`project(':x')` and the `projects.camelCase` accessor), as directory names.
+# Test source sets (`xxxTest { dependencies { … } }`) and `testImplementation` lines are not in the POM and are skipped.
+pom_deps() {
+  g show "$1:$2/build.gradle" 2>/dev/null | awk '
+    { line = $0 }
+    skip > 0 { o = gsub(/\{/, "{", line); c = gsub(/\}/, "}", line); skip += o - c; next }
+    /^[[:space:]]*[A-Za-z]*[Tt]est[A-Za-z]*[[:space:]]*\{/ { o = gsub(/\{/, "{", line); c = gsub(/\}/, "}", line); skip = o - c; if (skip < 0) skip = 0; next }
+    /^[[:space:]]*\/\// { next }
+    /^[[:space:]]*(api|implementation|runtimeOnly)[[:space:]]*\(?[[:space:]]*(project\(|projects\.)/ {
+      if (match($0, /project\([[:space:]]*["'"'"']:[A-Za-z0-9_-]+["'"'"']/)) {
+        d = substr($0, RSTART, RLENGTH); sub(/^project\([[:space:]]*["'"'"']:/, "", d); sub(/["'"'"']$/, "", d); print d
+      } else if (match($0, /projects\.[A-Za-z0-9_.]+/)) {
+        d = substr($0, RSTART + 9, RLENGTH - 9); gsub(/[A-Z]/, "-&", d); print tolower(d)
+      }
+    }' | LC_ALL=C sort -u
 }
 
 # <ref> <path> -> sorted unique "<declaration key><TAB><targets>" lines of one dump on stdout (empty if the
@@ -122,6 +143,22 @@ dumps() { # <ref> <module> -> file names under <module>/api/
 published "$HEAD_REF" unguarded > "$TMP/head.pub"
 published "$BASE" unguarded > "$TMP/base.pub"
 published "$HEAD_REF" guarded > "$TMP/head.guarded"
+published "$HEAD_REF" legacy > "$TMP/head.legacygated"
+
+# POM check: a published module must not name a legacy module (LEGACY_RE or a -PkeliverLegacy one) or any module that
+# is not itself published (a consumer could not resolve it). Reads the module's build.gradle at HEAD_REF.
+: > "$TMP/pomwarn"
+while IFS= read -r m; do
+  [ -n "$m" ] || continue
+  while IFS= read -r d; do
+    [ -n "$d" ] || continue
+    if printf '%s\n' "$d" | grep -Eq "$LEGACY_RE" || grep -qx "$d" "$TMP/head.legacygated"; then
+      echo "- \`$m\` names the legacy module \`$d\`" >> "$TMP/pomwarn"
+    elif ! grep -qx "$d" "$TMP/head.pub"; then
+      echo "- \`$m\` names \`$d\`, which is not published" >> "$TMP/pomwarn"
+    fi
+  done < <(pom_deps "$HEAD_REF" "$m")
+done < "$TMP/head.pub"
 
 : > "$TMP/table"; : > "$TMP/removals"; : > "$TMP/gatea"; : > "$TMP/new"; : > "$TMP/nodump"; : > "$TMP/targets"
 n_tg_hdr=0; n_tg_decl=0
@@ -217,6 +254,8 @@ LC_ALL=C comm -23 "$TMP/base.pub" "$TMP/head.pub" > "$TMP/gone"
 n_gone="$(wc -l < "$TMP/gone" | tr -d ' ')"
 n_rem_decl="$(grep -c '^#### ' "$TMP/removals" || true)"
 grep -E "$LEGACY_RE" "$TMP/head.pub" > "$TMP/legacy" || true
+# Legacy modules gated behind -PkeliverLegacy are not published by default: the modules named by LEGACY_RE or carrying
+# the flag, plus any module in head.legacygated (e.g. portal-editor-legacy), listed for the record.
 grep -E "$SIBLING_RE" "$TMP/head.pub" > "$TMP/siblings" || true
 n_gatea_lines="$(wc -l < "$TMP/gatea" | tr -d ' ')"
 
@@ -232,7 +271,8 @@ emit() {
   echo "- Dumps with removals (each a binary break): **$n_rem_decl**; artifacts published at $BASE and not now: **$n_gone**"
   echo "- Platform targets removed (klib dumps; each a break for a consumer on that platform): **$n_tg_hdr** dump header(s), **$n_tg_decl** top-level declaration(s) (see \"Platform targets removed\")"
   echo "- Dumps still containing a \`gatea\` name: **$n_gatea_mod** module(s), $n_gatea_lines distinct (module, name) pair(s)"
-  echo "- Legacy artifacts (Q17: \`keliver-material-*\`, \`portal-render\`, \`portal-legacy-catalog\`) still published: **$(wc -l < "$TMP/legacy" | tr -d ' ')**"
+  echo "- Legacy artifacts (Q17: \`keliver-material-*\`, \`portal-render\`, \`portal-legacy-catalog\`) still published: **$(wc -l < "$TMP/legacy" | tr -d ' ')**; behind \`-PkeliverLegacy\` (not published by default): **$(wc -l < "$TMP/head.legacygated" | tr -d ' ')**"
+  echo "- Published modules whose POM names a legacy or an unpublished module: **$(wc -l < "$TMP/pomwarn" | tr -d ' ')**"
   echo
   echo "## Removals (binary breaks)"
   echo
@@ -252,6 +292,14 @@ emit() {
   echo "## Legacy artifacts still published (the 0.4 widget schema line)"
   echo
   if [ -s "$TMP/legacy" ]; then sed 's/^/- `/; s/$/`/' "$TMP/legacy"; else echo "None."; fi
+  echo
+  echo "Legacy modules behind \`-PkeliverLegacy\` (published only with the flag; neither Central workflow passes it):"
+  echo
+  if [ -s "$TMP/head.legacygated" ]; then sed 's/^/- `/; s/$/`/' "$TMP/head.legacygated"; else echo "None."; fi
+  echo
+  echo "Published modules whose POM names a legacy or an unpublished module (main source sets' \`api\`/\`implementation\` project dependencies):"
+  echo
+  if [ -s "$TMP/pomwarn" ]; then cat "$TMP/pomwarn"; else echo "None."; fi
   echo
   echo "Siblings of the 0.4 widget-schema line that Q17 does not name (for the reviewer to judge):"
   echo

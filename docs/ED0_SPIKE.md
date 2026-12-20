@@ -183,9 +183,40 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     outer bounds to the same `SelectionRegistry` the legacy canvas fills, so click-to-select, hover and the
     outline's reveal work on both canvases. A Repeat's rows carry their template's handle, as on the
     legacy canvas.
+  - *App components* (decision 8's follow-up): an app component's instance (a node whose type is a component's name)
+    is drawn by expanding the component's body, as the legacy canvas expands a legacy component
+    (`expandForPreview`). `GET /components` ships, for a transparent component of Compose-shaped code, its recognized
+    body as `docBody` (a `DocNode` tree whose parameters are `Bind`s; `ComponentSpec.body` is only the legacy
+    projection and loses Compose values). *Published shape* (settled before the 0.5.0 freeze; neither type was
+    released): `CanvasEnv(host: CanvasHost)` holds one interface, `CanvasHost`, with default members `tagNodes`,
+    `bind`, `action`, `problem` and `component(name): CanvasComponent?`, so a later canvas need is a compatible
+    default member and the constructor never grows (`tagNodes` is an interface property, not a constructor
+    parameter, for the same reason); `CanvasComponent` is an interface (`name`, `body`, and defaulted `params`,
+    `events`, `defaults`, `slots`, `reason`; a default is a String, a Number, a Boolean or a Compose value's wire JSON).
+    The editor hands the canvas each component as a `CanvasComponent`; the canvas binds the instance's arguments to
+    the parameters (a literal, a binding or template in the caller's context; a parameter left out takes the
+    signature's default), runs the body's events through the instance's own actions, fills each content slot with
+    the instance's content for it (its `slot:<name>` child, or for a one-slot component its children; drawn in the
+    caller's context, with their own handles), and expands nested components (a cycle, direct or through another
+    component, is a placeholder). *The instance's modifiers*: its Compose modifiers draw on a Box around the
+    expansion (or first on the placeholder's box): a Compose-shaped body cannot forward a `modifier` parameter (the
+    recognizer reads `modifier = modifier` as opaque, below), so the Box is what the device's layout gives a caller's
+    modifiers; they read the caller's items and scopes, so a Row's `weight` or a Column's `align` reaches an instance in it. *Opened component (K2)*: an opened component is drawn inside an inset stage (a Box, 16 dp at the sides and 24 dp above and below, no document node), as on the legacy canvas, so its root's selection tag fits above it; a screen is unchanged. A modifier that is not a Compose element (the recognizer gives an instance the legacy grammar's
+    `Padding.allDp`-style keys) is reported in the problems panel, not drawn. *Selection*: every
+    widget of the expansion carries the OUTERMOST instance's handle (`ComponentFrame.handle`), so a click anywhere in
+    it selects the instance and a double-click opens the component, as on the legacy canvas; slotted content keeps its
+    own handles (it belongs to the caller). *Placeholder*: a component with no body (opaque body, a cycle, a relay
+    older than `docBody`) is a tinted box with `▢ <Name>: <reason>` at the instance's place and tagged with it, and
+    the problems panel says `<Name> is an app component drawn as a placeholder: <reason>`. *Opacity*: a body that reads a `Color` (or `Dp`,
+    any Compose-typed) parameter, or forwards a `modifier: Modifier` parameter, is RawCode in the recognizer
+    (the walker's parameter set is scalar kinds and lists; `modifier` is forwarded only at the legacy
+    grammar's single root) so the component is opaque and drawn as a placeholder. Lifting it is NOT cheap on the
+    canvas side alone: the recognizer must read a Compose-typed parameter as a binding (valueParams, the Compose value
+    reader, instance arguments as Compose literals), `ContractWriteBack`/the writer must write such arguments, the
+    inspector needs a control for them, and the canvas must decode a bound `c` literal (a small change in
+    `CanvasArgs.value`); about 1.5-2 agent-days, not done here.
   - *Not yet*: the typed-value preview before a commit (E9; the generated canvas redraws on the relay's document), the
-    app's guest screen wrapper (K5; it is the legacy guest's), app components drawn as placeholders
-    (decision 8: reported and not drawn until their row), and widgets inside a retained navigation entry
+    app's guest screen wrapper (K5; it is the legacy guest's), and widgets inside a retained navigation entry
     (`ExtraRetained` draws its own children, undecorated).
 - **The inspector and outline on the generated metadata (MS4-30 slice 3).** `portal-editor`'s
   `EditorComposeInspector.kt` and `EditorComposeValues.kt`, internal (the published API is unchanged). The shell
@@ -199,6 +230,18 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     its events (read-only: wired in code); its unsupported parameters by name; its modifier chain, one element
     per `<i>:<name>#<tag>` with that modifier's own parameters and a ✕ that removes the element (later
     elements re-numbered, one batch).
+  - *Binding and in-place text (MS4-30, the 0.4 editor's controls on the generated document)*: a String, Int,
+    Boolean or Float row has `@` (a picker of the screen's — or the opened component's — declared fields of that
+    type; picking one is one `SetProp` of a `Bind`, written `text = b.field`, and the Bindings interface is not
+    touched: a new field is declared in the source, the picker offers no "New field…" here); a String row also
+    has `{}` (a template: the text so far, then a picked field). A bound row shows `@ field`, `⇄` (another
+    field) and `unbind` (one `RemoveProp`: back to the default). A required argument cannot be unbound to
+    nothing: the document accepts the op and `ComposeWriteBack` refuses the write by name ("`text` is a required
+    argument of `Text`"), so the pill says "Change refused" and the file is unchanged. Enter (or F2, a double
+    click) on a selected generated widget whose one required String argument is a literal (`Text`'s `text`;
+    of several the one called `text`) opens the in-place box over it: Enter writes one `SetProp`, Escape or an
+    unchanged text writes nothing; a bound or templated text opens nothing. The palette's search placeholder
+    counts the rows the palette lists (it counted the legacy catalog: "Search 0 widgets…").
   - *A control per kind*, committing a `c` literal written with the guest's own codecs (so the JSON is
     exactly what ingest reads back; a bias written as `1` instead of `1.0` would be refused by the safety net):
     colour (ARGB picker, or the theme's `colorScheme` roles as references), dp, text unit (sp/em), shape
@@ -231,11 +274,38 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     body has several statements takes edits (they were all refused: the root had no source) and reorders its
     statements; the root itself takes no arguments (refused, "not in the source") and the inspector offers it no
     control.
-  - *Not yet*: inserting a NEW generated widget (the palette's drops still go through legacy's exporter, so a
-    new `Text` cannot be written into a generated screen: about 1 day, a Compose node emitter from the metadata);
-    adding a modifier element or an event handler from the inspector (about 0.5 each); a slot that is not
-    passed cannot be added (write-back refuses adding a slot); the relay's documents stay under
-    `LegacyCatalog` (MS4-53's precondition (b)), so the relay validates no generated value against its kind.
+  - *Insert a new widget* (slice 3's remainder): the palette of a generated screen lists the app's groups' widgets by group
+    (the relay's `/compose-catalog`; `X-Keliver-Compose-Groups` narrows it, no header = every group), each row with its KDoc, a
+    scope-extension widget only under a parent that gives its scope (`ComposeWidgetCatalog.fitsUnder`: the `ScopeChain` rule,
+    stopping at an inner scope with the same DSL marker; a plain overload is not offered where the extension overload fits, since
+    ingest would read it back as the extension). The node is built from the metadata (`ComposeNodes.newNode`): each REQUIRED
+    value parameter at a placeholder of its kind (the parameter's name as text, `0`, `false`, `0f`, black, `0.dp`,
+    `14.sp`, `Icons.Filled.Add` only when the app has the icons-core group), each required slot empty (one content slot = the node's own children, several = `slot:<name>` nodes), a required
+    event on the argument-free Bindings action the USER chose (never the first one silently: it would fire a real action nobody
+    picked; the engine takes `chosenAction`; the editor's action picker lists the screen's argument-free actions and inserts with the one chosen, cancel writes nothing, none refuses); no optional parameter. What would need a guess is
+    refused with the reason, never written: a required value with no placeholder (a state, a painter, a shape, a range, an
+    alignment), a required event with no chosen action (an empty `{ }` is not written: owner question (a)), a pager.
+    `ComposeEmitter` writes `Name(first, second = …) { children }` at the target's depth, the leading required parameters
+    positional (until a slot or skipped parameter), the rest named, an event as `onClick = { b.x() }`, the last parameter's slot
+    as the trailing lambda; `InsertNode` write-back uses it for every `<fq>#<tag>` node (legacy nodes keep the exporter).
+    Unedited files stay byte for byte and insert-then-undo restores every byte (`InsertWriteBackTest`: a plain widget, a widget
+    with a required slot and event, a scoped one into a `Row`, one into a lazy `item { }`, and all 142 widgets of the product
+    groups through one path: 106 insert and read back at 0 RawCode, the rest are refused with a reason).
+  - *Add a modifier element, wire an event*: the inspector's "+ add a modifier" lists the generated modifiers the node's scope
+    allows (`weight` only under a Row/Column content), one pick appends `.name(required arguments)` at the end of the chain
+    (`ComposeNodes.addModifierElement`: the element key and its required arguments at their placeholders; the same refusals);
+    an event row is a choice among the Bindings actions that take no value (`{ b.x() }`; a `b::x` in the source is read as the
+    same action and written back as the lambda only when the handler is edited), and an optional event can go back to "not wired".
+    Written by `ComposeWriteBack`'s element insert and argument add/replace/remove; undone byte for byte.
+  - *The catalog per document* (MS4-53's preconditions (a)–(c)): a document is typed against the catalog of its own kind,
+    read from its node types because the wire does not carry the catalog (`documentKindOf`, `UiDocument.typedByItsKind`):
+    generated → `ComposeWidgetCatalog`, legacy → the plugged legacy catalog, neither (empty, only app components) → generated
+    in an editor with no legacy, legacy where it is plugged in (the dogfood); a generated screen with no catalog yet is typed
+    against `WidgetCatalog.Empty`, never against legacy's. `Portal.kt` and portal-mcp's `Tools.decodeDocument` use it. The engine
+    refuses a scope-extension widget placed outside its scope.
+  - *Not yet*: the 36 widgets with no placeholder or scope (above); a palette preview card for a generated widget; a slot that
+    is not passed cannot be added (write-back refuses adding a slot); the relay's own documents stay under `LegacyCatalog`, so
+    the relay validates no generated value against its kind.
 - **Pixels on wasm are not captured**: this repository's wasm test runner cannot capture Compose
   pixels (skiko, U41). The wasm evidence is the protocol equality. The host renderers are common
   code and compile for wasmJs, but their pixels are checked on the JVM.

@@ -129,13 +129,16 @@ The scaffolders write the toolchain that the app's Keliver version
 each line has one column in `scripts/keliver-runtime-line.sh` (the tools
 bundle's `bin/`). For the scaffolders that write a toolchain, that table is
 the only place these versions live: `keliver-init`, the device target, the
-Android and iOS hosts and `keliver-app-wrapper.sh` all read it. The one
-exception is the editor (`keliver-new-editor.sh`): it still writes the 0.4
-line's Kotlin 2.2.0 and Compose 1.8.2 itself, so it reads the table only to
-find the app's line and **refuses** any line but 0.4 ("the editor supports 0.4
-apps until the 0.5 editor ships"). It has to take its versions from the table
-before the 0.5.0 libraries are released, whose release preflight builds an
-editor at the release version (`docs/PORTAL_TOOLS_RELEASE.md`, step 0).
+Android and iOS hosts, the editor (`keliver-new-editor.sh`, since MS4-53
+slice 3b: it takes its line's Kotlin and Compose from the table, so a 0.5 app
+gets Kotlin 2.4.21 and Compose 1.12.2, and a 0.4 app the 0.4 line's 2.2.0 and
+1.8.2) and `keliver-app-wrapper.sh` all read it. The editor of each line is a
+different build: the 0.4 editor is `portal-editor`, `portal-flow` and the 0.4
+widget libraries; the 0.5 editor is generated-only (`portal-editor`,
+`portal-preview`, `portal-compose-render`, `portal-flow` and the guest modules
+of the app's `composeGroups`), with no legacy artifact. The release preflight
+builds the 0.5 editor at the release version (`docs/PORTAL_TOOLS_RELEASE.md`,
+step 0).
 Before 0.5.0 the table changed nothing: the 0.4
 line's output was byte-identical to what the scaffolders wrote before the table,
 and the host selftests compare it with recorded sha256 manifests
@@ -1264,7 +1267,9 @@ say who knows the signed-in account (`FrameAccounts.NONE`: the app has no accoun
 at every start and on every login and logout, next to `discardPrefetched()`; `GUEST`: the store opens from the session recorded at the last
 start, but this host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST`). **Until the account is known
 the store refuses every read and write** (fail closed): an app that calls neither gets no frames. A session change deletes every frame
-before `session()` returns.
+before `session()` returns. **The key's `configuration` part must include the system's dark-mode setting** (design 5.1): the host's theme
+follows it (MS4-14b), so a frame recorded in light mode must not be drawn in dark mode, and your `keyFor` is what tells them apart
+(the template builds no key: it is yours). Left out, a dark-mode switch replays a light frame once a start mode is wired.
 
 **What this PR's wiring does not do yet** (it needs three calls in the shared host files, `KeliverHost.kt` and `KeliverScreen.kt`, which
 every line ships byte for byte, so adding them moves the 0.4 line's recorded output: the decision is in the A5 PR): the host does not yet
@@ -1870,8 +1875,13 @@ server fed by `keliver-publish`:
   Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0. An app on another Kotlin
   can't embed it as source. A prebuilt, published host library would remove
   that; it isn't published.
-- **The theme** is Material 1: your Material 3 theme doesn't reach the Keliver
-  screen.
+- **The theme.** Your own Material theme doesn't reach the Keliver screen. A
+  0.5-line host (`appRuntime.keliverVersion` 0.5.0 or later) draws and tells the
+  guest a Material 3 theme of its own: the light or dark scheme by the system's
+  setting (`isSystemInDarkTheme()`), so a guest's theme reads follow dark mode.
+  Dynamic colour (Android 12+) is off; to turn it on, set `DYNAMIC_COLOR` to
+  `true` in the host's `KeliverLine.kt`. To use your own colours, edit
+  `KeliverTheme` in the same file. A 0.4-line host has Material 1 (no snapshot).
 - **Dependency versions.** Compose, OkHttp, Coil and the rest resolve together
   with your app's. From 0.3.15, `--embed` prints the module's dependency floor
   beside your app's declared versions before it writes, and says which of

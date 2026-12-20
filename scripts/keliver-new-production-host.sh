@@ -752,6 +752,13 @@ done
 for f in KeliverLine.kt HostFeatures.kt; do
   subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"
 done
+# MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
+# android/ directory, and its output is unchanged.
+if [ -d "$LINE_SRC/../android" ]; then
+  for f in "$LINE_SRC"/../android/*.kt; do
+    subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+fi
 # MS4-32 slice 2: the optional groups' files (the chosen form of each), under the names without "no-".
 for f in $GROUP_FILES; do
   subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"

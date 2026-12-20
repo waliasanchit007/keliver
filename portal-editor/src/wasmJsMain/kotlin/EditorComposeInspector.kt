@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 import dev.keliver.portal.ComposeWidgetCatalog
+import dev.keliver.portal.document.ComposeNodes
+import dev.keliver.portal.document.Contract
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.Handle
@@ -172,7 +174,22 @@ internal class ComposeInspectorEnv(
   val root: DocNode?,
   /** Sends a batch of ops (one undo step). */
   val send: (List<DocOp>) -> Unit,
-)
+) {
+  /**
+   * The screen's Bindings actions that take no value: what an event handler is wired to (`{ b.x() }`; `b::x` is read as the same
+   * action and written as the lambda). Empty: no handler can be added from here.
+   */
+  var actions: List<String> = emptyList()
+
+  /** Whether the app has the icons-core group (an icon placeholder in a new modifier element needs it). */
+  var iconsAvailable: Boolean = true
+
+  /** The screen's (or opened component's) declared fields: what `@` offers. Null: not known, so no bind control. */
+  var contract: Contract? = null
+
+  /** What `@` calls the owner of the fields ("the screen's Bindings", or the component). */
+  var bindOwner: String = "the screen's Bindings"
+}
 
 /** Renders [node]'s inspector into [panel]. */
 internal fun renderComposeInspector(panel: HTMLElement, node: DocNode.Widget, env: ComposeInspectorEnv) {
@@ -293,8 +310,8 @@ private fun widgetPanel(panel: HTMLElement, node: DocNode.Widget, env: ComposeIn
     events.forEach { e ->
       val v = node.props[e.name]
       panel.appendChild(
-        PropRow(e.name).control(Ui.el("span", "muted", if (v == null) "not wired" else codeText(v))).root
-          .also { el -> el.setAttribute("title", (e.doc?.let { "$it\n" } ?: "") + "Wired in code") },
+        PropRow(e.name).control(eventControl(node, e, v, env)).root
+          .also { el -> el.setAttribute("title", (e.doc?.let { "$it\n" } ?: "") + "Wired to one of the screen's Bindings actions: { b.x() }") },
       )
     }
   }
@@ -304,10 +321,71 @@ private fun widgetPanel(panel: HTMLElement, node: DocNode.Widget, env: ComposeIn
   }
 }
 
+/**
+ * An event's control: a choice among the screen's argument-free Bindings actions (`{ b.x() }`), and, for an event the call may leave
+ * out, "not wired". A handler that is not one of them (code, an action with a value) is shown as code and edited in the source; an
+ * empty `{ }` is never written (owner question (a) is open).
+ */
+private fun eventControl(node: DocNode.Widget, e: ComposeWidgetCatalog.Param, v: PropValue?, env: ComposeInspectorEnv): HTMLElement {
+  val plain = v == null || (v is PropValue.Action && v.arg == null)
+  if (!plain) return Ui.el("span", "muted", codeText(v!!))
+  if (env.actions.isEmpty() && v == null) return Ui.el("span", "muted", "not wired · this screen's Bindings has no action: add one in code")
+  val optional = e.default != null
+  val sel = Ui.select()
+  fun option(value: String, label: String) {
+    val o = document.createElement("option") as HTMLOptionElement
+    o.value = value
+    o.textContent = label
+    sel.appendChild(o)
+  }
+  val current = (v as? PropValue.Action)?.name
+  if (current == null) option("", "not wired")
+  if (current != null && current !in env.actions) option(current, "$current (not in Bindings)")
+  env.actions.forEach { option(it, it) }
+  if (current != null && optional) option("", "not wired")
+  sel.value = current ?: ""
+  sel.addEventListener("change", { _ ->
+    val chosen = sel.value
+    when {
+      chosen.isEmpty() -> if (v != null && optional) env.send(listOf(composeRemoveOp(node.handle.v, e.name)))
+      chosen != current -> env.send(listOf(ComposeNodes.wireEvent(node, e.name, chosen)))
+    }
+  })
+  return sel
+}
+
+/** The "add a modifier" choice: the generated modifiers this node's scope allows; one pick appends `.name(…)` to its chain. */
+private fun addModifierControl(panel: HTMLElement, node: DocNode.Widget, env: ComposeInspectorEnv) {
+  val catalog = env.catalog ?: return
+  val offered = modifiersOffered(catalog, env.root, node)
+  if (offered.isEmpty()) return
+  val sel = Ui.select()
+  val first = document.createElement("option") as HTMLOptionElement
+  first.value = ""
+  first.textContent = "+ add a modifier…"
+  sel.appendChild(first)
+  offered.forEach { m ->
+    val o = document.createElement("option") as HTMLOptionElement
+    o.value = m.key
+    o.textContent = modifierLabel(m)
+    m.doc?.let { o.setAttribute("title", it) }
+    sel.appendChild(o)
+  }
+  sel.addEventListener("change", { _ ->
+    val entry = offered.firstOrNull { it.key == sel.value }
+    sel.value = ""
+    if (entry != null) {
+      addModifierWithPicker(node, entry, env.actions, env.iconsAvailable, env.send)
+    }
+  })
+  panel.appendChild(sel)
+}
+
 private fun modifierSection(panel: HTMLElement, node: DocNode.Widget, env: ComposeInspectorEnv) {
   val elements = modifierElements(node)
-  if (elements.isEmpty()) return
+  if (elements.isEmpty() && env.catalog == null) return
   section(panel, "Modifier")
+  if (elements.isEmpty()) addModifierControl(panel, node, env)
   for ((head, _) in elements) {
     val entry = env.catalog?.modifierEntry(head)
     val name = head.substringAfter(':').substringBefore('#')
@@ -323,6 +401,7 @@ private fun modifierSection(panel: HTMLElement, node: DocNode.Widget, env: Compo
       panel.appendChild(valueRow(node.handle.v, p, node.modifiers["$head.${p.name}"], head, env))
     }
   }
+  if (elements.isNotEmpty()) addModifierControl(panel, node, env)
 }
 
 /** One value parameter's row: its control, its KDoc and default, and ↺ back to the default when it is set and may be left out. */
@@ -331,18 +410,62 @@ private fun valueRow(handle: Long, p: ComposeWidgetCatalog.Param, value: PropVal
   fun commit(v: PropValue) = env.send(listOf(composeSetOp(handle, p.name, v, element)))
   fun commitWire(json: String) = commit(PropValue.Lit("c", s = json))
   val row = PropRow(p.name)
+  val picker = Ui.el("div", "token-picker")
+  val bindType = if (element == null) bindTypeOf(p) else null
+  val contract = env.contract
   val ctl: HTMLElement = when (value) {
     null, is PropValue.Lit -> controlFor(control, p, value, ::commit, ::commitWire)
-    else -> Ui.el("code", "", codeText(value)) // a binding, template, conditional: shown
+    is PropValue.Bind -> Ui.el("span", "pill bound", "@ ${value.field}").also {
+      it.setAttribute("title", "bound to ${value.field}" + (contract?.fields?.get(value.field)?.let { t -> ": $t" } ?: ""))
+    }
+    else -> Ui.el("code", "", codeText(value)) // a template, conditional: shown
   }
   row.control(ctl)
+  if (bindType != null && contract != null) {
+    fun bindButton(glyph: String, title: String, current: String?, bind: (String) -> PropValue) = Ui.button(glyph, "btn icon mini") {
+      if (picker.firstChild != null) {
+        Ui.clear(picker)
+      } else {
+        // Choosing a field binds the argument and declares nothing: a new field is the source's (canDeclare = false).
+        renderBindPicker(picker, contract, bindType, suggest = p.name, current = current, owner = env.bindOwner, canDeclare = false) { field, _ ->
+          env.send(listOf(composeSetOp(handle, p.name, bind(field))))
+        }
+      }
+    }.also {
+      it.setAttribute("title", title)
+      it.setAttribute("aria-label", title)
+    }
+    when {
+      value is PropValue.Bind -> {
+        row.action(bindButton("⇄", "bind to another field", value.field) { PropValue.Bind(it) })
+        // A required argument is not left out: the document accepts the op, the relay refuses it (write-back names why).
+        val required = isRequiredArgument(p)
+        row.action(
+          Ui.button("unbind", "btn icon mini") { env.send(listOf(composeRemoveOp(handle, p.name))) }.also {
+            it.setAttribute(
+              "title",
+              if (required) "Unbind: ${p.name} is required, so the relay refuses to leave it out; give it a literal instead" else "Unbind (back to the default: the argument is removed)",
+            )
+          },
+        )
+      }
+      value == null || value is PropValue.Lit -> {
+        row.action(bindButton("@", "bind to a field of the screen's contract", null) { PropValue.Bind(it) })
+        if (bindType == "String") {
+          val soFar = (value as? PropValue.Lit)?.s ?: ""
+          row.action(bindButton("{}", "template: this text, then a field of the contract", null) { startTemplate(soFar, it) })
+        }
+      }
+    }
+  }
   val leavable = p.default != null || p.nullable
-  if (value != null && leavable) {
+  if (value != null && value !is PropValue.Bind && leavable) {
     row.action(
       Ui.button("↺", "btn icon mini") { env.send(listOf(composeRemoveOp(handle, p.name, element))) }
         .also { it.setAttribute("title", "Back to the default (${p.default ?: "null"}): the argument is removed") },
     )
   }
+  row.root.appendChild(picker)
   val tip = listOfNotNull(p.doc, p.default?.let { "Default: $it" }, p.type?.let { "Type: ${it.substringAfterLast('.')}" }).joinToString("\n")
   row.root.setAttribute("title", tip)
   if (value == null) {

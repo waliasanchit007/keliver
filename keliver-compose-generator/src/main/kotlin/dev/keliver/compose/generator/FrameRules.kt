@@ -52,9 +52,17 @@ class FrameRulesConfig(
    * `@StyleToken`, replayed fresh from its wire, which is the drawn state because the recorder records it only there.
    */
   val origins: List<FrameRuleOrigin> = emptyList(),
+  /**
+   * MS4-36 slice 2c (NF5's decision 14): the live-input parameters of a text field that a replayed frame draws EMPTY. One entry
+   * per widget and parameter (its `value: String`, or its `state: TextFieldState` handle), each with its reason. The member
+   * stays `@Replayable`, the parameter is `@NeverCached` (the typed text, or the handle that carries it, is never stored, in
+   * either level), and the generated renderer treats the parameter as optional: a value it never received is `""`, a state it
+   * never received is a fresh `TextFieldState()`.
+   */
+  val replayEmpty: List<FrameRuleOrigin> = emptyList(),
 )
 
-/** One non-null host-state handle recorded at its origin: [param] of [spec], with the reason the config gives. */
+/** One non-null host-state handle recorded at its origin (or one text input replayed empty): [param] of [spec], with the reason the config gives. */
 class FrameRuleOrigin(val spec: String, val param: String, val why: String)
 
 /** One exception to the category default, with the reason the config gives for it. */
@@ -96,6 +104,14 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
     val param = requireNotNull(x["param"]?.jsonPrimitive?.content) { "frameRules: an origin names a param: $x" }
     val why = x["why"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
     requireNotNull(why) { "frameRules: every origin says why: $x" }
+    FrameRuleOrigin(spec, param, why)
+  },
+  replayEmpty = o["replayEmpty"]?.jsonArray.orEmpty().map { e ->
+    val x = e.jsonObject
+    val spec = requireNotNull(x["spec"]?.jsonPrimitive?.content) { "frameRules: a replayEmpty entry names a spec: $x" }
+    val param = requireNotNull(x["param"]?.jsonPrimitive?.content) { "frameRules: a replayEmpty entry names a param: $x" }
+    val why = x["why"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+    requireNotNull(why) { "frameRules: every replayEmpty entry says why: $x" }
     FrameRuleOrigin(spec, param, why)
   },
 )
@@ -159,6 +175,17 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
         "${config.group}.json frameRules: ${o.spec} has an origin and is also off @Replayable"
       }
     }
+    for (o in rules.replayEmpty) {
+      val c = generated.firstOrNull { it.decl.spec == o.spec && it.decl.kind == DeclKind.WIDGET }
+        ?.params?.firstOrNull { it.kind == ParamKind.VALUE && it.param.name == o.param }
+      require(c != null) { "${config.group}.json frameRules: a replayEmpty entry names no generated widget parameter: ${o.spec}#${o.param}" }
+      require((c.param.type.fq == "kotlin.String" || c.param.type.fq == TEXT_FIELD_STATE) && !c.param.type.nullable) {
+        "${config.group}.json frameRules: a replayEmpty entry names a non-null String or TextFieldState: ${o.spec}#${o.param}"
+      }
+      require(rules.exceptions.none { it.spec == o.spec && it.notReplayable }) {
+        "${config.group}.json frameRules: ${o.spec} has a replayEmpty entry and is also off @Replayable"
+      }
+    }
     for (e in rules.exceptions) {
       val matches = when {
         e.spec != null && e.spec !in specs -> false
@@ -190,11 +217,17 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
   /** The parameters of [spec] the config records at their origin (`origins`), for the renderer's `atOrigin`. */
   fun originParams(spec: String): List<String> = rules?.origins.orEmpty().filter { it.spec == spec }.map { it.param }
 
+  /** True when the config replays [param] of [spec] empty (`replayEmpty`): the renderer does not need it sent. */
+  fun replaysEmpty(spec: String, param: String): Boolean = rules?.replayEmpty.orEmpty().any { it.spec == spec && it.param == param }
+
   /** True when the config lists the String parameter [name] as one no renderer draws (`notDrawnStrings`). */
   fun isNotDrawnString(name: String): Boolean = rules?.notDrawnStrings?.contains(name) == true
 
   /** The annotation of wire bookkeeping (`…IsDefault`, an event handle, a window count), or "". */
   fun bookkeepingAnnotation(): String = if (rules == null) "" else "${use("NotData")} "
+
+  /** `@NeverCached` with a trailing space, or "" without frame rules (a field the config replays empty: its answered count). */
+  fun neverCachedAnnotation(): String = if (rules == null) "" else "${use("NeverCached")} "
 
   /**
    * The annotation of an event the host's renderer sends about its own state, never on the user's
@@ -245,10 +278,16 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     val exception = rules.exceptions.firstOrNull { it.spec == p.decl.spec && it.param == c.param.name }
       ?: rules.exceptions.firstOrNull { it.spec == null && it.param == c.param.name }
     exception?.rule?.let { return it }
+    // MS4-36 slice 2c: a text input the config replays empty: the typed text (a `value: String`, or the `TextFieldState` handle that
+    // carries it, whose wire holds `initialText`) is never stored; the renderer draws it empty when it is not sent.
+    if (rules.replayEmpty.any { it.spec == p.decl.spec && it.param == c.param.name }) return "NeverCached"
     val t = c.param.type
     return when {
       t.fq == TypeMap.IMAGE_MODEL -> "Url" // a nullable String in the schema
       t.fq == "kotlin.String" -> ""
+      // MS4-17e: a `Char` is a string to the recorder's Shell (it replaces a String-bearing property's text and asks the widget for its
+      // lines), and the only one is the secure fields' mask glyph: a style (`textObfuscationCharacter`), never typed text, so kept.
+      t.fq == "kotlin.Char" -> "StyleToken"
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
       // MS4-36: a call record names a Compose call by its class and arguments (a position, an anchor type):
       // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) travels as one JSON form
@@ -305,9 +344,15 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.foundation.lazy.grid.GridCells",
       "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells",
       "androidx.compose.foundation.pager.PageSize",
+      // MS4-36 slice 2c: a text field's own settings: a line-limit kind with its counts, and which IME actions the guest handles (bit
+      // masks and an action code). Numbers and codes, never typed text.
+      "androidx.compose.foundation.text.input.TextFieldLineLimits",
+      "androidx.compose.foundation.text.KeyboardActions",
+      "androidx.compose.foundation.text.input.KeyboardActionHandler",
     )
 
     const val TOGGLEABLE_STATE = "androidx.compose.ui.state.ToggleableState"
+    const val TEXT_FIELD_STATE = "androidx.compose.foundation.text.input.TextFieldState"
 
     /**
      * Mirrors whose strings are codes (a font family's or an icon's name, an arrangement's code, a

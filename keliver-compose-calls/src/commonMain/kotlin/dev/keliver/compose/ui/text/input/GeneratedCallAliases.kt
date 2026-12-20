@@ -18,7 +18,8 @@ public typealias PasswordVisualTransformation = dev.keliver.calls.compose.ui.tex
 
 /** `androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)`, recorded: the host makes the same call (lock tag 641). */
 public fun PasswordVisualTransformation(
-): dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation = dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation()
+  mask: kotlin.Char? = null,
+): dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation = dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation(mask = mask)
 
 /** Compose's `androidx.compose.ui.text.input.VisualTransformation` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias VisualTransformation = dev.keliver.calls.compose.ui.text.input.VisualTransformation

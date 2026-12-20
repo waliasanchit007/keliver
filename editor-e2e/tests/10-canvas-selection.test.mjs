@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { equal, ok, SoftAsserts } from '../lib/assert.mjs';
 import { nodes } from '../lib/editor.mjs';
 import { changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
+import { clickTextRow } from '../lib/vocab.mjs';
 import { COLORS, OVERVIEW_INSTANCE_COLORS } from './fixture-map.mjs';
 
 /** What is selected now: the handle, the properties header and the selected outline rows. */
@@ -24,8 +25,10 @@ export default [
       const componentNames = new Set((await relay.components()).map((c) => c.name));
       const order = nodes(doc).map((n) => n.handle);
       // The instances drawn with a colour of their own (an opaque one previews as a placeholder).
-      const instances = doc.children.filter((n) => componentNames.has(n.type) && OVERVIEW_INSTANCE_COLORS[n.type] != null);
-      ok(instances.length >= 3, `the overview's root Column holds component instances (found ${instances.length})`);
+      // Any instance of the screen's own tree: the generated fixture wraps the tinted CardTitle in a coloured Box
+      // (a generated component takes no colour), so it is not a direct child of the root there.
+      const instances = nodes(doc).filter((n) => componentNames.has(n.type) && OVERVIEW_INSTANCE_COLORS[n.type] != null);
+      ok(instances.length >= 3, `the overview's tree holds at least 3 component instances drawn in a colour of their own (found ${instances.length})`);
 
       // Where each instance is drawn, measured before anything is selected (no overlay on top).
       const drawn = new Map();
@@ -150,9 +153,9 @@ export default [
   {
     id: 'F12',
     title: 'the selection tag of a node at the frame\'s top edge sits below it, not over it',
-    async run({ page, editor, log }) {
+    async run({ page, editor, relay, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
-      await editor.clickOutlineRowOf('StyledText', 'Field station');
+      await clickTextRow(editor, relay, 'overview', 'Field station');
       await page.waitFor(`!!document.querySelector('.overlay-tag:not(.hover)')?.textContent`, { message: 'the selection has no tag' });
       const box = await editor.selectionOverlay();
       const tag = await page.eval(`(() => { const t = [...document.querySelectorAll('.overlay-tag:not(.hover)')].find(e => e.textContent);
