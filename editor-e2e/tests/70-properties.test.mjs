@@ -8,7 +8,7 @@ import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
 import { changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
 import { sleep } from '../lib/browser.mjs';
-import { clickTextRow, L } from '../lib/vocab.mjs';
+import { clickTextRow, L, SRC } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 const overviewKt = (dir) => path.join(dir, 'src/screens/overview.kt');
@@ -46,7 +46,7 @@ async function undoDepth(editor) {
 export default [
   {
     id: 'E11',
-    legacyOnly: 'it asserts the legacy panel\'s row and messages ("Font size", "Enter a whole number", "Font size must be at least 1", `fontSize = 18,`); a generated Text\'s fontSize is a TextUnit, which the generated inspector (EditorComposeInspector.kt: textUnitEditor, a number field with its own rule and an sp/em unit) edits under the label `fontSize` and writes as `fontSize = 18.sp,`. The feature exists; the test needs a generated variant (no item: new test work, about 0.25)',
+    legacyOnly: 'it asserts the legacy panel\'s row and messages ("Font size", "Enter a whole number", "Font size must be at least 1", `fontSize = 18,`); the generated counterpart is E11g (a TextUnit fontSize: label `fontSize`, "Enter a number", "A text size can\'t be negative", `fontSize = 18.sp,`)',
     title: 'a number field refuses non-numbers and out-of-range values inline and writes a valid one once, on Enter',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -97,7 +97,7 @@ export default [
   },
   {
     id: 'E10',
-    legacyOnly: 'it asserts the legacy panel\'s row ("Color argb") and Int write (`colorArgb = -10525848,`); a generated Text\'s color is a `Color(0xFF5F6368)` value, which the generated inspector (EditorComposeInspector.kt: colorEditor, a colour control and a theme-colour dropdown) edits under the label `color` and writes as a Color argument. The feature exists; the test needs a generated variant (no item: new test work, about 0.25)',
+    legacyOnly: 'it asserts the legacy panel\'s row ("Color argb") and Int write (`colorArgb = -10525848,`); the generated counterpart is E10g (a Color value: label `color`, written as `Color(0x805F6368)`)',
     title: 'a colour shows #AARRGGBB; setting its opacity writes the same colour with the new alpha byte',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -127,7 +127,7 @@ export default [
   },
   {
     id: 'E8',
-    legacyOnly: 'it asserts legacy\'s enums by name (Constraint Fill/Wrap, Overflow, CrossAxisAlignment, StyledText.align\'s KDoc codes), none of which exists in the generated groups: the generated inspector has dropdowns for Compose\'s alignments and arrangements (EditorComposeInspector.kt: `wireSelect`; the maintainer saw a Box\'s `contentAlignment` as "default" with "default: Alignment.TopStart" under it, and a Column\'s `verticalArrangement`/`horizontalAlignment`), which no test covers (no item: a generated-enum test is new work, about 0.25, for the maintainer to add)',
+    legacyOnly: 'it asserts legacy\'s enums by name (Constraint Fill/Wrap, Overflow, CrossAxisAlignment, StyledText.align\'s KDoc codes), none of which exists in the generated groups; the generated counterpart is E8g (a Column\'s `verticalArrangement` / `horizontalAlignment` dropdowns)',
     title: "an Int-coded prop is a dropdown of the schema's names; choosing one writes its code",
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -187,8 +187,132 @@ export default [
     },
   },
   {
+    id: 'E11g',
+    generatedOnly: 'E11 for the generated inspector: a TextUnit field (`fontSize`), whose rule is "a number, not negative" (EditorComposeInspector.kt: textUnitEditor); E11 itself asserts the legacy panel',
+    title: 'a TextUnit number field (fontSize) refuses non-numbers and a negative value inline and writes a valid one once, on Enter',
+    async run({ page, editor, relay, fixtureDir, log }) {
+      await editor.open('overview', { readyColor: COLORS.summaryCard });
+      const file = overviewKt(fixtureDir);
+      const original = fs.readFileSync(file, 'utf8');
+      const pristine = snapshot(fixtureDir);
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
+      const depth = await undoDepth(editor);
+      let r = await row(page, L.fontSize);
+      equal(r?.value, '11', 'the fontSize field shows the argument (11.sp)');
+
+      await page.click(r.input.x, r.input.y);
+      await selectAll(page);
+      await page.type('abc');
+      await page.press('Enter');
+      await sleep(600);
+      r = await row(page, L.fontSize);
+      ok(r.invalid, '"abc" marks the field invalid');
+      equal(r.error, 'Enter a number', 'and says why, under the field');
+      await expectBytes(file, original, '"abc" was written to overview.kt');
+
+      await page.click(r.input.x, r.input.y);
+      await selectAll(page);
+      await page.type('-5');
+      await page.press('Tab');
+      await sleep(600);
+      r = await row(page, L.fontSize);
+      equal(r.error, "A text size can't be negative", '-5 is refused with its reason');
+      await expectBytes(file, original, '-5 was written to overview.kt');
+
+      // A two-key value typed then committed: one write, one undo step.
+      await page.click(r.input.x, r.input.y);
+      await selectAll(page);
+      await page.type('18');
+      await sleep(600);
+      await expectBytes(file, original, 'typing wrote to overview.kt before Enter');
+      await page.press('Enter');
+      await waitForFile(file, (t) => t.includes('fontSize = 18.sp'), { message: 'fontSize = 18.sp was never written' });
+      const changes = changedSources(pristine, snapshot(fixtureDir));
+      log(`write-back: ${JSON.stringify(changes)}`);
+      equal(changes.map((c) => [c.file, c.lines.removed, c.lines.added]),
+        [['src/screens/overview.kt', [SRC.fontSizeLine(11)], [SRC.fontSizeLine(18)]]],
+        'only the fontSize argument changed');
+      await sleep(400);
+      equal(await undoDepth(editor), depth + 1, 'the committed value is one undo step');
+      await editor.clickUndo();
+      await expectBytes(file, original, 'Undo did not restore overview.kt byte for byte');
+    },
+  },
+  {
+    id: 'E10g',
+    generatedOnly: 'E10 for the generated inspector: a Color value (`color`, `Color(0xAARRGGBB)`; EditorComposeInspector.kt: colorEditor, the same colour control); E10 itself asserts the legacy panel and its Int write',
+    title: 'a Color value shows #AARRGGBB; setting its opacity writes the same colour with the new alpha byte',
+    async run({ page, editor, relay, fixtureDir, log }) {
+      await editor.open('overview', { readyColor: COLORS.summaryCard });
+      const file = overviewKt(fixtureDir);
+      const original = fs.readFileSync(file, 'utf8');
+      const pristine = snapshot(fixtureDir);
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
+      let r = await row(page, L.color);
+      const argb = 0xFF5F6368 | 0;
+      const hex = (v) => '#' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      equal(r?.hex, hex(argb), 'the colour shows as #AARRGGBB');
+      await page.click(r.alpha.x, r.alpha.y);
+      await selectAll(page);
+      await page.type('50');
+      await page.press('Enter');
+      const half = ((argb & 0xFFFFFF) | 0x80000000) | 0;
+      const wrote = (t) => t.toLowerCase().includes(`color = color(0x${(half >>> 0).toString(16)}),`);
+      await waitForFile(file, wrote, { message: `${hex(half)} was never written as Color(0x…)` });
+      const changes = changedSources(pristine, snapshot(fixtureDir));
+      log(`write-back: ${JSON.stringify(changes)}`);
+      equal(changes.map((c) => [c.lines.removed.map((l) => l.toLowerCase()), c.lines.added.map((l) => l.toLowerCase())]),
+        [[[SRC.colorLine('ff5f6368')], [SRC.colorLine((half >>> 0).toString(16))]]].map(([a, b]) => [a.map((l) => l.toLowerCase()), b.map((l) => l.toLowerCase())]), 'only the colour argument changed, its RGB kept');
+      r = await row(page, L.color);
+      equal(r.hex, hex(half), 'the hex shows the new alpha');
+      await editor.clickUndo();
+      await expectBytes(file, original, 'Undo did not restore overview.kt byte for byte');
+    },
+  },
+  {
+    id: 'E8g',
+    generatedOnly: 'the generated counterpart of E8 (legacy\'s Int-coded enums do not exist in the generated groups): Compose\'s Alignment / Arrangement dropdowns (EditorComposeInspector.kt: wireSelect, arrangementEditor)',
+    title: "a Column's alignment and arrangement are dropdowns of Compose's names; choosing one writes it",
+    async run({ page, editor, fixtureDir, log }) {
+      await editor.open('overview', { readyColor: COLORS.summaryCard });
+      const file = overviewKt(fixtureDir);
+      const original = fs.readFileSync(file, 'utf8');
+      const pristine = snapshot(fixtureDir);
+      await editor.clickOutlineRow(0); // the root Column
+      const h = await row(page, 'horizontalAlignment');
+      equal(h?.options, ['default', 'Start', 'CenterHorizontally', 'End'], 'horizontalAlignment lists Alignment.Horizontal by name');
+      equal(h.selected, 'default', 'an unset horizontalAlignment shows "default"');
+      const v = await row(page, 'verticalArrangement');
+      equal(v?.options, ['default', 'Top', 'Bottom', 'Center', 'SpaceBetween', 'SpaceAround', 'SpaceEvenly', 'spacedBy'],
+        'verticalArrangement lists Arrangement.Vertical by name');
+      // Native dropdowns cannot be driven over CDP: focus the dropdown as a click on its label does, pick the
+      // option by its text, and fire the `change` the editor's own handler listens for.
+      const pick = (label, option) => page.eval(`(() => {
+        const l = [...document.querySelectorAll('.pane.right .prop-label')].find(l => l.textContent === ${JSON.stringify(label)});
+        const s = document.getElementById(l.getAttribute('for'));
+        s.focus(); s.value = [...s.options].find(o => o.textContent === ${JSON.stringify(option)}).value;
+        s.dispatchEvent(new Event('change')); return true; })()`);
+      await editor.clickOn('.pane.right .prop-label', 'horizontalAlignment', { exact: true });
+      equal(await page.eval(`document.activeElement?.tagName`), 'SELECT', 'clicking the label focuses its dropdown');
+      await pick('horizontalAlignment', 'CenterHorizontally');
+      await waitForFile(file, (t) => t.includes('horizontalAlignment = Alignment.CenterHorizontally'), { message: 'choosing CenterHorizontally was never written' });
+      const changes = changedSources(pristine, snapshot(fixtureDir));
+      log(`write-back: ${JSON.stringify(changes)}`);
+      equal(changes.map((c) => c.file), ['src/screens/overview.kt'], 'only overview.kt changed');
+      equal((await row(page, 'horizontalAlignment'))?.selected, 'CenterHorizontally', 'the dropdown shows the choice');
+      await pick('verticalArrangement', 'Center');
+      await waitForFile(file, (t) => t.includes('verticalArrangement = Arrangement.Center'), { message: 'choosing Center was never written' });
+      equal((await row(page, 'verticalArrangement'))?.selected, 'Center', 'the arrangement dropdown shows the choice');
+      await page.click(1, 1);
+      for (let i = 0; i < 6 && !(await editor.undoRedo()).undo.disabled; i++) {
+        await editor.clickUndo();
+        await sleep(400);
+      }
+      await expectBytes(file, original, 'undoing both choices did not restore overview.kt byte for byte');
+    },
+  },
+  {
     id: 'E12',
-    legacyOnly: 'the generated inspector has no bind/unbind (@) controls on a property row (MS4-30: bindings in the generated inspector; no row yet, the maintainer adds it)',
     title: '@ opens a picker of declared fields and writes nothing; picking one binds it without touching the Bindings interface',
     async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -236,7 +360,6 @@ export default [
   },
   {
     id: 'H1',
-    legacyOnly: 'Enter on a selected generated Text does not open the in-place editor (verified 2026-12-20: "Enter did not open the in-place editor") (MS4-30: in-place text edit on the generated canvas; no row yet, the maintainer adds it). The test is ported, so it is ready when the feature lands: remove this mark then',
     title: 'a text edited in place on the canvas is committed by Enter once; the panel then shows the new text',
     async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });

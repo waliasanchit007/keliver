@@ -139,12 +139,14 @@ On the generated pair, `legacyOnly` tests are skipped, with their reasons, in th
 
 | Test | Reason | Item |
 |---|---|---|
-| E19, E15, F3 | the palette is empty on the generated catalog | MS4-30 (the palette on the generated catalog) |
-| E11, E10 | assert the legacy panel's rows and messages (`Font size`, `Color argb`, Int writes); the generated inspector (`EditorComposeInspector.kt`) edits fontSize (TextUnit) and color under `fontSize`/`color` and writes `14.sp`/`Color(…)` | none: a generated variant of each is new test work (about 0.25 each) |
-| E8 | asserts legacy's enums; the generated inspector's alignment/arrangement dropdowns (`wireSelect`, e.g. a Box's `contentAlignment`) have no test | none (new test, about 0.25) |
-| H1 | Enter on a selected generated Text does not open the in-place editor (verified 2026-12-20); the test is ported, ready for the feature | MS4-30 (in-place text edit on the generated canvas; no row yet) |
-| E18, F1, E12 | the generated inspector has no bind/unbind (@) controls on a property row | MS4-30 (bindings in the generated inspector; no row yet) |
+| E11, E10 | assert the legacy panel's rows and messages (`Font size`, `Color argb`, Int writes) | none: their generated counterparts are E11g (a TextUnit `fontSize`: "Enter a number", "A text size can't be negative", writes `fontSize = 18.sp,`) and E10g (a `Color` value: shows `#AARRGGBB`, opacity writes `Color(0x805F6368)`); both carry `generatedOnly` |
+| E8 | asserts legacy's Int-coded enums, which the generated groups do not have | none: its generated counterpart is E8g (a Column's `horizontalAlignment` / `verticalArrangement` dropdowns by Compose's names; choosing writes `Alignment.CenterHorizontally` / `Arrangement.Center`) |
 | R4c | a generated Box has no colour parameter | none |
+
+A test with a `generatedOnly` string (E11g, E10g, E8g) runs on the generated pair only; the legacy pair lists it as
+skipped. The palette tests (E19, E15, F3) insert Material 3's `HorizontalDivider` where legacy inserts `Divider`
+(`vocab.mjs`'s `DIVIDER`); E15's drop on the title's lower edge lands inside the Box after the `CardTitle`, F3's drop
+beside it after the Box (`SRC.afterTitle`, `SRC.afterTitleBeside`). H1, E12, E18 and F1 run on both pairs since #513.
 
 The relay keeps its undo stacks per document for its whole life, and the
 editor's session is constant. A test that asserts an untouched stack (E30)
@@ -220,5 +222,5 @@ The `editor-e2e` job in `.github/workflows/ci.yml` runs on `ubuntu-latest`
 On failure it uploads `build/editor-e2e/` (screenshots and logs) as an
 artifact. After the legacy run it builds the generated-only editor and runs
 `run.sh --generated --no-build` (artifacts in `build/editor-e2e-generated/`);
-a red generated leg fails the job. Locally with #511 the generated run is 23
-passed, 11 legacy-only skipped, 132 s; the legacy run is 34 of 34, 206 s.
+a red generated leg fails the job. Locally (slice 4b) the generated run is 33
+passed, 4 legacy-only skipped, 200 s; the legacy run is 34 of 34 (3 generated-only skipped), 206 s.

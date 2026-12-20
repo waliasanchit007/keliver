@@ -244,6 +244,8 @@ export class Editor {
       const row = rows.find(r => r.querySelector('.prop-label, label')?.textContent === ${JSON.stringify(label)});
       const f = row?.querySelector('textarea, input:not([type=color]):not([hidden])');
       if (!f) return null;
+      // The generated inspector lists every parameter, so a row can lie below the panel's fold: bring it in.
+      f.scrollIntoView({ block: 'center' });
       const b = f.getBoundingClientRect();
       return { value: f.value, x: b.x + Math.min(b.width / 2, 40), y: b.y + b.height / 2, tag: f.tagName };
     })()`);
