@@ -484,10 +484,15 @@ private fun publish(): Pair<Boolean, String> {
     return code to out
   }
   // U34: a Kotlin compiler crash that a second run has always passed. Once more, never twice.
-  val (code, retried) = PublishRetry.run(
-    onRetry = { log.appendLine("publish: the Kotlin compiler crashed (Internal compiler error, KNOWN_BUGS U34); building once more") },
-    build = ::build,
-  )
+  // One Gradle build at a time in the app's project: waits for a preview rebuild in flight (GradleBuildLock).
+  val (code, retried) = GradleBuildLock.withLock(
+    onWait = { log.appendLine("publish: waiting for the preview build in flight to finish") },
+  ) {
+    PublishRetry.run(
+      onRetry = { log.appendLine("publish: the Kotlin compiler crashed (Internal compiler error, KNOWN_BUGS U34); building once more") },
+      build = ::build,
+    )
+  }
   if (code != 0) {
     return false to log.appendLine("publish FAILED${if (retried) " after one retry" else ""} (gradle exit $code)").toString()
   }
@@ -547,6 +552,10 @@ private fun publish(): Pair<Boolean, String> {
   signedBridges(manifest.readText()).problem?.let {
     return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
   }
+  // MS4-23: likewise the signed keliver.compose (the generated groups the bundle needs).
+  signedCompose(manifest.readText()).problem?.let {
+    return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
+  }
   // NF2: likewise the signed keliver.engine, and it must be the engine the modules were compiled for.
   engineBytecodeProblem(ziplineOut, manifest.readText())?.let {
     return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
@@ -594,7 +603,7 @@ private fun jsonList(items: List<String>): String =
 // Every request reaches a handler only through RelayAccess.admit (the server is
 // created through RelayAccess.gate), which also sets the CORS headers for an
 // admitted loopback origin. A preflight that gets here was admitted.
-private fun handle(ex: HttpExchange, block: () -> Unit) {
+internal fun handle(ex: HttpExchange, block: () -> Unit) {
   if (ex.requestMethod == "OPTIONS") {
     respond(ex, 204)
     return
@@ -1135,6 +1144,13 @@ private fun reingestScreens(project: String, force: Boolean = false) {
     .forEach { f -> runCatching { if (force) forceReingest(project, f.nameWithoutExtension) else ingestFile(f) } }
 }
 
+/** The `/devstate` response body for the active screen [screen] of [project] ([svc] null = no document yet). */
+internal fun devStateJson(project: String, screen: String, svc: DocumentService?, devicesListening: Int): String {
+  val version = svc?.doc?.version ?: 0L
+  val writeBack = svc?.writeBack?.json() ?: "null"
+  return "{\"project\":\"$project\",\"screen\":\"$screen\",\"version\":$version,\"digest\":${svc?.liveDigest ?: -1},\"writeBack\":$writeBack,\"devicesListening\":$devicesListening}"
+}
+
 fun main(args: Array<String>) {
   // P2-9: repoDir resolves BEFORE main (top-level state), so a positional arg
   // cannot be honored — fail loudly instead of silently serving the wrong repo.
@@ -1198,6 +1214,9 @@ fun main(args: Array<String>) {
   // GET /reports and /reports/view (HostReports.kt). Kept under the store.
   HostReports.register(server, HostReports(File(root, "reports"))) { ex, block -> handle(ex, block) }
 
+  // MS4-53 slice 2: the editor metadata of the app's own group set (keliver.portal.json's composeGroups).
+  GeneratedComposeCatalogRelay.register(server, config.composeGroups) { ex, block -> handle(ex, block) }
+
   server.createContext("/projects") { ex ->
     handle(ex) {
       when (ex.requestMethod) {
@@ -1219,17 +1238,16 @@ fun main(args: Array<String>) {
     }
   }
 
-  // M9: the overlay dev runtime polls this for the active screen's live doc
-  // version — if it's ahead of the bundle's baked COMPILED_VERSION, overlay.
+  // M9/MS4-37: the overlay dev runtime polls this for the active screen's live
+  // source `digest` (-1 while the document is ahead of its file) — if it differs
+  // from the bundle's baked COMPILED_VERSION_<screen> digest, overlay.
   // K3: `writeBack` is that screen's last write-back status (null = none yet):
   // a `refused` or `failed` one means the document is ahead of its .kt file.
   server.createContext("/devstate") { ex ->
     handle(ex) {
       val (p, s) = activeScreen()
       val svc = documents["$p/$s"]
-      val version = svc?.doc?.version ?: 0L
-      val writeBack = svc?.writeBack?.json() ?: "null"
-      respond(ex, 200, "{\"project\":\"$p\",\"screen\":\"$s\",\"version\":$version,\"writeBack\":$writeBack,\"devicesListening\":${bundleEvents.listening}}")
+      respond(ex, 200, devStateJson(p, s, svc, bundleEvents.listening))
     }
   }
 
@@ -1638,15 +1656,17 @@ fun main(args: Array<String>) {
       respond(ex, 405)
       return@createContext
     }
-    if (!bundleEvents.hasRoom()) {
-      respond(ex, 503, "too many devices listening")
-      return@createContext
-    }
-    ex.responseHeaders.add("Content-Type", "text/event-stream")
-    ex.responseHeaders.add("Cache-Control", "no-cache")
-    ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
-    ex.sendResponseHeaders(200, 0)
-    bundleEvents.subscribe(ex.responseBody) { ex.close() } // stream stays open
+    // The slot is counted before the 200 goes out (see DeviceProxy's events route).
+    bundleEvents.subscribe(
+      ex.responseBody,
+      refused = { respond(ex, 503, "too many devices listening") },
+      start = {
+        ex.responseHeaders.add("Content-Type", "text/event-stream")
+        ex.responseHeaders.add("Cache-Control", "no-cache")
+        ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
+        ex.sendResponseHeaders(200, 0)
+      },
+    ) { ex.close() } // stream stays open
   }
 
   // /bundles/index.json -> every bundle (W3); /bundles/latest?widgetVersion=W -> newest compatible

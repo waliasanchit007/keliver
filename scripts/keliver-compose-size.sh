@@ -12,11 +12,12 @@
 #    (all four ABIs) and an arm64-v8a APK (what a phone gets from an app bundle): nativeOnly (the
 #    samples in native Compose: the baseline), product (plus the guest route on the generated root:
 #    Treehouse, the root's host protocol, core's renderers, the bundle in assets; no legacy, no
-#    Coil) and productCoil (plus the optional coil group);
+#    Coil, none of the optional groups), productCoil (plus the optional coil group) and productGroups
+#    (the optional material3-pickers and material3-overlays groups, no Coil: SIZE_OPTIONS step 3);
 #  - three release executables of a Kotlin-only iOS app (keliver-compose-size-ios), the same three
 #    routes, linked for a phone (--ios device: iosArm64, unsigned; the default) or the simulator.
-# --only ios builds and reports just the iOS Native and Product executables (no Android, no bundle,
-# no ProductCoil; with --ios device or simulator): the fast route for bisecting iOS growth.
+# --only ios builds and reports just the iOS Native, Product and ProductGroups executables (no Android,
+# no bundle, no ProductCoil; with --ios device or simulator): the fast route for bisecting iOS growth.
 # --skip-build reports on the outputs of an earlier run.
 # Then reports, as Markdown on stdout (and into --out FILE): each APK, its dex, its arm64-v8a
 # native libraries (as packaged, and the bytes a stripped copy keeps) and its assets; the bundle's
@@ -59,11 +60,11 @@ esac
 # First letter upper case (macOS's bash 3.2 has no ${x^}).
 cap() { echo "$(echo "${1:0:1}" | tr '[:lower:]' '[:upper:]')${1:1}"; }
 
-ROUTES=(nativeOnly product productCoil)
-IOS_ROUTES=(Native Product ProductCoil)
+ROUTES=(nativeOnly product productCoil productGroups)
+IOS_ROUTES=(Native Product ProductCoil ProductGroups)
 TASKS=()
 if [ "$ONLY" = ios ]; then
-  IOS_ROUTES=(Native Product)
+  IOS_ROUTES=(Native Product ProductGroups)
 else
   TASKS+=(:keliver-compose-size-guest:compileProductionExecutableKotlinJsZipline)
   for r in "${ROUTES[@]}"; do TASKS+=(":keliver-compose-size-android:assemble$(cap "$r")Release"); done

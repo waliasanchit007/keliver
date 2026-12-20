@@ -214,11 +214,11 @@ class GeneratorTest {
     assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet() - core.declarations.toSet())
     // The product also carries the remote-object runtime (MS4-43, G2); the prototype has none.
     // (and the slot placeholder a slot that places a composable needs, MS4-09)
-    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder")
+    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder" - "AnimatedContent" - "Crossfade" - "InlineContent" - "SharedTransitionLayout")
     // ...and the recorded draw scopes (MS4-22, G3) and focus (MS4-44), which the prototype never had.
     assertEquals(
       gatea.extraModifiers,
-      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager"),
+      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement"),
     )
     // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")
@@ -244,7 +244,8 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val decls = loadConfig(File("core.json")).declarations.map { api.find(it).also(src::complete) }
+    // TimeInput (the one @ExperimentalMaterial3Api widget Material 3 1.9 has) is the pickers group's since SIZE_OPTIONS step 3.
+    val decls = (loadConfig(File("core.json")).declarations + loadConfig(File("material3-pickers.json")).declarations).map { api.find(it).also(src::complete) }
     val documented = decls.flatMap { it.params }.count { it.kdoc != null }
     assertTrue(documented > 0, "some parameter has KDoc")
     assertTrue(decls.any { "ExperimentalMaterial3Api" in it.optIns.joinToString() }, "an opt-in marker is read")
@@ -329,7 +330,7 @@ class GeneratorTest {
     // What :keliver-compose-generator:checkComposeApiRoot runs.
     val run = runRoot(File("root.json"), File("root.lock.json"), File("../keliver-compose-root-schema/src/main/kotlin"), check = true)
     assertEquals(emptyList(), run.problems)
-    assertTrue("level 1, KeliverComposeCore@10, KeliverComposeCoil@17" in run.summary, run.summary)
+    assertTrue("KeliverComposeCore@10, KeliverComposeCoil@17, KeliverComposeMaterial3Pickers@18, KeliverComposeMaterial3Overlays@19" in run.summary, run.summary)
   }
 
   private val scratch = mutableListOf<File>()
@@ -530,6 +531,8 @@ class GeneratorTest {
     assertTrue("for ((e, pending) in paired)" in host)
     // extraModifiers: a schema member and a no-op Redwood factory hook.
     assertTrue("ExtraAnimated::class" in e.schema().second)
+    // MS4-14c: the schema interface carries the group marker.
+    assertTrue("@ComposeGroup(\"g\")\n@Schema(" in e.schema().second)
     assertTrue("override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}" in host)
   }
 
@@ -675,7 +678,9 @@ class GeneratorTest {
       ).containsMatchIn(text),
       text,
     )
-    assertTrue("-> frameHooks?.drawnLines((p_text as? kotlin.String))\n" in text, text)
+    // U82: a text with no hooks was never composed (it draws nothing), and a composed one tells the recorder it is drawn.
+    assertTrue("-> (frameHooks ?: FrameHooks.NotComposed).drawnLines((p_text as? kotlin.String))\n" in text, text)
+    assertTrue("if (frameListening?.isListening == true) SideEffect { this@" in text && ".hooks().composed(text.toString()) }\n" in text, text)
     // A text that leaves the composition lets its layout go; the unmeasured reason is told per tag.
     assertTrue("if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@" in text, text)
     assertTrue(Regex("override fun unmeasuredReason\\(propertyTag: Int\\): String\\? =\n    if \\(propertyTag == \\d+\\) frameHooks\\?\\.unmeasuredReason else null\n").containsMatchIn(text), text)

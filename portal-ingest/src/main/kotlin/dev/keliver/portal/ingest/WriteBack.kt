@@ -21,10 +21,12 @@ import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.document.condition
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDestructuringDeclaration
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtIfExpression
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiFactory
 
 /**
@@ -92,6 +94,8 @@ object WriteBack {
     // maintains the Bindings interface as a separate pass after every write.
 
     val targetRoot = target.root as? DocNode.Widget ?: return no("the document's root is not a widget")
+    // MS4-29c: lazy-list structure and scope are checked on the whole document before anything is written (the file stays untouched).
+    LazyPlacement.misfit(targetRoot)?.let { return no(it) }
     if (rec.bindingsParam == null && needsBindings(targetRoot)) {
       return no(
         "`${rec.screenName}` takes no bindings parameter, which a bound value, action, condition or list needs " +
@@ -461,13 +465,42 @@ object WriteBack {
     }
     parsed as DocNode.Widget
     target as DocNode.Widget
+    // MS4-30 slice 3 (U71): a body of several statements is read under a made-up root, which is not in the source. Its
+    // children are the body's statements; it has no call, so it takes no arguments.
+    if (parsed.synthetic) {
+      if (target.type != parsed.type || target.props.isNotEmpty() || target.modifiers.isNotEmpty() || target.explicitId != null) {
+        return bail("the body's root is made up by the editor around its ${parsed.children.size} statements and is not in the source: it takes no arguments (edit its children)")
+      }
+      val body = psi[parsed.handle.v] as? KtBlockExpression ?: return bail("the function's body was not found")
+      // A component's derived `val` locals are not the root's children (the recognizer leaves them out): a statement placed at
+      // the first position goes AFTER the leading locals, never above them (a condition reads them).
+      val statements = body.statements
+      val firstNode = statements.indexOfFirst { !(it is KtProperty || it is KtDestructuringDeclaration) }
+      val laterLocal = firstNode >= 0 && statements.drop(firstNode).any { it is KtProperty || it is KtDestructuringDeclaration }
+      val floor = if (firstNode > 0) {
+        statements[firstNode - 1]
+      } else if (firstNode < 0) {
+        statements.lastOrNull()
+      } else {
+        null
+      }
+      return mergeChildren(
+        parsed.children, target.children, body, psi, factory, components, parentType = null,
+        floor = floor, floorRefusal = if (laterLocal) "a derived `val` local is declared below the body's first statement, so where a statement goes at the top is not safe to choose (move it below the local, or edit the source)" else null,
+      )
+    }
     if (parsed.type != target.type) return bail("a ${parsed.type} became a ${target.type}")
 
-    // ED0 spike (docs/ED0_SPIKE.md): a Compose node, only while its flag is on.
-    ComposeIngest.catalog()?.let { catalog ->
+    // ED0: only generated nodes need the catalog; legacy writes must not load it.
+    // MS4-32 3b: an app component's guest (`dev.keliver.legacy.recipes.StyledText#100`) is in the catalog too, but
+    // not under `dev.keliver.compose.`; a generated type always carries its `#tag`, a legacy one never does.
+    if (parsed.type.startsWith("dev.keliver.compose.") || '#' in parsed.type) {
+      val catalog = ComposeIngest.catalog()
       catalog.widget(parsed.type)?.let { return mergeCompose(parsed, target, it, catalog, psi, factory, components) }
     }
 
+    // MS4-29c: an `item { }` / `items(…) { }` block of a lazy list: its statements merge like any block's.
+    if (parsed.type.startsWith("lazy:")) return mergeLazyBlock(parsed, target, psi, factory, components)
     if (parsed.type == "Condition") return mergeCondition(parsed, target, psi, factory, components, parentType)
     // M5 logic nodes (forEach): props change → full regen (bail); else recurse children.
     if (parsed.type == "Repeat") {
@@ -542,6 +575,18 @@ object WriteBack {
       }
     }
     if (parsed.children.isEmpty() && target.children.isEmpty()) return true
+    if (isPageLambdaType(entry.type)) {
+      // MS4-29d: a pager's one content lambda is its one `lazy:page` child (MS4-29e: a carousel's too).
+      val p = parsed.children.singleOrNull() as? DocNode.Widget
+      val t = target.children.singleOrNull() as? DocNode.Widget
+      if (p?.type != "lazy:page" || t?.type != "lazy:page") return bail("a ${entry.name} holds exactly one page block; adding or removing it is not written here (change it in the source)")
+      return mergeLazyBlock(p, t, psi, factory, components)
+    }
+    entry.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(entry.type) }?.let { content ->
+      val block = ComposeWriteBack.binding(call, entry)[content.name]?.let(ComposeSyntax::lambdaOf)?.bodyExpression
+        ?: return bail("${entry.name}'s `${content.name}` block was not found")
+      return mergeChildren(parsed.children, target.children, block, psi, factory, components, parsed.type)
+    }
     val single = entry.singleContentSlot
     if (single != null) {
       val block = ComposeWriteBack.binding(call, entry)[single.name]?.let(ComposeSyntax::lambdaOf)?.bodyExpression
@@ -559,6 +604,33 @@ object WriteBack {
       if (!mergeChildren(p.children, t.children, block, psi, factory, components, "${parsed.type}/${p.type.removePrefix("slot:")}")) return false
     }
     return true
+  }
+
+  /**
+   * MS4-29c: a lazy list's `item { }`, `items(list) { }` or `itemsIndexed(list) { }` block. Its list, `key`, `contentType` and the
+   * item's names are code the author wrote and the editor keeps: a change to one is not written (it is refused, with the reason). The
+   * block's statements merge as any block's do.
+   */
+  private fun mergeLazyBlock(
+    parsed: DocNode.Widget,
+    target: DocNode.Widget,
+    psi: MutableMap<Long, KtExpression>,
+    factory: KtPsiFactory,
+    components: dev.keliver.portal.ComponentRegistry,
+  ): Boolean {
+    if (parsed.props != target.props) return bail("the list, key or item name of a `${parsed.type.removePrefix("lazy:")}` block is code the editor keeps as written (change it in the source)")
+    if (parsed.children.isEmpty() && target.children.isEmpty()) return true
+    if (parsed.type == "lazy:page") {
+      val page = psi[parsed.handle.v] as? org.jetbrains.kotlin.psi.KtLambdaExpression ?: return bail("the page content lambda was not found")
+      val body = page.bodyExpression ?: return bail("the page content lambda has no body")
+      return mergeChildren(parsed.children, target.children, body, psi, factory, components, parsed.type)
+    }
+    val call = psi[parsed.handle.v] as? KtCallExpression ?: return bail("the `${parsed.type.removePrefix("lazy:")}` call was not found")
+    val lambda = call.lambdaArguments.firstOrNull()?.getLambdaExpression()
+      ?: call.valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString().let { n -> n == "itemContent" || n == "content" } }
+        ?.let(ComposeSyntax::lambdaOf)
+    val block = lambda?.bodyExpression ?: return bail("the `${parsed.type.removePrefix("lazy:")}` block has no `{ … }` body in the file")
+    return mergeChildren(parsed.children, target.children, block, psi, factory, components, parsed.type)
   }
 
   /** [call] (`Column { … }`) given [target]'s arguments in a new list after its name, on one line when short. */
@@ -699,8 +771,12 @@ object WriteBack {
     factory: KtPsiFactory,
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
+    /** The statement a node placed at the first position goes after (the last leading `val` local), or null. */
+    floor: KtExpression? = null,
+    /** Set when a placement at the first position is not safe in this body's shape: the reason to refuse with. */
+    floorRefusal: String? = null,
   ): Boolean {
-    moves.get()?.let { return mergeChildrenById(it, parsedChildren, targetChildren, block, psi, factory, components, parentType) }
+    moves.get()?.let { return mergeChildrenById(it, parsedChildren, targetChildren, block, psi, factory, components, parentType, floor, floorRefusal) }
     // No identities: greedy in-order match by shape; require matched parsed
     // indices strictly increasing (else it's a reorder → not surgical).
     val consumed = BooleanArray(parsedChildren.size)
@@ -741,9 +817,10 @@ object WriteBack {
     // Inserts: each target child with no match goes right after the statement
     // before it in the TARGET — a kept one, or the one just inserted — so a run
     // of inserts after one kept sibling (or at the block start) keeps its order.
-    var previous: KtExpression? = null
+    var previous: KtExpression? = floor
     for ((ti, tc) in targetChildren.withIndex()) {
       val pi = matchOf[ti]
+      if (pi == null && ti == 0 && floorRefusal != null) return bail(floorRefusal)
       previous = if (pi != null) {
         psi[parsedChildren[pi].handle.v] ?: return bail("a kept node's statement was not found")
       } else {
@@ -772,6 +849,8 @@ object WriteBack {
     factory: KtPsiFactory,
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
+    floor: KtExpression? = null,
+    floorRefusal: String? = null,
   ): Boolean {
     val here = HashMap<Long, Int>() // base handle -> index in parsedChildren
     parsedChildren.forEachIndexed { i, p -> m.ids[p.handle.v]?.let { here[it] = i } }
@@ -798,9 +877,10 @@ object WriteBack {
       }
     }
     // Then every target child in order, anchored on the one before it.
-    var previous: KtExpression? = null
+    var previous: KtExpression? = floor
     val stayed = stays.toHashSet()
     for ((ti, tc) in targetChildren.withIndex()) {
+      if (ti == 0 && ti !in stayed && floorRefusal != null) return bail(floorRefusal)
       previous = when {
         ti in stayed -> psi[parsedChildren[matchOf[ti]!!].handle.v] ?: return bail("a kept node's statement was not found")
         tc.handle.v in m.parsedByBase -> {
@@ -808,6 +888,15 @@ object WriteBack {
           val placed = placeMoved(m, block, source, previous, psi, factory) ?: return bail("a moved ${label(tc)} could not be placed")
           if (!mergeWidget(source, tc, psi, factory, components, parentType)) return false
           psi[source.handle.v] ?: placed
+        }
+        // MS4-30 slice 3: a new `item { }` block may take nodes moved into it (the undo of moving a block's last statement out
+        // and dropping the emptied block): the empty block first, then its children as any block's.
+        tc is DocNode.Widget && tc.type == LAZY_ITEM -> {
+          val placed = insertItemBlock(block, tc.copy(children = emptyList()), previous, factory, components)
+            ?: return bail("a new ${label(tc)} could not be inserted")
+          val inner = placed.lambdaArguments.firstOrNull()?.getLambdaExpression()?.bodyExpression ?: return bail("a new ${label(tc)} has no block")
+          if (!mergeChildren(emptyList(), tc.children, inner, psi, factory, components, LAZY_ITEM)) return false
+          placed
         }
         else -> {
           if (m.holdsKnown(tc)) return bail("a new ${label(tc)} holds a node moved into it")
@@ -1153,8 +1242,6 @@ object WriteBack {
     is KtDotQualifiedExpression ->
       (expr.selectorExpression as? KtCallExpression)?.lambdaArguments?.firstOrNull()
         ?.getLambdaExpression()?.bodyExpression as? KtBlockExpression
-    // ED0: a Repeat read from `for (x in items) { … }` (only while its flag is on).
-    is org.jetbrains.kotlin.psi.KtForExpression -> expr.body as? KtBlockExpression
     else -> null
   }
 
@@ -1165,7 +1252,58 @@ object WriteBack {
     factory: KtPsiFactory,
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
+  ): KtExpression? {
+    if (node is DocNode.Widget && node.type == LAZY_ITEM) return insertItemBlock(block, node, after, factory, components)
+    return insertWidgetStatement(block, node, after, factory, components, parentType)
+  }
+
+  /**
+   * MS4-30 slice 3: a new `item { }` block of a lazy list (the inspector's "add item block"): the block on lines of its own at
+   * its siblings' depth, then its statements inside it. Its `key` and `contentType` are code the author writes: a new block
+   * has none.
+   */
+  private fun insertItemBlock(
+    block: KtBlockExpression,
+    node: DocNode.Widget,
+    after: KtExpression?,
+    factory: KtPsiFactory,
+    components: dev.keliver.portal.ComponentRegistry,
+  ): KtCallExpression? {
+    if (node.props.isNotEmpty() || node.modifiers.isNotEmpty()) {
+      bail("a new `item { }` block is written without a key or content type (add them in the source)")
+      return null
+    }
+    val placed = place(block, after, factory) { indent -> statementOf(factory, "item {\n$indent}") } as? KtCallExpression ?: return null
+    val inner = placed.lambdaArguments.firstOrNull()?.getLambdaExpression()?.bodyExpression ?: return null
+    var previous: KtExpression? = null
+    for (child in node.children) previous = insertStatement(inner, child, previous, factory, components, LAZY_ITEM) ?: return null
+    return placed
+  }
+
+  private fun insertWidgetStatement(
+    block: KtBlockExpression,
+    node: DocNode,
+    after: KtExpression?,
+    factory: KtPsiFactory,
+    components: dev.keliver.portal.ComponentRegistry,
+    parentType: String?,
   ): KtExpression? = place(block, after, factory) { indent ->
+    // MS4-30: a generated widget is written whole from the editor metadata (the legacy exporter does not know it).
+    if (node is DocNode.Widget && node.type.startsWith("dev.keliver.compose.")) {
+      val catalog = ComposeIngest.catalog()
+      if (catalog.widget(node.type) != null) {
+        return@place when (val r = ComposeEmitter.statement(node, indent, catalog, bindings.get())) {
+          is ComposeEmitter.Result.Ok -> {
+            need(r.imports)
+            statementOf(factory, r.text)
+          }
+          is ComposeEmitter.Result.No -> {
+            bail(r.why)
+            null
+          }
+        }
+      }
+    }
     // P0 indent fix: the statement text is emitted re-indented to the destination depth.
     val emitted = NodeEmitter.statement(node, indent, components, parentType, bindings.get(), compact = true)
     need(emitted.imports)
@@ -1187,6 +1325,7 @@ object WriteBack {
     factory: KtPsiFactory,
     make: (indent: String) -> KtExpression?,
   ): KtExpression? {
+    openOneLineBlock(block, factory)
     if (after != null) {
       val indent = indentOf(after)
       val stmt = make(indent) ?: return null
@@ -1435,6 +1574,36 @@ object WriteBack {
     val node = element.node
     parent.node.addChild(node, anchor.node)
     return node.psi
+  }
+
+  /**
+   * MS4-30 slice 3 (U70): a block whose first statement stands on its `{` line (`item { Text("A") }`) is opened onto lines of
+   * its own before a statement is placed in it: its statements one indent step deeper than the line of its call, its `}` on a
+   * line of its own. Without it the new statement took the indent of a line that does not start with it: column 0. Only
+   * whitespace changes, so every statement keeps its PSI. (An undo does not close the block onto one line again: the file
+   * reads back as the document, but that block's layout keeps its new lines.)
+   */
+  private fun openOneLineBlock(block: KtBlockExpression, factory: KtPsiFactory) {
+    val first = block.statements.firstOrNull() ?: return
+    if (startsItsLine(first)) return
+    val call = owningCall(block)
+    val outer = call?.let(::lineLeadingIndent) ?: lineLeadingIndent(block)
+    // One step: the call's indent beyond the line of the block that holds the call (two spaces when that says nothing).
+    val holder = call?.let { org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil.getParentOfType(it, KtBlockExpression::class.java) }
+    val holderIndent = holder?.let { h -> owningCall(h)?.let(::lineLeadingIndent) ?: (h.parent as? org.jetbrains.kotlin.psi.KtDeclaration)?.let(::lineLeadingIndent) }
+    val step = holderIndent?.takeIf { outer.startsWith(it) }?.let { outer.removePrefix(it) }?.takeIf { it.isNotEmpty() } ?: "  "
+    val before = org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil.prevLeaf(first)
+    if (before is org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace) {
+      before.replace(factory.createWhiteSpace("\n$outer$step"))
+    } else {
+      rawAddBefore(block, factory.createWhiteSpace("\n$outer$step"), first)
+    }
+    val last = block.statements.last()
+    val after = org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil.nextLeaf(trailingComment(last) ?: last)
+    when {
+      after is org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace -> if ('\n' !in after.text) after.replace(factory.createWhiteSpace("\n$outer"))
+      else -> block.node.addChild(factory.createWhiteSpace("\n$outer").node, null)
+    }
   }
 
   private fun owningCall(block: KtBlockExpression): KtCallExpression? {

@@ -86,6 +86,23 @@ public object KeliverHostFeatures {
   public const val FOCUS_1: String = "keliver.focus@1"
 
   /**
+   * `AnimatedContent` and `Crossfade` (MS4-20c, docs/COMPOSE_GENERATOR_DESIGN.md §36): the host renders the widgets
+   * with tags 505 and 506, which keep each target's content and hand it to Compose's real `AnimatedContent` and
+   * `Crossfade`. A host without it would not know the tags (an unknown widget takes the content down), so a guest does
+   * not send them: it shows the target's content with no transition, and says so once.
+   */
+  public const val ANIMATED_CONTENT_1: String = "keliver.animatedContent@1"
+
+  /**
+   * Shared elements within a screen (MS4-48, docs/COMPOSE_GENERATOR_DESIGN.md §42): the host renders the widget with tag 508 and
+   * the modifier with tag 518, which call Compose's real `SharedTransitionLayout` and `sharedElement`, and passes the real scope of
+   * each `AnimatedVisibility` and `AnimatedContent` content down the scope chain. Requires `keliver.animatedContent@1` (a shared
+   * element is usually shared between two contents of an `AnimatedContent`). A host without it would not know the tags, so a guest
+   * does not send them: it lays `SharedTransitionLayout`'s content out in a `Box` with no shared elements, and says so once.
+   */
+  public const val SHARED_TRANSITION_1: String = "keliver.sharedTransition@1"
+
+  /**
    * The untracked animated-value audit (MS4-21), a diagnostic for DEBUG builds: when a composition pass
    * ends (and a frame after each new target of an `animate*AsState` call), the guest checks that every
    * read of its value in the pass reached a parameter the host animates (its read log, MS4-20a), and
@@ -96,6 +113,15 @@ public object KeliverHostFeatures {
    * more guest frame. A host that does not declare it gets no audit, no extra frame and no report.
    */
   public const val ANIMATION_AUDIT_1: String = "keliver.animationAudit@1"
+
+  /**
+   * The theme snapshot (MS4-14, docs/COMPOSE_GENERATOR_DESIGN.md §44): the host fills `UiConfiguration.theme` with its
+   * colour scheme, typography and shapes, on the first configuration and on every change, so a guest's read of a theme
+   * value (`MaterialTheme.colorScheme.primary.luminance()`) is the host's. The host sends `theme` when it changed (a guest
+   * reads a null `theme` as "unchanged" and keeps its last value). A guest of a host without it reads the Material 3 baseline
+   * light scheme; rendering never depends on it.
+   */
+  public const val THEME_SNAPSHOT_1: String = "keliver.themeSnapshot@1"
 
   /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
@@ -111,11 +137,51 @@ public object KeliverHostFeatures {
     SCHEMA_MISMATCH_REPORTS_1 to emptySet(),
     RECORDED_DRAW_1 to emptySet(),
     FOCUS_1 to emptySet(),
+    ANIMATED_CONTENT_1 to emptySet(),
+    SHARED_TRANSITION_1 to setOf(ANIMATED_CONTENT_1),
     ANIMATION_AUDIT_1 to emptySet(),
+    THEME_SNAPSHOT_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */
   public val all: Set<String> get() = requirements.keys
+
+  /**
+   * The prefix of a generated-API level (MS4-23, docs/COMPOSE_GENERATOR_DESIGN.md §33):
+   * `keliver.compose.<key>@<level>`, where the key is a generated group's dependency tag on the root
+   * (core 10, coil 17, material3-pickers 18, material3-overlays 19, an app's components group 100),
+   * `extras` (core's hand-written extras, §33.2) or `values` (the values lock). Not a `const`: every
+   * constant here is a feature name (a JVM test holds them to [requirements]).
+   */
+  public val COMPOSE_PREFIX: String get() = "keliver.compose."
+
+  /**
+   * The names a host declares for a generated group (or the values lock) whose renderers it installs,
+   * generated at [level]: `keliver.compose.<key>@1` up to `keliver.compose.<key>@<level>`, every level
+   * it implements, as for any feature. Pass the group's generated host constants:
+   * `compose(ComposeApi.KEY, ComposeApi.LEVEL)` (`dev.keliver.compose.core.composeui.api.ComposeApi`
+   * for core, and `ExtrasApi` beside it for core's extras). The host's bundle gate then admits a bundle
+   * whose signed `keliver.compose` needs at most that level of [key]; a group a host declares nothing
+   * of is level 0, and a bundle that needs any level of it is refused. A guest may read the same names
+   * from [LocalHostFeatures].
+   */
+  public fun compose(key: String, level: Int): Set<String> {
+    require(isComposeKey(key)) { "a generated-API key is a dependency tag (1 to 2000), 'extras' or 'values', not '$key'" }
+    require(level >= 1) { "a generated-API level is at least 1, not $level" }
+    return (1..level).mapTo(LinkedHashSet()) { "$COMPOSE_PREFIX$key@$it" }
+  }
+
+  /** Whether [name] is a generated-API level ([compose]'s form), which Keliver defines without listing in [all]. */
+  public fun isComposeLevel(name: String): Boolean {
+    if (!name.startsWith(COMPOSE_PREFIX)) return false
+    val rest = name.removePrefix(COMPOSE_PREFIX)
+    val key = rest.substringBefore('@', missingDelimiterValue = "")
+    val level = rest.substringAfter('@', missingDelimiterValue = "")
+    return isComposeKey(key) && level.isNotEmpty() && level.first() != '0' && level.length <= 9 && level.all { it in '0'..'9' }
+  }
+
+  private fun isComposeKey(key: String): Boolean = key == "values" || key == "extras" ||
+    (key.isNotEmpty() && key.first() != '0' && key.length <= 4 && key.all { it in '0'..'9' } && key.toInt() <= 2000)
 
   /**
    * For each feature in [declared] whose requirements [declared] does not meet, the features it

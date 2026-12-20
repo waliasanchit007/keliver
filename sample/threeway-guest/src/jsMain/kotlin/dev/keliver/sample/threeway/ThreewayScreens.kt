@@ -109,9 +109,18 @@ val LocalDetailHidden = compositionLocalOf { false }
  * [stack] null is the app as shipped: only the shown screen is composed. The guest's `retain`
  * experiment passes a retained stack (keliver-nav's KeliverRetainedStack, RetainedStack.kt), which
  * keeps the list composed, hidden, under the detail.
+ *
+ * [root] is what the app's root node adds to its modifier, given whether the list's first data is
+ * in (NF5 A6, `x=cachedframe`: the guest's `Modifier.cachedFrame`, whose `ready` is that; the native
+ * copy and every other arm add nothing). Only the as-shipped stack (null) uses it.
  */
 @Composable
-fun ThreewayApp(api: ThreewayApi, marks: ThreewayMarks, stack: ThreewayStack? = null) {
+fun ThreewayApp(
+  api: ThreewayApi,
+  marks: ThreewayMarks,
+  stack: ThreewayStack? = null,
+  root: @Composable (ready: Boolean) -> Modifier = { Modifier },
+) {
   var page by remember { mutableStateOf<ItemsPage?>(null) }
   var request by remember { mutableStateOf(1) }
   var size by remember { mutableStateOf("small") }
@@ -181,7 +190,7 @@ fun ThreewayApp(api: ThreewayApi, marks: ThreewayMarks, stack: ThreewayStack? = 
     return
   }
 
-  Column(Modifier.fillMaxSize().background(Color.White)) {
+  Column(root(page != null).fillMaxSize().background(Color.White)) {
     val item = selected
     if (item == null) {
       ListScreen(

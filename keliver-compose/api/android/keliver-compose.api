@@ -86,6 +86,7 @@ public final class dev/keliver/compose/HostFeaturesKt {
 
 public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field $stable I
+	public static final field ANIMATED_CONTENT_1 Ljava/lang/String;
 	public static final field ANIMATION_AUDIT_1 Ljava/lang/String;
 	public static final field CACHED_FRAME_1 Ljava/lang/String;
 	public static final field FOCUS_1 Ljava/lang/String;
@@ -95,8 +96,13 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field PRESS_1 Ljava/lang/String;
 	public static final field RECORDED_DRAW_1 Ljava/lang/String;
 	public static final field SCHEMA_MISMATCH_REPORTS_1 Ljava/lang/String;
+	public static final field SHARED_TRANSITION_1 Ljava/lang/String;
+	public static final field THEME_SNAPSHOT_1 Ljava/lang/String;
+	public final fun compose (Ljava/lang/String;I)Ljava/util/Set;
 	public final fun getAll ()Ljava/util/Set;
+	public final fun getCOMPOSE_PREFIX ()Ljava/lang/String;
 	public final fun getRequirements ()Ljava/util/Map;
+	public final fun isComposeLevel (Ljava/lang/String;)Z
 	public final fun missingRequirements (Ljava/util/Set;)Ljava/util/Map;
 }
 
@@ -110,6 +116,12 @@ public final class dev/keliver/compose/RedwoodCompositionKt {
 	public static final fun RedwoodComposition (Lkotlinx/coroutines/CoroutineScope;Ldev/keliver/widget/Widget$Children;Ldev/keliver/ui/OnBackPressedDispatcher;Landroidx/compose/runtime/saveable/SaveableStateRegistry;Lkotlinx/coroutines/flow/StateFlow;Ldev/keliver/widget/WidgetSystem;Lkotlin/jvm/functions/Function0;)Ldev/keliver/compose/RedwoodComposition;
 	public static synthetic fun RedwoodComposition$default (Lkotlinx/coroutines/CoroutineScope;Ldev/keliver/widget/RedwoodView;Ldev/keliver/widget/WidgetSystem;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/compose/RedwoodComposition;
 	public static synthetic fun RedwoodComposition$default (Lkotlinx/coroutines/CoroutineScope;Ldev/keliver/widget/Widget$Children;Ldev/keliver/ui/OnBackPressedDispatcher;Landroidx/compose/runtime/saveable/SaveableStateRegistry;Lkotlinx/coroutines/flow/StateFlow;Ldev/keliver/widget/WidgetSystem;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/compose/RedwoodComposition;
+}
+
+public final class dev/keliver/compose/ThemeSnapshotState {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ThemeSnapshotState;
+	public final fun getCurrent ()Ldev/keliver/ui/ThemeSnapshot;
 }
 
 public final class dev/keliver/compose/UiConfigurationKt {

@@ -60,8 +60,11 @@ import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwip
 import dev.keliver.compose.material3.rememberTimePickerState as guestTimePickerState
 import dev.keliver.compose.material3.rememberTooltipState as guestTooltipState
 import dev.keliver.compose.material3.rememberTopAppBarState as guestTopAppBarState
+import dev.keliver.compose.material3overlays.composeui.GeneratedRemoteObjects as OverlaysRemoteObjects
+import dev.keliver.compose.material3pickers.composeui.GeneratedRemoteObjects as PickersRemoteObjects
 import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -112,6 +115,8 @@ class MaterialStatesRemoteTest {
     val hostHasCommand: (Any) -> Boolean,
     val afterCommand: Any?,
     val restore: Restore? = null,
+    /** The host's registry: core's, or the optional group's own for a class that moved there (SIZE_OPTIONS step 3). */
+    val hostOf: @Composable (RemoteObjectWire, (RemoteReport) -> Unit) -> Any? = { w, r -> GeneratedRemoteObjects.host(w, r) },
   )
 
   /** A run of one case: the proxy, the real state, and the host's coroutine scope, once composed. */
@@ -141,6 +146,7 @@ class MaterialStatesRemoteTest {
       registry = registry,
       make = { case.make().also { run.proxy = it } },
       remoteOf = case.remote,
+      hostOf = case.hostOf,
       widget = { s ->
         run.real = s
         run.scope = rememberCoroutineScope()
@@ -234,6 +240,7 @@ class MaterialStatesRemoteTest {
 
   private val sheet = Case(
     make = { guestSheetState() },
+    hostOf = { w, r -> OverlaysRemoteObjects.host(w, r) },
     remote = { it.remote },
     widget = { s -> ModalBottomSheet(onDismissRequest = {}, sheetState = s as SheetState) { Box(Modifier.fillMaxWidth().height(200.dp)) } },
     field = { it.isVisible },
@@ -263,6 +270,7 @@ class MaterialStatesRemoteTest {
 
   private val datePicker = Case(
     make = { guestDatePickerState() },
+    hostOf = { w, r -> PickersRemoteObjects.host(w, r) },
     remote = { it.remote },
     widget = { Box(Modifier.size(1.dp)) },
     field = { it.selectedDateMillis },
@@ -278,6 +286,7 @@ class MaterialStatesRemoteTest {
 
   private val timePicker = Case(
     make = { guestTimePickerState() },
+    hostOf = { w, r -> PickersRemoteObjects.host(w, r) },
     remote = { it.remote },
     widget = { Box(Modifier.size(1.dp)) },
     field = { it.hour },
@@ -306,6 +315,7 @@ class MaterialStatesRemoteTest {
 
   private val tooltip = Case(
     make = { guestTooltipState() },
+    hostOf = { w, r -> OverlaysRemoteObjects.host(w, r) },
     remote = { it.remote },
     widget = { Box(Modifier.size(1.dp)) },
     field = { it.isVisible },

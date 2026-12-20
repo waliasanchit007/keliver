@@ -1,3 +1,27 @@
+public final class dev/keliver/compose/root/protocol/host/KeliverComposeFrameRules {
+	public static final field INSTANCE Ldev/keliver/compose/root/protocol/host/KeliverComposeFrameRules;
+	public final fun getAtOriginModifiers ()Ljava/util/Set;
+	public final fun getAtOriginWidgets ()Ljava/util/Set;
+	public final fun getBlockingModifierProperties ()Ljava/util/Map;
+	public final fun getBlockingWidgetProperties ()Ljava/util/Map;
+	public final fun getKnownModifierProperties ()Ljava/util/Map;
+	public final fun getKnownWidgetProperties ()Ljava/util/Map;
+	public final fun getNeverCachedModifierProperties ()Ljava/util/Map;
+	public final fun getNeverCachedWidgetProperties ()Ljava/util/Map;
+	public final fun getPositionKeyModifierProperties ()Ljava/util/Map;
+	public final fun getPositionKeyWidgetProperties ()Ljava/util/Map;
+	public final fun getReplayableModifiers ()Ljava/util/Set;
+	public final fun getReplayableWidgets ()Ljava/util/Set;
+	public final fun getReportEvents ()Ljava/util/Map;
+	public final fun getReportModifierHandles ()Ljava/util/Map;
+	public final fun getTextModifierProperties ()Ljava/util/Map;
+	public final fun getTextPathModifierProperties ()Ljava/util/Map;
+	public final fun getTextPathWidgetProperties ()Ljava/util/Map;
+	public final fun getTextWidgetProperties ()Ljava/util/Map;
+	public final fun getUrlModifierProperties ()Ljava/util/Map;
+	public final fun getUrlWidgetProperties ()Ljava/util/Map;
+}
+
 public final class dev/keliver/compose/root/protocol/host/KeliverComposeHostProtocol : dev/keliver/protocol/host/GeneratedHostProtocol {
 	public static final field Factory Ldev/keliver/compose/root/protocol/host/KeliverComposeHostProtocol$Factory;
 	public synthetic fun <init> (Lkotlinx/serialization/json/Json;Ldev/keliver/protocol/host/ProtocolMismatchHandler;Lkotlin/jvm/internal/DefaultConstructorMarker;)V

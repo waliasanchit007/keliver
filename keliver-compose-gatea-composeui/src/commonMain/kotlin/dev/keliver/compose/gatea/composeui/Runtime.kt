@@ -32,10 +32,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.LaidOutItems
 import dev.keliver.widget.PlaceholderText
-import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
@@ -49,7 +49,7 @@ public interface GeneratedWidget {
 
 /**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
- * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
+ * 2.3, 5.2): [FrameOrigin] (the scrollers the renderer carries: its own lazy list, or a
  * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
  * origin), [TextLines] (a string property the renderer draws answers from its layout; one the config
  * lists as never drawn answers with its own line lengths; anything else answers null, which blocks
@@ -61,7 +61,7 @@ public interface GeneratedWidget {
  */
 @RedwoodCodegenApi
 public interface FrameReporting :
-  ScrollOrigin,
+  FrameOrigin,
   TextLines,
   LaidOutItems {
   /** What the recorder reads from this renderer; null until a scroller, a lazy list or a text layout reports. */
@@ -95,6 +95,20 @@ public class FrameHooks {
   private var linesComputed = false
   private var tracked = false
   private var listener: ((TextLayoutResult) -> Unit)? = null
+
+  /** The string the text composed last, while a recorder listens ([composed]); null when it is not in the composition. */
+  private var composedText = false
+
+  /** The renderer composed its text with [text] (a side effect of the composition, so after it, before the layout). */
+  @Suppress("UNUSED_PARAMETER")
+  public fun composed(text: String) {
+    composedText = true
+  }
+
+  internal companion object {
+    /** What a text renderer answers from while it was never composed (it has no hooks of its own): not in the composition. */
+    val NotComposed: FrameHooks = FrameHooks()
+  }
 
   /** A scroller attached: its position is part of [atOrigin] until [unregisterScroll]. */
   public fun registerScroll(state: ScrollableState) {
@@ -163,6 +177,7 @@ public class FrameHooks {
   }
 
   private fun release() {
+    composedText = false
     layout = null
     layoutLines = null
     linesComputed = false
@@ -176,7 +191,14 @@ public class FrameHooks {
    * would not have this text's height (see [toTextLines]; [unmeasuredReason] then says `height`).
    */
   public fun drawnLines(text: String?): List<List<TextLine>>? {
-    val result = layout ?: return null
+    val result = layout
+    if (result == null) {
+      // U82: no layout. A text that is composed (composedText) and has none is drawn and not measured, or its layout is
+      // pending: it blocks (fail closed). One that is not in the composition (never composed, or composed and since left it)
+      // draws nothing, so its placeholder is its own line lengths, as a description's, and nothing moves. The recorder
+      // decides two frames after the ready edge's batch (FrameLayoutWatch), so a text that is going to compose has by then.
+      return if (!composedText && text != null) plainTextLines(text) else null
+    }
     if (text == null || result.layoutInput.text.text != text) {
       unmeasuredReason = null
       return null

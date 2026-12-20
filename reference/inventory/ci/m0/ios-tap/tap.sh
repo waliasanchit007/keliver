@@ -12,13 +12,43 @@ tap_build(){
   xcodebuild build-for-testing -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
     -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" > "$EV/ios-tap-build.log" 2>&1 && TAP_BUILT=1
 }
+# tap_launch_failed LOG: 0 only if xcodebuild reports the SIMULATOR failing to launch AND no
+# test case started (the runner never ran: nothing was tapped). A runner that crashed after a
+# test case started can be relaunched by xcodebuild and fail with the same text after taps
+# happened; that is a result, not a launch failure. Deliberately narrow: any other failure,
+# including a test that ran and failed, is a result and is never retried.
+tap_launch_failed(){
+  grep -q 'Simulator device failed to launch' "$1" 2>/dev/null && ! grep -q "Test Case '.*' started" "$1" 2>/dev/null
+}
+# tap_retry_note LABEL LOG: a retry is never silent: the evidence (ios.results, retries.txt,
+# the failed attempt's log kept beside the retry's) and the job summary say so.
+tap_retry_note(){
+  local label="$1" log="$2" msg
+  msg="$label: retried once: simulator launch failure"
+  echo "==> $msg"
+  echo "RETRY $msg" >> "$EV/ios.results"
+  echo "$msg" >> "$EV/retries.txt"
+  cp "$log" "${log%.log}-attempt1.log" 2>/dev/null || true
+  [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "- ios.sh $msg (xcodebuild: \"Simulator device failed to launch\"; first attempt's log kept as ${log##*/}'s -attempt1 sibling in the evidence)" >> "$GITHUB_STEP_SUMMARY"
+}
+# tap_run L N [F]: one attempt (tap_run_once), plus ONE more only when the first failed
+# because the simulator did not launch the runner.
 tap_run(){
+  local rc
+  tap_run_once "$@"; rc=$?
+  if [ "$rc" -ne 0 ] && tap_launch_failed "$EV/$1-tap.log"; then
+    tap_retry_note "$1" "$EV/$1-tap.log"
+    tap_run_once "$@"; rc=$?
+  fi
+  return "$rc"
+}
+tap_run_once(){
   local label="$1" count="$2" from="${3:-}" tpid t=0 stopped="" rc
   [ -n "$TAP_BUILT" ] || return 1
   rm -rf "$EV/$label-tap.xcresult"   # xcodebuild refuses an existing result bundle
   TEST_RUNNER_TAP_BUNDLE_ID="$BID" TEST_RUNNER_TAP_COUNT="$count" TEST_RUNNER_TAP_FROM="$from" \
     xcodebuild test-without-building -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
-      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" \
+      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" -only-testing:IosTapUITests/AddOne \
       -resultBundlePath "$EV/$label-tap.xcresult" > "$EV/$label-tap.log" 2>&1 &
   tpid=$!
   # No timeout(1) on macOS: a hung runner fails this row, not the job.
@@ -32,6 +62,36 @@ tap_run(){
   [ -z "$stopped" ] || echo "ios-tap: the tap driver was stopped after 300 s" >> "$EV/$label-tap.log"
   # The test, not just xcodebuild, must have passed.
   grep -q "Test Case '-\[IosTapUITests.AddOne testAddOne\]' passed" "$EV/$label-tap.log" || rc=1
+  return "$rc"
+}
+# tap_dump L: the strings the running host's accessibility tree shows (DumpStrings in AddOne.swift),
+# one IOSDUMP line each, into $EV/L.ax.tsv; log $EV/L-ax.log. 0 only if the test passed and wrote some.
+tap_dump(){
+  local rc
+  tap_dump_once "$@"; rc=$?
+  if [ "$rc" -ne 0 ] && tap_launch_failed "$EV/$1-ax.log"; then
+    tap_retry_note "$1 (dump)" "$EV/$1-ax.log"
+    tap_dump_once "$@"; rc=$?
+  fi
+  return "$rc"
+}
+tap_dump_once(){
+  local label="$1" dpid t=0 rc
+  [ -n "$TAP_BUILT" ] || return 1
+  rm -rf "$EV/$label-ax.xcresult"
+  TEST_RUNNER_TAP_BUNDLE_ID="$BID" \
+    xcodebuild test-without-building -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
+      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" -only-testing:IosTapUITests/DumpStrings \
+      -resultBundlePath "$EV/$label-ax.xcresult" > "$EV/$label-ax.log" 2>&1 &
+  dpid=$!
+  while kill -0 "$dpid" 2>/dev/null && [ "$t" -lt 120 ]; do sleep 3; t=$((t + 3)); done
+  if kill -0 "$dpid" 2>/dev/null; then
+    kill "$dpid" 2>/dev/null; echo "ios-tap: the dump was stopped after 120 s" >> "$EV/$label-ax.log"
+  fi
+  wait "$dpid"; rc=$?
+  tr -d '\r' < "$EV/$label-ax.log" | sed -n 's/.*IOSDUMP	//p' > "$EV/$label.ax.tsv"
+  grep -q "Test Case '-\[IosTapUITests.DumpStrings testDumpStrings\]' passed" "$EV/$label-ax.log" || rc=1
+  [ -s "$EV/$label.ax.tsv" ] || rc=1
   return "$rc"
 }
 tap_steps(){ grep -c 'AddOne: F[0-9]* ' "$EV/$1-tap.log"; }

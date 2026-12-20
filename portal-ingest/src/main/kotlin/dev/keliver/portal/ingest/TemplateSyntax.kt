@@ -115,6 +115,7 @@ internal object TemplateSyntax {
         } else {
           when (val v = ref(p.ref!!)) {
             is PropValue.Bind -> v
+            is PropValue.Arith -> v // MS4-29e: arithmetic over a lazy block's index (the caller reads no other)
             is PropValue.Token -> v.takeIf { it.value.tag in TEMPLATE_TOKEN_TAGS } ?: return null
             else -> return null
           }
@@ -196,7 +197,11 @@ internal object TemplateSyntax {
       if (parts[i].isLiteral) {
         x is PropValue.Lit && x.s == parts[i].literal
       } else {
-        x !is PropValue.Lit && spell(x) == parts[i].ref!!.text.trim()
+        // An arithmetic part keeps the author's spacing (`${page+1}`), so it compares without whitespace.
+        x !is PropValue.Lit && spell(x).let { s ->
+          val src = parts[i].ref!!.text.trim()
+          if (x is PropValue.Arith) s?.filterNot(Char::isWhitespace) == src.filterNot(Char::isWhitespace) else s == src
+        }
       }
     }
   }

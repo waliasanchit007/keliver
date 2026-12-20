@@ -1,0 +1,26 @@
+// MS4-11's fixture app: the app components' Redwood schema. src/main/kotlin/…/Generated.kt and
+// fixture.editor.json are written by :app-components-fixture-components:generateKeliverAppComponents.
+import static dev.keliver.buildsupport.TargetGroup.Tooling
+
+redwoodBuild {
+  targets(Tooling)
+}
+
+apply plugin: 'dev.keliver.schema'
+
+dependencies {
+  api projects.keliverComposeValues
+}
+
+redwoodSchema {
+  type = 'example.app.schema.FixtureComponents'
+}
+
+// The generator writes Generated.kt and its check compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated.kt")
+    }
+  }
+}

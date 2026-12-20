@@ -1,0 +1,21 @@
+// MS4-11's fixture app: the app root's widget system, which takes core's factory and the app
+// components' factory (each nullable: the root has no widgets of its own, MS4-03).
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.generator.widget'
+
+kotlin {
+  jvm()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeCoreWidget
+        api projects.appComponentsFixtureWidget
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.appComponentsFixtureRootSchema
+  type = 'example.app.root.FixtureRoot'
+}

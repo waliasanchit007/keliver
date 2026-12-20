@@ -46,6 +46,30 @@ for c in "$SCRIPT_DIR/../wrapper" "$SCRIPT_DIR/.."; do
   [ -f "$c/gradlew" ] && { WRAPPER="$c"; break; }
 done
 
+# MS4-34 (D15): the agent files, so an agent working inside the app finds the catalog of what compiles without
+# the Keliver repository: llms.txt, docs/AGENT_GUIDE.md and docs/agent/*, in the layout they link in (their links to
+# each other are relative and resolve there; the ones to repository-only documents are absolute and pinned to the
+# release tag). They describe the 0.5 line's generated Compose API, so an app on the 0.4 line does not get them.
+# They sit in the tools bundle's agent/ directory, or at a Keliver checkout's root. Looked for before anything is
+# written: a 0.5 scaffold without them refuses, rather than leave half an app.
+AGENT_FILES=""
+if keliver_version_at_least "$KELIVER_LINE" 0.5; then
+  for c in "$SCRIPT_DIR/../agent" "$SCRIPT_DIR/.."; do
+    [ -f "$c/llms.txt" ] && [ -f "$c/docs/AGENT_GUIDE.md" ] && [ -d "$c/docs/agent" ] && { AGENT_FILES="$c"; break; }
+  done
+  [ -n "$AGENT_FILES" ] || { echo "the agent files (llms.txt, docs/AGENT_GUIDE.md, docs/agent/) are missing beside this script ($SCRIPT_DIR/../agent)"; exit 1; }
+fi
+AGENT_COPIED=""
+
+# MS4-32 (owner D1 and D4, 2026-12-12): the 0.5 line is generated-only. Its guest depends on the generated groups
+# (core, values, icons-core and coil) and applies dev.keliver.compose-manifest (design 33.1), and its starter screen
+# is Compose's own API in Style B. The 0.4 line below is written exactly as before (the self-test compares it).
+IS05=0
+keliver_version_at_least "$KELIVER_LINE" 0.5 && IS05=1
+MANIFEST_SETTINGS=""
+[ "$IS05" = 1 ] && MANIFEST_SETTINGS="
+    id 'dev.keliver.compose-manifest' version '${KELIVER_VERSION}'"
+
 echo "==> scaffolding $NAME into $DIR (keliver $KELIVER_VERSION)"
 mkdir -p "$DIR/src/jsMain/kotlin/screens" "$DIR/src/jsMain/kotlin/logic"
 
@@ -56,7 +80,7 @@ pluginManagement {
     id 'org.jetbrains.kotlin.multiplatform' version '${KOTLIN_VERSION}'
     id 'org.jetbrains.kotlin.plugin.compose' version '${KOTLIN_VERSION}'
     id 'org.jetbrains.compose' version '${COMPOSE_VERSION}'
-    id 'org.jetbrains.kotlin.plugin.serialization' version '${KOTLIN_VERSION}'
+    id 'org.jetbrains.kotlin.plugin.serialization' version '${KOTLIN_VERSION}'${MANIFEST_SETTINGS}
   }
 }
 dependencyResolutionManagement {
@@ -70,6 +94,46 @@ kotlin.code.style=official
 org.gradle.jvmargs=-Xmx3g
 EOF
 
+if [ "$IS05" = 1 ]; then
+cat > "$DIR/build.gradle" <<EOF
+// $NAME — keliver server-driven-UI screens (the guest). Author screens in
+// src/jsMain/kotlin/screens/ (visually via keliver-portal, or here in your IDE
+// with native Compose completion). Compiles to JS; ships OTA as a signed bundle.
+plugins {
+  id 'org.jetbrains.kotlin.multiplatform'
+  id 'org.jetbrains.kotlin.plugin.compose'
+  id 'org.jetbrains.compose'
+  // @Serializable API types need this at RUNTIME on Kotlin/JS. Without it the
+  // code still COMPILES and then fails in the browser with
+  //   SerializationException: Serializer for class 'X' is not found
+  // which is why it ships enabled rather than as a commented hint.
+  id 'org.jetbrains.kotlin.plugin.serialization'
+  // Writes the generated groups' levels this guest compiled against into the bundle's manifest
+  // (keliver.compose), which hosts check before they run it. Nothing to configure.
+  id 'dev.keliver.compose-manifest'
+}
+
+kotlin {
+  js { browser() }
+  sourceSets {
+    jsMain {
+      dependencies {
+        // The generated Compose API (Jetpack Compose's own names): the groups every 0.5 app uses. None of the
+        // 0.4 line's widget libraries or its widget grammar.
+        api 'dev.keliver:keliver-compose-core-compose:${KELIVER_VERSION}'          // Column/Row/Box/Text/Button/TextField/LazyColumn/Modifier/…
+        api 'dev.keliver:keliver-compose-values:${KELIVER_VERSION}'                // Dp/Color/TextStyle/Alignment/… (the value types)
+        api 'dev.keliver:keliver-compose-icons-core-compose:${KELIVER_VERSION}'    // Icons.Default.*/Filled/…
+        api 'dev.keliver:keliver-compose-coil-compose:${KELIVER_VERSION}'          // AsyncImage (the host needs its coil group too)
+        api 'dev.keliver:portal-sql:${KELIVER_VERSION}'                            // HostSqlDriver data layer
+        implementation 'org.jetbrains.compose.runtime:runtime:${COMPOSE_VERSION}'
+        implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:${COROUTINES_VERSION}'
+        implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:${SERIALIZATION_VERSION}'
+      }
+    }
+  }
+}
+EOF
+else
 cat > "$DIR/build.gradle" <<EOF
 // $NAME — keliver server-driven-UI screens (the guest). Author screens in
 // src/jsMain/kotlin/screens/ (visually via keliver-portal, or here in your IDE
@@ -101,6 +165,7 @@ kotlin {
   }
 }
 EOF
+fi
 
 cat > "$DIR/keliver.portal.json" <<EOF
 {
@@ -136,6 +201,93 @@ local.properties
 .idea/
 EOF
 
+if [ "$IS05" = 1 ]; then
+# Style B (docs/SCREEN_ARCHITECTURE.md; AGENT_GUIDE.md's shape): a Screen that only draws, a Presenter in logic/
+# that owns the state, and between them the Bindings. The editor reads an event as a call on the bindings
+# (`onClick = { b.refresh() }`, D6); an `onEvent(Event)` lambda is RawCode to it (D14). Compose's own names.
+cat > "$DIR/src/jsMain/kotlin/screens/home.kt" <<EOF
+package ${PKG}.screens
+
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.foundation.layout.Arrangement
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.Text
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.unit.sp
+
+/** Scaffolded starter screen: it only draws what its bindings say, and every node is portal-editable. */
+@Composable
+fun HomeScreen(b: HomeScreenBindings) {
+  Column(
+    modifier = Modifier.fillMaxSize().padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text(
+      text = "$NAME",
+      fontSize = 28.sp,
+      fontWeight = FontWeight.Bold,
+    )
+    Text(
+      text = b.subtitle,
+      fontSize = 14.sp,
+    )
+    b.items.forEach { item ->
+      Text(text = item.title)
+    }
+    Button(onClick = { b.refresh() }) { Text("Refresh") }
+  }
+}
+
+/** The round-trip boundary: what the screen shows and can do. The presenter implements it by hand; the portal never touches it. */
+interface HomeScreenBindings {
+  val subtitle: String
+  val items: List<Item>
+  fun refresh()
+}
+
+interface Item {
+  val title: String
+}
+EOF
+
+cat > "$DIR/src/jsMain/kotlin/logic/HomePresenter.kt" <<EOF
+package ${PKG}.logic
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ${PKG}.screens.HomeScreen
+import ${PKG}.screens.HomeScreenBindings
+import ${PKG}.screens.Item
+
+/** HAND-OWNED: owns HomeScreen's state and produces its bindings. Wire real data/host services here. */
+@Composable
+fun HomePresenter(): HomeScreenBindings {
+  var refreshes by remember { mutableIntStateOf(0) }
+  return object : HomeScreenBindings {
+    override val subtitle: String = "Refreshed \$refreshes times. Edit screens/home.kt, or run keliver-portal for the visual editor."
+    override val items: List<Item> = listOf(
+      object : Item { override val title = "First item" },
+      object : Item { override val title = "Second item" },
+    )
+    override fun refresh() { refreshes++ }
+  }
+}
+
+/** What the guest's TreehouseUi.Show() calls: the presenter's bindings go to the screen. */
+@Composable
+fun HomeRoot() {
+  HomeScreen(HomePresenter())
+}
+EOF
+else
 cat > "$DIR/src/jsMain/kotlin/screens/home.kt" <<EOF
 package ${PKG}.screens
 
@@ -207,6 +359,7 @@ fun HomePresenter(): HomeScreenBindings = object : HomeScreenBindings {
   override fun refresh() {}
 }
 EOF
+fi
 
 cat > "$DIR/README.md" <<EOF
 # $NAME
@@ -244,9 +397,31 @@ if [ -n "$WRAPPER" ]; then
   chmod +x "$DIR/gradlew" 2>/dev/null || true
 fi
 
+if [ -n "$AGENT_FILES" ]; then
+  mkdir -p "$DIR/docs/agent"
+  cp "$AGENT_FILES/llms.txt" "$DIR/llms.txt"
+  cp "$AGENT_FILES/docs/AGENT_GUIDE.md" "$DIR/docs/AGENT_GUIDE.md"
+  cp "$AGENT_FILES/docs/agent/"*.md "$DIR/docs/agent/"
+  AGENT_COPIED=" · llms.txt · docs/AGENT_GUIDE.md · docs/agent/"
+fi
+
 echo "==> created $DIR/"
-echo "    screens/home.kt · logic/HomePresenter.kt · build.gradle (keliver $KELIVER_VERSION) · keliver.portal.json · .gitignore"
+echo "    screens/home.kt · logic/HomePresenter.kt · build.gradle (keliver $KELIVER_VERSION) · keliver.portal.json · .gitignore${AGENT_COPIED}"
 echo ""
 echo "next:"
 echo "  cd $DIR && ./gradlew compileKotlinJs     # type-check your screens"
 echo "  keliver-portal .                         # visual editor (from keliver-portal-tools)"
+if [ "$IS05" = 1 ]; then
+  echo ""
+  echo "this app is on the 0.5 line: Jetpack Compose's own API, generated (core, values, icons-core, coil). llms.txt and"
+  echo "docs/AGENT_GUIDE.md list what compiles; the starter screen is the Bindings form (Screen / Presenter / Bindings, docs/SCREEN_ARCHITECTURE.md)."
+else
+  # MS4-32 (the 0.4-app note, docs/ADOPTER_NOTES_0.5.0.md): what this scaffold is, and how a 0.4 app moves.
+  echo ""
+  echo "note: keliver $KELIVER_VERSION is the 0.4 line. This app uses the 0.4 widget grammar (keliver-material-compose,"
+  echo "keliver-layout-compose, StyledText) on upstream Zipline, and stays on it. New apps should start on the 0.5 line"
+  echo "(KELIVER_VERSION=<0.5 version> keliver-init ...: Compose's own API, one engine, no 0.4 widget libraries)."
+  echo "To move this app later: keliver-migrate --write src/jsMain/kotlin/screens (rewrites screens to the 0.5 API),"
+  echo "then switch build.gradle's two widget libraries to the generated groups, raise appRuntime.keliverVersion in"
+  echo "keliver.portal.json, and re-run the host scaffolders. Steps and limits: docs/ADOPTER_NOTES_0.5.0.md, 'A 0.4 app'."
+fi

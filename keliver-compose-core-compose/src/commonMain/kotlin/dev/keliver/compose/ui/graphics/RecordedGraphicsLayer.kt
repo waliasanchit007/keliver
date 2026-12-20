@@ -13,11 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(InternalCallApi::class)
+@file:OptIn(InternalCallApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.GraphicsLayerScope
 import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
@@ -27,8 +29,17 @@ import dev.keliver.compose.core.compose.ExtraGraphicsLayerImpl
 import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
 import dev.keliver.compose.internal.rememberRecordedBlock
+import dev.keliver.compose.perframe.LayerSlots
+import dev.keliver.compose.perframe.PerFrameLayerSampler
+import dev.keliver.compose.perframe.perFrameDebugHost
+import dev.keliver.compose.perframe.perFrameLayer
+import dev.keliver.compose.perframe.perFrameLayerRemembered
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.hostDrawsRecordings
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.PerFrameForm
+import dev.keliver.compose.wire.PerFrameLayerForm
+import kotlinx.serialization.json.JsonArray
 
 /**
  * MS4-22 (G3): Compose's `Modifier.graphicsLayer { … }`, written against the guest's recorded
@@ -42,11 +53,118 @@ import dev.keliver.compose.ui.draw.hostDrawsRecordings
 @Composable
 public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.graphicsLayer")
+  val debug = perFrameDebugHost()
+  val sampler = remember { PerFrameLayerSampler(LAYER_SITE) }
+
+  // MS4-51b slice 2b (design §37.2): the block runs under the per-frame probe. Its first run is the recording at rest (an
+  // animated value reads its target, nothing is logged for the stubs' audit); the runs at the probe values give the form of
+  // each setter that follows a host value (alpha, translation, scale, rotation), which the host drives every frame.
+  fun probeLayer(
+    w: Float,
+    h: Float,
+    block: GraphicsLayerScope.() -> Unit,
+    probe: (((FloatArray) -> Unit) -> PerFrameForm?) = { run -> perFrameLayer(LAYER_SITE, debug, run) },
+  ): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
+    var atRest: RecordingGraphicsLayerScope? = null
+    val form = probe { values ->
+      val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)))
+      if (atRest == null) atRest = scope
+      ProbingLayerScope(scope, values).block()
+    }
+    return atRest!! to form
+  }
+  // The probe is remembered per block instance and size, and counted by the per-site budget (design §37.4): a block whose
+  // captures did not change is not run again for a recomposition, one whose guest state changed every frame reports.
   val recorded = rememberRecordedBlock(recordAtZero = true) { w, h ->
-    val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)))
-    scope.block()
-    BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
+    val remembered = perFrameLayerRemembered(block, LAYER_SITE, debug, w, h) { probe ->
+      val (first, form) = probeLayer(w, h, block, probe)
+      val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
+      commands.toString() to first.stack.sizeRead
+    }
+    sampler.held(remembered.form, w, h)
+    BlockRecording(remembered.value.first, remembered.value.second)
+  }
+  if (debug) {
+    // The debug build's sampled check (design §37.3): the recording is refreshed first, without subscribing this
+    // composition to what the block reads (only the stub that sends it does), so the form held is the current one.
+    Snapshot.withoutReadObservation { recorded.json }
+    sampler.check(debug) { w, h -> probeLayer(w, h, block).second }
   }
   if (!hosted) return this
   return then(ModifierRecordedElement(recorded) { json, handle -> ExtraGraphicsLayerImpl(block = json, onSize = handle) })
+}
+
+private const val LAYER_SITE = "Modifier.graphicsLayer { … }"
+
+/**
+ * The recording scope the probe runs a `graphicsLayer` block against (design §37.2): every call is recorded as usual, and the
+ * layer-phase setters (alpha, translation, scale, rotation) also leave their number in [values], where the probe reads it.
+ */
+private class ProbingLayerScope(
+  private val inner: RecordingGraphicsLayerScope,
+  private val values: FloatArray,
+) : GraphicsLayerScope by inner {
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var alpha: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ALPHA] = value
+      inner.alpha = value
+    }
+
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var translationX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.TRANSLATION_X] = value
+      inner.translationX = value
+    }
+
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var translationY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.TRANSLATION_Y] = value
+      inner.translationY = value
+    }
+
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var scaleX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.SCALE_X] = value
+      inner.scaleX = value
+    }
+
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var scaleY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.SCALE_Y] = value
+      inner.scaleY = value
+    }
+
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var rotationX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_X] = value
+      inner.rotationX = value
+    }
+
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var rotationY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_Y] = value
+      inner.rotationY = value
+    }
+
+  @Suppress("OVERRIDE_DEPRECATION")
+  override var rotationZ: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_Z] = value
+      inner.rotationZ = value
+    }
 }

@@ -1,0 +1,9 @@
+public abstract interface class dev/keliver/compose/material3overlays/modifier/GenExposedDropdownMenuBoxScopeExposedDropdownSize1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getMatchAnchorWidth ()Z
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/modifier/GenExposedDropdownMenuBoxScopeMenuAnchor1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getType ()Ldev/keliver/compose/wire/CallRecordWire;
+}
+

@@ -40,16 +40,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import dev.keliver.compose.gatea.composeui.ScopedChildren
-import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
-import dev.keliver.compose.gatea.composeui.samples.native.SampleCard as NativeSampleCard
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
+import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
+import dev.keliver.compose.core.composeui.ScopedChildren
+import dev.keliver.compose.core.composeui.samples.native.SampleCard as NativeSampleCard
+import dev.keliver.compose.icons.extended.composeui.IconsExtended
+import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
+import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
-import dev.keliver.material.widget.KeliverMaterialWidgetSystem
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
@@ -66,6 +66,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,12 +84,12 @@ import kotlinx.serialization.json.Json
 class CanvasPixelTest {
   private val title = "A long item title that will not fit on one line"
   private val quantity = "12 units"
-  private val tags = listOf("Fragile", "Bulk", "In stock", "Ships today", "Gift wrap", "Returnable")
+  private val tags = emptyList<String>()
 
   @Test fun theCanvasDrawsTheNativeScreensPixels() = runComposeUiTest {
     val actions = mutableListOf<String>()
     val problems = mutableListOf<String>()
-    val env = CanvasEnv(
+    val env = testEnv(
       bind = { mapOf("title" to title, "quantity" to quantity, "tags" to tags)[it] },
       action = { name, _ -> actions += name },
       problem = { problems += it },
@@ -117,7 +118,7 @@ class CanvasPixelTest {
     val out = File("build/ed0").apply { mkdirs() }
     ImageIO.write(native.toAwtImage(), "png", File(out, "native.png"))
     ImageIO.write(canvas.toAwtImage(), "png", File(out, "canvas.png"))
-    assertEquals(emptyList(), problems, "what the canvas did not draw")
+    assertEquals(listOf("RawCode is not drawn: for (tag in tags) {"), problems, "the imperative loop is outside the supported subset")
     assertEquals(native.width to native.height, canvas.width to canvas.height, "sizes")
     assertEquals(0, differingPixels(native, canvas), "pixels that differ between native Compose and the editor canvas")
 
@@ -125,6 +126,48 @@ class CanvasPixelTest {
     waitForIdle()
     host.pump()
     assertEquals(listOf("onOpen"), actions, "a tap on the canvas runs the document's action")
+  }
+
+  /**
+   * The Repeat (`forEach`; SampleCard's `for` is RawCode above): six chips on the canvas draw the
+   * pixels native Compose draws: the 50% clip, the theme's secondaryContainer background, the item's Text.
+   */
+  @Test fun theCanvasDrawsTheRepeatChipsPixels() = runComposeUiTest {
+    val problems = mutableListOf<String>()
+    val chips = listOf("Fragile", "Bulk", "In stock", "Ships today", "Gift wrap", "Returnable")
+    val env = testEnv(bind = { mapOf("tags" to chips)[it] }, problem = { problems += it })
+    val doc = ingestTagChips()
+    val host = canvasOnHost { ComposeCanvas(doc, env) }
+    var showCanvas by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.width(360.dp).testTag("slot")) {
+          if (showCanvas) {
+            Box(Modifier.testTag("canvas")) { host.root.Render(null) }
+          } else {
+            NativeSampleTagChips(chips)
+          }
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showCanvas = true
+    waitForIdle()
+    host.pump()
+    waitForIdle()
+    val canvas = onNodeWithTag("slot").captureToImage()
+    val out = File("build/ed0").apply { mkdirs() }
+    ImageIO.write(native.toAwtImage(), "png", File(out, "chips-native.png"))
+    ImageIO.write(canvas.toAwtImage(), "png", File(out, "chips-canvas.png"))
+    assertEquals(emptyList(), problems, "what the canvas did not draw")
+    assertEquals(native.width to native.height, canvas.width to canvas.height, "sizes")
+    assertEquals(0, differingPixels(native, canvas), "pixels that differ between native Compose and the editor canvas")
+    // Guard against a vacuous pass (both blank): the chips are not the slot's background.
+    val pixels = canvas.toPixelMap()
+    var chipPixels = 0
+    for (y in 0 until canvas.height) for (x in 0 until canvas.width) if (pixels[x, y] == Color(0xFFE8DEF8)) chipPixels++
+    assertTrue(chipPixels > 500, "the theme's secondaryContainer chips are drawn: $chipPixels pixels")
   }
 
   @Composable
@@ -145,7 +188,7 @@ private fun differingPixels(a: ImageBitmap, b: ImageBitmap): Int {
 private class CanvasOnHost(
   private val guest: DefaultGuestProtocolAdapter,
   private val host: HostProtocolAdapter<@Composable (androidx.compose.ui.Modifier) -> Unit>,
-  private val protocol: KeliverComposeGateAHostProtocol,
+  private val protocol: KeliverComposeHostProtocol,
   val root: ScopedChildren,
   private val clock: BroadcastFrameClock,
 ) {
@@ -160,7 +203,7 @@ private class CanvasOnHost(
 }
 
 private fun canvasOnHost(content: @Composable () -> Unit): CanvasOnHost {
-  val guest = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory)
+  val guest = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   val clock = BroadcastFrameClock()
   val composition = ProtocolRedwoodComposition(
     scope = CoroutineScope(Dispatchers.Unconfined + clock),
@@ -174,18 +217,19 @@ private fun canvasOnHost(content: @Composable () -> Unit): CanvasOnHost {
     saveableStateRegistry = null,
     uiConfigurations = MutableStateFlow(UiConfiguration()),
   )
-  val material = KeliverMaterialWidgetSystem(
-    KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(coil3.ImageLoader.Builder(coil3.PlatformContext.INSTANCE).build()),
-    RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-    RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-  )
   val root = ScopedChildren()
-  val protocol = KeliverComposeGateAHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
+  val protocol = KeliverComposeHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
   val host = HostProtocolAdapter(
     guestVersion = guestRedwoodVersion,
     container = root,
     protocol = protocol,
-    widgetSystem = keliverComposeGateAWidgetSystem(material),
+    // The product groups the canvas draws: core and icons-core always; the optional groups a document may use.
+    widgetSystem = keliverComposeWidgetSystem(
+      coil = ComposeUiKeliverComposeCoilWidgetFactory(),
+      iconsExtended = IconsExtended,
+      material3Pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory(),
+      material3Overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory(),
+    ),
     eventSink = { guest.sendEvent(it.toProtocol()) },
     leakDetector = LeakDetector.none(),
   )

@@ -28,6 +28,11 @@ kotlin {
         api libs.zipline
       }
     }
+    jvmTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
     jsMain {
       dependencies {
         api projects.keliverTreehouseGuest

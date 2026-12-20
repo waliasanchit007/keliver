@@ -11,9 +11,19 @@
 #                           [--bundle-id ID]
 #                           [--public-key-file PATH]
 #                           [--channel NAME]
+#                           [--pickers] [--overlays]
 #   keliver-new-ios-host.sh --embed --into DIR [--module NAME]
 #                           --bundle-server URL [--api-base-url URL]
 #                           [--public-key-file PATH] [--channel NAME]
+#                           [--pickers] [--overlays]
+#   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
+#   --overlays         Material 3 pickers group or the overlays group (sheets, tooltips).
+#                      A 0.5 host ships core, values, icons-core and coil by default and
+#                      these only on request; a bundle that needs a group the host lacks
+#                      is refused (compose-missing). Refused on the 0.4 line. The set is
+#                      also the editor's (MS4-53): written to keliver.portal.json's
+#                      composeGroups when it names none; refused when it names a group
+#                      this host would not ship (scaffold every host of an app with one set).
 #
 # Run from the APP repo root (the directory holding keliver.portal.json). Needs
 # macOS with Xcode to build; scaffolding itself needs only bash and python3.
@@ -78,7 +88,7 @@ done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
 BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
-EMBED=false; INTO=""; MODULE="keliver-host-ios"
+EMBED=false; INTO=""; MODULE="keliver-host-ios"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -88,9 +98,11 @@ while [ $# -gt 0 ]; do
     --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
+    --pickers)         PICKERS=true; shift ;;
+    --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,69p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,76p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -197,6 +209,38 @@ LINE_SRC="$PH_SRC/line-$KELIVER_LINE/kotlin"
   || fail "these templates have no host files for the $KELIVER_LINE line ($LINE_SRC)."
 [ -f "$PH_SRC/main/kotlin/ReleaseIdentity.kt" ] && [ -f "$PH_SRC/test/kotlin/HostFeaturesTest.kt" ] \
   || fail "the Android host's templates are missing ($PH_SRC)."
+# MS4-32: the line's widget libraries (the Android host's src/line-<line>/dependencies, the same two
+# artifacts on both hosts), one build.gradle line each, at the template's @@LINE_DEPENDENCIES@@.
+[ -f "$LINE_SRC/../dependencies" ] || fail "these templates have no dependency list for the $KELIVER_LINE line ($LINE_SRC/../dependencies)."
+LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
+# MS4-32 slice 2 (D4): the line's generated-API libraries the shared source set (HostFeatures.kt, which reads
+# each group's `ComposeApi` constants; compiled for the JVM target's checks too) needs, and the optional
+# groups (the Android host's src/line-<line>/groups/): pickers and overlays, only on request. The 0.4 line has
+# neither, and its output is unchanged.
+LINE_COMMON_DEPENDENCIES=""
+GROUP_FILES=""
+if [ -d "$LINE_SRC/../groups" ]; then
+  [ -f "$LINE_SRC/../dependencies-common" ] || fail "these templates have no common dependency list for the $KELIVER_LINE line."
+  LINE_COMMON_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies-common")"
+  for g in pickers overlays; do
+    want=false; [ "$g" = pickers ] && want=$PICKERS; [ "$g" = overlays ] && want=$OVERLAYS
+    p="no-"
+    if $want; then
+      p=""
+      [ -f "$LINE_SRC/../dependencies-$g" ] || fail "these templates have no $g group for the $KELIVER_LINE line."
+      LINE_DEPENDENCIES="$LINE_DEPENDENCIES"$'\n'"$(cat "$LINE_SRC/../dependencies-$g")"
+      LINE_COMMON_DEPENDENCIES="$LINE_COMMON_DEPENDENCIES"$'\n'"$(cat "$LINE_SRC/../dependencies-$g")"
+    fi
+    [ -f "$LINE_SRC/../groups/$p$g.kt" ] && [ -f "$LINE_SRC/../groups/$p$g-level.kt" ] \
+      || fail "these templates have no $g group files for the $KELIVER_LINE line."
+    GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
+  done
+  # MS4-53 slice 2 (owner decision 7): the app's group set, which the editor offers (keliver.portal.json's
+  # composeGroups): written when the file names none, refused when it names a group this host would not ship.
+  keliver_compose_groups_check "$APP/keliver.portal.json" "$PICKERS" "$OVERLAYS" || fail "$KELIVER_COMPOSE_GROUPS_ERROR"
+elif $PICKERS || $OVERLAYS; then
+  fail "--pickers and --overlays are for Keliver 0.5 and later; the $KELIVER_LINE line's host has no such groups."
+fi
 # The line's toolchain (keliver-runtime-line.sh's table), each overridable.
 ZIPLINE_VERSION="${KELIVER_HOST_ZIPLINE_VERSION:-$TOOLCHAIN_ZIPLINE}"
 KOTLIN_VERSION="${KELIVER_HOST_KOTLIN_VERSION:-$TOOLCHAIN_KOTLIN}"
@@ -307,21 +351,30 @@ subst() { # <src> <dst>
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
-    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps = sys.argv[1:24]
+    coroutines, serialization, image_deps, line_deps, common_deps = sys.argv[1:26]
 s = open(src, encoding='utf-8').read()
-# The image dependencies are one line each, at the placeholder's indent.
+# The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
+# placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
+s = re.sub(r'(?m)^([ \t]*)@@LINE_COMMON_DEPENDENCIES@@\n',
+           lambda m: ('%scommonMain {\n%s  dependencies {\n%s%s  }\n%s}\n' % (
+               m.group(1), m.group(1),
+               ''.join(m.group(1) + '    ' + d + '\n' for d in common_deps.splitlines()), m.group(1), m.group(1)))
+           if common_deps else '', s)
+# The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)
+s = re.sub(r'(?m)^([ \t]*)@@LINE_DEPENDENCIES@@$',
+           lambda m: '\n'.join(m.group(1) + d for d in line_deps.splitlines()), s)
 for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': server,
              'API_BASE_URL': api, 'KELIVER_VERSION': kv, 'ZIPLINE_VERSION': zv,
              'ZIPLINE_GROUP': zg, 'ZIPLINE_PLUGIN_ID': zid,
              'COROUTINES_VERSION': coroutines, 'SERIALIZATION_VERSION': serialization,
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'KEY_HEX': key.lower(),
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
-             'DEBUG_LINK_SCHEME': link_scheme,
+             'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'true',
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)
@@ -360,6 +413,13 @@ for f in "$TEMPLATES"/src/iosMain/kotlin/*.kt; do
 done
 # NF5 H0: the app's line's KeliverLine.kt, and the release identity (checked above).
 subst "$LINE_SRC/KeliverLine.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverLine.kt"
+# MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
+# directory, and its output is unchanged.
+if [ -d "$LINE_SRC/../ios" ]; then
+  for f in "$LINE_SRC"/../ios/*.kt; do
+    subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+fi
 subst "$PH_SRC/main/kotlin/ReleaseIdentity.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/ReleaseIdentity.kt"
 # Pure Kotlin shared with the JVM target that runs its checks (K2: RequestPolicy), and the
 # simulator tests of HostHttp (B2: iosTest).
@@ -370,7 +430,43 @@ for set in commonMain jvmTest iosTest; do
 done
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
-subst "$PH_SRC/test/kotlin/HostFeaturesTest.kt" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/HostFeaturesTest.kt"
+# MS4-32 slice 2: a line with its own HostFeaturesTest (the 0.5 line's: it accepts a generated level's name) uses it.
+HOST_FEATURES_TEST="$PH_SRC/test/kotlin/HostFeaturesTest.kt"
+[ -f "$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt" ] && HOST_FEATURES_TEST="$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt"
+subst "$HOST_FEATURES_TEST" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/HostFeaturesTest.kt"
+# The optional groups: the renderers in iosMain, the levels (pure Kotlin) in commonMain beside HostFeatures.kt.
+for f in $GROUP_FILES; do
+  case "$f" in
+    *-level.kt) subst "$f" "$STAGE/src/commonMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/')" ;;
+    *) subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')" ;;
+  esac
+done
+# MS4-32 slice 3: an app with app components (key 100; the detection keliver-new-publish-target.sh uses, one
+# implementation) gets a host that renders them and declares their level: the app root's widget system and
+# protocol (iosMain), the app's composeui module and its root's host protocol from the app's own build (a
+# composite build: settings.gradle), and key 100 in generatedLevels() (commonMain). The 0.5 line only; an app
+# without components is not touched by this.
+AC_OUT=""
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  [ -f "$HERE/keliver-app-components.py" ] || fail "keliver-app-components.py is missing beside this script ($HERE)."
+  # Exit 0 = components, 1 = none; any other exit (the helper's own crash is 2) is refused, never read as "none".
+  AC_RC=0; python3 "$HERE/keliver-app-components.py" detect "$APP" || AC_RC=$?
+  [ "$AC_RC" -le 1 ] || fail "keliver-app-components.py could not tell whether this app has app components (exit $AC_RC); fix that first."
+  if [ "$AC_RC" = 0 ]; then
+    AC_INCLUDE=".."; AC_FLAGS=()
+    $EMBED && AC_INCLUDE="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$TARGET")"
+    $PICKERS && AC_FLAGS+=(--pickers)
+    $OVERLAYS && AC_FLAGS+=(--overlays)
+    AC_OUT="$(python3 "$HERE/keliver-app-components.py" stage ios "$APP" "$STAGE" "$PACKAGE" "$LINE_SRC/.." "$AC_INCLUDE" ${AC_FLAGS[@]+"${AC_FLAGS[@]}"})" \
+      || fail "${AC_OUT#ERROR }"
+    case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
+  fi
+fi
+ac_report() {
+  [ -n "${AC_OUT:-}" ] || return 0
+  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+}
 # Timing marks (M0), the guest frame profile (M4) and the memory profile (M5): the real ones when Xcode's KELIVER_TIMING
 # is YES (Debug, Benchmark), a no-op otherwise.
 for set in timing notiming debuglink nodebuglink; do
@@ -400,6 +496,19 @@ mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refu
   || { rm -rf "$TARGET"; fail "could not write $TARGET."; }
 rm -rf "$STAGE"
 trap - EXIT
+# MS4-53 slice 2: the group set goes into keliver.portal.json once the host is in place (the file is
+# left as it was when the host could not be written).
+GROUPS_LINE=""
+if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
+  if [ "$KELIVER_COMPOSE_GROUPS_ACTION" = write ]; then
+    keliver_compose_groups_write "$APP/keliver.portal.json" \
+      || { rm -rf "$TARGET"; fail "could not write composeGroups into keliver.portal.json."; }
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (written to keliver.portal.json's composeGroups)"
+  else
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (keliver.portal.json's composeGroups already names them, or a part of them)"
+  fi
+  [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
+fi
 
 if $EMBED; then
   echo "created $MODULE/ in $INTO — this app's Keliver host framework (KeliverHost), for your Xcode app"
@@ -410,6 +519,8 @@ if $EMBED; then
   echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+  ac_report
+  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
   echo "next, in YOUR Xcode project (nothing of it was changed): $MODULE/EMBED.md"
   echo "  a Run Script phase before Compile Sources: cd \"\$SRCROOT/$REL\" && ./gradlew --console=plain embedAndSignAppleFrameworkForXcode"
   echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
@@ -427,7 +538,9 @@ echo "  channel          $CHANNEL$([ "$CHANNEL" = stable ] || echo ' (and stable
 echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-ios/src/iosMain/kotlin/$PKG_PATH/HostConfig.kt"
+ac_report
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (the Debug configuration only)"
+[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
 echo "next:"
 echo "  xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator \\"
 echo "    -configuration Debug CODE_SIGNING_ALLOWED=NO build      (or open it in Xcode)"

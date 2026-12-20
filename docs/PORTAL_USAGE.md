@@ -24,7 +24,7 @@ A portal project is a real Gradle project in git:
 ```
 portal-app-lib/src/commonMain/kotlin/
 ├── screens/     main.kt          ← canonical, portal-editable (edit here OR in the portal — both sync)
-│                Compiled_main.kt  ← generated version stamp (M9 overlay catch-up); don't edit
+│                Compiled_main.kt  ← generated source-digest stamp (M9 overlay catch-up; MS4-37); don't edit
 │                capabilities.txt  ← host capabilities this app needs (e.g. HostSqlDriver@1)
 ├── logic/       MainPresenter.kt  ← hand-owned presenter → produces the screen's Bindings (Style B)
 │                TapStore.kt        ← hand-owned data layer (schema + queries ship OTA)
@@ -70,6 +70,13 @@ scripts/keliver-dev.sh --android  # …and install + launch the Android host
 Open **http://localhost:8096**. Ctrl-C stops everything. Everything you author
 is saved into the app project (`portal-app-lib/src/commonMain/kotlin/screens/`).
 
+**A development host on `/bundles/latest` and generated guests (MS4-32).** The dev loop's host takes the relay's
+`/bundles/latest`. From the 0.5 line the production hosts are generated-only: a bundle that carries no `keliver.compose`
+(a guest on the legacy schema) is refused, and a development host on the legacy route that is handed a generated guest
+cannot render it. The failure is quiet: the host keeps showing the previous bundle it could load. So once a guest is
+generated (built with `dev.keliver.compose-manifest`), use a 0.5 host for it, and when the screen "does not update", read
+the host's log for `compose refused` before suspecting the build.
+
 ## Layout / styling / bindings → edit the SCREEN (portal or file — both sync)
 
 Add widgets, tweak props, attach modifiers, bind props with **@**, wire events
@@ -84,6 +91,57 @@ in `screens/main.kt` (surgically — comments preserved).
   ./gradlew :portal-device-android:installDebug
   adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
   ```
+
+### Generated Compose ingest (MS4-29)
+
+Screens and components that import generated Keliver Compose declarations are
+read against the product catalog by default. Import routing is by generated
+name; files that use only the legacy `dev.keliver.layout.compose` and
+`dev.keliver.material.compose` APIs keep the legacy grammar. A generated call
+outside the supported subset remains visible as RawCode with a reason; the
+editor does not reinterpret or discard it.
+
+The current subset includes generated widgets and modifiers, named arguments,
+Compose palette values, and supported lambda slots. Imperative `for` loops
+remain RawCode; `forEach` over a supported list is a Repeat. Slot lambdas that declare
+any parameter, used or not (for example `Scaffold { innerPadding -> ... }`),
+remain RawCode until a dedicated slot-parameter representation is specified. An
+empty event lambda such as `onClick = {}` is also RawCode.
+
+The checked same-source corpus also records constructs outside the current
+subset, including `TopAppBar` color values and `LazyColumn` state values that
+the value table does not read. Those calls remain RawCode with their exact
+source and reason; they are not made editable by changing the samples.
+
+The relay serves the generated catalog at `GET /compose-catalog`, alongside the
+other gated relay routes: the editor metadata of **the app's own groups** (MS4-53), a
+JSON array of `<group>.editor.json` documents, with the whole set in the
+`X-Keliver-Compose-Groups` response header (exposed to a page on another loopback
+port through `Access-Control-Expose-Headers`; a response without it comes from a relay
+older than this route and serves every packaged group, so read "no header" as "every
+group"). The set is `composeGroups` in
+`keliver.portal.json`:
+
+```json
+"composeGroups": ["core", "coil", "values", "icons-core", "material3-pickers"]
+```
+
+Without the entry it is `core`, `coil`, `values` and `icons-core`, so an app whose hosts
+do not ship the pickers group is not offered `TimeInput`. The hosts' scaffolders
+(`keliver-new-production-host.sh`, `keliver-new-ios-host.sh`) write it from their
+`--pickers` and `--overlays` flags when the file has none, and refuse to scaffold a host
+that lacks a group the file names: scaffold every host of an app with the same flags.
+`values`, `icons-core` and `icons-extended` carry no widget metadata, so they are accepted and
+add nothing to the array (no scaffolder flag ships `icons-extended` yet, so the scaffolders
+refuse a set that names it). An unknown name, a repeated one, or a set without `core` is
+refused when the relay starts, naming the known groups; the scaffolders also refuse a set
+without `core`.
+
+`dev.keliver.portal.ComposeWidgetCatalog.parseCatalog` (published `portal-core`, common code)
+reads that body as a `WidgetCatalog`: widget types `<guest fq>#<tag>`, modifiers `<name>#<tag>`
+(a node's modifier keys `<i>:<name>#<tag>`), the Compose kinds mapped onto `PropKind` (`Dp`,
+`TextUnit`, `Shape`, `Alignment`, `Arrangement`, `Icon`, and `Code` for the rest). The editor
+does not consume it yet: MS4-30 wires the generated canvas and its inspector to it.
 
 ## Events, lists & input (P2)
 
@@ -290,6 +348,26 @@ scripts/keliver-new-component.sh MenuRow
 scripts/keliver-new-component.sh --slot SectionCard
 scripts/keliver-new-editor.sh MyApp     # consumer-owned real-presenter web editor
 ```
+
+### A per-app editor on the 0.5 line
+
+Run `keliver-new-editor.sh <AppName> [srcDir...]` from the app root; the app's
+`appRuntime.keliverVersion` picks the line (set `KELIVER_VERSION` to override).
+On the 0.5 line the editor is **generated-only**, like a 0.5 app: `editor/`
+depends on `portal-editor`, `portal-preview`, `portal-compose-render`,
+`portal-flow` and the guest module of each group in `keliver.portal.json`'s
+`composeGroups` (none named: core, coil, values and icons-core; `values` and
+`core` are always added), on Kotlin 2.4.21 and Compose 1.12.2 with the line's
+Gradle. It has no legacy module (no `keliver-material-*`, `portal-render`,
+`portal-legacy-catalog` or `portal-editor-legacy`), and `main()` is
+`runPortalEditor(<App>Preview)` with no legacy argument. A `composeGroups`
+entry the editor cannot draw is refused, and nothing is written. The 0.4 line's
+editor is written exactly as before. `scripts/keliver-new-editor-selftest.sh`
+covers both lines.
+
+Fill `<App>Preview.screens` with the app's presenters as before. The canvas is
+the generated one; a legacy-grammar screen opened in an editor with no legacy
+canvas shows a notice instead of a drawing.
 
 ## Dev runtime (M9 overlay)
 

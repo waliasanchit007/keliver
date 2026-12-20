@@ -67,10 +67,17 @@ class SourceReader(sourceJars: List<File>) {
         f.name == decl.name &&
           f.valueParameters.map { it.name } == decl.params.map { it.name } &&
           f.valueParameters.zip(decl.params).all { (kp, p) -> kp.typeReference?.text?.let { sameType(it, p.type) } ?: true } &&
-          (decl.owner == null && f.parent is KtFile || decl.owner != null && (f.parent.parent as? KtClassOrObject)?.name == decl.owner) &&
-          (decl.receiver == null || f.receiverTypeReference != null) &&
-          // An extension widget (`ColumnScope.AnimatedVisibility`) by its receiver; a plain one has none.
-          (decl.widgetReceiver?.let { r -> f.receiverTypeReference?.text?.substringAfterLast('.') == r.simpleName } ?: (decl.receiver != null || f.receiverTypeReference == null))
+          // MS4-18 remainder: an object-member widget is a plain member of its object (no receiver).
+          (
+            decl.objectOwner?.let { o -> (f.parent.parent as? KtClassOrObject)?.name == o && f.receiverTypeReference == null }
+              // MS4-17h (§40): a member of a scope class, which the guest declares in the scope's mirror (no receiver of its own).
+              ?: decl.receiver?.takeIf { decl.isScopeMember }?.let { r -> (f.parent.parent as? KtClassOrObject)?.name == r.simpleName && f.receiverTypeReference == null } ?: (
+              (decl.owner == null && f.parent is KtFile || decl.owner != null && (f.parent.parent as? KtClassOrObject)?.name == decl.owner) &&
+                (decl.receiver == null || f.receiverTypeReference != null) &&
+                // An extension widget (`ColumnScope.AnimatedVisibility`) by its receiver; a plain one has none.
+                (decl.widgetReceiver?.let { r -> f.receiverTypeReference?.text?.substringAfterLast('.') == r.simpleName } ?: (decl.receiver != null || f.receiverTypeReference == null))
+              )
+            )
       } ?: continue
       decl.isComposable = fn.annotationEntries.any { it.shortName?.asString() == "Composable" }
       fn.annotationEntries.firstOrNull { it.shortName?.asString() == "Deprecated" }?.let { d ->
@@ -115,7 +122,17 @@ class SourceReader(sourceJars: List<File>) {
       val p = obj.declarations.filterIsInstance<KtProperty>().firstOrNull { it.name == name } ?: continue
       val composable = p.getter?.annotationEntries.orEmpty().any { it.shortName?.asString() == "Composable" } ||
         p.annotationEntries.any { it.shortName?.asString() == "Composable" && it.useSiteTarget?.text == "get" }
-      return SourceProperty(composable, imports(file), p.initializer?.text ?: p.getter?.bodyExpression?.text)
+      // MS4-45c (rv-417 M2): the property's own `@Deprecated`, as a function's is read above (level, message, `ReplaceWith`).
+      val deprecated = p.annotationEntries.firstOrNull { it.shortName?.asString() == "Deprecated" }?.let { d ->
+        val args = d.valueArguments
+        val level = args.firstOrNull { it.getArgumentName()?.asName?.asString() == "level" }?.getArgumentExpression()?.text?.substringAfterLast('.')
+        val message = (args.firstOrNull { it.getArgumentName()?.asName?.asString() == "message" } ?: args.firstOrNull { it.getArgumentName() == null })
+          ?.getArgumentExpression()?.text?.let(::stringLiteral)
+        val replace = (args.firstOrNull { it.getArgumentName()?.asName?.asString() == "replaceWith" } ?: args.getOrNull(1)?.takeIf { it.getArgumentName() == null })
+          ?.getArgumentExpression()?.text?.let { Regex("""ReplaceWith\(\s*("(?:[^"\\]|\\.)*")""").find(it)?.groupValues?.get(1) }?.let(::stringLiteral)
+        PropertyDeprecation(level ?: "WARNING", message, replace)
+      }
+      return SourceProperty(composable, imports(file), p.initializer?.text ?: p.getter?.bodyExpression?.text, deprecated)
     }
     return null
   }
@@ -154,7 +171,10 @@ class SourceReader(sourceJars: List<File>) {
   }.toMap()
 }
 
-class SourceProperty(val composableGetter: Boolean, val imports: Map<String, String>, val initializer: String?)
+class SourceProperty(val composableGetter: Boolean, val imports: Map<String, String>, val initializer: String?, val deprecated: PropertyDeprecation? = null)
+
+/** A property's `@Deprecated`: [level] is `WARNING`, `ERROR` or `HIDDEN`; [replaceWith] is the `ReplaceWith` expression, if any. */
+data class PropertyDeprecation(val level: String, val message: String?, val replaceWith: String?)
 
 /** The text of a Kotlin string literal expression (concatenations joined), without quotes. */
 internal fun stringLiteral(expr: String): String =

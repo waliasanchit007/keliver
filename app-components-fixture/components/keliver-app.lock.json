@@ -1,0 +1,57 @@
+{
+  "group": "fixture",
+  "level": 2,
+  "nextWidgetTag": 4,
+  "nextModifierTag": 1,
+  "widgets": {
+    "example.app/PriceTag(amount:kotlin.String,modifier:androidx.compose.ui.Modifier,highlighted:kotlin.Boolean)": {
+      "tag": 1,
+      "name": "GenPriceTag1",
+      "params": {
+        "amount": 1,
+        "modifier": 2,
+        "highlighted": 3
+      },
+      "since": 1,
+      "wire": {
+        "amount": 1,
+        "highlighted": 1
+      }
+    },
+    "example.app/ProductRow(title:kotlin.String,onAdd:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,subtitle:kotlin.String?,tint:androidx.compose.ui.graphics.Color)": {
+      "tag": 3,
+      "name": "GenProductRow1",
+      "params": {
+        "title": 1,
+        "onAdd": 2,
+        "modifier": 3,
+        "subtitle": 4,
+        "tint": 5
+      },
+      "since": 2,
+      "wire": {
+        "title": 2,
+        "onAdd": 2,
+        "subtitle": 2,
+        "tint": 2
+      }
+    },
+    "example.app/SectionCard(title:kotlin.String,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 2,
+      "name": "GenSectionCard1",
+      "params": {
+        "title": 1,
+        "modifier": 2,
+        "content": 3
+      },
+      "since": 1,
+      "wire": {
+        "title": 1,
+        "content": 1
+      }
+    }
+  },
+  "modifiers": {},
+  "nextFactoryTag": 1,
+  "factories": {}
+}

@@ -1,0 +1,174 @@
+== NF5 A6 analysis of N/a6/out (N=10, NA5=5)
+== run.log TIMEOUTs (launches that wrote no cold line), LATEST run of each stage: 0 (run.log holds 0 in all, with the discarded runs')
+-- native: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+661 - - - - - - - - - - - - - - - - - - -
+645 - - - - - - - - - - - - - - - - - - -
+654 - - - - - - - - - - - - - - - - - - -
+656 - - - - - - - - - - - - - - - - - - -
+646 - - - - - - - - - - - - - - - - - - -
+655 - - - - - - - - - - - - - - - - - - -
+648 - - - - - - - - - - - - - - - - - - -
+651 - - - - - - - - - - - - - - - - - - -
+650 - - - - - - - - - - - - - - - - - - -
+649 - - - - - - - - - - - - - - - - - - -
+-- guest: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+2140 - - - - - - - - - - - - - - - - - - -
+1756 - - - - - - - - - - - - - - - - - - -
+1769 - - - - - - - - - - - - - - - - - - -
+1764 - - - - - - - - - - - - - - - - - - -
+1791 - - - - - - - - - - - - - - - - - - -
+1763 - - - - - - - - - - - - - - - - - - -
+1945 - - - - - - - - - - - - - - - - - - -
+1748 - - - - - - - - - - - - - - - - - - -
+1766 - - - - - - - - - - - - - - - - - - -
+1752 - - - - - - - - - - - - - - - - - - -
+-- guest-nf: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1765 - - - - - - - - - - - - - - - - - - -
+1765 - - - - - - - - - - - - - - - - - - -
+1783 - - - - - - - - - - - - - - - - - - -
+1763 - - - - - - - - - - - - - - - - - - -
+1770 - - - - - - - - - - - - - - - - - - -
+1757 - - - - - - - - - - - - - - - - - - -
+1788 - - - - - - - - - - - - - - - - - - -
+1811 - - - - - - - - - - - - - - - - - - -
+1761 - - - - - - - - - - - - - - - - - - -
+1754 - - - - - - - - - - - - - - - - - - -
+-- cf-cachefirst: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+2009 653 2010 hit Ready written:6265 F@652x5,D@2007x4 - - - 39.6 10.4 - - cache-first - 7.9 87.8 - -
+2166 626 2166 hit Ready written:6265 F@626x5,D@2165x4 - - - 34.6 8.1 - - cache-first - 6.2 76.7 - -
+1906 634 1907 hit Ready written:6265 F@633x5,D@1904x4 - - - 36.5 10.2 - - cache-first - 8.5 77.9 - -
+1887 630 1887 hit Ready written:6265 F@628x5,D@1884x4 - - - 35.1 7.7 - - cache-first - 6.6 77.4 - -
+1890 644 1890 hit Ready written:6265 F@644x5,D@1889x4 - - - 36.4 8.5 - - cache-first - 8.3 86.6 - -
+1879 638 1879 hit Ready written:6265 F@636x5,D@1877x4 - - - 34.3 8.1 - - cache-first - 6.1 77.1 - -
+1887 638 1888 hit Ready written:6265 F@638x5,D@1886x4 - - - 35.2 9.6 - - cache-first - 8.2 82 - -
+1877 632 1878 hit Ready written:6265 F@631x5,D@1876x4 - - - 34.7 7.9 - - cache-first - 6 81.1 - -
+1907 629 1908 hit Ready written:6265 F@628x5,D@1905x4 - - - 34.4 7.9 - - cache-first - 6.2 75.9 - -
+1919 628 1920 hit Ready written:6265 F@627x5,D@1918x4 - - - 35.9 9.7 - - cache-first - 7.7 79 - -
+-- cf-parallel: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1794 624 1794 hit Ready written:6265 N@459x2,F@623x5,D@1791x4 - - - 37.6 7.8 showCached 507 parallel 279 7 111.3 - -
+1814 612 1815 hit Ready written:6265 N@452x2,F@612x5,D@1813x4 - - - 35.3 7.6 showCached 499 parallel 270 6.5 107 - -
+1784 612 1785 hit Ready written:6265 N@450x2,F@612x5,D@1783x4 - - - 36.1 7.9 showCached 496 parallel 271 7.3 109.4 - -
+1785 628 1786 hit Ready written:6265 N@456x2,F@628x5,D@1784x4 - - - 34.7 9.2 showCached 503 parallel 277 6.9 111.5 - -
+1782 611 1783 hit Ready written:6265 N@450x2,F@611x5,D@1781x4 - - - 36.3 8.2 showCached 496 parallel 272 7.8 109 - -
+1832 621 1833 hit Ready written:6265 N@468x2,F@621x5,D@1830x4 - - - 34.9 9.6 showCached 512 parallel 276 6.8 102.8 - -
+1786 629 1786 hit Ready written:6265 N@460x2,F@630x5,D@1785x4 - - - 35.7 9 showCached 504 parallel 276 8.2 110.7 - -
+1799 624 1799 hit Ready written:6265 N@452x2,F@624x5,D@1798x4 - - - 35.9 8.2 showCached 498 parallel 271 8.1 107.9 - -
+1812 618 1813 hit Ready written:6265 N@451x2,F@618x5,D@1811x4 - - - 34.1 9.3 showCached 498 parallel 272 8.5 105.9 - -
+1802 626 1804 hit Ready written:6265 N@457x2,F@627x5,D@1802x4 - - - 35.5 8.9 showCached 501 parallel 270 6.9 109.3 - -
+-- cf-throttle: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1864 1601 1865 hit Ready written:6265 N@457x3,F@1601x2,D@1863x4 - - - 34.4 7.7 showCached 1531 parallel-throttled 277 6 55.9 - 1211
+1860 1595 1861 hit Ready written:6265 N@459x3,F@1595x2,D@1859x4 - - - 36 8.1 showCached 1530 parallel-throttled 276 6.9 55.8 - 1211
+1852 1588 1853 hit Ready written:6265 N@465x3,F@1588x2,D@1851x4 - - - 35.3 9 showCached 1523 parallel-throttled 273 8 56.3 - 1211
+1852 1591 1852 hit Ready written:6265 N@456x3,F@1592x2,D@1851x4 - - - 35.1 7.6 showCached 1524 parallel-throttled 270 6.6 57.1 - 1211
+1853 1586 1853 hit Ready written:6265 N@457x3,F@1585x2,D@1851x4 - - - 35.1 9.3 showCached 1524 parallel-throttled 274 7 56.1 - 1211
+1840 1594 1840 hit Ready written:6265 N@463x3,F@1594x2,D@1838x4 - - - 35.1 7.8 showCached 1526 parallel-throttled 274 7 56.2 - 1211
+1819 1591 1819 hit Ready written:6265 N@451x3,F@1590x2,D@1817x4 - - - 35.1 8.1 showCached 1529 parallel-throttled 273 7.1 55.6 - 1211
+1877 1588 1878 hit Ready written:6265 N@458x3,F@1588x2,D@1876x4 - - - 34.7 9.3 showCached 1523 parallel-throttled 273 7.1 59.6 - 1211
+1859 1596 1860 hit Ready written:6265 N@454x3,F@1596x2,D@1857x4 - - - 34.6 7.6 showCached 1525 parallel-throttled 272 6.2 55.5 - 1211
+1867 1587 1868 hit Ready written:6265 N@468x3,F@1586x2,D@1865x4 - - - 36.2 9.6 showCached 1524 parallel-throttled 273 8.5 55.4 - 1211
+-- cf-throttle-items: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+2949 1579 2950 hit Ready written:6265 N@458x3,F@1579x2,D@2948x4 - - - 35.4 8.8 showCached 1530 parallel-throttled 274 7.8 45.6 - 1211
+2896 1582 2896 hit Ready written:6265 N@469x3,F@1582x2,D@2894x4 - - - 34.3 9.4 showCached 1533 parallel-throttled 279 6.6 46.3 - 1211
+2926 1579 2927 hit Ready written:6265 N@456x3,F@1578x2,D@2924x4 - - - 35.5 9.3 showCached 1530 parallel-throttled 273 8.3 46 - 1211
+2885 1586 2885 hit Ready written:6265 N@454x3,F@1585x2,D@2883x4 - - - 35.8 7.8 showCached 1532 parallel-throttled 276 6.9 47.9 - 1211
+2924 1589 2924 hit Ready written:6265 N@460x3,F@1589x2,D@2923x4 - - - 34.4 7.7 showCached 1532 parallel-throttled 275 6.3 46 - 1211
+2888 1596 2889 hit Ready written:6265 N@462x3,F@1596x2,D@2887x4 - - - 36.5 10.3 showCached 1537 parallel-throttled 277 7.7 48.4 - 1211
+2921 1584 2921 hit Ready written:6265 N@452x3,F@1582x2,D@2918x4 - - - 35.1 7.6 showCached 1529 parallel-throttled 272 6.4 46.7 - 1211
+2929 1582 2930 hit Ready written:6265 N@459x3,F@1582x2,D@2927x4 - - - 35.7 7.8 showCached 1527 parallel-throttled 272 7 46.7 - 1211
+2930 1592 2930 hit Ready written:6265 N@467x3,F@1592x2,D@2929x4 - - - 35.1 8.7 showCached 1533 parallel-throttled 275 6 47.6 - 1211
+2914 1588 2914 hit Ready written:6265 N@467x3,F@1589x2,D@2914x4 - - - 38.4 8.2 showCached 1537 parallel-throttled 282 7.3 46.8 - 1211
+-- cf-noframe: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1811 - - miss:Absent - written:6265 L@430x3,D@1810x4 - session - 2.7 16.1 - - cache-first - 6.4 - - -
+1797 - - miss:Absent - written:6265 L@433x3,D@1797x4 - session - 3.4 15.9 - - cache-first - 7.2 - - -
+1801 - - miss:Absent - written:6265 L@428x3,D@1799x4 - session - 2.6 16.4 - - cache-first - 7.1 - - -
+1794 - - miss:Absent - written:6265 L@422x3,D@1793x4 - session - 2.7 16.2 - - cache-first - 6.3 - - -
+1788 - - miss:Absent - written:6265 L@427x3,D@1786x4 - session - 3.1 17.4 - - cache-first - 9.2 - - -
+1798 - - miss:Absent - written:6265 L@423x3,D@1797x4 - session - 2.7 16.1 - - cache-first - 7.4 - - -
+1797 - - miss:Absent - written:6265 L@424x3,D@1796x4 - session - 2.9 15.8 - - cache-first - 7.3 - - -
+1799 - - miss:Absent - written:6265 L@424x3,D@1797x4 - session - 2.7 15.8 - - cache-first - 7.6 - - -
+1785 - - miss:Absent - written:6265 L@425x3,D@1784x4 - session - 2.6 15.7 - - cache-first - 7.3 - - -
+1850 - - miss:Absent - written:6265 L@437x3,D@1850x4 - session - 3 16.3 - - cache-first - 7.6 - - -
+-- cf-shell: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1881 618 1882 hit Ready written:5964 F@617x5,D@1881x4 - - - 34.8 8.8 - - cache-first - 6.3 77.1 - -
+1868 610 1869 hit Ready written:5964 F@610x5,D@1867x4 - - - 35.4 8.7 - - cache-first - 8 76.5 - -
+1855 613 1855 hit Ready written:5964 F@612x5,D@1852x4 - - - 36.1 8 - - cache-first - 8.1 76 - -
+1852 614 1852 hit Ready written:5964 F@614x5,D@1850x4 - - - 34.6 8.6 - - cache-first - 7.1 77.5 - -
+1872 625 1873 hit Ready written:5964 F@624x5,D@1871x4 - - - 35.5 9.6 - - cache-first - 8.3 77.2 - -
+1902 621 1903 hit Ready written:5964 F@620x5,D@1901x4 - - - 34.8 7.7 - - cache-first - 6.5 77.3 - -
+1873 629 1873 hit Ready written:5964 F@627x5,D@1871x4 - - - 36 8.2 - - cache-first - 8.2 79.8 - -
+1891 639 1891 hit Ready written:5964 F@639x5,D@1889x4 - - - 37.5 8.5 - - cache-first - 7.6 82.7 - -
+1852 623 1853 hit Ready written:5964 F@623x5,D@1851x4 - - - 35.8 7.7 - - cache-first - 8 77.9 - -
+1872 618 1873 hit Ready written:5964 F@617x5,D@1870x4 - - - 35.3 9.5 - - cache-first - 7.3 80.3 - -
+-- cf-a5: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+2257 624 2258 hit Ready written:6265 F@624x5,D@2256x4 differing=0;frames=37;post=17;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400936300 - - 35 9.4 - - cache-first - 7.6 76.4 - -
+2255 690 2256 hit Ready written:6265 F@689x5,D@2254x4 differing=0;frames=37;post=16;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400947843 - - 36 9.7 - - cache-first - 8.1 96.8 - -
+2329 632 2329 hit Ready written:6265 F@631x5,D@2327x4 differing=0;frames=38;post=17;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400959502 - - 35.3 9.8 - - cache-first - 7.7 77.5 - -
+2371 625 2372 hit Ready written:6265 F@624x5,D@2370x4 differing=0;frames=41;post=19;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400971121 - - 35.6 9.9 - - cache-first - 8.5 78.6 - -
+2306 634 2307 hit Ready written:6265 F@634x5,D@2305x4 differing=0;frames=40;post=18;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400982618 - - 36.7 8.4 - - cache-first - 8.1 82.5 - -
+== the bar (pre-registered; README, "The bar, fixed before the run"). ms from the process start
+native: valid: cold lines 11 of 11 (the first unmeasured: frame=-, rec=-); valid (plain) 10 of 10
+guest: valid: cold lines 11 of 11 (the first unmeasured: frame=-, rec=-); valid (plain) 10 of 10
+guest-nf: valid: cold lines 11 of 11 (the first unmeasured: frame=-, rec=-); valid (plain) 10 of 10
+native dataDrawn: 650.5 / p90 656 / 645-661 (n=10) [ 645 646 648 649 650 651 654 655 656 661 ]
+guest dataDrawn (today, alternating with cf-cachefirst): 1765 / p90 1945 / 1748-2140 (n=10) [ 1748 1752 1756 1763 1764 1766 1769 1791 1945 2140 ]
+guest-nf dataDrawn (today, alternating with cf-noframe): 1765 / p90 1788 / 1754-1811 (n=10) [ 1754 1757 1761 1763 1765 1765 1770 1783 1788 1811 ]
+cf-cachefirst: valid: cold lines 11 of 11 (the first unmeasured: frame=miss:NoRelease, rec=written:6265); valid (hit) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+cf-cachefirst first content (frameDrawn, else tookOver, else a miss): 633 / p90 644 / 626-653 (n=10) [ 626 628 629 630 632 634 638 638 644 653 ]
+cf-cachefirst tookOver (none = a miss): 1898.5 / p90 2010 / 1878-2166 (n=10) [ 1878 1879 1887 1888 1890 1907 1908 1920 2010 2166 ]
+A-1: MET: first content (median of frameDrawn, else tookOver, else a miss) 633 <= native's list-data frame (median dataDrawn) 650.5 + 400: yes
+cf-parallel: valid: cold lines 11 of 11 (the first unmeasured: frame=hit, rec=written:6265); valid (lookup) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+cf-parallel first content: 622.5 / p90 628 / 611-629 (n=10) [ 611 612 612 618 621 624 624 626 628 629 ]; frame drawn in 10 launches; lookupDone 500 / p90 507 / 496-512 (n=10) [ 496 496 498 498 499 501 503 504 507 512 ]
+A-2: MET: first content (median) 622.5 <= native's 650.5 + 400: yes
+cf-throttle: valid: cold lines 11 of 11 (the first unmeasured: frame=hit, rec=written:6265); valid (throttle) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+cf-throttle lead (tookOver - frameDrawn, 0 without a frame): 264.5 / p90 281 / 228-290 (n=10) [ 228 246 261 264 264 265 266 267 281 290 ]; frame drawn in 10 launches; lookupDone 1524.5 / p90 1530 / 1523-1531 (n=10) [ 1523 1523 1524 1524 1524 1525 1526 1529 1530 1531 ]; tookOver 1856.5 / p90 1868 / 1819-1878 (n=10) [ 1819 1840 1852 1853 1853 1860 1861 1865 1868 1878 ]
+A-2b: NOT MET (decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8): median lead 264.5 >= 300: no
+cf-throttle-items: valid: cold lines 11 of 11 (the first unmeasured: frame=hit, rec=written:6265); valid (throttle) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+A-2b (reported, not judged): with /items throttled too, lead 1336 / p90 1348 / 1293-1371 (n=10) [ 1293 1299 1314 1326 1335 1337 1338 1348 1348 1371 ]; tookOver 2922.5 / p90 2930 / 2885-2950 (n=10) [ 2885 2889 2896 2914 2921 2924 2927 2930 2930 2950 ]
+A-3: NOT MET: took over (median tookOver, cf-cachefirst) 1898.5 <= today's data frame (median guest dataDrawn) 1765: no; difference 133.5 ms; guest's own spread 392 ms, cf-cachefirst's tookOver spread 288 ms (reported beside it: cf-parallel's tookOver 1796.5)
+cf-noframe: valid: cold lines 11 of 11 (the first unmeasured: frame=miss:Absent, rec=written:6265); valid (noframe) 10 of 10
+cf-noframe dataDrawn: 1797.5 / p90 1811 / 1785-1850 (n=10) [ 1785 1788 1794 1797 1797 1798 1799 1801 1811 1850 ]
+A-4: NOT MET: no frame (median dataDrawn, cf-noframe) 1797.5 <= today's (median guest-nf dataDrawn) 1765 + 10: no; difference 32.5 ms, guest-nf's own spread 57 ms
+cf-a5: valid: cold lines 6 of 6 (the first unmeasured: frame=hit, rec=written:6265); valid (a5) 5 of 5; handOff: Ready=5 
+A-5 pixels (cf-a5, per launch: differing / bad frames of frames): differing=0;frames=37;post=17;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400936300 differing=0;frames=37;post=16;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400947843 differing=0;frames=38;post=17;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400959502 differing=0;frames=41;post=19;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400971121 differing=0;frames=40;post=18;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;png=a5-400982618 
+A-5 draws (reported only; from the hand-off's state): F@652x5,D@2007x4 F@626x5,D@2165x4 F@633x5,D@1904x4 
+A-5: MET: 0 of 5 launches differ (first vs settled: 0,0,0,0,0; bad frames: 0,0,0,0,0)
+A-6 (reported): store construction (n_frameStoreInitMs, cf-cachefirst): 7.15 / p90 8.3 / 6-8.5 (n=10) [ 6 6.1 6.2 6.2 6.6 7.7 7.9 8.2 8.3 8.5 ]
+A-6 (reported): frame read, hit (n_frameReadMs, cf-cachefirst): 35.15 / p90 36.5 / 34.3-39.6 (n=10) [ 34.3 34.4 34.6 34.7 35.1 35.2 35.9 36.4 36.5 39.6 ]
+A-6 (reported): store open (n_frameOpenMs, cf-cachefirst): 8.3 / p90 10.2 / 7.7-10.4 (n=10) [ 7.7 7.9 7.9 8.1 8.1 8.5 9.6 9.7 10.2 10.4 ]
+A-6 (reported): the frame's prepare and first composition (n_frameComposeMs, cf-cachefirst): 78.45 / p90 86.6 / 75.9-87.8 (n=10) [ 75.9 76.7 77.1 77.4 77.9 79 81.1 82 86.6 87.8 ]
+A-6 (reported): store open after a session change, every frame deleted (n_frameOpenMs, cf-noframe): 16.1 / p90 16.4 / 15.7-17.4 (n=10) [ 15.7 15.8 15.8 15.9 16.1 16.1 16.2 16.3 16.4 17.4 ]
+cf-shell: valid: cold lines 11 of 11 (the first unmeasured: frame=miss:Absent, rec=written:5964); valid (hit) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+cf-shell (reported): frameDrawn 619.5 / p90 629 / 610-639 (n=10) [ 610 613 614 618 618 621 623 625 629 639 ]; tookOver 1873 / p90 1891 / 1852-1903 (n=10) [ 1852 1853 1855 1869 1873 1873 1873 1882 1891 1903 ]
+A-7 fontscale: pass frame=miss:Absent frameDrawn=- keyDiff=configuration.fontScale (expects configuration.fontScale)
+A-7 locale: pass frame=miss:Absent frameDrawn=- keyDiff=configuration.locale (expects configuration.locale)
+A-7 dark: FAIL frame=hit frameDrawn=674 keyDiff=- (expects configuration.night)
+A-7 signout: pass frame=miss:Absent frameDrawn=- keyDiff=session (expects session)
+A-7 deeplink: pass frame=miss:Absent frameDrawn=- keyDiff=route (expects route)
+A-7 release: pass frame=miss:KeyMismatch frameDrawn=- keyDiff=release (expects release)
+A-7 control: pass frame=hit frameDrawn=673
+A-7: NOT MET
+A-8 iOS: native first-frame 128 / p90 132 / 115-140 (n=10) [ 115 121 124 126 126 130 130 132 132 140 ]
+A-8 iOS: guest first-frame (today, alternating with cf) 242 / p90 337 / 184-499 (n=10) [ 184 200 223 231 234 250 319 321 337 499 ]
+A-8 iOS: guestnf first-frame (today, alternating with noframe) 240.5 / p90 283 / 180-293 (n=10) [ 180 199 218 238 240 241 259 280 283 293 ]
+A-8 iOS: cf first content (frameDrawn, else tookOver, else a miss) 164 / p90 178 / 149-182 (n=10) [ 149 156 156 161 162 166 166 170 178 182 ]
+A-8 iOS: cf tookOver (none = a miss) 311.5 / p90 433 / 228-617 (n=10) [ 228 232 246 254 306 317 356 379 433 617 ]
+A-8 iOS: cf frame never drew in 0, no tookOver in 0
+A-8 iOS: noframe first-frame 262 / p90 302 / 194-311 (n=10) [ 194 207 234 250 261 263 266 299 302 311 ]
+A-8 iOS: cf read (readMs) 1 / p90 1.0 / 0.9-2.1 (n=10) [ 0.9 0.9 1.0 1.0 1.0 1.0 1.0 1.0 1.0 2.1 ]; open (openMs) 0.65 / p90 2.3 / 0.5-2.9 (n=10) [ 0.5 0.5 0.5 0.5 0.6 0.7 0.7 1.3 2.3 2.9 ]
+A-8 iOS: cf handOff:   10 Ready 
+A-8 ordering: the frame drawn before the guest took over in 10 of 10 hit launches
+A-8 A-4: noframe first-frame 262 <= guestnf 240.5 + 10: no
+A-8 A-5 (pixels, cfpx): differing=0;frames=83;post=77;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=76;post=70;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=82;post=76;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=94;post=88;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=88;post=82;bad=0;firstBad=-1;of=1260x2430 
+A-8 A-5: 0 of 5 cfpx launches have a frame that is not the settled screen
+A-8 reported: A-1 frameDrawn 164 vs native first-frame 128 (+400: yes); A-3 tookOver 311.5 vs guest first-frame 242 (no)
+A-8: NOT MET (A-4)
+== verdicts
+A-1 MET
+A-2 MET
+A-2b NOT MET (decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8)
+A-3 NOT MET
+A-4 NOT MET
+A-5 MET
+A-6 REPORTED
+A-7 NOT MET
+A-8 NOT MET (A-4)

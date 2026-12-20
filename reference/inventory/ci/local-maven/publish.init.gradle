@@ -49,7 +49,10 @@ gradle.projectsEvaluated {
   def unpublished = []
   closure.each { p ->
     def found = p.tasks.withType(PublishToMavenRepository).findAll { t ->
-      t.repository?.name == 'KeliverRefApp' && wanted.contains(t.publication?.name)
+      // 'pluginMarkers' stands for every plugin marker publication of the module (java-gradle-plugin's
+      // <name>PluginMarkerMaven, one per plugin id): the app's build applies several dev.keliver.* plugins by id.
+      t.repository?.name == 'KeliverRefApp' &&
+        (wanted.contains(t.publication?.name) || (wanted.contains('pluginMarkers') && t.publication?.name?.endsWith('PluginMarkerMaven')))
     }
     if (found.isEmpty()) unpublished.add(p.path) else publishTasks.addAll(found)
   }

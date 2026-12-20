@@ -39,6 +39,9 @@ public interface Schema {
   public val widgets: List<Widget>
   public val modifiers: List<Modifier>
   public val dependencies: List<FqType>
+
+  /** `@ComposeGroup("<group>")`: this schema is a group the Compose generator wrote; null for any other schema. */
+  public val composeGroup: String? get() = null
 }
 
 public data class EmbeddedSchema(
@@ -73,8 +76,8 @@ public interface Widget {
   /** `@Replayable`: this widget may be drawn from a stored frame (NF5, [FramePropertyRule]). */
   public val replayable: Boolean get() = false
 
-  /** `@Scrolls`: this widget scrolls, so a frame is recorded only at its origin (NF5). */
-  public val scrolls: Boolean get() = false
+  /** `@AtOrigin`: this widget has a recorded position, so a frame is recorded only at its origin (NF5). */
+  public val atOrigin: Boolean get() = false
 
   public sealed interface Trait {
     public val name: String
@@ -143,8 +146,11 @@ public interface Modifier {
   /** `@Replayable`: this modifier may be drawn from a stored frame (NF5, [FramePropertyRule]). */
   public val replayable: Boolean get() = false
 
-  /** `@Scrolls`: this modifier makes its node scroll, so a frame is recorded only at its origin (NF5). */
-  public val scrolls: Boolean get() = false
+  /** `@AtOrigin`: this modifier makes its node scroll, so a frame is recorded only at its origin (NF5). */
+  public val atOrigin: Boolean get() = false
+
+  /** `@HostReport`: the host answers this modifier's callback on its own, so its events are not input to a recording. */
+  public val hostReport: Boolean get() = false
 
   public interface Property {
     public val name: String
@@ -183,6 +189,9 @@ public enum class FramePropertyRule {
 
   /** `@BlocksFrameWhenTrue` (a `Boolean`): nothing is recorded while it is true. */
   BlocksFrameWhenTrue,
+
+  /** `@BlocksFrameWhenPresent` (a nullable host-state handle): nothing is recorded while it is not null. */
+  BlocksFrameWhenPresent,
 
   /** `@StyleToken` (a String-bearing type): its strings are style or asset codes, kept by `Shell`. */
   StyleToken,

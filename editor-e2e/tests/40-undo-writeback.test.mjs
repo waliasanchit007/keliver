@@ -5,6 +5,7 @@ import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
 import { changedLines, changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
 import { sleep } from '../lib/browser.mjs';
+import { clickTextRow, DIVIDER, L, SRC } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 const overviewKt = (dir) => path.join(dir, 'src/screens/overview.kt');
@@ -27,7 +28,7 @@ export default [
   {
     id: 'E30',
     title: 'Undo/Redo are disabled with nothing to step, count their steps, and step one edit each',
-    async run({ page, editor, fixtureDir, log }) {
+    async run({ page, editor, relay, fixtureDir, log }) {
       // The relay keeps undo stacks per document (and the editor's session), for
       // the life of the relay: the logbook is a screen no earlier test edits.
       await editor.open('logbook', { readyColor: COLORS.entryRow });
@@ -40,8 +41,8 @@ export default [
       ok(/0 steps/.test(b.undo.title) && /0 steps/.test(b.redo.title), `their titles say 0 steps (${b.undo.title} / ${b.redo.title})`);
 
       // One edit (a key typed into the title's Text field, committed with Enter) enables Undo, with one step.
-      await editor.clickOutlineRowOf('StyledText', 'Logbook');
-      await editor.appendToField('Text', '!', { commit: true });
+      await clickTextRow(editor, relay, 'logbook', 'Logbook');
+      await editor.appendToField(L.text, '!', { commit: true });
       await waitForFile(file, (t) => t.includes('"Logbook!"'), { message: 'the edit was never written' });
       b = await waitButtons(editor, { undo: false, redo: true }, 'after one edit Undo is enabled and Redo is not');
       ok(/\b1 step\b/.test(b.undo.title), `Undo's title counts one step (${b.undo.title})`);
@@ -65,12 +66,12 @@ export default [
   {
     id: 'E31',
     title: 'the undo key inside a text field is the field\'s own: focus stays, the document is not undone',
-    async run({ page, editor, fixtureDir }) {
+    async run({ page, editor, relay, fixtureDir }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
       const file = overviewKt(fixtureDir);
       const original = fs.readFileSync(file, 'utf8');
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
-      const before = await editor.appendToField('Text', 'XY');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
+      const before = await editor.appendToField(L.text, 'XY');
       const focused = () => page.eval(`(() => { const e = document.activeElement;
         return e && /^(INPUT|TEXTAREA)$/.test(e.tagName) ? e.value : null; })()`);
       equal(await focused(), `${before}XY`, 'the Text field has focus and the typed text');
@@ -97,20 +98,21 @@ export default [
   {
     id: 'E19',
     title: 'an insert (new import) and a new argument, each undone, leave the .kt file byte-identical',
-    async run({ page, editor, fixtureDir, log }) {
+    async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
       const file = overviewKt(fixtureDir);
       const original = fs.readFileSync(file, 'utf8');
       const pristine = snapshot(fixtureDir);
-      ok(!/import dev\.keliver\.material\.compose\.Divider\b/.test(original), 'the screen does not import Divider yet');
+      const importLine = `import ${DIVIDER.importPkg}.${DIVIDER.name}\n`;
+      ok(!original.includes(importLine.trim()), `the screen does not import ${DIVIDER.name} yet`);
 
       // 1. Click-to-insert a Divider into the selected root Column: the file gains its call and its import.
       await editor.clickOutlineRow(0);
       await editor.clickOn('.pane.left input'); // the palette's search box
-      await page.type('Divider');
-      await editor.clickOn('.pal-row .t', 'Divider', { exact: true });
-      const inserted = await waitForFile(file, (t) => /\n\s*Divider\(/.test(t), { message: 'the Divider was never written' });
-      ok(/import dev\.keliver\.material\.compose\.Divider\n/.test(inserted), 'the insert added the Divider import');
+      await page.type(DIVIDER.name);
+      await editor.clickOn('.pal-row .t', DIVIDER.name, { exact: true });
+      const inserted = await waitForFile(file, (t) => new RegExp(`\\n\\s*${DIVIDER.name}\\(`).test(t), { message: `the ${DIVIDER.name} was never written` });
+      ok(inserted.includes(importLine), `the insert added the ${DIVIDER.name} import`);
       log(`insert: ${JSON.stringify(changedSources(pristine, snapshot(fixtureDir)))}`);
       await page.click(1, 1);
       await editor.clickUndo();
@@ -118,9 +120,9 @@ export default [
 
       // 2. Set a property the call does not pass yet (Max lines): the argument is
       // added; undo must remove it and leave the others in the author's order.
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
-      const f = await editor.propField('Max lines');
-      ok(f, 'the StyledText has a Max lines field');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
+      const f = await editor.propField(L.maxLines);
+      ok(f, `the text has a ${L.maxLines} field`);
       await page.click(f.x, f.y);
       await page.press('Backspace');
       await page.press('Backspace');
@@ -145,10 +147,7 @@ export default [
       const file = path.join(fixtureDir, 'src/screens/logbook.kt');
       const fixture = fs.readFileSync(file, 'utf8');
       // The author's order and layout, not the editor's: one line, size first.
-      const authored = fixture.replace(
-        'StyledText(\n        text = "Archive",\n        fontSize = 14,\n        colorArgb = -15000801,\n      )',
-        'StyledText(fontSize = 14, text = "Archive", colorArgb = -15000801)',
-      );
+      const authored = fixture.replace(SRC.archiveCall, SRC.archiveAuthored);
       ok(authored !== fixture, 'the fixture has the Archive text to rewrite');
       const version = async () => JSON.parse(await relay.get('/doc?project=default&screen=logbook')).version;
       const before = await version();
@@ -159,7 +158,7 @@ export default [
         while (Date.now() < end && (await version()) === before) await sleep(200);
         ok((await version()) !== before, 'the relay read the change made in code');
         await editor.open('logbook', { readyColor: COLORS.entryRow });
-        await editor.clickOutlineRowOf('StyledText', 'Archive');
+        await clickTextRow(editor, relay, 'logbook', 'Archive');
         await page.press('Delete');
         await waitForFile(file, (t) => !t.includes('"Archive"'), { message: 'Delete on the selected row was never written' });
         log(`after delete: ${JSON.stringify(changedLines(authored, fs.readFileSync(file, 'utf8')))}`);
@@ -173,12 +172,12 @@ export default [
   {
     id: 'H3',
     title: 'Backspace on a selected row deletes that one node; pressing it again deletes nothing more',
-    async run({ page, editor, fixtureDir, log }) {
+    async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
       const file = overviewKt(fixtureDir);
       const original = fs.readFileSync(file, 'utf8');
       const rows = (await editor.outline()).length;
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
       for (let i = 0; i < 3; i++) await page.press('Backspace', { settle: 700 });
       await waitForFile(file, (t) => !t.includes('Synced this morning'), { message: 'Backspace never deleted the row' });
       await sleep(1500);

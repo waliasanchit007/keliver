@@ -1,0 +1,36 @@
+A-5 overlap check (maintainer, 2026-12-05): every saved a5b PNG compared with the settled screen (-live.png) over
+their overlapping rows (top 1527 rows), byte for byte, decoded with a plain zlib PNG decoder.
+Raw PNGs: the session's scratch (runs/a5b-B), not in the repository.
+
+== first captured image (-frame.png) vs settled (-live.png)
+cf-a5-ioread-416836956                   frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416848670                   frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416860259                   frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416871940                   frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416883447                   frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416895021                   frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416773690                frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416785297                frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416796891                frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416808359                frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416820183                frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416952206         frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416963596         frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416975128         frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416986648         frame 720x1555 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416998389         frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+
+== saved bad image (-bad.png) vs settled (-live.png)
+cf-a5-ioread-416836956                   frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416848670                   frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416860259                   frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416871940                   frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416883447                   frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-ioread-416895021                   frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416785297                frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416796891                frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416808359                frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-416820183                frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416963596         frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416975128         frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0
+cf-a5-loadfirst-ioread-416986648         frame 720x1527 live 720x1527 overlap 1527 rows: differing rows 0

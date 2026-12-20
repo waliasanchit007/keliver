@@ -124,7 +124,7 @@ grep -Eq '^(scripts/keliver-new-ios-host|scripts/keliver-runtime-line\.sh$|scrip
 grep -Eq '^(reference/|scripts/templates/(production-host|publish)|scripts/keliver-runtime-line\.sh$|scripts/keliver-(new-production-host|new-publish-target|publish|run-android)|scripts/keliver-(portal|store-path\.sh)$|portal-relay/|\.github/workflows/reference-app\.yml)' <<<"$changed" \
   && echo "  reference-app (emulator)"
 if grep -Evq '\.md$' <<<"$changed" || grep -Eq '^docs/PORTAL_ADOPTER_GUIDE\.md$' <<<"$changed"; then
-  echo "  ci.yml Build (full graph)"
+  echo "  ci.yml Build (Linux: JVM, Android, JS, wasm, guards) + Build (iOS: Apple compiles, links, simulator tests)"
 else echo "  ci.yml docs fast path only"; fi
 
 echo

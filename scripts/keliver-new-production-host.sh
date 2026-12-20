@@ -10,9 +10,11 @@
 #                                  [--application-id ID]
 #                                  [--public-key-file PATH]
 #                                  [--channel NAME]
+#                                  [--pickers] [--overlays]
 #   keliver-new-production-host.sh --embed --into DIR [--module NAME]
 #                                  --bundle-server URL [--api-base-url URL]
 #                                  [--public-key-file PATH] [--channel NAME]
+#                                  [--pickers] [--overlays]
 #
 # Run from the APP repo root (the directory holding keliver.portal.json).
 #
@@ -25,6 +27,16 @@
 #   --channel          default: stable. The release channel this host takes from
 #                      bundles/index.json besides stable (W4.4), e.g. beta for
 #                      testers: lower-case letters, digits and '-'.
+#   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
+#   --overlays         Material 3 pickers group (TimePicker and the picker states) or
+#                      overlays group (sheets, tooltips). A 0.5 host ships core, values,
+#                      icons-core and coil by default and these two only on request, as
+#                      each adds code and a declared level; a bundle that needs a group
+#                      the host lacks is refused (compose-missing). The 0.4 line has no
+#                      such groups: the flags are refused there. The set is also the
+#                      editor's (MS4-53): written to keliver.portal.json's composeGroups
+#                      when it names none; refused when it names a group this host
+#                      would not ship (scaffold every host of an app with one set).
 #   --embed            W2: write the host as a LIBRARY module into an EXISTING
 #                      Android app instead: DIR/NAME (default keliver-host),
 #                      with KeliverHost, KeliverScreen and KeliverView, the
@@ -91,7 +103,7 @@ done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
 BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; CHANNEL="stable"
-EMBED=false; INTO=""; MODULE="keliver-host"
+EMBED=false; INTO=""; MODULE="keliver-host"; PICKERS=false; OVERLAYS=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -101,9 +113,11 @@ while [ $# -gt 0 ]; do
     --public-key-file) need "$1" $#; KEY_FILE="$2"; shift 2 ;;
     --channel)         need "$1" $#; CHANNEL="$2"; shift 2 ;;
     --embed)           EMBED=true; shift ;;
+    --pickers)         PICKERS=true; shift ;;
+    --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,79p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,89p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -200,6 +214,35 @@ keliver_zipline_line "$KELIVER_VERSION" || fail "$KELIVER_LINE_ERROR"
 LINE_SRC="$TEMPLATES/src/line-$KELIVER_LINE/kotlin"
 [ -f "$LINE_SRC/KeliverLine.kt" ] && [ -f "$LINE_SRC/HostFeatures.kt" ] \
   || fail "these templates have no host files for the $KELIVER_LINE line ($LINE_SRC)."
+# MS4-32: the line's widget libraries, one build.gradle line each (src/line-<line>/dependencies),
+# at the templates' @@LINE_DEPENDENCIES@@. Both lines' are the legacy Keliver Material ones for now.
+[ -f "$LINE_SRC/../dependencies" ] || fail "these templates have no dependency list for the $KELIVER_LINE line ($LINE_SRC/../dependencies)."
+LINE_DEPENDENCIES="$(cat "$LINE_SRC/../dependencies")"
+# MS4-32 slice 2 (D4): the 0.5 line's optional groups (src/line-<line>/groups/): pickers and overlays,
+# shipped only on request (--pickers, --overlays). The line's KeliverLine.kt and HostFeatures.kt call
+# pickersFactory()/overlaysFactory() and pickersLevels()/overlaysLevels(), which the staged group file
+# answers (the real group, or none). The 0.4 line has no groups directory, and its output is unchanged.
+GROUP_FILES=""
+if [ -d "$LINE_SRC/../groups" ]; then
+  for g in pickers overlays; do
+    want=false; [ "$g" = pickers ] && want=$PICKERS; [ "$g" = overlays ] && want=$OVERLAYS
+    p="no-"
+    if $want; then
+      p=""
+      [ -f "$LINE_SRC/../dependencies-$g" ] || fail "these templates have no $g group for the $KELIVER_LINE line."
+      LINE_DEPENDENCIES="$LINE_DEPENDENCIES"$'\n'"$(cat "$LINE_SRC/../dependencies-$g")"
+    fi
+    # <g>.kt: the renderers (Android: src/main; iOS: iosMain); <g>-level.kt: the level (pure Kotlin; iOS: commonMain).
+    [ -f "$LINE_SRC/../groups/$p$g.kt" ] && [ -f "$LINE_SRC/../groups/$p$g-level.kt" ] \
+      || fail "these templates have no $g group files for the $KELIVER_LINE line."
+    GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
+  done
+  # MS4-53 slice 2 (owner decision 7): the app's group set, which the editor offers (keliver.portal.json's
+  # composeGroups): written when the file names none, refused when it names a group this host would not ship.
+  keliver_compose_groups_check "$APP/keliver.portal.json" "$PICKERS" "$OVERLAYS" || fail "$KELIVER_COMPOSE_GROUPS_ERROR"
+elif $PICKERS || $OVERLAYS; then
+  fail "--pickers and --overlays are for Keliver 0.5 and later; the $KELIVER_LINE line's host has no such groups."
+fi
 # The line's toolchain (keliver-runtime-line.sh's table): its Zipline, Kotlin, Compose and AGP
 # (overridable), and its compileSdk, targetSdk and JDK.
 ZIPLINE_VERSION="${KELIVER_HOST_ZIPLINE_VERSION:-$TOOLCHAIN_ZIPLINE}"
@@ -660,20 +703,23 @@ subst() { # <src> <dst>
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$AGP_VERSION" "$CHANNEL" \
     "$DEBUG_LINK_SCHEME" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
-    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
-    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps = sys.argv[1:25]
+    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed = sys.argv[1:27]
 s = open(src, encoding='utf-8').read()
-# The image dependencies are one line each, at the placeholder's indent.
+# The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
            lambda m: '\n'.join(m.group(1) + d for d in image_deps.splitlines()), s)
+s = re.sub(r'(?m)^([ \t]*)@@LINE_DEPENDENCIES@@$',
+           lambda m: '\n'.join(m.group(1) + d for d in line_deps.splitlines()), s)
 for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERVER': server,
              'API_BASE_URL': api, 'KELIVER_VERSION': kv, 'ZIPLINE_VERSION': zv,
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'AGP_VERSION': agp, 'CHANNEL': channel,
              'DEBUG_LINK_SCHEME': link_scheme, 'ZIPLINE_GROUP': zg, 'ZIPLINE_PLUGIN_ID': zid,
              'COMPILE_SDK': csdk, 'TARGET_SDK': tsdk, 'JDK': jdk,
              'KOTLIN_ANDROID_APPLY': kapply, 'EMBED_KOTLIN_PLUGIN': ekplugin,
+             'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
              'OKHTTP_VERSION': okhttp, 'COROUTINES_VERSION': coroutines}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
@@ -706,6 +752,46 @@ done
 for f in KeliverLine.kt HostFeatures.kt; do
   subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"
 done
+# MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
+# android/ directory, and its output is unchanged.
+if [ -d "$LINE_SRC/../android" ]; then
+  for f in "$LINE_SRC"/../android/*.kt; do
+    subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+fi
+# MS4-32 slice 2: the optional groups' files (the chosen form of each), under the names without "no-".
+for f in $GROUP_FILES; do
+  subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"
+done
+# MS4-32 slice 3: an app with app components (key 100; the detection keliver-new-publish-target.sh uses, one
+# implementation) gets a host that renders them and declares their level: the app root's widget system and
+# protocol, the app's composeui module and its root's host protocol as dependencies (from the app's own build),
+# and key 100 in generatedLevels(). The 0.5 line only; an app without components is not touched by this.
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  [ -f "$HERE/keliver-app-components.py" ] || fail "keliver-app-components.py is missing beside this script ($HERE)."
+  # Exit 0 = components, 1 = none; any other exit (the helper's own crash is 2) is refused, never read as "none".
+  AC_RC=0; python3 "$HERE/keliver-app-components.py" detect "$APP" || AC_RC=$?
+  [ "$AC_RC" -le 1 ] || fail "keliver-app-components.py could not tell whether this app has app components (exit $AC_RC); fix that first."
+  if [ "$AC_RC" = 0 ]; then
+    AC_KIND=android; AC_INCLUDE=".."; AC_FLAGS=()
+    if $EMBED; then
+      AC_KIND=embed
+      if [ "$INTO" = "$APP" ]; then AC_FLAGS+=(--into-app); fi
+      AC_INCLUDE="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$APP" "$INTO")"
+    fi
+    $PICKERS && AC_FLAGS+=(--pickers)
+    $OVERLAYS && AC_FLAGS+=(--overlays)
+    AC_OUT="$(python3 "$HERE/keliver-app-components.py" stage "$AC_KIND" "$APP" "$STAGE" "$PACKAGE" "$LINE_SRC/.." "$AC_INCLUDE" ${AC_FLAGS[@]+"${AC_FLAGS[@]}"})" \
+      || fail "${AC_OUT#ERROR }"
+    case "$AC_OUT" in ok*) ;; *) fail "unexpected app-components output: $AC_OUT" ;; esac
+  fi
+fi
+# The summary's app-components lines: what was wired, and what the embed host's app must add.
+ac_report() {
+  [ -n "${AC_OUT:-}" ] || return 0
+  echo "  app components   ${AC_OUT%%$'\n'*}" | sed 's/app components   ok /app components   /'
+  printf '%s\n' "$AC_OUT" | sed -n 's/^note /  note: /p'
+}
 # ED3: the debug link, in the debug source set only (its activity, its check and its intent
 # filter): a release build compiles and merges none of it. The library's debug variant is the
 # one an app's debug build uses.
@@ -743,12 +829,29 @@ mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refu
   || { rm -rf "$TARGET"; fail "could not write $TARGET."; }
 rm -rf "$STAGE"
 trap - EXIT
+# MS4-53 slice 2: the group set goes into keliver.portal.json once the host is in place (the file is
+# left as it was when the host could not be written).
+GROUPS_LINE=""
+if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
+  if [ "$KELIVER_COMPOSE_GROUPS_ACTION" = write ]; then
+    keliver_compose_groups_write "$APP/keliver.portal.json" \
+      || { rm -rf "$TARGET"; fail "could not write composeGroups into keliver.portal.json."; }
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (written to keliver.portal.json's composeGroups)"
+  else
+    GROUPS_LINE="$KELIVER_COMPOSE_GROUPS (keliver.portal.json's composeGroups already names them, or a part of them)"
+  fi
+  [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
+fi
 
 if $EMBED; then
   # What the existing app must supply; warned, not refused (its build may declare
   # them in ways this cannot see).
   found(){ grep -rqsE "$1" "$INTO"/settings.gradle* "$INTO"/build.gradle* "$INTO"/gradle/libs.versions.toml 2>/dev/null; }
   found "${ZIPLINE_PLUGIN_ID//./\\.}" || echo "warning: no $ZIPLINE_PLUGIN_ID plugin found in $INTO's settings, build or version catalog: the library needs it ($ZIPLINE_VERSION for Kotlin $KOTLIN_VERSION)." >&2
+  # review-340: an existing plugin line is left alone, but one pinned to another version than the libraries get is said.
+  stale_zipline=$(grep -rhsE "${ZIPLINE_PLUGIN_ID//./\\.}['\"]? +version +['\"]" "$INTO"/settings.gradle* "$INTO"/build.gradle* 2>/dev/null \
+    | sed -E "s/.*version +['\"]([^'\"]+)['\"].*/\\1/" | grep -vxF "$ZIPLINE_VERSION" | head -1 || true)
+  [ -z "$stale_zipline" ] || echo "warning: $INTO pins the $ZIPLINE_PLUGIN_ID plugin at $stale_zipline, and the library builds on $ZIPLINE_VERSION: the two must match (the scaffolder leaves your plugin line as it is; update it)." >&2
   if $KELIVER_ZIPLINE_FORK && found 'app\.cash\.zipline'; then
     echo "warning: $INTO names app.cash.zipline: Keliver $KELIVER_VERSION builds on Keliver's Zipline fork ($ZIPLINE_GROUP), and Gradle refuses a classpath with both. Replace upstream Zipline's plugin and libraries with the fork's (same artifact names)." >&2
   fi
@@ -772,6 +875,8 @@ if $EMBED; then
   echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
+  ac_report
+  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
   echo "next, in YOUR app (nothing of it was changed):"
   echo "  settings.gradle:      include ':$MODULE'"
   echo "  app/build.gradle:     implementation project(':$MODULE')"
@@ -806,6 +911,8 @@ echo "  HostHttp         ${API_BASE_URL:-not provided (no --api-base-url)}"
 echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
+ac_report
+[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"

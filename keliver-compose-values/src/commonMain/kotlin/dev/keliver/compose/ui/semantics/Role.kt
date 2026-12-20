@@ -37,6 +37,8 @@ public value class Role internal constructor(public val value: Int) {
     public val Tab: Role = Role(4)
     public val Image: Role = Role(5)
     public val DropdownList: Role = Role(6)
+    public val ValuePicker: Role = Role(7)
+    public val Carousel: Role = Role(8)
   }
 }
 

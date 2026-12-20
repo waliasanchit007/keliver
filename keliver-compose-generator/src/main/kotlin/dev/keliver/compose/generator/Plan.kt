@@ -88,6 +88,11 @@ class Config(
    */
   val base: String? = null,
   /**
+   * MS4-14c: the schema carries `@ComposeGroup("<group>")`, the marker the baseline-profile rule reads to treat the group's
+   * `composeui` package as generated. False for an app's components group (AppComponents.kt): it is not a generated Compose group.
+   */
+  val composeGroupMarker: Boolean = true,
+  /**
    * MS4-03: this group's applier (`applyGenerated`) is public, behind `@RedwoodCodegenApi`, so the
    * renderers of a group based on it ([base]) apply the guest's modifiers as this group's own do.
    */
@@ -110,22 +115,208 @@ class Config(
    */
   val remoteObjects: List<String> = emptyList(),
   /**
+   * MS4-17: remote objects whose proxy and host dispatcher are written by hand (`TextFieldState`: editing is a
+   * lambda). A widget parameter of one binds as a generated remote object's does (the wire, the report event),
+   * and the renderer takes the real state from `handWrittenRemoteHost` (core-composeui's FoundationRemote.kt)
+   * instead of the generated registry. No class is generated.
+   */
+  val handWrittenRemoteObjects: List<String> = emptyList(),
+  /**
+   * MS4-47 slice 2 (design §41): `<pkg>.<Owner>:<supertype fq>` entries. The guest's `object <Owner>` (a `*Defaults` object) is written by
+   * this group's guest, as an owner of object-member widgets is (§32: one object cannot be declared in two modules), and implements the
+   * hand-written interface `<supertype>`, whose members have bodies (`TopAppBarDefaults.pinnedScrollBehavior`, which needs the guest's
+   * `TopAppBarState` proxy and so cannot be in keliver-compose-values). The Owner must have a generated member, or no object is written.
+   */
+  val objectSupertypes: List<String> = emptyList(),
+  /**
+   * MS4-17: `<declaration spec>#<parameter>` entries left out of the guest's function: the renderer does not
+   * pass them, so Compose's own default applies on the host (`TextField(state)`'s `contentPadding`, whose default
+   * reads the label's position, and `labelPosition`, whose type is not mirrored). The parameter must have a default.
+   */
+  val dropParams: List<String> = emptyList(),
+  /**
+   * MS4-18 remainder (design §32): `<declaration spec>#<parameter>` (a widget) or `<pkg>.<Owner>.<factory>#<parameter>` (a `*Defaults`
+   * factory) whose default is a design token of the theme (`NavigationDrawerTokens.ActiveIndicatorShape.value`, internal to Compose).
+   * The default is written as the public theme value the token stands for (`MaterialTheme.shapes.…`, `CircleShape`,
+   * `MaterialTheme.colorScheme.…`) before anything else reads it, so the parameter crosses (a guest can pass one) instead of being
+   * left to the host. Without an entry a token default stays what [dropParams]'s sibling rule makes it: the host's own.
+   */
+  val themeTokenDefaults: List<String> = emptyList(),
+  /**
+   * MS4-50 (design §35): `<widget spec>#<parameter>=<default text>` entries that replace a widget parameter's default by text a guest can
+   * write and the host reads the same way (`WideNavigationRailItem`'s `iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded)`,
+   * a factory of a call-record type the guest cannot mirror, becomes `if (railExpanded) …Start else …Top`, Compose's own function body).
+   * The entry's text names its imports by simple name from the widget's file or `import:<fq>` suffixes (`;import:`-separated).
+   * MS4-17f (§30.3): a `;host:<text>` part gives the host renderer's own text where it differs (the renderer has no local for a slot such as
+   * `label`, only `p_labelPresent`); the parts after the guest's text (`;host:`, `;import:`) may come in any order ([parseDefaultOverride]).
+   */
+  val defaultOverrides: List<String> = emptyList(),
+  /**
+   * MS4-17f (design §30.3): `<pkg>.<Owner>.<factory>#<parameter>` of a `Color` parameter whose default Compose computes from the theme
+   * with arithmetic a guest cannot do (`SwitchDefaults.colors(disabledCheckedThumbColor = onSurface.copy(0.38f).compositeOver(surface))`:
+   * a theme colour in the guest is a reference, which has no value to blend). The guest's default is `Color.Unspecified`, "not passed"
+   * (sent only when the guest gives another colour), and the host's is Compose's expression, so an unset colour is Compose's own.
+   */
+  val unspecifiedDefaults: List<String> = emptyList(),
+  /**
+   * MS4-18 remainder (design §32): `remember*` factories (`<package>.<function>`) of the group's remote objects that also send an
+   * enum argument whose default is one of its entries (`rememberSwipeToDismissBoxState(initialValue = Settled)`). Elsewhere such a
+   * parameter is left to Compose's default, as it was before.
+   */
+  val enumDefaultFactories: List<String> = emptyList(),
+  /**
+   * MS4-18 remainder (design §32): public enums (`androidx.compose.material3.SwipeToDismissBoxValue`) a widget's event may carry
+   * (`SwipeToDismissBox.onDismiss`). The value crosses as the entry's name and the guest's stub reads it back to the guest's copy
+   * of the enum, which a remote object of the group declares ([remoteObjects]: the same rule as a state's enum field, G2).
+   */
+  val eventEnums: List<String> = emptyList(),
+  /**
+   * MS4-17 (H1): declarations (`TextField(value: String, onValueChange, …)`) whose renderer keeps the field's text
+   * on the host and reconciles it with the guest's `value` (core-composeui's `TextValueReconciler.kt`), because the
+   * guest answers a message later and Compose's `String` overload would redraw the old text under the next
+   * keystroke. The renderer calls the `TextFieldValue` overload of the same function.
+   */
+  val reconcileStringValue: List<String> = emptyList(),
+  /**
+   * MS4-17d (design §30): Compose types whose values cross as G1 call records when a widget takes one as its
+   * own parameter (`KeyboardOptions`, `VisualTransformation`). Each must be one of the values' `widgetAliases`
+   * (its widget-API name is a typealias the values module generates); a group with a base may not list any.
+   */
+  val callRecordTypes: List<String> = emptyList(),
+  /**
+   * MS4-17h (design §40): `*Defaults` objects (`androidx.compose.material3.TooltipDefaults`) the values owner writes into its GUEST
+   * module (keliver-compose-core-compose) instead of keliver-compose-values, because one of their factories takes a call record
+   * (`TooltipAnchorPosition`), whose mirror and `callRecordWire` that module sees and values does not (the calls module depends on
+   * values). The object's factories keep their tags in the values owner's lock; nothing on the wire changes.
+   */
+  val guestDefaultsOwners: List<String> = emptyList(),
+  /**
+   * MS4-17h (design §40): scopes a group WITH a base declares itself (`androidx.compose.material3.ExposedDropdownMenuBoxScope`), because
+   * its members are this group's own declarations (a member widget, a scoped modifier) that no base's guest has. The group writes the
+   * scope's mirror interface, its instance and its schema marker; the base declares nothing of it.
+   */
+  val ownScopes: List<String> = emptyList(),
+  /**
+   * MS4-51b (design §37): the group's widget and modifier parameters of a per-frame lambda shape the binding serves
+   * ([TypeMap.perFrame]: `() -> Float`, `Density.() -> IntOffset`) cross as their probed form instead of being error
+   * stubs. The guest's probe is keliver-compose-values'; the host's evaluator is core's runtime, so a group with a base
+   * may not set it.
+   */
+  val perFrameBindings: Boolean = false,
+  /**
+   * MS4-51b slice 2a (design §37.1): the remote objects' members that are per-frame inputs, each
+   * `<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>` (a `Float` field by its name, or a no-argument `Float` function
+   * that is a field in disguise by `name()`, as `requireOffset()`): the field's domain and usual range, which the probe
+   * ladders over. Each is a `types` line of the class's lock entry (`@perFrame.<member>`), so a change is refused.
+   */
+  val perFrameFields: List<String> = emptyList(),
+  /**
+   * SIZE_OPTIONS step 3: declarations this group gave to another group before the freeze, each
+   * `widget <spec>` or `remote <fq>` and the group that owns it now. The lock drops the entry and records
+   * the move ([LockBuilder.move]); a frozen lock refuses it. The declaration is no longer in
+   * [declarations] or [remoteObjects].
+   */
+  val moved: List<MovedDecl> = emptyList(),
+  /**
+   * MS4-18 (design §29): widgets of an optional group based on this one (`DatePicker(…)` in material3-pickers), by
+   * their spec as the group lists them. This group (the values owner, core) resolves their parameters' defaults as it
+   * does a [moved] widget's, so it writes the `*Defaults` factories they name (the guest stubs in keliver-compose-values,
+   * the host replay, the lock entries) and the group only names them (`--factories-lock`). Every factory-made type such a
+   * widget takes gets a public converter (as [publicConverters] lists by hand). A factory that no widget of this group takes
+   * must then have a [corpusExempt] entry with its reason: its samples are the group's.
+   */
+  val factoriesOf: List<String> = emptyList(),
+  /**
+   * A suffix for the guest's file names (`Generated<suffix>.kt`, `GeneratedRemote<suffix>.kt`) when the
+   * group writes into a guest package another group's module also writes (the optional material3 groups
+   * and core, both in `dev.keliver.compose.material3`): two modules with the same file name in one
+   * package would be one JVM facade class each, and clash in an app that links both.
+   */
+  val guestFileSuffix: String = "",
+  /**
+   * Factory-made types (`androidx.compose.material3.TimePickerColors`) whose host converter (`toCompose`) is public behind
+   * `@RedwoodCodegenApi` instead of internal, because a renderer of a group based on this one takes the type.
+   */
+  val publicConverters: List<String> = emptyList(),
+  /**
    * MS4-05a: the group writes a same-source corpus (CorpusEmit.kt) and its coverage report. Off when
    * the config has no `corpus` object.
    */
   val corpus: Boolean = false,
   /** MS4-05a: declarations (by spec) that get no sample, each with its reason (a row of the report). */
   val corpusExempt: List<Pair<String, String>> = emptyList(),
+  /**
+   * MS4-17b (design §31): `*Defaults` members the guest computes itself (`SegmentedButtonDefaults.itemShape`), by
+   * `<owner fq>.<member>`, each one of [GuestComputedDefaults.known]; the values owner writes them into the owner's object.
+   */
+  val guestComputedDefaults: List<String> = emptyList(),
+  /**
+   * MS4-17b (design §31): `*Defaults` factories no parameter default names, by `<owner fq>.<function>`, generated as if one
+   * did: the only makers of a required parameter's type (TooltipBox's `positionProvider`, which
+   * `TooltipDefaults.rememberPlainTooltipPositionProvider()` makes). The values owner writes them; a group with a base
+   * that takes the type lists them too, to name the owner's (its corpus samples them), and may list only ones the owner's
+   * lock has (`--factories-lock`, as for any factory it names).
+   */
+  val extraFactories: List<String> = emptyList(),
+  /**
+   * MS4-20c (design §36): top-level functions (`<package>.<name>`, every overload) the guest writes by hand, so the group
+   * writes no error stub for them: a stub twin of a hand-written function shadows it where a call names the package by
+   * import (`togetherWith`'s `Any?` twin won over the real infix one).
+   */
+  val handWrittenFunctions: List<String> = emptyList(),
+  /**
+   * MS4-48 slice 1 (design §42.2): scope types whose guest instance is made per call by a hand-written composable, instead of
+   * the shared `<Scope>Instance` object: `<scope fq>` to `<package>.<function>`, where the function is
+   * `@Composable fun <function>(content: @Composable (<Scope>) -> Unit)`. A slot that gives the scope is composed inside the
+   * function's lambda, so every call has its own scope object (the identity a shared element's `animatedVisibilityScope`
+   * names) and the function may provide the call's place in the composition (a stack of enclosing scopes). The interface is
+   * still generated; no `<Scope>Instance` is written for it. Only for a group without a base.
+   */
+  val scopeWrappers: Map<String, String> = emptyMap(),
+  /**
+   * MS4-05b: declarations (by spec) whose same-source samples are hand-written in another module's tests
+   * (coil's: keliver-compose-coil-composeui's CoilSameSourceTest, with a fake image loader), not generated
+   * into core's corpus. The report names the test and its sample ids; the row is covered, not exempt.
+   */
+  val corpusCoveredBy: List<CorpusCoveredBy> = emptyList(),
+  /**
+   * MS4-20c (design §36.1): samples for hand-written guest API that has no lock entry (`AnimatedContent`, `Crossfade`: extras
+   * 505 and 506, outside the lock), written in the config. Each is one sample, in the corpus like a generated one, with a row
+   * of its own in the report (kind `hand-written`).
+   */
+  val corpusHandSamples: List<CorpusHandSample> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
+
+  /**
+   * The factory-made types whose host converter is public: [publicConverters], and every such type a [factoriesOf] or
+   * [moved] widget takes (set by [generate] once the defaults are resolved).
+   */
+  var publicConverterTypes: Set<String> = emptySet()
+    get() = field + publicConverters
 }
+
+/** See [Config.corpusCoveredBy]: [spec]'s samples are [samples] (ids, `#defaults` and `#explicit`) in the test [by]. */
+data class CorpusCoveredBy(val spec: String, val by: String, val samples: List<String>)
+
+/** See [Config.corpusHandSamples]: sample [id] of the API [api], written as [body] with Compose's [imports] (the guest copy's are rewritten). */
+data class CorpusHandSample(val id: String, val api: String, val imports: List<String>, val body: String, val notes: String)
+
+/** A declaration this group gave to group [to] (see [Config.moved]): a widget by its spec, or a remote object by its class. */
+data class MovedDecl(val kind: String, val id: String, val to: String)
 
 const val DESIGN = "docs/COMPOSE_GENERATOR_DESIGN.md"
 
 fun dropMessage(config: Config, c: Classified): String {
   c.reason?.takeIf { it.startsWith("default: ") }?.let {
     return "Keliver: '${c.param.name}': its $it ($DESIGN §5). Leave it out."
+  }
+  if (c.reason == CONFIG_DROPPED) {
+    return "Keliver: '${c.param.name}': the generated API leaves it to the host's own default; it cannot be set from the guest yet ($DESIGN §26). Leave it out."
+  }
+  if (c.reason == CALL_RECORD_ELSEWHERE) {
+    return "Keliver: '${c.param.name}': a ${c.param.type.canonical()} crosses as a widget's own (non-null) parameter only, not yet as a modifier's or a nullable one ($DESIGN §30). Leave it out."
   }
   if (c.reason == "nullable with a non-null default") {
     return "Keliver: '${c.param.name}': an explicit null for a parameter whose default is not null needs a wire marker this type lacks ($DESIGN §5). Leave it out."
@@ -164,7 +355,8 @@ fun slotMessage(name: String, t: TypeRef): String? {
     SlotKind.K10 ->
       "`$shape` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) ($DESIGN §10)."
     SlotKind.K5 ->
-      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) ($DESIGN §9)."
+      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it needs a host mechanism that keeps the outgoing content alive, which is not built yet (AnimatedContent and Crossfade; MS4-20c, $DESIGN §28). " +
+        "Until then show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut()), or animate an alpha per state with animateFloatAsState."
     SlotKind.K11 ->
       "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
     else -> null
@@ -192,7 +384,7 @@ private fun perFrameAlternative(name: String, ret: TypeRef): String = when (ret.
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */
 fun mainSignature(p: Plan.Generated): String =
-  p.decl.mirrorPkg + "/" + (p.decl.owner ?: p.decl.widgetReceiver?.simpleName ?: "") + "#" + p.decl.name + "(" +
+  p.decl.mirrorPkg + "/" + (p.decl.owner ?: p.decl.objectOwner ?: p.decl.widgetReceiver?.simpleName ?: "") + "#" + p.decl.name + "(" +
     p.params.filter { it.kind != ParamKind.DROP }.joinToString(",") { it.param.type.canonical() } + ")"
 
 /** Parameters that travel as properties, children or events (the modifier has its own channel). */
@@ -201,10 +393,15 @@ fun wireNames(params: List<Classified>): List<String> =
     .map { it.param.name }
 
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
-fun syntheticNames(params: List<Classified>): List<String> = params.filter { it.kind == ParamKind.LAZY }
+fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = params.filter { it.kind == ParamKind.LAZY }
   .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
+  // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
+  // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
+  listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
+  // MS4-17d: IME-action handlers (design §30): the event the host's action comes back by.
+  params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }.map { "${it.param.name}.event" } +
   // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
   params.filter { it.kind == ParamKind.SLOT }.flatMap { c ->
     listOfNotNull(
@@ -273,26 +470,48 @@ data class FactoryPlan(
   val error: String? = null,
 )
 
-fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> =
-  defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
+/** The factory-form `dropParams` entries (`pkg.Owner.name#param`, no parameter list) that dropped nothing. */
+fun unmatchedFactoryDrops(entries: List<String>, matched: Set<String>): List<String> =
+  entries.filter { !it.substringBeforeLast('#').endsWith(")") && it !in matched }
+
+fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> {
+  val matchedFactoryDrops = mutableSetOf<String>()
+  val matchedUnspecified = mutableSetOf<String>()
+  return defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
     f.overloads.map { o ->
-      val params = classify(o) { expr -> defaultsProblem(defaults, expr, o) }
+      // MS4-17 (M1): a `dropParams` entry `<pkg>.<Owner>.<factory>#<parameter>` leaves a defaulted parameter that
+      // cannot cross (`TextFieldDefaults.colors(selectionColors)`) out of the guest's factory: the host's call does
+      // not pass it, so Compose's own default applies (named arguments) and the colours can be styled.
+      val params = classify(o) { expr -> defaultsProblem(defaults, expr, o) }.filterNot { c ->
+        val key = "${o.pkg}.${o.owner}.${o.name}#${c.param.name}"
+        (c.param.hasDefault && c.kind != ParamKind.VALUE && key in TypeMap.droppedParams).also { if (it) matchedFactoryDrops += key }
+      }
       val guestDefaults = mutableMapOf<String, String>()
       val hostDefaults = mutableMapOf<String, String>()
       var problem = params.firstOrNull { it.kind != ParamKind.VALUE }?.let { c ->
         "Keliver: '${c.param.name}': ${c.reason ?: c.param.type.canonical()} cannot cross to the host ($DESIGN §6)."
       }
+      // MS4-17h (§40): a call record is a factory's argument as it is a widget's (§30): the guest sends the record
+      // (`callRecordWire`) in the DefaultsCall's arguments and the host replays it (`replayAs`). A nullable one has no
+      // explicit-null form on a factory's wire, so it is refused.
+      problem = problem ?: params.firstOrNull { it.param.type.fq in TypeMap.callRecord && it.param.type.nullable }?.let { c ->
+        "Keliver: '${c.param.name}': a nullable call record is not a `*Defaults` factory's argument ($DESIGN §40)."
+      }
       for (c in params) {
         val text = c.param.defaultText ?: continue
         // Non-public values (`FilledButtonTokens.ContainerElevation`, `DisabledAlpha`) become literals.
-        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true)
-        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false)
+        val ownerFq = o.owner?.let { "${o.pkg}.$it" }
+        val locals = o.params.map { it.name }.toSet()
+        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true, factoryOwnerFq = ownerFq, locals = locals)
+        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false, factoryOwnerFq = ownerFq, locals = locals)
         if (guest == null || host == null) {
           // The ERROR stub then has no default here (the text would not compile in the guest).
           problem = problem ?: "Keliver: '${c.param.name}': its default `$text` names a value that could not be read ($DESIGN §5)."
           continue
         }
-        guestDefaults[c.param.name] = guest
+        val unspecified = "${o.pkg}.${o.owner}.${o.name}#${c.param.name}" in config.unspecifiedDefaults
+        if (unspecified) matchedUnspecified += "${o.pkg}.${o.owner}.${o.name}#${c.param.name}"
+        guestDefaults[c.param.name] = if (unspecified) "dev.keliver.compose.ui.graphics.Color.Unspecified" else guest
         hostDefaults[c.param.name] = host
       }
       val returns = o.returns.fq
@@ -301,17 +520,35 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
       }
       if (problem == null && o.returns.nullable) problem = "Keliver: a factory that may return null is not mirrored."
       if (problem != null) {
-        FactoryPlan(o, null, params, guestDefaults, hostDefaults, problem)
+        // MS4-17: an error stub keeps no defaults (the `OutlinedTextFieldDefaults.contentPadding` default names an
+        // internal constant the guest cannot import, and a call to the stub is an error anyway).
+        FactoryPlan(o, null, params, emptyMap(), emptyMap(), problem)
       } else {
         FactoryPlan(o, lock.factory(o, params.map { it.param.name }), params, guestDefaults, hostDefaults)
       }
     }
+  }.also { _ ->
+    // MS4-17 (review N6): a factory-form `dropParams` entry that dropped nothing is a typo that would silently bring
+    // the error stub back.
+    val unmatched = unmatchedFactoryDrops(config.dropParams, matchedFactoryDrops)
+    require(unmatched.isEmpty()) { "dropParams: no defaulted, non-crossing factory parameter matches $unmatched" }
+    val unmatchedUnspecified = unmatchedUnspecifiedDefaults(config.unspecifiedDefaults, matchedUnspecified)
+    require(unmatchedUnspecified.isEmpty()) { "unspecifiedDefaults: no factory parameter with a default matches $unmatchedUnspecified" }
   }
+}
+
+/** The `unspecifiedDefaults` entries that matched no defaulted factory parameter (the config's typo, which would silently keep a blend the guest cannot compute). */
+fun unmatchedUnspecifiedDefaults(entries: List<String>, matched: Set<String>): List<String> = entries.filter { it !in matched }
 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()
   return decls.map { decl ->
-    val params = classify(decl) { expr -> defaultsProblem(defaults, expr, decl) }
+    // MS4-17b: a widget's default naming Compose's non-public API (RichTooltip's `ElevationTokens.Level0`) cannot be written
+    // by the guest or the host's renderer (a factory's is snapshotted instead, FactoryPlan); the host's own default applies.
+    val params = classify(decl) { expr ->
+      defaultsProblem(defaults, expr, decl)
+        ?: defaults?.nonPublicOwner(expr, decl.imports, decl.pkg)?.let { "`$expr` names Compose's non-public `$it`; the host's default applies" }
+    }
     val blocking = params.firstOrNull { it.kind == ParamKind.BLOCK }
     if (decl.isHidden) {
       // Compose kept this overload for binary compatibility only. An old guest may still send its
@@ -340,7 +577,7 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
         } else {
           val animated = decl.spec in config.animated
           val entry = if (decl.kind == DeclKind.WIDGET) {
-            lock.widget(decl, wireNames(params), syntheticNames(params), animated)
+            lock.widget(decl, wireNames(params), syntheticNames(params, decl), animated)
           } else {
             lock.modifier(decl, wireNames(params), animated)
           }

@@ -114,13 +114,21 @@ private const val LINK_WITHOUT_BUILD_CACHE_ENV = "KELIVER_CI_LINK_WITHOUT_BUILD_
  * given the Keliver header. Upstream is still active: before porting an upstream file dated 2026
  * or later, widen this exemption, or Spotless replaces Square's notice (a section 4(c) breach).
  *
+ * A file that starts with The Android Open Source Project's notice keeps it too (MS4-05b: Google's
+ * Compose samples, vendored unchanged under `keliver-compose-google-samples/vendored/`, which is
+ * outside every `src/` so ktlint never reformats them either; this rule keeps their notice if one
+ * is ever copied into a source set). **This exemption is repo-wide, not scoped to that folder**: any
+ * Kotlin or Java file anywhere in the repository that begins with an AOSP notice keeps it and gets no
+ * Keliver header (legally the right default for copied code; a Keliver-authored file must not start with one).
+ *
  * Spotless replaces everything before the first [KELIVER_HEADER_DELIMITER] line with the header,
  * so a short Keliver notice is made the full one, and a comment written above the package line
  * is replaced: a file's own documentation goes below its package/import block, or into the KDoc
  * of its main declaration.
  */
 internal const val GETS_KELIVER_HEADER =
-  """\A(?!/\*\n \* Copyright \(C\) 20(1\d|2[0-5])(-20(1\d|2[0-5]))? Square, Inc\.\n)"""
+  """\A(?!/\*\n \* Copyright \(C\) 20(1\d|2[0-5])(-20(1\d|2[0-5]))? Square, Inc\.\n)""" +
+    """(?!/\*\n \* Copyright (\(C\) )?\d{4}(-\d{4})? The Android Open Source Project\n)"""
 
 /**
  * Where a Kotlin file's license header ends: its first `package`, `@file` or `import` line
@@ -193,6 +201,39 @@ class RedwoodBuildPlugin : Plugin<Project> {
           )
           .editorConfigOverride(
             mapOf(
+              // Named, not left to ktlint's default. With the style implicit, a fresh JVM (every CI
+              // run, `--no-daemon`) did not report the `&&` chain in Defaults.kt that a warm
+              // daemon did, so a pull request passed what main's CI rejected (#377, 2026-12-04).
+              // "intellij_idea" is the style the effective properties already showed.
+              "ktlint_code_style" to "intellij_idea",
+              // Named, not left to ktlint's default: left unset, ktlint 1.3.1 ran `condition-wrapping`
+              // in some fresh JVMs and not in others (the same file passed and failed alternately, locally
+              // and on CI, in fresh JVMs with no build cache: #420's SpanStyle.kt, 2026-12-12; #377's
+              // Defaults.kt was the same rule). Disabled, as intellij_idea is meant to leave it (naming the
+              // style alone did not keep it off): an `&&` chain may wrap several operands per line, and a
+              // chain already one operand per line still passes.
+              "ktlint_standard_condition-wrapping" to "disabled",
+              // The other rules ktlint 1.3.1 documents as run only under `ktlint_official` ("only run when
+              // `ktlint_code_style` is set to `ktlint_official` or when the rule is enabled explicitly": ktlint's standard
+              // rules page, documentation/snapshot/docs/rules/standard.md, read 2026-12-13, not at the 1.3.1 tag) and its
+              // experimental rules (off unless `ktlint_standard_<id> = enabled`: rules/experimental.md), named off as
+              // condition-wrapping is, so no fresh JVM can turn one on. Disabling only removes findings. Cited from those two
+              // pages only; a rule 1.3.1 gates in code without saying so in its docs is not listed. Re-check this list on a
+              // ktlint upgrade: a rule that leaves experimental status would otherwise stay disabled unnoticed.
+              "ktlint_standard_blank-line-before-declaration" to "disabled",
+              "ktlint_standard_chain-method-continuation" to "disabled",
+              "ktlint_standard_if-else-bracing" to "disabled",
+              "ktlint_standard_if-else-wrapping" to "disabled",
+              "ktlint_standard_multiline-expression-wrapping" to "disabled",
+              "ktlint_standard_no-blank-line-in-list" to "disabled",
+              "ktlint_standard_no-consecutive-comments" to "disabled",
+              "ktlint_standard_no-empty-first-line-in-class-body" to "disabled",
+              "ktlint_standard_string-template-indent" to "disabled",
+              "ktlint_standard_try-catch-finally-spacing" to "disabled",
+              "ktlint_standard_blank-lines-between-when-conditions" to "disabled",
+              "ktlint_standard_kdoc" to "disabled",
+              "ktlint_standard_mixed-condition-operators" to "disabled",
+              "ktlint_standard_square-brackets-spacing" to "disabled",
               // Lowercase names are great for grouping multiple functions and/or types.
               "ktlint_standard_filename" to "disabled",
               // Making something an expression body should be a choice around readability.
@@ -576,8 +617,18 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
     targets(ModifiedTargetGroup(group, emptyMap()))
   }
 
-  override fun publishing() {
+  override fun publishing() = publishing(tool = false)
+
+  override fun toolPublishing() = publishing(tool = true)
+
+  private fun publishing(tool: Boolean) {
     val isBom = project.path == ":keliver-bom"
+    if (tool) {
+      // A tool has no API dump: a multiplatform module would publish klibs nobody tracks.
+      project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        error("Project ${project.path}: toolPublishing() is for JVM-only tools; a multiplatform module uses publishing().")
+      }
+    }
 
     project.plugins.apply("com.vanniktech.maven.publish")
 
@@ -684,6 +735,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
         }
       }
 
+      // A tool (MS4-54) is reached only through javaexec: no explicit API, no API dump.
+      if (tool) return
+
       // Published modules should be explicit about their API visibility.
       var explicit = false
       project.withKotlinPlugins {
@@ -704,8 +758,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
       apiValidation.apply {
         klib.enabled = true
 
-        // We run API checks on a Mac where all possible Kotlin targets are available.
-        // Setting this to true will allow us to catch when targets are removed.
+        // CI runs API checks on Linux (ci.yml's linux-build), where Kotlin cross-compiles the Apple
+        // klibs, so all possible Kotlin targets are available there too (its "Apple klibs were built
+        // here" step checks it). Setting this to true will allow us to catch when targets are removed.
         klib.strictValidation = isCiEnvironment
 
         nonPublicMarkers += listOf(
@@ -717,6 +772,9 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
           "dev.keliver.compose.KeliverErrorStub",
           // NF5's cached-frame marker reader: its shape is expected to change.
           "dev.keliver.protocol.KeliverFrameMarksApi",
+          // MS4-30's editor hook (LocalWidgetDecorator): the editor is its only user and ships with the same version,
+          // so its shape may change in any release.
+          "dev.keliver.compose.core.composeui.KeliverWidgetDecoratorApi",
         )
       }
     }

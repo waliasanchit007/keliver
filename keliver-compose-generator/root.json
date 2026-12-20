@@ -4,6 +4,8 @@
   "schemaName": "KeliverCompose",
   "dependencies": [
     {"tag": 10, "type": "dev.keliver.compose.core.KeliverComposeCore"},
-    {"tag": 17, "type": "dev.keliver.compose.coil.KeliverComposeCoil"}
+    {"tag": 17, "type": "dev.keliver.compose.coil.KeliverComposeCoil"},
+    {"tag": 18, "type": "dev.keliver.compose.material3pickers.KeliverComposeMaterial3Pickers"},
+    {"tag": 19, "type": "dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays"}
   ]
 }

@@ -1,0 +1,30 @@
+// SIZE_OPTIONS step 3: the product's optional group material3-overlays: its Redwood schema. Today it holds the
+// sheet and tooltip state classes (remote objects, no widget yet); its widgets (ModalBottomSheet, dialogs, menus,
+// tooltips, SearchBar) come with MS4-18. src/main/kotlin/…/Generated.kt and material3-overlays.editor.json are
+// written by :keliver-compose-generator:generateComposeApi (from material3-overlays.json and its lock). The root
+// lists it as a dependency at tag 19; a host built without it leaves the group out.
+import static dev.keliver.buildsupport.TargetGroup.Tooling
+
+redwoodBuild {
+  targets(Tooling)
+  publishing()
+}
+
+apply plugin: 'dev.keliver.schema'
+
+dependencies {
+  api projects.keliverComposeValues
+}
+
+redwoodSchema {
+  type = 'dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays'
+}
+
+// The generator writes Generated.kt and the staleness guard compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated.kt")
+    }
+  }
+}

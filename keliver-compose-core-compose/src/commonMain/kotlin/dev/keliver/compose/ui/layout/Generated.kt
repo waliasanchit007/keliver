@@ -15,21 +15,21 @@ import dev.keliver.compose.core.compose.GenOnVisibilityChanged1Impl
 public fun dev.keliver.compose.ui.Modifier.onSizeChanged(
   onSizeChanged: (dev.keliver.compose.ui.unit.IntSize) -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onSizeChanged", { w -> dev.keliver.compose.internal.HostWords.intSize(w)?.let { onSizeChanged(it) } }) { handle -> GenOnSizeChanged1Impl(onSizeChanged = handle) })
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onSizeChanged", { w -> dev.keliver.compose.internal.HostWords.intSize(w)?.let { onSizeChanged(it) } }, identity = onSizeChanged) { handle -> GenOnSizeChanged1Impl(onSizeChanged = handle) })
 }
 /** Invoke [onGloballyPositioned] with the [LayoutCoordinates] of the element when the global position of the content may have changed. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.onGloballyPositioned(
   onGloballyPositioned: (dev.keliver.compose.ui.layout.LayoutCoordinates) -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onGloballyPositioned", { w -> dev.keliver.compose.internal.HostWords.layoutCoordinates(w)?.let { onGloballyPositioned(it) } }) { handle -> GenOnGloballyPositioned1Impl(onGloballyPositioned = handle) })
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onGloballyPositioned", { w -> dev.keliver.compose.internal.HostWords.layoutCoordinates(w)?.let { onGloballyPositioned(it) } }, identity = onGloballyPositioned) { handle -> GenOnGloballyPositioned1Impl(onGloballyPositioned = handle) })
 }
 /** Invoke [onPlaced] after the parent [LayoutModifier] and parent layout has been placed and before child [LayoutModifier] is placed. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.onPlaced(
   onPlaced: (dev.keliver.compose.ui.layout.LayoutCoordinates) -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onPlaced", { w -> dev.keliver.compose.internal.HostWords.layoutCoordinates(w)?.let { onPlaced(it) } }) { handle -> GenOnPlaced1Impl(onPlaced = handle) })
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onPlaced", { w -> dev.keliver.compose.internal.HostWords.layoutCoordinates(w)?.let { onPlaced(it) } }, identity = onPlaced) { handle -> GenOnPlaced1Impl(onPlaced = handle) })
 }
 /** Registers a callback to monitor whether or not the node is inside of the viewport of the window or not. */
 @androidx.compose.runtime.Stable
@@ -38,7 +38,7 @@ public fun dev.keliver.compose.ui.Modifier.onVisibilityChanged(
   minFractionVisible: kotlin.Float = 1f,
   callback: (kotlin.Boolean) -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onVisibilityChanged", { w -> dev.keliver.compose.internal.HostWords.boolean(w)?.let { callback(it) } }) { handle -> GenOnVisibilityChanged1Impl(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = handle) })
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onVisibilityChanged", { w -> dev.keliver.compose.internal.HostWords.boolean(w)?.let { callback(it) } }, identity = callback) { handle -> GenOnVisibilityChanged1Impl(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = handle) })
 }
 @Deprecated("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.onVisibilityChanged(

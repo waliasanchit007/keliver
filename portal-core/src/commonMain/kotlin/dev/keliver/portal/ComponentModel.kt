@@ -64,6 +64,8 @@ public data class ComponentSpec(
     PropKind.Double -> 0.0
     PropKind.Bool -> false
     PropKind.IntList, PropKind.FloatList, PropKind.StringList -> emptyList<Any?>()
+    // MS4-53: a generated kind has no scalar sample (its value is wire JSON).
+    PropKind.Dp, PropKind.TextUnit, PropKind.Shape, PropKind.Alignment, PropKind.Arrangement, PropKind.Icon, PropKind.Code -> null
   }
 }
 
@@ -119,7 +121,7 @@ public val ComponentSpec.onDependencyCycle: Boolean
 public const val COMPONENT_SOURCE_HANDLE_PROP: String = "portal.componentSourceHandle"
 
 /** True when [type] resolves to a primitive widget OR a project component. */
-public fun isKnownWidgetType(type: String, registry: ComponentRegistry = EmptyComponentRegistry): Boolean =
+public fun WidgetCatalog.isKnownWidgetType(type: String, registry: ComponentRegistry = EmptyComponentRegistry): Boolean =
   widgetSpec(type) != null || registry.isComponent(type)
 
 /**

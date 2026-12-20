@@ -18,8 +18,15 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/KeliverLine.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt'))
+  // MS4-14b: the theme's platform half. The iOS file (pure Kotlin: no dynamic colour) stands in for the Android one, which needs
+  // android.os.Build and does not compile on the JVM (as in keliver-compose-core-composeui's copy of the line).
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/ios/KeliverPlatformTheme.kt'))
+  // The default host's groups (pickers and overlays not shipped, MS4-32 D4) and their levels.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
+    include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
+  }
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/test/kotlin'))
-  filter { line -> line.replace('@@PACKAGE@@', 'hosttemplate') }
+  filter { line -> line.replace('@@PACKAGE@@', 'hosttemplate').replace('@@OWNS_COIL_SINGLETON@@', 'true') }
   into layout.buildDirectory.dir('generated/hostTemplateLine/kotlin')
 }
 
@@ -47,6 +54,16 @@ kotlin {
         implementation libs.assertk
         implementation libs.jetbrains.compose.ui.test
         implementation rootProject.ext.skikoHostRuntime()
+        // MS4-32: the line file names the generated root's widget system and host protocol, and the
+        // host features read the shipped groups' levels (core, coil, values): compiling them here needs
+        // those libraries, and Coil itself (coil-composeui takes it as `implementation`).
+        implementation projects.keliverCompose
+        implementation projects.keliverComposeRootComposeui
+        implementation projects.keliverComposeRootProtocolHost
+        implementation projects.keliverComposeCoreComposeui
+        implementation projects.keliverComposeCoilComposeui
+        implementation projects.keliverComposeCallsComposeui
+        implementation libs.coil.compose.full
       }
     }
   }

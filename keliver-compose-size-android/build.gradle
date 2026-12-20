@@ -13,7 +13,17 @@ apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'app.cash.zipline' // rewrites the host's zipline.take
 
-def samples = rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')
+// The native samples, copied without MS4-05a's generated corpus files (they name a test class and an icon resolver
+// of core's, outside this folder: not size samples). AGP's source set cannot filter a folder, so a task copies it.
+def samplesDir = layout.buildDirectory.dir('generated/sizeSamples/kotlin')
+def samplesCopy = tasks.register('sizeSamplesCopy', Sync) {
+  from(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')) {
+    exclude '**/Generated*Corpus*.kt'
+  }
+  into(samplesDir)
+}
+// A directory, not a provider (AGP refuses providers in its source set): the tasks that read sources depend on the copy below.
+def samples = samplesDir.get().asFile
 def guest = project(':keliver-compose-size-guest')
 
 // The guest's production bundle as assets/size/*, and its scratch public key as a Kotlin constant.
@@ -90,6 +100,7 @@ android {
     nativeOnly { dimension 'route' }
     product { dimension 'route' }
     productCoil { dimension 'route' }
+    productGroups { dimension 'route' }
   }
 
   // Directories, not providers (AGP 9 refuses those here): the tasks below make them first.
@@ -109,10 +120,17 @@ android {
       kotlin.srcDir(keyDir)
       assets.srcDir(assetsDir)
     }
+    productGroups {
+      kotlin.srcDir('src/route/kotlin')
+      kotlin.srcDir(keyDir)
+      assets.srcDir(assetsDir)
+    }
   }
 }
 
 tasks.configureEach { t ->
+  // Every task that reads the source set: the compilers and lint.
+  if ((t.name.startsWith('compile') && t.name.endsWith('Kotlin')) || t.name.toLowerCase().contains('lint')) t.dependsOn(samplesCopy)
   if (t.name.startsWith('compileProduct') && t.name.endsWith('Kotlin')) t.dependsOn(sizeKey)
   if (t.name.startsWith('mergeProduct') && t.name.endsWith('Assets')) t.dependsOn(bundleAssets)
   if (t.name.toLowerCase().contains('lint')) t.dependsOn(bundleAssets, sizeKey)
@@ -128,7 +146,7 @@ dependencies {
   implementation libs.jetbrains.compose.material.icons.extended
   implementation libs.jetbrains.compose.ui
 
-  for (route in ['product', 'productCoil']) {
+  for (route in ['product', 'productCoil', 'productGroups']) {
     add("${route}Implementation", projects.keliverComposeSizeGuest)
     add("${route}Implementation", projects.keliverTreehouseHost)
     add("${route}Implementation", projects.keliverTreehouseHostComposeui)
@@ -141,4 +159,8 @@ dependencies {
     add("${route}Implementation", libs.kotlinx.coroutines.core)
   }
   productCoilImplementation projects.keliverComposeCoilComposeui
+  // The product route's widget system names the optional groups' factory types in every flavor: their widget
+  // interfaces are small and link nothing (the root-widget module already carries them).
+  productGroupsImplementation projects.keliverComposeMaterial3PickersComposeui
+  productGroupsImplementation projects.keliverComposeMaterial3OverlaysComposeui
 }

@@ -32,16 +32,30 @@ tasks.withType(Test).configureEach {
   def testStore = layout.buildDirectory.dir("test-store/${name}").get().asFile
   environment('PORTAL_STORE', testStore.absolutePath)
   doFirst { testStore.deleteDir() }
+  // Tests that read the host templates and the line table through File() (HostFeaturesTemplateTest: each
+  // line's KeliverLine.kt, HostFeatures.kt, dependencies*, groups/): declared, so a change to only those files
+  // reruns them instead of leaving the task UP-TO-DATE or FROM-CACHE (KNOWN_BUGS: undeclared test inputs).
+  inputs.dir(rootProject.file('scripts/templates')).withPropertyName('hostTemplates').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(rootProject.file('scripts/keliver-runtime-line.sh')).withPropertyName('runtimeLineTable')
+  // MS4-32 slice 3: HostFeaturesTemplateTest holds the app-components scaffolder's anchors in the 0.5 line's files.
+  inputs.file(rootProject.file('scripts/keliver-app-components.py')).withPropertyName('appComponentsScaffolder')
+  // MS4-53 slice 4: E2EGeneratedFixtureTest reads the editor E2E suite's generated fixture (declared, same reason).
+  systemProperty('keliver.e2e.generatedFixture', rootProject.file('editor-e2e/fixture-generated').absolutePath)
+  inputs.dir(rootProject.file('editor-e2e/fixture-generated')).withPropertyName('e2eGeneratedFixture').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {
   implementation projects.keliverCapabilities // #16 H1: pure HostHttp replay envelope
   implementation projects.keliverHttpFixtures // S2: matcher shared with the hosts' debug replay
   implementation projects.portalCore
+  implementation projects.portalLegacyCatalog // MS4-53: LegacyCatalog (the catalog its documents are made under)
   implementation projects.portalFlow     // #13 F1: FlowSpec (declarations parsed by ingest)
   implementation projects.portalDocument // V2 M1: live document + op engine
   implementation projects.portalIngest   // V2 M3: recognizer + reconciler
   implementation libs.kotlinx.serialization.json // DocJson wire
+  // MS4-32: bin/keliver-migrate runs portal-migrate's main from relay/lib (below); its own jar is the only
+  // addition (portal-ingest's compiler, serialization and the rest are the relay's already).
+  runtimeOnly projects.portalMigrate
   implementation libs.okhttp // #16 H2: bounded, DNS-pinned secure recording transport
   implementation 'io.methvin:directory-watcher:0.19.0' // V2 M3: fsevents file-watch (JDK WatchService = 2s polling on macOS)
   testImplementation libs.junit
@@ -53,6 +67,12 @@ dependencies {
   testImplementation 'com.google.zxing:core:3.5.3'
   // NF5 H0: Keliver's host feature names (KeliverHostFeatures), which the host templates declare.
   testImplementation projects.keliverCompose
+  // MS4-32 slice 2: the 0.5 templates' HostFeatures.kt reads each shipped group's generated `ComposeApi` constants.
+  testImplementation projects.keliverComposeCoreComposeui
+  testImplementation projects.keliverComposeCoilComposeui
+  testImplementation projects.keliverComposeCallsComposeui
+  testImplementation projects.keliverComposeMaterial3PickersComposeui
+  testImplementation projects.keliverComposeMaterial3OverlaysComposeui
 }
 
 // W3: keliver-publish, the relay's publish without the relay. Its start script
@@ -76,6 +96,17 @@ def keliverCheckStartScripts = tasks.register('keliverCheckStartScripts', Create
 }
 distributions { main { contents { from(keliverCheckStartScripts) { into 'bin' } } } }
 
+// MS4-32: keliver-migrate (the MS4-31 migration tool), the same way: portal-migrate's own jar rides in
+// lib/ (runtimeOnly above), and this start script runs its main on the relay's classpath, so the tools
+// bundle carries no second copy of the Kotlin compiler. bin/keliver-migrate runs it.
+def keliverMigrateStartScripts = tasks.register('keliverMigrateStartScripts', CreateStartScripts) {
+  mainClass = 'dev.keliver.portal.migrate.MainKt'
+  applicationName = 'keliver-migrate-jvm'
+  outputDir = layout.buildDirectory.dir('keliver-migrate-scripts').get().asFile
+  classpath = tasks.named('startScripts').get().classpath
+}
+distributions { main { contents { from(keliverMigrateStartScripts) { into 'bin' } } } }
+
 // The production hosts' index reader, bridge binding and crash rollback (scripts/templates/*/
 // BundleIndex.kt, Bridges.kt and CrashRollback.kt) are template source with a @@PACKAGE@@
 // placeholder. Compile the Android copies into the tests, so BundleIndexTest and BridgeGateTest
@@ -95,9 +126,13 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   // DeviceProxyTest holds the relay's links to what that check accepts.
   from(rootProject.file('scripts/templates/production-host/src/debug/kotlin/DebugBundleLink.kt'))
   from(rootProject.file('scripts/templates/production-host/src/testDebug/kotlin/DebugBundleLinkTest.kt'))
-  // NF5 H0: the host features of the line this checkout builds (what the code above reads as
-  // HostFeatures.implemented), the release identity of the last good record, and their tests.
-  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt'))
+  // NF5 H0: the host features (what the code above reads as HostFeatures.implemented), the release
+  // identity of the last good record, and their tests.
+  // MS4-32 slice 2: the shared host code (BundleIndex.kt and the rest, identical on every line) is tested against the
+  // 0.4 line's declaration, the neutral one (a legacy host with no generated group: the lookups, the engine and bridge
+  // gates and the rollback tests take a bundle without keliver.compose, as they always did). The 0.5 line's declaration
+  // (generated-only, its groups' levels) is held by HostFeaturesTemplateTest and ComposeGateTest through hostline_0_5 below.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.4/kotlin/HostFeatures.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/HostFeaturesTest.kt'))
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/ReleaseIdentity.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/ReleaseIdentityTest.kt'))
@@ -117,6 +152,24 @@ def hostLineTestSource = tasks.register('hostLineTestSource', Copy) {
       filter { text -> text.replace('@@PACKAGE@@', pkg) }
       into pkg
     }
+  }
+  // MS4-32 slice 2: the 0.5 line's levels without the optional groups (the default host), and with both (--pickers --overlays).
+  ['hostline_0_5': ['no-pickers-level.kt', 'no-overlays-level.kt'], 'hostline_0_5_groups': ['pickers-level.kt', 'overlays-level.kt']].each { pkg, files ->
+    files.each { f ->
+      from(rootProject.file("scripts/templates/production-host/src/line-0.5/groups/$f")) {
+        filter { text -> text.replace('@@PACKAGE@@', pkg) }
+        into pkg
+      }
+    }
+  }
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt')) {
+    filter { text -> text.replace('@@PACKAGE@@', 'hostline_0_5_groups') }
+    into 'hostline_0_5_groups'
+  }
+  // The 0.5 line's own HostFeaturesTest (it accepts a generated level's name) runs against its declaration.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/test/kotlin/HostFeaturesTest.kt')) {
+    filter { text -> text.replace('@@PACKAGE@@', 'hostline_0_5') }
+    into 'hostline_0_5'
   }
   into layout.buildDirectory.dir('generated/hostLines/kotlin')
 }

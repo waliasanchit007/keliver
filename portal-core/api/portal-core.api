@@ -70,15 +70,15 @@ public final class dev/keliver/portal/Bind {
 }
 
 public final class dev/keliver/portal/BindingsKt {
-	public static final fun collectContract (Ldev/keliver/portal/WidgetNode;Ldev/keliver/portal/ComponentRegistry;)Ldev/keliver/portal/ScreenContract;
-	public static synthetic fun collectContract$default (Ldev/keliver/portal/WidgetNode;Ldev/keliver/portal/ComponentRegistry;ILjava/lang/Object;)Ldev/keliver/portal/ScreenContract;
+	public static final fun collectContract (Ldev/keliver/portal/WidgetCatalog;Ldev/keliver/portal/WidgetNode;Ldev/keliver/portal/ComponentRegistry;)Ldev/keliver/portal/ScreenContract;
+	public static synthetic fun collectContract$default (Ldev/keliver/portal/WidgetCatalog;Ldev/keliver/portal/WidgetNode;Ldev/keliver/portal/ComponentRegistry;ILjava/lang/Object;)Ldev/keliver/portal/ScreenContract;
 	public static final fun collectPreviewBindingKeys (Ldev/keliver/portal/WidgetNode;)Ljava/util/Set;
 	public static final fun kotlinTypeOf (Ldev/keliver/portal/PropKind;)Ljava/lang/String;
 }
 
 public final class dev/keliver/portal/CatalogTypesKt {
+	public static final fun editableProps (Ldev/keliver/portal/WidgetCatalog;Ljava/lang/String;)Ljava/util/List;
 	public static final fun getMARGIN_SIDES ()Ljava/util/List;
-	public static final fun isDpProp (Ljava/lang/String;Ljava/lang/String;)Z
 	public static final fun isValidUnder (Ldev/keliver/portal/ModifierSpec;Ljava/lang/String;)Z
 	public static final fun marginProps (Ljava/util/List;)Ljava/util/Set;
 }
@@ -116,8 +116,8 @@ public final class dev/keliver/portal/ComponentModelKt {
 	public static final fun getOnDependencyCycle (Ldev/keliver/portal/ComponentSpec;)Z
 	public static final fun getRESERVED_COMPONENT_NAMES ()Ljava/util/Set;
 	public static final fun isColorParamName (Ljava/lang/String;)Z
-	public static final fun isKnownWidgetType (Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;)Z
-	public static synthetic fun isKnownWidgetType$default (Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;ILjava/lang/Object;)Z
+	public static final fun isKnownWidgetType (Ldev/keliver/portal/WidgetCatalog;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;)Z
+	public static synthetic fun isKnownWidgetType$default (Ldev/keliver/portal/WidgetCatalog;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;ILjava/lang/Object;)Z
 	public static final fun isModifierType (Ljava/lang/String;)Z
 }
 
@@ -171,6 +171,73 @@ public final class dev/keliver/portal/ComponentSpec {
 	public final fun getTransparent ()Z
 	public fun hashCode ()I
 	public final fun sampleFor (Ldev/keliver/portal/PropSpec;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/portal/ComposeWidgetCatalog : dev/keliver/portal/WidgetCatalog {
+	public static final field Companion Ldev/keliver/portal/ComposeWidgetCatalog$Companion;
+	public static final field GROUPS_HEADER Ljava/lang/String;
+	public static final field LAZY_ITEM_SCOPE Ljava/lang/String;
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun entry (Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog$Entry;
+	public fun eventParamType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun fitsUnder (Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;)Z
+	public final fun getGroups ()Ljava/util/List;
+	public final fun getModifierEntries ()Ljava/util/List;
+	public fun getModifiers ()Ljava/util/List;
+	public final fun getWidgetEntries ()Ljava/util/List;
+	public fun getWidgets ()Ljava/util/List;
+	public fun isDpProp (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun modifierEntry (Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog$Entry;
+	public fun modifierSpec (Ljava/lang/String;)Ldev/keliver/portal/ModifierSpec;
+	public final fun offeredUnder (Ljava/util/List;)Ljava/util/List;
+	public final fun scopesGivenBy (Ljava/lang/String;)Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+	public fun widgetPropSourceType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun widgetSpec (Ljava/lang/String;)Ldev/keliver/portal/WidgetSpec;
+}
+
+public final class dev/keliver/portal/ComposeWidgetCatalog$Companion {
+	public final fun groupsFromHeader (Ljava/lang/String;)Ljava/util/List;
+	public final fun parse ([Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog;
+	public final fun parseCatalog (Ljava/lang/String;)Ldev/keliver/portal/ComposeWidgetCatalog;
+	public final fun slotScopeKey (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/keliver/portal/ComposeWidgetCatalog$Entry {
+	public final fun getDoc ()Ljava/lang/String;
+	public final fun getGroup ()Ljava/lang/String;
+	public final fun getGuest ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOptIn ()Ljava/util/List;
+	public final fun getParams ()Ljava/util/List;
+	public final fun getReceiverScope ()Ljava/lang/String;
+	public final fun getScope ()Ljava/lang/String;
+	public final fun getSingleContentSlot ()Ldev/keliver/portal/ComposeWidgetCatalog$Param;
+	public final fun getSlots ()Ljava/util/List;
+	public final fun getTag ()I
+	public final fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/portal/ComposeWidgetCatalog$EventArg {
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/portal/ComposeWidgetCatalog$Param {
+	public final fun getDefault ()Ljava/lang/String;
+	public final fun getDoc ()Ljava/lang/String;
+	public final fun getEventArgs ()Ljava/util/List;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNullable ()Z
+	public final fun getOptional ()Z
+	public final fun getPropKind ()Ldev/keliver/portal/PropKind;
+	public final fun getScope ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -263,17 +330,19 @@ public final class dev/keliver/portal/ConditionalsKt {
 	public static final fun conditionKey (Ljava/lang/String;I)Ljava/lang/String;
 	public static final fun conditionProps (Ldev/keliver/portal/Cond;Lkotlin/jvm/functions/Function1;)Ljava/util/Map;
 	public static final fun elseNode (Ldev/keliver/portal/WidgetNode;)Ldev/keliver/portal/WidgetNode;
+	public static final fun fmtConditional (Ldev/keliver/portal/Conditional;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
 	public static final fun getLOGIC_NODE_TYPES ()Ljava/util/Set;
 	public static final fun isConditionKey (Ljava/lang/String;)Z
 	public static final fun operandKotlin (Ljava/lang/Object;)Ljava/lang/String;
 	public static final fun operandType (Ljava/lang/Object;)Ljava/lang/String;
+	public static final fun screenRef (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun termTypeMisfit (Ldev/keliver/portal/CondTest;Ljava/lang/String;)Ljava/lang/String;
 	public static final fun thenChildren (Ldev/keliver/portal/WidgetNode;)Ljava/util/List;
 }
 
 public final class dev/keliver/portal/DesignTokensKt {
-	public static final fun propSourceType (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;)Ljava/lang/String;
-	public static synthetic fun propSourceType$default (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun addTokenImport (Ljava/util/Set;Ljava/lang/Object;Ljava/lang/String;)V
+	public static final fun propSourceType (Ldev/keliver/portal/WidgetCatalog;Ljava/lang/String;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;)Ljava/lang/String;
 	public static final fun tokenFits (Ljava/lang/String;Ljava/lang/Object;)Z
 	public static final fun tokenKindOf (Ljava/lang/Object;)Ljava/lang/String;
 	public static final fun tokenValue (Ljava/lang/Object;)Ljava/lang/Object;
@@ -348,24 +417,6 @@ public final class dev/keliver/portal/FlowEdge {
 
 public final class dev/keliver/portal/FlowGraphKt {
 	public static final fun deriveFlowEdges (Ljava/util/Map;Ljava/util/Map;)Ljava/util/List;
-}
-
-public final class dev/keliver/portal/GeneratedCatalogKt {
-	public static final fun editableProps (Ljava/lang/String;)Ljava/util/List;
-	public static final fun getDpPropKeys ()Ljava/util/Set;
-	public static final fun getModifierSpecs ()Ljava/util/List;
-	public static final fun getWidgetSpecs ()Ljava/util/List;
-	public static final fun widgetSpec (Ljava/lang/String;)Ldev/keliver/portal/WidgetSpec;
-}
-
-public final class dev/keliver/portal/GeneratedExporterKt {
-	public static final fun exportKotlin (Ldev/keliver/portal/WidgetNode;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;)Ljava/lang/String;
-	public static synthetic fun exportKotlin$default (Ldev/keliver/portal/WidgetNode;Ljava/lang/String;Ldev/keliver/portal/ComponentRegistry;ILjava/lang/Object;)Ljava/lang/String;
-	public static final fun getComposableImport ()Ljava/util/Map;
-	public static final fun getEventParamType ()Ljava/util/Map;
-	public static final fun getModifierImport ()Ljava/util/Map;
-	public static final fun getModifierSupportImports ()Ljava/util/Map;
-	public static final fun getSupportImports ()Ljava/util/Map;
 }
 
 public final class dev/keliver/portal/IntDp {
@@ -447,14 +498,21 @@ public final class dev/keliver/portal/PropChoice {
 }
 
 public final class dev/keliver/portal/PropKind : java/lang/Enum {
+	public static final field Alignment Ldev/keliver/portal/PropKind;
+	public static final field Arrangement Ldev/keliver/portal/PropKind;
 	public static final field Bool Ldev/keliver/portal/PropKind;
+	public static final field Code Ldev/keliver/portal/PropKind;
 	public static final field Color Ldev/keliver/portal/PropKind;
 	public static final field Double Ldev/keliver/portal/PropKind;
+	public static final field Dp Ldev/keliver/portal/PropKind;
 	public static final field FloatList Ldev/keliver/portal/PropKind;
+	public static final field Icon Ldev/keliver/portal/PropKind;
 	public static final field Int Ldev/keliver/portal/PropKind;
 	public static final field IntList Ldev/keliver/portal/PropKind;
+	public static final field Shape Ldev/keliver/portal/PropKind;
 	public static final field StringList Ldev/keliver/portal/PropKind;
 	public static final field Text Ldev/keliver/portal/PropKind;
+	public static final field TextUnit Ldev/keliver/portal/PropKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/portal/PropKind;
 	public static fun values ()[Ldev/keliver/portal/PropKind;
@@ -540,6 +598,29 @@ public final class dev/keliver/portal/Token {
 	public final fun getValue ()Ljava/lang/Object;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/keliver/portal/WidgetCatalog {
+	public abstract fun eventParamType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun getModifiers ()Ljava/util/List;
+	public abstract fun getWidgets ()Ljava/util/List;
+	public abstract fun isDpProp (Ljava/lang/String;Ljava/lang/String;)Z
+	public abstract fun modifierSpec (Ljava/lang/String;)Ldev/keliver/portal/ModifierSpec;
+	public fun propSourceType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun widgetPropSourceType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun widgetSpec (Ljava/lang/String;)Ldev/keliver/portal/WidgetSpec;
+}
+
+public final class dev/keliver/portal/WidgetCatalog$Empty : dev/keliver/portal/WidgetCatalog {
+	public static final field INSTANCE Ldev/keliver/portal/WidgetCatalog$Empty;
+	public fun eventParamType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun getModifiers ()Ljava/util/List;
+	public fun getWidgets ()Ljava/util/List;
+	public fun isDpProp (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun modifierSpec (Ljava/lang/String;)Ldev/keliver/portal/ModifierSpec;
+	public fun toString ()Ljava/lang/String;
+	public fun widgetPropSourceType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun widgetSpec (Ljava/lang/String;)Ldev/keliver/portal/WidgetSpec;
 }
 
 public final class dev/keliver/portal/WidgetNode {

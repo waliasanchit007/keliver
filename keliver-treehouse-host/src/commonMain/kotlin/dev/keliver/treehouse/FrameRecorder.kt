@@ -23,12 +23,13 @@ import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.LaidOutItems
-import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import kotlin.concurrent.Volatile
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -98,6 +99,9 @@ public interface FrameRecorderListener {
   }
 }
 
+/** The tag of a widget's `modifierEvent` property in every Keliver schema (`@Property(1000)`): modifiers' callbacks come back on it. */
+private const val MODIFIER_EVENT_TAG = 1000
+
 /**
  * The generated `<Schema>FrameRules` (docs/SHOW_BEFORE_COMPUTE.md 2.4) in one value. The generated
  * object carries the lists under these names, so wiring is one call:
@@ -105,7 +109,7 @@ public interface FrameRecorderListener {
  * ```
  * RecordingRules(
  *   replayableWidgets = MyFrameRules.replayableWidgets,
- *   scrollingWidgets = MyFrameRules.scrollingWidgets,
+ *   atOriginWidgets = MyFrameRules.atOriginWidgets,
  *   …
  * )
  * ```
@@ -116,16 +120,16 @@ public interface FrameRecorderListener {
  * allowlist); but an empty `urlWidgetProperties`, `positionKeyWidgetProperties` or
  * `neverCachedWidgetProperties` (and the modifier forms) is OPEN: a URL or a key is then stored as
  * it is, and a never-cached property too. An empty `blockingWidgetProperties` (and the modifier form)
- * means a `@BlocksFrameWhenTrue` property never blocks, and empty `scrollingWidgets` /
- * `scrollingModifiers` mean nothing counts as scrolling. `textWidgetProperties` empty keeps every string. So pass
+ * means a `@BlocksFrameWhenTrue` property never blocks, and empty `atOriginWidgets` /
+ * `atOriginModifiers` mean nothing has a recorded position. `textWidgetProperties` empty keeps every string. So pass
  * the generated object's lists whole, and never a subset.
  */
 @KeliverFrameFoldApi
 public class RecordingRules(
   public val replayableWidgets: Set<Int>,
   public val replayableModifiers: Set<Int>,
-  public val scrollingWidgets: Set<Int>,
-  public val scrollingModifiers: Set<Int>,
+  public val atOriginWidgets: Set<Int>,
+  public val atOriginModifiers: Set<Int>,
   public val blockingWidgetProperties: Map<Int, Set<Int>>,
   public val blockingModifierProperties: Map<Int, Set<String>>,
   public val textWidgetProperties: Map<Int, Set<Int>>,
@@ -146,6 +150,12 @@ public class RecordingRules(
    * as input, so a screen with a lazy list never records (fail closed, but no frame).
    */
   public val reportEvents: Map<Int, Set<Int>>,
+  /**
+   * Per `@HostReport` modifier tag, the name of its callback-handle property (the generated `reportModifierHandles`):
+   * an event on a node's modifier channel that carries one of those handles, or the payload words sent before it, is
+   * the host reporting a measurement and is not input. Empty counts every modifier event as input.
+   */
+  public val reportModifierHandles: Map<Int, Set<String>>,
 ) {
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
@@ -179,7 +189,7 @@ public class RecordingRules(
  *    with no widget to read: `noMark`, `inconsistent`). [onBatch] does 1 to 3 for a sink that applies
  *    at once;
  * 4. **[laidOut], called after the layout pass that follows a batch which [batchApplied] saw ready**:
- *    only then do the host widgets' `ScrollOrigin` and `TextLines` hold the values of this batch, so
+ *    only then do the host widgets' `FrameOrigin` and `TextLines` hold the values of this batch, so
  *    only then does the recorder read them and decide. If another batch was received in between
  *    ([batchReceived] without its [batchApplied]), [laidOut] does nothing and A4a calls it again after
  *    the next layout; a batch that arrived and was applied re-checks the edge, so the decision is
@@ -203,16 +213,18 @@ public class RecordingRules(
  * - `navigatedInside`: [navigation] says a retained container in the marked subtree shows another
  *   than its first entry;
  * - `input`: [inputSeen], or an event that is not a report ([reportEvents]), came before the edge;
- * - `noScrollOrigin:<tag>`: a node the rules list as scrolling has a widget that is not
- *   [ScrollOrigin] (fail closed); `notAtOrigin`: one is not at its origin;
+ * - `noFrameOrigin:<tag>`: a node the rules list as scrolling has a widget that is not
+ *   [FrameOrigin] (fail closed); `notAtOrigin`: one is not at its origin;
  * - `notReplayable:widget:<tag>` or `notReplayable:modifier:<tag>`: the fold's, a widget or modifier
  *   the rules do not list (a dialog, a sheet, a skeleton), `notCachedRoot`;
- * - `refreshing`: a `@BlocksFrameWhenTrue` property is true;
+ * - `refreshing`: a `@BlocksFrameWhenTrue` property is true, or a `@BlocksFrameWhenPresent` one (a host-state handle) is present;
  * - `notMeasured:<tag>`: in `Shell`, a widget with a text to replace is not [TextLines], or returns
  *   null (or too few strings) for a text property (fail closed); `notMeasured:height:<tag>`: the
  *   widget did lay the text out, but no placeholder of its lines would come out as tall (a script
  *   whose font has taller metrics than the placeholder's: Devanagari under Material's line height),
  *   so the frame is not stored rather than moving what is below it at the swap;
+ *   `notMeasured:noListening`: the UI layer never called [listeningProvided], so no text hooked its layout
+ *   (fail closed: a text without hooks would answer as one never composed);
  * - `layoutStarved`: the UI layer gave up waiting for a quiet layout after the ready edge ([layoutStarved]);
  * - `readyWithdrawn`: the waiting `ready` edge was taken back (or its marker removed) by a later batch
  *   before its layout. That edge was the only one that could write (condition 1), so the recording
@@ -285,6 +297,13 @@ public class FrameRecorder(
     }
 
   override var onFinished: (() -> Unit)? = null
+
+  /** Whether the UI layer said its texts hook their layouts for this recorder ([listeningProvided]). */
+  private var listening = false
+
+  override fun listeningProvided() {
+    listening = true
+  }
 
   /** The UI layer's wait for a quiet layout never ended: nothing is stored, and [recording] says why. */
   override fun layoutStarved() {
@@ -375,11 +394,31 @@ public class FrameRecorder(
   }
 
   private fun isReport(event: UiEvent): Boolean {
-    if (reportEvents.isEmpty()) return false
+    if (reportEvents.isEmpty() && rules.reportModifierHandles.isEmpty()) return false
     val folder = folder ?: return false
     val protocol = event.toProtocol()
     val widgetTag = folder.widgetTagOf(protocol.id) ?: return false
-    return protocol.tag.value in reportEvents[widgetTag.value].orEmpty()
+    if (protocol.tag.value in reportEvents[widgetTag.value].orEmpty()) return true
+    return protocol.tag.value == MODIFIER_EVENT_TAG && isModifierReport(folder, protocol.id, protocol.args)
+  }
+
+  /**
+   * MS4-36 slice 2: an event on a widget's modifier channel (`modifierEvent`, tag 1000 in every schema) is the host
+   * reporting a measurement when the node has a `@HostReport` modifier and the event is that modifier's handle, or one of
+   * the payload words the host sends before it (a word is sent as `-1 - w`, so it is negative; a handle is not). The
+   * handle of any other modifier on the node (a click) is input.
+   */
+  private fun isModifierReport(folder: ChangeFolder, id: Id, args: List<JsonElement>): Boolean {
+    val value = (args.singleOrNull() as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
+    val reporters = folder.modifierElementsOf(id).orEmpty().filter { it.tag.value in rules.reportModifierHandles }
+    if (reporters.isEmpty()) return false
+    if (value < 0) return true
+    return reporters.any { reporter ->
+      val fields = reporter.value as? JsonObject ?: return@any false
+      rules.reportModifierHandles.getValue(reporter.tag.value).any { name ->
+        (fields[name] as? JsonPrimitive)?.content?.toLongOrNull() == value
+      }
+    }
   }
 
   /** Ends the recording with a skip. [silent]: only [recording] says it, the listener is not called. */
@@ -468,9 +507,9 @@ public class FrameRecorder(
     if (input) return Decision.Skip("input")
 
     for (node in subtree) {
-      if (!scrolls(node)) continue
-      val origin = hosted[node.id.value] as? ScrollOrigin
-        ?: return Decision.Skip("noScrollOrigin:${node.widgetTag.value}")
+      if (!hasRecordedPosition(node)) continue
+      val origin = hosted[node.id.value] as? FrameOrigin
+        ?: return Decision.Skip("noFrameOrigin:${node.widgetTag.value}")
       if (!origin.atOrigin) return Decision.Skip("notAtOrigin")
     }
 
@@ -485,22 +524,28 @@ public class FrameRecorder(
     return Decision.Store(key(), result.snapshot, result.content, result.maxAgeMillis)
   }
 
-  private fun scrolls(node: FoldNode): Boolean =
-    node.widgetTag.value in rules.scrollingWidgets ||
-      node.modifierElements.any { it.tag.value in rules.scrollingModifiers }
+  private fun hasRecordedPosition(node: FoldNode): Boolean =
+    node.widgetTag.value in rules.atOriginWidgets ||
+      node.modifierElements.any { it.tag.value in rules.atOriginModifiers }
 
-  /** A `@BlocksFrameWhenTrue` property of the node (or of one of its modifiers) is true. */
+  /**
+   * A `@BlocksFrameWhenTrue` property of the node (or of one of its modifiers) is true, or a `@BlocksFrameWhenPresent`
+   * one (a nullable host-state handle) is present. One list holds both: a Boolean is a JSON primitive and a handle a
+   * JSON object, so the value tells which rule it was.
+   */
   private fun blocksFrame(node: FoldNode): Boolean {
     for (propertyTag in rules.blockingWidgetProperties[node.widgetTag.value].orEmpty()) {
-      if (node.property(propertyTag) == JsonPrimitive(true)) return true
+      if (blocks(node.property(propertyTag))) return true
     }
     for (element in node.modifierElements) {
       val names = rules.blockingModifierProperties[element.tag.value] ?: continue
       val value = element.value as? JsonObject ?: continue
-      if (names.any { value[it] == JsonPrimitive(true) }) return true
+      if (names.any { blocks(value[it]) }) return true
     }
     return false
   }
+
+  private fun blocks(value: JsonElement?): Boolean = value == JsonPrimitive(true) || value is JsonObject
 
   /** The fold's window onto the widgets' `TextLines`, and which widget could not say. */
   private inner class MeasuredText :
@@ -538,6 +583,12 @@ public class FrameRecorder(
     override fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>? {
       val key = nodeId.value to propertyTag
       asked[key] = maxOf(asked[key] ?: 0, stringIndex + 1)
+      if (!listening) {
+        // No listening was provided: no text hooked its layout, and a text without hooks answers as one never
+        // composed (its own line lengths). Fail closed: say nothing about any text.
+        if (unmeasuredTag == null) unmeasuredTag = "noListening"
+        return null
+      }
       val widget = widgets[nodeId.value] as? TextLines
       val perString = widget?.lines(propertyTag)
       val lines = perString?.getOrNull(stringIndex)

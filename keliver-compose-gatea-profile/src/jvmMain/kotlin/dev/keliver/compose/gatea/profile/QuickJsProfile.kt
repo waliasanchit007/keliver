@@ -83,8 +83,32 @@ fun main(args: Array<String>) {
     // NF5's go/no-go (docs/SHOW_BEFORE_COMPUTE.md, appendix): `nf5=fresh+rebind+shown`, `heavy=0+1`.
     try {
       runBlocking(dispatcher) {
-        nf5Runs(bundle, manifest, dispatcher, nf5.split('+'), (a["heavy"] ?: "0").split('+'), warmup, iterations, items, File(out, "$label.jsonl"))
+        nf5Runs(bundle, manifest, dispatcher, nf5.split('+'), (a["heavy"] ?: "0").split('+'), warmup, iterations, items, File(out, "$label.jsonl"), (a["animopen"] ?: "-1").split('+'), (a["animkind"] ?: "animated").split('+'), (a["rounds"] ?: "1").toInt())
       }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
+  // `keep=<dir>`: keep a copy of this run's bundle there, to pass as `bundleB=` (or as the first argument) of a later
+  // run after the guest changed (MS4-20d's before/after).
+  a["keep"]?.let { bundle.copyRecursively(File(it), overwrite = true) }
+  if (a["perframe"] != null) {
+    // MS4-51b slice 2b: the per-frame probe in this engine (docs/COMPOSE_GENERATOR_DESIGN.md §37.2), `perframe=1`.
+    try {
+      perFrameRuns(bundle, manifest, dispatcher, warmup, iterations, File(out, "$label.jsonl"))
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
+  val readlog = a["readlog"]
+  if (readlog != null) {
+    // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).
+    try {
+      runBlocking(dispatcher) { readLogRuns(bundle, dispatcher, readlog.toInt(), warmup, iterations, File(out, "$label.jsonl"), (a["rounds"] ?: "5").toInt(), a["bundleB"]?.let(::File), (a["variants"] ?: "plain+bypass+animated").split('+')) }
     } finally {
       dispatcher.close()
       executor.shutdown()
@@ -144,6 +168,149 @@ fun main(args: Array<String>) {
     else "QJS batches: ${compared + 1} runs sent identical batches at all ${ref.second.size} steps (hash and bytes, against ${ref.first})",
   )
   File(out, "$label.jsonl").writeText(lines.joinToString("\n", postfix = "\n"))
+}
+
+/**
+ * MS4-20b: [rows] rows each reading one animated value (`animated`), against the same rows with a plain
+ * value (`plain`), in QuickJS: the first composition and a pass in which every row's target changes. One
+ * line per variant; the difference is the read log's cost on a list-heavy pass.
+ */
+/**
+ * MS4-51b slice 2b: the per-frame probe and the forms it recognises, run in Zipline's QuickJS (the guest profile's production
+ * bundle; the cases are PerFrameProbeProfile.kt's). Each case is verified once (the form against the lambda's own arithmetic,
+ * measured IN the engine: any failure fails the run), then its probe is timed [iterations] times after [warmup] on the JVM's
+ * clock: the whole `evaluate` call, the probe plus the string it returns. `calls` is how many times the lambda ran.
+ */
+private fun perFrameRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  warmup: Int,
+  iterations: Int,
+  outFile: File,
+) {
+  val lines = ArrayList<String>()
+  val zipline = Zipline.create(dispatcher)
+  try {
+    val quickJs = zipline.quickJs
+    for ((id, module) in manifest.modules) {
+      val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+      zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+    }
+    if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+      quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+    }
+    fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+    println("QJS engine: QuickJS ${QuickJs.version}")
+    val failures = ArrayList<String>()
+    for (case in cmd("perframe:names").split(',')) {
+      val verified = cmd("perframe:$case,verify")
+      if (!verified.contains("\"ok\":true")) failures += verified
+      repeat(warmup) { cmd("perframe:$case,probe") }
+      val times = ArrayList<Double>()
+      repeat(iterations) {
+        val t = System.nanoTime()
+        cmd("perframe:$case,probe")
+        times += (System.nanoTime() - t) / 1e6
+      }
+      val calls = Regex(""""calls":(\d+)""").find(verified)?.groupValues?.get(1)
+      val ulps = Regex(""""maxUlps":([0-9.eE+-]+)""").find(verified)?.groupValues?.get(1)
+      val differing = Regex(""""differing":(\d+)""").find(verified)?.groupValues?.get(1)
+      val line = """{"case":"$case","engine":"${QuickJs.version}","calls":$calls,"probeMedianMs":${median(times)},"probeMinMs":${times.min()},"probeMaxMs":${times.max()},""" +
+        """"iterations":$iterations,"maxUlpsOrOff":$ulps,"differingInputs":$differing,"verified":$verified}"""
+      println("PERFRAME $line")
+      lines += line
+    }
+    outFile.writeText(lines.joinToString("\n", postfix = "\n"))
+    check(failures.isEmpty()) { "the per-frame forms are not within the tolerance in this engine: ${failures.joinToString()}" }
+  } finally {
+    zipline.close()
+  }
+}
+
+private fun readLogRuns(
+  bundle: File,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  rows: Int,
+  warmup: Int,
+  iterations: Int,
+  outFile: File,
+  rounds: Int = 5,
+  bundleB: File? = null,
+  // plain, bypass, animated; `callonly` (the call, its value unread) and `state` (a plain Compose state per row) attribute the rest.
+  variants: List<String> = listOf("plain", "bypass", "animated"),
+) {
+  val lines = ArrayList<String>()
+  // MS4-20d: every round runs each bundle ("A" is the first argument, "B" the `bundleB=` one: before and after a
+  // change) and each variant in turn, so load from other processes on the machine hits them alike. The bypass
+  // variant is the animated rows with the read log switched off (ReadLogRows.kt).
+  val bundles = listOfNotNull<Pair<String, File>>("A" to bundle, bundleB?.let { "B" to it })
+  val manifests = bundles.associate { (tag, dir) -> tag to ZiplineManifest.decodeJson(File(dir, "manifest.zipline.json").readText()) }
+  val warmByRun = LinkedHashMap<String, MutableList<Double>>()
+  val flipByRun = LinkedHashMap<String, MutableList<Double>>()
+  val firstByRun = LinkedHashMap<String, MutableList<Double>>()
+  for (round in 1..rounds) for ((tag, dir) in bundles) for (variant in variants) {
+    val manifest = manifests.getValue(tag)
+    val zipline = Zipline.create(dispatcher)
+    try {
+      val quickJs = zipline.quickJs
+      for ((id, module) in manifest.modules) {
+        val ziplineFile = ZiplineFile.read(Buffer().write(File(dir, module.url).readBytes()))
+        zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+      }
+      if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+        quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+      }
+      fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+      cmd("init:mode=kotlinx,items=20")
+      val t0 = System.nanoTime()
+      val first = cmd("rowsFirst:$rows,$variant")
+      val firstWall = (System.nanoTime() - t0) / 1e6
+      // The first composition again, warm: a new guest run each time (the first sample above pays the animation
+      // code's first use, which only the animated rows reach); the median of [iterations] after [warmup].
+      val warmFirst = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        cmd("close")
+        cmd("init:mode=kotlinx,items=20")
+        val r = cmd("rowsFirst:$rows,$variant")
+        if (i >= warmup) warmFirst += guestMs(r)
+      }
+      cmd("close")
+      cmd("init:mode=kotlinx,items=20")
+      cmd("rowsFirst:$rows,$variant")
+      val flipGuest = ArrayList<Double>()
+      val flipWall = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        val t = System.nanoTime()
+        val r = cmd("rowsFlip")
+        val wall = (System.nanoTime() - t) / 1e6
+        if (i >= warmup) {
+          flipGuest += guestMs(r)
+          flipWall += wall
+        }
+      }
+      val key = "$tag/$variant"
+      warmByRun.getOrPut(key) { ArrayList() } += median(warmFirst)
+      flipByRun.getOrPut(key) { ArrayList() } += median(flipGuest)
+      firstByRun.getOrPut(key) { ArrayList() } += guestMs(first)
+      val line = """{"bundle":"$tag","round":$round,"variant":"$variant","rows":$rows,"firstColdGuestMs":${guestMs(first)},"firstColdWallMs":$firstWall,"firstWarmMedianGuestMs":${median(warmFirst)},""" +
+        """"flipGuestMedianMs":${median(flipGuest)},"flipWallMedianMs":${median(flipWall)},"iterations":$iterations}"""
+      println("READLOG $line")
+      lines += line
+      cmd("close")
+    } finally {
+      zipline.close()
+    }
+  }
+  // Per bundle and variant, across the rounds: the median of the rounds' medians, and the spread (min..max).
+  fun spread(xs: List<Double>) = "${median(xs).r()} (${xs.min().r()}..${xs.max().r()})"
+  for (key in warmByRun.keys) {
+    val summary = "READLOG-SUMMARY $key rows=$rows rounds=$rounds warmFirstGuestMs=${spread(warmByRun.getValue(key))} " +
+      "flipGuestMs=${spread(flipByRun.getValue(key))} coldFirstGuestMs=${spread(firstByRun.getValue(key))}"
+    println(summary)
+    lines += summary
+  }
+  outFile.writeText(lines.joinToString("\n", postfix = "\n"))
 }
 
 private fun batchOf(stepJson: String): String {
@@ -407,10 +574,18 @@ private fun nf5Runs(
   iterations: Int,
   items: Int,
   file: File,
+  animOpens: List<String> = listOf("-1"),
+  animKinds: List<String> = listOf("animated"),
+  rounds: Int = 1,
 ) {
   val lines = ArrayList<String>()
   var wireWritten = false
-  for (heavy in heavies) {
+  // MS4-20d: `animopen=0+2+4+8` (with `animkind=animated|bypass|plain`) adds a run per N animated values on the
+  // opening screen to each heavy x variant; absent, one run with none (the guest's -1).
+  // `animkind=plain+animated` and `rounds=5` interleave the kinds, round by round (the machine's load hits them alike).
+  val cases = (1..rounds).flatMap { r -> heavies.flatMap { h -> animOpens.flatMap { n -> animKinds.map { k -> Triple(h, n, k) to r } } } }
+  for ((case, round) in cases) {
+    val (heavy, animOpen, animKind) = case
     for (variant in variants) {
       val zipline = Zipline.create(dispatcher)
       try {
@@ -423,7 +598,7 @@ private fun nf5Runs(
           quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
         }
         fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
-        cmd("init:mode=kotlinx,items=$items,nf5=$variant,heavy=$heavy")
+        cmd("init:mode=kotlinx,items=$items,nf5=$variant,heavy=$heavy,animopen=$animOpen,animkind=$animKind")
         var t = System.nanoTime()
         val first = cmd("first")
         val firstMs = (System.nanoTime() - t) / 1e6
@@ -468,12 +643,12 @@ private fun nf5Runs(
           """"$k":{"n":${wall[k]!!.size},"wallMedianMs":${median(wall[k]!!).r()},"wallP90Ms":${p90(wall[k]!!).r()},""" +
             """"guestMedianMs":${median(guest[k]!!).r()},"guestP90Ms":${p90(guest[k]!!).r()},"last":${last[k]}}"""
         }
-        val line = """{"nf5":"$variant","heavy":$heavy,"engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,""" +
+        val line = """{"nf5":"$variant","heavy":$heavy,"round":$round,"animopen":$animOpen,"animkind":"$animKind","engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,""" +
           """"firstWallMs":${firstMs.r()},"first":$first,$summary}"""
         lines += line
         println("QUICKJS_NF5 $line")
         println(
-          "QJS NF5 variant=$variant heavy=$heavy " + wall.keys.sorted().joinToString(" ") { k ->
+          "QJS NF5 variant=$variant heavy=$heavy animopen=$animOpen/$animKind " + wall.keys.sorted().joinToString(" ") { k ->
             "$k=${median(wall[k]!!).r()}/p90 ${p90(wall[k]!!).r()} (guest ${median(guest[k]!!).r()}/p90 ${p90(guest[k]!!).r()}; " +
               "creates ${createsOf(last[k]!!)} bytes ${Regex("\"bytes\":([0-9]+)").find(last[k]!!)?.groupValues?.get(1)})"
           } + " first=${firstMs.r()}",

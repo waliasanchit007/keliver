@@ -18,7 +18,7 @@ package dev.keliver.compose.extras
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.core.compose.ExtraShimmer
-import dev.keliver.compose.internal.splitModifierEvents
+import dev.keliver.compose.internal.rememberModifierEvents
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.graphics.Shape
@@ -30,6 +30,8 @@ import dev.keliver.compose.ui.graphics.Shape
 @KeliverExperimentalApi
 @Composable
 public fun Shimmer(modifier: Modifier = Modifier, shape: Shape = RectangleShape) {
-  val split = splitModifierEvents(modifier)
+  // In the composition, as the generated stubs: a callback modifier chained on it gets this composition's scope
+  // (cancelled with it), and a per-frame or guest-connection refusal waiting for a widget stub settles here.
+  val split = rememberModifierEvents(modifier)
   ExtraShimmer(shape = shape, modifierEvent = split.events, modifier = split.modifier)
 }

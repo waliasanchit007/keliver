@@ -146,6 +146,52 @@ class RecordedScopeEmitTest {
     assertTrue("internal fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScopeOwn(" in host)
   }
 
+  /**
+   * MS4-45: the semantics receiver's properties are extension properties in Compose; each `var` that crosses is a
+   * recorded setter, written in the widget API's package (where the same-source rewrite looks), whose own `error`
+   * recorder must not capture the getter's `error(...)`.
+   */
+  @Test fun semanticsPropertiesAreExtensionSetters() {
+    val recv = "androidx.compose.ui.semantics.SemanticsPropertyReceiver"
+    val api = first.guest.getValue("dev/keliver/compose/ui/semantics/GeneratedRecording.kt")
+    for (name in listOf("contentDescription", "stateDescription", "testTag", "traversalIndex", "isTraversalGroup", "role", "maxTextLength", "contentType")) {
+      assertTrue("$recv#$name=" in first.lock.scopes, "$name is a recorded setter in the lock")
+      assertTrue("public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.$name:" in api, "$name is an extension property in the API package")
+    }
+    assertTrue("public typealias SemanticsPropertyReceiver = dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver" in api)
+    // `error(text)` is a recorded function of the same package, so a getter's own failure names kotlin.error.
+    assertTrue("get() = kotlin.error(\"not readable\")" in api && "get() = error(" !in api, "no getter resolves error() to the recorded one")
+    // The role is the widget API's hand-mirrored Role (an int on the wire), not a second Role class.
+    val role = function(api, "public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.role:")
+    assertTrue("dev.keliver.compose.ui.semantics.Role" in role && "RoleCodec.toJson(value)" in role, role)
+    assertTrue("decodeRole(a.getValue(\"role\"))?.let { role = it }" in host, "the host decodes the int to Compose's Role, and an unknown int sets none")
+    // `awtRole` is desktop-only: not in the guest API, not even as a stub.
+    assertFalse("awtRole" in api, "awtRole is excluded")
+    assertFalse("$recv#awtRole=" in first.lock.scopes)
+    // A callback function that needs a value back from the guest is a stub with the reason (K13).
+    assertTrue("`SemanticsPropertyReceiver.getTextLayoutResult` is not recorded: a parameter's type does not cross" in api)
+    assertTrue("`SemanticsPropertyReceiver.onImeAction` is not recorded: a parameter's type does not cross" in api)
+    // MS4-45 slice 2: the actions are written by hand (the config's `excluded`): no stub, no command, no lock entry.
+    for (name in listOf("onClick", "onLongClick", "customActions", "fillableData", "onFillData", "pageDown", "setText")) {
+      assertFalse(".SemanticsPropertyReceiver.$name(" in api || ".SemanticsPropertyReceiver.$name:" in api, "$name is left to the hand-written declarations")
+      assertFalse(first.lock.scopes.keys.any { it.startsWith("$recv#$name") }, "$name has no lock entry")
+    }
+  }
+
+  /**
+   * MS4-45 slice 2 (review L3): a name in the semantics scope's `excluded` list leaves the generated guest API (no stub),
+   * so it must be declared by hand; else a guest gets a bare "unresolved reference" and every overload vanishes silently.
+   * `awtRole` is the one exclusion that is deliberately not declared (desktop-only).
+   */
+  @Test fun everyExcludedSemanticsNameHasAHandDeclaration() {
+    val excluded = config.scopes.first { it.type == "androidx.compose.ui.semantics.SemanticsPropertyReceiver" }.excluded - "awtRole"
+    val hand = File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/ui/semantics/SemanticsActions.kt").readText()
+    for (name in excluded) {
+      val declared = Regex("""public (fun|var) SemanticsPropertyReceiver\.$name\b""").containsMatchIn(hand)
+      assertTrue(declared, "`$name` is excluded from the generated semantics API but SemanticsActions.kt does not declare it")
+    }
+  }
+
   @Test fun theHostValueIsTheOnlyOneTheRecorderCarries() {
     val bad = ScopeConfig(type = config.scopes.first { it.type == DRAW_SCOPE }.type, hostValues = setOf("center"))
     val broken = ValuesConfig(

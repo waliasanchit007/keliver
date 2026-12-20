@@ -1,0 +1,14 @@
+{
+  "group": "fixture-root",
+  "level": 1,
+  "dependencies": {
+    "dev.keliver.compose.core.KeliverComposeCore": {
+      "tag": 10,
+      "since": 1
+    },
+    "example.app.schema.FixtureComponents": {
+      "tag": 100,
+      "since": 1
+    }
+  }
+}

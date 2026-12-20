@@ -14,6 +14,8 @@ apply plugin: 'dev.keliver.schema'
 dependencies {
   api projects.keliverComposeCoreSchema
   api projects.keliverComposeCoilSchema
+  api projects.keliverComposeMaterial3PickersSchema
+  api projects.keliverComposeMaterial3OverlaysSchema
 }
 
 redwoodSchema {

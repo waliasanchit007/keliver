@@ -69,6 +69,11 @@ else
 fi
 
 SCREEN="$APP/src/jsMain/kotlin/screens/inventory.kt"
+# The constraints a W3 row's own edit leaves alone. On the local-maven route every entry carries `compose` (the
+# generated levels) and `engine`, and a generated-only host skips an entry without `compose` (MS4-32 R1), so the
+# rows that rewrite or compare an entry's constraints (S13, S15, w3_caps) must not read or drop those two.
+# Empty on the central and repo legs: their rows behave as before.
+W3_KEEP=""; if [ "${LIBRARIES:-central}" = local-maven ]; then W3_KEEP="compose engine"; fi
 w3_title(){  # $1 from, $2 to: the edit a developer makes; no relay involved
   sed -i.bak "s/text = \"$1\"/text = \"$2\"/" "$SCREEN" && rm -f "$SCREEN.bak" && grep -q "text = \"$2\"" "$SCREEN"
 }
@@ -243,7 +248,7 @@ drive title Backroom S12static; fold "S12: after the promotion the screen reads 
 # S13 (W4.5): a staged rollout at 0%. v5 ("Loft") is in the index on stable,
 # but no install's bucket is below 0, so this host stays on v4.
 w3_title Backroom Loft && w3_publish v5-rollout0 --rollout 0 && grep -q "published v5 (sequence 5, channel stable" "$EV/w3-publish-v5-rollout0.log" \
-  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==5 and e["constraints"]=={"rollout":0} else 1)' "$W3/site/bundles/index.json" \
+  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==5 and {k:v for k,v in e["constraints"].items() if k not in sys.argv[2].split()}=={"rollout":0} else 1)' "$W3/site/bundles/index.json" "$W3_KEEP" \
   && ok "S13: keliver-publish wrote v5 at sequence 5 with constraints.rollout 0" || { bad "S13: publish v5 at rollout 0"; tail -20 "$EV/w3-publish-v5-rollout0.log"; }
 launch prod "$EV/logcat-static-rollout0.txt"
 C="$EV/logcat-static-rollout0.txt"
@@ -278,7 +283,7 @@ drive title Loft S14bstatic; fold "S14b: the screen still reads Loft" $?
 # S15 (W4.5): a host-version gate. v6 ("Attic") needs host version 999; this host
 # is version 1 (versionCode / CFBundleVersion), so it skips v6 and stays on v5.
 w3_title Loft Attic && w3_publish v6-gated --min-host-version 999 && grep -q "published v6 (sequence 6, channel stable" "$EV/w3-publish-v6-gated.log" \
-  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==6 and e["constraints"]=={"minHostVersion":999} else 1)' "$W3/site/bundles/index.json" \
+  && python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["entries"][-1]; sys.exit(0 if e["sequence"]==6 and {k:v for k,v in e["constraints"].items() if k not in sys.argv[2].split()}=={"minHostVersion":999} else 1)' "$W3/site/bundles/index.json" "$W3_KEEP" \
   && ok "S15: keliver-publish wrote v6 with constraints.minHostVersion 999" || { bad "S15: publish v6"; tail -20 "$EV/w3-publish-v6-gated.log"; }
 cp "$W3/site/bundles/index.json" "$EV/w3-index-w45.json" 2>/dev/null
 launch prod "$EV/logcat-static-gated.txt"
@@ -296,8 +301,8 @@ drive title Loft S15static; fold "S15: the screen still reads Loft" $?
 # so v6 loads ("Attic"). The CLI's index is put back afterwards.
 cp "$W3/site/bundles/index.json" "$W3/index.s15"
 w3_caps(){  # $1 = the one capability v6's entry requires
-  python3 -c 'import json,sys; p,c=sys.argv[1:3]; i=json.load(open(p)); e=[x for x in i["entries"] if x["sequence"]==6][0]; e.pop("constraints",None); e["capabilities"]=[c]; json.dump(i,open(p,"w"))' \
-    "$W3/site/bundles/index.json" "$1"
+  python3 -c 'import json,sys; p,c,keep=sys.argv[1:4]; i=json.load(open(p)); e=[x for x in i["entries"] if x["sequence"]==6][0]; k={n:v for n,v in e.get("constraints",{}).items() if n in keep.split()}; e.pop("constraints",None); k and e.update(constraints=k); e["capabilities"]=[c]; json.dump(i,open(p,"w"))' \
+    "$W3/site/bundles/index.json" "$1" "$W3_KEEP"
 }
 w3_caps HostCamera@1 && cp "$W3/site/bundles/index.json" "$EV/w3-index-s16-missing.json" \
   && ok "S16: v6's entry now requires HostCamera@1 and nothing else gates it" || bad "S16: could not edit the index"
@@ -337,12 +342,14 @@ w3_v7_requests(){  # the static server's requests under bundles/v7/ since line $
 w3_v7_bridged(){  # $1 $2 the scenarios' names; $3 v7's keliver.bridges (one bridge); $4 what the host refuses with; $5 what it is
   local skipped="$1" refused="$2" value="$3" refusal="$4" what="$5" V7="" n0 req C
   cp "$APP/build.gradle" "$W3/build.gradle.s17"
-  printf '\n// %s (CI only): this bundle calls a bridge no host here can take.\nzipline { metadata.put("keliver.bridges", "%s") }\n' "$skipped" "$value" >> "$APP/build.gradle"
-  w3_title Attic Cellar && w3_publish "v7-$skipped" && grep -q "published v7 (sequence 7, channel stable" "$EV/w3-publish-v7-$skipped.log" \
+  # 0.4 line: a hand-written metadata line; local-maven: a stand-in contract the plugin derives it from (bridge-stub.sh).
+  w3_declare_bridge "$APP" "$skipped" "$value" \
+    && w3_title Attic Cellar && w3_publish "v7-$skipped" && grep -q "published v7 (sequence 7, channel stable" "$EV/w3-publish-v7-$skipped.log" \
     && python3 -c 'import json,sys; i=json.load(open(sys.argv[1])); e=[x for x in i["entries"] if x["sequence"]==7][0]; m=json.load(open(sys.argv[2])); import re; n,mn,sh=re.fullmatch(r"([^@]+)@([0-9]+)(?:#([0-9a-f]{16}))?",sys.argv[3]).groups(); w={"min":int(mn)}; w.update({"shape":sh} if sh else {}); sys.exit(0 if m.get("metadata",{}).get("keliver.bridges")==sys.argv[3] and e.get("constraints",{}).get("bridges",{}).get(n)==w else 1)' \
       "$W3/site/bundles/index.json" "$W3/site/bundles/v7/manifest.zipline.json" "$value" \
     && V7=1 && ok "$skipped: v7's signed manifest declares $value, and the CLI put it in v7's entry" || { bad "$skipped: publish v7 declaring a bridge"; tail -20 "$EV/w3-publish-v7-$skipped.log"; }
   cp "$W3/build.gradle.s17" "$APP/build.gradle"
+  w3_undeclare_bridge "$APP"
   w3_title Cellar Attic || bad "$skipped: the screen's title was not put back to Attic"
   if [ -n "$V7" ]; then
     w3_caps HostSqlDriver@1 && cp "$W3/site/bundles/index.json" "$EV/w3-index-$skipped.json"
@@ -377,7 +384,7 @@ w3_v7_bridged(){  # $1 $2 the scenarios' names; $3 v7's keliver.bridges (one bri
   cp "$W3/index.s15" "$W3/site/bundles/index.json" && rm -rf "${W3:?}/site/bundles/v7"
 }
 if grep -rq 'BRIDGES_METADATA_KEY' "$APP/host-android/src/main/kotlin"; then
-  w3_v7_bridged S17 S17b AbsentBridge@1 \
+  w3_v7_bridged S17 S17b "$(w3_absent_value)" \
     "bridge refused: the bundle needs AbsentBridge@1, which this host does not serve" "a bridge this host does not serve"
 else
   skip "S17, S17b: this host predates B4 (no bridge gate in its BundleIndex.kt)"
@@ -388,6 +395,21 @@ if [ "${W3_BRIDGED:-0}" = 1 ]; then
     "CiStub@1 at another shape than this host's"
 else
   skip "S17c, S17d: this host declares no bridge (from before B5a, or its bridged build failed: see the B5 FAIL)"
+fi
+
+# MS4-23's R2 (a higher compose level is skipped, a forged manifest is refused): local-maven only,
+# where the app is generated and its bundles carry a signed keliver.compose (w3/compose-levels.sh).
+if [ "${LIBRARIES:-central}" = local-maven ]; then
+  w3_r2_launch(){ launch prod "$EV/logcat-static-$1.txt"; C="$EV/logcat-static-$1.txt"; }
+  w3_r2_screen(){ drive title "$2" "$1static" > "$EV/$1-screen.txt" 2>&1; }
+  # shellcheck disable=SC2034 # read by compose-levels.sh
+  W3_URL="https://$HOST_ADDR:8443"
+  # shellcheck disable=SC2034 # read by compose-levels.sh
+  W3_TAGP="$HOST_TAG: "
+  # shellcheck source=compose-levels.sh
+  . "$HERE/w3/compose-levels.sh"
+  if grep -rq 'compose refused' "$APP/host-android/src/main/kotlin"; then w3_r2_compose
+  else skip "R2a, R2a2, R2c: this host has no compose gate (its BundleIndex.kt predates MS4-23)"; fi
 fi
 
 # The newest bundle this host has run, for S7, S9 and S9b.
@@ -450,7 +472,6 @@ grep -q "rollback refused: sequence [0-9]* is below 9" "$F" && grep -q "$HOST_TA
   && ok "S9c: the newest bundle refused below the floor, then the fall-back's cached bundle refused too" \
   || bad "S9c: $(grep -E "$HOST_TAG|codeLoad" "$F" | tail -5 | tr '\n' ' ')"
 grep -q "$HOST_TAG: codeLoadSuccess" "$F" && bad "S9c: something loaded" || ok "S9c: no code loaded"
-adb -s "$SERIAL" shell rm -f /sdcard/s9c.xml; adb -s "$SERIAL" shell uiautomator dump /sdcard/s9c.xml > /dev/null 2>&1
-adb -s "$SERIAL" shell cat /sdcard/s9c.xml > "$EV/s9c.xml"
+anr_dump /sdcard/s9c.xml "$EV/s9c.xml"
 grep -q 'text="Bundle did not load"' "$EV/s9c.xml" && ok "S9c: the screen says 'Bundle did not load'" || bad "S9c: no 'Bundle did not load' on screen"
 kill "$SERVE_PID" 2>/dev/null; wait "$SERVE_PID" 2>/dev/null; SERVE_PID=""

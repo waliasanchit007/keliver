@@ -49,21 +49,36 @@ them visually in a web portal that round-trips to the .kt files in git.
 
 **Environment:** `JAVA_HOME=$(/usr/libexec/java_home -v 17)` for every gradle
 command. `gh` resolves to upstream cashapp/redwood — use
-`GH_REPO=waliasanchit007/keliver`. `ci.yml`'s build runs on hosted macOS
-(repo variable `CI_RUNNER=macos-latest`); `ios-host.yml` runs on the owner's
-self-hosted Mac `keliver-mac` (`IOS_RUNNER=self-hosted`; fork PRs stay hosted;
-its relay uses :8478, never the owner's :8077). `scripts/prepush.sh` runs the
+`GH_REPO=waliasanchit007/keliver`. `ci.yml` has two build jobs: `linux-build` ("Build (Linux: JVM, Android, JS, wasm, guards)",
+`ubuntu-latest`, everything that is not Apple, also on drafts) and `build` ("Build (iOS: Apple compiles, links,
+simulator tests)", hosted macOS via repo variable `CI_RUNNER=macos-latest`, skipped on drafts; both must pass);
+`ios-host.yml` runs on GitHub-hosted
+`macos-15` (repo variable `IOS_RUNNER=macos-15`, set 2026-11-21, the self-hosted
+runner `keliver-mac` being unreliable; fork PRs stay hosted; its relay uses :8478,
+never the owner's :8077). `scripts/prepush.sh` runs the
 local checks for what a branch changed. `git-lfs` is required before cloning — `*.png` is LFS-tracked, and a
 clone without it fails checkout partway.
 
 **Key modules:** `keliver-material*` (76-widget lib + schema), `portal-relay`
 (:8077 server — ingest/write-back/publish; needs `PORTAL_REPO=<app repo>` env),
 `portal-ingest` (PSI recognizer/reconciler), `portal-core`/`portal-document`
-(tree + ops engine), `portal-render` (shared RenderNode), `portal-editor` (the
-REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; a consumer
+(tree + ops engine; the widget catalog is an INPUT — `WidgetCatalog`, which
+`UiDocument` carries and `collectContract` takes; neither holds a catalog of its own),
+`portal-legacy-catalog` (legacy's generated `GeneratedCatalog.kt`/`GeneratedExporter.kt`
+and `LegacyCatalog : WidgetCatalog`, package `dev.keliver.portal`; MS4-53 slice 1),
+`portal-render` (legacy's RenderNode only), `portal-preview` (the preview contracts:
+`AppPreviewEntry`, `PreviewBindings`, personas, flows, `CompiledComponent`; published),
+`portal-compose-render` (published editor canvas for
+Compose-shaped screens, `ComposeCanvas`; product groups only),
+`portal-editor` (the
+REUSABLE editor shell — `runPortalEditor(entry: AppPreviewEntry)`; draws the generated
+canvas only; a consumer
 app ships a per-app editor by depending on it + supplying its own AppPreviewEntry),
-`web-spike` (Keliver's OWN thin editor executable = shell + AppLibPreview → :8096),
-`portal-schema-codegen` (schemas → catalog/exporter/RenderNode — regenerate when
+`portal-editor-legacy` (legacy's canvas for the shell, plugged in through
+`LegacyEditorSupport`: `runPortalEditor(entry, flows, legacy = LegacyEditor)`; MS4-53 slice 3a),
+`web-spike` (Keliver's OWN thin editor executable = shell + legacy canvas + AppLibPreview → :8096),
+`portal-schema-codegen` (schemas → catalog/exporter into `portal-legacy-catalog`, RenderNode
+into `portal-render`; `portal-core` holds no generated file — regenerate when
 schemas change, CI has a staleness guard).
 
 **Dev loop (current):** relay `PORTAL_REPO=$PWD ./gradlew :portal-relay:run`
@@ -93,6 +108,13 @@ previous run left output in `build/spotless-clean` (any failed run does), so the
 fail/pass and PASSES on code CI rejects (the three 2026-11-29 breaks: #339, #345, #354). The build
 plugin now refuses `spotless*` under `--rerun-tasks`, and so `check` and `build`, which run
 them; run plain `spotlessCheck` (a plain run fails every time, verified).
+A second hole, closed 2026-12-05: with ktlint's code style left implicit, a fresh JVM (`--no-daemon`, every
+CI run) passed a `&&` chain that a warm daemon rejected (#377 passed, then main failed). The plugin now names
+`ktlint_code_style`; a local check that must match CI runs `spotlessCheck --no-daemon` too.
+That was not the whole cause (2026-12-12, #420): left unset, ktlint's `condition-wrapping` rule ran in some
+fresh JVMs and not in others, so the same file passed and failed alternately, locally and on CI (runs
+with `--no-daemon --no-build-cache` and fresh build directories). The plugin now disables it by name. A rule whose verdict matters is named
+in the plugin's `editorConfigOverride`, never left to ktlint's default.
 
 **Gates before "done":** `apiCheck` + affected module tests + (portal changes)
 ingest round-trip on a real screen + (widget changes) device render. The
@@ -105,7 +127,9 @@ screenshot → surgical write-back round-trip.
 RedwoodBuildPlugin.kt, tag `vX.Y.Z`, `gh workflow run
 publish-maven-central.yml -f ref=vX.Y.Z` (guards tag==const). `v*` also fires
 publish.yml. Pre-gate locally: `publishToMavenLocal -PkeliverVersion=X.Y.Z
--DRELEASE_SIGNING_ENABLED=false` + `apiCheck`.
+-DRELEASE_SIGNING_ENABLED=false` + `apiCheck` (and `apiCheck -PkeliverLegacy` for the legacy dumps).
+`keliver-material-*`, `portal-render`, `portal-legacy-catalog` and `portal-editor-legacy` publish only with
+`-PkeliverLegacy` (Q17; neither Central workflow passes it; the local-maven reference route does).
 
 *Tools bundle* (`keliver-portal-tools-X.Y.Z.zip`, a GitHub release asset): bump
 `build-support/portal-tools.version`, tag **`portal-tools-vX.Y.Z`**. That tag

@@ -129,13 +129,16 @@ The scaffolders write the toolchain that the app's Keliver version
 each line has one column in `scripts/keliver-runtime-line.sh` (the tools
 bundle's `bin/`). For the scaffolders that write a toolchain, that table is
 the only place these versions live: `keliver-init`, the device target, the
-Android and iOS hosts and `keliver-app-wrapper.sh` all read it. The one
-exception is the editor (`keliver-new-editor.sh`): it still writes the 0.4
-line's Kotlin 2.2.0 and Compose 1.8.2 itself, so it reads the table only to
-find the app's line and **refuses** any line but 0.4 ("the editor supports 0.4
-apps until the 0.5 editor ships"). It has to take its versions from the table
-before the 0.5.0 libraries are released, whose release preflight builds an
-editor at the release version (`docs/PORTAL_TOOLS_RELEASE.md`, step 0).
+Android and iOS hosts, the editor (`keliver-new-editor.sh`, since MS4-53
+slice 3b: it takes its line's Kotlin and Compose from the table, so a 0.5 app
+gets Kotlin 2.4.21 and Compose 1.12.2, and a 0.4 app the 0.4 line's 2.2.0 and
+1.8.2) and `keliver-app-wrapper.sh` all read it. The editor of each line is a
+different build: the 0.4 editor is `portal-editor`, `portal-flow` and the 0.4
+widget libraries; the 0.5 editor is generated-only (`portal-editor`,
+`portal-preview`, `portal-compose-render`, `portal-flow` and the guest modules
+of the app's `composeGroups`), with no legacy artifact. The release preflight
+builds the 0.5 editor at the release version (`docs/PORTAL_TOOLS_RELEASE.md`,
+step 0).
 Before 0.5.0 the table changed nothing: the 0.4
 line's output was byte-identical to what the scaffolders wrote before the table,
 and the host selftests compare it with recorded sha256 manifests
@@ -772,7 +775,9 @@ carry `constraints`:
   shape it was built against (`{"ShopActions": {"min": 2, "shape": "…"}}`). The
   publisher copies it from the manifest's **signed** `keliver.bridges` metadata
   (`ShopActions@2#<shape>`), which the app's build writes with
-  `zipline { metadata.put('keliver.bridges', …) }`; it is never typed into the
+  `zipline { metadata.put('keliver.bridges', …) }` (0.4 line) or, on the 0.5 line, the
+  `dev.keliver.compose-manifest` plugin derives from the generated contracts (MS4-26);
+  it is never typed into the
   index. A host takes the entry only when it serves each bridge at that version
   or later (and, at that very version, with the same shape). It checks the
   manifest again at load, on the network and on a cache start, and refuses one
@@ -1216,7 +1221,8 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   ```
   It writes `build/generated/redwood/hostBaselineProfile/keliver-<schema>-host-baseline-prof.txt`
   (method and startup-class rules for `<schema package>.protocol.host` and below,
-  `<package>.widget` and `<package>.modifier` of the schema and each dependency) into every
+  `<package>.widget` and `<package>.modifier` of the schema and each dependency; for a generated group, also its
+  `<package>.composeui` renderers and the value codecs, `dev.keliver.compose.ui` and `dev.keliver.compose.wire`) into every
   variant's `baselineProfiles` sources. It is a plugin on the Android module, not an option of the
   generator plugins, because the generated host code usually lives in a JVM module and AGP takes a
   library's profile only from an AAR. Your own widget implementations (hand-written, in your
@@ -1235,6 +1241,56 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   new name. For the host's own packages 108 of 112 were listed; the other 4 had been removed or
   merged by R8 (not checked class by class). What AGP 8.x does here was not checked. No keep rule
   was needed for the profile. A debuggable build skips the profile altogether.
+
+### The cached first frame (NF5 (A); the 0.5 line, off as shipped)
+
+From the 0.5 line the host's `KeliverLine.kt` and `HostFeatures.kt` carry the pieces of the cached first frame
+([`SHOW_BEFORE_COMPUTE.md`](SHOW_BEFORE_COMPUTE.md) is the design): a screen whose guest marks it with
+`Modifier.cachedFrame(…)` is drawn on a cold start from a stored recording of its last first frame while the guest's code loads, and
+the guest's own tree replaces it at the marker's `ready`. **It is off as shipped**, because the owner reads the A6 gates
+(A-1 to A-8) before it is on by default; and the host wires only the half that lives in the line's two files (below).
+
+**The one off switch** is `HostFeatures.cachedFrames` in `HostFeatures.kt` (`false`). Off, the host declares no
+`keliver.cachedFrame@1` (a guest then writes no markers, as before), creates no store and no recorder, and draws exactly the live content.
+On, it declares that feature and, when the app has installed the cached frame (`KeliverCachedFrames.install(...)`), wraps the content
+on show (never an update's hidden content) in `FrameHandOff` and `CachedFrameContent`, records the next start's frame, and draws a
+stored frame only as the start table allows (2.8: `cache-first` and `parallel` draw it at once if its identity is the cached release's,
+and under `parallel` it goes the moment the lookup names another release (decision 8, option (c)); `network-first` draws it only after the
+lookup names the frame's own manifest). Its rules are the generated root's `KeliverComposeFrameRules` (core, coil, values, icons-core
+and the pickers and overlays groups the root includes; a group the host did not ship never sends its tags, and a frame that names an
+unknown tag is discarded, never drawn).
+
+**Installing it** (once per process, from your own start code, `HostApp.kt` on Android; the iOS host's `MainViewController.kt` the same
+way): build the store for the platform (`androidFrameStore(context)`; `iosFrameStore` on iOS), give it the cache name, the key of a frame
+for a release (engine, widget version, schema hash, route, configuration, variant: 5.1) and the cached release's recorded identity, and
+say who knows the signed-in account (`FrameAccounts.NONE`: the app has no accounts; `HOST`: your code calls `KeliverCachedFrames.session(id)`
+at every start and on every login and logout, next to `discardPrefetched()`; `GUEST`: the store opens from the session recorded at the last
+start, but this host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST`). **Until the account is known
+the store refuses every read and write** (fail closed): an app that calls neither gets no frames. A session change deletes every frame
+before `session()` returns. **The key's `configuration` part must include the system's dark-mode setting** (design 5.1): the host's theme
+follows it (MS4-14b), so a frame recorded in light mode must not be drawn in dark mode, and your `keyFor` is what tells them apart
+(the template builds no key: it is yours). Left out, a dark-mode switch replays a light frame once a start mode is wired.
+
+**What this PR's wiring does not do yet** (it needs three calls in the shared host files, `KeliverHost.kt` and `KeliverScreen.kt`, which
+every line ships byte for byte, so adding them moves the 0.4 line's recorded output: the decision is in the A5 PR): the host does not yet
+set `CachedFrameWiring.startMode` and `.lookup` from `StartChoice.mode` and the lookup's step, `.loadedRelease` from `codeLoadSuccess`, nor does
+it show the frame before the host's state is `Running` (so under `parallel` the frame appears when the screen composes, not while the lookup runs).
+Until those are set `startMode` is null and no frame is ever drawn: the content then composes **live alone** (no hand-off, so nothing is hidden and
+every tap reaches it), as it does when the start table has already ruled the frame out. And **until `loadedRelease` is set nothing is recorded**
+(a frame is filed under the release that drew it, never under the cached one, 2.8): so an app that does not set it gets live content and no frames.
+
+**What `Shell` does not hide (I2).** A frame's level is the guest's choice per screen: `Whole` keeps everything the screen showed, `Shell` keeps
+the structure with the texts replaced by placeholders of the same line count (an allowlist: only `cached()` texts survive). **`Shell` removes
+strings; the structure and every non-text value remain**: which nodes exist and how many, numbers, booleans, colours and style tokens. Where
+those are sensitive (a balance's bar length, a flag that says an account is overdue), mark the subtree `notCached()` or do not cache the
+screen. The generated review list (`KeliverComposeFrameRules.review.txt`) names every property whose value a frame keeps; reading it is how
+you decide. A frame is deleted when the session changes, when the app's build changes, when the release differs, at its `maxAge` (24 h at most,
+whatever the guest asks), and with `KeliverCachedFrames.clear(route)` for data your native screens change. Frames live in the app's
+no-backup storage, are never logged, and never leave the device.
+
+**A screen with a search field records no frame yet** (the text field is not replayable until NF5 decision 14 lands in the product groups'
+rules, MS4-36 slice 2): the recorder says `skipped:notReplayable…` and the live screen draws as before. A screen whose guest sends an event
+(a tap, a TalkBack action, a tap in a dialog) before its `ready` also records nothing (`input`).
 
 ## 3. Your own production iOS host
 
@@ -1819,8 +1875,13 @@ server fed by `keliver-publish`:
   Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0. An app on another Kotlin
   can't embed it as source. A prebuilt, published host library would remove
   that; it isn't published.
-- **The theme** is Material 1: your Material 3 theme doesn't reach the Keliver
-  screen.
+- **The theme.** Your own Material theme doesn't reach the Keliver screen. A
+  0.5-line host (`appRuntime.keliverVersion` 0.5.0 or later) draws and tells the
+  guest a Material 3 theme of its own: the light or dark scheme by the system's
+  setting (`isSystemInDarkTheme()`), so a guest's theme reads follow dark mode.
+  Dynamic colour (Android 12+) is off; to turn it on, set `DYNAMIC_COLOR` to
+  `true` in the host's `KeliverLine.kt`. To use your own colours, edit
+  `KeliverTheme` in the same file. A 0.4-line host has Material 1 (no snapshot).
 - **Dependency versions.** Compose, OkHttp, Coil and the rest resolve together
   with your app's. From 0.3.15, `--embed` prints the module's dependency floor
   beside your app's declared versions before it writes, and says which of

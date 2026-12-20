@@ -15,20 +15,43 @@
  */
 package dev.keliver.portal.ingest
 
+import dev.keliver.compose.animation.EnterTransitionCodec
+import dev.keliver.compose.animation.ExitTransitionCodec
+import dev.keliver.compose.animation.core.AnimationConstants
+import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.AnimationSpecWireCodec
+import dev.keliver.compose.animation.core.FastOutSlowInEasing
+import dev.keliver.compose.animation.core.LinearEasing
+import dev.keliver.compose.animation.core.TweenSpec
+import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.animation.fadeIn
+import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.foundation.BorderStroke
+import dev.keliver.compose.foundation.BorderStrokeCodec
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.HorizontalArrangementCodec
+import dev.keliver.compose.foundation.layout.IntrinsicSize
+import dev.keliver.compose.foundation.layout.IntrinsicSizeCodec
 import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.layout.PaddingValuesCodec
 import dev.keliver.compose.foundation.layout.VerticalArrangementCodec
+import dev.keliver.compose.foundation.pager.PageSize
+import dev.keliver.compose.foundation.pager.PageSizeCodec
 import dev.keliver.compose.foundation.shape.CircleShape
+import dev.keliver.compose.foundation.shape.CornerBasedShape
+import dev.keliver.compose.foundation.shape.CornerSize
 import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.foundation.shape.ZeroCornerSize
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.AlignmentCodec
 import dev.keliver.compose.ui.HorizontalAlignmentCodec
 import dev.keliver.compose.ui.VerticalAlignmentCodec
+import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
+import dev.keliver.compose.ui.graphics.ColorFilter
+import dev.keliver.compose.ui.graphics.ColorFilterCodec
 import dev.keliver.compose.ui.graphics.ColorRefs
 import dev.keliver.compose.ui.graphics.FilterQuality
 import dev.keliver.compose.ui.graphics.FilterQualityCodec
@@ -36,10 +59,16 @@ import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.graphics.ShapeReference
+import dev.keliver.compose.ui.graphics.painter.ColorPainter
+import dev.keliver.compose.ui.graphics.painter.Painter
+import dev.keliver.compose.ui.graphics.painter.PainterCodec
+import dev.keliver.compose.ui.graphics.painter.VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector
 import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
 import dev.keliver.compose.ui.layout.ContentScale
 import dev.keliver.compose.ui.layout.ContentScaleCodec
+import dev.keliver.compose.ui.state.ToggleableState
+import dev.keliver.compose.ui.state.ToggleableStateCodec
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.TextStyleCodec
 import dev.keliver.compose.ui.text.font.FontFamily
@@ -60,6 +89,7 @@ import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import dev.keliver.compose.ui.unit.em
 import dev.keliver.compose.ui.unit.sp
+import dev.keliver.compose.wire.FloatRangeWire
 import dev.keliver.compose.wire.JsonCodec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -73,6 +103,8 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -106,8 +138,23 @@ internal object ComposeValues {
     handValueAlias(type)?.let { return read(e, it) }
     val x = unparen(e)
     if (x.text == "null") return Read.No("`null` is not a ${type.substringAfterLast('.')}")
+    if (type == FLOAT_RANGE) return floatRange(x)
+    if (type == GRID_CELLS) return gridCells(x, "GridCells")
+    if (type == STAGGERED_GRID_CELLS) return gridCells(x, "StaggeredGridCells")
+    if (type == LONG) return longLiteral(x)
+    rememberedState(x, type)?.let { return it }
     val handValue: Any? = try {
       when (type) {
+        // MS4-29f: the guest's own small mirrors (an enum's name, a page size, a solid border) the widget API takes by name.
+        INTRINSIC_SIZE -> named(x, "IntrinsicSize", INTRINSIC_SIZES)
+        TOGGLEABLE_STATE -> named(x, "ToggleableState", TOGGLEABLE_STATES)
+        PAGE_SIZE -> pageSize(x)
+        BORDER_STROKE -> borderStroke(x)
+        PAINTER -> painter(x)
+        COLOR_FILTER -> colorFilter(x)
+        ENTER_TRANSITION -> call(x)?.takeIf { it.receiver == null && it.name == "fadeIn" && it.args.isEmpty() }?.let { fadeIn() }
+        EXIT_TRANSITION -> call(x)?.takeIf { it.receiver == null && it.name == "fadeOut" && it.args.isEmpty() }?.let { fadeOut() }
+        FINITE_ANIMATION_SPEC -> tweenSpec(x)
         DP -> dp(x)
         TEXT_UNIT -> textUnit(x)
         COLOR -> color(x)
@@ -134,7 +181,8 @@ internal object ComposeValues {
       return Read.No("`${x.text.oneLine()}`: ${e.message}")
     }
     if (handValue != null) return Read.Ok(encode(type, handValue))
-    if (type in HAND_VALUE_TYPES) {
+    // A border a `*Defaults` factory makes (`ButtonDefaults.outlinedButtonBorder(enabled = false)`) is a factory call below.
+    if (type in HAND_VALUE_TYPES && type != BORDER_STROKE) {
       return Read.No("`${x.text.oneLine()}` is not a ${type.substringAfterLast('.')} the ED0 value table reads")
     }
     if (GeneratedComposeValueTable.supports(type)) {
@@ -144,7 +192,58 @@ internal object ComposeValues {
         Read.No("`${x.text.oneLine()}`: ${e.message}")
       }
     }
+    val factories = ComposeIngest.catalog().factoriesMaking(type)
+    if (factories.isNotEmpty()) return readFactory(x, type, factories)
     return Read.No("a ${type.substringAfterLast('.')} value is not in the ED0 value table")
+  }
+
+  /**
+   * MS4-17i: `ButtonDefaults.buttonColors(containerColor = …)`, a value only a `*Defaults` factory makes, as the guest's
+   * recorded call `{"f":<factory tag>,"a":{"<parameter tag>":<value>}}` (DefaultsCall): the arguments the source writes, each in
+   * its type's wire form. The generator's editor metadata lists the factories (`factories`), so a new factory needs no change here.
+   */
+  private fun readFactory(x: KtExpression, type: String, factories: List<ComposeCatalog.Factory>): Read {
+    val simple = type.substringAfterLast('.')
+    val shown = "`${x.text.oneLine()}`"
+    val parsed = parsedCall(x)
+    val owner = parsed?.receiver?.let { path(it) }?.lastOrNull()
+    if (parsed == null || owner == null) return Read.No("$shown is not a $simple (a call of one of ${factories.map { it.owner.substringAfterLast('.') + "." + it.name }.distinct().joinToString()})")
+    val named = factories.filter { it.name == parsed.name && it.owner.substringAfterLast('.') == owner }
+    if (named.isEmpty()) return Read.No("$shown is not a $simple a generated `*Defaults` factory makes")
+    for (f in named) {
+      val params = f.params.map { GeneratedComposeValueTable.Parameter(it.name, it.type, it.optional, false) }
+      val values = sourceArgs(parsed, params) ?: continue
+      val args = linkedMapOf<String, JsonElement>()
+      var fits = true
+      for (p in f.params) {
+        val expression = values[p.name]?.singleOrNull()?.getArgumentExpression() ?: continue
+        val encoded = encodeArgument(expression, p.type + if (p.nullable) "?" else "")
+        if (encoded == null) {
+          fits = false
+          break
+        }
+        args[p.tag.toString()] = encoded
+      }
+      if (!fits) continue
+      val wire = buildJsonObject {
+        put("f", JsonPrimitive(f.tag))
+        if (args.isNotEmpty()) put("a", JsonObject(args))
+      }
+      return Read.Ok(Json.encodeToString(JsonElement.serializer(), wire))
+    }
+    return Read.No("$shown matches no overload of $owner.${parsed.name} with arguments the ED0 value table reads")
+  }
+
+  /** The Kotlin of the recorded factory call [wire] (`{"f":…}`), or null when [type] has no such factory. */
+  private fun spellFactory(type: String, wire: JsonObject): Spelled? {
+    val f = ComposeIngest.catalog().factoryByTag(wire["f"]?.jsonPrimitive?.int ?: return null)?.takeIf { it.returns == type.removeSuffix("?") } ?: return null
+    val args = wire["a"] as? JsonObject ?: JsonObject(emptyMap())
+    val imports = linkedSetOf(f.owner)
+    val parts = f.params.mapNotNull { p ->
+      val v = args[p.tag.toString()] ?: return@mapNotNull null
+      "${p.name} = " + if (v is JsonNull) "null" else SemanticsBlocks.value(p.type, v, imports)
+    }
+    return Spelled("${f.owner.substringAfterLast('.')}.${f.name}(${parts.joinToString(", ")})", imports)
   }
 
   /** A Float literal (`1f`, `0.5f`, `1.0F`), or null. */
@@ -160,9 +259,16 @@ internal object ComposeValues {
 
   /** The canonical spelling of the wire value [json] of the guest type [type]. */
   fun spell(type: String, json: String): Spelled {
+    if (type == SemanticsBlocks.BLOCK_TYPE) return SemanticsBlocks.spell(json)
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
+    if (type == LONG) return Spelled(j.jsonPrimitive.content, emptySet())
+    if (j is JsonObject && CODE_KEY in j && isStateType(type)) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
+    if (type == GRID_CELLS) return spellGridCells("GridCells", j)
+    if (type == STAGGERED_GRID_CELLS) return spellGridCells("StaggeredGridCells", j)
+    if (type == FLOAT_RANGE) return FloatRangeWire.Codec.fromJson(j).let { Spelled("${floatText(it.start)}..${floatText(it.endInclusive)}", emptySet()) }
+    if (j is JsonObject && "f" in j) spellFactory(type, j)?.let { return it }
     if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
       return GeneratedComposeValueTable.spell(type, json) ?: error("no spelling for $type")
     }
@@ -189,6 +295,26 @@ internal object ComposeValues {
       CONTENT_SCALE -> spellNamed("ContentScale", "dev.keliver.compose.ui.layout", CONTENT_SCALES, ContentScaleCodec.fromJson(j))
       IMAGE_VECTOR -> spellIcon(ImageVectorCodec.fromJson(j).name)
       FILTER_QUALITY -> spellNamed("FilterQuality", GRAPHICS, FILTER_QUALITIES, FilterQualityCodec.fromJson(j))
+      INTRINSIC_SIZE -> spellNamed("IntrinsicSize", "dev.keliver.compose.foundation.layout", INTRINSIC_SIZES, IntrinsicSizeCodec.fromJson(j))
+      TOGGLEABLE_STATE -> spellNamed("ToggleableState", "dev.keliver.compose.ui.state", TOGGLEABLE_STATES, ToggleableStateCodec.fromJson(j))
+      PAGE_SIZE -> spellPageSize(PageSizeCodec.fromJson(j))
+      BORDER_STROKE -> BorderStrokeCodec.fromJson(j).let { b ->
+        val width = DpCodec.toJson(b.width).let { spell(DP, it.toString()) }
+        val color = spellColor(b.color)
+        Spelled("BorderStroke(${width.text}, ${color.text})", setOf("dev.keliver.compose.foundation.BorderStroke") + width.imports + color.imports)
+      }
+      PAINTER -> when (val p = PainterCodec.fromJson(j)) {
+        is VectorPainter -> spellIcon(p.image.name).let { Spelled("rememberVectorPainter(${it.text})", it.imports + "$GRAPHICS.vector.rememberVectorPainter") }
+        is ColorPainter -> spellColor(p.color).let { Spelled("ColorPainter(${it.text})", it.imports + "$GRAPHICS.painter.ColorPainter") }
+        else -> error("no spelling for the painter $p")
+      }
+      ENTER_TRANSITION -> if (j == EnterTransitionCodec.toJson(fadeIn())) Spelled("fadeIn()", setOf("dev.keliver.compose.animation.fadeIn")) else error("no spelling for the transition $j")
+      EXIT_TRANSITION -> if (j == ExitTransitionCodec.toJson(fadeOut())) Spelled("fadeOut()", setOf("dev.keliver.compose.animation.fadeOut")) else error("no spelling for the transition $j")
+      FINITE_ANIMATION_SPEC -> spellTween(j)
+      COLOR_FILTER -> ColorFilterCodec.fromJson(j).let { f ->
+        require(f.blendMode == BlendMode.SrcIn) { "no spelling for a ColorFilter with the blend mode ${f.blendMode}" }
+        spellColor(f.color).let { Spelled("ColorFilter.tint(${it.text})", it.imports + "$GRAPHICS.ColorFilter") }
+      }
       else -> error("no spelling for $type")
     }
   }
@@ -226,22 +352,6 @@ internal object ComposeValues {
         ?.takeIf { c.lambdaArguments.isEmpty() && c.typeArgumentList == null }
     }
     else -> null
-  }
-
-  private fun themeReference(e: KtExpression, type: String): Any? {
-    val p = path(e)
-    if (type == SHAPE && p != null && p.size == 3 && p[0] == "MaterialTheme" && p[1] == "shapes" && p[2] in THEME_SHAPES) {
-      return ShapeReference.of("shapes.${p[2]}")
-    }
-    if (type == TEXT_STYLE) {
-      val copySource = call(e)?.takeIf { it.name == "copy" }?.receiver?.let(::path)
-      val isThemeSource = p == listOf("LocalTextStyle", "current") ||
-        (p?.size == 3 && p[0] == "MaterialTheme" && p[1] == "typography" && p[2] in TYPE_SCALE) ||
-        copySource == listOf("LocalTextStyle", "current") ||
-        (copySource?.size == 3 && copySource[0] == "MaterialTheme" && copySource[1] == "typography" && copySource[2] in TYPE_SCALE)
-      if (isThemeSource) return textStyle(e)
-    }
-    return null
   }
 
   private data class ParsedCall(val receiver: KtExpression?, val name: String, val args: List<KtValueArgument>)
@@ -455,7 +565,7 @@ internal object ComposeValues {
     return JsonArray(items.map { encodeArgument(it, type) ?: return null })
   }
 
-  private fun encodeArgument(e: KtExpression, declaredType: String): JsonElement? {
+  internal fun encodeArgument(e: KtExpression, declaredType: String): JsonElement? {
     val nullable = declaredType.endsWith("?")
     val type = declaredType.removeSuffix("?")
     if (unparen(e).text == "null") return if (nullable) JsonNull else null
@@ -483,6 +593,7 @@ internal object ComposeValues {
       "kotlin.Float" -> floatArgument(expression)?.let(::floatWire)
       "kotlin.Double" -> doubleLiteral(expression)?.let(::JsonPrimitive)
       "kotlin.String" -> stringLiteral(expression)
+      "kotlin.Char" -> charLiteral(expression)
       "androidx.compose.ui.unit.Dp" -> dp(expression)?.let { DpCodec.toJson(it) }
       "androidx.compose.ui.unit.TextUnit" -> textUnit(expression)?.let { TextUnitCodec.toJson(it) }
       "androidx.compose.ui.graphics.Color" -> color(expression)?.let { ColorCodec.toJson(it) }
@@ -531,6 +642,37 @@ internal object ComposeValues {
     }
     if (!text.startsWith('"') || !text.endsWith('"') || '$' in text) return null
     return runCatching { Json.parseToJsonElement(text) as? JsonPrimitive }.getOrNull()?.takeIf { it.isString }
+  }
+
+  /** MS4-17e (§30.2): a `Char` literal (`'*'`, `'\u2022'`, `'\n'`) as the one-character string it travels as in a record. */
+  private fun charLiteral(e: KtExpression): JsonElement? {
+    val text = e.text
+    if (text.length < 3 || !text.startsWith('\'') || !text.endsWith('\'')) return null
+    val body = text.substring(1, text.length - 1)
+    val c = when {
+      body.length == 1 && body[0] != '\\' && body[0] != '\'' -> body[0]
+      body.length == 6 && body.startsWith("\\u") -> body.substring(2).toIntOrNull(16)?.toChar() ?: return null
+      body.length == 2 && body[0] == '\\' -> when (body[1]) {
+        'n' -> '\n'
+        'r' -> '\r'
+        't' -> '\t'
+        'b' -> '\b'
+        '\'', '"', '\\', '$' -> body[1]
+        else -> return null
+      }
+      else -> return null
+    }
+    return JsonPrimitive(c.toString())
+  }
+
+  private fun charText(c: Char): String = when {
+    c == '\'' -> "\\'"
+    c == '\\' -> "\\\\"
+    c == '\n' -> "\\n"
+    c == '\r' -> "\\r"
+    c == '\t' -> "\\t"
+    c.code < 0x20 || c.code > 0x7E -> "\\u" + c.code.toString(16).padStart(4, '0')
+    else -> c.toString()
   }
 
   private fun floatWire(value: Float): JsonElement = when {
@@ -677,6 +819,7 @@ internal object ComposeValues {
         Spelled(float, emptySet())
       }
       "kotlin.String" -> value.jsonPrimitive.content.let { Spelled(kotlinString(it), emptySet()) }
+      "kotlin.Char" -> value.jsonPrimitive.content.singleOrNull()?.let { Spelled("'${charText(it)}'", emptySet()) }
       "androidx.compose.ui.unit.Dp" -> {
         val v = DpCodec.fromJson(value).value
         if (v.isNaN()) Spelled("Dp.Unspecified", setOf("$UNIT.Dp")) else Spelled("${num(v)}.dp", setOf("$UNIT.dp"))
@@ -735,6 +878,116 @@ internal object ComposeValues {
     return Regex("""\d+(\.\d+)?[fF]?""").matchEntire(t)?.let { t.trimEnd('f', 'F').toFloat() }
   }
 
+  /**
+   * MS4-29c: a `ClosedFloatingPointRange<Float>` written `a..b` with Float literals (`0f..100f`, `-1f..1f`, `0.5f..1.5f`), as the
+   * wire [FloatRangeWire] (`[start, endInclusive]`). `rangeTo(…)`, a variable bound and an Int range (`0..10`, a different type) are
+   * not read.
+   */
+  /**
+   * MS4-29d: `GridCells.Fixed(2)`, `GridCells.Adaptive(96.dp)`, `GridCells.FixedSize(120.dp)` (and the staggered grid's
+   * `StaggeredGridCells`), the guest mirrors' wire `["f",n]`, `["a",dp]`, `["s",dp]`. A count or size that is not a literal is not read.
+   */
+  private fun gridCells(x: KtExpression, owner: String): Read {
+    val shown = "`${x.text.oneLine()}`"
+    val c = call(x)
+    if (c == null || c.receiver?.let { path(it) } != listOf(owner)) return Read.No("$shown is not a $owner written `$owner.Fixed(n)`, `$owner.Adaptive(n.dp)` or `$owner.FixedSize(n.dp)`")
+    val arg = c.args.singleOrNull()?.takeIf { it.getArgumentName() == null || it.getArgumentName()!!.asName.asString() in setOf("count", "minSize", "size") }?.getArgumentExpression()
+      ?: return Read.No("$shown takes one argument")
+    val wire: JsonElement = when (c.name) {
+      "Fixed" -> {
+        val n = intLit(arg)?.takeIf { it > 0 } ?: return Read.No("$shown: the count is not a positive Int literal")
+        JsonArray(listOf(JsonPrimitive("f"), JsonPrimitive(n)))
+      }
+      "Adaptive", "FixedSize" -> {
+        val d = dp(arg)?.value?.takeIf { it > 0f } ?: return Read.No("$shown: the size is not a positive `n.dp` literal")
+        JsonArray(listOf(JsonPrimitive(if (c.name == "Adaptive") "a" else "s"), JsonPrimitive(d)))
+      }
+      else -> return Read.No("$shown is not a $owner this table reads (`Fixed`, `Adaptive`, `FixedSize`)")
+    }
+    return Read.Ok(Json.encodeToString(JsonElement.serializer(), wire))
+  }
+
+  private fun spellGridCells(owner: String, j: JsonElement): Spelled {
+    val a = j.jsonArray
+    val pkg = if (owner == "GridCells") "dev.keliver.compose.foundation.lazy.grid" else "dev.keliver.compose.foundation.lazy.staggeredgrid"
+    val v = a[1].jsonPrimitive
+    return when (a[0].jsonPrimitive.content) {
+      "f" -> Spelled("$owner.Fixed(${v.int})", setOf("$pkg.$owner"))
+      "a" -> Spelled("$owner.Adaptive(${num(v.float)}.dp)", setOf("$pkg.$owner", "$UNIT.dp"))
+      "s" -> Spelled("$owner.FixedSize(${num(v.float)}.dp)", setOf("$pkg.$owner", "$UNIT.dp"))
+      else -> error("no spelling for a $owner of kind ${a[0]}")
+    }
+  }
+
+  private fun floatRange(x: KtExpression): Read {
+    val shown = "`${x.text.oneLine()}`"
+    if (x !is KtBinaryExpression || x.operationToken != KtTokens.RANGE) return Read.No("$shown is not a Float range written `a..b`")
+    fun bound(side: KtExpression?): Float? = side?.let(::signedFloatLiteral)
+    val start = bound(x.left) ?: return Read.No("$shown: the start is not a Float literal (`1f`)")
+    val end = bound(x.right) ?: return Read.No("$shown: the end is not a Float literal (`1f`)")
+    return Read.Ok(Json.encodeToString(JsonElement.serializer(), FloatRangeWire.Codec.toJson(FloatRangeWire(start, end))))
+  }
+
+  /**
+   * MS4-29c: `rememberScrollState()`, `rememberLazyListState(initialFirstVisibleItemIndex = 3)`, `rememberTimePickerState(12, 30)`: the
+   * `remember<X>State` factory of a state handle of type `<X>State` (`ScrollState`, `LazyListState`, …) is a code reference, read
+   * ONLY when every argument is a literal (a number, a string without a template, a Boolean, `null`) or there are none. It rides as
+   * `{"code":"<source text>"}` and is spelled back as that text, so the editor keeps the call as the author wrote it. It is not
+   * evaluated: the handle exists on the guest only, and the host never sees a value for it. An argument naming a binding, a local or an
+   * item variable is not read (it would name something out of scope after a move or a copy), nor is a call with a trailing lambda
+   * (`rememberPagerState { 3 }`): both stay RawCode, with the reason.
+   */
+  private fun rememberedState(x: KtExpression, type: String): Read? {
+    if (!isStateType(type)) return null
+    val simple = type.removeSuffix("?").substringAfterLast('.')
+    val c = parsedCall(x) ?: (x as? KtCallExpression)?.let { k -> (k.calleeExpression as? KtNameReferenceExpression)?.let { ParsedCall(null, it.getReferencedName(), k.valueArguments) } } ?: return null
+    // MS4-29d: `rememberModalBottomSheetState(..)` makes a `SheetState`, whose factory is not named after its type.
+    val factory = if (simple == "SheetState") "rememberModalBottomSheetState" else "remember$simple"
+    if (c.receiver != null || c.name != factory) return null
+    val shown = "`${x.text.oneLine()}`"
+    for (arg in c.args) {
+      val e = arg.getArgumentExpression()
+      // MS4-29d: a trailing lambda whose body is one literal (`rememberPagerState { 3 }`: the page count) is as literal as an argument.
+      val lambda = (arg as? org.jetbrains.kotlin.psi.KtLambdaArgument)?.getLambdaExpression() ?: e as? org.jetbrains.kotlin.psi.KtLambdaExpression
+      if (lambda != null) {
+        val body = lambda.bodyExpression?.statements?.singleOrNull()
+        if (lambda.valueParameters.isEmpty() && body != null && isLiteral(body)) continue
+      }
+      if (lambda != null || e == null || !isLiteral(e)) {
+        return Read.No("$shown: `${arg.text.oneLine()}` is not a literal; a state factory is kept as written only when its arguments are literals (a binding, local or item variable may be out of scope after a move)")
+      }
+    }
+    return Read.Ok(Json.encodeToString(JsonElement.serializer(), buildJsonObject { put(CODE_KEY, JsonPrimitive(x.text.trim())) }))
+  }
+
+  /** A guest type `<X>State` (the types a `remember<X>State` factory makes). */
+  private fun isStateType(type: String): Boolean =
+    type.removeSuffix("?").substringAfterLast('.').let { it.endsWith("State") && it.length > "State".length }
+
+  /** A number, a string without a template, a Boolean, `null` (with a leading minus on a number) or a constant named through its type. */
+  private fun isLiteral(e: KtExpression): Boolean {
+    val x = unparen(e)
+    return when {
+      x is KtPrefixExpression -> x.operationToken == KtTokens.MINUS && x.baseExpression?.let { it is KtConstantExpression } == true
+      x is KtConstantExpression -> true
+      // A constant named through its type (`DrawerValue.Closed`, `SheetValue.Hidden`): no binding, local or item variable.
+      x is KtDotQualifiedExpression -> path(x)?.let { p -> p.size >= 2 && p.first().first().isUpperCase() } == true
+      x is org.jetbrains.kotlin.psi.KtStringTemplateExpression -> x.entries.all { it is org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry || it is org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry }
+      else -> false
+    }
+  }
+
+  private const val CODE_KEY = "code"
+
+  private fun signedFloatLiteral(e: KtExpression): Float? {
+    val x = unparen(e)
+    if (x is KtPrefixExpression && x.operationToken == KtTokens.MINUS) return x.baseExpression?.let(::floatLiteral)?.let { -it }
+    return floatLiteral(x)
+  }
+
+  /** A Float literal's Kotlin text: `0` → `0f`, `0.5` → `0.5f`. */
+  private fun floatText(f: Float): String = num(f) + "f"
+
   private fun floatArgument(e: KtExpression): Float? {
     floatLiteral(e)?.let { return it }
     return when (path(e)) {
@@ -789,6 +1042,8 @@ internal object ComposeValues {
     val c = call(e) ?: return null
     if (c.receiver == null && c.name == "Color" && c.args.size == 1 && c.args[0].getArgumentName() == null) {
       val t = c.args[0].getArgumentExpression()!!.text.trim()
+      // MS4-29c: an Int colour (`Color(-1)`, `Color(-16777216)`) is the ARGB bits of the Int, as `Color(color: Int)` reads it.
+      Regex("""-?\d+""").matchEntire(t)?.let { decimal -> return decimal.value.toIntOrNull()?.let { Color((it.toLong() and 0xFFFFFFFFL)) } }
       val hex = Regex("""0[xX]([0-9a-fA-F]{1,8})L?""").matchEntire(t)?.groupValues?.get(1) ?: return null
       return Color(hex.toLong(16))
     }
@@ -809,11 +1064,23 @@ internal object ComposeValues {
       }
     }
     val c = call(e) ?: return null
-    if (c.receiver != null) return null
+    if (c.receiver != null) {
+      // MS4-17i: `SegmentedButtonDefaults.itemShape(index = 0, count = 3)`, which the guest computes (design §31).
+      return if (c.name == "itemShape" && path(c.receiver)?.lastOrNull() == "SegmentedButtonDefaults") itemShape(c) else null
+    }
     val rounded = when (c.name) {
       "RoundedCornerShape" -> true
       "CutCornerShape" -> false
       else -> return null
+    }
+    // MS4-17i: four named `CornerSize(…)` corners (what `itemShape`'s start and end shapes spell as).
+    if (c.args.isNotEmpty() &&
+      c.args.all { it.getArgumentName() != null } &&
+      c.names.all { it in CORNERS } &&
+      c.args.any { cornerSize(it.getArgumentExpression()!!) != null }
+    ) {
+      val v = CORNERS.map { n -> c.named(n)?.let { cornerSize(it) ?: return null } ?: ZeroCornerSize }
+      return if (rounded) RoundedCornerShape(v[0], v[1], v[2], v[3]) else CutCornerShape(v[0], v[1], v[2], v[3])
     }
     if (c.args.size == 1 && c.args[0].getArgumentName() == null) {
       val a = c.args[0].getArgumentExpression()!!
@@ -828,6 +1095,35 @@ internal object ComposeValues {
       return RoundedCornerShape(topStart = v[0], topEnd = v[1], bottomEnd = v[2], bottomStart = v[3])
     }
     return null
+  }
+
+  /** `CornerSize(50)` (a percent) or `CornerSize(8.dp)`. */
+  private fun cornerSize(e: KtExpression): CornerSize? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "CornerSize" && it.args.size == 1 } ?: return null
+    val a = c.arg(0, "size") ?: c.arg(0, "percent") ?: return null
+    return dp(a)?.let { CornerSize(it) } ?: intLit(a)?.let { CornerSize(it) }
+  }
+
+  /**
+   * `SegmentedButtonDefaults.itemShape(index, count[, baseShape])` for Int literals: the guest's own arithmetic
+   * (`GuestComputedDefaults`): `baseShape` for one button, its start for the first, its end for the last, a rectangle
+   * between; the default `baseShape` is `CircleShape` (the full-corner token Compose draws as a circle).
+   */
+  private fun itemShape(c: Call): Shape? {
+    if (!c.names.all { it in setOf("index", "count", "baseShape") }) return null
+    val index = c.arg(0, "index")?.let(::intLit) ?: return null
+    val count = c.arg(1, "count")?.let(::intLit) ?: return null
+    val base = c.arg(2, "baseShape")?.let { shape(it) ?: return null } ?: CircleShape
+    // A theme shape is a ShapeReference (a CornerBasedShape with no corners until the host answers): refuse it.
+    if (base !is CornerBasedShape || base is ShapeReference) return null
+    if (count == 1) return base
+    fun corners(ts: CornerSize, te: CornerSize, be: CornerSize, bs: CornerSize): Shape =
+      if (base is CutCornerShape) CutCornerShape(ts, te, be, bs) else RoundedCornerShape(ts, te, be, bs)
+    return when (index) {
+      0 -> corners(base.topStart, ZeroCornerSize, ZeroCornerSize, base.bottomStart)
+      count - 1 -> corners(ZeroCornerSize, base.topEnd, base.bottomEnd, ZeroCornerSize)
+      else -> RectangleShape
+    }
   }
 
   private fun textStyle(e: KtExpression): TextStyle? {
@@ -867,6 +1163,78 @@ internal object ComposeValues {
     val c = call(e) ?: return null
     if (c.receiver == null && c.name == "FontWeight" && c.args.size == 1) return c.arg(0, "weight")?.let(::intLit)?.let(::FontWeight)
     return null
+  }
+
+  /** MS4-29f: `PageSize.Fill` and `PageSize.Fixed(200.dp)` (wire `["fill"]`, `["fixed", dp]`). */
+  private fun pageSize(e: KtExpression): PageSize? {
+    named(e, "PageSize", mapOf("Fill" to PageSize.Fill))?.let { return it }
+    val c = call(e)?.takeIf { it.receiver?.let(::path) == listOf("PageSize") && it.name == "Fixed" && it.args.size == 1 } ?: return null
+    return c.arg(0, "pageSize")?.let(::dp)?.let { PageSize.Fixed(it) }
+  }
+
+  /** MS4-29f: `BorderStroke(1.dp, Color(0xFF…))` (a solid colour; a brush overload is not mirrored in the guest). */
+  private fun borderStroke(e: KtExpression): BorderStroke? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "BorderStroke" && it.args.size == 2 } ?: return null
+    val width = c.arg(0, "width")?.let(::dp) ?: return null
+    val color = c.arg(1, "color")?.let(::color) ?: return null
+    return BorderStroke(width, color)
+  }
+
+  /** MS4-29f: the painters a host can rebuild: `rememberVectorPainter(Icons.Filled.Info)` and `ColorPainter(color)` (docs: Painter.kt). */
+  private fun painter(e: KtExpression): Painter? {
+    val c = call(e)?.takeIf { it.receiver == null && it.args.size == 1 } ?: return null
+    val arg = c.arg(0, if (c.name == "ColorPainter") "color" else "image") ?: return null
+    return when (c.name) {
+      "rememberVectorPainter" -> icon(arg)?.let { VectorPainter.of(it) }
+      "ColorPainter" -> color(arg)?.let { ColorPainter(it) }
+      else -> null
+    }
+  }
+
+  /** MS4-29f: `ColorFilter.tint(color)` with the default blend mode (`SrcIn`); another blend mode is not read. */
+  private fun colorFilter(e: KtExpression): ColorFilter? {
+    val c = call(e)?.takeIf { it.receiver?.let(::path) == listOf("ColorFilter") && it.name == "tint" && it.args.size == 1 } ?: return null
+    return c.arg(0, "color")?.let(::color)?.let { ColorFilter.tint(it) }
+  }
+
+  /**
+   * MS4-29f: `tween(300)`, `tween(durationMillis = 300, delayMillis = 50, easing = LinearEasing)`: a tween whose arguments are Int literals and
+   * one of the two named easings (`FastOutSlowInEasing`, the default, and `LinearEasing`). Its wire is the guest's own (`{"tween":[…]}`).
+   */
+  private fun tweenSpec(e: KtExpression): AnimationSpecWire? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "tween" && it.args.size <= 3 } ?: return null
+    fun int(arg: KtExpression?, default: Int): Int? = if (arg == null) default else (unparen(arg) as? KtConstantExpression)?.text?.toIntOrNull()
+    val duration = int(c.arg(0, "durationMillis"), AnimationConstants.DefaultDurationMillis) ?: return null
+    val delay = int(c.arg(1, "delayMillis"), 0) ?: return null
+    val easing = when (c.arg(2, "easing")?.let(::path)) {
+      null, listOf("FastOutSlowInEasing") -> FastOutSlowInEasing
+      listOf("LinearEasing") -> LinearEasing
+      else -> return null
+    }
+    if (c.args.any { it.getArgumentName()?.asName?.asString() !in setOf(null, "durationMillis", "delayMillis", "easing") }) return null
+    return TweenSpec<Float>(duration, delay, easing).wire
+  }
+
+  /** The Kotlin of a tween wire `{"tween":[duration, delay, easing]}`; the fewest arguments that read back the same. */
+  private fun spellTween(j: JsonElement): Spelled {
+    val a = (j as? JsonObject)?.get("tween")?.jsonArray ?: error("no spelling for the animation spec $j")
+    val duration = a[0].jsonPrimitive.int
+    val delay = a[1].jsonPrimitive.int
+    val linear = a[2] == JsonPrimitive("linear")
+    val args = buildList {
+      add(duration.toString())
+      if (delay != 0) add("delayMillis = $delay")
+      if (linear) add("easing = LinearEasing")
+    }
+    val pkg = "dev.keliver.compose.animation.core"
+    return Spelled("tween(${args.joinToString(", ")})", setOf("$pkg.tween") + if (linear) setOf("$pkg.LinearEasing") else emptySet())
+  }
+
+  /** MS4-29f: a `Long` parameter's literal (`100`, `100L`), kept as its JSON number. */
+  private fun longLiteral(x: KtExpression): Read {
+    val value = x.text.trim().removeSuffix("L").toLongOrNull()
+      ?: return Read.No("`${x.text.oneLine()}` is not a Long literal (`100` or `100L`)")
+    return Read.Ok(value.toString())
   }
 
   private fun <T> named(e: KtExpression, owner: String, values: Map<String, T>): T? {
@@ -935,6 +1303,15 @@ internal object ComposeValues {
       CONTENT_SCALE -> ContentScaleCodec
       IMAGE_VECTOR -> ImageVectorCodec
       FILTER_QUALITY -> FilterQualityCodec
+      INTRINSIC_SIZE -> IntrinsicSizeCodec
+      TOGGLEABLE_STATE -> ToggleableStateCodec
+      PAGE_SIZE -> PageSizeCodec
+      BORDER_STROKE -> BorderStrokeCodec
+      PAINTER -> PainterCodec
+      COLOR_FILTER -> ColorFilterCodec
+      ENTER_TRANSITION -> EnterTransitionCodec
+      EXIT_TRANSITION -> ExitTransitionCodec
+      FINITE_ANIMATION_SPEC -> AnimationSpecWireCodec
       else -> error(type)
     } as JsonCodec<Any>
     return Json.encodeToString(JsonElement.serializer(), codec.toJson(value))
@@ -982,7 +1359,11 @@ internal object ComposeValues {
       val parts = CORNERS.zip(corners).filter { it.second.float != 0f }.joinToString(", ") { (n, v) -> "$n = ${num(v.float)}.dp" }
       return Spelled("$name($parts)", imports + "$UNIT.dp")
     }
-    error("no spelling for the shape $json")
+    // MS4-17i: corners that mix a percent and a dp (what `itemShape` gives the first and last button).
+    val parts = CORNERS.zip(corners).joinToString(", ") { (n, v) ->
+      "$n = " + if (v.isString) "CornerSize(${v.content.removeSuffix("%").toInt()})" else "CornerSize(${num(v.float)}.dp)"
+    }
+    return Spelled("$name($parts)", imports + "$SHAPE_PKG.CornerSize" + "$UNIT.dp")
   }
 
   private fun spellTextStyle(s: TextStyle): Spelled {
@@ -1019,6 +1400,11 @@ internal object ComposeValues {
   private fun spellFontWeight(w: FontWeight): Spelled {
     val name = FONT_WEIGHT_NAMES.firstOrNull { FONT_WEIGHTS[it] == w }
     return Spelled(if (name != null) "FontWeight.$name" else "FontWeight(${w.weight})", setOf("$FONT.FontWeight"))
+  }
+
+  private fun spellPageSize(v: PageSize): Spelled = when (v) {
+    PageSize.Fill -> Spelled("PageSize.Fill", setOf("dev.keliver.compose.foundation.pager.PageSize"))
+    is PageSize.Fixed -> Spelled("PageSize.Fixed(${num(v.pageSize.value)}.dp)", setOf("dev.keliver.compose.foundation.pager.PageSize", "$UNIT.dp"))
   }
 
   private fun <T> spellNamed(owner: String, pkg: String, values: Map<String, T>, v: T): Spelled {
@@ -1082,10 +1468,37 @@ internal object ComposeValues {
   const val IMAGE_VECTOR = "dev.keliver.compose.ui.graphics.vector.ImageVector"
   const val FILTER_QUALITY = "dev.keliver.compose.ui.graphics.FilterQuality"
 
+  /** MS4-29c: Kotlin's own `ClosedFloatingPointRange<Float>` (no guest mirror: design section 30.1); its wire is [FloatRangeWire]. */
+  const val FLOAT_RANGE = "kotlin.ranges.ClosedFloatingPointRange"
+
+  /** MS4-29d: the lazy grids' cell rules (hand codecs in keliver-compose-values). */
+  const val GRID_CELLS = "dev.keliver.compose.foundation.lazy.grid.GridCells"
+  const val STAGGERED_GRID_CELLS = "dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells"
+
+  /** MS4-29f: small hand mirrors in keliver-compose-values (an enum's name, a page size, a solid border) and Kotlin's `Long`. */
+  const val INTRINSIC_SIZE = "dev.keliver.compose.foundation.layout.IntrinsicSize"
+  const val TOGGLEABLE_STATE = "dev.keliver.compose.ui.state.ToggleableState"
+  const val PAGE_SIZE = "dev.keliver.compose.foundation.pager.PageSize"
+  const val BORDER_STROKE = "dev.keliver.compose.foundation.BorderStroke"
+  const val LONG = "kotlin.Long"
+  const val PAINTER = "dev.keliver.compose.ui.graphics.painter.Painter"
+  const val COLOR_FILTER = "dev.keliver.compose.ui.graphics.ColorFilter"
+  const val ENTER_TRANSITION = "dev.keliver.compose.animation.EnterTransition"
+  const val EXIT_TRANSITION = "dev.keliver.compose.animation.ExitTransition"
+  const val FINITE_ANIMATION_SPEC = "dev.keliver.compose.animation.core.FiniteAnimationSpec"
+
   private val HAND_VALUE_TYPES = setOf(
     DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,
     TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
-    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY,
+    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY, INTRINSIC_SIZE, TOGGLEABLE_STATE, PAGE_SIZE, BORDER_STROKE, PAINTER, COLOR_FILTER,
+    ENTER_TRANSITION, EXIT_TRANSITION, FINITE_ANIMATION_SPEC,
+  )
+
+  private val INTRINSIC_SIZES = linkedMapOf("Min" to IntrinsicSize.Min, "Max" to IntrinsicSize.Max)
+  private val TOGGLEABLE_STATES = linkedMapOf(
+    "On" to ToggleableState.On,
+    "Off" to ToggleableState.Off,
+    "Indeterminate" to ToggleableState.Indeterminate,
   )
 
   private const val UNIT = "dev.keliver.compose.ui.unit"

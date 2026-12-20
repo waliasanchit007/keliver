@@ -43,6 +43,7 @@ private const val SPAN_MESSAGE = "Keliver: a grid item's span is not in the gene
   "Leave it out (each item takes one cell), or put the full-width content in its own grid or above it."
 
 /** The receiver scope of `LazyVerticalGrid` and `LazyHorizontalGrid`'s content, as `androidx.compose.foundation.lazy.grid.LazyGridScope`. */
+@LazyGridScopeMarker // Compose's own marker (MS4-17g), declared by the generator in Generated.kt
 public interface LazyGridScope {
   public fun item(
     key: Any? = null,

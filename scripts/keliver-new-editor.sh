@@ -24,9 +24,17 @@
 # Normal adopters resolve exclusively from Maven Central.
 #
 # Requires: the app on the SAME Kotlin/Compose/Gradle versions as the consumed
-# keliver artifacts. Only the 0.4 line is supported (Kotlin 2.2.0 / Compose 1.8.2 /
-# Gradle 9.0.0 verified); an app on another line of keliver-runtime-line.sh's
-# table is refused until the 0.5 editor ships (docs/DEVICE_HOST.md).
+# keliver artifacts: the editor takes its line's column of keliver-runtime-line.sh's table
+# (0.4: Kotlin 2.2.0 / Compose 1.8.2; 0.5: Kotlin 2.4.21 / Compose 1.12.2; docs/DEVICE_HOST.md).
+#
+# Two lines, two editors (MS4-53 slice 3b):
+#  - 0.4: portal-editor + portal-flow, and (with source dirs) keliver-material-compose and
+#    keliver-layout-compose. Its files are written exactly as before (the self-test compares them
+#    with scripts/fixtures/keliver-new-editor-0.4).
+#  - 0.5: generated-only, like the 0.5 app. portal-editor, portal-preview, portal-compose-render, portal-flow,
+#    and the guest modules of the app's groups (composeGroups in keliver.portal.json; default core, coil,
+#    values and icons-core, D4). No legacy module (no keliver-material-*, portal-render, portal-legacy-catalog,
+#    portal-editor-legacy), and main() passes no legacy argument. A group the editor cannot draw is refused.
 set -euo pipefail
 KELIVER_VERSION_GIVEN="${KELIVER_VERSION:+yes}"
 KELIVER_VERSION="${KELIVER_VERSION:-}" # default: the app's appRuntime.keliverVersion, below (no fixed fallback)
@@ -51,19 +59,19 @@ print(v.strip())" "$APP/keliver.portal.json")" || { echo "error: ${KELIVER_VERSI
 fi
 [[ "$KELIVER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]] || { echo "the Keliver version '$KELIVER_VERSION' is not a version" >&2; exit 1; }
 # The version's line (keliver-runtime-line.sh): a version past the newest line this bundle knows is
-# refused there. The editor's own Kotlin and Compose are still the 0.4 line's (below), not the table's:
-# a 0.5 editor needs portal-editor 0.5.0 on Maven Central to be checked against. Until it ships, any
-# other line is refused here, because Kotlin 2.2.0 cannot read the newer libraries' metadata.
+# refused there.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 [ -f "$HERE/keliver-runtime-line.sh" ] || { echo "error: keliver-runtime-line.sh is missing beside this script ($HERE)" >&2; exit 1; }
 # shellcheck source=keliver-runtime-line.sh
 . "$HERE/keliver-runtime-line.sh"
 keliver_zipline_line "$KELIVER_VERSION" || { echo "error: $KELIVER_LINE_ERROR" >&2; exit 1; }
-EDITOR_LINE=0.4 EDITOR_KOTLIN=2.2.0 EDITOR_COMPOSE=1.8.2
-if [ "$KELIVER_LINE" != "$EDITOR_LINE" ]; then
-  echo "error: Keliver $KELIVER_VERSION is on the $KELIVER_LINE line; the editor supports $EDITOR_LINE apps until the $KELIVER_LINE editor ships (it builds on Kotlin $EDITOR_KOTLIN and Compose $EDITOR_COMPOSE, which cannot compile against $KELIVER_LINE libraries). See docs/DEVICE_HOST.md, \"Toolchain per line\"." >&2
-  exit 1
-fi
+case "$KELIVER_LINE" in
+  0.4|0.5) ;;
+  *) echo "error: Keliver $KELIVER_VERSION is on the $KELIVER_LINE line; the editor supports the 0.4 and 0.5 lines. See docs/DEVICE_HOST.md, \"Toolchain per line\"." >&2; exit 1 ;;
+esac
+# The editor builds on the line's Kotlin and Compose (keliver-runtime-line.sh's table: 0.4 is Kotlin 2.2.0 and
+# Compose 1.8.2, 0.5 is Kotlin 2.4.21 and Compose 1.12.2), because Kotlin cannot read a newer line's metadata.
+EDITOR_KOTLIN="$TOOLCHAIN_KOTLIN" EDITOR_COMPOSE="$TOOLCHAIN_COMPOSE"
 NAME="${1:?usage: keliver-new-editor.sh <AppName> [srcDir...]}"
 shift || true
 SRC_DIRS=("$@")
@@ -85,8 +93,55 @@ done
 # Any app source dir may reference the widget libraries, so the editor needs
 # them on its compile classpath — portal-editor does not bring them in.
 APP_SRC_DEPS=""
-if [ "${#SRC_DIRS[@]}" -gt 0 ] && [ -n "${SRC_DIRS[0]:-}" ]; then
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  # The 0.5 line is generated-only: the guest modules of the app's groups (composeGroups in keliver.portal.json;
+  # none named: core, coil, values and icons-core, D4). A group this editor cannot draw is refused, not skipped.
+  GROUPS_OUT="$(python3 - "$APP/keliver.portal.json" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+known = {
+    'core': 'keliver-compose-core-compose',
+    'coil': 'keliver-compose-coil-compose',
+    'values': 'keliver-compose-values',
+    'icons-core': 'keliver-compose-icons-core-compose',
+    'material3-pickers': 'keliver-compose-material3-pickers-compose',
+    'material3-overlays': 'keliver-compose-material3-overlays-compose',
+}
+groups = ['core', 'coil', 'values', 'icons-core']
+if os.path.isfile(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            cfg = json.load(f)
+    except Exception:
+        cfg = {}
+    named = cfg.get('composeGroups') if isinstance(cfg, dict) else None
+    if isinstance(named, list) and named:
+        groups = [g for g in named if isinstance(g, str)]
+        bad = [g for g in groups if g not in known]
+        if bad:
+            print('ERROR keliver.portal.json composeGroups names ' + ', '.join(bad) + ', which the editor cannot draw (known: ' + ', '.join(known) + ').')
+            sys.exit(3)
+        # the value types and the core group are what every screen compiles against
+        for g in ('values', 'core'):
+            if g not in groups:
+                groups.insert(0, g)
+for g in groups:
+    print(known[g])
+PY
+)" || { echo "error: ${GROUPS_OUT#ERROR }" >&2; exit 1; }
+  while IFS= read -r a; do
+    [ -n "$a" ] && APP_SRC_DEPS="${APP_SRC_DEPS}$(printf '        implementation("dev.keliver:%s:%s")\n' "$a" "$KELIVER_VERSION")"$'\n'
+  done <<< "$GROUPS_OUT"
+elif [ "${#SRC_DIRS[@]}" -gt 0 ] && [ -n "${SRC_DIRS[0]:-}" ]; then
   APP_SRC_DEPS=$(printf '        implementation("dev.keliver:keliver-material-compose:%s")\n        implementation("dev.keliver:keliver-layout-compose:%s")\n' "$KELIVER_VERSION" "$KELIVER_VERSION")
+fi
+EDITOR_DEPS='        implementation("dev.keliver:portal-editor:'"$KELIVER_VERSION"'")'
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  EDITOR_DEPS="$EDITOR_DEPS"'
+        // The preview contracts (AppPreviewEntry) and the generated canvas, named here because this build
+        // compiles against them. This line has no legacy widget library.
+        implementation("dev.keliver:portal-preview:'"$KELIVER_VERSION"'")
+        implementation("dev.keliver:portal-compose-render:'"$KELIVER_VERSION"'")'
 fi
 [ -f "$APP/keliver.portal.json" ] || echo "note: no keliver.portal.json here — the relay will use defaults"
 [ -e "$APP/editor" ] && { echo "refusing to overwrite $APP/editor"; exit 1; }
@@ -150,7 +205,7 @@ kotlin {
 $( for d in "${SRC_DIRS[@]:-}"; do [ -n "$d" ] && printf '      kotlin.srcDir("../%s")\n' "$d"; done )
       dependencies {
 $( [ -n "$APP_SRC_DEPS" ] && printf '%s' "$APP_SRC_DEPS" )
-        implementation("dev.keliver:portal-editor:$KELIVER_VERSION")
+$EDITOR_DEPS
         // Apps compile flow{} declarations into the editor alongside their
         // presenters. portal-flow is deliberately independent of the shell.
         implementation("dev.keliver:portal-flow:$KELIVER_VERSION")
@@ -243,6 +298,8 @@ if [ -f "$APP/gradlew" ]; then
   cp "$APP/gradlew" "$APP/editor/"
   mkdir -p "$APP/editor/gradle/wrapper"
   cp "$APP/gradle/wrapper/gradle-wrapper.jar" "$APP/gradle/wrapper/gradle-wrapper.properties" "$APP/editor/gradle/wrapper/"
+elif [ "$KELIVER_LINE" = 0.5 ]; then
+  bash "$KELIVER/scripts/keliver-app-wrapper.sh" "$APP/editor" "$KELIVER_VERSION"
 else
   bash "$KELIVER/scripts/keliver-app-wrapper.sh" "$APP/editor"
 fi

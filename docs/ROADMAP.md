@@ -7,8 +7,9 @@
 > compileSdk 37 and minSdk 23, no iosX64; nothing published (it ships in libraries 0.5.0).
 
 Ordered by (impact on the adoption thesis) × (how soon it bites). Every item lists
-its evidence — nothing here is speculative. **Status: 2026-10-27.** "Current
-priorities" (below the adoption findings) is the ranked list to pick work from;
+its evidence — nothing here is speculative. **Status: 2026-10-27** (the
+2026-12-15 status of the milestones is at the top of "Current priorities"). "Current
+priorities" (below the adoption findings) is the ranked list of 2026-10-27;
 "Adoption findings (2026-10)" carries a status line per item. The rest was written
 2026-09-23, after tools
 0.3.5 and the first reference app whose development route uses only published
@@ -254,6 +255,19 @@ reject them, the portal becomes designer-only, and the two-way thesis dies socia
    "devices were unaffected" half has no device screenshot behind it for the
    reference app either.
 
+7b. **Ingest limits behind the canvas's RawCode samples (found 2026-12-15, MS4-30 slice 4, PR #461;
+   OWNER DECISION needed for the first).** 330 of the 597 corpus samples are RawCode, so the canvas
+   draws none of them: it cannot draw what ingest does not read. The Opus review of #461 tallied the
+   reasons in `canvas-corpus-totals.txt` (a sample has several, so the counts overlap): **220** have an
+   empty-lambda event (`onClick = { }`), **81** a value type the recognizer cannot read (`CarouselState`,
+   `PagerState`, `LazyListState`, `GridCells`, `BorderStroke`; several are `remember*` factories already on
+   MS4-29's "must also read" list), **44** a local or a slot parameter. Nobody has measured how many samples
+   fixing the empty lambdas alone would unlock. Costed at about 1.5 agent-days with no breakdown behind it
+   (see MS4-29's row). **Reading `onClick = { }` as an action widens D6's grammar** (today an action is
+   `{ b.x() }` or `b::x`) **and needs an owner ruling**, not only a cost: the empty lambdas may be an
+   artefact of how the corpus samples were written rather than something an adopter writes. Not
+   implemented.
+
 ## P2 — Relay/tooling ergonomics (each cost real session time)
 
 8. ✅ **Relay boot scan** (DONE 2026-07-16): every screens-dir .kt is ingested at
@@ -428,6 +442,24 @@ reject them, the portal becomes designer-only, and the two-way thesis dies socia
 
 ## Current priorities
 
+**Status 2026-12-15.** The work is ordered by [`PLAN_2026-11.md`](PLAN_2026-11.md)'s milestones, and
+the state of each is in [`MS4_PLAN.md`](MS4_PLAN.md) and [`DELIVERY_PLAN.md`](DELIVERY_PLAN.md), not in
+the 2026-10-27 ranking below: MS0 and MS1 are merged (#220, #222); MS2 and MS3 (Gates A and B) are
+done, and Gate B confirmed the generated API on 2026-11-24 (the verdict, #307); **MS4 is the work in progress**: the
+0.5.0 build, where the generated groups, the editor's ingest, the migration tool and NF5's cached first
+frame are partly merged and MS4_PLAN's section 2.1 lists every row, with its state (the calendar there
+is revision 4's baseline, with the candidate planned for early April 2027); MS5 (libraries 0.5.0, then a
+tools release) follows the owner's go on the candidate; MS6 to MS8 are unchanged. The only releases
+since the 2026-10-27 ranking are tools 0.3.14 to 0.3.18 and the Zipline fork `1.28.0-keliver.1` (2026-11-24) and `1.28.0-keliver.2`
+(2026-11-29; `CLAUDE.md` has the current ones). The ranked list below is the 2026-10-27 one, kept as written.
+
+- **TextStyle's remaining fields in the ingest (MS4-49b follow-up; ~0.5 agent-day; not 0.5.0-blocking).** The guest's
+  `TextStyle` now has every Compose field (§38), but the portal's ingest reads only the first nine `TextStyle(…)` arguments
+  (`ComposeValues.textStyle`; the rest stays RawCode), `ComposeValues.spellTextStyle` ends in `else -> error(k)` (a write-back
+  value carrying a newer key would throw instead of being refused: make it refuse, then spell the new keys) and the gatea
+  prototype host (`keliver-compose-gatea-composeui` `Converters.kt`) reads nine. Do: recognize and spell the new arguments (reuse
+  the span and paragraph spellers), refuse the unknown key, leave the prototype host unless it is kept.
+
 **From 2026-11-09, ranked by [`PLAN_2026-11.md`](PLAN_2026-11.md):** MS0 housekeeping (that
 plan's pull request, an Android emulator image); MS1 Kotlin 2.4.20 with Zipline 1.28.0 (merged
 2026-11-10, #222); MS2 and
@@ -526,6 +558,14 @@ the 2026-10-27 documentation audit. No security or data-loss defect is open
     fits NF5's design: the fold's Shell level, and the store's key (`docs/SHOW_BEFORE_COMPUTE.md`; the
     frame rules are in `docs/MS4_PLAN.md` 2.2). The owner, 2026-11-29: "add it in for further improvements; will pick only
     once after everything is done; not a priority."
+14. **The editor's catalog follows the APP's group set** (found by reviews, 2026-12). Today the editor
+    offers the widgets of Keliver's own `root.json`; an app that adds the optional groups (the pickers,
+    the overlays) or its own does not see them in the editor. The catalog should come from the groups the
+    app's root names. **MS4-53 slice 2 owns it** (the shared reader that turns `/compose-catalog` into a
+    `WidgetCatalog`); no separate work item.
+15. **App components (tag 100) on the editor canvas.** The canvas has no interpreter for an app's own
+    `@KeliverAppComponent`s (e.g. the `StyledText` recipe); until this step they are drawn as a placeholder.
+    About 1 agent-day, after MS4-32 slice 3; a follow-up row of its own.
 
 ### Priorities of 2026-09-23 (superseded)
 
@@ -671,6 +711,18 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
     last child exits, because `wait` then returns 0 immediately.
     **This closes the M0 "deterministic preview" milestone** — live-preview
     issues 1–5 were closed by the 2026-07-23 consolidation pass.
+24. Route a guest's `Next`/`Previous` default keyboard actions (`defaultKeyboardAction`, `performDefaultAction`)
+    through the FocusManager's sequenced command queue, keeping only `Done` on the request path, so a default and a
+    `LocalFocusManager` call in one handler run in call order (KNOWN_BUGS U45, design §30).
+25. A transition's values on the host share one running state (0.5.x, host-only, about 1 day): a per-GUEST registry of
+    transitions keyed by the reference's `"tr"` id, using its `"seg"` target-state counter (both already on the wire) to
+    re-create every value on a state change, as Compose's `Transition.updateTarget` does. Fixes KNOWN_BUGS U47 (a
+    running value whose own target is unchanged keeps its tween) and U46 (a settled value retargeted while a sibling runs
+    starts a frame late). Design §28, "What still differs".
+26. `--app-components-from <group>:<version>` on the host scaffolders (about 0.5 day, not before the 0.5.0 freeze): for an
+    adopter whose guest app lives in ANOTHER repository, the app's composeui and root-protocol modules come as Maven
+    coordinates instead of the composite build (drop `includeBuild`, add the repository and the version to the synthetic
+    `keliver-app:<name>` dependencies MS4-32 slice 3 writes). Design §33.1, "Done in slice 3".
 
 ## Recently completed (context for readers)
 

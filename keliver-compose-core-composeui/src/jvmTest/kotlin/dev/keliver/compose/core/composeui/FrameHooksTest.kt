@@ -26,12 +26,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.RedwoodCodegenApi
@@ -41,14 +44,54 @@ import dev.keliver.compose.foundation.horizontalScroll
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.size
+import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState
+import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import dev.keliver.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.DatePicker as GuestDatePicker
+import dev.keliver.compose.material3.DateRangePicker as GuestDateRangePicker
+import dev.keliver.compose.material3.DismissibleDrawerSheet
+import dev.keliver.compose.material3.DismissibleNavigationDrawer
+import dev.keliver.compose.material3.DrawerValue as GuestDrawerValue
+import dev.keliver.compose.material3.ModalDrawerSheet
+import dev.keliver.compose.material3.ModalNavigationDrawer
+import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SwipeToDismissBox
+import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.TimePicker as GuestTimePicker
+import dev.keliver.compose.material3.WideNavigationRail
+import dev.keliver.compose.material3.WideNavigationRailValue as GuestRailValue
+import dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel
+import dev.keliver.compose.material3.carousel.rememberCarouselState
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullState
+import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
+import dev.keliver.compose.material3.rememberDateRangePickerState as guestDateRangePickerState
+import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
+import dev.keliver.compose.material3.rememberSnackbarHostState as guestSnackbarState
+import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwipeState
+import dev.keliver.compose.material3.rememberTimePickerState as guestTimePickerState
+import dev.keliver.compose.material3.rememberWideNavigationRailState as guestRailState
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.text.LinkAnnotation
+import dev.keliver.compose.ui.text.SpanStyle as GuestSpanStyle
+import dev.keliver.compose.ui.text.buildAnnotatedString
+import dev.keliver.compose.ui.text.font.FontWeight as GuestFontWeight
+import dev.keliver.compose.ui.text.withLink
+import dev.keliver.compose.ui.text.withStyle
 import dev.keliver.compose.ui.unit.dp as guestDp
+import dev.keliver.compose.wire.AnnotatedStringWire
+import dev.keliver.widget.FrameOrigin
 import dev.keliver.widget.KeliverFrameWidgetApi
-import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.LocalFrameListening
@@ -60,10 +103,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * NF5 A4a (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5, and 5.2): the generated renderers are the
- * recorder's `ScrollOrigin` and `TextLines`. Per scroller of the generated groups (`LazyColumn`,
+ * recorder's `FrameOrigin` and `TextLines`. Per scroller of the generated groups (`LazyColumn`,
  * `LazyRow`, a `verticalScroll` and a `horizontalScroll` modifier), scrolled by one pixel is not at
  * its origin, and back at 0 is; a position the guest set is not at the origin either. A drawn text
  * reports the lines it laid out, and nothing it has not laid out.
@@ -114,7 +158,7 @@ class FrameHooksTest {
   }
 
   private fun assertOneStep(host: GuestOnHost, test: ComposeUiTest, x: Float, y: Float, what: String) {
-    val origin: ScrollOrigin = host.rootWidget()
+    val origin: FrameOrigin = host.rootWidget()
     assertTrue(origin.atOrigin, "$what: at its origin before anything")
     test.scrollBy(x, y)
     assertFalse(origin.atOrigin, "$what: scrolled by a pixel blocks the write")
@@ -148,6 +192,55 @@ class FrameHooksTest {
       }
     }
     assertOneStep(host, this, 1f, 0f, "horizontalScroll")
+  }
+
+  /** MS4-36 slice 2: FrameOrigin on the grids and the pagers (a pixel off the first item or page blocks the write). */
+  @Test fun aLazyGridScrolledByAPixel() = runComposeUiTest {
+    val host = show {
+      LazyVerticalGrid(GridCells.Fixed(2), GuestModifier.size(200.guestDp, 100.guestDp), state = rememberLazyGridState()) {
+        items(40) { GuestText("cell $it") }
+      }
+    }
+    assertOneStep(host, this, 0f, 1f, "LazyVerticalGrid")
+  }
+
+  @Test fun aPagerDraggedAwayFromItsFirstPage() = runComposeUiTest {
+    val host = show {
+      HorizontalPager(rememberPagerState { 3 }, GuestModifier.size(200.guestDp, 100.guestDp)) { page -> GuestText("page $page") }
+    }
+    assertOneStep(host, this, 50f, 0f, "HorizontalPager")
+  }
+
+  @Test fun aStaggeredGridScrolledByAPixel() = runComposeUiTest {
+    val host = show {
+      LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(2), GuestModifier.size(200.guestDp, 100.guestDp), state = rememberLazyStaggeredGridState()) {
+        items(40) { GuestText("cell $it") }
+      }
+    }
+    assertOneStep(host, this, 0f, 1f, "LazyVerticalStaggeredGrid")
+  }
+
+  /**
+   * A carousel exposes no offset (its pager state is internal), so its origin is `currentItem == 0` when it is not
+   * scrolling: moved items away blocks the write, and back at item 0 replays. A carousel left a part of an item off
+   * item 0 (a fling stopped by a tap) still reads as at its origin: docs/KNOWN_BUGS.md, U72.
+   */
+  @Test fun aCarouselMovedAwayFromItsFirstItem() = runComposeUiTest {
+    val host = show {
+      HorizontalUncontainedCarousel(rememberCarouselState { 20 }, itemWidth = 120.guestDp, modifier = GuestModifier.size(200.guestDp, 100.guestDp)) { i ->
+        GuestText("item $i")
+      }
+    }
+    assertOneStep(host, this, 500f, 0f, "HorizontalUncontainedCarousel")
+  }
+
+  @Test fun aCarouselTheGuestStartedAtItemOneIsNotTheOrigin() = runComposeUiTest {
+    val host = show {
+      HorizontalUncontainedCarousel(rememberCarouselState(initialItem = 1) { 20 }, itemWidth = 120.guestDp, modifier = GuestModifier.size(200.guestDp, 100.guestDp)) { i ->
+        GuestText("item $i")
+      }
+    }
+    assertFalse(host.rootWidget().atOrigin, "a carousel the guest started at item 1")
   }
 
   @Test fun aPositionTheGuestSetIsNotTheOrigin() = runComposeUiTest {
@@ -221,7 +314,10 @@ class FrameHooksTest {
     setContent { Box(Modifier.size(200.dp, 100.dp)) { text.value(Modifier) } }
     waitForIdle()
     assertNull(text.frameHooks, "no hooks were even allocated: nothing was hooked")
-    assertNull((text as TextLines).lines(1), "and nothing was kept")
+    // U82: the renderer alone answers a text with no hooks as one not in the composition (its own line lengths, nothing
+    // measured or kept). That is safe only because a recorder that was never told about a listening
+    // (FrameObserver.listeningProvided) refuses every text: FrameRecorderTest.shellWithoutAListeningBlocks.
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "and nothing was kept")
 
     // A recorder that has already finished is as good as none for a text that composes after it.
     val finished = ComposeUiGenText1()
@@ -244,12 +340,12 @@ class FrameHooksTest {
     // `TreehouseContent` runs this from the observer's `onFinished`.
     listener.on = false
     listener.listening.releaseAll()
-    assertNull((text as TextLines).lines(1), "released")
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "released: no measured layout is kept")
 
     // A layout after that keeps nothing (the text was composed hooked, and checks the listening).
     width = 150.dp
     waitForIdle()
-    assertNull((text as TextLines).lines(1), "nothing is kept once the recorder is done")
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "nothing is kept once the recorder is done")
   }
 
   @Test fun aTextThatLeavesTheCompositionLetsItsLayoutGoWhileTheRecorderStillListens() = runComposeUiTest {
@@ -263,8 +359,42 @@ class FrameHooksTest {
 
     shown = false
     waitForIdle()
-    assertNull((text as TextLines).lines(1), "a disposed text keeps no layout")
+    // U82: it keeps no measured layout; it is out of the composition, so it draws nothing: its own line lengths.
+    assertEquals(0f, (text as TextLines).lines(1)!!.single().single().widthPx, "a disposed text keeps no layout")
     listener.listening.releaseAll()
+  }
+
+  /**
+   * U82: a text the host never composes in a state (a placeholder under a floating label, hidden `AnimatedVisibility` content)
+   * answers with its own line lengths; once it composes and lays out, its layout answers (no stale placeholder).
+   */
+  @Test fun aTextHiddenThenShownIsMeasuredOnceShown() = runComposeUiTest {
+    val text = ComposeUiGenText1()
+    text.text("shown later")
+    var shown by mutableStateOf(false)
+    val listener = Listener()
+    setContent { Listened(listener) { Box(Modifier.size(200.dp, 100.dp)) { if (shown) text.value(Modifier) } } }
+    waitForIdle()
+    val hidden = (text as TextLines).lines(1)!!.single().single()
+    assertEquals("shown later".length, hidden.characterCount, "never composed: its own line length")
+    assertEquals(0f, hidden.widthPx, "and no measured width")
+
+    shown = true
+    waitForIdle()
+    val measured = (text as TextLines).lines(1)!!.single().single()
+    assertTrue(measured.widthPx > 0f, "composed and laid out: the layout answers, not the earlier lengths: $measured")
+    listener.listening.releaseAll()
+  }
+
+  /** U82, fail closed: a text that composed (it is drawn) and whose layout has not arrived blocks the write. */
+  @Test fun aComposedTextWithNoLayoutYetStillBlocks() {
+    val hooks = FrameHooks()
+    assertEquals(1, hooks.drawnLines("not composed")!!.size, "not in the composition: own lengths")
+    hooks.composed("drawn")
+    assertNull(hooks.drawnLines("drawn"), "composed, no layout reported: blocked")
+    assertNull(hooks.drawnLines(null), "no text: blocked")
+    hooks.dispose()
+    assertNotNull(hooks.drawnLines("drawn"), "it left the composition: not drawn")
   }
 
   @Test fun aLazyListReportsTheRowsTheHostLaidOutNotTheWindowTheGuestComposed() = runComposeUiTest {
@@ -412,10 +542,201 @@ class FrameHooksTest {
     assertTrue(list.laidOutItems(tag)!!.last > 1, "the rows the new window put on screen: ${list.laidOutItems(tag)}")
   }
 
-  @Test fun aTextThatIsNotLaidOutHasNoLines() {
+  /**
+   * MS4-36 slice 2b: an `AnnotatedString` (a span and a link) answers for the first string of its wire, its text, from the
+   * layout (as a plain String's), and for each other string (a kind, a link target: a `Shell` frame replaces every string of the
+   * value, in document order) with its own line lengths. So `Shell` gets one answer per string it replaces.
+   */
+  @Test fun anAnnotatedTextReportsItsLaidOutLinesAndOwnLengthsForTheRestOfItsWire() = runComposeUiTest {
+    val sentence = "Read the quick brown fox and the terms or conditions before it jumps over the lazy dog"
+    val host = show {
+      GuestText(
+        buildAnnotatedString {
+          append("Read the quick brown fox and the ")
+          withStyle(GuestSpanStyle(fontWeight = GuestFontWeight.Bold)) { append("terms") }
+          append(" or ")
+          withLink(LinkAnnotation.Url("https://example.test/terms")) { append("conditions") }
+          append(" before it jumps over the lazy dog")
+        },
+        modifier = GuestModifier.size(120.guestDp, 200.guestDp),
+      )
+    }
+    val text = host.root.widgets.single() as ComposeUiGenText2
+    val lines = (text as TextLines).lines(1)
+    assertNotNull(lines)
+    assertTrue(lines.size >= 3, "the text, a span's kind, a link's kind and its target: ${lines.size} entries")
+    val laidOut = lines.first()
+    assertTrue(laidOut.size >= 3, "a narrow box wraps: $laidOut")
+    assertEquals(sentence.length, laidOut.sumOf { it.characterCount }, "the lines hold every character of the text")
+    for (line in laidOut) assertTrue(line.placeholderChars in 1..line.characterCount, "$line")
+    val rest = lines.drop(1)
+    assertTrue(rest.all { entry -> entry.all { it.widthPx == 0f && it.placeholderChars == it.characterCount } }, "own line lengths: $rest")
+    assertTrue(rest.any { entry -> entry.single().characterCount == "https://example.test/terms".length }, "the link target has an entry")
+    assertEquals(null, (text as TextLines).lines(99), "no other property is drawn")
+  }
+
+  @Test fun anAnnotatedTextThatIsNotLaidOutOrNotAWireOfTheFormHasNoLines() {
+    val hooks = FrameHooks()
+    assertNull(hooks.drawnAnnotatedLines(null))
+    assertNull(hooks.drawnAnnotatedLines(AnnotatedStringWire(JsonPrimitive("a bare string"))), "not [text, [annotation…]]")
+    // U82: never composed (not drawn): own lengths; composed and not laid out: blocked.
+    assertNotNull(hooks.drawnAnnotatedLines(AnnotatedStringWire.of("never composed", emptyList())), "not in the composition")
+    hooks.composed("drawn")
+    assertNull(hooks.drawnAnnotatedLines(AnnotatedStringWire.of("drawn", emptyList())), "composed, no layout")
+    val text = ComposeUiGenText2()
+    text.text(AnnotatedStringWire.of("never composed", emptyList()))
+    assertNotNull((text as TextLines).lines(1), "no hooks: not in the composition")
+  }
+
+  /**
+   * MS4-36 slice 2b, the non-null host-state handles: recorded only at their origin (docs/SHOW_BEFORE_COMPUTE.md, the product
+   * groups' rules). Per widget kind, at its origin the renderer is `FrameOrigin.atOrigin`, and moved off it (by a guest command,
+   * a guest preset, or the user's drag) the write is blocked.
+   */
+  @Test fun aClosedModalDrawerIsAtItsOriginAnOpenedOneIsNot() = runComposeUiTest {
+    var open by mutableStateOf(false)
+    val host = show {
+      val state = guestDrawerState(GuestDrawerValue.Closed)
+      androidx.compose.runtime.LaunchedEffect(open) { if (open) state.open() }
+      ModalNavigationDrawer(drawerContent = { ModalDrawerSheet { GuestText("menu") } }, drawerState = state) { GuestText("page") }
+    }
+    assertTrue(host.rootWidget().atOrigin, "closed, at rest")
+    open = true
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "opened by the guest")
+  }
+
+  @Test fun aDrawerTheGuestStartedOpenIsNotTheOrigin() = runComposeUiTest {
+    val host = show {
+      ModalNavigationDrawer(drawerContent = { ModalDrawerSheet { GuestText("menu") } }, drawerState = guestDrawerState(GuestDrawerValue.Open)) { GuestText("page") }
+    }
+    assertFalse(host.rootWidget().atOrigin, "a preset open drawer")
+  }
+
+  @Test fun aDismissibleDrawerAndItsSheetAreAtTheOriginWhenClosedAndNotWhenOpened() = runComposeUiTest {
+    var open by mutableStateOf(false)
+    val drawer = show {
+      val state = guestDrawerState(GuestDrawerValue.Closed)
+      androidx.compose.runtime.LaunchedEffect(open) { if (open) state.open() }
+      DismissibleNavigationDrawer(drawerContent = { DismissibleDrawerSheet { GuestText("menu") } }, drawerState = state) { GuestText("page") }
+    }
+    assertTrue(drawer.rootWidget().atOrigin)
+    open = true
+    Snapshot.sendApplyNotifications()
+    settle(drawer)
+    assertFalse(drawer.rootWidget().atOrigin)
+
+    val sheet = show { ModalDrawerSheet(drawerState = guestDrawerState(GuestDrawerValue.Closed)) { GuestText("menu") } }
+    assertTrue(sheet.rootWidget().atOrigin, "a sheet of a closed drawer")
+    val openSheet = show { DismissibleDrawerSheet(drawerState = guestDrawerState(GuestDrawerValue.Open)) { GuestText("menu") } }
+    assertFalse(openSheet.rootWidget().atOrigin, "a sheet of a drawer started open")
+  }
+
+  @Test fun aSwipeToDismissBoxAtRestIsAtItsOriginASwipedOrDismissedOneIsNot() = runComposeUiTest {
+    val rest = show { SwipeToDismissBox(state = guestSwipeState(), backgroundContent = { GuestText("background") }) { GuestText("row") } }
+    assertTrue(rest.rootWidget().atOrigin, "at rest")
+    onNodeWithText("row").performTouchInput {
+      down(center)
+      moveBy(Offset(60f, 0f))
+    }
+    waitForIdle()
+    assertFalse(rest.rootWidget().atOrigin, "held part way across")
+
+    val dismissed = show {
+      SwipeToDismissBox(state = guestSwipeState(GuestSwipeValue.StartToEnd), backgroundContent = { GuestText("background") }) { GuestText("row") }
+    }
+    assertFalse(dismissed.rootWidget().atOrigin, "a box the guest started dismissed")
+  }
+
+  @Test fun aPullToRefreshBoxThatIsNotPulledIsAtItsOriginAPulledOneIsNot() = runComposeUiTest {
+    var pull by mutableStateOf(false)
+    val host = show {
+      val state = guestPullState()
+      androidx.compose.runtime.LaunchedEffect(pull) { if (pull) state.animateToThreshold() }
+      PullToRefreshBox(isRefreshing = false, onRefresh = {}, state = state) {
+        LazyColumn { items(20) { GuestText("Row $it") } }
+      }
+    }
+    assertTrue(host.rootWidget().atOrigin, "not pulled")
+    pull = true
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "pulled to its threshold by the guest")
+  }
+
+  @Test fun aSnackbarHostWithNoSnackbarIsAtItsOriginOneShowingAMessageIsNot() = runComposeUiTest {
+    var show by mutableStateOf(false)
+    val host = show {
+      val state = guestSnackbarState()
+      androidx.compose.runtime.LaunchedEffect(show) { if (show) state.showSnackbar("Saved") }
+      SnackbarHost(hostState = state)
+    }
+    assertTrue(host.rootWidget().atOrigin, "nothing showing")
+    show = true
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "a message (data) is showing")
+  }
+
+  @Test fun aCollapsedWideRailIsAtItsOriginAnExpandedOneIsNot() = runComposeUiTest {
+    val collapsed = show { WideNavigationRail(state = guestRailState()) { GuestText("item") } }
+    assertTrue(collapsed.rootWidget().atOrigin, "collapsed")
+    val expanded = show { WideNavigationRail(state = guestRailState(GuestRailValue.Expanded)) { GuestText("item") } }
+    assertFalse(expanded.rootWidget().atOrigin, "a rail the guest started expanded")
+  }
+
+  @Test fun aWideRailThatIsAnimatingIsNotAtItsOriginAndIsAgainOnceCollapsedAtRest() = runComposeUiTest {
+    var expand by mutableStateOf(false)
+    val host = show {
+      val state = guestRailState()
+      androidx.compose.runtime.LaunchedEffect(expand) { if (expand) state.expand() else state.collapse() }
+      WideNavigationRail(state = state) { GuestText("item") }
+    }
+    settle(host)
+    assertTrue(host.rootWidget().atOrigin, "collapsed, at rest")
+    mainClock.autoAdvance = false
+    expand = true
+    Snapshot.sendApplyNotifications()
+    var blockedWhileMoving = false
+    repeat(8) {
+      host.pump()
+      mainClock.advanceTimeByFrame()
+      if (!host.rootWidget().atOrigin) blockedWhileMoving = true
+    }
+    assertTrue(blockedWhileMoving, "expanding (animating, target expanded)")
+    mainClock.autoAdvance = true
+    settle(host)
+    assertFalse(host.rootWidget().atOrigin, "expanded")
+    expand = false
+    Snapshot.sendApplyNotifications()
+    settle(host)
+    assertTrue(host.rootWidget().atOrigin, "collapsed again, at rest")
+  }
+
+  @Test fun aRangePickerWithNoPresetIsAtItsOriginAPresetStartDateIsNot() = runComposeUiTest {
+    assertTrue(show { GuestDateRangePicker(guestDateRangePickerState()) }.rootWidget().atOrigin, "no range selected")
+    assertFalse(
+      show { GuestDateRangePicker(guestDateRangePickerState(initialSelectedStartDateMillis = 1_700_000_000_000L)) }.rootWidget().atOrigin,
+      "a preset start date",
+    )
+  }
+
+  @Test fun aPickerWithNoPresetIsAtItsOriginAPresetOneIsNot() = runComposeUiTest {
+    assertTrue(show { GuestTimePicker(guestTimePickerState()) }.rootWidget().atOrigin, "a time picker at 00:00")
+    assertFalse(show { GuestTimePicker(guestTimePickerState(initialHour = 9, initialMinute = 30)) }.rootWidget().atOrigin, "a preset time")
+    assertTrue(show { GuestDatePicker(guestDatePickerState()) }.rootWidget().atOrigin, "no date selected")
+    assertFalse(
+      show { GuestDatePicker(guestDatePickerState(initialSelectedDateMillis = 1_700_000_000_000L)) }.rootWidget().atOrigin,
+      "a preset date",
+    )
+  }
+
+  /** U82: never composed draws nothing (own lengths); see aComposedTextWithNoLayoutYetStillBlocks for the drawn case. */
+  @Test fun aTextThatWasNeverComposedAnswersWithItsOwnLengths() {
     val text = ComposeUiGenText1()
     text.text("never composed")
-    assertNull((text as TextLines).lines(1))
+    assertEquals("never composed".length, (text as TextLines).lines(1)!!.single().single().characterCount)
   }
 
   @Test fun aStringThatIsNotDrawnAnswersWithItsOwnLineLengths() {

@@ -1,0 +1,2 @@
+implementation 'dev.keliver:keliver-material-composeui:@@KELIVER_VERSION@@'
+implementation 'dev.keliver:keliver-material-protocol-host-web:@@KELIVER_VERSION@@'

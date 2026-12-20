@@ -2,7 +2,11 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
+@file:OptIn(
+  dev.keliver.leaks.RedwoodLeakApi::class,
+  dev.keliver.compose.ExperimentalKeliverBackApi::class,
+  dev.keliver.treehouse.KeliverFrameFoldApi::class,
+)
 
 package dev.keliver.sample.host.threeway
 
@@ -186,6 +190,14 @@ class ThreewayActivity : ComponentActivity() {
   private val flings = ArrayList<JSONObject>()
   private var webView: WebView? = null
 
+  /** NF5 A6 (`x=cachedframe`, guest only): the cached first frame's arm (A6CachedFrame.kt); null otherwise. */
+  private var a6: A6CachedFrame? = null
+
+  /** NF5 A6's A-7: the configuration a previous launch asked for (`a6cfg`), applied to this activity. */
+  override fun attachBaseContext(newBase: Context) {
+    super.attachBaseContext(A6Config.wrap(newBase))
+  }
+
   override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
     scroll?.onTouch(ev)
     return super.dispatchTouchEvent(ev)
@@ -224,6 +236,31 @@ class ThreewayActivity : ComponentActivity() {
         window.decorView.viewTreeObserver.addOnDrawListener { reveal.onWindowDraw(System.currentTimeMillis()) }
       }
     }
+    // NF5 A6's A-7: the configuration the NEXT process applies (`--es a6cfg`; `-` clears it).
+    A6Config.remember(this, intent.getStringExtra("a6cfg"))
+    // On every arm's cold line (analyse.sh drops a measured launch outside A-7 that carries one).
+    ColdStart.note("cfgOverride", A6Config.current ?: "-")
+    // NF5 A6b `loadfirst`: the guest app is created and its code load started in onCreate, before
+    // setContent. With `cachedframe` that is also BEFORE the frame's store work below, and the frame's
+    // composition waits for `codeLoadStart` (A6CachedFrame). WITHOUT `cachedframe` it is the plain guest
+    // started the same way: the reference (guest-cl, guest-dl) of the `cf-loadfirst*` arms, so that
+    // their comparison measures the frame's cost and not the earlier load start itself.
+    var preparedApp: TreehouseApp<ThreewayAppService>? = null
+    if (form == "guest" && "loadfirst" in experimentSet) {
+      preparedApp = prepareGuest().also { it.start() }
+    }
+    // NF5 A6 (`cachedframe`, guest only): the store opened and the frame read here, on the main thread
+    // (`ioread`: on a6-io). `n_a6TotalMs` is this block's whole main-thread cost.
+    if (form == "guest" && "cachedframe" in experimentSet) {
+      val a6Began = SystemClock.elapsedRealtimeNanos()
+      a6 = A6CachedFrame(this, experimentSet, traceMarks).also {
+        it.start()
+        ThreewayListener.onCodeLoaded = it::codeLoaded
+        // A code load that finished before this (a prestart) is reported now.
+        ThreewayListener.lastManifest?.let(it::codeLoaded)
+      }
+      ColdStart.mainThreadNanos("a6Total", SystemClock.elapsedRealtimeNanos() - a6Began)
+    }
     // WARNING: benchmark-only (as GatebActivity): keep the screen on and draw over a locked phone's
     // lock screen (it does not unlock it), only when the caller asks with `--ez overLockScreen true`.
     if (intent.getBooleanExtra("overLockScreen", false)) {
@@ -235,7 +272,7 @@ class ThreewayActivity : ComponentActivity() {
     }
     when (form) {
       "web" -> startWeb()
-      "guest" -> startGuest()
+      "guest" -> startGuest(preparedApp)
       else -> startNative()
     }
     ColdStart.mark("contentSet")
@@ -293,7 +330,8 @@ class ThreewayActivity : ComponentActivity() {
     }
   }
 
-  private fun startGuest() {
+  /** The guest app and its host services (the process's), set up before any content binds; not started unless prestarted. */
+  private fun prepareGuest(): TreehouseApp<ThreewayAppService> {
     // The guest's host services are the process's (ThreewayGuest), so that a guest prestarted
     // before this activity (NF4 `prestart`) reports here too; set before any content binds.
     ThreewayGuest.experiments = experiments
@@ -327,6 +365,11 @@ class ThreewayActivity : ComponentActivity() {
         .also { ColdStart.mainThreadNanos("guestCreateMain", SystemClock.elapsedRealtimeNanos() - began) }
     }
     guestApp = app
+    return app
+  }
+
+  private fun startGuest(prepared: TreehouseApp<ThreewayAppService>?) {
+    val app = prepared ?: prepareGuest()
     setContent {
       MaterialTheme {
         Surface(Modifier.fillMaxSize().scrollProbe()) {
@@ -348,7 +391,23 @@ class ThreewayActivity : ComponentActivity() {
             LocalRetainedReveal provides r1Reveal,
             LocalIndication provides if (noRipple) NoIndication else LocalIndication.current,
           ) {
-            TreehouseContent(treehouseApp = app, widgetSystem = widgetSystem, contentSource = contentSource, modifier = Modifier.fillMaxSize())
+            val cached = a6
+            if (cached == null) {
+              TreehouseContent(treehouseApp = app, widgetSystem = widgetSystem, contentSource = contentSource, modifier = Modifier.fillMaxSize())
+            } else {
+              // NF5 A6: the stored frame over the live content when there is one; the recorder always.
+              cached.Host(widgetSystem) { backEnabled, observer, tap ->
+                TreehouseContent(
+                  treehouseApp = app,
+                  widgetSystem = widgetSystem,
+                  contentSource = contentSource,
+                  backEnabled = backEnabled,
+                  frameObserver = observer,
+                  frameTap = tap,
+                  modifier = Modifier.fillMaxSize(),
+                )
+              }
+            }
           }
         }
       }
@@ -400,6 +459,7 @@ class ThreewayActivity : ComponentActivity() {
   /** Main thread. */
   private fun onContentInTree(screen: String, seq: Int) {
     recorder.mark(seq, "inTree", System.currentTimeMillis())
+    if (screen == "data") a6?.dataInTree()
     val decor = window.decorView
     val listener = object : ViewTreeObserver.OnDrawListener {
       var fired = false
@@ -425,7 +485,9 @@ class ThreewayActivity : ComponentActivity() {
             // frame's main-thread work, the message after it (NF4 composed-to-drawn).
             main.postAtFrontOfQueue {
               ColdStart.mark("dataFrameEnd")
-              log(ColdStart.line(form, requestMarks))
+              // NF5 A6: the line waits for the swap's draw trace and the recorder's outcome.
+              val cached = a6
+              if (cached == null) log(ColdStart.line(form, requestMarks)) else cached.whenSettled { log(ColdStart.line(form, requestMarks)) }
             }
           }
           decor.postInvalidate()
@@ -945,13 +1007,23 @@ internal object ColdStart {
     marks[name] = System.currentTimeMillis()
   }
 
+  /** NF5 A6's facts about the launch (A6CachedFrame.kt): logged as strings; a later value replaces an earlier one. */
+  private val notes = ConcurrentHashMap<String, String>()
+
+  fun note(name: String, value: String) {
+    notes[name] = value
+  }
+
+  /** The process start on the epoch clock: uptime and epoch advance together while the phone is awake. */
+  fun processStartEpochMillis(): Long = System.currentTimeMillis() - (SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
+
   fun line(form: String, requestMarks: Map<String, Long>): String {
-    // The process start on the epoch clock: uptime and epoch advance together while the phone is awake.
-    val processStart = System.currentTimeMillis() - (SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
+    val processStart = processStartEpochMillis()
     val o = JSONObject().put("cold", form)
     val all = HashMap(marks)
     for ((name, at) in requestMarks) all.putIfAbsent(name, at)
     for ((name, at) in all.entries.sortedBy { it.value }) o.put(name, at - processStart)
+    for ((name, value) in notes.entries.sortedBy { it.key }) o.put("a6_$name", value)
     if (modules > 0) {
       o.put("n_modules", modules).put("n_moduleLoadMs", moduleLoadNanos / 1_000_000)
         .put("slowestModule", slowestModule).put("n_slowestModuleMs", slowestModuleNanos / 1_000_000)
@@ -1017,6 +1089,16 @@ internal class AssetsHttpClient(private val assets: AssetManager) : ZiplineHttpC
 internal object ThreewayListener : EventListener.Factory {
   @Volatile var onSendChangesEnd: (() -> Unit)? = null
 
+  /** NF5 A6: the loaded manifest at `codeLoadSuccess` (the release identity, 2.8), on Zipline's thread. */
+  @Volatile var onCodeLoaded: ((ZiplineManifest) -> Unit)? = null
+
+  /** NF5 A6b `loadfirst`: the frame's composition waits for the code load to start (this fires, or was set before). */
+  @Volatile var onCodeLoadStart: (() -> Unit)? = null
+  @Volatile var codeLoadStarted = false
+
+  /** The process's last loaded manifest, for a handler set after a prestarted load (NF4 `prestart`). */
+  @Volatile var lastManifest: ZiplineManifest? = null
+
   /** Whether this process's code load read the modules from assets (an empty cache) or the cache. */
   @Volatile var modulesFromAssets = 0
 
@@ -1060,6 +1142,8 @@ internal object ThreewayListener : EventListener.Factory {
   override fun create(app: TreehouseApp<*>, manifestUrl: String?): EventListener = object : EventListener() {
     override fun codeLoadStart(): Any? {
       ColdStart.mark("codeLoadStart")
+      codeLoadStarted = true
+      onCodeLoadStart?.invoke()
       return null
     }
 
@@ -1121,6 +1205,8 @@ internal object ThreewayListener : EventListener.Factory {
     override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
       ColdStart.mark("codeLoadSuccess")
       Log.i("Threeway", "codeLoadSuccess modules=${manifest.modules.size} modulesFromAssets=$modulesFromAssets")
+      lastManifest = manifest
+      onCodeLoaded?.invoke(manifest)
     }
 
     override fun codeLoadFailed(exception: Exception, startValue: Any?) {

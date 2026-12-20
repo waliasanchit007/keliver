@@ -21,6 +21,8 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
+import androidx.compose.runtime.mutableFloatStateOf
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.ui.Margin
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.ui.dp
@@ -99,6 +101,23 @@ private fun Margin.coerceAtMost(maximumValue: Margin): Margin {
     bottom = bottom.value.coerceAtMost(maximumValue.bottom.value).dp,
   )
 }
+
+private val hostDensityState = mutableFloatStateOf(1f)
+
+/**
+ * The host's `LocalDensity.density`, as `UiConfiguration.density` carries it (the host sets one from the other), kept as
+ * snapshot state by the composition so a per-frame lambda made outside composition (`Modifier.offset { 8.dp.roundToPx() }`,
+ * MS4-51b slice 2b, docs/COMPOSE_GENERATOR_DESIGN.md §37.2) converts units at the host's scale and is probed again when it
+ * changes. 1 until a composition has set it. Only the composition writes it (tests set it).
+ *
+ * @suppress For generated code usage only.
+ */
+@RedwoodCodegenApi
+public var hostDensity: Float
+  get() = hostDensityState.floatValue
+  set(value) {
+    if (hostDensityState.floatValue != value) hostDensityState.floatValue = value
+  }
 
 private operator fun Margin.minus(other: Margin): Margin {
   return Margin(

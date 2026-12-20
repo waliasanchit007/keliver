@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.acceptsModifier
 import dev.keliver.portal.deserializeTree
@@ -157,6 +158,21 @@ class DocumentService(
     }
   }
 
+  /**
+   * MS4-37: the digest of the source the live document stands for, as `/devstate`
+   * reports it: that of the file's text, or -1 (equal to no stamp) only while the
+   * document is AHEAD of the file (its change not written yet, or refused or
+   * failed) or the file is unknown — then a device must overlay. After a discard
+   * or a re-read the document IS the file again, so the digest returns.
+   */
+  val liveDigest: Int
+    get() {
+      val t = fileText ?: return -1
+      val onFile = fileDoc ?: return -1
+      if (!sameDocument(doc, onFile)) return -1
+      return sourceDigest(t)
+    }
+
   /** The last write-back's status (null = none yet). */
   @Volatile var writeBack: WriteBackStatus? = null
     private set
@@ -216,7 +232,7 @@ class DocumentService(
     val registry = components()
     fun refuseLeaf(type: String, key: String, v: PropValue): String? {
       if (v !is PropValue.Token || !registry.isComponent(type)) return null
-      val sourceType = propSourceType(type, key, registry)
+      val sourceType = LegacyCatalog.propSourceType(type, key, registry)
       return if (tokenFits(sourceType, v.value.toAny())) {
         null
       } else {
@@ -324,7 +340,7 @@ class DocumentService(
     val values = if (v is PropValue.Conditional) listOfNotNull(v.whenTrue, v.whenFalse) else listOf(v)
     if (values.any { it is PropValue.ListOf }) return "list $type.$key: a component parameter is never a list"
     if (values.none { it is PropValue.Template }) return null
-    val sourceType = propSourceType(type, key, registry)
+    val sourceType = LegacyCatalog.propSourceType(type, key, registry)
     return if (sourceType == "String") null else "template $type.$key: a template fits only a String parameter (${sourceType ?: "not a scalar parameter"})"
   }
 
@@ -339,7 +355,7 @@ class DocumentService(
     val values = if (v is PropValue.Conditional) listOfNotNull(v.whenTrue, v.whenFalse) else listOf(v)
     if (values.any { it is PropValue.IntDp }) return "arithmetic $type.$key: an Int used as a Dp fits only a widget's Dp prop (a component parameter is never a Dp)"
     if (values.none { it is PropValue.Arith }) return null
-    val sourceType = propSourceType(type, key, registry)
+    val sourceType = LegacyCatalog.propSourceType(type, key, registry)
     return if (sourceType == "Int") null else "arithmetic $type.$key: an arithmetic value fits only an Int parameter (${sourceType ?: "not a scalar parameter"})"
   }
 
@@ -601,6 +617,7 @@ class DocumentService(
     }
     undoStacks.clear()
     redoStacks.clear()
+    text?.let { followStamp(it) }
     changed(writeBack = false)
   }
 
@@ -808,15 +825,15 @@ class DocumentService(
     val how = plan.how.name.lowercase()
     // E43: a component has no compiled-version stamp (only a screen is routed by one).
     if (asComponent) return WriteBackStatus(doc.version, how, "written to ${kotlinFile.name} ($how)")
-    // M9 versioned catch-up: bake the doc version this screen was written at
-    // into a sibling const. Rebuilding the dev bundle (serve --continuous)
-    // picks it up; the device router compares it to the live doc version.
+    // M9/MS4-37 catch-up: stamp a digest of the screen source just written into
+    // a sibling const. Rebuilding the dev bundle (serve --continuous) picks it
+    // up; the device overlays while the live digest differs from it.
     val compiled = compiledStamp(kotlinFile)
     // The screen IS written now: a failure below is reported as that, never as "not in the file".
     val versionFailure = runCatching {
       (PKG_RE.find(plan.text)?.groupValues?.get(1) ?: packageName)?.let { p ->
         val screen = kotlinFile.nameWithoutExtension
-        val stamp = "package $p\n\n// GENERATED (M9) — the doc version this compiled screen reflects.\nconst val COMPILED_VERSION_$screen: Int = ${doc.version}\n"
+        val stamp = stampText(p, screen, sourceDigest(plan.text))
         // E43: an unchanged stamp is not rewritten (no churn for a tool watching the tree).
         if (!compiled.isFile || compiled.readText() != stamp) compiled.writeText(stamp)
       }
@@ -826,10 +843,30 @@ class DocumentService(
       return WriteBackStatus(
         doc.version,
         how,
-        "written to ${kotlinFile.name} ($how); but ${compiled.name} (the version a device build compares) could not be written: $versionFailure",
+        "written to ${kotlinFile.name} ($how); but ${compiled.name} (the source digest a device build compares) could not be written: $versionFailure",
       )
     }
     return WriteBackStatus(doc.version, how, "written to ${kotlinFile.name} ($how)")
+  }
+
+  /**
+   * MS4-37 (H1): the screen file was READ as [text] (an edit made in code, or the
+   * boot read). An EXISTING digest stamp that no longer matches it is rewritten,
+   * so the stamp follows the source (a stale one would make every device overlay
+   * until the next portal edit, on every machine via git). A missing stamp is
+   * never created here and a legacy (below [DIGEST_BASE]) one is left to the
+   * write path. Best effort: a failure leaves the stamp, and the overlay shows.
+   */
+  private fun followStamp(text: String) {
+    if (asComponent) return
+    runCatching {
+      val stamp = compiledStamp(kotlinFile)
+      val held = stampedDigest(stamp) ?: return
+      val digest = sourceDigest(text)
+      if (held == digest.toLong()) return
+      val p = PKG_RE.find(text)?.groupValues?.get(1) ?: packageName ?: return
+      stamp.writeText(stampText(p, kotlinFile.nameWithoutExtension, digest))
+    }
   }
 
   /**
@@ -863,15 +900,51 @@ class DocumentService(
     /** M9: the `Compiled_<screen>.kt` stamp beside a screen file. */
     fun compiledStamp(kotlinFile: File): File = File(kotlinFile.parentFile, "Compiled_${kotlinFile.nameWithoutExtension}.kt")
 
+    /** The first digest value; a stamp below it is a legacy doc-version stamp (MS4-37). */
+    const val DIGEST_BASE: Int = 1 shl 30
+
     /**
-     * E43: the version a screen's stamp holds (0 = none). A document read from
-     * its file starts there, so its version — and the stamp written from it —
-     * never goes back on a new relay or store: a stamp that went back from 4 to 1
-     * hid the dev overlay (it shows only while the live version is ahead).
+     * MS4-37: the stamp is a DIGEST of the screen source it stamps, not a doc
+     * version. Why: the doc version moves on every op (an edit and its undo, a
+     * selection-only op, a re-ingest) and restarts per relay/store, so a version
+     * stamp churned in git and differed between machines for the same source.
+     * A digest of the written text (line endings normalised) changes only when
+     * the text does, and two machines stamp the same number for the same source.
+     * It stays an `Int` const in [DIGEST_BASE, 2^31): a 0.4 device guest, which
+     * compares `liveVersion > COMPILED_VERSION_x`, still compiles against it
+     * (and, comparing a small doc version with a big digest, simply never
+     * overlays: it degrades, never breaks). The new guest overlays while the
+     * live digest (`/devstate`'s `digest`) DIFFERS from the stamp, so an old
+     * bundle can never hide a newer live edit and a bundle built from the same
+     * text drops the overlay. A legacy small-`Int` stamp is migrated by the next
+     * write-back that changes the text (or the first one, as the stamp differs).
+     */
+    fun sourceDigest(text: String): Int {
+      var h = 0x811c9dc5.toInt() // FNV-1a, 32 bit, over the UTF-8 of the text with \n line ends
+      for (b in text.replace("\r\n", "\n").replace('\r', '\n').toByteArray(Charsets.UTF_8)) {
+        h = (h xor (b.toInt() and 0xff)) * 0x01000193
+      }
+      return DIGEST_BASE or (h and (DIGEST_BASE - 1))
+    }
+
+    fun stampText(pkg: String, screen: String, digest: Int): String =
+      "package $pkg\n\n// GENERATED (M9/MS4-37) — a digest of the screen source this compiled screen reflects; changes only when the source does.\nconst val COMPILED_VERSION_$screen: Int = $digest\n"
+
+    /**
+     * E43/MS4-37: the legacy doc version a screen's stamp holds (0 = none, or a
+     * digest stamp). A document read from its file starts there, so a legacy
+     * version never goes back; digest stamps say nothing about versions.
      */
     fun stampedVersion(kotlinFile: File): Long = runCatching {
-      compiledStamp(kotlinFile).takeIf { it.isFile }?.readText()?.let { STAMP_RE.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+      compiledStamp(kotlinFile).takeIf { it.isFile }?.readText()
+        ?.let { STAMP_RE.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+        ?.takeIf { it < DIGEST_BASE }
     }.getOrNull() ?: 0L
+
+    /** The digest an existing stamp file holds (null = no file, unreadable, or a legacy version stamp). */
+    private fun stampedDigest(stamp: File): Long? = runCatching {
+      stamp.takeIf { it.isFile }?.readText()?.let { STAMP_RE.find(it)?.groupValues?.get(1)?.toLongOrNull() }?.takeIf { it >= DIGEST_BASE }
+    }.getOrNull()
 
     /**
      * E14: a component's document, read from its file (a component is never
@@ -896,7 +969,7 @@ class DocumentService(
       // The file's component must be the one asked for: never edit (and write) another function.
       if (rec.screenName != functionName) return null
       val (root, next) = renumbered(rec.root)
-      val doc = UiDocument(key, root, rec.contract, version = 0, nextHandle = next)
+      val doc = UiDocument(key, root, rec.contract, version = 0, nextHandle = next, catalog = LegacyCatalog)
       return DocumentService(
         key, doc, { onChanged() }, kotlinFile, functionName, null, components, tokens, tokenFileId, tokensVersion, asComponent = true,
         componentsVersion = componentsVersion,
@@ -945,7 +1018,7 @@ class DocumentService(
               n.copy(handle = Handle(next++), children = n.children.map { renumber(it) })
           }
           val root = renumber(rec.root)
-          val doc = UiDocument(screenKey, root, rec.contract, version = stampedVersion(kotlinFile), nextHandle = next)
+          val doc = UiDocument(screenKey, root, rec.contract, version = stampedVersion(kotlinFile), nextHandle = next, catalog = LegacyCatalog)
           return DocumentService(screenKey, doc, onProjected, kotlinFile, functionName, packageName, components, tokens, tokenFileId, tokensVersion, componentsVersion = componentsVersion)
             .also {
               it.fileDoc = doc
@@ -953,6 +1026,7 @@ class DocumentService(
               it.readText = text
               it.remember(doc, text)
             } // the file IS this document
+            .also { it.followStamp(text) } // MS4-37: an edit made in code while no relay ran
             .also { it.onProjected(doc.toWidgetTree()) } // draft mirror catches up
         }
       }
@@ -991,7 +1065,7 @@ class DocumentService(
       val root = treeJson?.takeIf { it.isNotBlank() && it != "{}" }
         ?.let { lift(deserializeTree(it)) }
         ?: DocNode.Widget(Handle(next++), "Column")
-      val doc = UiDocument(screenKey, root, Contract(), version = 0, nextHandle = next)
+      val doc = UiDocument(screenKey, root, Contract(), version = 0, nextHandle = next, catalog = LegacyCatalog)
       return DocumentService(screenKey, doc, onProjected, kotlinFile, functionName, packageName, components, tokens, tokenFileId, tokensVersion, componentsVersion = componentsVersion)
     }
   }

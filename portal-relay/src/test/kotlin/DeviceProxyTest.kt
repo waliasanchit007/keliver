@@ -297,7 +297,8 @@ class DeviceProxyTest {
     assertTrue("HttpServer.create(InetSocketAddress(bindAddress, PORT), 0)" in relay)
     // M1: the proxy has its own listeners; the relay's (and its devices count) are not shared.
     assertTrue("DeviceProxy(bundlesDir, deviceProxyEvents).start(proxyAddress, proxyPort)" in relay)
-    assertTrue("\\\"devicesListening\\\":\${bundleEvents.listening}" in relay)
+    assertTrue("devStateJson(p, s, svc, bundleEvents.listening)" in relay) // /devstate counts the relay's own listeners
+    assertTrue("\\\"devicesListening\\\":\$devicesListening" in relay)
     // /device-proxy counts the proxy's own listeners, apart (and only when the proxy is on).
     assertTrue("DeviceProxy.statusJson(proxyUrls, if (proxyUrls != null) deviceProxyEvents.listening else 0, appLinkScheme())" in relay)
     // A port taken on the proxy's own address is exit 64, before the relay serves.
@@ -330,6 +331,42 @@ class DeviceProxyTest {
     } finally {
       sockets.forEach { it.close() }
       relayEvents.close()
+    }
+  }
+
+  @Test
+  fun connectionsArrivingTogetherNeverGetMoreThanTheQuotaOf200s() {
+    // The 200 used to go out before the listener was counted, so requests that arrived in that
+    // window were all admitted by hasRoom() and answered 200, then the surplus were closed.
+    val sockets = java.util.Collections.synchronizedList(mutableListOf<Socket>())
+    try {
+      repeat(5) {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(32)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val futures = (1..32).map {
+          pool.submit<Int> {
+            start.await()
+            listen().also { sockets += it.first }.second
+          }
+        }
+        start.countDown()
+        val codes = futures.map { it.get(20, java.util.concurrent.TimeUnit.SECONDS) }
+        pool.shutdown()
+        // Whatever is answered 200 is live: never more than the quota, and exactly the quota here.
+        assertTrue(codes.count { it == 200 } <= DeviceProxy.MAX_LISTENERS, "$codes")
+        assertEquals(DeviceProxy.MAX_LISTENERS, events.listening, "$codes")
+        sockets.forEach { it.close() }
+        sockets.clear()
+        // The proxy notices the closed sockets on its next write; wait for the slots to free.
+        val deadline = System.nanoTime() + 20_000_000_000L
+        while (events.listening > 0 && System.nanoTime() < deadline) {
+          events.announce()
+          Thread.sleep(20)
+        }
+        assertEquals(0, events.listening)
+      }
+    } finally {
+      sockets.forEach { it.close() }
     }
   }
 

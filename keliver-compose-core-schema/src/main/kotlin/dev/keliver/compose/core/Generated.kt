@@ -5,14 +5,25 @@
 package dev.keliver.compose.core
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.AtOrigin
+import dev.keliver.schema.BlocksFrameWhenPresent
+import dev.keliver.schema.BlocksFrameWhenTrue
+import dev.keliver.schema.HostReport
+import dev.keliver.schema.NeverCached
+import dev.keliver.schema.NotData
+import dev.keliver.schema.Replayable
+import dev.keliver.schema.Report
+import dev.keliver.schema.StyleToken
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `core` (lock level in keliver-compose-generator/core.lock.json). */
+@ComposeGroup("core")
 @Schema(
   members = [
     GenBox1::class,
@@ -24,6 +35,8 @@ import dev.keliver.schema.Widget
     GenFlowColumn1::class,
     GenBasicText1::class,
     GenText1::class,
+    GenText2::class,
+    GenBasicText2::class,
     GenIcon1::class,
     GenImage1::class,
     GenImage2::class,
@@ -45,7 +58,6 @@ import dev.keliver.schema.Widget
     GenOutlinedButton1::class,
     GenIconButton1::class,
     GenHorizontalDivider1::class,
-    GenTimeInput1::class,
     GenTopAppBar1::class,
     GenScaffold1::class,
     GenFloatingActionButton1::class,
@@ -77,6 +89,21 @@ import dev.keliver.schema.Widget
     GenBadgedBox1::class,
     GenCircularProgressIndicator1::class,
     GenLinearProgressIndicator1::class,
+    GenCircularProgressIndicator2::class,
+    GenLinearProgressIndicator2::class,
+    GenCheckbox1::class,
+    GenTriStateCheckbox1::class,
+    GenSwitch1::class,
+    GenRadioButton1::class,
+    GenSlider1::class,
+    GenRangeSlider1::class,
+    GenTextField1::class,
+    GenOutlinedTextField1::class,
+    GenSecureTextField1::class,
+    GenOutlinedSecureTextField1::class,
+    GenTextField2::class,
+    GenOutlinedTextField2::class,
+    GenBasicTextField2::class,
     GenSmallFloatingActionButton1::class,
     GenLargeFloatingActionButton1::class,
     GenExtendedFloatingActionButton1::class,
@@ -86,11 +113,53 @@ import dev.keliver.schema.Widget
     GenAnimatedVisibility1::class,
     GenColumnScopeAnimatedVisibility1::class,
     GenRowScopeAnimatedVisibility1::class,
+    GenCenterAlignedTopAppBar1::class,
+    GenMediumTopAppBar1::class,
+    GenLargeTopAppBar1::class,
+    GenBottomAppBar1::class,
+    GenBottomAppBar2::class,
+    GenNavigationBar1::class,
+    GenNavigationRail1::class,
+    GenNavigationRailItem1::class,
+    GenWideNavigationRail1::class,
+    GenWideNavigationRailItem1::class,
+    GenHorizontalMultiBrowseCarousel1::class,
+    GenHorizontalUncontainedCarousel1::class,
+    GenHorizontalCenteredHeroCarousel1::class,
+    GenPrimaryTabRow1::class,
+    GenSecondaryTabRow1::class,
+    GenTab1::class,
+    GenTab2::class,
+    GenLeadingIconTab1::class,
+    GenModalNavigationDrawer1::class,
+    GenDismissibleNavigationDrawer1::class,
+    GenPermanentNavigationDrawer1::class,
+    GenModalDrawerSheet1::class,
+    GenModalDrawerSheet2::class,
+    GenDismissibleDrawerSheet1::class,
+    GenDismissibleDrawerSheet2::class,
+    GenPermanentDrawerSheet1::class,
+    GenNavigationDrawerItem1::class,
+    GenSnackbarHost1::class,
+    GenSnackbar1::class,
+    GenSwipeToDismissBox1::class,
+    GenPullToRefreshBox1::class,
+    GenPullToRefreshDefaultsIndicator1::class,
+    GenExposedDropdownMenuDefaultsTrailingIcon1::class,
+    GenSingleChoiceSegmentedButtonRow1::class,
+    GenMultiChoiceSegmentedButtonRow1::class,
+    GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
+    GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1::class,
+    GenRowScopeNavigationBarItem1::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
     ExtraRetainedEntry::class,
     ExtraSlotPlaceholder::class,
+    ExtraAnimatedContent::class,
+    ExtraCrossfade::class,
+    ExtraInlineContent::class,
+    ExtraSharedTransitionLayout::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -148,6 +217,8 @@ import dev.keliver.schema.Widget
     GenLazyGridItemScopeAnimateItem1::class,
     GenLazyStaggeredGridItemScopeAnimateItem1::class,
     GenOffset1::class,
+    GenOffset2::class,
+    GenAbsoluteOffset1::class,
     GenRotate1::class,
     GenScale1::class,
     GenAnimateContentSize1::class,
@@ -159,6 +230,8 @@ import dev.keliver.schema.Widget
     GenOnPlaced1::class,
     GenOnVisibilityChanged1::class,
     GenOnFirstVisible1::class,
+    GenCarouselItemScopeMaskClip1::class,
+    GenCarouselItemScopeMaskBorder1::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
@@ -170,6 +243,14 @@ import dev.keliver.schema.Widget
     ExtraFocusProperties::class,
     ExtraFocusRestorer::class,
     ExtraFocusManager::class,
+    ExtraSemantics::class,
+    ExtraProgressSemantics::class,
+    ExtraDraggable::class,
+    ExtraNestedScroll::class,
+    ExtraTransformable::class,
+    ExtraAnchoredDraggable::class,
+    ExtraScrollable::class,
+    ExtraSharedElement::class,
   ],
   dependencies = [
   ],
@@ -206,684 +287,789 @@ public object GenLazyGridItemScope
 /** The schema's marker for `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope`. */
 public object GenLazyStaggeredGridItemScope
 
+/** The schema's marker for `androidx.compose.material3.MultiChoiceSegmentedButtonRowScope`. */
+public object GenMultiChoiceSegmentedButtonRowScope
+
+/** The schema's marker for `androidx.compose.material3.SingleChoiceSegmentedButtonRowScope`. */
+public object GenSingleChoiceSegmentedButtonRowScope
+
+/** The schema's marker for `androidx.compose.material3.TextFieldLabelScope`. */
+public object GenTextFieldLabelScope
+
+/** The schema's marker for `androidx.compose.material3.carousel.CarouselItemScope`. */
+public object GenCarouselItemScope
+
 /** `androidx.compose.foundation.layout.Box`: A layout composable with [content]. */
+@Replayable
 @Widget(1)
 public data class GenBox1(
-  @Property(2) val contentAlignment: dev.keliver.compose.ui.Alignment,
-  @Property(3) val propagateMinConstraints: kotlin.Boolean,
+  @Property(2) @StyleToken val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Property(3) @NotData val propagateMinConstraints: kotlin.Boolean,
   @Children(4) val content: GenBoxScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.layout.Box`: A box with no content that can participate in layout, drawing, pointer input due to the [modifier] applied to it. */
+@Replayable
 @Widget(2)
 public data class GenBox2(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.layout.Row`: A layout composable that places its children in a horizontal sequence. */
+@Replayable
 @Widget(3)
 public data class GenRow1(
-  @Property(2) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
-  @Property(3) val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
+  @Property(2) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
+  @Property(3) @StyleToken val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
   @Children(4) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.layout.Column`: A layout composable that places its children in a vertical sequence. */
+@Replayable
 @Widget(4)
 public data class GenColumn1(
-  @Property(2) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
-  @Property(3) val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
+  @Property(2) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
+  @Property(3) @StyleToken val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
   @Children(4) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.layout.Spacer`: Component that represents an empty space layout, whose size can be defined using [Modifier.width], [Modifier.height] and [Modifier.size] modifiers. */
+@Replayable
 @Widget(5)
 public data class GenSpacer1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.layout.FlowRow`: [FlowRow] is a layout that fills items from left to right (ltr) in LTR layouts or right to left (rtl) in RTL layouts and when it runs out of space, moves to the next "row" or "line" positioned on the bottom, and then continues filling items until the items run out. */
+@Replayable
 @Widget(6)
 public data class GenFlowRow1(
-  @Property(2) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
-  @Property(3) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
-  @Property(4) val itemVerticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
-  @Property(5) val maxItemsInEachRow: kotlin.Int,
-  @Property(6) val maxLines: kotlin.Int,
+  @Property(2) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
+  @Property(3) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
+  @Property(4) @StyleToken val itemVerticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
+  @Property(5) @NotData val maxItemsInEachRow: kotlin.Int,
+  @Property(6) @NotData val maxLines: kotlin.Int,
   @Children(8) val content: GenFlowRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.layout.FlowColumn`: [FlowColumn] is a layout that fills items from top to bottom, and when it runs out of space on the bottom, moves to the next "column" or "line" on the right or left based on ltr or rtl layouts, and then continues filling items from top to bottom. */
+@Replayable
 @Widget(28)
 public data class GenFlowColumn1(
-  @Property(2) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
-  @Property(3) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
-  @Property(4) val itemHorizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
+  @Property(2) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
+  @Property(3) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
+  @Property(4) @StyleToken val itemHorizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
   @Property(5) val maxItemsInEachColumn: kotlin.Int,
-  @Property(6) val maxLines: kotlin.Int,
+  @Property(6) @NotData val maxLines: kotlin.Int,
   @Children(8) val content: GenFlowColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
+@Replayable
 @Widget(29)
 public data class GenBasicText1(
   @Property(1) val text: kotlin.String,
-  @Property(3) val style: dev.keliver.compose.ui.text.TextStyle?,
-  @Property(5) val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
-  @Property(6) val softWrap: kotlin.Boolean,
-  @Property(7) val maxLines: kotlin.Int,
-  @Property(8) val minLines: kotlin.Int,
+  @Property(3) @StyleToken val style: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(5) @NotData val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
+  @Property(6) @NotData val softWrap: kotlin.Boolean,
+  @Property(7) @NotData val maxLines: kotlin.Int,
+  @Property(8) @NotData val minLines: kotlin.Int,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
+@Replayable
 @Widget(7)
 public data class GenText1(
   @Property(1) val text: kotlin.String,
-  @Property(3) val color: dev.keliver.compose.ui.graphics.Color,
-  @Property(5) val fontSize: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(6) val fontStyle: dev.keliver.compose.ui.text.font.FontStyle?,
-  @Property(7) val fontWeight: dev.keliver.compose.ui.text.font.FontWeight?,
-  @Property(8) val fontFamily: dev.keliver.compose.ui.text.font.FontFamily?,
-  @Property(9) val letterSpacing: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(10) val textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?,
-  @Property(11) val textAlign: dev.keliver.compose.ui.text.style.TextAlign?,
-  @Property(12) val lineHeight: dev.keliver.compose.ui.unit.TextUnit,
-  @Property(13) val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
-  @Property(14) val softWrap: kotlin.Boolean,
-  @Property(15) val maxLines: kotlin.Int,
-  @Property(16) val minLines: kotlin.Int,
-  @Property(18) val style: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color,
+  @Property(5) @NotData val fontSize: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(6) @NotData val fontStyle: dev.keliver.compose.ui.text.font.FontStyle?,
+  @Property(7) @NotData val fontWeight: dev.keliver.compose.ui.text.font.FontWeight?,
+  @Property(8) @StyleToken val fontFamily: dev.keliver.compose.ui.text.font.FontFamily?,
+  @Property(9) @NotData val letterSpacing: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(10) @NotData val textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?,
+  @Property(11) @NotData val textAlign: dev.keliver.compose.ui.text.style.TextAlign?,
+  @Property(12) @NotData val lineHeight: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(13) @NotData val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
+  @Property(14) @NotData val softWrap: kotlin.Boolean,
+  @Property(15) @NotData val maxLines: kotlin.Int,
+  @Property(16) @NotData val minLines: kotlin.Int,
+  @Property(18) @StyleToken val style: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
+@Replayable
+@Widget(122)
+public data class GenText2(
+  @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
+  @Property(20) val textEvent: ((kotlin.Int) -> Unit)?,
+  @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color,
+  @Property(5) @NotData val fontSize: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(6) @NotData val fontStyle: dev.keliver.compose.ui.text.font.FontStyle?,
+  @Property(7) @NotData val fontWeight: dev.keliver.compose.ui.text.font.FontWeight?,
+  @Property(8) @StyleToken val fontFamily: dev.keliver.compose.ui.text.font.FontFamily?,
+  @Property(9) @NotData val letterSpacing: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(10) @NotData val textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?,
+  @Property(11) @NotData val textAlign: dev.keliver.compose.ui.text.style.TextAlign?,
+  @Property(12) @NotData val lineHeight: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(13) @NotData val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
+  @Property(14) @NotData val softWrap: kotlin.Boolean,
+  @Property(15) @NotData val maxLines: kotlin.Int,
+  @Property(16) @NotData val minLines: kotlin.Int,
+  @Children(17) val inlineContent: () -> Unit,
+  @Property(19) @StyleToken val style: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
+@Replayable
+@Widget(123)
+public data class GenBasicText2(
+  @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
+  @Property(12) val textEvent: ((kotlin.Int) -> Unit)?,
+  @Property(3) @StyleToken val style: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(5) @NotData val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
+  @Property(6) @NotData val softWrap: kotlin.Boolean,
+  @Property(7) @NotData val maxLines: kotlin.Int,
+  @Property(8) @NotData val minLines: kotlin.Int,
+  @Children(9) val inlineContent: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Icon`: A Material Design icon component that draws [imageVector] using [tint], with a default value of [LocalContentColor]. */
+@Replayable
 @Widget(8)
 public data class GenIcon1(
-  @Property(1) val imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector,
+  @Property(1) @StyleToken val imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector,
   @Property(2) val contentDescription: kotlin.String?,
-  @Property(4) val tint: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val tint: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.Image`: Creates a composable that lays out and draws a given [Painter]. */
+@Replayable
 @Widget(9)
 public data class GenImage1(
-  @Property(1) val painter: dev.keliver.compose.ui.graphics.painter.Painter,
+  @Property(1) @StyleToken val painter: dev.keliver.compose.ui.graphics.painter.Painter,
   @Property(2) val contentDescription: kotlin.String?,
-  @Property(4) val alignment: dev.keliver.compose.ui.Alignment,
-  @Property(5) val contentScale: dev.keliver.compose.ui.layout.ContentScale,
-  @Property(6) val alpha: kotlin.Float?,
-  @Property(7) val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
+  @Property(4) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
+  @Property(5) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
+  @Property(6) @NotData val alpha: kotlin.Float?,
+  @Property(7) @NotData val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.Image`: A composable that lays out and draws a given [ImageVector]. */
+@Replayable
 @Widget(10)
 public data class GenImage2(
-  @Property(1) val imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector,
+  @Property(1) @StyleToken val imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector,
   @Property(2) val contentDescription: kotlin.String?,
-  @Property(4) val alignment: dev.keliver.compose.ui.Alignment,
-  @Property(5) val contentScale: dev.keliver.compose.ui.layout.ContentScale,
-  @Property(6) val alpha: kotlin.Float?,
-  @Property(7) val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
+  @Property(4) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
+  @Property(5) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
+  @Property(6) @NotData val alpha: kotlin.Float?,
+  @Property(7) @NotData val colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.lazy.LazyColumn`: The vertically scrolling list that only composes and lays out the currently visible items. */
+@Replayable
+@AtOrigin
 @Widget(11)
 public data class GenLazyColumn1(
-  @Property(2) val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
-  @Property(3) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(4) val reverseLayout: kotlin.Boolean,
-  @Property(5) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
-  @Property(6) val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
-  @Property(8) val userScrollEnabled: kotlin.Boolean,
+  @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
+  @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @NotData val reverseLayout: kotlin.Boolean,
+  @Property(5) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
+  @Property(6) @StyleToken val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
+  @Property(8) @NotData val userScrollEnabled: kotlin.Boolean,
   @Children(10) val content: () -> Unit,
-  @Property(11) val contentBefore: kotlin.Int,
-  @Property(12) val contentAfter: kotlin.Int,
-  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(11) @NotData val contentBefore: kotlin.Int,
+  @Property(12) @NotData val contentAfter: kotlin.Int,
+  @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.lazy.LazyRow`: The horizontally scrolling list that only composes and lays out the currently visible items. */
+@Replayable
+@AtOrigin
 @Widget(12)
 public data class GenLazyRow1(
-  @Property(2) val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
-  @Property(3) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(4) val reverseLayout: kotlin.Boolean,
-  @Property(5) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
-  @Property(6) val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
-  @Property(8) val userScrollEnabled: kotlin.Boolean,
+  @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
+  @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @NotData val reverseLayout: kotlin.Boolean,
+  @Property(5) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
+  @Property(6) @StyleToken val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
+  @Property(8) @NotData val userScrollEnabled: kotlin.Boolean,
   @Children(10) val content: () -> Unit,
-  @Property(11) val contentBefore: kotlin.Int,
-  @Property(12) val contentAfter: kotlin.Int,
-  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(11) @NotData val contentBefore: kotlin.Int,
+  @Property(12) @NotData val contentAfter: kotlin.Int,
+  @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.lazy.grid.LazyVerticalGrid`: A lazy vertical grid layout. */
+@Replayable
+@AtOrigin
 @Widget(35)
 public data class GenLazyVerticalGrid1(
-  @Property(1) val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(5) val reverseLayout: kotlin.Boolean,
-  @Property(6) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
-  @Property(7) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
-  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) @NotData val reverseLayout: kotlin.Boolean,
+  @Property(6) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
+  @Property(7) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
+  @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
   @Children(11) val content: () -> Unit,
-  @Property(12) val contentBefore: kotlin.Int,
-  @Property(13) val contentAfter: kotlin.Int,
-  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(12) @NotData val contentBefore: kotlin.Int,
+  @Property(13) @NotData val contentAfter: kotlin.Int,
+  @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.lazy.grid.LazyHorizontalGrid`: A lazy horizontal grid layout. */
+@Replayable
+@AtOrigin
 @Widget(36)
 public data class GenLazyHorizontalGrid1(
-  @Property(1) val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(5) val reverseLayout: kotlin.Boolean,
-  @Property(6) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
-  @Property(7) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
-  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) @NotData val reverseLayout: kotlin.Boolean,
+  @Property(6) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
+  @Property(7) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
+  @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
   @Children(11) val content: () -> Unit,
-  @Property(12) val contentBefore: kotlin.Int,
-  @Property(13) val contentAfter: kotlin.Int,
-  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(12) @NotData val contentBefore: kotlin.Int,
+  @Property(13) @NotData val contentAfter: kotlin.Int,
+  @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid`: Vertical staggered grid layout that composes and lays out only items currently visible on screen. */
+@Replayable
+@AtOrigin
 @Widget(37)
 public data class GenLazyVerticalStaggeredGrid1(
-  @Property(1) val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(5) val reverseLayout: kotlin.Boolean,
-  @Property(6) val verticalItemSpacing: dev.keliver.compose.ui.unit.Dp,
-  @Property(7) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
-  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) @NotData val reverseLayout: kotlin.Boolean,
+  @Property(6) @NotData val verticalItemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(7) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
+  @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
   @Children(11) val content: () -> Unit,
-  @Property(12) val contentBefore: kotlin.Int,
-  @Property(13) val contentAfter: kotlin.Int,
-  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(12) @NotData val contentBefore: kotlin.Int,
+  @Property(13) @NotData val contentAfter: kotlin.Int,
+  @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid`: Horizontal staggered grid layout that composes and lays out only items currently visible on screen. */
+@Replayable
+@AtOrigin
 @Widget(38)
 public data class GenLazyHorizontalStaggeredGrid1(
-  @Property(1) val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
-  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(5) val reverseLayout: kotlin.Boolean,
-  @Property(6) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
-  @Property(7) val horizontalItemSpacing: dev.keliver.compose.ui.unit.Dp,
-  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
+  @Property(3) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) @NotData val reverseLayout: kotlin.Boolean,
+  @Property(6) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
+  @Property(7) @NotData val horizontalItemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
   @Children(11) val content: () -> Unit,
-  @Property(12) val contentBefore: kotlin.Int,
-  @Property(13) val contentAfter: kotlin.Int,
-  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(12) @NotData val contentBefore: kotlin.Int,
+  @Property(13) @NotData val contentAfter: kotlin.Int,
+  @Property(14) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.pager.HorizontalPager`: A Pager that scrolls horizontally. */
+@Replayable
+@AtOrigin
 @Widget(39)
 public data class GenHorizontalPager1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(19) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(4) val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
-  @Property(6) val pageSpacing: dev.keliver.compose.ui.unit.Dp,
-  @Property(7) val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
-  @Property(9) val userScrollEnabled: kotlin.Boolean,
-  @Property(10) val reverseLayout: kotlin.Boolean,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
+  @Property(6) @NotData val pageSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(7) @StyleToken val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
+  @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
+  @Property(10) @NotData val reverseLayout: kotlin.Boolean,
   @Children(15) val pageContent: () -> Unit,
-  @Property(16) val pageContentBefore: kotlin.Int,
-  @Property(17) val pageContentAfter: kotlin.Int,
-  @Property(18) val pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @NotData val pageContentBefore: kotlin.Int,
+  @Property(17) @NotData val pageContentAfter: kotlin.Int,
+  @Property(18) @Report val pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.pager.VerticalPager`: A Pager that scrolls vertically. */
+@Replayable
+@AtOrigin
 @Widget(40)
 public data class GenVerticalPager1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(19) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
-  @Property(4) val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
-  @Property(6) val pageSpacing: dev.keliver.compose.ui.unit.Dp,
-  @Property(7) val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
-  @Property(9) val userScrollEnabled: kotlin.Boolean,
-  @Property(10) val reverseLayout: kotlin.Boolean,
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(19) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @NotData val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
+  @Property(6) @NotData val pageSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(7) @StyleToken val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
+  @Property(9) @NotData val userScrollEnabled: kotlin.Boolean,
+  @Property(10) @NotData val reverseLayout: kotlin.Boolean,
   @Children(15) val pageContent: () -> Unit,
-  @Property(16) val pageContentBefore: kotlin.Int,
-  @Property(17) val pageContentAfter: kotlin.Int,
-  @Property(18) val pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(16) @NotData val pageContentBefore: kotlin.Int,
+  @Property(17) @NotData val pageContentAfter: kotlin.Int,
+  @Property(18) @Report val pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Icon`: A Material Design icon component that draws [painter] using [tint], with a default value of [LocalContentColor]. */
+@Replayable
 @Widget(13)
 public data class GenIcon2(
-  @Property(1) val painter: dev.keliver.compose.ui.graphics.painter.Painter,
+  @Property(1) @StyleToken val painter: dev.keliver.compose.ui.graphics.painter.Painter,
   @Property(2) val contentDescription: kotlin.String?,
-  @Property(4) val tint: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val tint: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
+@Replayable
 @Widget(14)
 public data class GenSurface1(
-  @Property(2) val shape: dev.keliver.compose.ui.graphics.Shape,
-  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(4) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(6) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
+@Replayable
 @Widget(15)
 public data class GenSurface2(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape,
-  @Property(5) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(7) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(8) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(9) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(5) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(11) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Card`: [Material Design filled card](https://m3.material.io/components/cards/overview) Cards contain contain content and actions that relate information about a subject. */
+@Replayable
 @Widget(16)
 public data class GenCard1(
-  @Property(2) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(3) val colors: dev.keliver.compose.material3.CardColors?,
-  @Property(4) val elevation: dev.keliver.compose.material3.CardElevation?,
-  @Property(5) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) @StyleToken val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(4) @StyleToken val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(5) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(6) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Card`: [Material Design filled card](https://m3.material.io/components/cards/overview) Cards contain contain content and actions that relate information about a subject. */
+@Replayable
 @Widget(17)
 public data class GenCard2(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.CardColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.CardElevation?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(9) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Button`: [Material Design button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@Replayable
 @Widget(18)
 public data class GenButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.ButtonColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.ButtonElevation?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
-  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.ButtonColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.ButtonElevation?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Children(10) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.TextButton`: [Material Design text button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@Replayable
 @Widget(19)
 public data class GenTextButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.ButtonColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.ButtonElevation?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
-  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.ButtonColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.ButtonElevation?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Children(10) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.OutlinedButton`: [Material Design outlined button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@Replayable
 @Widget(20)
 public data class GenOutlinedButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.ButtonColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.ButtonElevation?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
-  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.ButtonColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.ButtonElevation?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Children(10) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.IconButton`: [Material Design standard icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(21)
 public data class GenIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val colors: dev.keliver.compose.material3.IconButtonColors?,
-  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) @StyleToken val colors: dev.keliver.compose.material3.IconButtonColors?,
+  @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Children(7) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.HorizontalDivider`: [Material Design divider](https://m3.material.io/components/divider/overview) A divider is a thin line that groups content in lists and layouts. */
+@Replayable
 @Widget(22)
 public data class GenHorizontalDivider1(
-  @Property(2) val thickness: dev.keliver.compose.ui.unit.Dp?,
-  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.TimeInput`: Time pickers help users select and set a specific time. */
-@Widget(27)
-public data class GenTimeInput1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(4) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val colors: dev.keliver.compose.material3.TimePickerColors?,
+  @Property(2) @NotData val thickness: dev.keliver.compose.ui.unit.Dp?,
+  @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.TopAppBar`: [Material Design small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
 @Widget(23)
 public data class GenTopAppBar1(
   @Children(1) val title: () -> Unit,
   @Children(3) val navigationIcon: () -> Unit,
   @Children(4) val actions: GenRowScope.() -> Unit,
-  @Property(5) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
-  @Property(7) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Scaffold`: [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
+@Replayable
 @Widget(30)
 public data class GenScaffold1(
   @Children(2) val topBar: () -> Unit,
   @Children(3) val bottomBar: () -> Unit,
   @Children(4) val snackbarHost: () -> Unit,
   @Children(5) val floatingActionButton: () -> Unit,
-  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @StyleToken val floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(7) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(10) val content: () -> Unit,
-  @Property(11) val contentPadding: kotlin.Int,
-  @Property(12) val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(11) @NotData val contentPadding: kotlin.Int,
+  @Property(12) @Report val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.FloatingActionButton`: [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Replayable
 @Widget(31)
 public data class GenFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
-  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ListItem`: [Material Design list item](https://m3.material.io/components/lists/overview) Lists are continuous, vertical indexes of text or images. */
+@Replayable
 @Widget(32)
 public data class GenListItem1(
   @Children(1) val headlineContent: () -> Unit,
   @Children(3) val overlineContent: () -> Unit,
-  @Property(10) val overlineContentPresent: kotlin.Boolean,
+  @Property(10) @NotData val overlineContentPresent: kotlin.Boolean,
   @Children(4) val supportingContent: () -> Unit,
-  @Property(11) val supportingContentPresent: kotlin.Boolean,
+  @Property(11) @NotData val supportingContentPresent: kotlin.Boolean,
   @Children(5) val leadingContent: () -> Unit,
-  @Property(12) val leadingContentPresent: kotlin.Boolean,
+  @Property(12) @NotData val leadingContentPresent: kotlin.Boolean,
   @Children(6) val trailingContent: () -> Unit,
-  @Property(13) val trailingContentPresent: kotlin.Boolean,
-  @Property(7) val colors: dev.keliver.compose.material3.ListItemColors?,
-  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(13) @NotData val trailingContentPresent: kotlin.Boolean,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.ListItemColors?,
+  @Property(8) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
+@Replayable
 @Widget(41)
 public data class GenSurface3(
   @Property(1) val selected: kotlin.Boolean,
   @Property(2) val onClick: (() -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape,
-  @Property(6) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(7) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(6) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(12) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
+@Replayable
 @Widget(42)
 public data class GenSurface4(
   @Property(1) val checked: kotlin.Boolean,
   @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape,
-  @Property(6) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(7) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
-  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(6) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(12) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ElevatedCard`: [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
+@Replayable
 @Widget(43)
 public data class GenElevatedCard1(
-  @Property(2) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(3) val colors: dev.keliver.compose.material3.CardColors?,
-  @Property(4) val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) @StyleToken val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(4) @StyleToken val elevation: dev.keliver.compose.material3.CardElevation?,
   @Children(5) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ElevatedCard`: [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
+@Replayable
 @Widget(44)
 public data class GenElevatedCard2(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.CardColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.CardElevation?,
   @Children(8) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.OutlinedCard`: [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
+@Replayable
 @Widget(45)
 public data class GenOutlinedCard1(
-  @Property(2) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(3) val colors: dev.keliver.compose.material3.CardColors?,
-  @Property(4) val elevation: dev.keliver.compose.material3.CardElevation?,
-  @Property(5) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) @StyleToken val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(4) @StyleToken val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(5) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(6) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.OutlinedCard`: [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
+@Replayable
 @Widget(46)
 public data class GenOutlinedCard2(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.CardColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.CardElevation?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(9) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ElevatedButton`: [Material Design elevated button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@Replayable
 @Widget(47)
 public data class GenElevatedButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.ButtonColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.ButtonElevation?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
-  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.ButtonColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.ButtonElevation?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Children(10) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.FilledTonalButton`: [Material Design filled tonal button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@Replayable
 @Widget(48)
 public data class GenFilledTonalButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.ButtonColors?,
-  @Property(6) val elevation: dev.keliver.compose.material3.ButtonElevation?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
-  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.ButtonColors?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.ButtonElevation?,
+  @Property(7) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Children(10) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.FilledIconButton`: [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(49)
 public data class GenFilledIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.IconButtonColors?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.IconButtonColors?,
   @Children(7) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.FilledTonalIconButton`: [Material Design filled tonal icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(50)
 public data class GenFilledTonalIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.IconButtonColors?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.IconButtonColors?,
   @Children(7) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.OutlinedIconButton`: [Material Design outlined icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(51)
 public data class GenOutlinedIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
   @Property(3) val enabled: kotlin.Boolean,
-  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(5) val colors: dev.keliver.compose.material3.IconButtonColors?,
-  @Property(6) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(4) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.IconButtonColors?,
+  @Property(6) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.IconToggleButton`: [Material Design standard icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(52)
 public data class GenIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
   @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
-  @Property(5) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
-  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.FilledIconToggleButton`: [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(53)
 public data class GenFilledIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
   @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(6) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.FilledTonalIconToggleButton`: [Material Design filled tonal icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(54)
 public data class GenFilledTonalIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
   @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(6) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.OutlinedIconToggleButton`: [Material Design outlined icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Replayable
 @Widget(55)
 public data class GenOutlinedIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
   @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(6) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
   @Children(9) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.AssistChip`: [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Replayable
 @Widget(56)
 public data class GenAssistChip1(
   @Property(1) val onClick: (() -> Unit)?,
   @Children(2) val label: () -> Unit,
   @Property(4) val enabled: kotlin.Boolean,
   @Children(5) val leadingIcon: () -> Unit,
-  @Property(12) val leadingIconPresent: kotlin.Boolean,
+  @Property(12) @NotData val leadingIconPresent: kotlin.Boolean,
   @Children(6) val trailingIcon: () -> Unit,
-  @Property(13) val trailingIconPresent: kotlin.Boolean,
-  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(8) val colors: dev.keliver.compose.material3.ChipColors?,
-  @Property(9) val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(13) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(9) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ElevatedAssistChip`: [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Replayable
 @Widget(57)
 public data class GenElevatedAssistChip1(
   @Property(1) val onClick: (() -> Unit)?,
   @Children(2) val label: () -> Unit,
   @Property(4) val enabled: kotlin.Boolean,
   @Children(5) val leadingIcon: () -> Unit,
-  @Property(12) val leadingIconPresent: kotlin.Boolean,
+  @Property(12) @NotData val leadingIconPresent: kotlin.Boolean,
   @Children(6) val trailingIcon: () -> Unit,
-  @Property(13) val trailingIconPresent: kotlin.Boolean,
-  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(8) val colors: dev.keliver.compose.material3.ChipColors?,
-  @Property(9) val elevation: dev.keliver.compose.material3.ChipElevation?,
-  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(13) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(9) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(10) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.FilterChip`: [Material Design filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Replayable
 @Widget(58)
 public data class GenFilterChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -891,16 +1077,17 @@ public data class GenFilterChip1(
   @Children(3) val label: () -> Unit,
   @Property(5) val enabled: kotlin.Boolean,
   @Children(6) val leadingIcon: () -> Unit,
-  @Property(13) val leadingIconPresent: kotlin.Boolean,
+  @Property(13) @NotData val leadingIconPresent: kotlin.Boolean,
   @Children(7) val trailingIcon: () -> Unit,
-  @Property(14) val trailingIconPresent: kotlin.Boolean,
-  @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(9) val colors: dev.keliver.compose.material3.SelectableChipColors?,
-  @Property(10) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(14) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(9) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
+  @Property(10) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ElevatedFilterChip`: [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Replayable
 @Widget(59)
 public data class GenElevatedFilterChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -908,17 +1095,18 @@ public data class GenElevatedFilterChip1(
   @Children(3) val label: () -> Unit,
   @Property(5) val enabled: kotlin.Boolean,
   @Children(6) val leadingIcon: () -> Unit,
-  @Property(13) val leadingIconPresent: kotlin.Boolean,
+  @Property(13) @NotData val leadingIconPresent: kotlin.Boolean,
   @Children(7) val trailingIcon: () -> Unit,
-  @Property(14) val trailingIconPresent: kotlin.Boolean,
-  @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(9) val colors: dev.keliver.compose.material3.SelectableChipColors?,
-  @Property(10) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
-  @Property(11) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(14) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(9) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
+  @Property(10) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(11) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.InputChip`: [Material Design input chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Replayable
 @Widget(60)
 public data class GenInputChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -926,65 +1114,70 @@ public data class GenInputChip1(
   @Children(3) val label: () -> Unit,
   @Property(5) val enabled: kotlin.Boolean,
   @Children(6) val leadingIcon: () -> Unit,
-  @Property(14) val leadingIconPresent: kotlin.Boolean,
+  @Property(14) @NotData val leadingIconPresent: kotlin.Boolean,
   @Children(7) val avatar: () -> Unit,
-  @Property(15) val avatarPresent: kotlin.Boolean,
+  @Property(15) @NotData val avatarPresent: kotlin.Boolean,
   @Children(8) val trailingIcon: () -> Unit,
-  @Property(16) val trailingIconPresent: kotlin.Boolean,
-  @Property(9) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(10) val colors: dev.keliver.compose.material3.SelectableChipColors?,
-  @Property(11) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(16) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Property(9) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(10) @StyleToken val colors: dev.keliver.compose.material3.SelectableChipColors?,
+  @Property(11) @StyleToken val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.SuggestionChip`: [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Replayable
 @Widget(61)
 public data class GenSuggestionChip1(
   @Property(1) val onClick: (() -> Unit)?,
   @Children(2) val label: () -> Unit,
   @Property(4) val enabled: kotlin.Boolean,
   @Children(5) val icon: () -> Unit,
-  @Property(11) val iconPresent: kotlin.Boolean,
-  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val colors: dev.keliver.compose.material3.ChipColors?,
-  @Property(8) val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(11) @NotData val iconPresent: kotlin.Boolean,
+  @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(8) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ElevatedSuggestionChip`: [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Replayable
 @Widget(62)
 public data class GenElevatedSuggestionChip1(
   @Property(1) val onClick: (() -> Unit)?,
   @Children(2) val label: () -> Unit,
   @Property(4) val enabled: kotlin.Boolean,
   @Children(5) val icon: () -> Unit,
-  @Property(11) val iconPresent: kotlin.Boolean,
-  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val colors: dev.keliver.compose.material3.ChipColors?,
-  @Property(8) val elevation: dev.keliver.compose.material3.ChipElevation?,
-  @Property(9) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(11) @NotData val iconPresent: kotlin.Boolean,
+  @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(8) @StyleToken val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(9) @StyleToken val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.VerticalDivider`: [Material Design divider](https://m3.material.io/components/divider/overview) A divider is a thin line that groups content in lists and layouts. */
+@Replayable
 @Widget(63)
 public data class GenVerticalDivider1(
-  @Property(2) val thickness: dev.keliver.compose.ui.unit.Dp?,
-  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(2) @NotData val thickness: dev.keliver.compose.ui.unit.Dp?,
+  @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.Badge`: A badge represents dynamic information such as a number of pending requests in a navigation bar. */
+@Replayable
 @Widget(64)
 public data class GenBadge1(
-  @Property(2) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(3) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(4) val content: GenRowScope.() -> Unit,
-  @Property(5) val contentPresent: kotlin.Boolean,
+  @Property(5) @NotData val contentPresent: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.BadgedBox`: Material Design badge box. */
+@Replayable
 @Widget(65)
 public data class GenBadgedBox1(
   @Children(1) val badge: GenBoxScope.() -> Unit,
@@ -993,256 +1186,1141 @@ public data class GenBadgedBox1(
 )
 
 /** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Replayable
 @Widget(66)
 public data class GenCircularProgressIndicator1(
-  @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(3) val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
-  @Property(4) val trackColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(2) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) @NotData val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(4) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val gapSize: dev.keliver.compose.ui.unit.Dp?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.LinearProgressIndicator`: [Material Design indeterminate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Replayable
 @Widget(67)
 public data class GenLinearProgressIndicator1(
-  @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(3) val trackColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(2) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Replayable
+@Widget(120)
+public data class GenCircularProgressIndicator2(
+  @Property(1) @StyleToken val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) @NotData val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LinearProgressIndicator`: [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Replayable
+@Widget(121)
+public data class GenLinearProgressIndicator2(
+  @Property(1) @StyleToken val progress: dev.keliver.compose.wire.PerFrameForm,
+  @Property(3) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Checkbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
+@Replayable
+@Widget(72)
+public data class GenCheckbox1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.CheckboxColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TriStateCheckbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/guidelines) Checkboxes can have a parent-child relationship with other checkboxes. */
+@Replayable
+@Widget(73)
+public data class GenTriStateCheckbox1(
+  @Property(1) val state: dev.keliver.compose.ui.state.ToggleableState,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.CheckboxColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Switch`: [Material Design switch](https://m3.material.io/components/switch) Switches toggle the state of a single item on or off. */
+@Replayable
+@Widget(74)
+public data class GenSwitch1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Children(4) val thumbContent: () -> Unit,
+  @Property(8) @NotData val thumbContentPresent: kotlin.Boolean,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.SwitchColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.RadioButton`: [Material Design radio button](https://m3.material.io/components/radio-button/overview) Radio buttons allow users to select one option from a set. */
+@Replayable
+@Widget(75)
+public data class GenRadioButton1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) @StyleToken val colors: dev.keliver.compose.material3.RadioButtonColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Slider`: [Material Design slider](https://m3.material.io/components/sliders/overview) Sliders allow users to make selections from a range of values. */
+@Replayable
+@Widget(76)
+public data class GenSlider1(
+  @Property(1) val value: kotlin.Float,
+  @Property(2) val onValueChange: ((kotlin.Float) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val valueRange: dev.keliver.compose.wire.FloatRangeWire?,
+  @Property(6) val steps: kotlin.Int,
+  @Property(7) val onValueChangeFinished: (() -> Unit)?,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.SliderColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.RangeSlider`: [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
+@Replayable
+@Widget(116)
+public data class GenRangeSlider1(
+  @Property(1) val value: dev.keliver.compose.wire.FloatRangeWire,
+  @Property(2) val onValueChange: ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val valueRange: dev.keliver.compose.wire.FloatRangeWire?,
+  @Property(6) val steps: kotlin.Int,
+  @Property(7) val onValueChangeFinished: (() -> Unit)?,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.SliderColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(77)
+public data class GenTextField1(
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(26) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val readOnly: kotlin.Boolean,
+  @Property(5) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(27) @NotData val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(28) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(29) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(30) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(31) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(32) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(33) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(34) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
+  @Property(19) @NotData val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
+  @Property(21) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(24) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(78)
+public data class GenOutlinedTextField1(
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(26) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val readOnly: kotlin.Boolean,
+  @Property(5) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(27) @NotData val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(28) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(29) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(30) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(31) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(32) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(33) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(34) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
+  @Property(19) @NotData val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
+  @Property(21) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(24) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SecureTextField`: [Material Design filled text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(125)
+public data class GenSecureTextField1(
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(24) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(6) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(26) @NotData val labelPresent: kotlin.Boolean,
+  @Children(7) val placeholder: () -> Unit,
+  @Property(27) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(8) val leadingIcon: () -> Unit,
+  @Property(28) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(9) val trailingIcon: () -> Unit,
+  @Property(29) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(10) val prefix: () -> Unit,
+  @Property(30) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(11) val suffix: () -> Unit,
+  @Property(31) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(12) val supportingText: () -> Unit,
+  @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(13) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val textObfuscationCharacter: kotlin.Char?,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
+  @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(22) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedSecureTextField`: [Material Design outlined text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(126)
+public data class GenOutlinedSecureTextField1(
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(24) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(6) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(26) @NotData val labelPresent: kotlin.Boolean,
+  @Children(7) val placeholder: () -> Unit,
+  @Property(27) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(8) val leadingIcon: () -> Unit,
+  @Property(28) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(9) val trailingIcon: () -> Unit,
+  @Property(29) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(10) val prefix: () -> Unit,
+  @Property(30) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(11) val suffix: () -> Unit,
+  @Property(31) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(12) val supportingText: () -> Unit,
+  @Property(32) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(13) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val textObfuscationCharacter: kotlin.Char?,
+  @Property(17) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(18) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(25) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
+  @Property(20) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(21) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(22) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(79)
+public data class GenTextField2(
+  @Property(1) @NeverCached val value: kotlin.String?,
+  @Property(31) @NeverCached val valueAnswered: kotlin.Int = 0,
+  @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: () -> Unit,
+  @Property(24) @NotData val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(25) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(26) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(27) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(28) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(29) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(30) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
+  @Property(18) val singleLine: kotlin.Boolean,
+  @Property(19) @NotData val maxLines: kotlin.Int?,
+  @Property(20) @NotData val minLines: kotlin.Int,
+  @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Replayable
+@Widget(80)
+public data class GenOutlinedTextField2(
+  @Property(1) @NeverCached val value: kotlin.String?,
+  @Property(31) @NeverCached val valueAnswered: kotlin.Int = 0,
+  @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: () -> Unit,
+  @Property(24) @NotData val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(25) @NotData val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(26) @NotData val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(27) @NotData val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(28) @NotData val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(29) @NotData val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(30) @NotData val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(15) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(16) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(17) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(32) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
+  @Property(18) val singleLine: kotlin.Boolean,
+  @Property(19) @NotData val maxLines: kotlin.Int?,
+  @Property(20) @NotData val minLines: kotlin.Int,
+  @Property(22) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) @StyleToken val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.text.BasicTextField`: Basic text composable that provides an interactive box that accepts text input through software or hardware keyboard, but provides no decorations like hint or placeholder. */
+@Replayable
+@Widget(81)
+public data class GenBasicTextField2(
+  @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(16) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val readOnly: kotlin.Boolean,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(7) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(8) @NotData val onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(17) val onKeyboardActionEvent: ((kotlin.Int) -> Unit)?,
+  @Property(9) @NotData val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
+  @Property(15) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.SmallFloatingActionButton`: [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Replayable
 @Widget(68)
 public data class GenSmallFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
-  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.LargeFloatingActionButton`: [Material Design large floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Replayable
 @Widget(69)
 public data class GenLargeFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
-  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Replayable
 @Widget(70)
 public data class GenExtendedFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
-  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @StyleToken val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Children(8) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Replayable
 @Widget(71)
 public data class GenExtendedFloatingActionButton2(
   @Children(1) val text: () -> Unit,
   @Children(2) val icon: () -> Unit,
   @Property(3) val onClick: (() -> Unit)?,
   @Property(5) val expanded: kotlin.Boolean,
-  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(9) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Property(6) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) @StyleToken val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.layout.BoxWithConstraints`: A composable that defines its own content according to the available space, based on the incoming constraints or the current [LayoutDirection]. */
+@Replayable
 @Widget(33)
 public data class GenBoxWithConstraints1(
-  @Property(2) val contentAlignment: dev.keliver.compose.ui.Alignment,
-  @Property(3) val propagateMinConstraints: kotlin.Boolean,
+  @Property(2) @StyleToken val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Property(3) @NotData val propagateMinConstraints: kotlin.Boolean,
   @Children(4) val content: GenBoxScope.() -> Unit,
-  @Property(5) val contentConstraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(5) @Report val contentConstraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@Replayable
 @Widget(34)
 public data class GenBasicTextField1(
-  @Property(1) val value: kotlin.String,
+  @Property(1) @NeverCached val value: kotlin.String?,
+  @Property(17) @NeverCached val valueAnswered: kotlin.Int = 0,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,
-  @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(7) @StyleToken val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(8) @NotData val keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?,
+  @Property(18) val keyboardActionsEvent: ((kotlin.Int) -> Unit)?,
   @Property(9) val singleLine: kotlin.Boolean,
-  @Property(10) val maxLines: kotlin.Int?,
-  @Property(11) val minLines: kotlin.Int,
+  @Property(10) @NotData val maxLines: kotlin.Int?,
+  @Property(11) @NotData val minLines: kotlin.Int,
+  @Property(12) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
   @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.animation.AnimatedVisibility`: [AnimatedVisibility] composable animates the appearance and disappearance of its content, as [visible] value changes. */
+@Replayable
 @Widget(24)
 public data class GenAnimatedVisibility1(
   @Property(1) val visible: kotlin.Boolean,
-  @Property(3) val enter: dev.keliver.compose.animation.EnterTransition?,
-  @Property(4) val exit: dev.keliver.compose.animation.ExitTransition?,
+  @Property(3) @StyleToken val enter: dev.keliver.compose.animation.EnterTransition?,
+  @Property(4) @StyleToken val exit: dev.keliver.compose.animation.ExitTransition?,
   @Property(5) val label: kotlin.String?,
   @Children(6) val content: GenAnimatedVisibilityScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.animation.AnimatedVisibility`: [ColumnScope.AnimatedVisibility] composable animates the appearance and disappearance of its content when the [AnimatedVisibility] is in a [Column]. */
+@Replayable
 @Widget(25)
 public data class GenColumnScopeAnimatedVisibility1(
   @Property(1) val visible: kotlin.Boolean,
-  @Property(3) val enter: dev.keliver.compose.animation.EnterTransition?,
-  @Property(4) val exit: dev.keliver.compose.animation.ExitTransition?,
+  @Property(3) @StyleToken val enter: dev.keliver.compose.animation.EnterTransition?,
+  @Property(4) @StyleToken val exit: dev.keliver.compose.animation.ExitTransition?,
   @Property(5) val label: kotlin.String?,
   @Children(6) val content: GenAnimatedVisibilityScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
 /** `androidx.compose.animation.AnimatedVisibility`: [RowScope.AnimatedVisibility] composable animates the appearance and disappearance of its content when the [AnimatedVisibility] is in a [Row]. */
+@Replayable
 @Widget(26)
 public data class GenRowScopeAnimatedVisibility1(
   @Property(1) val visible: kotlin.Boolean,
-  @Property(3) val enter: dev.keliver.compose.animation.EnterTransition?,
-  @Property(4) val exit: dev.keliver.compose.animation.ExitTransition?,
+  @Property(3) @StyleToken val enter: dev.keliver.compose.animation.EnterTransition?,
+  @Property(4) @StyleToken val exit: dev.keliver.compose.animation.ExitTransition?,
   @Property(5) val label: kotlin.String?,
   @Children(6) val content: GenAnimatedVisibilityScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
+/** `androidx.compose.material3.CenterAlignedTopAppBar`: [Material Design center-aligned small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
+@Widget(82)
+public data class GenCenterAlignedTopAppBar1(
+  @Children(1) val title: () -> Unit,
+  @Children(3) val navigationIcon: () -> Unit,
+  @Children(4) val actions: GenRowScope.() -> Unit,
+  @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.MediumTopAppBar`: [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
+@Widget(83)
+public data class GenMediumTopAppBar1(
+  @Children(1) val title: () -> Unit,
+  @Children(3) val navigationIcon: () -> Unit,
+  @Children(4) val actions: GenRowScope.() -> Unit,
+  @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LargeTopAppBar`: [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Replayable
+@Widget(84)
+public data class GenLargeTopAppBar1(
+  @Children(1) val title: () -> Unit,
+  @Children(3) val navigationIcon: () -> Unit,
+  @Children(4) val actions: GenRowScope.() -> Unit,
+  @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
+  @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.BottomAppBar`: [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
+@Replayable
+@Widget(85)
+public data class GenBottomAppBar1(
+  @Children(1) val actions: GenRowScope.() -> Unit,
+  @Children(3) val floatingActionButton: () -> Unit,
+  @Property(9) @NotData val floatingActionButtonPresent: kotlin.Boolean,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.BottomAppBar`: [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
+@Replayable
+@Widget(86)
+public data class GenBottomAppBar2(
+  @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(7) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationBar`: [Material Design bottom navigation bar](https://m3.material.io/components/navigation-bar/overview) Navigation bars offer a persistent and convenient way to switch between primary destinations in an app. */
+@Replayable
+@Widget(87)
+public data class GenNavigationBar1(
+  @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(6) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationRail`: [Material Design bottom navigation rail](https://m3.material.io/components/navigation-rail/overview) Navigation rails provide access to primary destinations in apps when using tablet and desktop screens. */
+@Replayable
+@Widget(88)
+public data class GenNavigationRail1(
+  @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(4) val header: GenColumnScope.() -> Unit,
+  @Property(7) @NotData val headerPresent: kotlin.Boolean,
+  @Children(6) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationRailItem`: Material Design navigation rail item. */
+@Replayable
+@Widget(89)
+public data class GenNavigationRailItem1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val icon: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val label: () -> Unit,
+  @Property(10) @NotData val labelPresent: kotlin.Boolean,
+  @Property(7) val alwaysShowLabel: kotlin.Boolean,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.NavigationRailItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.WideNavigationRail`: Material design wide navigation rail. */
+@Replayable
+@AtOrigin
+@Widget(114)
+public data class GenWideNavigationRail1(
+  @Property(2) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) @StyleToken val colors: dev.keliver.compose.material3.WideNavigationRailColors?,
+  @Children(5) val header: () -> Unit,
+  @Property(10) @NotData val headerPresent: kotlin.Boolean,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.WideNavigationRailItem`: Material Design wide navigation rail item. */
+@Replayable
+@Widget(115)
+public data class GenWideNavigationRailItem1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val icon: () -> Unit,
+  @Children(4) val label: () -> Unit,
+  @Property(11) @NotData val labelPresent: kotlin.Boolean,
+  @Property(5) val railExpanded: kotlin.Boolean,
+  @Property(7) val enabled: kotlin.Boolean,
+  @Property(8) @StyleToken val iconPosition: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(9) @StyleToken val colors: dev.keliver.compose.material3.NavigationItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
+@Replayable
+@AtOrigin
+@Widget(117)
+public data class GenHorizontalMultiBrowseCarousel1(
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(14) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) @NotData val preferredItemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) @NotData val userScrollEnabled: kotlin.Boolean,
+  @Property(7) @NotData val minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) @NotData val maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) @NotData val contentBefore: kotlin.Int,
+  @Property(12) @NotData val contentAfter: kotlin.Int,
+  @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
+@Replayable
+@AtOrigin
+@Widget(118)
+public data class GenHorizontalUncontainedCarousel1(
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(12) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) @NotData val itemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) @NotData val userScrollEnabled: kotlin.Boolean,
+  @Property(7) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(8) val content: () -> Unit,
+  @Property(9) @NotData val contentBefore: kotlin.Int,
+  @Property(10) @NotData val contentAfter: kotlin.Int,
+  @Property(11) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
+@Replayable
+@AtOrigin
+@Widget(119)
+public data class GenHorizontalCenteredHeroCarousel1(
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(14) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @NotData val maxItemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) @NotData val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) @NotData val userScrollEnabled: kotlin.Boolean,
+  @Property(7) @NotData val minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) @NotData val maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) @NotData val contentBefore: kotlin.Int,
+  @Property(12) @NotData val contentAfter: kotlin.Int,
+  @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PrimaryTabRow`: [Material Design fixed primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
+@Replayable
+@Widget(90)
+public data class GenPrimaryTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val divider: () -> Unit,
+  @Children(7) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SecondaryTabRow`: [Material Design fixed secondary tabs](https://m3.material.io/components/tabs/overview) Secondary tabs are used within a content area to further separate related content and establish hierarchy. */
+@Replayable
+@Widget(91)
+public data class GenSecondaryTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val divider: () -> Unit,
+  @Children(7) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Tab`: [Material Design tab](https://m3.material.io/components/tabs/overview) A default Tab, also known as a Primary Navigation Tab. */
+@Replayable
+@Widget(92)
+public data class GenTab1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Children(5) val text: () -> Unit,
+  @Property(10) @NotData val textPresent: kotlin.Boolean,
+  @Children(6) val icon: () -> Unit,
+  @Property(11) @NotData val iconPresent: kotlin.Boolean,
+  @Property(7) @NotData val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Tab`: [Material Design tab](https://m3.material.io/components/tabs/overview) Tabs organize content across different screens, data sets, and other interactions. */
+@Replayable
+@Widget(93)
+public data class GenTab2(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) @NotData val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LeadingIconTab`: [Material Design tab](https://m3.material.io/components/tabs/overview) Tabs organize content across different screens, data sets, and other interactions. */
+@Replayable
+@Widget(94)
+public data class GenLeadingIconTab1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val text: () -> Unit,
+  @Children(4) val icon: () -> Unit,
+  @Property(6) val enabled: kotlin.Boolean,
+  @Property(7) @NotData val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ModalNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Replayable
+@AtOrigin
+@Widget(100)
+public data class GenModalNavigationDrawer1(
+  @Children(1) val drawerContent: () -> Unit,
+  @Property(3) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(7) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val gesturesEnabled: kotlin.Boolean,
+  @Property(5) @NotData val scrimColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DismissibleNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Replayable
+@AtOrigin
+@Widget(101)
+public data class GenDismissibleNavigationDrawer1(
+  @Children(1) val drawerContent: () -> Unit,
+  @Property(3) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(6) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val gesturesEnabled: kotlin.Boolean,
+  @Children(5) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PermanentNavigationDrawer`: [Material Design navigation permanent drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Replayable
+@Widget(102)
+public data class GenPermanentNavigationDrawer1(
+  @Children(1) val drawerContent: () -> Unit,
+  @Children(3) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
+@Replayable
+@Widget(103)
+public data class GenModalDrawerSheet1(
+  @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
+@Replayable
+@AtOrigin
+@Widget(104)
+public data class GenModalDrawerSheet2(
+  @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
+@Replayable
+@Widget(105)
+public data class GenDismissibleDrawerSheet1(
+  @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(3) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
+@Replayable
+@AtOrigin
+@Widget(106)
+public data class GenDismissibleDrawerSheet2(
+  @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) @Report val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(4) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PermanentDrawerSheet`: Content inside of a permanent navigation drawer. */
+@Replayable
+@Widget(107)
+public data class GenPermanentDrawerSheet1(
+  @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(3) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationDrawerItem`: Material Design navigation drawer item. */
+@Replayable
+@Widget(108)
+public data class GenNavigationDrawerItem1(
+  @Children(1) val label: () -> Unit,
+  @Property(2) val selected: kotlin.Boolean,
+  @Property(3) val onClick: (() -> Unit)?,
+  @Children(5) val icon: () -> Unit,
+  @Property(10) @NotData val iconPresent: kotlin.Boolean,
+  @Children(6) val badge: () -> Unit,
+  @Property(11) @NotData val badgePresent: kotlin.Boolean,
+  @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.NavigationDrawerItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
+@Replayable
+@AtOrigin
+@Widget(109)
+public data class GenSnackbarHost1(
+  @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(4) @Report val hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Snackbar`: [Material Design snackbar](https://m3.material.io/components/snackbar/overview) Snackbars provide brief messages about app processes at the bottom of the screen. */
+@Replayable
+@Widget(110)
+public data class GenSnackbar1(
+  @Children(2) val action: () -> Unit,
+  @Property(11) @NotData val actionPresent: kotlin.Boolean,
+  @Children(3) val dismissAction: () -> Unit,
+  @Property(12) @NotData val dismissActionPresent: kotlin.Boolean,
+  @Property(4) val actionOnNewLine: kotlin.Boolean,
+  @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) @NotData val actionContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) @NotData val dismissActionContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(10) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SwipeToDismissBox`: A composable that can be dismissed by swiping left or right. */
+@Replayable
+@AtOrigin
+@Widget(111)
+public data class GenSwipeToDismissBox1(
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Children(2) val backgroundContent: GenRowScope.() -> Unit,
+  @Property(4) val enableDismissFromStartToEnd: kotlin.Boolean,
+  @Property(5) val enableDismissFromEndToStart: kotlin.Boolean,
+  @Property(6) val gesturesEnabled: kotlin.Boolean,
+  @Property(7) val onDismiss: ((kotlin.String) -> Unit)?,
+  @Children(8) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.pulltorefresh.PullToRefreshBox`: [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
+@Replayable
+@AtOrigin
+@Widget(112)
+public data class GenPullToRefreshBox1(
+  @Property(1) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
+  @Property(2) val onRefresh: (() -> Unit)?,
+  @Property(4) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(8) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(5) @StyleToken val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Children(6) val indicator: GenBoxScope.() -> Unit,
+  @Children(7) val content: GenBoxScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.pulltorefresh.Indicator`: The default indicator for [PullToRefreshBox]. */
+@Replayable
+@AtOrigin
+@Widget(113)
+public data class GenPullToRefreshDefaultsIndicator1(
+  @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(7) @Report val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val maxDistance: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TrailingIcon`: Default trailing icon for Exposed Dropdown Menu. */
+@Replayable
+@Widget(124)
+public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
+  @Property(1) val expanded: kotlin.Boolean,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SingleChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position and size [SegmentedButton]s in a Row. */
+@Replayable
+@Widget(95)
+public data class GenSingleChoiceSegmentedButtonRow1(
+  @Property(2) @NotData val space: dev.keliver.compose.ui.unit.Dp?,
+  @Children(3) val content: GenSingleChoiceSegmentedButtonRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.MultiChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position, size, and add semantics to [SegmentedButton]s in a Row. */
+@Replayable
+@Widget(96)
+public data class GenMultiChoiceSegmentedButtonRow1(
+  @Property(2) @NotData val space: dev.keliver.compose.ui.unit.Dp?,
+  @Children(3) val content: GenMultiChoiceSegmentedButtonRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SegmentedButton`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
+@Replayable
+@Widget(97)
+public data class GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.SegmentedButtonColors?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(11) val label: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SegmentedButton`: [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
+@Replayable
+@Widget(98)
+public data class GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(3) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) @StyleToken val colors: dev.keliver.compose.material3.SegmentedButtonColors?,
+  @Property(8) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(11) val label: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationBarItem`: Material Design navigation bar item. */
+@Replayable
+@Widget(99)
+public data class GenRowScopeNavigationBarItem1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val icon: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val label: () -> Unit,
+  @Property(10) @NotData val labelPresent: kotlin.Boolean,
+  @Property(7) val alwaysShowLabel: kotlin.Boolean,
+  @Property(8) @StyleToken val colors: dev.keliver.compose.material3.NavigationBarItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
 /** `androidx.compose.foundation.layout.wrapContentSize`: Allow the content to measure at its desired size without regard for the incoming measurement [minimum width][Constraints.minWidth] or [minimum height][Constraints.minHeight] constraints, and, if [unbounded] is true, also without regard for the incoming maximum constraints. */
+@Replayable
 @Modifier(36)
 public data class GenWrapContentSize1(
-  val align: dev.keliver.compose.ui.Alignment,
+  @StyleToken val align: dev.keliver.compose.ui.Alignment,
   val unbounded: kotlin.Boolean = false,
 )
 
 /** `androidx.compose.foundation.layout.wrapContentWidth`: Allow the content to measure at its desired width without regard for the incoming measurement [minimum width constraint][Constraints.minWidth], and, if [unbounded] is true, also without regard for the incoming measurement [maximum width constraint][Constraints.maxWidth]. */
+@Replayable
 @Modifier(37)
 public data class GenWrapContentWidth1(
-  val align: dev.keliver.compose.ui.Alignment.Horizontal,
+  @StyleToken val align: dev.keliver.compose.ui.Alignment.Horizontal,
   val unbounded: kotlin.Boolean = false,
 )
 
 /** `androidx.compose.foundation.layout.wrapContentHeight`: Allow the content to measure at its desired height without regard for the incoming measurement [minimum height constraint][Constraints.minHeight], and, if [unbounded] is true, also without regard for the incoming measurement [maximum height constraint][Constraints.maxHeight]. */
+@Replayable
 @Modifier(38)
 public data class GenWrapContentHeight1(
-  val align: dev.keliver.compose.ui.Alignment.Vertical,
+  @StyleToken val align: dev.keliver.compose.ui.Alignment.Vertical,
   val unbounded: kotlin.Boolean = false,
 )
 
 /** `androidx.compose.foundation.layout.requiredSize`: Declare the size of the content to be exactly [size]dp width and height. */
+@Replayable
 @Modifier(39)
 public data class GenRequiredSize1(
-  val size: dev.keliver.compose.ui.unit.Dp,
+  @NotData val size: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.requiredSize`: Declare the size of the content to be exactly [width]dp and [height]dp. */
+@Replayable
 @Modifier(40)
 public data class GenRequiredSize2(
-  val width: dev.keliver.compose.ui.unit.Dp,
-  val height: dev.keliver.compose.ui.unit.Dp,
+  @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  @NotData val height: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.requiredWidth`: Declare the width of the content to be exactly [width]dp. */
+@Replayable
 @Modifier(41)
 public data class GenRequiredWidth1(
-  val width: dev.keliver.compose.ui.unit.Dp,
+  @NotData val width: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.requiredHeight`: Declare the height of the content to be exactly [height]dp. */
+@Replayable
 @Modifier(42)
 public data class GenRequiredHeight1(
-  val height: dev.keliver.compose.ui.unit.Dp,
+  @NotData val height: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.requiredWidth`: Declare the width of the content to be exactly the same as the min or max intrinsic width of the content. */
+@Replayable
 @Modifier(43)
 public data class GenRequiredWidth2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.requiredHeight`: Declare the height of the content to be exactly the same as the min or max intrinsic height of the content. */
+@Replayable
 @Modifier(44)
 public data class GenRequiredHeight2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.requiredSizeIn`: Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp, and the height of the content to be between [minHeight]dp and [maxHeight]dp. */
+@Replayable
 @Modifier(45)
 public data class GenRequiredSizeIn1(
-  val minWidth: dev.keliver.compose.ui.unit.Dp,
-  val minHeight: dev.keliver.compose.ui.unit.Dp,
-  val maxWidth: dev.keliver.compose.ui.unit.Dp,
-  val maxHeight: dev.keliver.compose.ui.unit.Dp,
+  @NotData val minWidth: dev.keliver.compose.ui.unit.Dp,
+  @NotData val minHeight: dev.keliver.compose.ui.unit.Dp,
+  @NotData val maxWidth: dev.keliver.compose.ui.unit.Dp,
+  @NotData val maxHeight: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.requiredWidthIn`: Constrain the width of the content to be between [min]dp and [max]dp. */
+@Replayable
 @Modifier(46)
 public data class GenRequiredWidthIn1(
-  val min: dev.keliver.compose.ui.unit.Dp,
-  val max: dev.keliver.compose.ui.unit.Dp,
+  @NotData val min: dev.keliver.compose.ui.unit.Dp,
+  @NotData val max: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.requiredHeightIn`: Constrain the height of the content to be between [min]dp and [max]dp. */
+@Replayable
 @Modifier(47)
 public data class GenRequiredHeightIn1(
-  val min: dev.keliver.compose.ui.unit.Dp,
-  val max: dev.keliver.compose.ui.unit.Dp,
+  @NotData val min: dev.keliver.compose.ui.unit.Dp,
+  @NotData val max: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.sizeIn`: Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp and the height of the content to be between [minHeight]dp and [maxHeight]dp as permitted by the incoming measurement [Constraints]. */
+@Replayable
 @Modifier(48)
 public data class GenSizeIn1(
-  val minWidth: dev.keliver.compose.ui.unit.Dp,
-  val minHeight: dev.keliver.compose.ui.unit.Dp,
-  val maxWidth: dev.keliver.compose.ui.unit.Dp,
-  val maxHeight: dev.keliver.compose.ui.unit.Dp,
+  @NotData val minWidth: dev.keliver.compose.ui.unit.Dp,
+  @NotData val minHeight: dev.keliver.compose.ui.unit.Dp,
+  @NotData val maxWidth: dev.keliver.compose.ui.unit.Dp,
+  @NotData val maxHeight: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.widthIn`: Constrain the width of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
+@Replayable
 @Modifier(49)
 public data class GenWidthIn1(
-  val min: dev.keliver.compose.ui.unit.Dp,
-  val max: dev.keliver.compose.ui.unit.Dp,
+  @NotData val min: dev.keliver.compose.ui.unit.Dp,
+  @NotData val max: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.heightIn`: Constrain the height of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
+@Replayable
 @Modifier(50)
 public data class GenHeightIn1(
-  val min: dev.keliver.compose.ui.unit.Dp,
-  val max: dev.keliver.compose.ui.unit.Dp,
+  @NotData val min: dev.keliver.compose.ui.unit.Dp,
+  @NotData val max: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.defaultMinSize`: Constrain the size of the wrapped layout only when it would be otherwise unconstrained: the [minWidth] and [minHeight] constraints are only applied when the incoming corresponding constraint is `0`. */
+@Replayable
 @Modifier(51)
 public data class GenDefaultMinSize1(
-  val minWidth: dev.keliver.compose.ui.unit.Dp,
-  val minHeight: dev.keliver.compose.ui.unit.Dp,
+  @NotData val minWidth: dev.keliver.compose.ui.unit.Dp,
+  @NotData val minHeight: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.width`: Declare the preferred width of the content to be the same as the min or max intrinsic width of the content. */
+@Replayable
 @Modifier(52)
 public data class GenWidth2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.height`: Declare the preferred height of the content to be the same as the min or max intrinsic height of the content. */
+@Replayable
 @Modifier(53)
 public data class GenHeight2(
-  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+  @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
 )
 
 /** `androidx.compose.foundation.layout.aspectRatio`: Attempts to size the content to match a specified aspect ratio by trying to match one of the incoming constraints in the following order: [Constraints.maxWidth], [Constraints.maxHeight], [Constraints.minWidth], [Constraints.minHeight] if [matchHeightConstraintsFirst] is `false` (which is the default), or [Constraints.maxHeight], [Constraints.maxWidth], [Constraints.minHeight], [Constraints.minWidth] if [matchHeightConstraintsFirst] is `true`. */
+@Replayable
 @Modifier(54)
 public data class GenAspectRatio1(
   val ratio: kotlin.Float,
@@ -1250,319 +2328,404 @@ public data class GenAspectRatio1(
 )
 
 /** `androidx.compose.foundation.selection.selectable`: Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
+@Replayable
 @Modifier(55)
 public data class GenSelectable1(
   val selected: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
-  val onClick: kotlin.Int,
+  @NotData val onClick: kotlin.Int,
 )
 
 /** `androidx.compose.foundation.selection.selectableGroup`: Use this modifier to group a list of [selectable] items like Tabs or RadioButtons together for accessibility purpose. */
+@Replayable
 @Modifier(56)
 public object GenSelectableGroup1
 
 /** `androidx.compose.foundation.selection.toggleable`: Configure component to make it toggleable via input and accessibility events This overload will use the [Indication] from [LocalIndication]. */
+@Replayable
 @Modifier(57)
 public data class GenToggleable1(
   val value: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
-  val onValueChange: kotlin.Int,
+  @NotData val onValueChange: kotlin.Int,
 )
 
 /** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
+@Replayable
 @Modifier(59)
 public data class GenTriStateToggleable1(
   val state: dev.keliver.compose.ui.state.ToggleableState,
   val enabled: kotlin.Boolean = true,
-  val onClick: kotlin.Int,
+  @NotData val onClick: kotlin.Int,
 )
 
 /** `androidx.compose.foundation.focusable`: Configure component to be focusable via focus system or accessibility "focus" event. */
+@Replayable
 @Modifier(58)
 public data class GenFocusable1(
   val enabled: kotlin.Boolean = true,
 )
 
 /** `androidx.compose.foundation.layout.padding`: Apply [all] dp of additional space along each edge of the content, left, top, right and bottom. */
+@Replayable
 @Modifier(1)
 public data class GenPadding1(
-  val all: dev.keliver.compose.ui.unit.Dp,
+  @NotData val all: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.padding`: Apply [horizontal] dp space along the left and right edges of the content, and [vertical] dp space along the top and bottom edges. */
+@Replayable
 @Modifier(2)
 public data class GenPadding2(
-  val horizontal: dev.keliver.compose.ui.unit.Dp,
-  val vertical: dev.keliver.compose.ui.unit.Dp,
+  @NotData val horizontal: dev.keliver.compose.ui.unit.Dp,
+  @NotData val vertical: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.padding`: Apply additional space along each edge of the content in [Dp]: [start], [top], [end] and [bottom]. */
+@Replayable
 @Modifier(3)
 public data class GenPadding3(
-  val start: dev.keliver.compose.ui.unit.Dp,
-  val top: dev.keliver.compose.ui.unit.Dp,
-  val end: dev.keliver.compose.ui.unit.Dp,
-  val bottom: dev.keliver.compose.ui.unit.Dp,
+  @NotData val start: dev.keliver.compose.ui.unit.Dp,
+  @NotData val top: dev.keliver.compose.ui.unit.Dp,
+  @NotData val end: dev.keliver.compose.ui.unit.Dp,
+  @NotData val bottom: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.padding`: Apply [PaddingValues] to the component as additional space along each edge of the content's left, top, right and bottom. */
+@Replayable
 @Modifier(4)
 public data class GenPadding4(
-  val paddingValues: dev.keliver.compose.foundation.layout.PaddingValues,
+  @StyleToken val paddingValues: dev.keliver.compose.foundation.layout.PaddingValues,
 )
 
 /** `androidx.compose.foundation.layout.size`: Declare the preferred size of the content to be exactly [size]dp square. */
+@Replayable
 @Modifier(5)
 public data class GenSize1(
-  val size: dev.keliver.compose.ui.unit.Dp,
+  @NotData val size: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.size`: Declare the preferred size of the content to be exactly [width]dp by [height]dp. */
+@Replayable
 @Modifier(6)
 public data class GenSize2(
-  val width: dev.keliver.compose.ui.unit.Dp,
-  val height: dev.keliver.compose.ui.unit.Dp,
+  @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  @NotData val height: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.width`: Declare the preferred width of the content to be exactly [width]dp. */
+@Replayable
 @Modifier(7)
 public data class GenWidth1(
-  val width: dev.keliver.compose.ui.unit.Dp,
+  @NotData val width: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.height`: Declare the preferred height of the content to be exactly [height]dp. */
+@Replayable
 @Modifier(8)
 public data class GenHeight1(
-  val height: dev.keliver.compose.ui.unit.Dp,
+  @NotData val height: dev.keliver.compose.ui.unit.Dp,
 )
 
 /** `androidx.compose.foundation.layout.fillMaxWidth`: Have the content fill (possibly only partially) the [Constraints.maxWidth] of the incoming measurement constraints, by setting the [minimum width][Constraints.minWidth] and the [maximum width][Constraints.maxWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction]. */
+@Replayable
 @Modifier(9)
 public data class GenFillMaxWidth1(
-  val fraction: kotlin.Float,
+  @NotData val fraction: kotlin.Float,
 )
 
 /** `androidx.compose.foundation.layout.fillMaxHeight`: Have the content fill (possibly only partially) the [Constraints.maxHeight] of the incoming measurement constraints, by setting the [minimum height][Constraints.minHeight] and the [maximum height][Constraints.maxHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
+@Replayable
 @Modifier(10)
 public data class GenFillMaxHeight1(
-  val fraction: kotlin.Float,
+  @NotData val fraction: kotlin.Float,
 )
 
 /** `androidx.compose.foundation.layout.fillMaxSize`: Have the content fill (possibly only partially) the [Constraints.maxWidth] and [Constraints.maxHeight] of the incoming measurement constraints, by setting the [minimum width][Constraints.minWidth] and the [maximum width][Constraints.maxWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction], as well as the [minimum height][Constraints.minHeight] and the [maximum height][Constraints.minHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
+@Replayable
 @Modifier(11)
 public data class GenFillMaxSize1(
-  val fraction: kotlin.Float,
+  @NotData val fraction: kotlin.Float,
 )
 
 /** `androidx.compose.foundation.layout.RowScope.weight`: Size the element's width proportional to its [weight] relative to other weighted sibling elements in the [Row]. */
+@Replayable
 @Modifier(12, GenRowScope::class)
 public data class GenRowScopeWeight1(
-  val weight: kotlin.Float,
-  val fill: kotlin.Boolean = true,
+  @NotData val weight: kotlin.Float,
+  @NotData val fill: kotlin.Boolean = true,
 )
 
 /** `androidx.compose.foundation.layout.RowScope.align`: Align the element vertically within the [Row]. */
+@Replayable
 @Modifier(13, GenRowScope::class)
 public data class GenRowScopeAlign1(
-  val alignment: dev.keliver.compose.ui.Alignment.Vertical,
+  @StyleToken val alignment: dev.keliver.compose.ui.Alignment.Vertical,
 )
 
 /** `androidx.compose.foundation.layout.ColumnScope.weight`: Size the element's height proportional to its [weight] relative to other weighted sibling elements in the [Column]. */
+@Replayable
 @Modifier(14, GenColumnScope::class)
 public data class GenColumnScopeWeight1(
-  val weight: kotlin.Float,
-  val fill: kotlin.Boolean = true,
+  @NotData val weight: kotlin.Float,
+  @NotData val fill: kotlin.Boolean = true,
 )
 
 /** `androidx.compose.foundation.layout.ColumnScope.align`: Align the element horizontally within the [Column]. */
+@Replayable
 @Modifier(15, GenColumnScope::class)
 public data class GenColumnScopeAlign1(
-  val alignment: dev.keliver.compose.ui.Alignment.Horizontal,
+  @StyleToken val alignment: dev.keliver.compose.ui.Alignment.Horizontal,
 )
 
 /** `androidx.compose.foundation.layout.BoxScope.align`: Pull the content element to a specific [Alignment] within the [Box]. */
+@Replayable
 @Modifier(16, GenBoxScope::class)
 public data class GenBoxScopeAlign1(
-  val alignment: dev.keliver.compose.ui.Alignment,
+  @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
 )
 
 /** `androidx.compose.foundation.layout.BoxScope.matchParentSize`: Size the element to match the size of the [Box] after all other content elements have been measured. */
+@Replayable
 @Modifier(17, GenBoxScope::class)
 public object GenBoxScopeMatchParentSize1
 
 /** `androidx.compose.foundation.background`: Draws [shape] with a solid [color] behind the content. */
+@Replayable
 @Modifier(18)
 public data class GenBackground1(
-  val color: dev.keliver.compose.ui.graphics.Color,
-  val shape: dev.keliver.compose.ui.graphics.Shape,
+  @NotData val color: dev.keliver.compose.ui.graphics.Color,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [color] and a [shape] and clip it. */
+@Replayable
 @Modifier(19)
 public data class GenBorder1(
-  val width: dev.keliver.compose.ui.unit.Dp,
-  val color: dev.keliver.compose.ui.graphics.Color,
-  val shape: dev.keliver.compose.ui.graphics.Shape,
+  @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  @NotData val color: dev.keliver.compose.ui.graphics.Color,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [border] and a [shape] and clip it. */
+@Replayable
 @Modifier(20)
 public data class GenBorder2(
-  val border: dev.keliver.compose.foundation.BorderStroke,
-  val shape: dev.keliver.compose.ui.graphics.Shape,
+  @StyleToken val border: dev.keliver.compose.foundation.BorderStroke,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
 /** `androidx.compose.foundation.clickable`: Configure component to receive clicks via input or accessibility "click" event. */
+@Replayable
 @Modifier(21)
 public data class GenClickable1(
   val enabled: kotlin.Boolean = true,
-  val onClick: kotlin.Int,
+  @NotData val onClick: kotlin.Int,
 )
 
 /** `androidx.compose.foundation.horizontalScroll`: Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
+@Replayable
+@AtOrigin
 @Modifier(22)
 public data class GenHorizontalScroll1(
-  val state: dev.keliver.compose.foundation.ScrollStateWire,
+  @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
-  val reverseScrolling: kotlin.Boolean = false,
+  @NotData val reverseScrolling: kotlin.Boolean = false,
 )
 
 /** `androidx.compose.foundation.verticalScroll`: Modify element to allow to scroll vertically when height of the content is bigger than max constraints allow. */
+@Replayable
+@AtOrigin
 @Modifier(23)
 public data class GenVerticalScroll1(
-  val state: dev.keliver.compose.foundation.ScrollStateWire,
+  @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
-  val reverseScrolling: kotlin.Boolean = false,
+  @NotData val reverseScrolling: kotlin.Boolean = false,
 )
 
 /** `androidx.compose.ui.draw.clip`: Clip the content to [shape]. */
+@Replayable
 @Modifier(24)
 public data class GenClip1(
-  val shape: dev.keliver.compose.ui.graphics.Shape,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
 /** `androidx.compose.ui.draw.alpha`: Draw content with modified alpha that may be less than 1. */
+@Replayable
 @Modifier(25)
 public data class GenAlpha1(
-  val alpha: kotlin.Float,
+  @NotData val alpha: kotlin.Float,
 )
 
 /** `androidx.compose.ui.draw.shadow`: Creates a [graphicsLayer] that draws a shadow. */
+@Replayable
 @Modifier(26)
 public data class GenShadow1(
-  val elevation: dev.keliver.compose.ui.unit.Dp,
-  val shape: dev.keliver.compose.ui.graphics.Shape,
-  val clip: kotlin.Boolean,
-  val clipIsDefault: kotlin.Boolean,
-  val ambientColor: dev.keliver.compose.ui.graphics.Color,
-  val ambientColorIsDefault: kotlin.Boolean,
-  val spotColor: dev.keliver.compose.ui.graphics.Color,
-  val spotColorIsDefault: kotlin.Boolean,
+  @NotData val elevation: dev.keliver.compose.ui.unit.Dp,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @NotData val clip: kotlin.Boolean,
+  @NotData val clipIsDefault: kotlin.Boolean,
+  @NotData val ambientColor: dev.keliver.compose.ui.graphics.Color,
+  @NotData val ambientColorIsDefault: kotlin.Boolean,
+  @NotData val spotColor: dev.keliver.compose.ui.graphics.Color,
+  @NotData val spotColorIsDefault: kotlin.Boolean,
 )
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxSize`: Have the content fill the [Constraints.maxWidth] and [Constraints.maxHeight] of the parent measurement constraints by setting the [minimum width][Constraints.minWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction] and the [minimum height][Constraints.minHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
+@Replayable
 @Modifier(27, GenLazyItemScope::class)
 public data class GenLazyItemScopeFillParentMaxSize1(
-  val fraction: kotlin.Float,
+  @NotData val fraction: kotlin.Float,
 )
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxWidth`: Have the content fill the [Constraints.maxWidth] of the parent measurement constraints by setting the [minimum width][Constraints.minWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction]. */
+@Replayable
 @Modifier(28, GenLazyItemScope::class)
 public data class GenLazyItemScopeFillParentMaxWidth1(
-  val fraction: kotlin.Float,
+  @NotData val fraction: kotlin.Float,
 )
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxHeight`: Have the content fill the [Constraints.maxHeight] of the incoming measurement constraints by setting the [minimum height][Constraints.minHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
+@Replayable
 @Modifier(29, GenLazyItemScope::class)
 public data class GenLazyItemScopeFillParentMaxHeight1(
-  val fraction: kotlin.Float,
+  @NotData val fraction: kotlin.Float,
 )
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
+@Replayable
 @Modifier(30, GenLazyItemScope::class)
 public object GenLazyItemScopeAnimateItem1
 
 /** `androidx.compose.foundation.lazy.grid.LazyGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
+@Replayable
 @Modifier(60, GenLazyGridItemScope::class)
 public object GenLazyGridItemScopeAnimateItem1
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
+@Replayable
 @Modifier(61, GenLazyStaggeredGridItemScope::class)
 public object GenLazyStaggeredGridItemScopeAnimateItem1
 
 /** `androidx.compose.foundation.layout.offset`: Offset the content by ([x] dp, [y] dp). */
+@Replayable
 @Modifier(31)
 public data class GenOffset1(
-  val x: dev.keliver.compose.ui.unit.Dp,
-  val y: dev.keliver.compose.ui.unit.Dp,
+  @NotData val x: dev.keliver.compose.ui.unit.Dp,
+  @NotData val y: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.offset`: Offset the content by [offset] px. */
+@Replayable
+@Modifier(71)
+public data class GenOffset2(
+  @StyleToken val offset: dev.keliver.compose.wire.PerFrameForm,
+)
+
+/** `androidx.compose.foundation.layout.absoluteOffset`: Offset the content by [offset] px. */
+@Replayable
+@Modifier(72)
+public data class GenAbsoluteOffset1(
+  @StyleToken val offset: dev.keliver.compose.wire.PerFrameForm,
 )
 
 /** `androidx.compose.ui.draw.rotate`: Sets the degrees the view is rotated around the center of the composable. */
+@Replayable
 @Modifier(32)
 public data class GenRotate1(
-  val degrees: kotlin.Float,
+  @NotData val degrees: kotlin.Float,
 )
 
 /** `androidx.compose.ui.draw.scale`: Scale the contents of both the horizontal and vertical axis uniformly by the same scale factor. */
+@Replayable
 @Modifier(33)
 public data class GenScale1(
-  val scale: kotlin.Float,
+  @NotData val scale: kotlin.Float,
 )
 
 /** `androidx.compose.animation.animateContentSize`: This modifier animates its own size when its child modifier (or the child composable if it is already at the tail of the chain) changes size. */
+@Replayable
 @Modifier(34)
 public data class GenAnimateContentSize1(
-  val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
-  val animationSpecIsDefault: kotlin.Boolean,
+  @StyleToken val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val animationSpecIsDefault: kotlin.Boolean,
 )
 
 /** `androidx.compose.animation.animateContentSize`: This modifier animates its own size when its child modifier (or the child composable if it is already at the tail of the chain) changes size. */
+@Replayable
 @Modifier(35)
 public data class GenAnimateContentSize2(
-  val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
-  val animationSpecIsDefault: kotlin.Boolean,
-  val alignment: dev.keliver.compose.ui.Alignment,
+  @StyleToken val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val animationSpecIsDefault: kotlin.Boolean,
+  @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
 )
 
 /** `androidx.compose.ui.focus.focusTarget`: Add this modifier to a component to make it focusable. */
+@Replayable
 @Modifier(62)
 public object GenFocusTarget1
 
 /** `androidx.compose.foundation.focusGroup`: Creates a focus group or marks this component as a focus group. */
+@Replayable
 @Modifier(63)
 public object GenFocusGroup1
 
 /** `androidx.compose.ui.layout.onSizeChanged`: Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes. */
+@Replayable
+@HostReport
 @Modifier(64)
 public data class GenOnSizeChanged1(
-  val onSizeChanged: kotlin.Int,
+  @NotData val onSizeChanged: kotlin.Int,
 )
 
 /** `androidx.compose.ui.layout.onGloballyPositioned`: Invoke [onGloballyPositioned] with the [LayoutCoordinates] of the element when the global position of the content may have changed. */
+@Replayable
+@HostReport
 @Modifier(65)
 public data class GenOnGloballyPositioned1(
-  val onGloballyPositioned: kotlin.Int,
+  @NotData val onGloballyPositioned: kotlin.Int,
 )
 
 /** `androidx.compose.ui.layout.onPlaced`: Invoke [onPlaced] after the parent [LayoutModifier] and parent layout has been placed and before child [LayoutModifier] is placed. */
+@Replayable
+@HostReport
 @Modifier(66)
 public data class GenOnPlaced1(
-  val onPlaced: kotlin.Int,
+  @NotData val onPlaced: kotlin.Int,
 )
 
 /** `androidx.compose.ui.layout.onVisibilityChanged`: Registers a callback to monitor whether or not the node is inside of the viewport of the window or not. */
+@Replayable
+@HostReport
 @Modifier(67)
 public data class GenOnVisibilityChanged1(
   val minDurationMs: kotlin.Long,
   val minFractionVisible: kotlin.Float,
-  val callback: kotlin.Int,
+  @NotData val callback: kotlin.Int,
 )
 
 /** `androidx.compose.ui.layout.onFirstVisible`: Registers a callback to monitor when the node is first inside of the viewport of the window or not. */
+@Replayable
+@HostReport
 @Modifier(68)
 public data class GenOnFirstVisible1(
   val minDurationMs: kotlin.Long,
   val minFractionVisible: kotlin.Float,
-  val callback: kotlin.Int,
+  @NotData val callback: kotlin.Int,
+)
+
+/** `androidx.compose.material3.carousel.CarouselItemScope.maskClip`: Clips the composable to the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
+@Replayable
+@Modifier(69, GenCarouselItemScope::class)
+public data class GenCarouselItemScopeMaskClip1(
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+)
+
+/** `androidx.compose.material3.carousel.CarouselItemScope.maskBorder`: Draw a border on the composable using the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
+@Replayable
+@Modifier(70, GenCarouselItemScope::class)
+public data class GenCarouselItemScopeMaskBorder1(
+  @StyleToken val border: dev.keliver.compose.foundation.BorderStroke,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 

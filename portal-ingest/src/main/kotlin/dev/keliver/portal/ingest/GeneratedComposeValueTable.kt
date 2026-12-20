@@ -66,6 +66,7 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.foundation.text.KeyboardActions" to "androidx.compose.foundation.text.KeyboardActions",
     "androidx.compose.foundation.text.KeyboardOptions" to "androidx.compose.foundation.text.KeyboardOptions",
     "androidx.compose.foundation.text.TextAutoSize" to "androidx.compose.foundation.text.TextAutoSize",
+    "androidx.compose.foundation.text.input.TextObfuscationMode" to "androidx.compose.foundation.text.input.TextObfuscationMode",
     "androidx.compose.material3.ButtonColors" to "androidx.compose.material3.ButtonColors",
     "androidx.compose.material3.CardColors" to "androidx.compose.material3.CardColors",
     "androidx.compose.material3.CheckboxColors" to "androidx.compose.material3.CheckboxColors",
@@ -83,9 +84,9 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.material3.IconButtonColors" to "androidx.compose.material3.IconButtonColors",
     "androidx.compose.material3.IconToggleButtonColors" to "androidx.compose.material3.IconToggleButtonColors",
     "androidx.compose.material3.ListItemColors" to "androidx.compose.material3.ListItemColors",
-    "androidx.compose.material3.MenuItemColors" to "androidx.compose.material3.MenuItemColors",
   )
   private fun aliases3(): Map<String, String> = mapOf(
+    "androidx.compose.material3.MenuItemColors" to "androidx.compose.material3.MenuItemColors",
     "androidx.compose.material3.ModalBottomSheetProperties" to "androidx.compose.material3.ModalBottomSheetProperties",
     "androidx.compose.material3.ModalWideNavigationRailProperties" to "androidx.compose.material3.ModalWideNavigationRailProperties",
     "androidx.compose.material3.NavigationBarItemColors" to "androidx.compose.material3.NavigationBarItemColors",
@@ -109,9 +110,9 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.material3.SwipeToDismissBoxValue" to "androidx.compose.material3.SwipeToDismissBoxValue",
     "androidx.compose.material3.SwitchColors" to "androidx.compose.material3.SwitchColors",
     "androidx.compose.material3.TimePickerColors" to "androidx.compose.material3.TimePickerColors",
-    "androidx.compose.material3.TimePickerDisplayMode" to "androidx.compose.material3.TimePickerDisplayMode",
   )
   private fun aliases4(): Map<String, String> = mapOf(
+    "androidx.compose.material3.TimePickerDisplayMode" to "androidx.compose.material3.TimePickerDisplayMode",
     "androidx.compose.material3.TimePickerLayoutType" to "androidx.compose.material3.TimePickerLayoutType",
     "androidx.compose.material3.TimePickerSelectionMode" to "androidx.compose.material3.TimePickerSelectionMode",
     "androidx.compose.material3.TooltipAnchorPosition" to "androidx.compose.material3.TooltipAnchorPosition",
@@ -123,6 +124,8 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.BiasAbsoluteAlignment" to "androidx.compose.ui.BiasAbsoluteAlignment",
     "androidx.compose.ui.BiasAlignment" to "androidx.compose.ui.BiasAlignment",
     "androidx.compose.ui.FrameRateCategory" to "androidx.compose.ui.FrameRateCategory",
+    "androidx.compose.ui.autofill.ContentDataType" to "androidx.compose.ui.autofill.ContentDataType",
+    "androidx.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
     "androidx.compose.ui.geometry.CornerRadius" to "androidx.compose.ui.geometry.CornerRadius",
     "androidx.compose.ui.geometry.RoundRect" to "androidx.compose.ui.geometry.RoundRect",
     "androidx.compose.ui.graphics.BlendMode" to "androidx.compose.ui.graphics.BlendMode",
@@ -133,11 +136,11 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.graphics.ColorFilter" to "androidx.compose.ui.graphics.ColorFilter",
     "androidx.compose.ui.graphics.ColorMatrix" to "androidx.compose.ui.graphics.ColorMatrix",
     "androidx.compose.ui.graphics.ColorMatrixColorFilter" to "androidx.compose.ui.graphics.ColorMatrixColorFilter",
+  )
+  private fun aliases5(): Map<String, String> = mapOf(
     "androidx.compose.ui.graphics.CompositingStrategy" to "androidx.compose.ui.graphics.CompositingStrategy",
     "androidx.compose.ui.graphics.FilterQuality" to "androidx.compose.ui.graphics.FilterQuality",
     "androidx.compose.ui.graphics.ImageBitmapConfig" to "androidx.compose.ui.graphics.ImageBitmapConfig",
-  )
-  private fun aliases5(): Map<String, String> = mapOf(
     "androidx.compose.ui.graphics.Interpolatable" to "androidx.compose.ui.graphics.Interpolatable",
     "androidx.compose.ui.graphics.LayerOutsets" to "androidx.compose.ui.graphics.LayerOutsets",
     "androidx.compose.ui.graphics.LightingColorFilter" to "androidx.compose.ui.graphics.LightingColorFilter",
@@ -159,11 +162,11 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.graphics.StrokeJoin" to "androidx.compose.ui.graphics.StrokeJoin",
     "androidx.compose.ui.graphics.TileMode" to "androidx.compose.ui.graphics.TileMode",
     "androidx.compose.ui.graphics.TransformOrigin" to "androidx.compose.ui.graphics.TransformOrigin",
+  )
+  private fun aliases6(): Map<String, String> = mapOf(
     "androidx.compose.ui.graphics.VertexMode" to "androidx.compose.ui.graphics.VertexMode",
     "androidx.compose.ui.graphics.Vertices" to "androidx.compose.ui.graphics.Vertices",
     "androidx.compose.ui.graphics.drawscope.DrawStyle" to "androidx.compose.ui.graphics.drawscope.DrawStyle",
-  )
-  private fun aliases6(): Map<String, String> = mapOf(
     "androidx.compose.ui.graphics.drawscope.Stroke" to "androidx.compose.ui.graphics.drawscope.Stroke",
     "androidx.compose.ui.layout.AlignmentLine" to "androidx.compose.ui.layout.AlignmentLine",
     "androidx.compose.ui.layout.ContentScale" to "androidx.compose.ui.layout.ContentScale",
@@ -172,6 +175,11 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.layout.ScaleFactor" to "androidx.compose.ui.layout.ScaleFactor",
     "androidx.compose.ui.layout.SubcomposeSlotReusePolicy" to "androidx.compose.ui.layout.SubcomposeSlotReusePolicy",
     "androidx.compose.ui.layout.WindowInsetsRulers" to "androidx.compose.ui.layout.WindowInsetsRulers",
+    "androidx.compose.ui.semantics.CollectionInfo" to "androidx.compose.ui.semantics.CollectionInfo",
+    "androidx.compose.ui.semantics.CollectionItemInfo" to "androidx.compose.ui.semantics.CollectionItemInfo",
+    "androidx.compose.ui.semantics.InputTextSuggestionState" to "androidx.compose.ui.semantics.InputTextSuggestionState",
+    "androidx.compose.ui.semantics.LiveRegionMode" to "androidx.compose.ui.semantics.LiveRegionMode",
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo" to "androidx.compose.ui.semantics.ProgressBarRangeInfo",
     "androidx.compose.ui.text.AnnotatedString" to "androidx.compose.ui.text.AnnotatedString",
     "androidx.compose.ui.text.Bullet" to "androidx.compose.ui.text.Bullet",
     "androidx.compose.ui.text.ParagraphStyle" to "androidx.compose.ui.text.ParagraphStyle",
@@ -180,6 +188,8 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.text.SpanStyle" to "androidx.compose.ui.text.SpanStyle",
     "androidx.compose.ui.text.StringAnnotation" to "androidx.compose.ui.text.StringAnnotation",
     "androidx.compose.ui.text.TextGranularity" to "androidx.compose.ui.text.TextGranularity",
+  )
+  private fun aliases7(): Map<String, String> = mapOf(
     "androidx.compose.ui.text.TextInclusionStrategy" to "androidx.compose.ui.text.TextInclusionStrategy",
     "androidx.compose.ui.text.TextLinkStyles" to "androidx.compose.ui.text.TextLinkStyles",
     "androidx.compose.ui.text.TextRange" to "androidx.compose.ui.text.TextRange",
@@ -188,8 +198,6 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.text.UrlAnnotation" to "androidx.compose.ui.text.UrlAnnotation",
     "androidx.compose.ui.text.VerbatimTtsAnnotation" to "androidx.compose.ui.text.VerbatimTtsAnnotation",
     "androidx.compose.ui.text.font.Font" to "androidx.compose.ui.text.font.Font",
-  )
-  private fun aliases7(): Map<String, String> = mapOf(
     "androidx.compose.ui.text.font.FontFamily" to "androidx.compose.ui.text.font.FontFamily",
     "androidx.compose.ui.text.font.FontLoadingStrategy" to "androidx.compose.ui.text.font.FontLoadingStrategy",
     "androidx.compose.ui.text.font.FontStyle" to "androidx.compose.ui.text.font.FontStyle",
@@ -206,6 +214,8 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.text.input.EditingBuffer" to "androidx.compose.ui.text.input.EditingBuffer",
     "androidx.compose.ui.text.input.FinishComposingTextCommand" to "androidx.compose.ui.text.input.FinishComposingTextCommand",
     "androidx.compose.ui.text.input.ImeAction" to "androidx.compose.ui.text.input.ImeAction",
+  )
+  private fun aliases8(): Map<String, String> = mapOf(
     "androidx.compose.ui.text.input.ImeOptions" to "androidx.compose.ui.text.input.ImeOptions",
     "androidx.compose.ui.text.input.KeyboardCapitalization" to "androidx.compose.ui.text.input.KeyboardCapitalization",
     "androidx.compose.ui.text.input.KeyboardType" to "androidx.compose.ui.text.input.KeyboardType",
@@ -214,8 +224,6 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.text.input.PasswordVisualTransformation" to "androidx.compose.ui.text.input.PasswordVisualTransformation",
     "androidx.compose.ui.text.input.SetComposingRegionCommand" to "androidx.compose.ui.text.input.SetComposingRegionCommand",
     "androidx.compose.ui.text.input.SetComposingTextCommand" to "androidx.compose.ui.text.input.SetComposingTextCommand",
-  )
-  private fun aliases8(): Map<String, String> = mapOf(
     "androidx.compose.ui.text.input.SetSelectionCommand" to "androidx.compose.ui.text.input.SetSelectionCommand",
     "androidx.compose.ui.text.input.TextFieldValue" to "androidx.compose.ui.text.input.TextFieldValue",
     "androidx.compose.ui.text.input.TransformedText" to "androidx.compose.ui.text.input.TransformedText",
@@ -232,6 +240,8 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.text.style.TextIndent" to "androidx.compose.ui.text.style.TextIndent",
     "androidx.compose.ui.text.style.TextMotion" to "androidx.compose.ui.text.style.TextMotion",
     "androidx.compose.ui.text.style.TextOverflow" to "androidx.compose.ui.text.style.TextOverflow",
+  )
+  private fun aliases9(): Map<String, String> = mapOf(
     "androidx.compose.ui.unit.Constraints" to "androidx.compose.ui.unit.Constraints",
     "androidx.compose.ui.unit.DpOffset" to "androidx.compose.ui.unit.DpOffset",
     "androidx.compose.ui.unit.DpRect" to "androidx.compose.ui.unit.DpRect",
@@ -240,8 +250,6 @@ internal object GeneratedComposeValueTable {
     "androidx.compose.ui.unit.IntRect" to "androidx.compose.ui.unit.IntRect",
     "androidx.compose.ui.unit.IntSize" to "androidx.compose.ui.unit.IntSize",
     "androidx.compose.ui.unit.LayoutDirection" to "androidx.compose.ui.unit.LayoutDirection",
-  )
-  private fun aliases9(): Map<String, String> = mapOf(
     "androidx.compose.ui.unit.TextUnitType" to "androidx.compose.ui.unit.TextUnitType",
     "androidx.compose.ui.unit.Velocity" to "androidx.compose.ui.unit.Velocity",
     "dev.keliver.calls.compose.animation.ContentTransform" to "androidx.compose.animation.ContentTransform",
@@ -258,6 +266,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.animation.core.FloatAnimationSpec" to "androidx.compose.animation.core.FloatAnimationSpec",
     "dev.keliver.calls.compose.animation.core.FloatDecayAnimationSpec" to "androidx.compose.animation.core.FloatDecayAnimationSpec",
     "dev.keliver.calls.compose.animation.core.FloatExponentialDecaySpec" to "androidx.compose.animation.core.FloatExponentialDecaySpec",
+  )
+  private fun aliases10(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.animation.core.FloatSpringSpec" to "androidx.compose.animation.core.FloatSpringSpec",
     "dev.keliver.calls.compose.animation.core.FloatTweenSpec" to "androidx.compose.animation.core.FloatTweenSpec",
     "dev.keliver.calls.compose.animation.core.RepeatMode" to "androidx.compose.animation.core.RepeatMode",
@@ -266,8 +276,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.foundation.BorderStroke" to "androidx.compose.foundation.BorderStroke",
     "dev.keliver.calls.compose.foundation.Indication" to "androidx.compose.foundation.Indication",
     "dev.keliver.calls.compose.foundation.IndicationNodeFactory" to "androidx.compose.foundation.IndicationNodeFactory",
-  )
-  private fun aliases10(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.foundation.MarqueeAnimationMode" to "androidx.compose.foundation.MarqueeAnimationMode",
     "dev.keliver.calls.compose.foundation.MarqueeSpacing" to "androidx.compose.foundation.MarqueeSpacing",
     "dev.keliver.calls.compose.foundation.MutatePriority" to "androidx.compose.foundation.MutatePriority",
@@ -284,6 +292,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow" to "androidx.compose.foundation.layout.FlowLayoutOverflow",
     "dev.keliver.calls.compose.foundation.layout.FlowRowOverflow" to "androidx.compose.foundation.layout.FlowRowOverflow",
     "dev.keliver.calls.compose.foundation.layout.Fr" to "androidx.compose.foundation.layout.Fr",
+  )
+  private fun aliases11(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.foundation.layout.GridFlow" to "androidx.compose.foundation.layout.GridFlow",
     "dev.keliver.calls.compose.foundation.layout.GridTrackSize" to "androidx.compose.foundation.layout.GridTrackSize",
     "dev.keliver.calls.compose.foundation.layout.GridTrackSpec" to "androidx.compose.foundation.layout.GridTrackSpec",
@@ -292,8 +302,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.foundation.layout.WindowInsets" to "androidx.compose.foundation.layout.WindowInsets",
     "dev.keliver.calls.compose.foundation.layout.WindowInsetsSides" to "androidx.compose.foundation.layout.WindowInsetsSides",
     "dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape" to "androidx.compose.foundation.shape.AbsoluteCutCornerShape",
-  )
-  private fun aliases11(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape" to "androidx.compose.foundation.shape.AbsoluteRoundedCornerShape",
     "dev.keliver.calls.compose.foundation.shape.CornerBasedShape" to "androidx.compose.foundation.shape.CornerBasedShape",
     "dev.keliver.calls.compose.foundation.shape.CornerSize" to "androidx.compose.foundation.shape.CornerSize",
@@ -302,6 +310,7 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.foundation.text.KeyboardActions" to "androidx.compose.foundation.text.KeyboardActions",
     "dev.keliver.calls.compose.foundation.text.KeyboardOptions" to "androidx.compose.foundation.text.KeyboardOptions",
     "dev.keliver.calls.compose.foundation.text.TextAutoSize" to "androidx.compose.foundation.text.TextAutoSize",
+    "dev.keliver.calls.compose.foundation.text.input.TextObfuscationMode" to "androidx.compose.foundation.text.input.TextObfuscationMode",
     "dev.keliver.calls.compose.material3.ButtonColors" to "androidx.compose.material3.ButtonColors",
     "dev.keliver.calls.compose.material3.CardColors" to "androidx.compose.material3.CardColors",
     "dev.keliver.calls.compose.material3.CheckboxColors" to "androidx.compose.material3.CheckboxColors",
@@ -309,6 +318,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.material3.ChipElevation" to "androidx.compose.material3.ChipElevation",
     "dev.keliver.calls.compose.material3.ColorScheme" to "androidx.compose.material3.ColorScheme",
     "dev.keliver.calls.compose.material3.DefaultTooltipCaretShape" to "androidx.compose.material3.DefaultTooltipCaretShape",
+  )
+  private fun aliases12(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.material3.DisplayMode" to "androidx.compose.material3.DisplayMode",
     "dev.keliver.calls.compose.material3.DragHandleColors" to "androidx.compose.material3.DragHandleColors",
     "dev.keliver.calls.compose.material3.DragHandleShapes" to "androidx.compose.material3.DragHandleShapes",
@@ -318,8 +329,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.material3.FabPosition" to "androidx.compose.material3.FabPosition",
     "dev.keliver.calls.compose.material3.IconButtonColors" to "androidx.compose.material3.IconButtonColors",
     "dev.keliver.calls.compose.material3.IconToggleButtonColors" to "androidx.compose.material3.IconToggleButtonColors",
-  )
-  private fun aliases12(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.material3.ListItemColors" to "androidx.compose.material3.ListItemColors",
     "dev.keliver.calls.compose.material3.MenuItemColors" to "androidx.compose.material3.MenuItemColors",
     "dev.keliver.calls.compose.material3.ModalBottomSheetProperties" to "androidx.compose.material3.ModalBottomSheetProperties",
@@ -335,6 +344,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.material3.SearchBarValue" to "androidx.compose.material3.SearchBarValue",
     "dev.keliver.calls.compose.material3.SegmentedButtonColors" to "androidx.compose.material3.SegmentedButtonColors",
     "dev.keliver.calls.compose.material3.SelectableChipColors" to "androidx.compose.material3.SelectableChipColors",
+  )
+  private fun aliases13(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.material3.SelectableChipElevation" to "androidx.compose.material3.SelectableChipElevation",
     "dev.keliver.calls.compose.material3.Shapes" to "androidx.compose.material3.Shapes",
     "dev.keliver.calls.compose.material3.SheetValue" to "androidx.compose.material3.SheetValue",
@@ -344,8 +355,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.material3.SnackbarResult" to "androidx.compose.material3.SnackbarResult",
     "dev.keliver.calls.compose.material3.SwipeToDismissBoxValue" to "androidx.compose.material3.SwipeToDismissBoxValue",
     "dev.keliver.calls.compose.material3.SwitchColors" to "androidx.compose.material3.SwitchColors",
-  )
-  private fun aliases13(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.material3.TimePickerColors" to "androidx.compose.material3.TimePickerColors",
     "dev.keliver.calls.compose.material3.TimePickerDisplayMode" to "androidx.compose.material3.TimePickerDisplayMode",
     "dev.keliver.calls.compose.material3.TimePickerLayoutType" to "androidx.compose.material3.TimePickerLayoutType",
@@ -359,6 +368,10 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.BiasAbsoluteAlignment" to "androidx.compose.ui.BiasAbsoluteAlignment",
     "dev.keliver.calls.compose.ui.BiasAlignment" to "androidx.compose.ui.BiasAlignment",
     "dev.keliver.calls.compose.ui.FrameRateCategory" to "androidx.compose.ui.FrameRateCategory",
+    "dev.keliver.calls.compose.ui.autofill.ContentDataType" to "androidx.compose.ui.autofill.ContentDataType",
+    "dev.keliver.calls.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
+  )
+  private fun aliases14(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.geometry.CornerRadius" to "androidx.compose.ui.geometry.CornerRadius",
     "dev.keliver.calls.compose.ui.geometry.RoundRect" to "androidx.compose.ui.geometry.RoundRect",
     "dev.keliver.calls.compose.ui.graphics.BlendMode" to "androidx.compose.ui.graphics.BlendMode",
@@ -370,8 +383,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.graphics.ColorMatrix" to "androidx.compose.ui.graphics.ColorMatrix",
     "dev.keliver.calls.compose.ui.graphics.ColorMatrixColorFilter" to "androidx.compose.ui.graphics.ColorMatrixColorFilter",
     "dev.keliver.calls.compose.ui.graphics.CompositingStrategy" to "androidx.compose.ui.graphics.CompositingStrategy",
-  )
-  private fun aliases14(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.graphics.FilterQuality" to "androidx.compose.ui.graphics.FilterQuality",
     "dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig" to "androidx.compose.ui.graphics.ImageBitmapConfig",
     "dev.keliver.calls.compose.ui.graphics.Interpolatable" to "androidx.compose.ui.graphics.Interpolatable",
@@ -385,6 +396,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.graphics.PathOperation" to "androidx.compose.ui.graphics.PathOperation",
     "dev.keliver.calls.compose.ui.graphics.PathSegment" to "androidx.compose.ui.graphics.PathSegment",
     "dev.keliver.calls.compose.ui.graphics.PointMode" to "androidx.compose.ui.graphics.PointMode",
+  )
+  private fun aliases15(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.graphics.RenderEffect" to "androidx.compose.ui.graphics.RenderEffect",
     "dev.keliver.calls.compose.ui.graphics.Shader" to "androidx.compose.ui.graphics.Shader",
     "dev.keliver.calls.compose.ui.graphics.Shadow" to "androidx.compose.ui.graphics.Shadow",
@@ -396,8 +409,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.graphics.TileMode" to "androidx.compose.ui.graphics.TileMode",
     "dev.keliver.calls.compose.ui.graphics.TransformOrigin" to "androidx.compose.ui.graphics.TransformOrigin",
     "dev.keliver.calls.compose.ui.graphics.VertexMode" to "androidx.compose.ui.graphics.VertexMode",
-  )
-  private fun aliases15(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.graphics.Vertices" to "androidx.compose.ui.graphics.Vertices",
     "dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle" to "androidx.compose.ui.graphics.drawscope.DrawStyle",
     "dev.keliver.calls.compose.ui.graphics.drawscope.Stroke" to "androidx.compose.ui.graphics.drawscope.Stroke",
@@ -408,6 +419,13 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.layout.ScaleFactor" to "androidx.compose.ui.layout.ScaleFactor",
     "dev.keliver.calls.compose.ui.layout.SubcomposeSlotReusePolicy" to "androidx.compose.ui.layout.SubcomposeSlotReusePolicy",
     "dev.keliver.calls.compose.ui.layout.WindowInsetsRulers" to "androidx.compose.ui.layout.WindowInsetsRulers",
+    "dev.keliver.calls.compose.ui.semantics.CollectionInfo" to "androidx.compose.ui.semantics.CollectionInfo",
+    "dev.keliver.calls.compose.ui.semantics.CollectionItemInfo" to "androidx.compose.ui.semantics.CollectionItemInfo",
+    "dev.keliver.calls.compose.ui.semantics.InputTextSuggestionState" to "androidx.compose.ui.semantics.InputTextSuggestionState",
+  )
+  private fun aliases16(): Map<String, String> = mapOf(
+    "dev.keliver.calls.compose.ui.semantics.LiveRegionMode" to "androidx.compose.ui.semantics.LiveRegionMode",
+    "dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo" to "androidx.compose.ui.semantics.ProgressBarRangeInfo",
     "dev.keliver.calls.compose.ui.text.AnnotatedString" to "androidx.compose.ui.text.AnnotatedString",
     "dev.keliver.calls.compose.ui.text.Bullet" to "androidx.compose.ui.text.Bullet",
     "dev.keliver.calls.compose.ui.text.ParagraphStyle" to "androidx.compose.ui.text.ParagraphStyle",
@@ -422,8 +440,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.text.TextStyle" to "androidx.compose.ui.text.TextStyle",
     "dev.keliver.calls.compose.ui.text.TtsAnnotation" to "androidx.compose.ui.text.TtsAnnotation",
     "dev.keliver.calls.compose.ui.text.UrlAnnotation" to "androidx.compose.ui.text.UrlAnnotation",
-  )
-  private fun aliases16(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.text.VerbatimTtsAnnotation" to "androidx.compose.ui.text.VerbatimTtsAnnotation",
     "dev.keliver.calls.compose.ui.text.font.Font" to "androidx.compose.ui.text.font.Font",
     "dev.keliver.calls.compose.ui.text.font.FontFamily" to "androidx.compose.ui.text.font.FontFamily",
@@ -432,6 +448,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.text.font.FontSynthesis" to "androidx.compose.ui.text.font.FontSynthesis",
     "dev.keliver.calls.compose.ui.text.font.FontWeight" to "androidx.compose.ui.text.font.FontWeight",
     "dev.keliver.calls.compose.ui.text.font.GenericFontFamily" to "androidx.compose.ui.text.font.GenericFontFamily",
+  )
+  private fun aliases17(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.text.font.SystemFontFamily" to "androidx.compose.ui.text.font.SystemFontFamily",
     "dev.keliver.calls.compose.ui.text.input.BackspaceCommand" to "androidx.compose.ui.text.input.BackspaceCommand",
     "dev.keliver.calls.compose.ui.text.input.CommitTextCommand" to "androidx.compose.ui.text.input.CommitTextCommand",
@@ -448,8 +466,6 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.text.input.MoveCursorCommand" to "androidx.compose.ui.text.input.MoveCursorCommand",
     "dev.keliver.calls.compose.ui.text.input.OffsetMapping" to "androidx.compose.ui.text.input.OffsetMapping",
     "dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation" to "androidx.compose.ui.text.input.PasswordVisualTransformation",
-  )
-  private fun aliases17(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.text.input.SetComposingRegionCommand" to "androidx.compose.ui.text.input.SetComposingRegionCommand",
     "dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand" to "androidx.compose.ui.text.input.SetComposingTextCommand",
     "dev.keliver.calls.compose.ui.text.input.SetSelectionCommand" to "androidx.compose.ui.text.input.SetSelectionCommand",
@@ -458,6 +474,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.text.input.VisualTransformation" to "androidx.compose.ui.text.input.VisualTransformation",
     "dev.keliver.calls.compose.ui.text.style.BaselineShift" to "androidx.compose.ui.text.style.BaselineShift",
     "dev.keliver.calls.compose.ui.text.style.Hyphens" to "androidx.compose.ui.text.style.Hyphens",
+  )
+  private fun aliases18(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.text.style.LineBreak" to "androidx.compose.ui.text.style.LineBreak",
     "dev.keliver.calls.compose.ui.text.style.LineHeightStyle" to "androidx.compose.ui.text.style.LineHeightStyle",
     "dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection" to "androidx.compose.ui.text.style.ResolvedTextDirection",
@@ -474,14 +492,26 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.unit.DpSize" to "androidx.compose.ui.unit.DpSize",
     "dev.keliver.calls.compose.ui.unit.IntOffset" to "androidx.compose.ui.unit.IntOffset",
     "dev.keliver.calls.compose.ui.unit.IntRect" to "androidx.compose.ui.unit.IntRect",
-  )
-  private fun aliases18(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.unit.IntSize" to "androidx.compose.ui.unit.IntSize",
     "dev.keliver.calls.compose.ui.unit.LayoutDirection" to "androidx.compose.ui.unit.LayoutDirection",
     "dev.keliver.calls.compose.ui.unit.TextUnitType" to "androidx.compose.ui.unit.TextUnitType",
     "dev.keliver.calls.compose.ui.unit.Velocity" to "androidx.compose.ui.unit.Velocity",
+    "dev.keliver.compose.foundation.text.KeyboardOptions" to "androidx.compose.foundation.text.KeyboardOptions",
+    "dev.keliver.compose.foundation.text.input.TextObfuscationMode" to "androidx.compose.foundation.text.input.TextObfuscationMode",
+    "dev.keliver.compose.material3.ExposedDropdownMenuAnchorType" to "androidx.compose.material3.ExposedDropdownMenuAnchorType",
+    "dev.keliver.compose.material3.FabPosition" to "androidx.compose.material3.FabPosition",
   )
-  private val typeAliases: Map<String, String> = listOf(aliases0(), aliases1(), aliases2(), aliases3(), aliases4(), aliases5(), aliases6(), aliases7(), aliases8(), aliases9(), aliases10(), aliases11(), aliases12(), aliases13(), aliases14(), aliases15(), aliases16(), aliases17(), aliases18()).flatMap { it.entries }.associate { it.key to it.value }
+  private fun aliases19(): Map<String, String> = mapOf(
+    "dev.keliver.compose.material3.NavigationItemIconPosition" to "androidx.compose.material3.NavigationItemIconPosition",
+    "dev.keliver.compose.material3.TooltipAnchorPosition" to "androidx.compose.material3.TooltipAnchorPosition",
+    "dev.keliver.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
+    "dev.keliver.compose.ui.text.input.ImeAction" to "androidx.compose.ui.text.input.ImeAction",
+    "dev.keliver.compose.ui.text.input.KeyboardCapitalization" to "androidx.compose.ui.text.input.KeyboardCapitalization",
+    "dev.keliver.compose.ui.text.input.KeyboardType" to "androidx.compose.ui.text.input.KeyboardType",
+    "dev.keliver.compose.ui.text.input.PasswordVisualTransformation" to "androidx.compose.ui.text.input.PasswordVisualTransformation",
+    "dev.keliver.compose.ui.text.input.VisualTransformation" to "androidx.compose.ui.text.input.VisualTransformation",
+  )
+  private val typeAliases: Map<String, String> = listOf(aliases0(), aliases1(), aliases2(), aliases3(), aliases4(), aliases5(), aliases6(), aliases7(), aliases8(), aliases9(), aliases10(), aliases11(), aliases12(), aliases13(), aliases14(), aliases15(), aliases16(), aliases17(), aliases18(), aliases19()).flatMap { it.entries }.associate { it.key to it.value }
 
   private fun producers0(): List<Producer> = listOf(
     Producer(1, "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)", "ctor", "androidx.compose.animation.ContentTransform", "ContentTransform", "androidx.compose.animation.ContentTransform", setOf("androidx.compose.animation.ContentTransform"), listOf(Parameter("targetContentEnter", "androidx.compose.animation.EnterTransition", false, false), Parameter("initialContentExit", "androidx.compose.animation.ExitTransition", false, false), Parameter("targetContentZIndex", "kotlin.Float", true, false), Parameter("sizeTransform", "androidx.compose.animation.SizeTransform?", true, false))),
@@ -1284,7 +1314,7 @@ internal object GeneratedComposeValueTable {
     Producer(640, "androidx.compose.ui.text.input.OffsetMapping.Companion#Identity", "static_prop", "androidx.compose.ui.text.input.OffsetMapping", "Identity", "androidx.compose.ui.text.input.OffsetMapping", setOf("androidx.compose.ui.text.input.OffsetMapping"), listOf()),
   )
   private fun producers80(): List<Producer> = listOf(
-    Producer(641, "androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)", "ctor", "androidx.compose.ui.text.input.PasswordVisualTransformation", "PasswordVisualTransformation", "androidx.compose.ui.text.input.PasswordVisualTransformation", setOf("androidx.compose.ui.text.input.PasswordVisualTransformation", "androidx.compose.ui.text.input.VisualTransformation"), listOf()),
+    Producer(641, "androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)", "ctor", "androidx.compose.ui.text.input.PasswordVisualTransformation", "PasswordVisualTransformation", "androidx.compose.ui.text.input.PasswordVisualTransformation", setOf("androidx.compose.ui.text.input.PasswordVisualTransformation", "androidx.compose.ui.text.input.VisualTransformation"), listOf(Parameter("mask", "kotlin.Char", true, false))),
     Producer(642, "androidx.compose.ui.text.input.SetComposingRegionCommand#<init>(start:Int,end:Int)", "ctor", "androidx.compose.ui.text.input.SetComposingRegionCommand", "SetComposingRegionCommand", "androidx.compose.ui.text.input.SetComposingRegionCommand", setOf("androidx.compose.ui.text.input.SetComposingRegionCommand", "androidx.compose.ui.text.input.EditCommand"), listOf(Parameter("start", "kotlin.Int", false, false), Parameter("end", "kotlin.Int", false, false))),
     Producer(643, "androidx.compose.ui.text.input.SetComposingTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)", "ctor", "androidx.compose.ui.text.input.SetComposingTextCommand", "SetComposingTextCommand", "androidx.compose.ui.text.input.SetComposingTextCommand", setOf("androidx.compose.ui.text.input.SetComposingTextCommand", "androidx.compose.ui.text.input.EditCommand"), listOf(Parameter("annotatedString", "androidx.compose.ui.text.AnnotatedString", false, false), Parameter("newCursorPosition", "kotlin.Int", false, false))),
     Producer(644, "androidx.compose.ui.text.input.SetComposingTextCommand#<init>(text:String,newCursorPosition:Int)", "ctor", "androidx.compose.ui.text.input.SetComposingTextCommand", "SetComposingTextCommand", "androidx.compose.ui.text.input.SetComposingTextCommand", setOf("androidx.compose.ui.text.input.SetComposingTextCommand", "androidx.compose.ui.text.input.EditCommand"), listOf(Parameter("text", "kotlin.String", false, false), Parameter("newCursorPosition", "kotlin.Int", false, false))),
@@ -1460,8 +1490,74 @@ internal object GeneratedComposeValueTable {
     Producer(780, "androidx.compose.ui.unit.lerp(start:DpSize,stop:DpSize,fraction:Float)", "package_fn", null, "lerp", "androidx.compose.ui.unit.DpSize", setOf("androidx.compose.ui.unit.DpSize"), listOf(Parameter("start", "androidx.compose.ui.unit.DpSize", false, false), Parameter("stop", "androidx.compose.ui.unit.DpSize", false, false), Parameter("fraction", "kotlin.Float", false, false))),
     Producer(781, "androidx.compose.ui.unit.lerp(start:IntOffset,stop:IntOffset,fraction:Float)", "package_fn", null, "lerp", "androidx.compose.ui.unit.IntOffset", setOf("androidx.compose.ui.unit.IntOffset"), listOf(Parameter("start", "androidx.compose.ui.unit.IntOffset", false, false), Parameter("stop", "androidx.compose.ui.unit.IntOffset", false, false), Parameter("fraction", "kotlin.Float", false, false))),
     Producer(782, "androidx.compose.ui.unit.lerp(start:IntRect,stop:IntRect,fraction:Float)", "package_fn", null, "lerp", "androidx.compose.ui.unit.IntRect", setOf("androidx.compose.ui.unit.IntRect"), listOf(Parameter("start", "androidx.compose.ui.unit.IntRect", false, false), Parameter("stop", "androidx.compose.ui.unit.IntRect", false, false), Parameter("fraction", "kotlin.Float", false, false))),
+    Producer(869, "androidx.compose.ui.autofill.ContentDataType.Companion#Date", "static_prop", "androidx.compose.ui.autofill.ContentDataType", "Date", "androidx.compose.ui.autofill.ContentDataType", setOf("androidx.compose.ui.autofill.ContentDataType"), listOf()),
+    Producer(870, "androidx.compose.ui.autofill.ContentDataType.Companion#List", "static_prop", "androidx.compose.ui.autofill.ContentDataType", "List", "androidx.compose.ui.autofill.ContentDataType", setOf("androidx.compose.ui.autofill.ContentDataType"), listOf()),
   )
-  internal val producers: List<Producer> = listOf(producers0(), producers1(), producers2(), producers3(), producers4(), producers5(), producers6(), producers7(), producers8(), producers9(), producers10(), producers11(), producers12(), producers13(), producers14(), producers15(), producers16(), producers17(), producers18(), producers19(), producers20(), producers21(), producers22(), producers23(), producers24(), producers25(), producers26(), producers27(), producers28(), producers29(), producers30(), producers31(), producers32(), producers33(), producers34(), producers35(), producers36(), producers37(), producers38(), producers39(), producers40(), producers41(), producers42(), producers43(), producers44(), producers45(), producers46(), producers47(), producers48(), producers49(), producers50(), producers51(), producers52(), producers53(), producers54(), producers55(), producers56(), producers57(), producers58(), producers59(), producers60(), producers61(), producers62(), producers63(), producers64(), producers65(), producers66(), producers67(), producers68(), producers69(), producers70(), producers71(), producers72(), producers73(), producers74(), producers75(), producers76(), producers77(), producers78(), producers79(), producers80(), producers81(), producers82(), producers83(), producers84(), producers85(), producers86(), producers87(), producers88(), producers89(), producers90(), producers91(), producers92(), producers93(), producers94(), producers95(), producers96(), producers97()).flatten()
+  private fun producers98(): List<Producer> = listOf(
+    Producer(871, "androidx.compose.ui.autofill.ContentDataType.Companion#None", "static_prop", "androidx.compose.ui.autofill.ContentDataType", "None", "androidx.compose.ui.autofill.ContentDataType", setOf("androidx.compose.ui.autofill.ContentDataType"), listOf()),
+    Producer(872, "androidx.compose.ui.autofill.ContentDataType.Companion#Text", "static_prop", "androidx.compose.ui.autofill.ContentDataType", "Text", "androidx.compose.ui.autofill.ContentDataType", setOf("androidx.compose.ui.autofill.ContentDataType"), listOf()),
+    Producer(873, "androidx.compose.ui.autofill.ContentDataType.Companion#Toggle", "static_prop", "androidx.compose.ui.autofill.ContentDataType", "Toggle", "androidx.compose.ui.autofill.ContentDataType", setOf("androidx.compose.ui.autofill.ContentDataType"), listOf()),
+    Producer(874, "androidx.compose.ui.autofill.ContentType#plus(other:ContentType)", "member", "androidx.compose.ui.autofill.ContentType", "plus", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf(Parameter("other", "androidx.compose.ui.autofill.ContentType", false, false))),
+    Producer(875, "androidx.compose.ui.autofill.ContentType.Companion#AddressAuxiliaryDetails", "static_prop", "androidx.compose.ui.autofill.ContentType", "AddressAuxiliaryDetails", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(876, "androidx.compose.ui.autofill.ContentType.Companion#AddressCountry", "static_prop", "androidx.compose.ui.autofill.ContentType", "AddressCountry", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(877, "androidx.compose.ui.autofill.ContentType.Companion#AddressLocality", "static_prop", "androidx.compose.ui.autofill.ContentType", "AddressLocality", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(878, "androidx.compose.ui.autofill.ContentType.Companion#AddressRegion", "static_prop", "androidx.compose.ui.autofill.ContentType", "AddressRegion", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+  )
+  private fun producers99(): List<Producer> = listOf(
+    Producer(879, "androidx.compose.ui.autofill.ContentType.Companion#AddressStreet", "static_prop", "androidx.compose.ui.autofill.ContentType", "AddressStreet", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(880, "androidx.compose.ui.autofill.ContentType.Companion#BirthDateDay", "static_prop", "androidx.compose.ui.autofill.ContentType", "BirthDateDay", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(881, "androidx.compose.ui.autofill.ContentType.Companion#BirthDateFull", "static_prop", "androidx.compose.ui.autofill.ContentType", "BirthDateFull", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(882, "androidx.compose.ui.autofill.ContentType.Companion#BirthDateMonth", "static_prop", "androidx.compose.ui.autofill.ContentType", "BirthDateMonth", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(883, "androidx.compose.ui.autofill.ContentType.Companion#BirthDateYear", "static_prop", "androidx.compose.ui.autofill.ContentType", "BirthDateYear", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(884, "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDate", "static_prop", "androidx.compose.ui.autofill.ContentType", "CreditCardExpirationDate", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(885, "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDay", "static_prop", "androidx.compose.ui.autofill.ContentType", "CreditCardExpirationDay", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(886, "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationMonth", "static_prop", "androidx.compose.ui.autofill.ContentType", "CreditCardExpirationMonth", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+  )
+  private fun producers100(): List<Producer> = listOf(
+    Producer(887, "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationYear", "static_prop", "androidx.compose.ui.autofill.ContentType", "CreditCardExpirationYear", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(888, "androidx.compose.ui.autofill.ContentType.Companion#CreditCardNumber", "static_prop", "androidx.compose.ui.autofill.ContentType", "CreditCardNumber", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(889, "androidx.compose.ui.autofill.ContentType.Companion#CreditCardSecurityCode", "static_prop", "androidx.compose.ui.autofill.ContentType", "CreditCardSecurityCode", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(890, "androidx.compose.ui.autofill.ContentType.Companion#EmailAddress", "static_prop", "androidx.compose.ui.autofill.ContentType", "EmailAddress", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(891, "androidx.compose.ui.autofill.ContentType.Companion#Gender", "static_prop", "androidx.compose.ui.autofill.ContentType", "Gender", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(892, "androidx.compose.ui.autofill.ContentType.Companion#NewPassword", "static_prop", "androidx.compose.ui.autofill.ContentType", "NewPassword", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(893, "androidx.compose.ui.autofill.ContentType.Companion#NewUsername", "static_prop", "androidx.compose.ui.autofill.ContentType", "NewUsername", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(894, "androidx.compose.ui.autofill.ContentType.Companion#Password", "static_prop", "androidx.compose.ui.autofill.ContentType", "Password", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+  )
+  private fun producers101(): List<Producer> = listOf(
+    Producer(895, "androidx.compose.ui.autofill.ContentType.Companion#PersonFirstName", "static_prop", "androidx.compose.ui.autofill.ContentType", "PersonFirstName", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(896, "androidx.compose.ui.autofill.ContentType.Companion#PersonFullName", "static_prop", "androidx.compose.ui.autofill.ContentType", "PersonFullName", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(897, "androidx.compose.ui.autofill.ContentType.Companion#PersonLastName", "static_prop", "androidx.compose.ui.autofill.ContentType", "PersonLastName", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(898, "androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleInitial", "static_prop", "androidx.compose.ui.autofill.ContentType", "PersonMiddleInitial", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(899, "androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleName", "static_prop", "androidx.compose.ui.autofill.ContentType", "PersonMiddleName", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(900, "androidx.compose.ui.autofill.ContentType.Companion#PersonNamePrefix", "static_prop", "androidx.compose.ui.autofill.ContentType", "PersonNamePrefix", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(901, "androidx.compose.ui.autofill.ContentType.Companion#PersonNameSuffix", "static_prop", "androidx.compose.ui.autofill.ContentType", "PersonNameSuffix", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(902, "androidx.compose.ui.autofill.ContentType.Companion#PhoneCountryCode", "static_prop", "androidx.compose.ui.autofill.ContentType", "PhoneCountryCode", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+  )
+  private fun producers102(): List<Producer> = listOf(
+    Producer(903, "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumber", "static_prop", "androidx.compose.ui.autofill.ContentType", "PhoneNumber", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(904, "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberDevice", "static_prop", "androidx.compose.ui.autofill.ContentType", "PhoneNumberDevice", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(905, "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberNational", "static_prop", "androidx.compose.ui.autofill.ContentType", "PhoneNumberNational", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(906, "androidx.compose.ui.autofill.ContentType.Companion#PostalAddress", "static_prop", "androidx.compose.ui.autofill.ContentType", "PostalAddress", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(907, "androidx.compose.ui.autofill.ContentType.Companion#PostalCode", "static_prop", "androidx.compose.ui.autofill.ContentType", "PostalCode", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(908, "androidx.compose.ui.autofill.ContentType.Companion#PostalCodeExtended", "static_prop", "androidx.compose.ui.autofill.ContentType", "PostalCodeExtended", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(909, "androidx.compose.ui.autofill.ContentType.Companion#SmsOtpCode", "static_prop", "androidx.compose.ui.autofill.ContentType", "SmsOtpCode", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+    Producer(910, "androidx.compose.ui.autofill.ContentType.Companion#Username", "static_prop", "androidx.compose.ui.autofill.ContentType", "Username", "androidx.compose.ui.autofill.ContentType", setOf("androidx.compose.ui.autofill.ContentType"), listOf()),
+  )
+  private fun producers103(): List<Producer> = listOf(
+    Producer(911, "androidx.compose.ui.semantics.CollectionInfo#<init>(rowCount:Int,columnCount:Int)", "ctor", "androidx.compose.ui.semantics.CollectionInfo", "CollectionInfo", "androidx.compose.ui.semantics.CollectionInfo", setOf("androidx.compose.ui.semantics.CollectionInfo"), listOf(Parameter("rowCount", "kotlin.Int", false, false), Parameter("columnCount", "kotlin.Int", false, false))),
+    Producer(912, "androidx.compose.ui.semantics.CollectionItemInfo#<init>(rowIndex:Int,rowSpan:Int,columnIndex:Int,columnSpan:Int)", "ctor", "androidx.compose.ui.semantics.CollectionItemInfo", "CollectionItemInfo", "androidx.compose.ui.semantics.CollectionItemInfo", setOf("androidx.compose.ui.semantics.CollectionItemInfo"), listOf(Parameter("rowIndex", "kotlin.Int", false, false), Parameter("rowSpan", "kotlin.Int", false, false), Parameter("columnIndex", "kotlin.Int", false, false), Parameter("columnSpan", "kotlin.Int", false, false))),
+    Producer(913, "androidx.compose.ui.semantics.InputTextSuggestionState#<init>(isCommittedByInputMethodEditor:Boolean,isTransliterationSuggestionSelected:Boolean)", "ctor", "androidx.compose.ui.semantics.InputTextSuggestionState", "InputTextSuggestionState", "androidx.compose.ui.semantics.InputTextSuggestionState", setOf("androidx.compose.ui.semantics.InputTextSuggestionState"), listOf(Parameter("isCommittedByInputMethodEditor", "kotlin.Boolean", true, false), Parameter("isTransliterationSuggestionSelected", "kotlin.Boolean", true, false))),
+    Producer(914, "androidx.compose.ui.semantics.LiveRegionMode.Companion#Assertive", "static_prop", "androidx.compose.ui.semantics.LiveRegionMode", "Assertive", "androidx.compose.ui.semantics.LiveRegionMode", setOf("androidx.compose.ui.semantics.LiveRegionMode"), listOf()),
+    Producer(915, "androidx.compose.ui.semantics.LiveRegionMode.Companion#Polite", "static_prop", "androidx.compose.ui.semantics.LiveRegionMode", "Polite", "androidx.compose.ui.semantics.LiveRegionMode", setOf("androidx.compose.ui.semantics.LiveRegionMode"), listOf()),
+    Producer(916, "androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate", "static_prop", "androidx.compose.ui.semantics.ProgressBarRangeInfo", "Indeterminate", "androidx.compose.ui.semantics.ProgressBarRangeInfo", setOf("androidx.compose.ui.semantics.ProgressBarRangeInfo"), listOf()),
+    Producer(956, "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Hidden", "static_prop", "androidx.compose.foundation.text.input.TextObfuscationMode", "Hidden", "androidx.compose.foundation.text.input.TextObfuscationMode", setOf("androidx.compose.foundation.text.input.TextObfuscationMode"), listOf()),
+    Producer(957, "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#RevealLastTyped", "static_prop", "androidx.compose.foundation.text.input.TextObfuscationMode", "RevealLastTyped", "androidx.compose.foundation.text.input.TextObfuscationMode", setOf("androidx.compose.foundation.text.input.TextObfuscationMode"), listOf()),
+  )
+  private fun producers104(): List<Producer> = listOf(
+    Producer(958, "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#System", "static_prop", "androidx.compose.foundation.text.input.TextObfuscationMode", "System", "androidx.compose.foundation.text.input.TextObfuscationMode", setOf("androidx.compose.foundation.text.input.TextObfuscationMode"), listOf()),
+    Producer(959, "androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Visible", "static_prop", "androidx.compose.foundation.text.input.TextObfuscationMode", "Visible", "androidx.compose.foundation.text.input.TextObfuscationMode", setOf("androidx.compose.foundation.text.input.TextObfuscationMode"), listOf()),
+  )
+  internal val producers: List<Producer> = listOf(producers0(), producers1(), producers2(), producers3(), producers4(), producers5(), producers6(), producers7(), producers8(), producers9(), producers10(), producers11(), producers12(), producers13(), producers14(), producers15(), producers16(), producers17(), producers18(), producers19(), producers20(), producers21(), producers22(), producers23(), producers24(), producers25(), producers26(), producers27(), producers28(), producers29(), producers30(), producers31(), producers32(), producers33(), producers34(), producers35(), producers36(), producers37(), producers38(), producers39(), producers40(), producers41(), producers42(), producers43(), producers44(), producers45(), producers46(), producers47(), producers48(), producers49(), producers50(), producers51(), producers52(), producers53(), producers54(), producers55(), producers56(), producers57(), producers58(), producers59(), producers60(), producers61(), producers62(), producers63(), producers64(), producers65(), producers66(), producers67(), producers68(), producers69(), producers70(), producers71(), producers72(), producers73(), producers74(), producers75(), producers76(), producers77(), producers78(), producers79(), producers80(), producers81(), producers82(), producers83(), producers84(), producers85(), producers86(), producers87(), producers88(), producers89(), producers90(), producers91(), producers92(), producers93(), producers94(), producers95(), producers96(), producers97(), producers98(), producers99(), producers100(), producers101(), producers102(), producers103(), producers104()).flatten()
   private val byTag = producers.associateBy(Producer::tag)
 
   internal val sourceTypes: Set<String> = typeAliases.values.toSet()

@@ -59,6 +59,112 @@ class ComponentsJsonTest {
     }
   }
 
+  /**
+   * MS4-30 follow-up (decision 8): a transparent component of Compose-shaped code ships its recognized body (`docBody`,
+   * a DocNode tree with the parameter as a binding) for the generated canvas; an opaque one (here: a Color parameter its
+   * body reads) ships none, with the recognizer's diagnostic; a component of the legacy grammar ships none either.
+   */
+  @Test fun composeComponentsShipTheirDocBodyAndOpaqueOnesTheirDiagnostic() {
+    val dir = Files.createTempDirectory("components-json").toFile()
+    try {
+      val imports = """
+        import androidx.compose.runtime.Composable
+        import dev.keliver.compose.foundation.layout.Box
+        import dev.keliver.compose.material3.Text
+        import dev.keliver.compose.ui.graphics.Color
+      """.trimIndent()
+      dir.resolve("CountPill.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun CountPill(label: String) {
+          Box {
+            Text(text = label)
+          }
+        }
+        """.trimIndent(),
+      )
+      dir.resolve("Tinted.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun Tinted(label: String, tint: Color) {
+          Box {
+            Text(text = label, color = tint)
+          }
+        }
+        """.trimIndent(),
+      )
+      Components.rebuild("json-doc", dir)
+      val byName = Json.parseToJsonElement(Components.toJson("json-doc")).jsonArray.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
+      val pill = byName.getValue("CountPill").jsonObject
+      assertTrue("docBody" in pill, pill.toString())
+      val doc = pill.getValue("docBody").jsonObject
+      assertTrue(doc.getValue("type").jsonPrimitive.content.contains("Box#"), doc.toString())
+      assertTrue(doc.toString().contains("\"field\":\"label\""), "the parameter is a binding: $doc")
+      val tinted = byName.getValue("Tinted").jsonObject
+      assertFalse("docBody" in tinted, "an opaque body is not shipped")
+      assertFalse(tinted.getValue("transparent").jsonPrimitive.content.toBoolean(), tinted.toString())
+      assertTrue(tinted.getValue("diagnostic").jsonPrimitive.content.contains("opaque"), tinted.toString())
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
+  /**
+   * A component that declares `modifier: Modifier` is expanded by the canvas (its docBody ships) when its body does not
+   * forward it; the instance's modifiers then wrap the expansion. A body that FORWARDS it (`Box(modifier = modifier)`) is
+   * opaque today: the Compose grammar reads only a `Modifier.…` chain, so it ships a diagnostic and no body, and the canvas
+   * draws the placeholder (with the instance's modifiers on it).
+   */
+  @Test fun aModifierParameterIsExpandedWhenNotForwardedAndOpaqueWhenForwarded() {
+    val dir = Files.createTempDirectory("components-json").toFile()
+    try {
+      val imports = """
+        import androidx.compose.runtime.Composable
+        import dev.keliver.compose.foundation.layout.Box
+        import dev.keliver.compose.material3.Text
+        import dev.keliver.compose.ui.Modifier
+      """.trimIndent()
+      dir.resolve("Plain.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun Plain(label: String, modifier: Modifier = Modifier) {
+          Box {
+            Text(text = label)
+          }
+        }
+        """.trimIndent(),
+      )
+      dir.resolve("Forwarding.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun Forwarding(label: String, modifier: Modifier = Modifier) {
+          Box(modifier = modifier) {
+            Text(text = label)
+          }
+        }
+        """.trimIndent(),
+      )
+      Components.rebuild("json-modifier", dir)
+      val byName = Json.parseToJsonElement(Components.toJson("json-modifier")).jsonArray.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
+      val plain = byName.getValue("Plain").jsonObject
+      assertTrue("docBody" in plain, "a component that takes a modifier and does not forward it is expanded: $plain")
+      assertTrue(plain.getValue("paramTypes").jsonObject.containsKey("modifier"), plain.toString())
+      val forwarding = byName.getValue("Forwarding").jsonObject
+      assertFalse("docBody" in forwarding, "a forwarded modifier is opaque today (a placeholder): $forwarding")
+      assertTrue(forwarding.containsKey("diagnostic"), forwarding.toString())
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
   @Test fun parameterTypesAreListed() {
     val dir = Files.createTempDirectory("components-json").toFile()
     try {

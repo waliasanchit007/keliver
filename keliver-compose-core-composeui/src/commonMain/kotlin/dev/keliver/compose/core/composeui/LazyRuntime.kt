@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.background
@@ -36,13 +38,17 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.pager.PagerScope
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.carousel.CarouselItemScope
+import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -126,6 +132,25 @@ internal fun LazyStaggeredGridScope.lazyWindow(window: ScopedChildren, before: I
 internal fun PagerScope.lazyPage(window: ScopedChildren, before: Int, page: Int, host: LazyHost? = null) {
   val item = window.widgets.getOrNull(page - before) as? ComposeUiExtraLazyItem
   if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+}
+
+/**
+ * One item of a generated carousel (MS4-50b): the guest's item rendered in the carousel's real
+ * `CarouselItemScope` (so `maskClip` and `maskBorder` are the scope's own), else a placeholder.
+ * The item registers itself with the carousel's [CarouselSource] while it is composed: the
+ * carousel's state has no public layout info, so the items it laid out are the viewport.
+ */
+@Composable
+internal fun CarouselItemScope.lazyPage(window: ScopedChildren, before: Int, item: Int, host: LazyHost? = null) {
+  val source = host?.source as? CarouselSource
+  if (source != null) {
+    DisposableEffect(source, item) {
+      source.laidOut(item, true)
+      onDispose { source.laidOut(item, false) }
+    }
+  }
+  val guest = window.widgets.getOrNull(item - before) as? ComposeUiExtraLazyItem
+  if (guest != null) guest.content.Render(this) else LazyPlaceholder(host)
 }
 
 /** Material's minimum list-item height: a placeholder's size until a guest row has been measured. */
@@ -275,6 +300,10 @@ internal fun rememberLazyHost(state: LazyStaggeredGridState, vertical: Boolean =
 @Composable
 internal fun rememberLazyHost(state: PagerState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { PagerSource(state) }
 
+/** The host of a generated Material 3 carousel (MS4-50b); its own fling stays. */
+@Composable
+internal fun rememberLazyHost(state: CarouselState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { CarouselSource(state) }
+
 @Composable
 private fun rememberLazyHost(key: Any, vertical: Boolean, source: () -> LazySource): LazyHost {
   val delegate = ScrollableDefaults.flingBehavior()
@@ -401,6 +430,29 @@ internal class PagerSource(private val state: PagerState) : LazySource {
   }
   override fun firstOffset() = 0
   override val total: Int get() = state.pageCount
+}
+
+/**
+ * A carousel's source (MS4-50b). `CarouselState` has no public layout info, so the viewport is the set
+ * of items the carousel composed ([CarouselItemScope.lazyPage] registers each), widened to the item the
+ * state is at; before the first layout it is that item alone. No fling prediction (the carousel's own
+ * fling snaps to the next item).
+ */
+internal class CarouselSource(private val state: CarouselState) : LazySource {
+  private val composed = mutableStateMapOf<Int, Boolean>()
+
+  internal fun laidOut(item: Int, present: Boolean) {
+    if (present) composed[item] = true else composed.remove(item)
+  }
+
+  override val cellular get() = true
+  override fun visible() = composed.keys.sorted().map { LazyLaid(it, it, 0, 0, it, null) }
+  override fun range(): Pair<Int, Int>? {
+    val items = composed.keys
+    val at = state.currentItem
+    return if (items.isEmpty()) at to at else minOf(items.min(), at) to maxOf(items.max(), at)
+  }
+  override fun firstOffset() = 0
 }
 
 /** About 33 s of frames at 60 Hz: past it a probed fling is cut off (no platform fling runs that long). */
@@ -534,7 +586,7 @@ internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIn
   }
   LaunchedEffect(host) {
     // Pages have no row size to measure; the others fold their laid-out rows into the placeholders' size.
-    if (source !is PagerSource) snapshotFlow { source.visible() to source.crossSize() }.collect { (v, c) -> host.measure(v, c) }
+    if (source !is PagerSource && source !is CarouselSource) snapshotFlow { source.visible() to source.crossSize() }.collect { (v, c) -> host.measure(v, c) }
   }
   LaunchedEffect(host, viewport) {
     // A predicted window is reported with offset 0: the list is not there yet. When the fling ends

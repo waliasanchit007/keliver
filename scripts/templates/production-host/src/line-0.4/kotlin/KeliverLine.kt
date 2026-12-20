@@ -9,6 +9,9 @@ package @@PACKAGE@@
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import coil3.ImageLoader
+import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
+import dev.keliver.material.protocol.host.KeliverMaterialHostProtocol
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.EventListener
@@ -19,6 +22,16 @@ import dev.keliver.widget.WidgetSystem
 
 /** The Keliver line this host was scaffolded for. */
 internal const val KELIVER_LINE = "0.4"
+
+/**
+ * The widget system the host renders with (MS4-32's seam): this line's legacy Keliver Material
+ * widgets. The line's `dependencies` file names the libraries it comes from; every other file of the
+ * host asks this function and [LINE_HOST_PROTOCOL_FACTORY], never a widget library.
+ */
+internal fun lineWidgetSystem(imageLoader: ImageLoader) = ComposeUiKeliverMaterialWidgetSystem(imageLoader)
+
+/** The protocol the host speaks to the guest's widgets: the legacy Keliver Material schema's. */
+internal val LINE_HOST_PROTOCOL_FACTORY = KeliverMaterialHostProtocol.Factory
 
 /**
  * The host's Treehouse spec. The 0.4 line's Treehouse has no host features: its guests see none,

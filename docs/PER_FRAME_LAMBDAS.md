@@ -267,6 +267,18 @@ lambda is the stub's argument, the stub probes it, and sends the form as the par
      continuous: a jump between two probes (a branch, `if (x < 0.3f) 0f else x`) is an error. Constant
      end segments are a clamp's bounds and are kept as **exact values**, so `== 0f` and `== 1f` hold where
      Compose's do.
+   - **The snap** (MS4-51b; the maintainer's ruling, 2026-12-09). A sloped segment's slope and intercept,
+     computed in `Double` from its outermost probes and its anchor, are replaced by the `Float` pair within
+     **±2 ULPs** of each that reproduces the most of the segment's probes **bit for bit in the host's
+     arithmetic** (a `Float` multiply, then a `Float` add); ties go to the pair that matches more of step 7's
+     check points inside the segment, then to the smaller largest error, then to the fit itself. Next to a
+     corner the bisection leaves a segment's outermost probes one float inside it, so `1f - p`'s fitted
+     slope is -0.99999997, which rounds to a neighbour of -1, and the host's value was a ULP off at some
+     inputs. With the snap an affine form the host computes in one multiply and one add comes out with
+     exactly its coefficients, bit for bit at every input (`PerFrameProbeTest`: `1f - p`, `p * 120f + 8f`,
+     `p * 0.3f + 0.1f`, `p * -2.5f + 1000f` over 4 000+ inputs to ±2^24); `lerp` (two products) stays
+     within the tolerance only. It costs no lambda calls (the check points are evaluated once, for the
+     tie-break and step 7), changes no tolerance, and step 7 still validates the snapped form.
 6. **Rounded forms** (an `Int`-typed output, so the stub knows). Fitted from the **steps**: the first input
    past 0 at which the result leaves its value at 0 has the exact value at a half above it; the first input
    at which it reaches its value at a far input has the exact value at that value less a half. Both are

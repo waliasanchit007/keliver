@@ -26,6 +26,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -50,16 +51,25 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BadgeDefaults
+import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DividerDefaults
+import androidx.compose.material3.DrawerDefaults
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
@@ -68,11 +78,30 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItem as OnScopeNavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.NavigationItemIconPosition
+import androidx.compose.material3.NavigationRailDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.SegmentedButton as OnScopeSegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.SuggestionChipDefaults
-import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItemDefaults
+import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -91,6 +120,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onFirstVisible
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -98,13 +128,17 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
 import dev.keliver.compose.core.modifier.ExtraDrawWithContent
 import dev.keliver.compose.core.modifier.ExtraFocusManager
@@ -112,9 +146,16 @@ import dev.keliver.compose.core.modifier.ExtraFocusProperties
 import dev.keliver.compose.core.modifier.ExtraFocusRequester
 import dev.keliver.compose.core.modifier.ExtraFocusRestorer
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
+import dev.keliver.compose.core.modifier.ExtraProgressSemantics
+import dev.keliver.compose.core.modifier.ExtraScrollable
+import dev.keliver.compose.core.modifier.ExtraSemantics
+import dev.keliver.compose.core.modifier.ExtraSharedElement
+import dev.keliver.compose.core.modifier.ExtraTransformable
+import dev.keliver.compose.core.modifier.GenAbsoluteOffset1
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize2
@@ -124,6 +165,8 @@ import dev.keliver.compose.core.modifier.GenBorder1
 import dev.keliver.compose.core.modifier.GenBorder2
 import dev.keliver.compose.core.modifier.GenBoxScopeAlign1
 import dev.keliver.compose.core.modifier.GenBoxScopeMatchParentSize1
+import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskBorder1
+import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskClip1
 import dev.keliver.compose.core.modifier.GenClickable1
 import dev.keliver.compose.core.modifier.GenClip1
 import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
@@ -146,6 +189,7 @@ import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxSize1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxWidth1
 import dev.keliver.compose.core.modifier.GenLazyStaggeredGridItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenOffset1
+import dev.keliver.compose.core.modifier.GenOffset2
 import dev.keliver.compose.core.modifier.GenOnFirstVisible1
 import dev.keliver.compose.core.modifier.GenOnGloballyPositioned1
 import dev.keliver.compose.core.modifier.GenOnPlaced1
@@ -183,9 +227,13 @@ import dev.keliver.compose.core.modifier.GenWidthIn1
 import dev.keliver.compose.core.modifier.GenWrapContentHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
+import dev.keliver.compose.core.widget.ExtraAnimatedContent
+import dev.keliver.compose.core.widget.ExtraCrossfade
+import dev.keliver.compose.core.widget.ExtraInlineContent
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
+import dev.keliver.compose.core.widget.ExtraSharedTransitionLayout
 import dev.keliver.compose.core.widget.ExtraShimmer
 import dev.keliver.compose.core.widget.ExtraSlotPlaceholder
 import dev.keliver.compose.core.widget.GenAnimatedVisibility1
@@ -193,22 +241,33 @@ import dev.keliver.compose.core.widget.GenAssistChip1
 import dev.keliver.compose.core.widget.GenBadge1
 import dev.keliver.compose.core.widget.GenBadgedBox1
 import dev.keliver.compose.core.widget.GenBasicText1
+import dev.keliver.compose.core.widget.GenBasicText2
 import dev.keliver.compose.core.widget.GenBasicTextField1
+import dev.keliver.compose.core.widget.GenBasicTextField2
+import dev.keliver.compose.core.widget.GenBottomAppBar1
+import dev.keliver.compose.core.widget.GenBottomAppBar2
 import dev.keliver.compose.core.widget.GenBox1
 import dev.keliver.compose.core.widget.GenBox2
 import dev.keliver.compose.core.widget.GenBoxWithConstraints1
 import dev.keliver.compose.core.widget.GenButton1
 import dev.keliver.compose.core.widget.GenCard1
 import dev.keliver.compose.core.widget.GenCard2
+import dev.keliver.compose.core.widget.GenCenterAlignedTopAppBar1
+import dev.keliver.compose.core.widget.GenCheckbox1
 import dev.keliver.compose.core.widget.GenCircularProgressIndicator1
+import dev.keliver.compose.core.widget.GenCircularProgressIndicator2
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenColumnScopeAnimatedVisibility1
+import dev.keliver.compose.core.widget.GenDismissibleDrawerSheet1
+import dev.keliver.compose.core.widget.GenDismissibleDrawerSheet2
+import dev.keliver.compose.core.widget.GenDismissibleNavigationDrawer1
 import dev.keliver.compose.core.widget.GenElevatedAssistChip1
 import dev.keliver.compose.core.widget.GenElevatedButton1
 import dev.keliver.compose.core.widget.GenElevatedCard1
 import dev.keliver.compose.core.widget.GenElevatedCard2
 import dev.keliver.compose.core.widget.GenElevatedFilterChip1
 import dev.keliver.compose.core.widget.GenElevatedSuggestionChip1
+import dev.keliver.compose.core.widget.GenExposedDropdownMenuDefaultsTrailingIcon1
 import dev.keliver.compose.core.widget.GenExtendedFloatingActionButton1
 import dev.keliver.compose.core.widget.GenExtendedFloatingActionButton2
 import dev.keliver.compose.core.widget.GenFilledIconButton1
@@ -220,8 +279,11 @@ import dev.keliver.compose.core.widget.GenFilterChip1
 import dev.keliver.compose.core.widget.GenFloatingActionButton1
 import dev.keliver.compose.core.widget.GenFlowColumn1
 import dev.keliver.compose.core.widget.GenFlowRow1
+import dev.keliver.compose.core.widget.GenHorizontalCenteredHeroCarousel1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
+import dev.keliver.compose.core.widget.GenHorizontalMultiBrowseCarousel1
 import dev.keliver.compose.core.widget.GenHorizontalPager1
+import dev.keliver.compose.core.widget.GenHorizontalUncontainedCarousel1
 import dev.keliver.compose.core.widget.GenIcon1
 import dev.keliver.compose.core.widget.GenIcon2
 import dev.keliver.compose.core.widget.GenIconButton1
@@ -230,35 +292,75 @@ import dev.keliver.compose.core.widget.GenImage1
 import dev.keliver.compose.core.widget.GenImage2
 import dev.keliver.compose.core.widget.GenInputChip1
 import dev.keliver.compose.core.widget.GenLargeFloatingActionButton1
+import dev.keliver.compose.core.widget.GenLargeTopAppBar1
 import dev.keliver.compose.core.widget.GenLazyColumn1
 import dev.keliver.compose.core.widget.GenLazyHorizontalGrid1
 import dev.keliver.compose.core.widget.GenLazyHorizontalStaggeredGrid1
 import dev.keliver.compose.core.widget.GenLazyRow1
 import dev.keliver.compose.core.widget.GenLazyVerticalGrid1
 import dev.keliver.compose.core.widget.GenLazyVerticalStaggeredGrid1
+import dev.keliver.compose.core.widget.GenLeadingIconTab1
 import dev.keliver.compose.core.widget.GenLinearProgressIndicator1
+import dev.keliver.compose.core.widget.GenLinearProgressIndicator2
 import dev.keliver.compose.core.widget.GenListItem1
+import dev.keliver.compose.core.widget.GenMediumTopAppBar1
+import dev.keliver.compose.core.widget.GenModalDrawerSheet1
+import dev.keliver.compose.core.widget.GenModalDrawerSheet2
+import dev.keliver.compose.core.widget.GenModalNavigationDrawer1
+import dev.keliver.compose.core.widget.GenMultiChoiceSegmentedButtonRow1
+import dev.keliver.compose.core.widget.GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1
+import dev.keliver.compose.core.widget.GenNavigationBar1
+import dev.keliver.compose.core.widget.GenNavigationDrawerItem1
+import dev.keliver.compose.core.widget.GenNavigationRail1
+import dev.keliver.compose.core.widget.GenNavigationRailItem1
 import dev.keliver.compose.core.widget.GenOutlinedButton1
 import dev.keliver.compose.core.widget.GenOutlinedCard1
 import dev.keliver.compose.core.widget.GenOutlinedCard2
 import dev.keliver.compose.core.widget.GenOutlinedIconButton1
 import dev.keliver.compose.core.widget.GenOutlinedIconToggleButton1
+import dev.keliver.compose.core.widget.GenOutlinedSecureTextField1
+import dev.keliver.compose.core.widget.GenOutlinedTextField1
+import dev.keliver.compose.core.widget.GenOutlinedTextField2
+import dev.keliver.compose.core.widget.GenPermanentDrawerSheet1
+import dev.keliver.compose.core.widget.GenPermanentNavigationDrawer1
+import dev.keliver.compose.core.widget.GenPrimaryTabRow1
+import dev.keliver.compose.core.widget.GenPullToRefreshBox1
+import dev.keliver.compose.core.widget.GenPullToRefreshDefaultsIndicator1
+import dev.keliver.compose.core.widget.GenRadioButton1
+import dev.keliver.compose.core.widget.GenRangeSlider1
 import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
+import dev.keliver.compose.core.widget.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.widget.GenScaffold1
+import dev.keliver.compose.core.widget.GenSecondaryTabRow1
+import dev.keliver.compose.core.widget.GenSecureTextField1
+import dev.keliver.compose.core.widget.GenSingleChoiceSegmentedButtonRow1
+import dev.keliver.compose.core.widget.GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1
+import dev.keliver.compose.core.widget.GenSlider1
 import dev.keliver.compose.core.widget.GenSmallFloatingActionButton1
+import dev.keliver.compose.core.widget.GenSnackbar1
+import dev.keliver.compose.core.widget.GenSnackbarHost1
 import dev.keliver.compose.core.widget.GenSpacer1
 import dev.keliver.compose.core.widget.GenSuggestionChip1
 import dev.keliver.compose.core.widget.GenSurface1
 import dev.keliver.compose.core.widget.GenSurface2
 import dev.keliver.compose.core.widget.GenSurface3
 import dev.keliver.compose.core.widget.GenSurface4
+import dev.keliver.compose.core.widget.GenSwipeToDismissBox1
+import dev.keliver.compose.core.widget.GenSwitch1
+import dev.keliver.compose.core.widget.GenTab1
+import dev.keliver.compose.core.widget.GenTab2
 import dev.keliver.compose.core.widget.GenText1
+import dev.keliver.compose.core.widget.GenText2
 import dev.keliver.compose.core.widget.GenTextButton1
-import dev.keliver.compose.core.widget.GenTimeInput1
+import dev.keliver.compose.core.widget.GenTextField1
+import dev.keliver.compose.core.widget.GenTextField2
 import dev.keliver.compose.core.widget.GenTopAppBar1
+import dev.keliver.compose.core.widget.GenTriStateCheckbox1
 import dev.keliver.compose.core.widget.GenVerticalDivider1
 import dev.keliver.compose.core.widget.GenVerticalPager1
+import dev.keliver.compose.core.widget.GenWideNavigationRail1
+import dev.keliver.compose.core.widget.GenWideNavigationRailItem1
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
 import dev.keliver.compose.wire.arg
 
@@ -470,7 +572,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
   override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    1 -> frameHooks?.drawnLines((p_text as? kotlin.String))
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnLines((p_text as? kotlin.String))
     else -> null
   }
   override fun unmeasuredReason(propertyTag: Int): String? =
@@ -499,6 +601,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText1.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText1.hooks().composed(text.toString()) }
       androidx.compose.foundation.text.BasicText(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText1),
@@ -521,7 +624,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
   override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    1 -> frameHooks?.drawnLines((p_text as? kotlin.String))
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnLines((p_text as? kotlin.String))
     else -> null
   }
   override fun unmeasuredReason(propertyTag: Int): String? =
@@ -577,6 +680,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText1.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenText1.hooks().composed(text.toString()) }
       androidx.compose.material3.Text(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText1),
@@ -600,6 +704,154 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
   }
 }
 
+/** Calls the real `androidx.compose.material3.Text`. */
+internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
+    else -> null
+  }
+  override fun unmeasuredReason(propertyTag: Int): String? =
+    if (propertyTag == 1) frameHooks?.unmeasuredReason else null
+  private var p_text: Any? = Unset
+  override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
+  private var p_textEvent: ((kotlin.Int) -> Unit)? = null
+  override fun textEvent(textEvent: ((kotlin.Int) -> Unit)?) { p_textEvent = textEvent }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color) { if (p_color != color) { p_color = color; version++ } }
+  private var p_fontSize: Any? = null
+  override fun fontSize(fontSize: dev.keliver.compose.ui.unit.TextUnit) { if (p_fontSize != fontSize) { p_fontSize = fontSize; version++ } }
+  private var p_fontStyle: Any? = null
+  override fun fontStyle(fontStyle: dev.keliver.compose.ui.text.font.FontStyle?) { if (p_fontStyle != fontStyle) { p_fontStyle = fontStyle; version++ } }
+  private var p_fontWeight: Any? = null
+  override fun fontWeight(fontWeight: dev.keliver.compose.ui.text.font.FontWeight?) { if (p_fontWeight != fontWeight) { p_fontWeight = fontWeight; version++ } }
+  private var p_fontFamily: Any? = null
+  override fun fontFamily(fontFamily: dev.keliver.compose.ui.text.font.FontFamily?) { if (p_fontFamily != fontFamily) { p_fontFamily = fontFamily; version++ } }
+  private var p_letterSpacing: Any? = null
+  override fun letterSpacing(letterSpacing: dev.keliver.compose.ui.unit.TextUnit) { if (p_letterSpacing != letterSpacing) { p_letterSpacing = letterSpacing; version++ } }
+  private var p_textDecoration: Any? = null
+  override fun textDecoration(textDecoration: dev.keliver.compose.ui.text.style.TextDecoration?) { if (p_textDecoration != textDecoration) { p_textDecoration = textDecoration; version++ } }
+  private var p_textAlign: Any? = null
+  override fun textAlign(textAlign: dev.keliver.compose.ui.text.style.TextAlign?) { if (p_textAlign != textAlign) { p_textAlign = textAlign; version++ } }
+  private var p_lineHeight: Any? = null
+  override fun lineHeight(lineHeight: dev.keliver.compose.ui.unit.TextUnit) { if (p_lineHeight != lineHeight) { p_lineHeight = lineHeight; version++ } }
+  private var p_overflow: Any? = null
+  override fun overflow(overflow: dev.keliver.compose.ui.text.style.TextOverflow) { if (p_overflow != overflow) { p_overflow = overflow; version++ } }
+  private var p_softWrap: Any? = null
+  override fun softWrap(softWrap: kotlin.Boolean) { if (p_softWrap != softWrap) { p_softWrap = softWrap; version++ } }
+  private var p_maxLines: Any? = null
+  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
+  private var p_minLines: Any? = null
+  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  override val inlineContent: ScopedChildren = ScopedChildren()
+  private var p_style: Any? = null
+  override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_text !== Unset) {
+      val text = rememberHostAnnotatedString(p_text as dev.keliver.compose.wire.AnnotatedStringWire?) { code -> p_textEvent?.invoke(code) }
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: Color.Unspecified
+      val fontSize = (p_fontSize as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
+      val fontStyle = (p_fontStyle as dev.keliver.compose.ui.text.font.FontStyle?)?.toCompose()
+      val fontWeight = (p_fontWeight as dev.keliver.compose.ui.text.font.FontWeight?)?.toCompose()
+      val fontFamily = (p_fontFamily as dev.keliver.compose.ui.text.font.FontFamily?)?.toCompose()
+      val letterSpacing = (p_letterSpacing as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
+      val textDecoration = (p_textDecoration as dev.keliver.compose.ui.text.style.TextDecoration?)?.toCompose()
+      val textAlign = (p_textAlign as dev.keliver.compose.ui.text.style.TextAlign?)?.toCompose()
+      val lineHeight = (p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
+      val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
+      val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
+      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
+      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText2.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenText2.hooks().composed(text.toString()) }
+      androidx.compose.material3.Text(
+        text = text,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText2),
+        color = color,
+        fontSize = fontSize,
+        fontStyle = fontStyle,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        letterSpacing = letterSpacing,
+        textDecoration = textDecoration,
+        textAlign = textAlign,
+        lineHeight = lineHeight,
+        overflow = overflow,
+        softWrap = softWrap,
+        maxLines = maxLines,
+        minLines = minLines,
+        inlineContent = rememberHostInlineContent(this@ComposeUiGenText2.inlineContent),
+        style = style,
+        onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenText2.hooks().textLayoutListener(frameListening) else ({ _ -> }),
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.text.BasicText`. */
+internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    1 -> (frameHooks ?: FrameHooks.NotComposed).drawnAnnotatedLines(p_text as? dev.keliver.compose.wire.AnnotatedStringWire)
+    else -> null
+  }
+  override fun unmeasuredReason(propertyTag: Int): String? =
+    if (propertyTag == 1) frameHooks?.unmeasuredReason else null
+  private var p_text: Any? = Unset
+  override fun text(text: dev.keliver.compose.wire.AnnotatedStringWire?) { if (p_text != text) { p_text = text; version++ } }
+  private var p_textEvent: ((kotlin.Int) -> Unit)? = null
+  override fun textEvent(textEvent: ((kotlin.Int) -> Unit)?) { p_textEvent = textEvent }
+  private var p_style: Any? = null
+  override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
+  private var p_overflow: Any? = null
+  override fun overflow(overflow: dev.keliver.compose.ui.text.style.TextOverflow) { if (p_overflow != overflow) { p_overflow = overflow; version++ } }
+  private var p_softWrap: Any? = null
+  override fun softWrap(softWrap: kotlin.Boolean) { if (p_softWrap != softWrap) { p_softWrap = softWrap; version++ } }
+  private var p_maxLines: Any? = null
+  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
+  private var p_minLines: Any? = null
+  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  override val inlineContent: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_text !== Unset) {
+      val text = rememberHostAnnotatedString(p_text as dev.keliver.compose.wire.AnnotatedStringWire?) { code -> p_textEvent?.invoke(code) }
+      val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
+      val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
+      val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
+      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
+      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText2.frameHooks?.dispose() } }
+      if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText2.hooks().composed(text.toString()) }
+      androidx.compose.foundation.text.BasicText(
+        text = text,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText2),
+        style = style,
+        overflow = overflow,
+        softWrap = softWrap,
+        maxLines = maxLines,
+        minLines = minLines,
+        inlineContent = rememberHostInlineContent(this@ComposeUiGenBasicText2.inlineContent),
+        onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenBasicText2.hooks().textLayoutListener(frameListening) else null,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.Icon`. */
 internal class ComposeUiGenIcon1 : GenIcon1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -607,6 +859,10 @@ internal class ComposeUiGenIcon1 : GenIcon1<@Composable (Modifier) -> Unit>, Gen
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -637,6 +893,10 @@ internal class ComposeUiGenImage1 : GenImage1<@Composable (Modifier) -> Unit>, G
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -679,6 +939,10 @@ internal class ComposeUiGenImage2 : GenImage2<@Composable (Modifier) -> Unit>, G
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -1203,6 +1467,10 @@ internal class ComposeUiGenIcon2 : GenIcon2<@Composable (Modifier) -> Unit>, Gen
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    2 -> plainTextLines((p_contentDescription as? kotlin.String))
+    else -> null
+  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -1608,34 +1876,6 @@ internal class ComposeUiGenHorizontalDivider1 : GenHorizontalDivider1<@Composabl
   }
 }
 
-/** Calls the real `androidx.compose.material3.TimeInput`. */
-internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
-  private var version by mutableIntStateOf(0)
-  override var modifier: KeliverModifier = KeliverModifier
-    set(value) { if (field != value) { field = value; version++ } }
-  override var modifierEventSink: ((Int) -> Unit)? = null
-  override var frameHooks: FrameHooks? = null
-  private var p_state: Any? = Unset
-  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
-  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
-  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
-  private var p_colors: Any? = null
-  override fun colors(colors: dev.keliver.compose.material3.TimePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
-    version
-    if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.hostTimePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TimePickerState
-      val colors = (p_colors as dev.keliver.compose.material3.TimePickerColors?)?.toCompose() ?: TimePickerDefaults.colors()
-      androidx.compose.material3.TimeInput(
-        state = state,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTimeInput1),
-        colors = colors,
-      )
-    }
-  }
-}
-
 /** Calls the real `androidx.compose.material3.TopAppBar`. */
 internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -1650,12 +1890,17 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.TopAppBar(
         title = { this@ComposeUiGenTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTopAppBar1),
@@ -1663,6 +1908,7 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
         actions = { this@ComposeUiGenTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
         colors = colors,
+        scrollBehavior = scrollBehavior,
       )
     }
   }
@@ -1679,6 +1925,8 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
   override val bottomBar: ScopedChildren = ScopedChildren()
   override val snackbarHost: ScopedChildren = ScopedChildren()
   override val floatingActionButton: ScopedChildren = ScopedChildren()
+  private var p_floatingActionButtonPosition: Any? = null
+  override fun floatingActionButtonPosition(floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?) { if (p_floatingActionButtonPosition != floatingActionButtonPosition) { p_floatingActionButtonPosition = floatingActionButtonPosition; version++ } }
   private var p_containerColor: Any? = null
   override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
   private var p_contentColor: Any? = null
@@ -1692,6 +1940,7 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
+      val floatingActionButtonPosition = (p_floatingActionButtonPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.FabPosition>() ?: FabPosition.End
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.background
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
       androidx.compose.material3.Scaffold(
@@ -1700,6 +1949,7 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
         bottomBar = { this@ComposeUiGenScaffold1.bottomBar.Render(null) },
         snackbarHost = { this@ComposeUiGenScaffold1.snackbarHost.Render(null) },
         floatingActionButton = { this@ComposeUiGenScaffold1.floatingActionButton.Render(null) },
+        floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenScaffold1.content.Render(null) } },
@@ -2926,6 +3176,962 @@ internal class ComposeUiGenLinearProgressIndicator1 : GenLinearProgressIndicator
   }
 }
 
+/** Calls the real `androidx.compose.material3.CircularProgressIndicator`. */
+internal class ComposeUiGenCircularProgressIndicator2 : GenCircularProgressIndicator2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_progress: Any? = Unset
+  override fun progress(progress: dev.keliver.compose.wire.PerFrameForm) { if (p_progress != progress) { p_progress = progress; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  private var p_strokeWidth: Any? = null
+  override fun strokeWidth(strokeWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_strokeWidth != strokeWidth) { p_strokeWidth = strokeWidth; version++ } }
+  private var p_trackColor: Any? = null
+  override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_progress !== Unset) {
+      val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularColor
+      val strokeWidth = (p_strokeWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularStrokeWidth
+      val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularDeterminateTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+      androidx.compose.material3.CircularProgressIndicator(
+        progress = progress,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCircularProgressIndicator2),
+        color = color,
+        strokeWidth = strokeWidth,
+        trackColor = trackColor,
+        gapSize = gapSize,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.LinearProgressIndicator`. */
+internal class ComposeUiGenLinearProgressIndicator2 : GenLinearProgressIndicator2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_progress: Any? = Unset
+  override fun progress(progress: dev.keliver.compose.wire.PerFrameForm) { if (p_progress != progress) { p_progress = progress; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  private var p_trackColor: Any? = null
+  override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_progress !== Unset) {
+      val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearColor
+      val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+      androidx.compose.material3.LinearProgressIndicator(
+        progress = progress,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLinearProgressIndicator2),
+        color = color,
+        trackColor = trackColor,
+        gapSize = gapSize,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.Checkbox`. */
+internal class ComposeUiGenCheckbox1 : GenCheckbox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_checked: Any? = Unset
+  override fun checked(checked: kotlin.Boolean) { if (p_checked != checked) { p_checked = checked; version++ } }
+  private var p_onCheckedChange: Any? = null
+  override fun onCheckedChange(onCheckedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onCheckedChange != onCheckedChange) { p_onCheckedChange = onCheckedChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.CheckboxColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_checked !== Unset) {
+      val checked = (p_checked as kotlin.Boolean)
+      val onCheckedChange = (p_onCheckedChange as ((kotlin.Boolean) -> Unit)?)
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.CheckboxColors?)?.toCompose() ?: CheckboxDefaults.colors()
+      androidx.compose.material3.Checkbox(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCheckbox1),
+        enabled = enabled,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.TriStateCheckbox`. */
+internal class ComposeUiGenTriStateCheckbox1 : GenTriStateCheckbox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.ui.state.ToggleableState) { if (p_state != state) { p_state = state; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.CheckboxColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = (p_state as dev.keliver.compose.ui.state.ToggleableState).toCompose()
+      val onClick = (p_onClick as (() -> Unit)?)
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.CheckboxColors?)?.toCompose() ?: CheckboxDefaults.colors()
+      androidx.compose.material3.TriStateCheckbox(
+        state = state,
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTriStateCheckbox1),
+        enabled = enabled,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.Switch`. */
+internal class ComposeUiGenSwitch1 : GenSwitch1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_checked: Any? = Unset
+  override fun checked(checked: kotlin.Boolean) { if (p_checked != checked) { p_checked = checked; version++ } }
+  private var p_onCheckedChange: Any? = null
+  override fun onCheckedChange(onCheckedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onCheckedChange != onCheckedChange) { p_onCheckedChange = onCheckedChange; version++ } }
+  override val thumbContent: ScopedChildren = ScopedChildren()
+  private var p_thumbContentPresent: Boolean? = null
+  override fun thumbContentPresent(thumbContentPresent: kotlin.Boolean) { if (p_thumbContentPresent != thumbContentPresent) { p_thumbContentPresent = thumbContentPresent; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SwitchColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_checked !== Unset) {
+      val checked = (p_checked as kotlin.Boolean)
+      val onCheckedChange = (p_onCheckedChange as ((kotlin.Boolean) -> Unit)?)
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.SwitchColors?)?.toCompose() ?: SwitchDefaults.colors()
+      androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSwitch1),
+        thumbContent = if (p_thumbContentPresent == true) ({ this@ComposeUiGenSwitch1.thumbContent.Render(null) }) else null,
+        enabled = enabled,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.RadioButton`. */
+internal class ComposeUiGenRadioButton1 : GenRadioButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.RadioButtonColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?)
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.RadioButtonColors?)?.toCompose() ?: RadioButtonDefaults.colors()
+      androidx.compose.material3.RadioButton(
+        selected = selected,
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRadioButton1),
+        enabled = enabled,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.Slider`. */
+internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_value: Any? = Unset
+  override fun value(value: kotlin.Float) { if (p_value != value) { p_value = value; version++ } }
+  private var p_onValueChange: Any? = null
+  override fun onValueChange(onValueChange: ((kotlin.Float) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_valueRange: Any? = null
+  override fun valueRange(valueRange: dev.keliver.compose.wire.FloatRangeWire?) { if (p_valueRange != valueRange) { p_valueRange = valueRange; version++ } }
+  private var p_steps: Any? = null
+  override fun steps(steps: kotlin.Int) { if (p_steps != steps) { p_steps = steps; version++ } }
+  private var p_onValueChangeFinished: Any? = null
+  override fun onValueChangeFinished(onValueChangeFinished: (() -> Unit)?) { if (p_onValueChangeFinished != onValueChangeFinished) { p_onValueChangeFinished = onValueChangeFinished; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SliderColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_value !== Unset) {
+      val value = (p_value as kotlin.Float)
+      val onValueChange = (p_onValueChange as ((kotlin.Float) -> Unit)?) ?: { _ -> }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
+      val steps = (p_steps as kotlin.Int?) ?: 0
+      val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
+      val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
+      androidx.compose.material3.Slider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSlider1),
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.RangeSlider`. */
+internal class ComposeUiGenRangeSlider1 : GenRangeSlider1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_value: Any? = Unset
+  override fun value(value: dev.keliver.compose.wire.FloatRangeWire) { if (p_value != value) { p_value = value; version++ } }
+  private var p_onValueChange: Any? = null
+  override fun onValueChange(onValueChange: ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_valueRange: Any? = null
+  override fun valueRange(valueRange: dev.keliver.compose.wire.FloatRangeWire?) { if (p_valueRange != valueRange) { p_valueRange = valueRange; version++ } }
+  private var p_steps: Any? = null
+  override fun steps(steps: kotlin.Int) { if (p_steps != steps) { p_steps = steps; version++ } }
+  private var p_onValueChangeFinished: Any? = null
+  override fun onValueChangeFinished(onValueChangeFinished: (() -> Unit)?) { if (p_onValueChangeFinished != onValueChangeFinished) { p_onValueChangeFinished = onValueChangeFinished; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SliderColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_value !== Unset) {
+      val value = (p_value as dev.keliver.compose.wire.FloatRangeWire).toRange()
+      val onValueChange = (p_onValueChange as ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?)?.let { send -> { a: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> -> send(dev.keliver.compose.wire.FloatRangeWire(a.start, a.endInclusive)) } } ?: { _ -> }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
+      val steps = (p_steps as kotlin.Int?) ?: 0
+      val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
+      val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
+      androidx.compose.material3.RangeSlider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRangeSlider1),
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.TextField`. */
+internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_readOnly: Any? = null
+  override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_onKeyboardAction: Any? = null
+  override fun onKeyboardAction(onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_onKeyboardAction != onKeyboardAction) { p_onKeyboardAction = onKeyboardAction; version++ } }
+  private var p_onKeyboardActionEvent: ((kotlin.Int) -> Unit)? = null
+  override fun onKeyboardActionEvent(onKeyboardActionEvent: ((kotlin.Int) -> Unit)?) { p_onKeyboardActionEvent = onKeyboardActionEvent }
+  private var p_lineLimits: Any? = null
+  override fun lineLimits(lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?) { if (p_lineLimits != lineLimits) { p_lineLimits = lineLimits; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
+      val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
+      val lineLimits = (p_lineLimits as dev.keliver.compose.foundation.text.input.TextFieldLineLimits?)?.toCompose() ?: TextFieldLineLimits.Default
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (p_labelPresent != true) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
+      androidx.compose.material3.TextField(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTextField1),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenTextField1.label.Render(this) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenTextField1.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenTextField1.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenTextField1.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenTextField1.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenTextField1.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenTextField1.supportingText.Render(null) }) else null,
+        isError = isError,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
+        scrollState = scrollState,
+        shape = shape,
+        colors = colors,
+        contentPadding = contentPadding,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.OutlinedTextField`. */
+internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_readOnly: Any? = null
+  override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_onKeyboardAction: Any? = null
+  override fun onKeyboardAction(onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_onKeyboardAction != onKeyboardAction) { p_onKeyboardAction = onKeyboardAction; version++ } }
+  private var p_onKeyboardActionEvent: ((kotlin.Int) -> Unit)? = null
+  override fun onKeyboardActionEvent(onKeyboardActionEvent: ((kotlin.Int) -> Unit)?) { p_onKeyboardActionEvent = onKeyboardActionEvent }
+  private var p_lineLimits: Any? = null
+  override fun lineLimits(lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?) { if (p_lineLimits != lineLimits) { p_lineLimits = lineLimits; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
+      val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
+      val lineLimits = (p_lineLimits as dev.keliver.compose.foundation.text.input.TextFieldLineLimits?)?.toCompose() ?: TextFieldLineLimits.Default
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: OutlinedTextFieldDefaults.contentPadding()
+      androidx.compose.material3.OutlinedTextField(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenOutlinedTextField1),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenOutlinedTextField1.label.Render(this) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenOutlinedTextField1.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenOutlinedTextField1.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenOutlinedTextField1.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenOutlinedTextField1.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenOutlinedTextField1.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenOutlinedTextField1.supportingText.Render(null) }) else null,
+        isError = isError,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
+        scrollState = scrollState,
+        shape = shape,
+        colors = colors,
+        contentPadding = contentPadding,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SecureTextField`. */
+internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_textObfuscationMode: Any? = null
+  override fun textObfuscationMode(textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?) { if (p_textObfuscationMode != textObfuscationMode) { p_textObfuscationMode = textObfuscationMode; version++ } }
+  private var p_textObfuscationCharacter: Any? = null
+  override fun textObfuscationCharacter(textObfuscationCharacter: kotlin.Char?) { if (p_textObfuscationCharacter != textObfuscationCharacter) { p_textObfuscationCharacter = textObfuscationCharacter; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_onKeyboardAction: Any? = null
+  override fun onKeyboardAction(onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_onKeyboardAction != onKeyboardAction) { p_onKeyboardAction = onKeyboardAction; version++ } }
+  private var p_onKeyboardActionEvent: ((kotlin.Int) -> Unit)? = null
+  override fun onKeyboardActionEvent(onKeyboardActionEvent: ((kotlin.Int) -> Unit)?) { p_onKeyboardActionEvent = onKeyboardActionEvent }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val textObfuscationMode = (p_textObfuscationMode as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.input.TextObfuscationMode>() ?: TextObfuscationMode.RevealLastTyped
+      val textObfuscationCharacter = (p_textObfuscationCharacter as kotlin.Char?) ?: '\u2022'
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
+      val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (p_labelPresent != true) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
+      androidx.compose.material3.SecureTextField(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecureTextField1),
+        enabled = enabled,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenSecureTextField1.label.Render(this) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenSecureTextField1.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenSecureTextField1.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenSecureTextField1.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenSecureTextField1.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenSecureTextField1.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenSecureTextField1.supportingText.Render(null) }) else null,
+        isError = isError,
+        textObfuscationMode = textObfuscationMode,
+        textObfuscationCharacter = textObfuscationCharacter,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        shape = shape,
+        colors = colors,
+        contentPadding = contentPadding,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.OutlinedSecureTextField`. */
+internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_textObfuscationMode: Any? = null
+  override fun textObfuscationMode(textObfuscationMode: dev.keliver.compose.wire.CallRecordWire?) { if (p_textObfuscationMode != textObfuscationMode) { p_textObfuscationMode = textObfuscationMode; version++ } }
+  private var p_textObfuscationCharacter: Any? = null
+  override fun textObfuscationCharacter(textObfuscationCharacter: kotlin.Char?) { if (p_textObfuscationCharacter != textObfuscationCharacter) { p_textObfuscationCharacter = textObfuscationCharacter; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_onKeyboardAction: Any? = null
+  override fun onKeyboardAction(onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_onKeyboardAction != onKeyboardAction) { p_onKeyboardAction = onKeyboardAction; version++ } }
+  private var p_onKeyboardActionEvent: ((kotlin.Int) -> Unit)? = null
+  override fun onKeyboardActionEvent(onKeyboardActionEvent: ((kotlin.Int) -> Unit)?) { p_onKeyboardActionEvent = onKeyboardActionEvent }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val textObfuscationMode = (p_textObfuscationMode as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.input.TextObfuscationMode>() ?: TextObfuscationMode.RevealLastTyped
+      val textObfuscationCharacter = (p_textObfuscationCharacter as kotlin.Char?) ?: '\u2022'
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
+      val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: OutlinedTextFieldDefaults.contentPadding()
+      androidx.compose.material3.OutlinedSecureTextField(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenOutlinedSecureTextField1),
+        enabled = enabled,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.label.Render(this) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenOutlinedSecureTextField1.supportingText.Render(null) }) else null,
+        isError = isError,
+        textObfuscationMode = textObfuscationMode,
+        textObfuscationCharacter = textObfuscationCharacter,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        shape = shape,
+        colors = colors,
+        contentPadding = contentPadding,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.TextField`. */
+internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_value: Any? = null
+  override fun value(value: kotlin.String?) { if (p_value != value) { p_value = value; version++ } }
+  private var p_valueAnswered: Int = 0
+  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
+  private var p_onValueChange: Any? = null
+  override fun onValueChange(onValueChange: ((kotlin.String) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_readOnly: Any? = null
+  override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_visualTransformation: Any? = null
+  override fun visualTransformation(visualTransformation: dev.keliver.compose.wire.CallRecordWire?) { if (p_visualTransformation != visualTransformation) { p_visualTransformation = visualTransformation; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_keyboardActions: Any? = null
+  override fun keyboardActions(keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_keyboardActions != keyboardActions) { p_keyboardActions = keyboardActions; version++ } }
+  private var p_keyboardActionsEvent: ((kotlin.Int) -> Unit)? = null
+  override fun keyboardActionsEvent(keyboardActionsEvent: ((kotlin.Int) -> Unit)?) { p_keyboardActionsEvent = keyboardActionsEvent }
+  private var p_singleLine: Any? = null
+  override fun singleLine(singleLine: kotlin.Boolean) { if (p_singleLine != singleLine) { p_singleLine = singleLine; version++ } }
+  private var p_maxLines: Any? = null
+  override fun maxLines(maxLines: kotlin.Int?) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
+  private var p_minLines: Any? = null
+  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val value = (p_value as kotlin.String?) ?: ""
+      val onValueChange = (p_onValueChange as ((kotlin.String) -> Unit)?) ?: { _ -> }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
+      val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
+      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
+      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
+      androidx.compose.material3.TextField(
+        value = reconciled.value,
+        onValueChange = reconciled.onValueChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTextField2),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenTextField2.label.Render(null) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenTextField2.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenTextField2.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenTextField2.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenTextField2.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenTextField2.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenTextField2.supportingText.Render(null) }) else null,
+        isError = isError,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        minLines = minLines,
+        shape = shape,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.OutlinedTextField`. */
+internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_value: Any? = null
+  override fun value(value: kotlin.String?) { if (p_value != value) { p_value = value; version++ } }
+  private var p_valueAnswered: Int = 0
+  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
+  private var p_onValueChange: Any? = null
+  override fun onValueChange(onValueChange: ((kotlin.String) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_readOnly: Any? = null
+  override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  override val placeholder: ScopedChildren = ScopedChildren()
+  private var p_placeholderPresent: Boolean? = null
+  override fun placeholderPresent(placeholderPresent: kotlin.Boolean) { if (p_placeholderPresent != placeholderPresent) { p_placeholderPresent = placeholderPresent; version++ } }
+  override val leadingIcon: ScopedChildren = ScopedChildren()
+  private var p_leadingIconPresent: Boolean? = null
+  override fun leadingIconPresent(leadingIconPresent: kotlin.Boolean) { if (p_leadingIconPresent != leadingIconPresent) { p_leadingIconPresent = leadingIconPresent; version++ } }
+  override val trailingIcon: ScopedChildren = ScopedChildren()
+  private var p_trailingIconPresent: Boolean? = null
+  override fun trailingIconPresent(trailingIconPresent: kotlin.Boolean) { if (p_trailingIconPresent != trailingIconPresent) { p_trailingIconPresent = trailingIconPresent; version++ } }
+  override val prefix: ScopedChildren = ScopedChildren()
+  private var p_prefixPresent: Boolean? = null
+  override fun prefixPresent(prefixPresent: kotlin.Boolean) { if (p_prefixPresent != prefixPresent) { p_prefixPresent = prefixPresent; version++ } }
+  override val suffix: ScopedChildren = ScopedChildren()
+  private var p_suffixPresent: Boolean? = null
+  override fun suffixPresent(suffixPresent: kotlin.Boolean) { if (p_suffixPresent != suffixPresent) { p_suffixPresent = suffixPresent; version++ } }
+  override val supportingText: ScopedChildren = ScopedChildren()
+  private var p_supportingTextPresent: Boolean? = null
+  override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
+  private var p_isError: Any? = null
+  override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_visualTransformation: Any? = null
+  override fun visualTransformation(visualTransformation: dev.keliver.compose.wire.CallRecordWire?) { if (p_visualTransformation != visualTransformation) { p_visualTransformation = visualTransformation; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_keyboardActions: Any? = null
+  override fun keyboardActions(keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_keyboardActions != keyboardActions) { p_keyboardActions = keyboardActions; version++ } }
+  private var p_keyboardActionsEvent: ((kotlin.Int) -> Unit)? = null
+  override fun keyboardActionsEvent(keyboardActionsEvent: ((kotlin.Int) -> Unit)?) { p_keyboardActionsEvent = keyboardActionsEvent }
+  private var p_singleLine: Any? = null
+  override fun singleLine(singleLine: kotlin.Boolean) { if (p_singleLine != singleLine) { p_singleLine = singleLine; version++ } }
+  private var p_maxLines: Any? = null
+  override fun maxLines(maxLines: kotlin.Int?) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
+  private var p_minLines: Any? = null
+  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val value = (p_value as kotlin.String?) ?: ""
+      val onValueChange = (p_onValueChange as ((kotlin.String) -> Unit)?) ?: { _ -> }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val isError = (p_isError as kotlin.Boolean?) ?: false
+      val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
+      val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
+      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
+      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
+      androidx.compose.material3.OutlinedTextField(
+        value = reconciled.value,
+        onValueChange = reconciled.onValueChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenOutlinedTextField2),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenOutlinedTextField2.label.Render(null) }) else null,
+        placeholder = if (p_placeholderPresent == true) ({ this@ComposeUiGenOutlinedTextField2.placeholder.Render(null) }) else null,
+        leadingIcon = if (p_leadingIconPresent == true) ({ this@ComposeUiGenOutlinedTextField2.leadingIcon.Render(null) }) else null,
+        trailingIcon = if (p_trailingIconPresent == true) ({ this@ComposeUiGenOutlinedTextField2.trailingIcon.Render(null) }) else null,
+        prefix = if (p_prefixPresent == true) ({ this@ComposeUiGenOutlinedTextField2.prefix.Render(null) }) else null,
+        suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenOutlinedTextField2.suffix.Render(null) }) else null,
+        supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenOutlinedTextField2.supportingText.Render(null) }) else null,
+        isError = isError,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        minLines = minLines,
+        shape = shape,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.text.BasicTextField`. */
+internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_readOnly: Any? = null
+  override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_onKeyboardAction: Any? = null
+  override fun onKeyboardAction(onKeyboardAction: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_onKeyboardAction != onKeyboardAction) { p_onKeyboardAction = onKeyboardAction; version++ } }
+  private var p_onKeyboardActionEvent: ((kotlin.Int) -> Unit)? = null
+  override fun onKeyboardActionEvent(onKeyboardActionEvent: ((kotlin.Int) -> Unit)?) { p_onKeyboardActionEvent = onKeyboardActionEvent }
+  private var p_lineLimits: Any? = null
+  override fun lineLimits(lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?) { if (p_lineLimits != lineLimits) { p_lineLimits = lineLimits; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> handWrittenRemoteHost(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.text.input.TextFieldState } ?: androidx.compose.runtime.remember { androidx.compose.foundation.text.input.TextFieldState() }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
+      val onKeyboardAction = rememberHostKeyboardActionHandler(p_onKeyboardAction as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_onKeyboardActionEvent?.invoke(code) }
+      val lineLimits = (p_lineLimits as dev.keliver.compose.foundation.text.input.TextFieldLineLimits?)?.toCompose() ?: TextFieldLineLimits.Default
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      androidx.compose.foundation.text.BasicTextField(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicTextField2),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
+        scrollState = scrollState,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.SmallFloatingActionButton`. */
 internal class ComposeUiGenSmallFloatingActionButton1 : GenSmallFloatingActionButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -3129,8 +4335,10 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  private var p_value: Any? = Unset
-  override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_value: Any? = null
+  override fun value(value: kotlin.String?) { if (p_value != value) { p_value = value; version++ } }
+  private var p_valueAnswered: Int = 0
+  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
   private var p_onValueChange: Any? = null
   override fun onValueChange(onValueChange: ((kotlin.String) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
   private var p_enabled: Any? = null
@@ -3139,35 +4347,50 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
   override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
   private var p_textStyle: Any? = null
   override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
+  private var p_keyboardActions: Any? = null
+  override fun keyboardActions(keyboardActions: dev.keliver.compose.wire.KeyboardActionsWire?) { if (p_keyboardActions != keyboardActions) { p_keyboardActions = keyboardActions; version++ } }
+  private var p_keyboardActionsEvent: ((kotlin.Int) -> Unit)? = null
+  override fun keyboardActionsEvent(keyboardActionsEvent: ((kotlin.Int) -> Unit)?) { p_keyboardActionsEvent = keyboardActionsEvent }
   private var p_singleLine: Any? = null
   override fun singleLine(singleLine: kotlin.Boolean) { if (p_singleLine != singleLine) { p_singleLine = singleLine; version++ } }
   private var p_maxLines: Any? = null
   override fun maxLines(maxLines: kotlin.Int?) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
   private var p_minLines: Any? = null
   override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  private var p_visualTransformation: Any? = null
+  override fun visualTransformation(visualTransformation: dev.keliver.compose.wire.CallRecordWire?) { if (p_visualTransformation != visualTransformation) { p_visualTransformation = visualTransformation; version++ } }
   override val decorationBox: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
-    if (p_value !== Unset) {
-      val value = (p_value as kotlin.String)
+    run {
+      val value = (p_value as kotlin.String?) ?: ""
       val onValueChange = (p_onValueChange as ((kotlin.String) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
+      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
       androidx.compose.foundation.text.BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = reconciled.value,
+        onValueChange = reconciled.onValueChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicTextField1),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
+        visualTransformation = visualTransformation,
         decorationBox = { inner -> ProvideSlotPlaceholder("decorationBox", inner) { this@ComposeUiGenBasicTextField1.decorationBox.Render(null) } },
       )
     }
@@ -3181,6 +4404,10 @@ internal class ComposeUiGenAnimatedVisibility1 : GenAnimatedVisibility1<@Composa
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    5 -> plainTextLines((p_label as? kotlin.String))
+    else -> null
+  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null
@@ -3217,6 +4444,10 @@ internal class ComposeUiGenColumnScopeAnimatedVisibility1 : GenColumnScopeAnimat
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    5 -> plainTextLines((p_label as? kotlin.String))
+    else -> null
+  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null
@@ -3253,6 +4484,10 @@ internal class ComposeUiGenRowScopeAnimatedVisibility1 : GenRowScopeAnimatedVisi
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    5 -> plainTextLines((p_label as? kotlin.String))
+    else -> null
+  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null
@@ -3282,8 +4517,1557 @@ internal class ComposeUiGenRowScopeAnimatedVisibility1 : GenRowScopeAnimatedVisi
   }
 }
 
+/** Calls the real `androidx.compose.material3.CenterAlignedTopAppBar`. */
+internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val title: ScopedChildren = ScopedChildren()
+  override val navigationIcon: ScopedChildren = ScopedChildren()
+  override val actions: ScopedChildren = ScopedChildren()
+  private var p_expandedHeight: Any? = null
+  override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
+      val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
+      androidx.compose.material3.CenterAlignedTopAppBar(
+        title = { this@ComposeUiGenCenterAlignedTopAppBar1.title.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCenterAlignedTopAppBar1),
+        navigationIcon = { this@ComposeUiGenCenterAlignedTopAppBar1.navigationIcon.Render(null) },
+        actions = { this@ComposeUiGenCenterAlignedTopAppBar1.actions.Render(this) },
+        expandedHeight = expandedHeight,
+        colors = colors,
+        scrollBehavior = scrollBehavior,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.MediumTopAppBar`. */
+internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val title: ScopedChildren = ScopedChildren()
+  override val navigationIcon: ScopedChildren = ScopedChildren()
+  override val actions: ScopedChildren = ScopedChildren()
+  private var p_collapsedHeight: Any? = null
+  override fun collapsedHeight(collapsedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_collapsedHeight != collapsedHeight) { p_collapsedHeight = collapsedHeight; version++ } }
+  private var p_expandedHeight: Any? = null
+  override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarCollapsedHeight
+      val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarExpandedHeight
+      val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
+      androidx.compose.material3.MediumTopAppBar(
+        title = { this@ComposeUiGenMediumTopAppBar1.title.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMediumTopAppBar1),
+        navigationIcon = { this@ComposeUiGenMediumTopAppBar1.navigationIcon.Render(null) },
+        actions = { this@ComposeUiGenMediumTopAppBar1.actions.Render(this) },
+        collapsedHeight = collapsedHeight,
+        expandedHeight = expandedHeight,
+        colors = colors,
+        scrollBehavior = scrollBehavior,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.LargeTopAppBar`. */
+internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val title: ScopedChildren = ScopedChildren()
+  override val navigationIcon: ScopedChildren = ScopedChildren()
+  override val actions: ScopedChildren = ScopedChildren()
+  private var p_collapsedHeight: Any? = null
+  override fun collapsedHeight(collapsedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_collapsedHeight != collapsedHeight) { p_collapsedHeight = collapsedHeight; version++ } }
+  private var p_expandedHeight: Any? = null
+  override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_scrollBehavior: Any? = null
+  override fun scrollBehavior(scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?) { if (p_scrollBehavior != scrollBehavior) { p_scrollBehavior = scrollBehavior; version++ } }
+  private var p_scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun scrollBehaviorReport(scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_scrollBehaviorReport = scrollBehaviorReport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarCollapsedHeight
+      val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarExpandedHeight
+      val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
+      val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
+      androidx.compose.material3.LargeTopAppBar(
+        title = { this@ComposeUiGenLargeTopAppBar1.title.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLargeTopAppBar1),
+        navigationIcon = { this@ComposeUiGenLargeTopAppBar1.navigationIcon.Render(null) },
+        actions = { this@ComposeUiGenLargeTopAppBar1.actions.Render(this) },
+        collapsedHeight = collapsedHeight,
+        expandedHeight = expandedHeight,
+        colors = colors,
+        scrollBehavior = scrollBehavior,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.BottomAppBar`. */
+internal class ComposeUiGenBottomAppBar1 : GenBottomAppBar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val actions: ScopedChildren = ScopedChildren()
+  override val floatingActionButton: ScopedChildren = ScopedChildren()
+  private var p_floatingActionButtonPresent: Boolean? = null
+  override fun floatingActionButtonPresent(floatingActionButtonPresent: kotlin.Boolean) { if (p_floatingActionButtonPresent != floatingActionButtonPresent) { p_floatingActionButtonPresent = floatingActionButtonPresent; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomAppBarDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomAppBarDefaults.ContainerElevation
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: BottomAppBarDefaults.ContentPadding
+      androidx.compose.material3.BottomAppBar(
+        actions = { this@ComposeUiGenBottomAppBar1.actions.Render(this) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomAppBar1),
+        floatingActionButton = if (p_floatingActionButtonPresent == true) ({ this@ComposeUiGenBottomAppBar1.floatingActionButton.Render(null) }) else null,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        tonalElevation = tonalElevation,
+        contentPadding = contentPadding,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.BottomAppBar`. */
+internal class ComposeUiGenBottomAppBar2 : GenBottomAppBar2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomAppBarDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomAppBarDefaults.ContainerElevation
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: BottomAppBarDefaults.ContentPadding
+      androidx.compose.material3.BottomAppBar(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomAppBar2),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        tonalElevation = tonalElevation,
+        contentPadding = contentPadding,
+        content = { this@ComposeUiGenBottomAppBar2.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.NavigationBar`. */
+internal class ComposeUiGenNavigationBar1 : GenNavigationBar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: NavigationBarDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.contentColorFor(containerColor)
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: NavigationBarDefaults.Elevation
+      androidx.compose.material3.NavigationBar(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenNavigationBar1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        tonalElevation = tonalElevation,
+        content = { this@ComposeUiGenNavigationBar1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.NavigationRail`. */
+internal class ComposeUiGenNavigationRail1 : GenNavigationRail1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  override val header: ScopedChildren = ScopedChildren()
+  private var p_headerPresent: Boolean? = null
+  override fun headerPresent(headerPresent: kotlin.Boolean) { if (p_headerPresent != headerPresent) { p_headerPresent = headerPresent; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: NavigationRailDefaults.ContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      androidx.compose.material3.NavigationRail(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenNavigationRail1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        header = if (p_headerPresent == true) ({ this@ComposeUiGenNavigationRail1.header.Render(this) }) else null,
+        content = { this@ComposeUiGenNavigationRail1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.NavigationRailItem`. */
+internal class ComposeUiGenNavigationRailItem1 : GenNavigationRailItem1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  override val icon: ScopedChildren = ScopedChildren()
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  private var p_alwaysShowLabel: Any? = null
+  override fun alwaysShowLabel(alwaysShowLabel: kotlin.Boolean) { if (p_alwaysShowLabel != alwaysShowLabel) { p_alwaysShowLabel = alwaysShowLabel; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.NavigationRailItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val alwaysShowLabel = (p_alwaysShowLabel as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.NavigationRailItemColors?)?.toCompose() ?: NavigationRailItemDefaults.colors()
+      androidx.compose.material3.NavigationRailItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { this@ComposeUiGenNavigationRailItem1.icon.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenNavigationRailItem1),
+        enabled = enabled,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenNavigationRailItem1.label.Render(null) }) else null,
+        alwaysShowLabel = alwaysShowLabel,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.WideNavigationRail`. */
+internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.WideNavigationRailState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.WideNavigationRailColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override val header: ScopedChildren = ScopedChildren()
+  private var p_headerPresent: Boolean? = null
+  override fun headerPresent(headerPresent: kotlin.Boolean) { if (p_headerPresent != headerPresent) { p_headerPresent = headerPresent; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val state = GeneratedRemoteObjects.hostWideNavigationRailState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.WideNavigationRailState
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: WideNavigationRailDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.WideNavigationRailColors?)?.toCompose() ?: WideNavigationRailDefaults.colors()
+      h_state = state
+      androidx.compose.material3.WideNavigationRail(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenWideNavigationRail1),
+        state = state,
+        shape = shape,
+        colors = colors,
+        header = if (p_headerPresent == true) ({ this@ComposeUiGenWideNavigationRail1.header.Render(null) }) else null,
+        content = { this@ComposeUiGenWideNavigationRail1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.WideNavigationRailItem`. */
+internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  override val icon: ScopedChildren = ScopedChildren()
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  private var p_railExpanded: Any? = Unset
+  override fun railExpanded(railExpanded: kotlin.Boolean) { if (p_railExpanded != railExpanded) { p_railExpanded = railExpanded; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_iconPosition: Any? = null
+  override fun iconPosition(iconPosition: dev.keliver.compose.wire.CallRecordWire?) { if (p_iconPosition != iconPosition) { p_iconPosition = iconPosition; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.NavigationItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset && p_railExpanded !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val railExpanded = (p_railExpanded as kotlin.Boolean)
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val iconPosition = (p_iconPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.NavigationItemIconPosition>() ?: if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
+      val colors = (p_colors as dev.keliver.compose.material3.NavigationItemColors?)?.toCompose() ?: WideNavigationRailItemDefaults.colors()
+      androidx.compose.material3.WideNavigationRailItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { this@ComposeUiGenWideNavigationRailItem1.icon.Render(null) },
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenWideNavigationRailItem1.label.Render(null) }) else null,
+        railExpanded = railExpanded,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenWideNavigationRailItem1),
+        enabled = enabled,
+        iconPosition = iconPosition,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`. */
+internal class ComposeUiGenHorizontalMultiBrowseCarousel1 : GenHorizontalMultiBrowseCarousel1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_preferredItemWidth: Any? = Unset
+  override fun preferredItemWidth(preferredItemWidth: dev.keliver.compose.ui.unit.Dp) { if (p_preferredItemWidth != preferredItemWidth) { p_preferredItemWidth = preferredItemWidth; version++ } }
+  private var p_itemSpacing: Any? = null
+  override fun itemSpacing(itemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_itemSpacing != itemSpacing) { p_itemSpacing = itemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_minSmallItemWidth: Any? = null
+  override fun minSmallItemWidth(minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minSmallItemWidth != minSmallItemWidth) { p_minSmallItemWidth = minSmallItemWidth; version++ } }
+  private var p_maxSmallItemWidth: Any? = null
+  override fun maxSmallItemWidth(maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_maxSmallItemWidth != maxSmallItemWidth) { p_maxSmallItemWidth = maxSmallItemWidth; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset && p_preferredItemWidth !== Unset) {
+      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val preferredItemWidth = (p_preferredItemWidth as dev.keliver.compose.ui.unit.Dp).toCompose()
+      val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val minSmallItemWidth = (p_minSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MinSmallItemSize
+      val maxSmallItemWidth = (p_maxSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MaxSmallItemSize
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalMultiBrowseCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(
+        state = state,
+        preferredItemWidth = preferredItemWidth,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalMultiBrowseCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalMultiBrowseCarousel1),
+        itemSpacing = itemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        minSmallItemWidth = minSmallItemWidth,
+        maxSmallItemWidth = maxSmallItemWidth,
+        contentPadding = contentPadding,
+        content = { page -> lazyPage(this@ComposeUiGenHorizontalMultiBrowseCarousel1.content, count_contentBefore, page, lazyHost_content) },
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`. */
+internal class ComposeUiGenHorizontalUncontainedCarousel1 : GenHorizontalUncontainedCarousel1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_itemWidth: Any? = Unset
+  override fun itemWidth(itemWidth: dev.keliver.compose.ui.unit.Dp) { if (p_itemWidth != itemWidth) { p_itemWidth = itemWidth; version++ } }
+  private var p_itemSpacing: Any? = null
+  override fun itemSpacing(itemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_itemSpacing != itemSpacing) { p_itemSpacing = itemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset && p_itemWidth !== Unset) {
+      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val itemWidth = (p_itemWidth as dev.keliver.compose.ui.unit.Dp).toCompose()
+      val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalUncontainedCarousel1.hooks().registerLazyRows(8) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.material3.carousel.HorizontalUncontainedCarousel(
+        state = state,
+        itemWidth = itemWidth,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalUncontainedCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalUncontainedCarousel1),
+        itemSpacing = itemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        contentPadding = contentPadding,
+        content = { page -> lazyPage(this@ComposeUiGenHorizontalUncontainedCarousel1.content, count_contentBefore, page, lazyHost_content) },
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`. */
+internal class ComposeUiGenHorizontalCenteredHeroCarousel1 : GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_maxItemWidth: Any? = null
+  override fun maxItemWidth(maxItemWidth: dev.keliver.compose.ui.unit.Dp) { if (p_maxItemWidth != maxItemWidth) { p_maxItemWidth = maxItemWidth; version++ } }
+  private var p_itemSpacing: Any? = null
+  override fun itemSpacing(itemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_itemSpacing != itemSpacing) { p_itemSpacing = itemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_minSmallItemWidth: Any? = null
+  override fun minSmallItemWidth(minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minSmallItemWidth != minSmallItemWidth) { p_minSmallItemWidth = minSmallItemWidth; version++ } }
+  private var p_maxSmallItemWidth: Any? = null
+  override fun maxSmallItemWidth(maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_maxSmallItemWidth != maxSmallItemWidth) { p_maxSmallItemWidth = maxSmallItemWidth; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val maxItemWidth = (p_maxItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: Dp.Unspecified
+      val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val minSmallItemWidth = (p_minSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MinSmallItemSize
+      val maxSmallItemWidth = (p_maxSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MaxSmallItemSize
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalCenteredHeroCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalCenteredHeroCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalCenteredHeroCarousel1),
+        maxItemWidth = maxItemWidth,
+        itemSpacing = itemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        minSmallItemWidth = minSmallItemWidth,
+        maxSmallItemWidth = maxSmallItemWidth,
+        contentPadding = contentPadding,
+        content = { page -> lazyPage(this@ComposeUiGenHorizontalCenteredHeroCarousel1.content, count_contentBefore, page, lazyHost_content) },
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.PrimaryTabRow`. */
+internal class ComposeUiGenPrimaryTabRow1 : GenPrimaryTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
+      androidx.compose.material3.PrimaryTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPrimaryTabRow1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        divider = { this@ComposeUiGenPrimaryTabRow1.divider.Render(null) },
+        tabs = { this@ComposeUiGenPrimaryTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SecondaryTabRow`. */
+internal class ComposeUiGenSecondaryTabRow1 : GenSecondaryTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContentColor
+      androidx.compose.material3.SecondaryTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecondaryTabRow1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        divider = { this@ComposeUiGenSecondaryTabRow1.divider.Render(null) },
+        tabs = { this@ComposeUiGenSecondaryTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.Tab`. */
+internal class ComposeUiGenTab1 : GenTab1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  override val text: ScopedChildren = ScopedChildren()
+  private var p_textPresent: Boolean? = null
+  override fun textPresent(textPresent: kotlin.Boolean) { if (p_textPresent != textPresent) { p_textPresent = textPresent; version++ } }
+  override val icon: ScopedChildren = ScopedChildren()
+  private var p_iconPresent: Boolean? = null
+  override fun iconPresent(iconPresent: kotlin.Boolean) { if (p_iconPresent != iconPresent) { p_iconPresent = iconPresent; version++ } }
+  private var p_selectedContentColor: Any? = null
+  override fun selectedContentColor(selectedContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_selectedContentColor != selectedContentColor) { p_selectedContentColor = selectedContentColor; version++ } }
+  private var p_unselectedContentColor: Any? = null
+  override fun unselectedContentColor(unselectedContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_unselectedContentColor != unselectedContentColor) { p_unselectedContentColor = unselectedContentColor; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val selectedContentColor = (p_selectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: LocalContentColor.current
+      val unselectedContentColor = (p_unselectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: selectedContentColor
+      androidx.compose.material3.Tab(
+        selected = selected,
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTab1),
+        enabled = enabled,
+        text = if (p_textPresent == true) ({ this@ComposeUiGenTab1.text.Render(null) }) else null,
+        icon = if (p_iconPresent == true) ({ this@ComposeUiGenTab1.icon.Render(null) }) else null,
+        selectedContentColor = selectedContentColor,
+        unselectedContentColor = unselectedContentColor,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.Tab`. */
+internal class ComposeUiGenTab2 : GenTab2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_selectedContentColor: Any? = null
+  override fun selectedContentColor(selectedContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_selectedContentColor != selectedContentColor) { p_selectedContentColor = selectedContentColor; version++ } }
+  private var p_unselectedContentColor: Any? = null
+  override fun unselectedContentColor(unselectedContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_unselectedContentColor != unselectedContentColor) { p_unselectedContentColor = unselectedContentColor; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val selectedContentColor = (p_selectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: LocalContentColor.current
+      val unselectedContentColor = (p_unselectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: selectedContentColor
+      androidx.compose.material3.Tab(
+        selected = selected,
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTab2),
+        enabled = enabled,
+        selectedContentColor = selectedContentColor,
+        unselectedContentColor = unselectedContentColor,
+        content = { this@ComposeUiGenTab2.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.LeadingIconTab`. */
+internal class ComposeUiGenLeadingIconTab1 : GenLeadingIconTab1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  override val text: ScopedChildren = ScopedChildren()
+  override val icon: ScopedChildren = ScopedChildren()
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_selectedContentColor: Any? = null
+  override fun selectedContentColor(selectedContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_selectedContentColor != selectedContentColor) { p_selectedContentColor = selectedContentColor; version++ } }
+  private var p_unselectedContentColor: Any? = null
+  override fun unselectedContentColor(unselectedContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_unselectedContentColor != unselectedContentColor) { p_unselectedContentColor = unselectedContentColor; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val selectedContentColor = (p_selectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: LocalContentColor.current
+      val unselectedContentColor = (p_unselectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: selectedContentColor
+      androidx.compose.material3.LeadingIconTab(
+        selected = selected,
+        onClick = onClick,
+        text = { this@ComposeUiGenLeadingIconTab1.text.Render(null) },
+        icon = { this@ComposeUiGenLeadingIconTab1.icon.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLeadingIconTab1),
+        enabled = enabled,
+        selectedContentColor = selectedContentColor,
+        unselectedContentColor = unselectedContentColor,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ModalNavigationDrawer`. */
+internal class ComposeUiGenModalNavigationDrawer1 : GenModalNavigationDrawer1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  override val drawerContent: ScopedChildren = ScopedChildren()
+  private var p_drawerState: Any? = null
+  override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
+  private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun drawerStateReport(drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_drawerStateReport = drawerStateReport }
+  private var p_gesturesEnabled: Any? = null
+  override fun gesturesEnabled(gesturesEnabled: kotlin.Boolean) { if (p_gesturesEnabled != gesturesEnabled) { p_gesturesEnabled = gesturesEnabled; version++ } }
+  private var p_scrimColor: Any? = null
+  override fun scrimColor(scrimColor: dev.keliver.compose.ui.graphics.Color?) { if (p_scrimColor != scrimColor) { p_scrimColor = scrimColor; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
+      val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.scrimColor
+      h_drawerState = drawerState
+      androidx.compose.material3.ModalNavigationDrawer(
+        drawerContent = { this@ComposeUiGenModalNavigationDrawer1.drawerContent.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalNavigationDrawer1),
+        drawerState = drawerState,
+        gesturesEnabled = gesturesEnabled,
+        scrimColor = scrimColor,
+        content = { this@ComposeUiGenModalNavigationDrawer1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.DismissibleNavigationDrawer`. */
+internal class ComposeUiGenDismissibleNavigationDrawer1 : GenDismissibleNavigationDrawer1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  override val drawerContent: ScopedChildren = ScopedChildren()
+  private var p_drawerState: Any? = null
+  override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
+  private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun drawerStateReport(drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_drawerStateReport = drawerStateReport }
+  private var p_gesturesEnabled: Any? = null
+  override fun gesturesEnabled(gesturesEnabled: kotlin.Boolean) { if (p_gesturesEnabled != gesturesEnabled) { p_gesturesEnabled = gesturesEnabled; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
+      h_drawerState = drawerState
+      androidx.compose.material3.DismissibleNavigationDrawer(
+        drawerContent = { this@ComposeUiGenDismissibleNavigationDrawer1.drawerContent.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDismissibleNavigationDrawer1),
+        drawerState = drawerState,
+        gesturesEnabled = gesturesEnabled,
+        content = { this@ComposeUiGenDismissibleNavigationDrawer1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.PermanentNavigationDrawer`. */
+internal class ComposeUiGenPermanentNavigationDrawer1 : GenPermanentNavigationDrawer1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val drawerContent: ScopedChildren = ScopedChildren()
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      androidx.compose.material3.PermanentNavigationDrawer(
+        drawerContent = { this@ComposeUiGenPermanentNavigationDrawer1.drawerContent.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPermanentNavigationDrawer1),
+        content = { this@ComposeUiGenPermanentNavigationDrawer1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ModalDrawerSheet`. */
+internal class ComposeUiGenModalDrawerSheet1 : GenModalDrawerSheet1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_drawerShape: Any? = null
+  override fun drawerShape(drawerShape: dev.keliver.compose.ui.graphics.Shape?) { if (p_drawerShape != drawerShape) { p_drawerShape = drawerShape; version++ } }
+  private var p_drawerContainerColor: Any? = null
+  override fun drawerContainerColor(drawerContainerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContainerColor != drawerContainerColor) { p_drawerContainerColor = drawerContainerColor; version++ } }
+  private var p_drawerContentColor: Any? = null
+  override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
+  private var p_drawerTonalElevation: Any? = null
+  override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val drawerShape = (p_drawerShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: DrawerDefaults.shape
+      val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.modalContainerColor
+      val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
+      val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.ModalDrawerElevation
+      androidx.compose.material3.ModalDrawerSheet(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalDrawerSheet1),
+        drawerShape = drawerShape,
+        drawerContainerColor = drawerContainerColor,
+        drawerContentColor = drawerContentColor,
+        drawerTonalElevation = drawerTonalElevation,
+        content = { this@ComposeUiGenModalDrawerSheet1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ModalDrawerSheet`. */
+internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  private var p_drawerState: Any? = Unset
+  override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
+  private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun drawerStateReport(drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_drawerStateReport = drawerStateReport }
+  private var p_drawerShape: Any? = null
+  override fun drawerShape(drawerShape: dev.keliver.compose.ui.graphics.Shape?) { if (p_drawerShape != drawerShape) { p_drawerShape = drawerShape; version++ } }
+  private var p_drawerContainerColor: Any? = null
+  override fun drawerContainerColor(drawerContainerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContainerColor != drawerContainerColor) { p_drawerContainerColor = drawerContainerColor; version++ } }
+  private var p_drawerContentColor: Any? = null
+  override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
+  private var p_drawerTonalElevation: Any? = null
+  override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_drawerState !== Unset) {
+      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val drawerShape = (p_drawerShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: DrawerDefaults.shape
+      val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.modalContainerColor
+      val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
+      val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.ModalDrawerElevation
+      h_drawerState = drawerState
+      androidx.compose.material3.ModalDrawerSheet(
+        drawerState = drawerState,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalDrawerSheet2),
+        drawerShape = drawerShape,
+        drawerContainerColor = drawerContainerColor,
+        drawerContentColor = drawerContentColor,
+        drawerTonalElevation = drawerTonalElevation,
+        content = { this@ComposeUiGenModalDrawerSheet2.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.DismissibleDrawerSheet`. */
+internal class ComposeUiGenDismissibleDrawerSheet1 : GenDismissibleDrawerSheet1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_drawerShape: Any? = null
+  override fun drawerShape(drawerShape: dev.keliver.compose.ui.graphics.Shape) { if (p_drawerShape != drawerShape) { p_drawerShape = drawerShape; version++ } }
+  private var p_drawerContainerColor: Any? = null
+  override fun drawerContainerColor(drawerContainerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContainerColor != drawerContainerColor) { p_drawerContainerColor = drawerContainerColor; version++ } }
+  private var p_drawerContentColor: Any? = null
+  override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
+  private var p_drawerTonalElevation: Any? = null
+  override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val drawerShape = (p_drawerShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: RectangleShape
+      val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
+      val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
+      val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.DismissibleDrawerElevation
+      androidx.compose.material3.DismissibleDrawerSheet(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDismissibleDrawerSheet1),
+        drawerShape = drawerShape,
+        drawerContainerColor = drawerContainerColor,
+        drawerContentColor = drawerContentColor,
+        drawerTonalElevation = drawerTonalElevation,
+        content = { this@ComposeUiGenDismissibleDrawerSheet1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.DismissibleDrawerSheet`. */
+internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_drawerState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_drawerState == null || p_drawerState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_drawerState as? androidx.compose.material3.DrawerState)?.atFrameOrigin(p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  private var p_drawerState: Any? = Unset
+  override fun drawerState(drawerState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_drawerState != drawerState) { p_drawerState = drawerState; version++ } }
+  private var p_drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun drawerStateReport(drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_drawerStateReport = drawerStateReport }
+  private var p_drawerShape: Any? = null
+  override fun drawerShape(drawerShape: dev.keliver.compose.ui.graphics.Shape) { if (p_drawerShape != drawerShape) { p_drawerShape = drawerShape; version++ } }
+  private var p_drawerContainerColor: Any? = null
+  override fun drawerContainerColor(drawerContainerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContainerColor != drawerContainerColor) { p_drawerContainerColor = drawerContainerColor; version++ } }
+  private var p_drawerContentColor: Any? = null
+  override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
+  private var p_drawerTonalElevation: Any? = null
+  override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_drawerState !== Unset) {
+      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val drawerShape = (p_drawerShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: RectangleShape
+      val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
+      val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
+      val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.DismissibleDrawerElevation
+      h_drawerState = drawerState
+      androidx.compose.material3.DismissibleDrawerSheet(
+        drawerState = drawerState,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDismissibleDrawerSheet2),
+        drawerShape = drawerShape,
+        drawerContainerColor = drawerContainerColor,
+        drawerContentColor = drawerContentColor,
+        drawerTonalElevation = drawerTonalElevation,
+        content = { this@ComposeUiGenDismissibleDrawerSheet2.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.PermanentDrawerSheet`. */
+internal class ComposeUiGenPermanentDrawerSheet1 : GenPermanentDrawerSheet1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_drawerShape: Any? = null
+  override fun drawerShape(drawerShape: dev.keliver.compose.ui.graphics.Shape) { if (p_drawerShape != drawerShape) { p_drawerShape = drawerShape; version++ } }
+  private var p_drawerContainerColor: Any? = null
+  override fun drawerContainerColor(drawerContainerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContainerColor != drawerContainerColor) { p_drawerContainerColor = drawerContainerColor; version++ } }
+  private var p_drawerContentColor: Any? = null
+  override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
+  private var p_drawerTonalElevation: Any? = null
+  override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val drawerShape = (p_drawerShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: RectangleShape
+      val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
+      val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
+      val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.PermanentDrawerElevation
+      androidx.compose.material3.PermanentDrawerSheet(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPermanentDrawerSheet1),
+        drawerShape = drawerShape,
+        drawerContainerColor = drawerContainerColor,
+        drawerContentColor = drawerContentColor,
+        drawerTonalElevation = drawerTonalElevation,
+        content = { this@ComposeUiGenPermanentDrawerSheet1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.NavigationDrawerItem`. */
+internal class ComposeUiGenNavigationDrawerItem1 : GenNavigationDrawerItem1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  override val icon: ScopedChildren = ScopedChildren()
+  private var p_iconPresent: Boolean? = null
+  override fun iconPresent(iconPresent: kotlin.Boolean) { if (p_iconPresent != iconPresent) { p_iconPresent = iconPresent; version++ } }
+  override val badge: ScopedChildren = ScopedChildren()
+  private var p_badgePresent: Boolean? = null
+  override fun badgePresent(badgePresent: kotlin.Boolean) { if (p_badgePresent != badgePresent) { p_badgePresent = badgePresent; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.NavigationDrawerItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: CircleShape
+      val colors = (p_colors as dev.keliver.compose.material3.NavigationDrawerItemColors?)?.toCompose() ?: NavigationDrawerItemDefaults.colors()
+      androidx.compose.material3.NavigationDrawerItem(
+        label = { this@ComposeUiGenNavigationDrawerItem1.label.Render(null) },
+        selected = selected,
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenNavigationDrawerItem1),
+        icon = if (p_iconPresent == true) ({ this@ComposeUiGenNavigationDrawerItem1.icon.Render(null) }) else null,
+        badge = if (p_badgePresent == true) ({ this@ComposeUiGenNavigationDrawerItem1.badge.Render(null) }) else null,
+        shape = shape,
+        colors = colors,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SnackbarHost`. */
+internal class ComposeUiGenSnackbarHost1 : GenSnackbarHost1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_hostState: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_hostState == null || p_hostState is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_hostState as? androidx.compose.material3.SnackbarHostState)?.atFrameOrigin(p_hostState as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  private var p_hostState: Any? = Unset
+  override fun hostState(hostState: dev.keliver.compose.remote.RemoteObjectWire) { if (p_hostState != hostState) { p_hostState = hostState; version++ } }
+  private var p_hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun hostStateReport(hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_hostStateReport = hostStateReport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_hostState !== Unset) {
+      val hostState = GeneratedRemoteObjects.hostSnackbarHostState(p_hostState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_hostStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.SnackbarHostState
+      h_hostState = hostState
+      androidx.compose.material3.SnackbarHost(
+        hostState = hostState,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSnackbarHost1),
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.Snackbar`. */
+internal class ComposeUiGenSnackbar1 : GenSnackbar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val action: ScopedChildren = ScopedChildren()
+  private var p_actionPresent: Boolean? = null
+  override fun actionPresent(actionPresent: kotlin.Boolean) { if (p_actionPresent != actionPresent) { p_actionPresent = actionPresent; version++ } }
+  override val dismissAction: ScopedChildren = ScopedChildren()
+  private var p_dismissActionPresent: Boolean? = null
+  override fun dismissActionPresent(dismissActionPresent: kotlin.Boolean) { if (p_dismissActionPresent != dismissActionPresent) { p_dismissActionPresent = dismissActionPresent; version++ } }
+  private var p_actionOnNewLine: Any? = null
+  override fun actionOnNewLine(actionOnNewLine: kotlin.Boolean) { if (p_actionOnNewLine != actionOnNewLine) { p_actionOnNewLine = actionOnNewLine; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_actionContentColor: Any? = null
+  override fun actionContentColor(actionContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_actionContentColor != actionContentColor) { p_actionContentColor = actionContentColor; version++ } }
+  private var p_dismissActionContentColor: Any? = null
+  override fun dismissActionContentColor(dismissActionContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_dismissActionContentColor != dismissActionContentColor) { p_dismissActionContentColor = dismissActionContentColor; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val actionOnNewLine = (p_actionOnNewLine as kotlin.Boolean?) ?: false
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SnackbarDefaults.shape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: SnackbarDefaults.color
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: SnackbarDefaults.contentColor
+      val actionContentColor = (p_actionContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: SnackbarDefaults.actionContentColor
+      val dismissActionContentColor = (p_dismissActionContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: SnackbarDefaults.dismissActionContentColor
+      androidx.compose.material3.Snackbar(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSnackbar1),
+        action = if (p_actionPresent == true) ({ this@ComposeUiGenSnackbar1.action.Render(null) }) else null,
+        dismissAction = if (p_dismissActionPresent == true) ({ this@ComposeUiGenSnackbar1.dismissAction.Render(null) }) else null,
+        actionOnNewLine = actionOnNewLine,
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        actionContentColor = actionContentColor,
+        dismissActionContentColor = dismissActionContentColor,
+        content = { this@ComposeUiGenSnackbar1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SwipeToDismissBox`. */
+internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.SwipeToDismissBoxState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  override val backgroundContent: ScopedChildren = ScopedChildren()
+  private var p_enableDismissFromStartToEnd: Any? = null
+  override fun enableDismissFromStartToEnd(enableDismissFromStartToEnd: kotlin.Boolean) { if (p_enableDismissFromStartToEnd != enableDismissFromStartToEnd) { p_enableDismissFromStartToEnd = enableDismissFromStartToEnd; version++ } }
+  private var p_enableDismissFromEndToStart: Any? = null
+  override fun enableDismissFromEndToStart(enableDismissFromEndToStart: kotlin.Boolean) { if (p_enableDismissFromEndToStart != enableDismissFromEndToStart) { p_enableDismissFromEndToStart = enableDismissFromEndToStart; version++ } }
+  private var p_gesturesEnabled: Any? = null
+  override fun gesturesEnabled(gesturesEnabled: kotlin.Boolean) { if (p_gesturesEnabled != gesturesEnabled) { p_gesturesEnabled = gesturesEnabled; version++ } }
+  private var p_onDismiss: Any? = null
+  override fun onDismiss(onDismiss: ((kotlin.String) -> Unit)?) { if (p_onDismiss != onDismiss) { p_onDismiss = onDismiss; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.hostSwipeToDismissBoxState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.SwipeToDismissBoxState
+      val enableDismissFromStartToEnd = (p_enableDismissFromStartToEnd as kotlin.Boolean?) ?: true
+      val enableDismissFromEndToStart = (p_enableDismissFromEndToStart as kotlin.Boolean?) ?: true
+      val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
+      val onDismiss = (p_onDismiss as ((kotlin.String) -> Unit)?)?.let { send -> { a: androidx.compose.material3.SwipeToDismissBoxValue -> send(a.name) } } ?: { _ -> }
+      h_state = state
+      androidx.compose.material3.SwipeToDismissBox(
+        state = state,
+        backgroundContent = { this@ComposeUiGenSwipeToDismissBox1.backgroundContent.Render(this) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSwipeToDismissBox1),
+        enableDismissFromStartToEnd = enableDismissFromStartToEnd,
+        enableDismissFromEndToStart = enableDismissFromEndToStart,
+        gesturesEnabled = gesturesEnabled,
+        onDismiss = onDismiss,
+        content = { this@ComposeUiGenSwipeToDismissBox1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.pulltorefresh.PullToRefreshBox`. */
+internal class ComposeUiGenPullToRefreshBox1 : GenPullToRefreshBox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.pulltorefresh.PullToRefreshState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  private var p_isRefreshing: Any? = Unset
+  override fun isRefreshing(isRefreshing: kotlin.Boolean) { if (p_isRefreshing != isRefreshing) { p_isRefreshing = isRefreshing; version++ } }
+  private var p_onRefresh: Any? = null
+  override fun onRefresh(onRefresh: (() -> Unit)?) { if (p_onRefresh != onRefresh) { p_onRefresh = onRefresh; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_contentAlignment: Any? = null
+  override fun contentAlignment(contentAlignment: dev.keliver.compose.ui.Alignment) { if (p_contentAlignment != contentAlignment) { p_contentAlignment = contentAlignment; version++ } }
+  override val indicator: ScopedChildren = ScopedChildren()
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_isRefreshing !== Unset) {
+      val isRefreshing = (p_isRefreshing as kotlin.Boolean)
+      val onRefresh = (p_onRefresh as (() -> Unit)?) ?: {}
+      val state = GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
+      val contentAlignment = (p_contentAlignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.TopStart
+      h_state = state
+      androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPullToRefreshBox1),
+        state = state,
+        contentAlignment = contentAlignment,
+        indicator = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) { this@ComposeUiGenPullToRefreshBox1.indicator.Render(this) } },
+        content = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) { this@ComposeUiGenPullToRefreshBox1.content.Render(this) } },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.pulltorefresh.Indicator`. */
+internal class ComposeUiGenPullToRefreshDefaultsIndicator1 : GenPullToRefreshDefaultsIndicator1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var h_state: Any? = null
+  override val atOrigin: Boolean get() = (frameHooks?.atOrigin ?: true) &&
+    (p_state == null || p_state is dev.keliver.compose.remote.RemoteObjectWire) &&
+    (h_state as? androidx.compose.material3.pulltorefresh.PullToRefreshState)?.atFrameOrigin(p_state as? dev.keliver.compose.remote.RemoteObjectWire) == true
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_isRefreshing: Any? = Unset
+  override fun isRefreshing(isRefreshing: kotlin.Boolean) { if (p_isRefreshing != isRefreshing) { p_isRefreshing = isRefreshing; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  private var p_maxDistance: Any? = null
+  override fun maxDistance(maxDistance: dev.keliver.compose.ui.unit.Dp?) { if (p_maxDistance != maxDistance) { p_maxDistance = maxDistance; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset && p_isRefreshing !== Unset) {
+      val state = (hostedState(p_state as dev.keliver.compose.remote.RemoteObjectWire) as? androidx.compose.material3.pulltorefresh.PullToRefreshState) ?: GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
+      val isRefreshing = (p_isRefreshing as kotlin.Boolean)
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorContainerColor
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorColor
+      val maxDistance = (p_maxDistance as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: PullToRefreshDefaults.IndicatorMaxDistance
+      h_state = state
+      androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
+        state = state,
+        isRefreshing = isRefreshing,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPullToRefreshDefaultsIndicator1),
+        containerColor = containerColor,
+        color = color,
+        maxDistance = maxDistance,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.TrailingIcon`. */
+internal class ComposeUiGenExposedDropdownMenuDefaultsTrailingIcon1 : GenExposedDropdownMenuDefaultsTrailingIcon1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_expanded: Any? = Unset
+  override fun expanded(expanded: kotlin.Boolean) { if (p_expanded != expanded) { p_expanded = expanded; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_expanded !== Unset) {
+      val expanded = (p_expanded as kotlin.Boolean)
+      androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(
+        expanded = expanded,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExposedDropdownMenuDefaultsTrailingIcon1),
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SingleChoiceSegmentedButtonRow`. */
+internal class ComposeUiGenSingleChoiceSegmentedButtonRow1 : GenSingleChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_space: Any? = null
+  override fun space(space: dev.keliver.compose.ui.unit.Dp?) { if (p_space != space) { p_space = space; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val space = (p_space as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SegmentedButtonDefaults.BorderWidth
+      androidx.compose.material3.SingleChoiceSegmentedButtonRow(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSingleChoiceSegmentedButtonRow1),
+        space = space,
+        content = { this@ComposeUiGenSingleChoiceSegmentedButtonRow1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.MultiChoiceSegmentedButtonRow`. */
+internal class ComposeUiGenMultiChoiceSegmentedButtonRow1 : GenMultiChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_space: Any? = null
+  override fun space(space: dev.keliver.compose.ui.unit.Dp?) { if (p_space != space) { p_space = space; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val space = (p_space as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SegmentedButtonDefaults.BorderWidth
+      androidx.compose.material3.MultiChoiceSegmentedButtonRow(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMultiChoiceSegmentedButtonRow1),
+        space = space,
+        content = { this@ComposeUiGenMultiChoiceSegmentedButtonRow1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SegmentedButton`. */
+internal class ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 : GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting, ScopeReceiving {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_shape: Any? = Unset
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SegmentedButtonColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
+  @Composable
+  override fun RenderIn(scope: Any?, incoming: Modifier) {
+    version
+    if (p_selected !== Unset && p_shape !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape).toCompose()
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.SegmentedButtonColors?)?.toCompose() ?: SegmentedButtonDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: SegmentedButtonDefaults.ContentPadding
+      val receiver = nearestScope(scope, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class) as? androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
+      if (receiver == null) reportMissingScope("androidx.compose.material3.SegmentedButton", "androidx.compose.material3.SingleChoiceSegmentedButtonRowScope", scope) else receiver.OnScopeSegmentedButton(
+        selected = selected,
+        onClick = onClick,
+        shape = shape,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1),
+        enabled = enabled,
+        colors = colors,
+        contentPadding = contentPadding,
+        label = { this@ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.label.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SegmentedButton`. */
+internal class ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 : GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting, ScopeReceiving {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_checked: Any? = Unset
+  override fun checked(checked: kotlin.Boolean) { if (p_checked != checked) { p_checked = checked; version++ } }
+  private var p_onCheckedChange: Any? = null
+  override fun onCheckedChange(onCheckedChange: ((kotlin.Boolean) -> Unit)?) { if (p_onCheckedChange != onCheckedChange) { p_onCheckedChange = onCheckedChange; version++ } }
+  private var p_shape: Any? = Unset
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.SegmentedButtonColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
+  @Composable
+  override fun RenderIn(scope: Any?, incoming: Modifier) {
+    version
+    if (p_checked !== Unset && p_shape !== Unset) {
+      val checked = (p_checked as kotlin.Boolean)
+      val onCheckedChange = (p_onCheckedChange as ((kotlin.Boolean) -> Unit)?) ?: { _ -> }
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape).toCompose()
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.SegmentedButtonColors?)?.toCompose() ?: SegmentedButtonDefaults.colors()
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: SegmentedButtonDefaults.ContentPadding
+      val receiver = nearestScope(scope, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class) as? androidx.compose.material3.MultiChoiceSegmentedButtonRowScope
+      if (receiver == null) reportMissingScope("androidx.compose.material3.SegmentedButton", "androidx.compose.material3.MultiChoiceSegmentedButtonRowScope", scope) else receiver.OnScopeSegmentedButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        shape = shape,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1),
+        enabled = enabled,
+        colors = colors,
+        contentPadding = contentPadding,
+        label = { this@ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.label.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.NavigationBarItem`. */
+internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBarItem1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting, ScopeReceiving {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  override val icon: ScopedChildren = ScopedChildren()
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  private var p_alwaysShowLabel: Any? = null
+  override fun alwaysShowLabel(alwaysShowLabel: kotlin.Boolean) { if (p_alwaysShowLabel != alwaysShowLabel) { p_alwaysShowLabel = alwaysShowLabel; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.NavigationBarItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
+  @Composable
+  override fun RenderIn(scope: Any?, incoming: Modifier) {
+    version
+    if (p_selected !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val alwaysShowLabel = (p_alwaysShowLabel as kotlin.Boolean?) ?: true
+      val colors = (p_colors as dev.keliver.compose.material3.NavigationBarItemColors?)?.toCompose() ?: NavigationBarItemDefaults.colors()
+      val receiver = nearestScope(scope, androidx.compose.foundation.layout.RowScope::class) as? androidx.compose.foundation.layout.RowScope
+      if (receiver == null) reportMissingScope("androidx.compose.material3.NavigationBarItem", "androidx.compose.foundation.layout.RowScope", scope) else receiver.OnScopeNavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { this@ComposeUiGenRowScopeNavigationBarItem1.icon.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRowScopeNavigationBarItem1),
+        enabled = enabled,
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenRowScopeNavigationBarItem1.label.Render(null) }) else null,
+        alwaysShowLabel = alwaysShowLabel,
+        colors = colors,
+      )
+    }
+  }
+}
+
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
+  init {
+    ScopeChain.need(androidx.compose.animation.AnimatedVisibilityScope::class, androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)
+  }
+
   override fun GenBox1(): GenBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBox1()
   override fun GenBox2(): GenBox2<@Composable (Modifier) -> Unit> = ComposeUiGenBox2()
   override fun GenRow1(): GenRow1<@Composable (Modifier) -> Unit> = ComposeUiGenRow1()
@@ -3293,6 +6077,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenFlowColumn1(): GenFlowColumn1<@Composable (Modifier) -> Unit> = ComposeUiGenFlowColumn1()
   override fun GenBasicText1(): GenBasicText1<@Composable (Modifier) -> Unit> = ComposeUiGenBasicText1()
   override fun GenText1(): GenText1<@Composable (Modifier) -> Unit> = ComposeUiGenText1()
+  override fun GenText2(): GenText2<@Composable (Modifier) -> Unit> = ComposeUiGenText2()
+  override fun GenBasicText2(): GenBasicText2<@Composable (Modifier) -> Unit> = ComposeUiGenBasicText2()
   override fun GenIcon1(): GenIcon1<@Composable (Modifier) -> Unit> = ComposeUiGenIcon1()
   override fun GenImage1(): GenImage1<@Composable (Modifier) -> Unit> = ComposeUiGenImage1()
   override fun GenImage2(): GenImage2<@Composable (Modifier) -> Unit> = ComposeUiGenImage2()
@@ -3314,7 +6100,6 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenOutlinedButton1(): GenOutlinedButton1<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedButton1()
   override fun GenIconButton1(): GenIconButton1<@Composable (Modifier) -> Unit> = ComposeUiGenIconButton1()
   override fun GenHorizontalDivider1(): GenHorizontalDivider1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalDivider1()
-  override fun GenTimeInput1(): GenTimeInput1<@Composable (Modifier) -> Unit> = ComposeUiGenTimeInput1()
   override fun GenTopAppBar1(): GenTopAppBar1<@Composable (Modifier) -> Unit> = ComposeUiGenTopAppBar1()
   override fun GenScaffold1(): GenScaffold1<@Composable (Modifier) -> Unit> = ComposeUiGenScaffold1()
   override fun GenFloatingActionButton1(): GenFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenFloatingActionButton1()
@@ -3346,6 +6131,21 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenBadgedBox1(): GenBadgedBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBadgedBox1()
   override fun GenCircularProgressIndicator1(): GenCircularProgressIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenCircularProgressIndicator1()
   override fun GenLinearProgressIndicator1(): GenLinearProgressIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenLinearProgressIndicator1()
+  override fun GenCircularProgressIndicator2(): GenCircularProgressIndicator2<@Composable (Modifier) -> Unit> = ComposeUiGenCircularProgressIndicator2()
+  override fun GenLinearProgressIndicator2(): GenLinearProgressIndicator2<@Composable (Modifier) -> Unit> = ComposeUiGenLinearProgressIndicator2()
+  override fun GenCheckbox1(): GenCheckbox1<@Composable (Modifier) -> Unit> = ComposeUiGenCheckbox1()
+  override fun GenTriStateCheckbox1(): GenTriStateCheckbox1<@Composable (Modifier) -> Unit> = ComposeUiGenTriStateCheckbox1()
+  override fun GenSwitch1(): GenSwitch1<@Composable (Modifier) -> Unit> = ComposeUiGenSwitch1()
+  override fun GenRadioButton1(): GenRadioButton1<@Composable (Modifier) -> Unit> = ComposeUiGenRadioButton1()
+  override fun GenSlider1(): GenSlider1<@Composable (Modifier) -> Unit> = ComposeUiGenSlider1()
+  override fun GenRangeSlider1(): GenRangeSlider1<@Composable (Modifier) -> Unit> = ComposeUiGenRangeSlider1()
+  override fun GenTextField1(): GenTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenTextField1()
+  override fun GenOutlinedTextField1(): GenOutlinedTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedTextField1()
+  override fun GenSecureTextField1(): GenSecureTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenSecureTextField1()
+  override fun GenOutlinedSecureTextField1(): GenOutlinedSecureTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedSecureTextField1()
+  override fun GenTextField2(): GenTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenTextField2()
+  override fun GenOutlinedTextField2(): GenOutlinedTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedTextField2()
+  override fun GenBasicTextField2(): GenBasicTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenBasicTextField2()
   override fun GenSmallFloatingActionButton1(): GenSmallFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenSmallFloatingActionButton1()
   override fun GenLargeFloatingActionButton1(): GenLargeFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenLargeFloatingActionButton1()
   override fun GenExtendedFloatingActionButton1(): GenExtendedFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenExtendedFloatingActionButton1()
@@ -3355,11 +6155,53 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenAnimatedVisibility1(): GenAnimatedVisibility1<@Composable (Modifier) -> Unit> = ComposeUiGenAnimatedVisibility1()
   override fun GenColumnScopeAnimatedVisibility1(): GenColumnScopeAnimatedVisibility1<@Composable (Modifier) -> Unit> = ComposeUiGenColumnScopeAnimatedVisibility1()
   override fun GenRowScopeAnimatedVisibility1(): GenRowScopeAnimatedVisibility1<@Composable (Modifier) -> Unit> = ComposeUiGenRowScopeAnimatedVisibility1()
+  override fun GenCenterAlignedTopAppBar1(): GenCenterAlignedTopAppBar1<@Composable (Modifier) -> Unit> = ComposeUiGenCenterAlignedTopAppBar1()
+  override fun GenMediumTopAppBar1(): GenMediumTopAppBar1<@Composable (Modifier) -> Unit> = ComposeUiGenMediumTopAppBar1()
+  override fun GenLargeTopAppBar1(): GenLargeTopAppBar1<@Composable (Modifier) -> Unit> = ComposeUiGenLargeTopAppBar1()
+  override fun GenBottomAppBar1(): GenBottomAppBar1<@Composable (Modifier) -> Unit> = ComposeUiGenBottomAppBar1()
+  override fun GenBottomAppBar2(): GenBottomAppBar2<@Composable (Modifier) -> Unit> = ComposeUiGenBottomAppBar2()
+  override fun GenNavigationBar1(): GenNavigationBar1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationBar1()
+  override fun GenNavigationRail1(): GenNavigationRail1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationRail1()
+  override fun GenNavigationRailItem1(): GenNavigationRailItem1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationRailItem1()
+  override fun GenWideNavigationRail1(): GenWideNavigationRail1<@Composable (Modifier) -> Unit> = ComposeUiGenWideNavigationRail1()
+  override fun GenWideNavigationRailItem1(): GenWideNavigationRailItem1<@Composable (Modifier) -> Unit> = ComposeUiGenWideNavigationRailItem1()
+  override fun GenHorizontalMultiBrowseCarousel1(): GenHorizontalMultiBrowseCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalMultiBrowseCarousel1()
+  override fun GenHorizontalUncontainedCarousel1(): GenHorizontalUncontainedCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalUncontainedCarousel1()
+  override fun GenHorizontalCenteredHeroCarousel1(): GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalCenteredHeroCarousel1()
+  override fun GenPrimaryTabRow1(): GenPrimaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryTabRow1()
+  override fun GenSecondaryTabRow1(): GenSecondaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryTabRow1()
+  override fun GenTab1(): GenTab1<@Composable (Modifier) -> Unit> = ComposeUiGenTab1()
+  override fun GenTab2(): GenTab2<@Composable (Modifier) -> Unit> = ComposeUiGenTab2()
+  override fun GenLeadingIconTab1(): GenLeadingIconTab1<@Composable (Modifier) -> Unit> = ComposeUiGenLeadingIconTab1()
+  override fun GenModalNavigationDrawer1(): GenModalNavigationDrawer1<@Composable (Modifier) -> Unit> = ComposeUiGenModalNavigationDrawer1()
+  override fun GenDismissibleNavigationDrawer1(): GenDismissibleNavigationDrawer1<@Composable (Modifier) -> Unit> = ComposeUiGenDismissibleNavigationDrawer1()
+  override fun GenPermanentNavigationDrawer1(): GenPermanentNavigationDrawer1<@Composable (Modifier) -> Unit> = ComposeUiGenPermanentNavigationDrawer1()
+  override fun GenModalDrawerSheet1(): GenModalDrawerSheet1<@Composable (Modifier) -> Unit> = ComposeUiGenModalDrawerSheet1()
+  override fun GenModalDrawerSheet2(): GenModalDrawerSheet2<@Composable (Modifier) -> Unit> = ComposeUiGenModalDrawerSheet2()
+  override fun GenDismissibleDrawerSheet1(): GenDismissibleDrawerSheet1<@Composable (Modifier) -> Unit> = ComposeUiGenDismissibleDrawerSheet1()
+  override fun GenDismissibleDrawerSheet2(): GenDismissibleDrawerSheet2<@Composable (Modifier) -> Unit> = ComposeUiGenDismissibleDrawerSheet2()
+  override fun GenPermanentDrawerSheet1(): GenPermanentDrawerSheet1<@Composable (Modifier) -> Unit> = ComposeUiGenPermanentDrawerSheet1()
+  override fun GenNavigationDrawerItem1(): GenNavigationDrawerItem1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationDrawerItem1()
+  override fun GenSnackbarHost1(): GenSnackbarHost1<@Composable (Modifier) -> Unit> = ComposeUiGenSnackbarHost1()
+  override fun GenSnackbar1(): GenSnackbar1<@Composable (Modifier) -> Unit> = ComposeUiGenSnackbar1()
+  override fun GenSwipeToDismissBox1(): GenSwipeToDismissBox1<@Composable (Modifier) -> Unit> = ComposeUiGenSwipeToDismissBox1()
+  override fun GenPullToRefreshBox1(): GenPullToRefreshBox1<@Composable (Modifier) -> Unit> = ComposeUiGenPullToRefreshBox1()
+  override fun GenPullToRefreshDefaultsIndicator1(): GenPullToRefreshDefaultsIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenPullToRefreshDefaultsIndicator1()
+  override fun GenExposedDropdownMenuDefaultsTrailingIcon1(): GenExposedDropdownMenuDefaultsTrailingIcon1<@Composable (Modifier) -> Unit> = ComposeUiGenExposedDropdownMenuDefaultsTrailingIcon1()
+  override fun GenSingleChoiceSegmentedButtonRow1(): GenSingleChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSingleChoiceSegmentedButtonRow1()
+  override fun GenMultiChoiceSegmentedButtonRow1(): GenMultiChoiceSegmentedButtonRow1<@Composable (Modifier) -> Unit> = ComposeUiGenMultiChoiceSegmentedButtonRow1()
+  override fun GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(): GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit> = ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1()
+  override fun GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(): GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1<@Composable (Modifier) -> Unit> = ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1()
+  override fun GenRowScopeNavigationBarItem1(): GenRowScopeNavigationBarItem1<@Composable (Modifier) -> Unit> = ComposeUiGenRowScopeNavigationBarItem1()
   override fun ExtraShimmer(): ExtraShimmer<@Composable (Modifier) -> Unit> = ComposeUiExtraShimmer()
   override fun ExtraLazyItem(): ExtraLazyItem<@Composable (Modifier) -> Unit> = ComposeUiExtraLazyItem()
   override fun ExtraRetained(): ExtraRetained<@Composable (Modifier) -> Unit> = ComposeUiExtraRetained()
   override fun ExtraRetainedEntry(): ExtraRetainedEntry<@Composable (Modifier) -> Unit> = ComposeUiExtraRetainedEntry()
   override fun ExtraSlotPlaceholder(): ExtraSlotPlaceholder<@Composable (Modifier) -> Unit> = ComposeUiExtraSlotPlaceholder()
+  override fun ExtraAnimatedContent(): ExtraAnimatedContent<@Composable (Modifier) -> Unit> = ComposeUiExtraAnimatedContent()
+  override fun ExtraCrossfade(): ExtraCrossfade<@Composable (Modifier) -> Unit> = ComposeUiExtraCrossfade()
+  override fun ExtraInlineContent(): ExtraInlineContent<@Composable (Modifier) -> Unit> = ComposeUiExtraInlineContent()
+  override fun ExtraSharedTransitionLayout(): ExtraSharedTransitionLayout<@Composable (Modifier) -> Unit> = ComposeUiExtraSharedTransitionLayout()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
@@ -3405,6 +6247,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenAlpha1(value: @Composable (Modifier) -> Unit, modifier: GenAlpha1) {}
   override fun GenShadow1(value: @Composable (Modifier) -> Unit, modifier: GenShadow1) {}
   override fun GenOffset1(value: @Composable (Modifier) -> Unit, modifier: GenOffset1) {}
+  override fun GenOffset2(value: @Composable (Modifier) -> Unit, modifier: GenOffset2) {}
+  override fun GenAbsoluteOffset1(value: @Composable (Modifier) -> Unit, modifier: GenAbsoluteOffset1) {}
   override fun GenRotate1(value: @Composable (Modifier) -> Unit, modifier: GenRotate1) {}
   override fun GenScale1(value: @Composable (Modifier) -> Unit, modifier: GenScale1) {}
   override fun GenAnimateContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize1) {}
@@ -3427,16 +6271,26 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraFocusProperties(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusProperties) {}
   override fun ExtraFocusRestorer(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusRestorer) {}
   override fun ExtraFocusManager(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusManager) {}
+  override fun ExtraSemantics(value: @Composable (Modifier) -> Unit, modifier: ExtraSemantics) {}
+  override fun ExtraProgressSemantics(value: @Composable (Modifier) -> Unit, modifier: ExtraProgressSemantics) {}
+  override fun ExtraDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraDraggable) {}
+  override fun ExtraNestedScroll(value: @Composable (Modifier) -> Unit, modifier: ExtraNestedScroll) {}
+  override fun ExtraTransformable(value: @Composable (Modifier) -> Unit, modifier: ExtraTransformable) {}
+  override fun ExtraAnchoredDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraAnchoredDraggable) {}
+  override fun ExtraScrollable(value: @Composable (Modifier) -> Unit, modifier: ExtraScrollable) {}
+  override fun ExtraSharedElement(value: @Composable (Modifier) -> Unit, modifier: ExtraSharedElement) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
 @Composable
 @dev.keliver.RedwoodCodegenApi
 public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidget?): Modifier {
-  val elements = ArrayList<KeliverModifier.UnscopedElement>()
-  chain.forEachUnscoped { elements += it }
+  val elements = ArrayList<KeliverModifier.Element>()
+  var hasInPlace = false
+  chain.forEachScoped { if (it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) hasInPlace = true }
+  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
-  val paired = ArrayList<Pair<KeliverModifier.UnscopedElement, List<ExtraAnimated>>>()
+  val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()
   for (e in elements) {
     if (e is ExtraAnimated) {
@@ -3494,6 +6348,8 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); m.alpha(alpha = alpha) }
         is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
         is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); m.offset(x = x, y = y) }
+        is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.offset(offset) }
+        is GenAbsoluteOffset1 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.absoluteOffset(offset) }
         is GenRotate1 -> run { val degrees = e.degrees.animated(pending, "degrees"); m.rotate(degrees = degrees) }
         is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); m.scale(scale = scale) }
         is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
@@ -3505,6 +6361,14 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenOnPlaced1 -> run { val handle = e.onPlaced; val report = rememberHostWords(owner); m.onPlaced(onPlaced = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnVisibilityChanged1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; val report = rememberHostWords(owner); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenCarouselItemScopeMaskClip1 -> run {
+          val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
+          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }
+        }
+        is GenCarouselItemScopeMaskBorder1 -> run {
+          val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
+          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskBorder", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.maskBorder(border = border, shape = shape) } }
+        }
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
         is ExtraDrawWithContent -> m.applyExtraDrawWithContent(e, owner)
@@ -3515,6 +6379,14 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraFocusProperties -> m.applyExtraFocusProperties(e, owner)
         is ExtraFocusRestorer -> m.applyExtraFocusRestorer(e, owner)
         is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
+        is ExtraSemantics -> m.applyExtraSemantics(e, owner)
+        is ExtraProgressSemantics -> m.applyExtraProgressSemantics(e, owner)
+        is ExtraDraggable -> m.applyExtraDraggable(e, owner)
+        is ExtraNestedScroll -> m.applyExtraNestedScroll(e, owner)
+        is ExtraTransformable -> m.applyExtraTransformable(e, owner)
+        is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner)
+        is ExtraScrollable -> m.applyExtraScrollable(e, owner)
+        is ExtraSharedElement -> m.applyExtraSharedElement(e, owner)
         else -> m
       }
     }
@@ -3542,7 +6414,7 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { m.animateItem() }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { m.animateItem() }
-      else -> m
+      else -> ScopedModifiers.apply(e, scope, m)
     }
   }
   return m
@@ -3594,6 +6466,14 @@ internal fun dev.keliver.compose.material3.CardElevation.toCompose(): androidx.c
   else -> { reportMismatchOnce("CardElevation: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `CheckboxColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.CheckboxColors.toCompose(): androidx.compose.material3.CheckboxColors? = when (call.factory) {
+  70 -> androidx.compose.material3.CheckboxDefaults.colors()
+  71 -> run { val checkedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val uncheckedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val checkmarkColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val disabledCheckedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val disabledUncheckedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val disabledIndeterminateColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.CheckboxDefaults.colors(checkedColor = checkedColor, uncheckedColor = uncheckedColor, checkmarkColor = checkmarkColor, disabledCheckedColor = disabledCheckedColor, disabledUncheckedColor = disabledUncheckedColor, disabledIndeterminateColor = disabledIndeterminateColor) }
+  else -> { reportMismatchOnce("CheckboxColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `ChipColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.ChipColors.toCompose(): androidx.compose.material3.ChipColors? = when (call.factory) {
@@ -3616,6 +6496,23 @@ internal fun dev.keliver.compose.material3.ChipElevation.toCompose(): androidx.c
   66 -> run { val elevation = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(0f); val pressedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(2)?.toCompose() ?: elevation; val focusedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(3)?.toCompose() ?: elevation; val hoveredElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(4)?.toCompose() ?: elevation; val draggedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(5)?.toCompose() ?: androidx.compose.ui.unit.Dp(8f); val disabledElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(6)?.toCompose() ?: elevation; androidx.compose.material3.SuggestionChipDefaults.suggestionChipElevation(elevation = elevation, pressedElevation = pressedElevation, focusedElevation = focusedElevation, hoveredElevation = hoveredElevation, draggedElevation = draggedElevation, disabledElevation = disabledElevation) }
   69 -> run { val elevation = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(1f); val pressedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(2)?.toCompose() ?: androidx.compose.ui.unit.Dp(1f); val focusedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(3)?.toCompose() ?: androidx.compose.ui.unit.Dp(1f); val hoveredElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(4)?.toCompose() ?: androidx.compose.ui.unit.Dp(3f); val draggedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(5)?.toCompose() ?: androidx.compose.ui.unit.Dp(8f); val disabledElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(6)?.toCompose() ?: androidx.compose.ui.unit.Dp(0f); androidx.compose.material3.SuggestionChipDefaults.elevatedSuggestionChipElevation(elevation = elevation, pressedElevation = pressedElevation, focusedElevation = focusedElevation, hoveredElevation = hoveredElevation, draggedElevation = draggedElevation, disabledElevation = disabledElevation) }
   else -> { reportMismatchOnce("ChipElevation: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `DatePickerColors` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.DatePickerColors.toCompose(): androidx.compose.material3.DatePickerColors? = when (call.factory) {
+  83 -> androidx.compose.material3.DatePickerDefaults.colors()
+  84 -> run { val containerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val titleContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val headlineContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val weekdayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val subheadContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val navigationContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val yearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val disabledYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val currentYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val selectedYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val disabledSelectedYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(11)?.toCompose() ?: Color.Unspecified; val selectedYearContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; val disabledSelectedYearContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: Color.Unspecified; val dayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: Color.Unspecified; val disabledDayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: Color.Unspecified; val selectedDayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: Color.Unspecified; val disabledSelectedDayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: Color.Unspecified; val selectedDayContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: Color.Unspecified; val disabledSelectedDayContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: Color.Unspecified; val todayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: Color.Unspecified; val todayDateBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: Color.Unspecified; val dayInSelectionRangeContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: Color.Unspecified; val dayInSelectionRangeContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: Color.Unspecified; val dividerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: Color.Unspecified; val dateTextFieldColors = call.arg<dev.keliver.compose.material3.TextFieldColors>(25)?.toCompose() ?: null; androidx.compose.material3.DatePickerDefaults.colors(containerColor = containerColor, titleContentColor = titleContentColor, headlineContentColor = headlineContentColor, weekdayContentColor = weekdayContentColor, subheadContentColor = subheadContentColor, navigationContentColor = navigationContentColor, yearContentColor = yearContentColor, disabledYearContentColor = disabledYearContentColor, currentYearContentColor = currentYearContentColor, selectedYearContentColor = selectedYearContentColor, disabledSelectedYearContentColor = disabledSelectedYearContentColor, selectedYearContainerColor = selectedYearContainerColor, disabledSelectedYearContainerColor = disabledSelectedYearContainerColor, dayContentColor = dayContentColor, disabledDayContentColor = disabledDayContentColor, selectedDayContentColor = selectedDayContentColor, disabledSelectedDayContentColor = disabledSelectedDayContentColor, selectedDayContainerColor = selectedDayContainerColor, disabledSelectedDayContainerColor = disabledSelectedDayContainerColor, todayContentColor = todayContentColor, todayDateBorderColor = todayDateBorderColor, dayInSelectionRangeContentColor = dayInSelectionRangeContentColor, dayInSelectionRangeContainerColor = dayInSelectionRangeContainerColor, dividerColor = dividerColor, dateTextFieldColors = dateTextFieldColors) }
+  else -> { reportMismatchOnce("DatePickerColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `DatePickerFormatter` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.DatePickerFormatter.toCompose(): androidx.compose.material3.DatePickerFormatter? = when (call.factory) {
+  82 -> run { val yearSelectionSkeleton = call.arg<kotlin.String>(1) ?: androidx.compose.material3.DatePickerDefaults.YearMonthSkeleton; val selectedDateSkeleton = call.arg<kotlin.String>(2) ?: androidx.compose.material3.DatePickerDefaults.YearAbbrMonthDaySkeleton; val selectedDateDescriptionSkeleton = call.arg<kotlin.String>(3) ?: androidx.compose.material3.DatePickerDefaults.YearMonthWeekdayDaySkeleton; androidx.compose.material3.DatePickerDefaults.dateFormatter(yearSelectionSkeleton = yearSelectionSkeleton, selectedDateSkeleton = selectedDateSkeleton, selectedDateDescriptionSkeleton = selectedDateDescriptionSkeleton) }
+  else -> { reportMismatchOnce("DatePickerFormatter: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
 /** Makes the guest's recorded `FloatingActionButtonElevation` by calling the real factory. */
@@ -3661,6 +6558,69 @@ internal fun dev.keliver.compose.material3.ListItemColors.toCompose(): androidx.
   else -> { reportMismatchOnce("ListItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `MenuItemColors` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.MenuItemColors.toCompose(): androidx.compose.material3.MenuItemColors? = when (call.factory) {
+  85 -> androidx.compose.material3.MenuDefaults.itemColors()
+  86 -> run { val textColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val leadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val trailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.MenuDefaults.itemColors(textColor = textColor, leadingIconColor = leadingIconColor, trailingIconColor = trailingIconColor, disabledTextColor = disabledTextColor, disabledLeadingIconColor = disabledLeadingIconColor, disabledTrailingIconColor = disabledTrailingIconColor) }
+  else -> { reportMismatchOnce("MenuItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `NavigationBarItemColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.NavigationBarItemColors.toCompose(): androidx.compose.material3.NavigationBarItemColors? = when (call.factory) {
+  91 -> androidx.compose.material3.NavigationBarItemDefaults.colors()
+  92 -> run { val selectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val selectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val indicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val unselectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val unselectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val disabledIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.NavigationBarItemDefaults.colors(selectedIconColor = selectedIconColor, selectedTextColor = selectedTextColor, indicatorColor = indicatorColor, unselectedIconColor = unselectedIconColor, unselectedTextColor = unselectedTextColor, disabledIconColor = disabledIconColor, disabledTextColor = disabledTextColor) }
+  else -> { reportMismatchOnce("NavigationBarItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `NavigationDrawerItemColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.NavigationDrawerItemColors.toCompose(): androidx.compose.material3.NavigationDrawerItemColors? = when (call.factory) {
+  98 -> run { val selectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: MaterialTheme.colorScheme.secondaryContainer; val unselectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Transparent; val selectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: MaterialTheme.colorScheme.onSecondaryContainer; val unselectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val selectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: MaterialTheme.colorScheme.onSecondaryContainer; val unselectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val selectedBadgeColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: selectedTextColor; val unselectedBadgeColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: unselectedTextColor; androidx.compose.material3.NavigationDrawerItemDefaults.colors(selectedContainerColor = selectedContainerColor, unselectedContainerColor = unselectedContainerColor, selectedIconColor = selectedIconColor, unselectedIconColor = unselectedIconColor, selectedTextColor = selectedTextColor, unselectedTextColor = unselectedTextColor, selectedBadgeColor = selectedBadgeColor, unselectedBadgeColor = unselectedBadgeColor) }
+  else -> { reportMismatchOnce("NavigationDrawerItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `NavigationItemColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.NavigationItemColors.toCompose(): androidx.compose.material3.NavigationItemColors? = when (call.factory) {
+  100 -> androidx.compose.material3.WideNavigationRailItemDefaults.colors()
+  else -> { reportMismatchOnce("NavigationItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `NavigationRailItemColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.NavigationRailItemColors.toCompose(): androidx.compose.material3.NavigationRailItemColors? = when (call.factory) {
+  87 -> androidx.compose.material3.NavigationRailItemDefaults.colors()
+  else -> { reportMismatchOnce("NavigationRailItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `RadioButtonColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.RadioButtonColors.toCompose(): androidx.compose.material3.RadioButtonColors? = when (call.factory) {
+  73 -> androidx.compose.material3.RadioButtonDefaults.colors()
+  74 -> run { val selectedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val unselectedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val disabledSelectedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val disabledUnselectedColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = selectedColor, unselectedColor = unselectedColor, disabledSelectedColor = disabledSelectedColor, disabledUnselectedColor = disabledUnselectedColor) }
+  else -> { reportMismatchOnce("RadioButtonColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `RichTooltipColors` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.RichTooltipColors.toCompose(): androidx.compose.material3.RichTooltipColors? = when (call.factory) {
+  93 -> androidx.compose.material3.TooltipDefaults.richTooltipColors()
+  94 -> run { val containerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val contentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val titleContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val actionContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.TooltipDefaults.richTooltipColors(containerColor = containerColor, contentColor = contentColor, titleContentColor = titleContentColor, actionContentColor = actionContentColor) }
+  else -> { reportMismatchOnce("RichTooltipColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `SegmentedButtonColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.SegmentedButtonColors.toCompose(): androidx.compose.material3.SegmentedButtonColors? = when (call.factory) {
+  88 -> androidx.compose.material3.SegmentedButtonDefaults.colors()
+  89 -> run { val activeContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val activeContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val activeBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val inactiveContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val inactiveContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val inactiveBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledActiveContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val disabledActiveContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val disabledActiveBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val disabledInactiveContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val disabledInactiveContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(11)?.toCompose() ?: Color.Unspecified; val disabledInactiveBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.SegmentedButtonDefaults.colors(activeContainerColor = activeContainerColor, activeContentColor = activeContentColor, activeBorderColor = activeBorderColor, inactiveContainerColor = inactiveContainerColor, inactiveContentColor = inactiveContentColor, inactiveBorderColor = inactiveBorderColor, disabledActiveContainerColor = disabledActiveContainerColor, disabledActiveContentColor = disabledActiveContentColor, disabledActiveBorderColor = disabledActiveBorderColor, disabledInactiveContainerColor = disabledInactiveContainerColor, disabledInactiveContentColor = disabledInactiveContentColor, disabledInactiveBorderColor = disabledInactiveBorderColor) }
+  else -> { reportMismatchOnce("SegmentedButtonColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `SelectableChipColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.SelectableChipColors.toCompose(): androidx.compose.material3.SelectableChipColors? = when (call.factory) {
@@ -3682,12 +6642,48 @@ internal fun dev.keliver.compose.material3.SelectableChipElevation.toCompose(): 
   else -> { reportMismatchOnce("SelectableChipElevation: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `SliderColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.SliderColors.toCompose(): androidx.compose.material3.SliderColors? = when (call.factory) {
+  75 -> androidx.compose.material3.SliderDefaults.colors()
+  76 -> run { val thumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val activeTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val activeTickColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val inactiveTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val inactiveTickColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val disabledThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledActiveTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val disabledActiveTickColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val disabledInactiveTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val disabledInactiveTickColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.SliderDefaults.colors(thumbColor = thumbColor, activeTrackColor = activeTrackColor, activeTickColor = activeTickColor, inactiveTrackColor = inactiveTrackColor, inactiveTickColor = inactiveTickColor, disabledThumbColor = disabledThumbColor, disabledActiveTrackColor = disabledActiveTrackColor, disabledActiveTickColor = disabledActiveTickColor, disabledInactiveTrackColor = disabledInactiveTrackColor, disabledInactiveTickColor = disabledInactiveTickColor) }
+  else -> { reportMismatchOnce("SliderColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `SwitchColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.SwitchColors.toCompose(): androidx.compose.material3.SwitchColors? = when (call.factory) {
+  72 -> androidx.compose.material3.SwitchDefaults.colors()
+  103 -> run { val checkedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: MaterialTheme.colorScheme.onPrimary; val checkedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: MaterialTheme.colorScheme.primary; val checkedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Transparent; val checkedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: MaterialTheme.colorScheme.onPrimaryContainer; val uncheckedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: MaterialTheme.colorScheme.outline; val uncheckedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val uncheckedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: MaterialTheme.colorScheme.outline; val uncheckedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val disabledCheckedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: MaterialTheme.colorScheme.surface .copy(alpha = 1f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledCheckedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.12f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledCheckedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(11)?.toCompose() ?: Color.Transparent; val disabledCheckedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.38f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedThumbColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.38f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedTrackColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest .copy(alpha = 0.12f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: MaterialTheme.colorScheme.onSurface .copy(alpha = 0.12f) .compositeOver(MaterialTheme.colorScheme.surface); val disabledUncheckedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest .copy(alpha = 0.38f) .compositeOver(MaterialTheme.colorScheme.surface); androidx.compose.material3.SwitchDefaults.colors(checkedThumbColor = checkedThumbColor, checkedTrackColor = checkedTrackColor, checkedBorderColor = checkedBorderColor, checkedIconColor = checkedIconColor, uncheckedThumbColor = uncheckedThumbColor, uncheckedTrackColor = uncheckedTrackColor, uncheckedBorderColor = uncheckedBorderColor, uncheckedIconColor = uncheckedIconColor, disabledCheckedThumbColor = disabledCheckedThumbColor, disabledCheckedTrackColor = disabledCheckedTrackColor, disabledCheckedBorderColor = disabledCheckedBorderColor, disabledCheckedIconColor = disabledCheckedIconColor, disabledUncheckedThumbColor = disabledUncheckedThumbColor, disabledUncheckedTrackColor = disabledUncheckedTrackColor, disabledUncheckedBorderColor = disabledUncheckedBorderColor, disabledUncheckedIconColor = disabledUncheckedIconColor) }
+  else -> { reportMismatchOnce("SwitchColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `TextFieldColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.TextFieldColors.toCompose(): androidx.compose.material3.TextFieldColors? = when (call.factory) {
+  77 -> androidx.compose.material3.TextFieldDefaults.colors()
+  79 -> run { val focusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val unfocusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val errorTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val focusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val unfocusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val errorContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val cursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val errorCursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val focusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; val unfocusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: Color.Unspecified; val disabledIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: Color.Unspecified; val errorIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: Color.Unspecified; val focusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: Color.Unspecified; val unfocusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: Color.Unspecified; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: Color.Unspecified; val errorLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: Color.Unspecified; val focusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: Color.Unspecified; val unfocusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: Color.Unspecified; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: Color.Unspecified; val errorTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: Color.Unspecified; val focusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: Color.Unspecified; val unfocusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(25)?.toCompose() ?: Color.Unspecified; val disabledLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(26)?.toCompose() ?: Color.Unspecified; val errorLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(27)?.toCompose() ?: Color.Unspecified; val focusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(28)?.toCompose() ?: Color.Unspecified; val unfocusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(29)?.toCompose() ?: Color.Unspecified; val disabledPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(30)?.toCompose() ?: Color.Unspecified; val errorPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(31)?.toCompose() ?: Color.Unspecified; val focusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(32)?.toCompose() ?: Color.Unspecified; val unfocusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(33)?.toCompose() ?: Color.Unspecified; val disabledSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(34)?.toCompose() ?: Color.Unspecified; val errorSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(35)?.toCompose() ?: Color.Unspecified; val focusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(36)?.toCompose() ?: Color.Unspecified; val unfocusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(37)?.toCompose() ?: Color.Unspecified; val disabledPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(38)?.toCompose() ?: Color.Unspecified; val errorPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(39)?.toCompose() ?: Color.Unspecified; val focusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(40)?.toCompose() ?: Color.Unspecified; val unfocusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(41)?.toCompose() ?: Color.Unspecified; val disabledSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(42)?.toCompose() ?: Color.Unspecified; val errorSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(43)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.TextFieldDefaults.colors(focusedTextColor = focusedTextColor, unfocusedTextColor = unfocusedTextColor, disabledTextColor = disabledTextColor, errorTextColor = errorTextColor, focusedContainerColor = focusedContainerColor, unfocusedContainerColor = unfocusedContainerColor, disabledContainerColor = disabledContainerColor, errorContainerColor = errorContainerColor, cursorColor = cursorColor, errorCursorColor = errorCursorColor, focusedIndicatorColor = focusedIndicatorColor, unfocusedIndicatorColor = unfocusedIndicatorColor, disabledIndicatorColor = disabledIndicatorColor, errorIndicatorColor = errorIndicatorColor, focusedLeadingIconColor = focusedLeadingIconColor, unfocusedLeadingIconColor = unfocusedLeadingIconColor, disabledLeadingIconColor = disabledLeadingIconColor, errorLeadingIconColor = errorLeadingIconColor, focusedTrailingIconColor = focusedTrailingIconColor, unfocusedTrailingIconColor = unfocusedTrailingIconColor, disabledTrailingIconColor = disabledTrailingIconColor, errorTrailingIconColor = errorTrailingIconColor, focusedLabelColor = focusedLabelColor, unfocusedLabelColor = unfocusedLabelColor, disabledLabelColor = disabledLabelColor, errorLabelColor = errorLabelColor, focusedPlaceholderColor = focusedPlaceholderColor, unfocusedPlaceholderColor = unfocusedPlaceholderColor, disabledPlaceholderColor = disabledPlaceholderColor, errorPlaceholderColor = errorPlaceholderColor, focusedSupportingTextColor = focusedSupportingTextColor, unfocusedSupportingTextColor = unfocusedSupportingTextColor, disabledSupportingTextColor = disabledSupportingTextColor, errorSupportingTextColor = errorSupportingTextColor, focusedPrefixColor = focusedPrefixColor, unfocusedPrefixColor = unfocusedPrefixColor, disabledPrefixColor = disabledPrefixColor, errorPrefixColor = errorPrefixColor, focusedSuffixColor = focusedSuffixColor, unfocusedSuffixColor = unfocusedSuffixColor, disabledSuffixColor = disabledSuffixColor, errorSuffixColor = errorSuffixColor) }
+  78 -> androidx.compose.material3.OutlinedTextFieldDefaults.colors()
+  80 -> run { val focusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val unfocusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val errorTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val focusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val unfocusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val errorContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val cursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val errorCursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val focusedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; val unfocusedBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: Color.Unspecified; val disabledBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: Color.Unspecified; val errorBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: Color.Unspecified; val focusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: Color.Unspecified; val unfocusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: Color.Unspecified; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: Color.Unspecified; val errorLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: Color.Unspecified; val focusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: Color.Unspecified; val unfocusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: Color.Unspecified; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: Color.Unspecified; val errorTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: Color.Unspecified; val focusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: Color.Unspecified; val unfocusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(25)?.toCompose() ?: Color.Unspecified; val disabledLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(26)?.toCompose() ?: Color.Unspecified; val errorLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(27)?.toCompose() ?: Color.Unspecified; val focusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(28)?.toCompose() ?: Color.Unspecified; val unfocusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(29)?.toCompose() ?: Color.Unspecified; val disabledPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(30)?.toCompose() ?: Color.Unspecified; val errorPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(31)?.toCompose() ?: Color.Unspecified; val focusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(32)?.toCompose() ?: Color.Unspecified; val unfocusedSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(33)?.toCompose() ?: Color.Unspecified; val disabledSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(34)?.toCompose() ?: Color.Unspecified; val errorSupportingTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(35)?.toCompose() ?: Color.Unspecified; val focusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(36)?.toCompose() ?: Color.Unspecified; val unfocusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(37)?.toCompose() ?: Color.Unspecified; val disabledPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(38)?.toCompose() ?: Color.Unspecified; val errorPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(39)?.toCompose() ?: Color.Unspecified; val focusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(40)?.toCompose() ?: Color.Unspecified; val unfocusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(41)?.toCompose() ?: Color.Unspecified; val disabledSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(42)?.toCompose() ?: Color.Unspecified; val errorSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(43)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = focusedTextColor, unfocusedTextColor = unfocusedTextColor, disabledTextColor = disabledTextColor, errorTextColor = errorTextColor, focusedContainerColor = focusedContainerColor, unfocusedContainerColor = unfocusedContainerColor, disabledContainerColor = disabledContainerColor, errorContainerColor = errorContainerColor, cursorColor = cursorColor, errorCursorColor = errorCursorColor, focusedBorderColor = focusedBorderColor, unfocusedBorderColor = unfocusedBorderColor, disabledBorderColor = disabledBorderColor, errorBorderColor = errorBorderColor, focusedLeadingIconColor = focusedLeadingIconColor, unfocusedLeadingIconColor = unfocusedLeadingIconColor, disabledLeadingIconColor = disabledLeadingIconColor, errorLeadingIconColor = errorLeadingIconColor, focusedTrailingIconColor = focusedTrailingIconColor, unfocusedTrailingIconColor = unfocusedTrailingIconColor, disabledTrailingIconColor = disabledTrailingIconColor, errorTrailingIconColor = errorTrailingIconColor, focusedLabelColor = focusedLabelColor, unfocusedLabelColor = unfocusedLabelColor, disabledLabelColor = disabledLabelColor, errorLabelColor = errorLabelColor, focusedPlaceholderColor = focusedPlaceholderColor, unfocusedPlaceholderColor = unfocusedPlaceholderColor, disabledPlaceholderColor = disabledPlaceholderColor, errorPlaceholderColor = errorPlaceholderColor, focusedSupportingTextColor = focusedSupportingTextColor, unfocusedSupportingTextColor = unfocusedSupportingTextColor, disabledSupportingTextColor = disabledSupportingTextColor, errorSupportingTextColor = errorSupportingTextColor, focusedPrefixColor = focusedPrefixColor, unfocusedPrefixColor = unfocusedPrefixColor, disabledPrefixColor = disabledPrefixColor, errorPrefixColor = errorPrefixColor, focusedSuffixColor = focusedSuffixColor, unfocusedSuffixColor = unfocusedSuffixColor, disabledSuffixColor = disabledSuffixColor, errorSuffixColor = errorSuffixColor) }
+  102 -> run { val focusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val unfocusedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val focusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val unfocusedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val disabledContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val errorContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: MaterialTheme.colorScheme.surfaceContainerHighest; val cursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: MaterialTheme.colorScheme.primary; val errorCursorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: MaterialTheme.colorScheme.primary; val unfocusedIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorIndicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val focusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: MaterialTheme.colorScheme.primary; val unfocusedLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(25)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(26)?.toCompose() ?: MaterialTheme.colorScheme.onSurface; val errorLabelColor = call.arg<dev.keliver.compose.ui.graphics.Color>(27)?.toCompose() ?: MaterialTheme.colorScheme.error; val focusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(28)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(29)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(30)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorPlaceholderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(31)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val focusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(32)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(33)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(34)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorPrefixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(35)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val focusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(36)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val unfocusedSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(37)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val disabledSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(38)?.toCompose() ?: MaterialTheme.colorScheme.onSurface.copy( alpha = 0.38f ); val errorSuffixColor = call.arg<dev.keliver.compose.ui.graphics.Color>(39)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors(focusedTextColor = focusedTextColor, unfocusedTextColor = unfocusedTextColor, disabledTextColor = disabledTextColor, errorTextColor = errorTextColor, focusedContainerColor = focusedContainerColor, unfocusedContainerColor = unfocusedContainerColor, disabledContainerColor = disabledContainerColor, errorContainerColor = errorContainerColor, cursorColor = cursorColor, errorCursorColor = errorCursorColor, focusedIndicatorColor = focusedIndicatorColor, unfocusedIndicatorColor = unfocusedIndicatorColor, disabledIndicatorColor = disabledIndicatorColor, errorIndicatorColor = errorIndicatorColor, focusedLeadingIconColor = focusedLeadingIconColor, unfocusedLeadingIconColor = unfocusedLeadingIconColor, disabledLeadingIconColor = disabledLeadingIconColor, errorLeadingIconColor = errorLeadingIconColor, focusedTrailingIconColor = focusedTrailingIconColor, unfocusedTrailingIconColor = unfocusedTrailingIconColor, disabledTrailingIconColor = disabledTrailingIconColor, errorTrailingIconColor = errorTrailingIconColor, focusedLabelColor = focusedLabelColor, unfocusedLabelColor = unfocusedLabelColor, disabledLabelColor = disabledLabelColor, errorLabelColor = errorLabelColor, focusedPlaceholderColor = focusedPlaceholderColor, unfocusedPlaceholderColor = unfocusedPlaceholderColor, disabledPlaceholderColor = disabledPlaceholderColor, errorPlaceholderColor = errorPlaceholderColor, focusedPrefixColor = focusedPrefixColor, unfocusedPrefixColor = unfocusedPrefixColor, disabledPrefixColor = disabledPrefixColor, errorPrefixColor = errorPrefixColor, focusedSuffixColor = focusedSuffixColor, unfocusedSuffixColor = unfocusedSuffixColor, disabledSuffixColor = disabledSuffixColor, errorSuffixColor = errorSuffixColor) }
+  else -> { reportMismatchOnce("TextFieldColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `TimePickerColors` by calling the real factory. */
 @Composable
-internal fun dev.keliver.compose.material3.TimePickerColors.toCompose(): androidx.compose.material3.TimePickerColors? = when (call.factory) {
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.TimePickerColors.toCompose(): androidx.compose.material3.TimePickerColors? = when (call.factory) {
   16 -> androidx.compose.material3.TimePickerDefaults.colors()
   17 -> run { val clockDialColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val clockDialSelectedContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val clockDialUnselectedContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val selectorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val containerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val periodSelectorBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val periodSelectorSelectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val periodSelectorUnselectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val periodSelectorSelectedContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val periodSelectorUnselectedContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val timeSelectorSelectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(11)?.toCompose() ?: Color.Unspecified; val timeSelectorUnselectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; val timeSelectorSelectedContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: Color.Unspecified; val timeSelectorUnselectedContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.TimePickerDefaults.colors(clockDialColor = clockDialColor, clockDialSelectedContentColor = clockDialSelectedContentColor, clockDialUnselectedContentColor = clockDialUnselectedContentColor, selectorColor = selectorColor, containerColor = containerColor, periodSelectorBorderColor = periodSelectorBorderColor, periodSelectorSelectedContainerColor = periodSelectorSelectedContainerColor, periodSelectorUnselectedContainerColor = periodSelectorUnselectedContainerColor, periodSelectorSelectedContentColor = periodSelectorSelectedContentColor, periodSelectorUnselectedContentColor = periodSelectorUnselectedContentColor, timeSelectorSelectedContainerColor = timeSelectorSelectedContainerColor, timeSelectorUnselectedContainerColor = timeSelectorUnselectedContainerColor, timeSelectorSelectedContentColor = timeSelectorSelectedContentColor, timeSelectorUnselectedContentColor = timeSelectorUnselectedContentColor) }
   else -> { reportMismatchOnce("TimePickerColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `TimePickerLayoutType` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.TimePickerLayoutType.toCompose(): androidx.compose.material3.TimePickerLayoutType? = when (call.factory) {
+  81 -> androidx.compose.material3.TimePickerDefaults.layoutType()
+  else -> { reportMismatchOnce("TimePickerLayoutType: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
 /** Makes the guest's recorded `TopAppBarColors` by calling the real factory. */
@@ -3698,12 +6694,31 @@ internal fun dev.keliver.compose.material3.TopAppBarColors.toCompose(): androidx
   else -> { reportMismatchOnce("TopAppBarColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `WideNavigationRailColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.WideNavigationRailColors.toCompose(): androidx.compose.material3.WideNavigationRailColors? = when (call.factory) {
+  99 -> androidx.compose.material3.WideNavigationRailDefaults.colors()
+  else -> { reportMismatchOnce("WideNavigationRailColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `PopupPositionProvider` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.ui.window.PopupPositionProvider.toCompose(): androidx.compose.ui.window.PopupPositionProvider? = when (call.factory) {
+  95 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  96 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  97 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  101 -> run { val positioning = call.arg<dev.keliver.compose.wire.CallRecordWire>(1)?.replayAs<androidx.compose.material3.TooltipAnchorPosition>() ?: return@run reportMismatchOnce("TooltipDefaults.rememberTooltipPositionProvider: 'positioning' not sent; Compose's default instead").let { null }; val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(2)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(positioning = positioning, spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  else -> { reportMismatchOnce("PopupPositionProvider: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** A border the guest recorded as a `*Defaults` factory call, made by the real factory. */
 @Composable
 internal fun defaultsBorderStroke(call: dev.keliver.compose.wire.DefaultsCall): androidx.compose.foundation.BorderStroke? = when (call.factory) {
   11 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: true; androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(enabled = enabled) }
   27 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: true; androidx.compose.material3.CardDefaults.outlinedCardBorder(enabled = enabled) }
-  40 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: return@run reportMismatchOnce("IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent; Compose's default instead").let { null }; androidx.compose.material3.IconButtonDefaults.outlinedIconButtonBorder(enabled = enabled) }
+  40 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: run { reportMismatchOnce("IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent; true instead"); true }; androidx.compose.material3.IconButtonDefaults.outlinedIconButtonBorder(enabled = enabled) }
+  90 -> run { val color = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: return@run reportMismatchOnce("SegmentedButtonDefaults.borderStroke: 'color' not sent; Compose's default instead").let { null }; val width = call.arg<dev.keliver.compose.ui.unit.Dp>(2)?.toCompose() ?: androidx.compose.material3.SegmentedButtonDefaults.BorderWidth; androidx.compose.material3.SegmentedButtonDefaults.borderStroke(color = color, width = width) }
   else -> null
 }
 
@@ -3717,6 +6732,33 @@ internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = 
   "ProgressIndicatorDefaults.circularIndeterminateTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.circularIndeterminateTrackColor
   "ProgressIndicatorDefaults.linearColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearColor
   "ProgressIndicatorDefaults.linearTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearTrackColor
+  "ProgressIndicatorDefaults.circularDeterminateTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.circularDeterminateTrackColor
+  "BottomAppBarDefaults.containerColor" -> androidx.compose.material3.BottomAppBarDefaults.containerColor
+  "NavigationBarDefaults.containerColor" -> androidx.compose.material3.NavigationBarDefaults.containerColor
+  "NavigationRailDefaults.ContainerColor" -> androidx.compose.material3.NavigationRailDefaults.ContainerColor
+  "TabRowDefaults.primaryContainerColor" -> androidx.compose.material3.TabRowDefaults.primaryContainerColor
+  "TabRowDefaults.primaryContentColor" -> androidx.compose.material3.TabRowDefaults.primaryContentColor
+  "TabRowDefaults.secondaryContainerColor" -> androidx.compose.material3.TabRowDefaults.secondaryContainerColor
+  "TabRowDefaults.secondaryContentColor" -> androidx.compose.material3.TabRowDefaults.secondaryContentColor
+  "DrawerDefaults.scrimColor" -> androidx.compose.material3.DrawerDefaults.scrimColor
+  "DrawerDefaults.modalContainerColor" -> androidx.compose.material3.DrawerDefaults.modalContainerColor
+  "DrawerDefaults.standardContainerColor" -> androidx.compose.material3.DrawerDefaults.standardContainerColor
+  "SnackbarDefaults.color" -> androidx.compose.material3.SnackbarDefaults.color
+  "SnackbarDefaults.contentColor" -> androidx.compose.material3.SnackbarDefaults.contentColor
+  "SnackbarDefaults.actionContentColor" -> androidx.compose.material3.SnackbarDefaults.actionContentColor
+  "SnackbarDefaults.dismissActionContentColor" -> androidx.compose.material3.SnackbarDefaults.dismissActionContentColor
+  "PullToRefreshDefaults.indicatorContainerColor" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.indicatorContainerColor
+  "PullToRefreshDefaults.indicatorColor" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.indicatorColor
+  "TimePickerDialogDefaults.containerColor" -> androidx.compose.material3.TimePickerDialogDefaults.containerColor
+  "BottomSheetDefaults.ContainerColor" -> androidx.compose.material3.BottomSheetDefaults.ContainerColor
+  "BottomSheetDefaults.ScrimColor" -> androidx.compose.material3.BottomSheetDefaults.ScrimColor
+  "AlertDialogDefaults.containerColor" -> androidx.compose.material3.AlertDialogDefaults.containerColor
+  "AlertDialogDefaults.iconContentColor" -> androidx.compose.material3.AlertDialogDefaults.iconContentColor
+  "AlertDialogDefaults.titleContentColor" -> androidx.compose.material3.AlertDialogDefaults.titleContentColor
+  "AlertDialogDefaults.textContentColor" -> androidx.compose.material3.AlertDialogDefaults.textContentColor
+  "MenuDefaults.containerColor" -> androidx.compose.material3.MenuDefaults.containerColor
+  "TooltipDefaults.plainTooltipContentColor" -> androidx.compose.material3.TooltipDefaults.plainTooltipContentColor
+  "TooltipDefaults.plainTooltipContainerColor" -> androidx.compose.material3.TooltipDefaults.plainTooltipContainerColor
   else -> null
 }
 
@@ -3739,9 +6781,25 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "FilterChipDefaults.shape" -> androidx.compose.material3.FilterChipDefaults.shape
   "InputChipDefaults.shape" -> androidx.compose.material3.InputChipDefaults.shape
   "SuggestionChipDefaults.shape" -> androidx.compose.material3.SuggestionChipDefaults.shape
+  "TextFieldDefaults.shape" -> androidx.compose.material3.TextFieldDefaults.shape
+  "OutlinedTextFieldDefaults.shape" -> androidx.compose.material3.OutlinedTextFieldDefaults.shape
   "FloatingActionButtonDefaults.smallShape" -> androidx.compose.material3.FloatingActionButtonDefaults.smallShape
   "FloatingActionButtonDefaults.largeShape" -> androidx.compose.material3.FloatingActionButtonDefaults.largeShape
   "FloatingActionButtonDefaults.extendedFabShape" -> androidx.compose.material3.FloatingActionButtonDefaults.extendedFabShape
+  "WideNavigationRailDefaults.shape" -> androidx.compose.material3.WideNavigationRailDefaults.shape
+  "DrawerDefaults.shape" -> androidx.compose.material3.DrawerDefaults.shape
+  "SnackbarDefaults.shape" -> androidx.compose.material3.SnackbarDefaults.shape
+  "DatePickerDefaults.shape" -> androidx.compose.material3.DatePickerDefaults.shape
+  "TimePickerDialogDefaults.shape" -> androidx.compose.material3.TimePickerDialogDefaults.shape
+  "BottomSheetDefaults.ExpandedShape" -> androidx.compose.material3.BottomSheetDefaults.ExpandedShape
+  "AlertDialogDefaults.shape" -> androidx.compose.material3.AlertDialogDefaults.shape
+  "MenuDefaults.shape" -> androidx.compose.material3.MenuDefaults.shape
+  "SearchBarDefaults.inputFieldShape" -> androidx.compose.material3.SearchBarDefaults.inputFieldShape
+  "SearchBarDefaults.dockedShape" -> androidx.compose.material3.SearchBarDefaults.dockedShape
+  "TooltipDefaults.plainTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.plainTooltipContainerShape
+  "TooltipDefaults.richTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.richTooltipContainerShape
+  "PullToRefreshDefaults.shape" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.shape
+  "PullToRefreshDefaults.indicatorShape" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.indicatorShape
   else -> null
 }
 

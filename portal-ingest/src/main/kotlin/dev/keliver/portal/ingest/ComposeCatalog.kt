@@ -17,6 +17,7 @@ package dev.keliver.portal.ingest
 
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
@@ -30,10 +31,35 @@ import kotlinx.serialization.json.jsonPrimitive
  * (`keliver-compose-gatea-schema/gatea.editor.json`): each widget overload and modifier with its
  * guest name, lock tag and every parameter in Compose's order.
  *
- * Nothing reads it unless [ComposeIngest] is on: with the flag off (the default) ingest is what
- * it was, and D6/D9 stand.
+ * The generated product root's groups are loaded by [ComposeIngest] by default. Calls are still
+ * routed by their imports, so screens without generated-group imports keep the legacy grammar.
  */
-class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
+class ComposeCatalog(
+  val widgets: List<Entry>,
+  val modifiers: List<Entry>,
+  /** MS4-17i: the `*Defaults` factories a screen may call (`ButtonDefaults.buttonColors`), with their lock tags. */
+  val factories: List<Factory> = emptyList(),
+) {
+  /** One generated `*Defaults` factory overload: it makes the opaque guest type [returns]. */
+  class Factory(
+    /** The guest object (`dev.keliver.compose.material3.ButtonDefaults`). */
+    val owner: String,
+    val name: String,
+    /** The factory's tag in the group's lock: the `f` of the wire value. */
+    val tag: Int,
+    val returns: String,
+    val params: List<FactoryParam>,
+  )
+
+  class FactoryParam(val name: String, val tag: Int, val type: String, val nullable: Boolean, val optional: Boolean)
+
+  private val factoriesByReturn: Map<String, List<Factory>> = factories.groupBy { it.returns }
+
+  /** The factories whose result is the guest type [type]. */
+  fun factoriesMaking(type: String): List<Factory> = factoriesByReturn[type.removeSuffix("?")].orEmpty()
+
+  fun factoryByTag(tag: Int): Factory? = factories.firstOrNull { it.tag == tag }
+
   /** One generated widget overload or modifier. */
   class Entry(
     val name: String,
@@ -51,6 +77,9 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     /** Compose's opt-in markers a caller of the declaration needs (`…ExperimentalMaterial3Api`). */
     val optIn: List<String> = emptyList(),
   ) {
+    /** Receiver scope for a generated scoped widget overload. */
+    internal var receiverScope: String? = null
+
     /** A widget node's type: the guest name and the overload's tag (`…material3.Text#10`). */
     val type: String get() = "$guest#$tag"
 
@@ -117,11 +146,18 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     fun parse(vararg texts: String): ComposeCatalog {
       val widgets = mutableListOf<Entry>()
       val modifiers = mutableListOf<Entry>()
+      val factories = mutableListOf<Factory>()
       for (text in texts) {
         val o = Json.parseToJsonElement(text).jsonObject
         val group = o["group"]?.jsonPrimitive?.content.orEmpty()
-        o["widgets"]?.jsonArray?.forEach { widgets += entry(it.jsonObject, group) }
+        // MS4-49 (design §38): `Text(AnnotatedString)` and `BasicText(AnnotatedString)` are built with `buildAnnotatedString`, which
+        // the editor does not read yet (MS4-29). Left out of the editor's candidates, so a `Text(…)` call still binds to the
+        // String overload (or stays RawCode) exactly as before, and the palette does not offer a widget it cannot edit.
+        o["widgets"]?.jsonArray?.filter { w ->
+          w.jsonObject["params"]?.jsonArray?.firstOrNull()?.jsonObject?.get("kind")?.jsonPrimitive?.content != "annotatedString"
+        }?.forEach { widgets += entry(it.jsonObject, group) }
         o["modifiers"]?.jsonArray?.forEach { modifiers += entry(it.jsonObject, group) }
+        o["factories"]?.jsonArray?.forEach { factories += factory(it.jsonObject) }
       }
       // Two groups defining one guest name would make every call to it ambiguous (and `guest#tag` lookups collide).
       fun refuse(kind: String, entries: List<Entry>, id: (Entry) -> String) {
@@ -132,28 +168,112 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
       }
       refuse("widget", widgets) { it.guest }
       refuse("modifier", modifiers) { it.key }
-      return ComposeCatalog(widgets, modifiers)
+      // A group with a base lists no factories of its own; the prototype lists core's again (the lock's tags are shared).
+      // The same tag with a different factory is a collision, refused as widgets and modifiers are; identical entries merge.
+      fun Factory.identity() = "$owner.$name->$returns(" + params.joinToString(",") { "${it.name}:${it.tag}:${it.type}:${it.nullable}:${it.optional}" } + ")"
+      factories.groupBy { it.tag }.forEach { (tag, fs) ->
+        val ids = fs.map { it.identity() }.distinct()
+        check(ids.size < 2) { "factory tag $tag is defined twice with different entries: ${ids.joinToString(" and ")}" }
+      }
+      return ComposeCatalog(widgets, modifiers, factories.distinctBy { it.tag })
     }
+
+    private fun factory(o: JsonObject): Factory = Factory(
+      owner = o["owner"]!!.jsonPrimitive.content,
+      name = o["name"]!!.jsonPrimitive.content,
+      tag = o["tag"]!!.jsonPrimitive.int,
+      returns = o["returns"]!!.jsonPrimitive.content,
+      params = o["params"]!!.jsonArray.map { p ->
+        val po = p.jsonObject
+        FactoryParam(
+          po["name"]!!.jsonPrimitive.content,
+          po["tag"]!!.jsonPrimitive.int,
+          po["type"]!!.jsonPrimitive.content,
+          po["nullable"]?.jsonPrimitive?.booleanOrNull == true,
+          po["optional"]?.jsonPrimitive?.booleanOrNull == true,
+        )
+      },
+    )
 
     fun load(files: List<File>): ComposeCatalog = parse(*files.map { it.readText() }.toTypedArray())
 
+    internal fun loadProductResources(): ComposeCatalog {
+      val resource = ComposeCatalog::class.java.getResourceAsStream("/compose-editor/catalog.json")
+        ?: error("generated Compose catalog is missing from the portal-ingest classpath")
+      val documents = resource.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
+      val generated = parse(*documents.map { it.toString() }.toTypedArray())
+      // MS4-17i: the guest's hand-written semantics modifiers (the generator lists only what it generates).
+      return ComposeCatalog(generated.widgets, generated.modifiers + HandModifiers.entries, generated.factories)
+    }
+
     /**
      * The editor metadata of every group under [root] (MS4-10): each `keliver-compose-<group>-schema`
-     * directory's `<group>.editor.json`, in group-name order. Reading only one group's file (gatea's,
-     * as the spike did) leaves the other groups' widgets unknown to the recogniser. By default the
-     * prototype group [PROTOTYPE_GROUP] is left out: it mirrors `core` and `coil` under the same guest
-     * names (MS4-40 deletes it), so the combination would be ambiguous. Pass [groups] to choose.
+     * directory's `<group>.editor.json`, in group-name order. The default groups come from the
+     * generated root schema; [groups] exists for tests that exercise an explicit group combination.
      */
-    fun loadGroups(root: File, groups: Set<String>? = null): ComposeCatalog =
-      load(
-        groupFiles(root).filter { f ->
-          val g = f.name.removeSuffix(".editor.json")
-          if (groups != null) g in groups else g != PROTOTYPE_GROUP
-        },
-      )
+    fun loadGroups(root: File, groups: Set<String>? = null): ComposeCatalog {
+      val selected = groups ?: declaredProductGroups(root)
+      return load(groupFiles(root).filter { it.name.removeSuffix(".editor.json") in selected })
+    }
+
+    /**
+     * The groups the generated root declares. A group's name may carry hyphens (`material3-pickers`)
+     * that its package segment drops (`material3pickers`): a root dependency
+     * `dev.keliver.compose.<segment>.<Class>` names the ONE group whose name, hyphens removed, is
+     * `<segment>`. No match, or several, fails loudly. (portal-ingest/build.gradle applies the same rule.)
+     */
+    internal fun declaredProductGroups(root: File): Set<String> {
+      val rootJson = File(root, "keliver-compose-generator/root.json").readText()
+      val dependencies = Json.parseToJsonElement(rootJson).jsonObject["dependencies"]?.jsonArray
+        ?: error("generated root schema has no dependencies")
+      val available = groupFiles(root).map { it.name.removeSuffix(".editor.json") }
+      return dependencies.map { dependency ->
+        val type = dependency.jsonObject["type"]?.jsonPrimitive?.content
+          ?: error("generated root schema dependency has no type")
+        val prefix = "dev.keliver.compose."
+        require(type.startsWith(prefix)) { "unexpected generated root dependency: $type" }
+        val segment = type.removePrefix(prefix).substringBefore('.')
+        require(segment.isNotBlank()) { "generated root dependency has no group: $type" }
+        val matches = available.filter { it.replace("-", "") == segment }
+        check(matches.size == 1) { "root dependency $type names package segment '$segment', which matches $matches among groups $available" }
+        matches.single()
+      }.toSet()
+    }
 
     /** The spike group whose widgets repeat the product groups' under other tags. */
     const val PROTOTYPE_GROUP = "gatea"
+
+    /**
+     * MS4-53 slice 2 (owner decision 7; D4 of 2026-12-12): an app's group set when its
+     * `keliver.portal.json` names none (`composeGroups`): core, coil, values and icons-core. The
+     * scaffolders' `--pickers` and `--overlays` add `material3-pickers` and `material3-overlays`.
+     */
+    val DEFAULT_APP_GROUPS: List<String> = listOf("core", "coil", "values", "icons-core")
+
+    /** The groups an app may name that carry no widget or modifier metadata (values, icons): never in the catalog's array. */
+    val NON_WIDGET_GROUPS: Set<String> = setOf("values", "icons-core", "icons-extended")
+
+    /**
+     * MS4-53 slice 2: the documents of [catalogJson] (the packaged `compose-editor/catalog.json`, one
+     * per product group) that the app's group set [groups] names, as the same JSON array; null
+     * [groups] is [DEFAULT_APP_GROUPS]. So an app scaffolded without `--pickers` is not offered
+     * `TimeInput`. Refused (an error naming the known groups): a name that is neither a packaged group
+     * nor one of [NON_WIDGET_GROUPS], a repeated name, and a set without `core` (the generated root
+     * requires it).
+     */
+    fun appGroupDocuments(catalogJson: String, groups: List<String>?): String {
+      val selected = groups ?: DEFAULT_APP_GROUPS
+      val documents = Json.parseToJsonElement(catalogJson).jsonArray
+      val packaged = documents.map { it.jsonObject["group"]?.jsonPrimitive?.content ?: error("packaged editor metadata without `group`") }
+      val known = packaged + NON_WIDGET_GROUPS.sorted()
+      val unknown = selected.filter { it !in known }
+      require(unknown.isEmpty()) {
+        "keliver.portal.json's composeGroups names ${unknown.joinToString { "`$it`" }}, which this relay does not know (known: ${known.joinToString()})"
+      }
+      require(selected.distinct().size == selected.size) { "keliver.portal.json's composeGroups names a group twice: $selected" }
+      require("core" in selected) { "keliver.portal.json's composeGroups must name `core` (the generated root requires it): $selected" }
+      return JsonArray(documents.filterIndexed { i, _ -> packaged[i] in selected }).toString()
+    }
 
     /** The `<group>.editor.json` files under [root]'s `keliver-compose-*-schema` directories, by group name. */
     fun groupFiles(root: File): List<File> = root.listFiles { f -> f.isDirectory && f.name.startsWith("keliver-compose-") && f.name.endsWith("-schema") }
@@ -184,47 +304,24 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
             doc = s(po, "doc"),
           )
         },
-      )
+      ).also { it.receiverScope = s(o, "receiverScope") }
     }
   }
 }
 
 /**
- * The ED0 flag. Off by default: [catalog] is null and the recogniser and write-back behave exactly
- * as before. On when a test (or a tool) sets a catalog for its thread with [with], or when the
- * system property `keliver.portal.ed0.catalog` names editor-metadata files (path-separated).
+ * The generated product catalog used by default. Recognition and write-back select generated
+ * entries only when the screen imports their guest declarations; other screens keep legacy routing.
  */
 object ComposeIngest {
-  const val PROPERTY: String = "keliver.portal.ed0.catalog"
-
   private val override = ThreadLocal<ComposeCatalog?>()
 
-  private val fromProperty: ComposeCatalog? by lazy {
-    System.getProperty(PROPERTY)?.takeIf { it.isNotBlank() }
-      ?.split(File.pathSeparator)?.map(::File)?.let(ComposeCatalog::load)
-  }
+  private val productCatalog by lazy(ComposeCatalog::loadProductResources)
 
-  /**
-   * The catalog when ED0's Compose-shaped ingest is on, else null. On, it needs the prototype
-   * `keliver-compose-values` on the classpath, which no shipped consumer has (portal-ingest takes it
-   * `compileOnly`): there it fails here, with that reason, rather than partway through a read.
-   */
-  fun catalog(): ComposeCatalog? = (override.get() ?: fromProperty)?.also { check(valuesPresent) { MISSING_VALUES } }
+  /** The product catalog, optionally overridden inside a test for a fixture catalog. */
+  fun catalog(): ComposeCatalog = override.get() ?: productCatalog
 
-  private const val MISSING_VALUES: String =
-    "ED0's Compose-shaped ingest is on, but the prototype keliver-compose-values is not on the classpath " +
-      "(portal-ingest takes it compileOnly, so no shipped tool carries it)"
-
-  private val valuesPresent: Boolean by lazy {
-    try {
-      Class.forName("dev.keliver.compose.ui.graphics.Color", false, ComposeIngest::class.java.classLoader)
-      true
-    } catch (_: ClassNotFoundException) {
-      false
-    }
-  }
-
-  /** Runs [block] with ED0 on for this thread, reading against [catalog]. */
+  /** Runs [block] with a fixture catalog for this thread. */
   fun <T> with(catalog: ComposeCatalog, block: () -> T): T {
     val before = override.get()
     override.set(catalog)

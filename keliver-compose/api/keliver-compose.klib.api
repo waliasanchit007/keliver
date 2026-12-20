@@ -67,6 +67,8 @@ final class dev.keliver.compose/FrameScope { // dev.keliver.compose/FrameScope|n
 }
 
 final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/KeliverHostFeatures|null[0]
+    final const val ANIMATED_CONTENT_1 // dev.keliver.compose/KeliverHostFeatures.ANIMATED_CONTENT_1|{}ANIMATED_CONTENT_1[0]
+        final fun <get-ANIMATED_CONTENT_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.ANIMATED_CONTENT_1.<get-ANIMATED_CONTENT_1>|<get-ANIMATED_CONTENT_1>(){}[0]
     final const val ANIMATION_AUDIT_1 // dev.keliver.compose/KeliverHostFeatures.ANIMATION_AUDIT_1|{}ANIMATION_AUDIT_1[0]
         final fun <get-ANIMATION_AUDIT_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.ANIMATION_AUDIT_1.<get-ANIMATION_AUDIT_1>|<get-ANIMATION_AUDIT_1>(){}[0]
     final const val CACHED_FRAME_1 // dev.keliver.compose/KeliverHostFeatures.CACHED_FRAME_1|{}CACHED_FRAME_1[0]
@@ -83,13 +85,26 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-RECORDED_DRAW_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.RECORDED_DRAW_1.<get-RECORDED_DRAW_1>|<get-RECORDED_DRAW_1>(){}[0]
     final const val SCHEMA_MISMATCH_REPORTS_1 // dev.keliver.compose/KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1|{}SCHEMA_MISMATCH_REPORTS_1[0]
         final fun <get-SCHEMA_MISMATCH_REPORTS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1.<get-SCHEMA_MISMATCH_REPORTS_1>|<get-SCHEMA_MISMATCH_REPORTS_1>(){}[0]
+    final const val SHARED_TRANSITION_1 // dev.keliver.compose/KeliverHostFeatures.SHARED_TRANSITION_1|{}SHARED_TRANSITION_1[0]
+        final fun <get-SHARED_TRANSITION_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.SHARED_TRANSITION_1.<get-SHARED_TRANSITION_1>|<get-SHARED_TRANSITION_1>(){}[0]
+    final const val THEME_SNAPSHOT_1 // dev.keliver.compose/KeliverHostFeatures.THEME_SNAPSHOT_1|{}THEME_SNAPSHOT_1[0]
+        final fun <get-THEME_SNAPSHOT_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.THEME_SNAPSHOT_1.<get-THEME_SNAPSHOT_1>|<get-THEME_SNAPSHOT_1>(){}[0]
 
+    final val COMPOSE_PREFIX // dev.keliver.compose/KeliverHostFeatures.COMPOSE_PREFIX|{}COMPOSE_PREFIX[0]
+        final fun <get-COMPOSE_PREFIX>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.COMPOSE_PREFIX.<get-COMPOSE_PREFIX>|<get-COMPOSE_PREFIX>(){}[0]
     final val all // dev.keliver.compose/KeliverHostFeatures.all|{}all[0]
         final fun <get-all>(): kotlin.collections/Set<kotlin/String> // dev.keliver.compose/KeliverHostFeatures.all.<get-all>|<get-all>(){}[0]
     final val requirements // dev.keliver.compose/KeliverHostFeatures.requirements|{}requirements[0]
         final fun <get-requirements>(): kotlin.collections/Map<kotlin/String, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose/KeliverHostFeatures.requirements.<get-requirements>|<get-requirements>(){}[0]
 
+    final fun compose(kotlin/String, kotlin/Int): kotlin.collections/Set<kotlin/String> // dev.keliver.compose/KeliverHostFeatures.compose|compose(kotlin.String;kotlin.Int){}[0]
+    final fun isComposeLevel(kotlin/String): kotlin/Boolean // dev.keliver.compose/KeliverHostFeatures.isComposeLevel|isComposeLevel(kotlin.String){}[0]
     final fun missingRequirements(kotlin.collections/Set<kotlin/String>): kotlin.collections/Map<kotlin/String, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose/KeliverHostFeatures.missingRequirements|missingRequirements(kotlin.collections.Set<kotlin.String>){}[0]
+}
+
+final object dev.keliver.compose/ThemeSnapshotState { // dev.keliver.compose/ThemeSnapshotState|null[0]
+    final val current // dev.keliver.compose/ThemeSnapshotState.current|{}current[0]
+        final fun <get-current>(): dev.keliver.ui/ThemeSnapshot // dev.keliver.compose/ThemeSnapshotState.current.<get-current>|<get-current>(){}[0]
 }
 
 final val dev.keliver.compose/LocalBackHandlersEnabled // dev.keliver.compose/LocalBackHandlersEnabled|{}LocalBackHandlersEnabled[0]
@@ -115,6 +130,7 @@ final val dev.keliver.compose/dev_keliver_compose_FrameCachePolicy$stableprop //
 final val dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop // dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop|#static{}dev_keliver_compose_FrameScope$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop // dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop|#static{}dev_keliver_compose_KeliverHostFeatures$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop // dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop|#static{}dev_keliver_compose_RedwoodComposeContent$stableprop[0]
+final val dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop // dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop|#static{}dev_keliver_compose_ThemeSnapshotState$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_WidgetNode$stableprop // dev.keliver.compose/dev_keliver_compose_WidgetNode$stableprop|#static{}dev_keliver_compose_WidgetNode$stableprop[0]
 
 final fun (dev.keliver/Modifier).dev.keliver.compose/cached(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose/cached|cached@dev.keliver.Modifier(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -129,6 +145,7 @@ final fun dev.keliver.compose/dev_keliver_compose_FrameCachePolicy$stableprop_ge
 final fun dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop_getter|dev_keliver_compose_FrameScope$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop_getter|dev_keliver_compose_KeliverHostFeatures$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop_getter|dev_keliver_compose_RedwoodComposeContent$stableprop_getter(){}[0]
+final fun dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop_getter|dev_keliver_compose_ThemeSnapshotState$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_WidgetNode$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_WidgetNode$stableprop_getter|dev_keliver_compose_WidgetNode$stableprop_getter(){}[0]
 final fun dev.keliver.compose/rememberFrameScope(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose/FrameScope // dev.keliver.compose/rememberFrameScope|rememberFrameScope(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 

@@ -33,6 +33,13 @@ data class TypeRef(
   val functionReturn: TypeRef? get() = if (isFunction) args.last() else null
   val simpleName: String get() = fq.substringAfterLast('.')
 
+  /**
+   * A function type's argument names as Compose declares them (`(newValue: String) -> Unit`), parallel to [functionParams],
+   * null where the declaration names none. Kept out of the constructor so it is not part of equality or [canonical]:
+   * a name changes no lock key (MS4-34 slice 2b).
+   */
+  var functionParamNames: List<String?> = emptyList()
+
   /** The canonical form used in lock keys: stable, readable, independent of imports. */
   fun canonical(): String = buildString {
     if (isFunction) {
@@ -54,6 +61,11 @@ data class ParamInfo(
   val hasDefault: Boolean,
   /** The default expression's source text, from the sources jar. */
   var defaultText: String? = null,
+  /**
+   * MS4-17f: the host's text where it differs from [defaultText] (a `defaultOverrides` entry's `;host:` part). The host's renderer has no
+   * local for a slot (`label`), only its presence flag, so a default that asks "is there a label" says it differently there.
+   */
+  var hostDefaultText: String? = null,
   /** The KDoc's `@param` text for this parameter, first sentence (MS4-10), from the sources jar. */
   var kdoc: String? = null,
 )
@@ -102,6 +114,7 @@ data class DeclInfo(
       append(pkg).append('/')
       owner?.let { append(it).append('#') }
       widgetReceiver?.let { append(it.simpleName).append('.') }
+      objectOwner?.let { append(it).append('.') }
       append(name)
       append(params.joinToString(",", "(", ")") { "${it.name}:${it.type.canonical()}" })
     }
@@ -111,7 +124,34 @@ data class DeclInfo(
    * is an extension of the guest's scope, and its renderer calls the receiver-less overload with
    * this overload's defaults (in Compose those overloads differ only in their default arguments).
    */
-  val widgetReceiver: TypeRef? get() = receiver?.takeIf { returns.fq != MODIFIER }
+  val widgetReceiver: TypeRef? get() = receiver?.takeIf { returns.fq != MODIFIER && objectOwner == null }
+
+  /** The object's fully qualified name for an object-member widget, else null. */
+  val objectOwnerFq: String? get() = objectOwner?.let { "$pkg.$it" }
+
+  /**
+   * MS4-17b (design §31): set by [ApiReader.find] when this widget extends a scope and Compose has no receiver-less
+   * overload with the same parameters (`SingleChoiceSegmentedButtonRowScope.SegmentedButton`, `RowScope.NavigationBarItem`,
+   * `TooltipScope.PlainTooltip`), unlike `ColumnScope.AnimatedVisibility`, whose plain overload the renderer calls.
+   */
+  var needsScope: Boolean = false
+
+  /**
+   * MS4-17h (design §40): the widget is a MEMBER of its scope class (`ExposedDropdownMenuBoxScope.ExposedDropdownMenu`; the spec
+   * `pkg.Scope#name(…)`), not an extension of it: the guest declares it in the scope's mirror, so a call needs no import, and the
+   * host calls it on the real scope as a member. [receiver] is the scope.
+   */
+  var isScopeMember: Boolean = false
+
+  /**
+   * MS4-18 remainder (design §32): the simple name of the `object` this widget is a composable MEMBER of
+   * (`PullToRefreshDefaults.Indicator`, spec `pkg.PullToRefreshDefaults#Indicator(…)`), or null. The guest declares the member in an
+   * object of the same name (so a call reads as Compose's), and the host calls `Owner.name(…)`.
+   */
+  var objectOwner: String? = null
+
+  /** The scope whose real host object the renderer is called on (§31), or null for every other declaration. */
+  val scopeReceiver: TypeRef? get() = widgetReceiver?.takeIf { needsScope }
 
   /** The guest's package for this declaration: `dev.keliver.` + the package without `androidx.`. */
   val mirrorPkg: String get() = mirrorPackage(pkg)

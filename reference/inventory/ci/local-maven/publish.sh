@@ -29,8 +29,12 @@ DIR="${1:?usage: $0 <maven-dir> <android|ios> <evidence-dir>}"
 PLATFORM="${2:?}"
 EV="${3:?}"
 case "$PLATFORM" in
-  android) PUBLICATIONS=kotlinMultiplatform,js,jvm,androidRelease,maven ;;
-  ios)     PUBLICATIONS=kotlinMultiplatform,js,iosSimulatorArm64,maven ;;
+  # pluginMaven and the compose-manifest plugin's marker (java-gradle-plugin's publications of
+  # :keliver-gradle-plugin; MS4-32 R1: the scaffolder applies dev.keliver.compose-manifest to the guest).
+  # MS4-32 slice 3b: every plugin marker (pluginMarkers), because the app's component modules apply
+  # dev.keliver.app-components, dev.keliver.schema and the generator plugins by id.
+  android) PUBLICATIONS=kotlinMultiplatform,js,jvm,androidRelease,maven,pluginMaven,pluginMarkers ;;
+  ios)     PUBLICATIONS=kotlinMultiplatform,js,jvm,iosSimulatorArm64,maven,pluginMaven,pluginMarkers ;;
   *) echo "publish.sh: the platform is android or ios, not $PLATFORM" >&2; exit 2 ;;
 esac
 [ ! -e "$DIR" ] || { echo "publish.sh: $DIR already exists; the repository must be a fresh directory" >&2; exit 2; }
@@ -46,25 +50,24 @@ lm_publish_version "$REPO" "$COMMIT" || { echo "publish.sh: $LM_ERROR" >&2; exit
 VERSION="$LM_PUBLISH_VERSION"
 
 # The artifacts the app and its hosts name, as this checkout's project paths.
-MODULES="$(
-  { grep -hoE "dev\.keliver:[a-z0-9-]+:" "$REPO/reference/inventory/app/build.gradle" \
-      "$REPO/scripts/templates/production-host/build.gradle" "$REPO/scripts/templates/ios-host/build.gradle"
-    echo "dev.keliver:keliver-image:"
-  } | cut -d: -f2 | sort -u | while read -r m; do
-    if [ -f "$REPO/$m/build.gradle" ] || [ -f "$REPO/$m/build.gradle.kts" ]; then echo ":$m"; fi
-  done | paste -sd, -
-)"
+MODULES="$(lm_publish_modules "$REPO" | paste -sd, -)"
 [ -n "$MODULES" ] || { echo "publish.sh: found no modules to publish" >&2; exit 1; }
 
 echo "==> local-maven: publishing this checkout's libraries ($PLATFORM) as $VERSION into $DIR"
 echo "    roots: $MODULES"
 t0=$(date +%s)
 set +e
+# -PkeliverLegacy (MS4-53 slice 3): keliver-material-* publish only with it, and the reference app's LEGACY
+# screens (reference/inventory/app) and the 0.4 line's host dependencies name them. Only into this disposable
+# local repository; neither Central workflow passes it. Goes when the legacy reference app does (MS6).
 # No daemon and the Kotlin compiler in-process: nothing of this build stays in memory for the
 # emulator or the simulator that follows it.
-( cd "$REPO" && ./gradlew --console=plain --no-configuration-cache --no-daemon \
+# One retry, with a back-off, only for a Plugin Portal resolution failure (com.gradle.develocity
+# 4.1 on 2026-12-13/14: the run's own log showed it at the Portal, not an offline flag).
+( cd "$REPO" && bash "$REPO/scripts/ci-retry-on-resolution-flake.sh" ./gradlew --console=plain --no-configuration-cache --no-daemon \
     -Pkotlin.compiler.execution.strategy=in-process \
     -I "$HERE/publish.init.gradle" \
+    -PkeliverLegacy \
     -PkeliverVersion="$VERSION" -PkeliverRefMavenDir="$DIR" \
     -PkeliverRefModules="$MODULES" -PkeliverRefPublications="$PUBLICATIONS" \
     -DRELEASE_SIGNING_ENABLED=false \
@@ -72,9 +75,12 @@ set +e
 rc=$?
 set -e
 secs=$(( $(date +%s) - t0 ))
+# The retry's warning (and the marker's HTTP status it prints) went to the log file: show them in the
+# job log whether or not the retried publish passed. secs then includes the first attempt and the back-off.
+grep -E '::warning::resolution flake|resolution flake: HTTP status' "$EV/local-maven-publish.log" >&2 || true
 if [ "$rc" -ne 0 ]; then
   echo "publish.sh: the publish failed (exit $rc, ${secs} s):" >&2
-  grep -E "What went wrong|^e: |error:" -A4 "$EV/local-maven-publish.log" | head -40 >&2
+  grep -E "What went wrong|^e: |error:" -A12 "$EV/local-maven-publish.log" | head -60 >&2
   exit 1
 fi
 {

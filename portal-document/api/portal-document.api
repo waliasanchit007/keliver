@@ -10,6 +10,43 @@ public final class dev/keliver/portal/document/ArithmeticKt {
 	public static final fun withoutArithmetic (Ldev/keliver/portal/document/UiDocument;)Ldev/keliver/portal/document/UiDocument;
 }
 
+public final class dev/keliver/portal/document/ComposeNodes {
+	public static final field INSTANCE Ldev/keliver/portal/document/ComposeNodes;
+	public final fun addModifierElement (Ldev/keliver/portal/document/DocNode$Widget;Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;Ljava/lang/String;Z)Ldev/keliver/portal/document/ComposeNodes$NewOps;
+	public static synthetic fun addModifierElement$default (Ldev/keliver/portal/document/ComposeNodes;Ldev/keliver/portal/document/DocNode$Widget;Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Ldev/keliver/portal/document/ComposeNodes$NewOps;
+	public final fun newNode-MI269o4 (Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;JLjava/lang/String;Z)Ldev/keliver/portal/document/ComposeNodes$NewNode;
+	public static synthetic fun newNode-MI269o4$default (Ldev/keliver/portal/document/ComposeNodes;Ldev/keliver/portal/ComposeWidgetCatalog$Entry;Ljava/util/List;JLjava/lang/String;ZILjava/lang/Object;)Ldev/keliver/portal/document/ComposeNodes$NewNode;
+	public final fun nextElementIndex (Ldev/keliver/portal/document/DocNode$Widget;)I
+	public final fun requiredEvent (Ldev/keliver/portal/ComposeWidgetCatalog$Entry;)Ljava/lang/String;
+	public final fun wireEvent (Ldev/keliver/portal/document/DocNode$Widget;Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/portal/document/DocOp;
+}
+
+public abstract interface class dev/keliver/portal/document/ComposeNodes$NewNode {
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewNode$Built : dev/keliver/portal/document/ComposeNodes$NewNode {
+	public fun <init> (Ldev/keliver/portal/document/DocNode$Widget;)V
+	public final fun getNode ()Ldev/keliver/portal/document/DocNode$Widget;
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewNode$Refused : dev/keliver/portal/document/ComposeNodes$NewNode {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getWhy ()Ljava/lang/String;
+}
+
+public abstract interface class dev/keliver/portal/document/ComposeNodes$NewOps {
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewOps$Ops : dev/keliver/portal/document/ComposeNodes$NewOps {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getOps ()Ljava/util/List;
+}
+
+public final class dev/keliver/portal/document/ComposeNodes$NewOps$Refused : dev/keliver/portal/document/ComposeNodes$NewOps {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getWhy ()Ljava/lang/String;
+}
+
 public final class dev/keliver/portal/document/CondTerm {
 	public static final field Companion Ldev/keliver/portal/document/CondTerm$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLdev/keliver/portal/document/PropValue;)V
@@ -127,22 +164,24 @@ public final class dev/keliver/portal/document/DocNode$RawCode$Companion {
 
 public final class dev/keliver/portal/document/DocNode$Widget : dev/keliver/portal/document/DocNode {
 	public static final field Companion Ldev/keliver/portal/document/DocNode$Widget$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-LzMeRwk ()J
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/Map;
 	public final fun component4 ()Ljava/util/Map;
 	public final fun component5 ()Ljava/util/List;
 	public final fun component6 ()Ljava/lang/String;
-	public final fun copy-hec0-ew (JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;)Ldev/keliver/portal/document/DocNode$Widget;
-	public static synthetic fun copy-hec0-ew$default (Ldev/keliver/portal/document/DocNode$Widget;JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/portal/document/DocNode$Widget;
+	public final fun component7 ()Z
+	public final fun copy-Q2CW9ik (JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;Z)Ldev/keliver/portal/document/DocNode$Widget;
+	public static synthetic fun copy-Q2CW9ik$default (Ldev/keliver/portal/document/DocNode$Widget;JLjava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Ldev/keliver/portal/document/DocNode$Widget;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChildren ()Ljava/util/List;
 	public final fun getExplicitId ()Ljava/lang/String;
 	public fun getHandle-LzMeRwk ()J
 	public final fun getModifiers ()Ljava/util/Map;
 	public final fun getProps ()Ljava/util/Map;
+	public final fun getSynthetic ()Z
 	public final fun getType ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -457,6 +496,20 @@ public final synthetic class dev/keliver/portal/document/DocOp$SetProp$$serializ
 
 public final class dev/keliver/portal/document/DocOp$SetProp$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/portal/document/DocumentKind : java/lang/Enum {
+	public static final field Generated Ldev/keliver/portal/document/DocumentKind;
+	public static final field Legacy Ldev/keliver/portal/document/DocumentKind;
+	public static final field Neutral Ldev/keliver/portal/document/DocumentKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/portal/document/DocumentKind;
+	public static fun values ()[Ldev/keliver/portal/document/DocumentKind;
+}
+
+public final class dev/keliver/portal/document/DocumentKindKt {
+	public static final fun documentKindOf (Ldev/keliver/portal/document/DocNode;)Ldev/keliver/portal/document/DocumentKind;
+	public static final fun typedByItsKind (Ldev/keliver/portal/document/UiDocument;Ldev/keliver/portal/WidgetCatalog;Ldev/keliver/portal/WidgetCatalog;Ldev/keliver/portal/document/DocumentKind;)Ldev/keliver/portal/document/UiDocument;
 }
 
 public final class dev/keliver/portal/document/Handle {
@@ -903,7 +956,7 @@ public final class dev/keliver/portal/document/TemplatesListsKt {
 
 public final class dev/keliver/portal/document/UiDocument {
 	public static final field Companion Ldev/keliver/portal/document/UiDocument$Companion;
-	public fun <init> (Ljava/lang/String;Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/document/Contract;JJ)V
+	public fun <init> (Ljava/lang/String;Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/document/Contract;JJLdev/keliver/portal/WidgetCatalog;)V
 	public final fun apply (Ldev/keliver/portal/document/DocOp;)Ldev/keliver/portal/document/UiDocument$ApplyResult;
 	public final fun applyBatch (Ljava/util/List;)Ldev/keliver/portal/document/UiDocument$TryBatch;
 	public final fun component1 ()Ljava/lang/String;
@@ -911,10 +964,12 @@ public final class dev/keliver/portal/document/UiDocument {
 	public final fun component3 ()Ldev/keliver/portal/document/Contract;
 	public final fun component4 ()J
 	public final fun component5 ()J
-	public final fun copy (Ljava/lang/String;Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/document/Contract;JJ)Ldev/keliver/portal/document/UiDocument;
-	public static synthetic fun copy$default (Ldev/keliver/portal/document/UiDocument;Ljava/lang/String;Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/document/Contract;JJILjava/lang/Object;)Ldev/keliver/portal/document/UiDocument;
+	public final fun component6 ()Ldev/keliver/portal/WidgetCatalog;
+	public final fun copy (Ljava/lang/String;Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/document/Contract;JJLdev/keliver/portal/WidgetCatalog;)Ldev/keliver/portal/document/UiDocument;
+	public static synthetic fun copy$default (Ldev/keliver/portal/document/UiDocument;Ljava/lang/String;Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/document/Contract;JJLdev/keliver/portal/WidgetCatalog;ILjava/lang/Object;)Ldev/keliver/portal/document/UiDocument;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun find-07mV84Y (J)Ldev/keliver/portal/document/DocNode;
+	public final fun getCatalog ()Ldev/keliver/portal/WidgetCatalog;
 	public final fun getContract ()Ldev/keliver/portal/document/Contract;
 	public final fun getNextHandle ()J
 	public final fun getRoot ()Ldev/keliver/portal/document/DocNode;
@@ -924,16 +979,6 @@ public final class dev/keliver/portal/document/UiDocument {
 	public final fun replay (Ljava/util/List;)Ldev/keliver/portal/document/UiDocument;
 	public fun toString ()Ljava/lang/String;
 	public final fun tryApply (Ldev/keliver/portal/document/DocOp;)Ldev/keliver/portal/document/UiDocument$TryResult;
-}
-
-public final synthetic class dev/keliver/portal/document/UiDocument$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Ldev/keliver/portal/document/UiDocument$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/portal/document/UiDocument;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/portal/document/UiDocument;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 }
 
 public final class dev/keliver/portal/document/UiDocument$ApplyResult {
@@ -963,6 +1008,7 @@ public final class dev/keliver/portal/document/UiDocument$BatchResult {
 }
 
 public final class dev/keliver/portal/document/UiDocument$Companion {
+	public final fun decode (Ljava/lang/String;Ldev/keliver/portal/WidgetCatalog;)Ldev/keliver/portal/document/UiDocument;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

@@ -10,9 +10,29 @@ import dev.keliver.compose.ui.Modifier
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when no group generated it. */
 @Composable
 internal fun renderGenerated(type: String, a: CanvasArgs, modifier: Modifier, slots: CanvasSlots): Boolean =
-  renderGeneratedGatea(type, a, modifier, slots)
+  renderGeneratedCore(type, a, modifier, slots) ||
+  renderGeneratedCoil(type, a, modifier, slots) ||
+  renderGeneratedMaterial3Pickers(type, a, modifier, slots) ||
+  renderGeneratedMaterial3Overlays(type, a, modifier, slots)
+
+/** Why no group draws the widget node of [type] (a widget one of them skips), or null. */
+internal fun skippedGenerated(type: String): String? =
+  skippedGeneratedCore(type) ?:
+  skippedGeneratedCoil(type) ?:
+  skippedGeneratedMaterial3Pickers(type) ?:
+  skippedGeneratedMaterial3Overlays(type)
 
 /** Appends the modifier element [key] (`<name>#<tag>`) to [m]; null when no group generated it, it misses an argument or its scope. */
 @Composable
-internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scope: Any?): Modifier? =
-  applyGeneratedGatea(m, key, a, scope)
+internal fun applyGenerated(m: Modifier, key: String, a: CanvasArgs, scopes: ScopeChain): Modifier? =
+  applyGeneratedCore(m, key, a, scopes) ?:
+  applyGeneratedCoil(m, key, a, scopes) ?:
+  applyGeneratedMaterial3Pickers(m, key, a, scopes) ?:
+  applyGeneratedMaterial3Overlays(m, key, a, scopes)
+
+/** The DSL marker of [scope] (`LayoutScopeMarker` of a `RowScope`), or null: where a receiver search stops (MS4-30 slice 4). */
+internal fun scopeMarkerOf(scope: Any): String? =
+  scopeMarkerCore(scope) ?:
+  scopeMarkerCoil(scope) ?:
+  scopeMarkerMaterial3Pickers(scope) ?:
+  scopeMarkerMaterial3Overlays(scope)

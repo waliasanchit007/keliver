@@ -1,0 +1,13 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# Keliver: the relay records this app's resolved document store here. Machine
+# specific — do not commit.
+.gradle/keliver-store-path
+
+# Editors / OS
+.DS_Store
+*.iml
+.idea/

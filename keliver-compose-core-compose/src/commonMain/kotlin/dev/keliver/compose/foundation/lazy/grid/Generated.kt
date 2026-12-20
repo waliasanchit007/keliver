@@ -118,6 +118,7 @@ public fun LazyHorizontalGrid(
 
 /** The guest's `androidx.compose.foundation.lazy.grid.LazyGridItemScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.lazy.grid.LazyGridScopeMarker
 public interface LazyGridItemScope {
   /** This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
   @androidx.compose.runtime.Stable
@@ -139,6 +140,10 @@ public interface LazyGridItemScope {
 @PublishedApi
 internal object LazyGridItemScopeInstance : LazyGridItemScope
 
+/** The guest's `androidx.compose.foundation.lazy.grid.LazyGridScopeMarker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */
+@DslMarker
+public annotation class LazyGridScopeMarker
+
 @Deprecated("Keliver: `GridItemSpan` (function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun GridItemSpan(currentLineSpan: Any?): Nothing = throw UnsupportedOperationException()
@@ -150,10 +155,6 @@ public fun LazyGridPrefetchStrategy(nestedPrefetchItemCount: Any? = null): Nothi
 @Deprecated("Keliver: `LazyLayoutScrollScope` (function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LazyLayoutScrollScope(state: Any?, scrollScope: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberLazyGridState` (composable function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberLazyGridState(initialFirstVisibleItemIndex: Any?, initialFirstVisibleItemScrollOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberLazyGridState` (composable function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -186,8 +187,4 @@ public interface LazyGridPrefetchScope
 @Deprecated("Keliver: `LazyGridPrefetchStrategy` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface LazyGridPrefetchStrategy
-
-@Deprecated("Keliver: `LazyGridScopeMarker` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public annotation class LazyGridScopeMarker
 

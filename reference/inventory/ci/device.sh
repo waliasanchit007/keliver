@@ -71,6 +71,8 @@ skip(){ printf '  SKIP  %s\n' "$1"; echo "SKIP $1" >> "$EV/device.results"; }
 sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 # shellcheck source=start-lines.sh
 . "$HERE/start-lines.sh"  # took_release, cache_start_after_failed_lookup, lookups_in: either start policy
+# shellcheck source=anr-dump.sh
+. "$HERE/anr-dump.sh"  # anr_dump: a uiautomator dump that taps "Wait" on the system's ANR dialog (W2, W3)
 : > "$EV/device.results"
 # The route prepare.sh took (its route.txt), named in these results too.
 [ -f "$EV/route.txt" ] && echo "ROUTE $(cat "$EV/route.txt")" >> "$EV/device.results"
@@ -237,12 +239,18 @@ portal_up "$APP" "$EV/relay-A-1.log" && ok "the relay for this app is up" || bad
 ( cd "$APP/src/jsMain/kotlin/logic" && sha256 *.kt ) > "$EV/logic-before.sha256"
 ( cd "$APP" && git status --porcelain ) > "$EV/git-status-before-edit.txt"
 V="$(curl -sf "http://localhost:$RELAY_PORT/doc?project=default&screen=inventory" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+# The size edit, in the shape the screen's code takes: target 2 is a StyledText on every leg. The legacy
+# one and the ported route's app component (MS4-32 slice 3b; recipe `fontSize: Int`) both have an Int
+# fontSize, so the literal is an Int. (Before 3b the ported route's target was the generated Text, whose
+# TextUnit fontSize is a "c" literal of its wire JSON text, "30sp"; the relay refuses that on an Int
+# parameter: "its properties would read differently".)
+FS_LIT='{"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}'; FS_SRC='fontSize = 30,'
 cat > "$WORK/op-title.json" <<EOF
 {"baseVersion": $V, "envelope": {"session": "reference-app", "atMillis": 0}, "ops": [
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "text",
   "value": {"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "s", "s": "Stockroom"}},
  {"kind": "dev.keliver.portal.document.DocOp.SetProp", "target": 2, "name": "fontSize",
-  "value": {"kind": "dev.keliver.portal.document.PropValue.Lit", "tag": "i", "i": 30}}]}
+  "value": $FS_LIT}]}
 EOF
 curl -s -X POST --data-binary @"$WORK/op-title.json" "http://localhost:$RELAY_PORT/ops?project=default&screen=inventory" > "$EV/ops-title.json"
 grep -q '"ok":true' "$EV/ops-title.json" && ok "D2: the relay applied the title edit: $(cat "$EV/ops-title.json")" || bad "D2: the edit was rejected: $(cat "$EV/ops-title.json")"
@@ -254,7 +262,7 @@ cat "$EV/d14-screen.diff" | sed 's/^/    /'
 [ "$(cat "$EV/d14-numstat.txt")" = "$(printf '2\t2\tsrc/jsMain/kotlin/screens/inventory.kt')" ] \
   && ok "D2: the source change is 2 lines in screens/inventory.kt and nothing else tracked" \
   || bad "D2: unexpected change set: $(tr '\n' ';' < "$EV/d14-numstat.txt")"
-grep -q '^+      text = "Stockroom",' "$EV/d14-screen.diff" && grep -q '^+      fontSize = 30,' "$EV/d14-screen.diff" \
+grep -q '^+      text = "Stockroom",' "$EV/d14-screen.diff" && grep -qF "+      $FS_SRC" "$EV/d14-screen.diff" \
   && ok "D2: the diff is exactly the title text and size" || bad "D2: the diff is not the edit"
 grep -q 'Compiled_inventory.kt' "$EV/git-status-after-edit.txt" && ok "D2: the Compiled_inventory.kt stamp appeared" || bad "D2: no version stamp"
 ( cd "$APP/src/jsMain/kotlin/logic" && sha256 *.kt ) > "$EV/logic-after.sha256"
@@ -284,6 +292,28 @@ PUB="$(cat "$EV/app-public-key.hex")"
 # P2: only v1 (title Inventory) is published, although the SOURCE now says
 # Stockroom, so a screen reading Inventory is the signed bundle, not the source.
 curl -sf "http://localhost:$RELAY_PORT/bundles/latest?widgetVersion=1&caps=" > "$EV/latest-p2.json"; cat "$EV/latest-p2.json"; echo
+# The production host looks its bundle up ONCE at its first start, with a 5 s connect
+# timeout, and a fresh emulator's route to the host machine can come up a minute after
+# adb answers (run 47569830849, 2026-12-05: "failed to connect to /10.0.2.2 (port 8077)
+# after 5000ms", P2 failed; every later launch reached the relay). So, on the emulator
+# route only, wait up to 60 s until the DEVICE can reach the relay's address before the
+# first launch. No check's meaning or threshold changes: on a timeout this prints a NOTE
+# and the P2 checks report the real outcome. The probe is the image's toybox `nc` (in
+# every Android image since 6): an HTTP request to /devstate, answered by the relay with
+# an HTTP status line; no `-z`, whose toybox support varies.
+if [ "$DEVICE_KIND" = emulator ] && [ "$IS_EMU" = 1 ]; then
+  reach_start=$SECONDS; reached=0
+  while [ $((SECONDS - reach_start)) -lt 60 ]; do
+    if adb -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 $HOST_ADDR $RELAY_PORT" 2>/dev/null \
+         | tr -d '\r' | grep -q '^HTTP/'; then reached=1; break; fi
+    sleep 2
+  done
+  if [ "$reached" = 1 ]; then
+    echo "    emulator reaches $HOST_ADDR:$RELAY_PORT after $((SECONDS - reach_start)) s"
+  else
+    echo "    NOTE: the emulator did not reach $HOST_ADDR:$RELAY_PORT within 60 s; launching anyway, P2 reports the outcome"
+  fi
+fi
 launch prod "$EV/logcat-prod-v1.txt"
 adb -s "$SERIAL" shell pm list packages | tr -d '\r' | grep -qx "package:$PROD_ID" \
   && ok "P1: the production host is its own app ($PROD_ID), not the generic development host" \
@@ -395,13 +425,22 @@ grep -q "$HOST_TAG: verifying manifests with portal-ed25519 ${PUB:0:8}" "$EV/log
   || bad "P7: no load offline"
 drive title Stockroom P7; fold "P7: Stockroom offline" $?
 
-# local-maven: prepare.sh built only the production host; the rows after P7 stay on the other two
-# routes for now (prepare.results lists them). MS4-04's S1-S4 need this checkout's libraries (the
-# 0.5 line's schema-mismatch reports), so they run on this route only.
+# local-maven: after P7 this route runs MS4-04's S1-S4 (they need this checkout's libraries: the
+# 0.5 line's schema-mismatch reports, so this route only), then, since MS4-32 slice 4, W3's static
+# rows (S2-S17d, with R1, W4.x and the S7/S9 offline rows) and M0's timing rows (T1-T4; T0 is
+# prepare.sh's), all on the PORTED app and the generated host. W2, W5's rows, WS6, W8 and A1 stay
+# on the other two routes (prepare.results and below list them).
 if [ "$LIBRARIES" = local-maven ]; then
   # shellcheck source=ms4-04/android-mismatch.sh
   . "$HERE/ms4-04/android-mismatch.sh"
-  skip "W3, W2, W5, WS6, M0, W8 and A1: not on the local-maven route yet (prepare.sh built none of their hosts); the repo-scaffold job runs them"
+  echo "ROWS local-maven: P1-P7, MS4-04 S1-S4, U0, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T0-T4)" >> "$EV/device.results"
+  # shellcheck source=w3/android-static.sh
+  . "$HERE/w3/android-static.sh"
+  # shellcheck source=m0/site-v9.sh
+  . "$HERE/m0/site-v9.sh"
+  # shellcheck source=m0/android-timing.sh
+  . "$HERE/m0/android-timing.sh"
+  skip "W2, W5's rows, WS6, W8 and A1: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh"
   echo "device: passed $pass, failed $fail"
   [ "$fail" -eq 0 ]; exit $?
 fi

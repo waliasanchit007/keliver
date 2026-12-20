@@ -217,7 +217,7 @@ class RemoteObjectEmitTest {
   }
 
   @Test fun theDateRangePickerRestoresItsSelection() {
-    val specs = loadConfig(File("core.json")).remoteObjects
+    val specs = loadConfig(File("material3-pickers.json")).remoteObjects
     val spec = specs.single { it.startsWith("androidx.compose.material3.DateRangePickerState") }
     val (result, _) = emit(listOf(spec))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
@@ -228,6 +228,58 @@ class RemoteObjectEmitTest {
   @Test fun aStateClassWithNoCrossingFactoryIsRefusedWithAClearMessage() {
     val e = kotlin.runCatching { emit(listOf("androidx.compose.foundation.pager.PagerState#rememberNoSuchThing")) }.exceptionOrNull()
     assertTrue(e?.message?.contains("Name the factory") == true, "$e")
+  }
+
+  private val swipeFq = "androidx.compose.material3.SwipeToDismissBoxState"
+
+  private fun emitPerFrame(vararg fields: String): Triple<RemoteObjectEmitter.Result, Lock, LockBuilder> {
+    val builder = LockBuilder(Lock("t"))
+    val cfg = Config(
+      "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+      perFrameFields = fields.toList(),
+    )
+    val result = RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(swipeFq))
+    return Triple(result, builder.build(), builder)
+  }
+
+  /**
+   * MS4-51b slice 2a (design §37.1): `perFrameFields` marks a Float field, or a no-argument Float function, as a per-frame
+   * input. The function crosses (it was a compile-time error), the factory registers both with their ranges, the lock's
+   * types carry the ranges (so a change is a lock change), and the host's dispatcher reads them typed.
+   */
+  @Test fun aPerFrameFieldIsAnInputWithItsRangesInTheLock() {
+    val (result, lock) = emitPerFrame("$swipeFq#progress=0..1;0..1", "$swipeFq#requireOffset()=-16777216..16777216;-1000..1000")
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    val entry = lock.remotes.getValue(swipeFq)
+    val offset = entry.params.getValue("requireOffset()")
+    val progress = entry.params.getValue("progress")
+    assertTrue("public fun requireOffset(): kotlin.Float = remote.read($offset)?.jsonPrimitive?.floatOrNull ?: throw IllegalStateException(" in guest)
+    assertTrue("returns a value synchronously" !in guest.substringAfter("class SwipeToDismissBoxState").substringBefore("\n}\n"), "requireOffset is no longer a stub")
+    assertTrue("r.perFrame($progress, dev.keliver.compose.remote.PerFrameField(\"SwipeToDismissBoxState.progress\", 0.0f, 1.0f, 0.0f, 1.0f))" in guest)
+    assertTrue("r.perFrame($offset, dev.keliver.compose.remote.PerFrameField(\"SwipeToDismissBoxState.requireOffset()\", -1.6777216E7f, 1.6777216E7f, -1000.0f, 1000.0f))" in guest)
+    assertEquals("0.0..1.0;0.0..1.0", entry.types["@perFrame.progress"])
+    assertEquals("kotlin.Float", entry.types["requireOffset()"])
+    assertTrue("override fun readFloat(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int): Float = when (member) {\n    $progress -> state.progress" in host, host)
+    // Only a class with per-frame members registers in the root's registry (review of #451, L1).
+    assertTrue("override val hasPerFrameMembers: Boolean get() = true" in host, host)
+    // Without the config the function stays a compile-time error and nothing is registered.
+    val (plain, plainLock) = emitPerFrame()
+    val plainGuest = plain.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    assertTrue("`SwipeToDismissBoxState.requireOffset` returns a value synchronously" in plainGuest)
+    assertTrue(
+      "r.perFrame(" !in plainGuest && "readFloat" !in plain.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt") &&
+        "hasPerFrameMembers" !in plain.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt"),
+    )
+    assertTrue(plainLock.remotes.getValue(swipeFq).types.keys.none { it.startsWith("@perFrame.") })
+  }
+
+  @Test fun aPerFrameFieldThatIsNotAFloatOrOutOfItsDomainIsRefused() {
+    fun refusal(vararg fields: String) = kotlin.runCatching { emitPerFrame(*fields) }.exceptionOrNull()?.message.orEmpty()
+    assertTrue("has no Float field or no-argument Float function `currentValue`" in refusal("$swipeFq#currentValue=0..1;0..1"))
+    assertTrue("the usual range must lie inside the domain" in refusal("$swipeFq#progress=0..1;0..2"))
+    assertTrue("not remote objects of this group" in refusal("androidx.compose.foundation.pager.PagerState#currentPageOffsetFraction=-1..1;-1..1"))
+    assertTrue("has no `=<lo>..<hi>;<usual>`" in refusal("$swipeFq#progress"))
   }
 
   @Test fun coverageOfTheNineteenStateClasses() {
@@ -256,8 +308,12 @@ class RemoteObjectEmitTest {
     }
     report.append("| **classified, 19 classes** | ${totals.joinToString(" | ")} |\n\n")
     // The classes `core.json` generates today: the ones with a factory whose arguments cross (the rest wait for G1).
-    val specs = loadConfig(File("core.json")).remoteObjects
-    val generated = RemoteObjectEmitter(index, src, config(), LockBuilder(Lock("t"))).generate(specs).classes
+    // SIZE_OPTIONS step 3: the same fifteen, in three groups (core keeps ten; the pickers and the overlays hold the rest).
+    // MS4-50: each group runs under its OWN config (core's `enumDefaultFactories` matter for WideNavigationRailState).
+    val generated = listOf("core.json", "material3-pickers.json", "material3-overlays.json").flatMap { file ->
+      val groupConfig = loadConfig(File(file))
+      RemoteObjectEmitter(index, src, groupConfig, LockBuilder(Lock("t"))).generate(groupConfig.remoteObjects).classes
+    }
     val generatedTotals = IntArray(5)
     for (c in generated) counts(c.members).forEachIndexed { i, n -> generatedTotals[i] += n }
     report.append("| **generated, ${generated.size} classes** | ${generatedTotals.joinToString(" | ")} |\n\nError stubs:\n")
@@ -266,11 +322,16 @@ class RemoteObjectEmitTest {
     println(report)
     // The numbers the PR and docs/MS4_PLAN.md's MS4-43 row quote: observed, awaited, not awaited, setters, error stubs.
     assertEquals(19, STATES.size)
-    assertEquals(15, generated.size)
+    assertEquals(17, generated.size) // MS4-50 adds WideNavigationRailState and MS4-50b CarouselState (not among the 19 surveyed classes)
     // MS4-39: public enums cross by name (the error stubs fell from 71 to 59 and the observed fields rose from 71 to 79), and
     // DrawerState and SnackbarHostState are classified with their enum members.
     assertEquals(listOf(79, 22, 8, 13, 59), totals.toList(), "classified over the 19 classes")
-    assertEquals(listOf(66, 21, 7, 13, 38), generatedTotals.toList(), "generated over the 15 classes (MS4-39 adds PullToRefreshState)")
+    // MS4-50: WideNavigationRailState adds 3 observed fields (isAnimating, targetValue, currentValue) and 4 awaited commands
+    // (expand, collapse, toggle, snapTo): 69, 25.
+    // MS4-50b's CarouselState: 6 observed, 2 awaited (scrollToItem, animateScrollToItem), 3 error stubs.
+    // MS4-51b slice 2a: core's `perFrameFields` makes `SwipeToDismissBoxState.requireOffset()` a per-frame field function
+    // (it crosses), so the error stubs fall from 41 to 40.
+    assertEquals(listOf(75, 27, 7, 13, 40), generatedTotals.toList(), "generated over the 17 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState, MS4-50b CarouselState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
     // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
     // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState

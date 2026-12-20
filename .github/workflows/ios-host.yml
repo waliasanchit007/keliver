@@ -82,6 +82,8 @@ on:
     paths:
       - "scripts/keliver-new-ios-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-app-components.py"
+      - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-ios-host-selftest.sh"
       - "scripts/fixtures/host-0.4.1/**"
       - "scripts/templates/ios-host/**"
@@ -110,6 +112,10 @@ on:
       # checkout's publish wiring, keliver-portal and the WHOLE relay (lm_relay_kit
       # builds portal-relay; the central legs run the zip's).
       - "reference/inventory/ci/local-maven/**"
+      # MS4-32 slice 2: the local-maven leg's app is the port onto the generated API, and the comparison
+      # job reads both legs' OCR.
+      - "reference/inventory/app-0.5/**"
+      - "reference/inventory/ci/compare/**"
       - "reference/inventory/ci/annotate-failures.sh"
       - "scripts/keliver-new-publish-target.sh"
       - "scripts/keliver-portal"
@@ -121,6 +127,8 @@ on:
     paths:
       - "scripts/keliver-new-ios-host.sh"
       - "scripts/keliver-runtime-line.sh"
+      - "scripts/keliver-app-components.py"
+      - "scripts/keliver-app-components-fixture.sh"
       - "scripts/keliver-new-ios-host-selftest.sh"
       - "scripts/fixtures/host-0.4.1/**"
       - "scripts/templates/ios-host/**"
@@ -149,6 +157,10 @@ on:
       # checkout's publish wiring, keliver-portal and the WHOLE relay (lm_relay_kit
       # builds portal-relay; the central legs run the zip's).
       - "reference/inventory/ci/local-maven/**"
+      # MS4-32 slice 2: the local-maven leg's app is the port onto the generated API, and the comparison
+      # job reads both legs' OCR.
+      - "reference/inventory/app-0.5/**"
+      - "reference/inventory/ci/compare/**"
       - "reference/inventory/ci/annotate-failures.sh"
       - "scripts/keliver-new-publish-target.sh"
       - "scripts/keliver-portal"
@@ -163,9 +175,9 @@ on:
       # pull request this workflow's paths trigger, and the nightly run, run both
       # legs of the OTA job; a library-only pull request does not trigger it).
       libraries:
-        description: "central (the published-only proof), or local-maven: this checkout's libraries, from a local Maven repository"
+        description: "central (the published-only proof), local-maven: this checkout's libraries, from a local Maven repository, or both (the two legs, then the legacy-to-Compose comparison job)"
         type: choice
-        options: [central, local-maven]
+        options: [central, local-maven, both]
         default: central
 permissions:
   contents: read
@@ -235,7 +247,10 @@ jobs:
           LOCK=(); if [ "$SELF_HOSTED" = true ] && [ -x "$(cat "$HOME/.keliver-ci/lock-cmd" 2>/dev/null)" ]; then LOCK=("$(cat "$HOME/.keliver-ci/lock-cmd")" "ci:ios-host-selftest"); fi
           if [ "${#LOCK[@]}" -gt 0 ]; then echo "lock: waiting for and holding ${LOCK[0]}"
           elif [ "$SELF_HOSTED" = true ]; then echo "lock: NOT used (~/.keliver-ci/lock-cmd is missing or does not name an executable)"; fi
-          "${LOCK[@]}" bash scripts/keliver-new-ios-host-selftest.sh "$RUNNER_TEMP/selftest" --build \
+          # The retry wrapper re-runs the self-test ONCE (RETRY_DELAYS=60), and only when its output is a Plugin
+          # Portal outage and the first attempt left room: RETRY_BUDGET=1800 s keeps both attempts inside this job's
+          # 60 minutes (a late failure after the cold Kotlin/Native link is not retried).
+          RETRY_DELAYS=60 RETRY_BUDGET=1800 "${LOCK[@]}" bash scripts/ci-retry-on-resolution-flake.sh bash scripts/keliver-new-ios-host-selftest.sh "$RUNNER_TEMP/selftest" --build \
             | tee "$GITHUB_WORKSPACE/ios-evidence/selftest.txt"
       # Saved from main only: one copy, not one per pull request (the
       # repository's cache space is shared with ci.yml's).
@@ -267,7 +282,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule') && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
+        libraries: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) && '["central","local-maven"]' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'local-maven') && '["local-maven"]' || '["central"]') }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
     # Observed 99-175 minutes with M0 and T2 (runner speed varies: one run took
     # 366, and run 42691755854 was cut off at 200 minutes, every phase about 1.6x
@@ -436,7 +451,7 @@ jobs:
           { echo "### local-maven: this checkout's libraries (iOS)"; echo; echo '```'
             cat "$GITHUB_WORKSPACE/ios-evidence/local-maven-publish.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: iOS production OTA on the simulator — P1–P7
+      - name: iOS production OTA on the simulator — P1–P7 (local-maven also W3, R2 and M0 T1–T4)
         env:
           SELF_HOSTED: ${{ runner.environment == 'self-hosted' }}
         run: |
@@ -485,5 +500,46 @@ jobs:
         with:
           name: ios-host${{ matrix.libraries == 'local-maven' && '-local-maven' || '' }}-evidence-${{ github.run_id }}
           path: ios-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+  # MS4-32 slice 2 (owner decision D3, 2026-12-12): the legacy app (the central leg, published-only) against its
+  # port onto the generated API (the local-maven leg), by the app's accessibility tree (ci/m0/ios-tap's
+  # DumpStrings, <label>.ax.tsv; the OCR of the screenshots is a diagnostic only) for the same states (P2 "Inventory", the item screen of P3, P4 and P6 "Stockroom"). The gate is
+  # the same visible strings in the same order on each screen; a per-screen similarity score is recorded and
+  # never gates. It needs both legs of one run (a pull request, the nightly run, or a run by hand with
+  # libraries=both), and only reads their text files: no simulator, no build.
+  compare:
+    name: ios-host (legacy-to-Compose comparison)
+    needs: ios-host
+    if: ${{ !cancelled() && !github.event.pull_request.draft && (github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.libraries == 'both')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: The two legs' evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-host-evidence-${{ github.run_id }}
+          path: legacy
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-host-local-maven-evidence-${{ github.run_id }}
+          path: ported
+      - name: Compare the strings each screen showed
+        run: |
+          set -o pipefail
+          mkdir -p comparison
+          python3 -I reference/inventory/ci/compare/compare_legs_test.py
+          python3 -I reference/inventory/ci/compare/compare_legs.py ios legacy ported comparison/compare-ios \
+            | tee comparison/compare-ios.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-host-comparison-${{ github.run_id }}
+          path: comparison/
           if-no-files-found: warn
           retention-days: 30

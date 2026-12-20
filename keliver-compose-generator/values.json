@@ -8,12 +8,15 @@
     "androidx.compose.foundation.layout",
     "androidx.compose.foundation.shape",
     "androidx.compose.foundation.text",
+    "androidx.compose.foundation.text.input",
     "androidx.compose.material3",
     "androidx.compose.ui",
+    "androidx.compose.ui.autofill",
     "androidx.compose.ui.geometry",
     "androidx.compose.ui.graphics",
     "androidx.compose.ui.graphics.drawscope",
     "androidx.compose.ui.layout",
+    "androidx.compose.ui.semantics",
     "androidx.compose.ui.text",
     "androidx.compose.ui.text.font",
     "androidx.compose.ui.text.input",
@@ -22,6 +25,10 @@
   ],
   "excludeTypes": [
     "androidx.compose.ui.Modifier",
+    "androidx.compose.ui.semantics.Role",
+    "androidx.compose.ui.semantics.ScrollAxisRange",
+    "androidx.compose.ui.autofill.AutofillTree",
+    "androidx.compose.ui.autofill.AutofillType",
     "androidx.compose.foundation.ContextMenuState",
     "androidx.compose.foundation.DarkDefaultContextMenuRepresentation",
     "androidx.compose.foundation.DefaultContextMenuRepresentation",
@@ -50,7 +57,24 @@
     "androidx.compose.ui.graphics.Canvas",
     "androidx.compose.ui.graphics.ImageBitmap",
     "androidx.compose.ui.graphics.PathMeasure",
-    "androidx.compose.ui.graphics.PathHitTester"
+    "androidx.compose.ui.graphics.PathHitTester",
+    "androidx.compose.foundation.text.input.TextFieldState",
+    "androidx.compose.foundation.text.input.TextFieldLineLimits",
+    "androidx.compose.foundation.text.input.ExpandPolicy"
+  ],
+  "widgetAliases": [
+    "androidx.compose.foundation.text.KeyboardOptions",
+    "androidx.compose.foundation.text.input.TextObfuscationMode",
+    "androidx.compose.material3.ExposedDropdownMenuAnchorType",
+    "androidx.compose.material3.FabPosition",
+    "androidx.compose.material3.NavigationItemIconPosition",
+    "androidx.compose.material3.TooltipAnchorPosition",
+    "androidx.compose.ui.autofill.ContentType",
+    "androidx.compose.ui.text.input.ImeAction",
+    "androidx.compose.ui.text.input.KeyboardCapitalization",
+    "androidx.compose.ui.text.input.KeyboardType",
+    "androidx.compose.ui.text.input.PasswordVisualTransformation",
+    "androidx.compose.ui.text.input.VisualTransformation"
   ],
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
@@ -97,6 +121,28 @@
     {
       "type": "androidx.compose.ui.graphics.GraphicsLayerScope",
       "hostValues": ["size"]
+    },
+    {
+      "type": "androidx.compose.ui.semantics.SemanticsPropertyReceiver",
+      "apiPackage": "true",
+      "errors": {
+        "getTextLayoutResult": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call; the host's Text sets it.",
+        "scrollByOffset": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): it suspends and returns a value; the host's scrollables set it.",
+        "getScrollViewportLength": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call.",
+        "indexForKey": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call; the host's lazy lists set it.",
+        "onImeAction": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host's text fields carry their own IME action.",
+        "performImeAction": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): Compose deprecates it for onImeAction, which is a gap too."
+      },
+      "excluded": [
+        "awtRole",
+        "horizontalScrollAxisRange", "verticalScrollAxisRange",
+        "customActions", "fillableData", "toggleableState",
+        "onClick", "onLongClick", "scrollBy", "scrollToIndex", "setProgress", "setSelection",
+        "setText", "insertTextAtCursor", "onAutofillText", "setTextSubstitution", "showTextSubstitution",
+        "clearTextSubstitution", "onFillData",
+        "copyText", "cutText", "pasteText", "expand", "collapse", "dismiss", "requestFocus",
+        "pageUp", "pageDown", "pageLeft", "pageRight"
+      ]
     }
   ],
   "excludeKeys": {

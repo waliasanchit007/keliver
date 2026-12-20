@@ -47,6 +47,12 @@ public class ComposeWidgetChildren @JvmOverloads constructor(
 
   @Composable
   public fun Render() {
+    // The outermost Render is the root: it gives everything below it the root's objects (RootObjects).
+    ProvideRootObjects { RenderChildren() }
+  }
+
+  @Composable
+  private fun RenderChildren() {
     // Observe the modifier count so we recompose if a child's modifier changes.
     modifierTick
 

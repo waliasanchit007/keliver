@@ -18,8 +18,9 @@ kotlin {
     wasmJsMain {
       dependencies {
         // Host side: protocol-host + ComposeUi renderers (canvas).
-        api project(':keliver-material-composeui')
-        api project(':keliver-material-protocol-host-web')
+        // MS4-53 slice 3: no legacy dependency here (keliver-material-*, portal-render, portal-legacy-catalog,
+        // keliver-layout-compose, which only legacy's canvas used): legacy's canvas is the unpublished
+        // `portal-editor-legacy`, which plugs in through LegacyEditorSupport (EditorLegacySeam.kt).
         api project(':keliver-protocol')
         api project(':keliver-protocol-host')
         api project(':keliver-widget-composeui')
@@ -27,13 +28,23 @@ kotlin {
         api project(':keliver-runtime')
         // Browser-side guest (fat client).
         api project(':keliver-protocol-guest')
-        api project(':keliver-material-protocol-guest-web')
-        api project(':keliver-material-compose')
-        api project(':keliver-layout-compose')
-        // Portal engine + the generated RenderNode interpreter + document/ops.
+        // Portal engine + the preview contracts (AppPreviewEntry …) + document/ops.
         api project(':portal-core')
-        api project(':portal-render')
+        api project(':portal-preview')
         api project(':portal-document')
+        // MS4-30 slice 2: the generated canvas (a Compose-shaped document), its product-root guest and host
+        // protocols, and every product group's renderers (owner decision 6). Implementation: the editor's
+        // published API (runPortalEditor) names none of them.
+        implementation project(':portal-compose-render')
+        implementation project(':keliver-compose-root-protocol-guest')
+        implementation project(':keliver-compose-root-protocol-host')
+        implementation project(':keliver-compose-root-composeui')
+        implementation project(':keliver-compose-core-composeui')
+        implementation project(':keliver-compose-coil-composeui')
+        implementation project(':keliver-compose-material3-pickers-composeui')
+        implementation project(':keliver-compose-material3-overlays-composeui')
+        // coil's renderers draw through Coil's singleton loader, which the editor sets (installEditorImageLoader).
+        implementation libs.coil.compose.full
         api libs.kotlinx.serialization.json
         api libs.kotlinx.coroutines.core
         api libs.jetbrains.compose.runtime
@@ -49,13 +60,10 @@ kotlin {
       }
     }
     wasmJsTest {
-      // Compiled component preview: the opaque fixture components and their
-      // generated adapters (portal-ingest CompiledAdapterGeneratorTest keeps
-      // ParityCompiledComponents.kt current) run through the editor's hook.
-      kotlin.srcDir(rootProject.file('portal-parity-fixtures/kotlin'))
+      // (The compiled component preview's tests, with the parity fixtures, and the tests that read the legacy
+      // grammar (LegacyCatalog), moved to portal-editor-legacy: this module's tests link no legacy module.)
       dependencies {
         implementation libs.kotlin.test
-        implementation projects.keliverMaterialTesting
         // U19 regression drives a real composition on a controlled clock.
         implementation libs.kotlinx.coroutines.test
       }

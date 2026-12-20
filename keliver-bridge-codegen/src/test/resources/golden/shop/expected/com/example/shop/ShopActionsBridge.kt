@@ -80,6 +80,11 @@ public object ShopActionsBridge {
   public const val SHAPE: String = "41f790d0806bed0b"
 
   /**
+   * What a bundle built against this contract needs of its host (MS4-26): `keliver.bridges[<NAME>@<VERSION>#<SHAPE>]`. keliver-gradle-plugin's `dev.keliver.compose-manifest` reads it from this module's klib and writes the guest's signed `keliver.bridges`. Do not reference it from other code.
+   */
+  public const val MANIFEST_ITEM: String = "keliver.bridges[ShopActions@2#41f790d0806bed0b]"
+
+  /**
    * Host side: serves the guest's calls with [impl], each on [context] and through the guard.
    */
   public fun bind(

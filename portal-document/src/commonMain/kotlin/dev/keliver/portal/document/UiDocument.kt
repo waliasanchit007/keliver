@@ -16,25 +16,28 @@
 package dev.keliver.portal.document
 
 import dev.keliver.portal.CONDITION_JOIN_PROP
+import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.CondJoin
 import dev.keliver.portal.CondTest
 import dev.keliver.portal.ELSE_TYPE
 import dev.keliver.portal.LOGIC_NODE_TYPES
 import dev.keliver.portal.PropKind
+import dev.keliver.portal.WidgetCatalog
 import dev.keliver.portal.conditionKey
 import dev.keliver.portal.isConditionKey
-import dev.keliver.portal.isDpProp
 import dev.keliver.portal.isValidUnder
 import dev.keliver.portal.listElementType
 import dev.keliver.portal.listKindOf
-import dev.keliver.portal.modifierSpecs
-import dev.keliver.portal.propSourceType
 import dev.keliver.portal.templateRefTypeFits
 import dev.keliver.portal.termTypeMisfit
 import dev.keliver.portal.tokenFits
 import dev.keliver.portal.tokenKindOf
-import dev.keliver.portal.widgetSpec
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * The live semantic document (design §1-§2). Immutable: every applied op
@@ -129,14 +132,35 @@ import kotlinx.serialization.Serializable
  * Every op stores both
  * canonical: an expression of literals is the literal it computes.
  */
-@Serializable
+@Serializable(with = UiDocumentSerializer::class)
 public data class UiDocument(
   val screen: String,
   val root: DocNode,
   val contract: Contract,
   val version: Long,
   val nextHandle: Long,
+  /**
+   * MS4-53: the widget grammar this document is validated against — INPUT, not
+   * state: every op reads it (modifier scopes, Dp clamping, token/template/list
+   * fits, conditional and arithmetic placement), `copy` carries it and it is
+   * NEVER serialized. Read a document from JSON with [decode], which names
+   * the catalog; the bare serializer ([DocJson]) can only give
+   * [WidgetCatalog.Empty]. A document built in code must name one
+   * (no default: a forgotten catalog fails to compile).
+   */
+  val catalog: WidgetCatalog,
 ) {
+  public companion object {
+    /**
+     * MS4-53 (review of #440, L1): reads a document from its JSON ([DocJson]) under [catalog], the
+     * grammar it was made under. Prefer it to `DocJson.decodeFromString<UiDocument>`, which can only
+     * give [WidgetCatalog.Empty] (the wire does not carry the catalog): a document whose ops then
+     * check no modifier scope and clamp no Dp, silently.
+     */
+    public fun decode(json: String, catalog: WidgetCatalog): UiDocument =
+      DocJson.decodeFromString(UiDocumentSerializer, json).copy(catalog = catalog)
+  }
+
   public data class ApplyResult(val doc: UiDocument, val inverse: DocOp?)
   public data class TryResult(val result: ApplyResult?, val error: String?)
   public data class BatchResult(val doc: UiDocument, val inverseBatch: List<DocOp>)
@@ -165,19 +189,20 @@ public data class UiDocument(
         if (op.after != null && parent.children.none { it.handle == op.after }) {
           return err("anchor ${op.after.v} is not a child of ${op.parent.v}")
         }
-        tokenMisfit(op.node)?.let { return err(it) }
-        conditionalMisfit(op.node)?.let { return err(it) }
-        refValueMisfit(op.node, contract)?.let { return err(it) }
-        arithMisfit(op.node, contract)?.let { return err(it) }
+        tokenMisfit(catalog, op.node)?.let { return err(it) }
+        conditionalMisfit(catalog, op.node)?.let { return err(it) }
+        refValueMisfit(catalog, op.node, contract)?.let { return err(it) }
+        arithMisfit(catalog, op.node, contract)?.let { return err(it) }
         elseMisfit(parent, op.node, moving = null)?.let { return err(it) }
+        scopeExtensionMisfit(catalog, root, parent, op.node)?.let { return err(it) }
         val (allocated, next) = allocate(op.node, nextHandle)
-        val renumbered = sanitize(allocated, childScope(parent), deep = true, stripped = null)
+        val renumbered = sanitize(catalog, allocated, childScope(parent), deep = true, stripped = null)
         val idx = if (op.after == null) 0 else parent.children.indexOfFirst { it.handle == op.after } + 1
         val newParent = parent.copy(children = parent.children.toMutableList().apply { add(idx, renumbered) })
         val inserted = replaced(newParent).copy(nextHandle = next)
-        conditionsMisfit(inserted.root, renumbered.handle, contract.fields)?.let { return err(it) }
+        conditionsMisfit(catalog, inserted.root, renumbered.handle, contract.fields)?.let { return err(it) }
         insertedEqualityMisfit(inserted.root, renumbered.handle, contract)?.let { return err(it) }
-        insertedArithMisfit(inserted.root, renumbered.handle, contract)?.let { return err(it) }
+        insertedArithMisfit(catalog, inserted.root, renumbered.handle, contract)?.let { return err(it) }
         TryResult(ApplyResult(inserted, DocOp.DeleteNode(renumbered.handle)), null)
       }
 
@@ -212,12 +237,14 @@ public data class UiDocument(
           return err("anchor ${op.after.v} is not a child of ${op.newParent.v}")
         }
         elseMisfit(target, node, moving = op.target)?.let { return err(it) }
+        // MS4-29c: lazy-list content is `item`/`items` blocks only, and an item's variable and scope stay inside it.
+        lazyMoveMisfit(deleted.apply(InsertExisting(op.newParent, op.after, node)).doc.root, node, target)?.let { return err("cannot move: $it") }
         // K1: the node's (and, through Condition/Repeat, its children's) scope may change.
         val stripped = LinkedHashMap<Long, Map<String, PropValue>>()
-        val moved = sanitize(node, deleted.childScope(target), deep = false, stripped = stripped)
+        val moved = sanitize(catalog, node, deleted.childScope(target), deep = false, stripped = stripped)
         val res = deleted.apply(InsertExisting(op.newParent, op.after, moved))
         // K3: an item-scoped condition stays inside a Repeat over its item.
-        conditionsMisfit(res.doc.root, op.target, contract.fields)?.let { return err(it) }
+        conditionsMisfit(catalog, res.doc.root, op.target, contract.fields)?.let { return err(it) }
         val inverse = if (stripped.isEmpty()) {
           DocOp.MoveNode(op.target, oldParent.handle, oldAfter)
         } else {
@@ -241,7 +268,7 @@ public data class UiDocument(
           val keep = entries.filter { (key, _) ->
             key !in w.modifiers &&
               // a concurrent edit set it since: theirs wins
-              modifierSpecs.firstOrNull { it.name == key.substringBefore('.') }?.isValidUnder(scope) != false
+              catalog.modifierSpec(key.substringBefore('.'))?.isValidUnder(scope) != false
           }
           if (keep.isEmpty()) continue
           // Back in the original (author) order; entries added since keep their place after.
@@ -259,25 +286,29 @@ public data class UiDocument(
       is DocOp.SetProp -> {
         val w = find(op.target) as? DocNode.Widget ?: return err("unknown handle ${op.target.v}")
         val canonical = canonicalValue(op.value)
-        tokenMisfit(w.type, op.name, canonical)?.let { return err(it) }
-        conditionalMisfit(w.type, op.name, canonical)?.let { return err(it) }
+        tokenMisfit(catalog, w.type, op.name, canonical)?.let { return err(it) }
+        conditionalMisfit(catalog, w.type, op.name, canonical)?.let { return err(it) }
         conditionPropMisfit(w.type, op.name, canonical)?.let { return err(it) }
         conditionPropOpMisfit(w, op.name, canonical)?.let { return err(it) }
-        refValueMisfit(w.type, op.name, canonical, contract)?.let { return err(it) }
-        arithMisfit(w.type, op.name, canonical, contract)?.let { return err(it) }
+        refValueMisfit(catalog, w.type, op.name, canonical, contract)?.let { return err(it) }
+        arithMisfit(catalog, w.type, op.name, canonical, contract)?.let { return err(it) }
         val old = w.props[op.name]
         val inv = if (old == null) DocOp.RemoveProp(op.target, op.name) else DocOp.SetProp(op.target, op.name, old)
-        val value = if (isDpProp(w.type, op.name)) clampDp(canonical) else canonical
+        val value = if (catalog.isDpProp(w.type, op.name)) clampDp(canonical) else canonical
         val set = replaced(w.copy(props = w.props + (op.name to value)))
         val condKey = if (w.type == "Condition" && isConditionKey(op.name)) null else op.name
-        conditionMisfitAt(set.root, op.target, condKey, contract.fields)?.let { return err(it) }
+        conditionMisfitAt(catalog, set.root, op.target, condKey, contract.fields)?.let { return err(it) }
         // K6 review: an equality on a field whose type the document cannot read follows a comparison it has.
         val previous = if (condKey == null) w.conditionTerms() else (old as? PropValue.Conditional)?.docTerms().orEmpty()
         unreadableEqualityMisfit(set.root, op.target, condKey, previous, contract)?.let { return err(it) }
-        itemRefMisfitAt(set.root, op.target, op.name)?.let { return err(it) }
+        itemRefMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
         refBooleanMisfitAt(set.root, op.target, op.name, contract.fields)?.let { return err(it) }
-        repeatListMisfitAt(set.root, op.target, op.name)?.let { return err(it) }
-        arithUseMisfitAt(set.root, op.target, op.name, old, contract)?.let { return err(it) }
+        repeatListMisfitAt(catalog, set.root, op.target, op.name)?.let { return err(it) }
+        arithUseMisfitAt(catalog, set.root, op.target, op.name, old, contract)?.let { return err(it) }
+        // A lazy block's own `item`/`items`/`index` decides which names its templates may read: re-check what is inside it.
+        if (w.type.startsWith(LAZY_PREFIX) && op.name in LAZY_BLOCK_KEYS) {
+          blockContentMisfit(set.root, op.target, contract.fields)?.let { return err(it) }
+        }
         TryResult(ApplyResult(set, inv), null)
       }
 
@@ -288,30 +319,30 @@ public data class UiDocument(
         val inv = if (old == null) null else DocOp.SetProp(op.target, op.name, old)
         val removed = replaced(w.copy(props = w.props - op.name))
         // K6 review: a Condition with a prop removed is still a condition the field's type takes.
-        if (w.type == "Condition" && isConditionKey(op.name)) conditionMisfitAt(removed.root, op.target, null, contract.fields)?.let { return err(it) }
+        if (w.type == "Condition" && isConditionKey(op.name)) conditionMisfitAt(catalog, removed.root, op.target, null, contract.fields)?.let { return err(it) }
         TryResult(ApplyResult(removed, inv), null)
       }
 
       is DocOp.SetModifier -> {
         val w = find(op.target) as? DocNode.Widget ?: return err("unknown handle ${op.target.v}")
-        val spec = modifierSpecs.firstOrNull { it.name == op.name.substringBefore('.') }
+        val spec = catalog.modifierSpec(op.name.substringBefore('.'))
         val scope = scopeParentOf(root, op.target)
         if (spec != null && !spec.isValidUnder(scope)) {
           return err("${spec.name} is only valid inside ${spec.scopes.joinToString("/")} (this node's parent is ${scope ?: "none"})")
         }
         val canonical = canonicalValue(op.value)
-        tokenMisfit(w.type, "mod.${op.name}", canonical)?.let { return err(it) }
-        conditionalMisfit(w.type, "mod.${op.name}", canonical)?.let { return err(it) }
-        refValueMisfit(w.type, "mod.${op.name}", canonical, contract)?.let { return err(it) }
-        arithMisfit(w.type, "mod.${op.name}", canonical, contract)?.let { return err(it) }
+        tokenMisfit(catalog, w.type, "mod.${op.name}", canonical)?.let { return err(it) }
+        conditionalMisfit(catalog, w.type, "mod.${op.name}", canonical)?.let { return err(it) }
+        refValueMisfit(catalog, w.type, "mod.${op.name}", canonical, contract)?.let { return err(it) }
+        arithMisfit(catalog, w.type, "mod.${op.name}", canonical, contract)?.let { return err(it) }
         val old = w.modifiers[op.name]
         val inv = if (old == null) DocOp.RemoveModifier(op.target, op.name) else DocOp.SetModifier(op.target, op.name, old)
-        val value = if (isDpProp(w.type, "mod.${op.name}")) clampDp(canonical) else canonical
+        val value = if (catalog.isDpProp(w.type, "mod.${op.name}")) clampDp(canonical) else canonical
         val set = replaced(w.copy(modifiers = w.modifiers + (op.name to value)))
-        conditionMisfitAt(set.root, op.target, "mod.${op.name}", contract.fields)?.let { return err(it) }
+        conditionMisfitAt(catalog, set.root, op.target, "mod.${op.name}", contract.fields)?.let { return err(it) }
         unreadableEqualityMisfit(set.root, op.target, "mod.${op.name}", (old as? PropValue.Conditional)?.docTerms().orEmpty(), contract)?.let { return err(it) }
-        itemRefMisfitAt(set.root, op.target, "mod.${op.name}")?.let { return err(it) }
-        repeatListMisfitAt(set.root, op.target, "mod.${op.name}")?.let { return err(it) }
+        itemRefMisfitAt(set.root, op.target, "mod.${op.name}", contract.fields)?.let { return err(it) }
+        repeatListMisfitAt(catalog, set.root, op.target, "mod.${op.name}")?.let { return err(it) }
         TryResult(ApplyResult(set, inv), null)
       }
 
@@ -358,7 +389,35 @@ public data class UiDocument(
 
   /** The scope-giving widget for children of [parent] (Condition/Repeat looked through). */
   private fun childScope(parent: DocNode.Widget): String? =
-    if (parent.type in LOGIC_TYPES) scopeParentOf(root, parent.handle) else parent.type
+    if (parent.type in LOGIC_TYPES) scopeParentOf(root, parent.handle) else slotAwareType(parent, parentOf(root, parent.handle)?.type)
+}
+
+/** The wire shape of a [UiDocument]: its five serialized fields (the catalog is an input, never on the wire). */
+@Serializable
+@SerialName("dev.keliver.portal.document.UiDocument")
+private class UiDocumentWire(
+  val screen: String,
+  val root: DocNode,
+  val contract: Contract,
+  val version: Long,
+  val nextHandle: Long,
+)
+
+/** Writes the five wire fields; reads them back under [WidgetCatalog.Empty] (see [UiDocument.catalog]). */
+internal object UiDocumentSerializer : KSerializer<UiDocument> {
+  override val descriptor: SerialDescriptor = UiDocumentWire.serializer().descriptor
+
+  override fun serialize(encoder: Encoder, value: UiDocument) {
+    encoder.encodeSerializableValue(
+      UiDocumentWire.serializer(),
+      UiDocumentWire(value.screen, value.root, value.contract, value.version, value.nextHandle),
+    )
+  }
+
+  override fun deserialize(decoder: Decoder): UiDocument {
+    val w = decoder.decodeSerializableValue(UiDocumentWire.serializer())
+    return UiDocument(w.screen, w.root, w.contract, w.version, w.nextHandle, WidgetCatalog.Empty)
+  }
 }
 
 /**
@@ -398,12 +457,60 @@ public fun DocOp.isClientOp(): Boolean = this !is InsertExisting && this !is Mov
 
 private val LOGIC_TYPES = LOGIC_NODE_TYPES
 
+/**
+ * MS4-30 (MS4-53 precondition (a)): a widget that is itself a scope extension (`RowScope.NavigationBarItem`) is placed only
+ * where an enclosing node gives its scope ([ComposeWidgetCatalog.fitsUnder]). Null when [catalog] is not the generated one,
+ * or when every widget of [node] (a subtree is checked against its own ancestors too) fits.
+ */
+private fun scopeExtensionMisfit(catalog: WidgetCatalog, root: DocNode, parent: DocNode.Widget, node: DocNode): String? {
+  val generated = catalog as? ComposeWidgetCatalog ?: return null
+  return scopeMisfitIn(generated, node, parent.type, ancestorKeys(root, parent))
+}
+
+/** [parent] and its ancestors as scope keys, innermost first; logic nodes are looked through. */
+private fun ancestorKeys(root: DocNode, parent: DocNode.Widget): List<String> {
+  val keys = mutableListOf<String>()
+  var p: DocNode.Widget? = parent
+  while (p != null) {
+    val up = parentOf(root, p.handle)
+    if (p.type !in LOGIC_TYPES) keys += slotAwareType(p, up?.type)
+    p = up
+  }
+  return keys
+}
+
+private fun scopeMisfitIn(catalog: ComposeWidgetCatalog, n: DocNode, ownerType: String, ancestors: List<String>): String? {
+  if (n !is DocNode.Widget) return null
+  if (n.type !in LOGIC_TYPES) {
+    val entry = catalog.entry(n.type)
+    if (entry != null && !catalog.fitsUnder(entry, ancestors)) {
+      val scope = entry.receiverScope?.substringAfterLast('.')
+      return if (scope != null) {
+        "${entry.name} is an extension of $scope, which no enclosing node gives"
+      } else {
+        "${entry.name} here is the scope-extension overload in source (a plain call would read back as it): insert that overload"
+      }
+    }
+  }
+  val key = if (n.type in LOGIC_TYPES) null else slotAwareType(n, ownerType)
+  val next = if (key == null) ancestors else listOf(key) + ancestors
+  return n.children.firstNotNullOfOrNull { scopeMisfitIn(catalog, it, if (n.type in LOGIC_TYPES) ownerType else n.type, next) }
+}
+
 /** The widget whose content lambda holds [h] — Condition/Repeat (if/forEach) looked through. Null at the root. */
 private fun scopeParentOf(root: DocNode, h: Handle): String? {
   var p = parentOf(root, h) ?: return null
   while (p.type in LOGIC_TYPES) p = parentOf(root, p.handle) ?: return null
-  return p.type
+  return slotAwareType(p, parentOf(root, p.handle)?.type)
 }
+
+/**
+ * [p]'s type as a scope parent: a `slot:<name>` node is keyed on the widget that owns the slot
+ * (`<owner>/slot:<name>`, [ComposeWidgetCatalog.slotScopeKey]), because two widgets' slots of one name give
+ * different scopes (or none); every other node is its own type.
+ */
+private fun slotAwareType(p: DocNode.Widget, owner: String?): String =
+  if (p.type.startsWith("slot:") && owner != null) ComposeWidgetCatalog.slotScopeKey(owner, p.type.removePrefix("slot:")) else p.type
 
 /**
  * K1: drop scoped modifiers not valid under [scope] and clamp negative Dp
@@ -411,6 +518,7 @@ private fun scopeParentOf(root: DocNode, h: Handle): String? {
  * every other descendant against its own parent (a freshly inserted subtree).
  */
 private fun sanitize(
+  catalog: WidgetCatalog,
   n: DocNode,
   scope: String?,
   deep: Boolean,
@@ -419,16 +527,17 @@ private fun sanitize(
 ): DocNode {
   if (n !is DocNode.Widget) return n
   val (kept, removed) = n.modifiers.entries.partition { (key, _) ->
-    modifierSpecs.firstOrNull { it.name == key.substringBefore('.') }?.isValidUnder(scope) ?: true
+    catalog.modifierSpec(key.substringBefore('.'))?.isValidUnder(scope) ?: true
   }
   if (removed.isNotEmpty()) stripped?.put(n.handle.v, removed.associate { it.key to it.value })
   val modifiers = kept.associate { it.key to canonicalValue(it.value) }
-    .mapValues { (key, v) -> if (isDpProp(n.type, "mod.$key")) clampDp(v) else v }
-  val props = n.props.mapValues { (key, v) -> canonicalValue(v).let { c -> if (isDpProp(n.type, key)) clampDp(c) else c } }
+    .mapValues { (key, v) -> if (catalog.isDpProp(n.type, "mod.$key")) clampDp(v) else v }
+  val props = n.props.mapValues { (key, v) -> canonicalValue(v).let { c -> if (catalog.isDpProp(n.type, key)) clampDp(c) else c } }
   val children = n.children.map { c ->
     when {
-      n.type in LOGIC_TYPES -> sanitize(c, scope, deep, stripped)
-      deep -> sanitize(c, n.type, deep, stripped)
+      n.type in LOGIC_TYPES -> sanitize(catalog, c, scope, deep, stripped)
+      // A slot node's [scope] is its owner's type (slot nodes sit directly under the owner).
+      deep -> sanitize(catalog, c, slotAwareType(n, scope), deep, stripped)
       else -> c
     }
   }
@@ -441,15 +550,15 @@ private fun sanitize(
  * [nodeType], or null when it may (or [v] is not a token). Keys the catalog
  * does not know — a project component's parameters — are left to the server.
  */
-private fun tokenMisfit(nodeType: String, key: String, v: PropValue): String? {
+private fun tokenMisfit(catalog: WidgetCatalog, nodeType: String, key: String, v: PropValue): String? {
   if (v is PropValue.Conditional) {
-    return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { tokenMisfit(nodeType, key, it) }
+    return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { tokenMisfit(catalog, nodeType, key, it) }
   }
   if (v !is PropValue.Token) return null
   // K6: a Condition's equality operand is checked as an operand ([operandMisfit]).
   if (nodeType == "Condition" && isConditionKey(key)) return null
-  if (!key.startsWith("mod.") && widgetSpec(nodeType) == null) return null
-  val type = propSourceType(nodeType, key)
+  if (!key.startsWith("mod.") && catalog.widgetSpec(nodeType) == null) return null
+  val type = catalog.propSourceType(nodeType, key)
   val value = v.value.toAny()
   if (tokenFits(type, value)) return null
   return "token ${v.ref} (${tokenKindOf(value) ?: v.value.tag}) does not fit $nodeType.$key (${type ?: "unknown"})"
@@ -463,7 +572,7 @@ private val CONDITION_FIELD = Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z
  * project component's parameters are left to the server, which knows the
  * signature (which parameters are events or nullable).
  */
-private fun conditionalMisfit(nodeType: String, key: String, v: PropValue): String? {
+private fun conditionalMisfit(catalog: WidgetCatalog, nodeType: String, key: String, v: PropValue): String? {
   if (v !is PropValue.Conditional) return null
   val where = "$nodeType.$key"
   // K6: every term of a compound condition, each as the first one is checked.
@@ -472,7 +581,7 @@ private fun conditionalMisfit(nodeType: String, key: String, v: PropValue): Stri
   val branches = listOf(v.whenTrue, v.whenFalse)
   if (branches.all { it == null }) return "conditional $where: at least one branch has a value"
   if (branches.any { it is PropValue.Conditional }) return "conditional $where: branches do not nest"
-  val spec = widgetSpec(nodeType)
+  val spec = catalog.widgetSpec(nodeType)
   if (key.startsWith("mod.")) {
     if (branches.any { it == null || it is PropValue.Action }) return "conditional $where: a modifier argument takes a value in both branches"
     return null
@@ -492,11 +601,11 @@ private fun conditionalMisfit(nodeType: String, key: String, v: PropValue): Stri
 }
 
 /** [conditionalMisfit] for every prop and modifier of an inserted subtree. */
-private fun conditionalMisfit(n: DocNode): String? {
+private fun conditionalMisfit(catalog: WidgetCatalog, n: DocNode): String? {
   if (n !is DocNode.Widget) return null
-  n.props.forEach { (k, v) -> conditionalMisfit(n.type, k, v)?.let { return it } }
-  n.modifiers.forEach { (k, v) -> conditionalMisfit(n.type, "mod.$k", v)?.let { return it } }
-  return n.children.firstNotNullOfOrNull { conditionalMisfit(it) }
+  n.props.forEach { (k, v) -> conditionalMisfit(catalog, n.type, k, v)?.let { return it } }
+  n.modifiers.forEach { (k, v) -> conditionalMisfit(catalog, n.type, "mod.$k", v)?.let { return it } }
+  return n.children.firstNotNullOfOrNull { conditionalMisfit(catalog, it) }
 }
 
 /** K3: a `Condition`'s own `test`/`negate` props take only what its source can spell. */
@@ -555,20 +664,20 @@ private val SCREEN_FIELD = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
  * over that item, or a test the field's other uses contradict
  * ([conditionTypeMisfit]). Null = every condition fits.
  */
-private fun conditionsMisfit(root: DocNode, h: Handle, fields: Map<String, String>): String? {
+private fun conditionsMisfit(catalog: WidgetCatalog, root: DocNode, h: Handle, fields: Map<String, String>): String? {
   val top = findIn(root, h) as? DocNode.Widget ?: return null
   fun walk(n: DocNode): String? {
     if (n !is DocNode.Widget) return null
     if (n.type == "Condition") {
       n.props.forEach { (k, v) -> conditionPropMisfit(n.type, k, v)?.let { return it } }
       conditionShapeMisfit(n)?.let { return it }
-      conditionMisfitAt(root, n.handle, null, fields)?.let { return it }
+      conditionMisfitAt(catalog, root, n.handle, null, fields)?.let { return it }
     }
     (n.props.keys + n.modifiers.keys.map { "mod.$it" }).forEach { k ->
-      conditionMisfitAt(root, n.handle, k, fields)?.let { return it }
-      itemRefMisfitAt(root, n.handle, k)?.let { return it }
+      conditionMisfitAt(catalog, root, n.handle, k, fields)?.let { return it }
+      itemRefMisfitAt(root, n.handle, k, fields)?.let { return it }
       refBooleanMisfitAt(root, n.handle, k, fields)?.let { return it }
-      repeatListMisfitAt(root, n.handle, k)?.let { return it }
+      repeatListMisfitAt(catalog, root, n.handle, k)?.let { return it }
     }
     return n.children.firstNotNullOfOrNull(::walk)
   }
@@ -580,7 +689,7 @@ private fun conditionsMisfit(root: DocNode, h: Handle, fields: Map<String, Strin
  * condition when [key] is null (a `Condition`), else the conditional value at
  * wire key [key] ("mod.X.p" for a modifier). Null when it fits (or is none).
  */
-private fun conditionMisfitAt(root: DocNode, h: Handle, key: String?, fields: Map<String, String>): String? {
+private fun conditionMisfitAt(catalog: WidgetCatalog, root: DocNode, h: Handle, key: String?, fields: Map<String, String>): String? {
   val w = findIn(root, h) as? DocNode.Widget ?: return null
   val (terms, where) = if (key == null) {
     w.conditionTerms().filter { it.field.isNotEmpty() } to "Condition"
@@ -600,20 +709,208 @@ private fun conditionMisfitAt(root: DocNode, h: Handle, key: String?, fields: Ma
       if (item !in itemVarsAt(root, h)) return "$where reads `${t.field}` outside a Repeat over `$item` (an item field is read only inside its Repeat)"
       continue
     }
-    conditionTypeMisfit(root, t.field, test, operandKind(t.operand), skip = h to key, where = where, fields = fields)?.let { return it }
+    conditionTypeMisfit(catalog, root, t.field, test, operandKind(t.operand), skip = h to key, where = where, fields = fields)?.let { return it }
   }
   return null
 }
 
-/** The item variables in scope at node [h]: each enclosing Repeat's `item`. */
+/**
+ * The item variables in scope at node [h]: each enclosing Repeat's `item`, and (MS4-29c) the item of each enclosing lazy list's
+ * `items(list) { m -> }` / `itemsIndexed(list) { i, m -> }` block (a `lazy:items` / `lazy:itemsIndexed` node's `item`).
+ */
 private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
   val out = HashSet<String>()
   var p = parentOf(root, h)
   while (p != null) {
-    if (p.type == "Repeat") out += (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() } ?: "item"
+    if (p.type == "Repeat" || p.type == LAZY_ITEMS || p.type == LAZY_ITEMS_INDEXED || p.type == LAZY_PAGE) {
+      out += (p.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() } ?: "item"
+    }
     p = parentOf(root, p.handle)
   }
   return out
+}
+
+/**
+ * MS4-29e: the Int index names in scope at node [h]: the parameter of an enclosing `items(count) { index -> }` (its `item`), the index
+ * of an `itemsIndexed` block and a pager's page parameter.
+ */
+private fun indexNamesAt(root: DocNode, h: Handle, fields: Map<String, String>): Set<String> {
+  val out = HashSet<String>()
+  var p = parentOf(root, h)
+  while (p != null) {
+    out += indexNameOf(p, fields)?.let { listOf(it) }.orEmpty()
+    p = parentOf(root, p.handle)
+  }
+  return out
+}
+
+/** MS4-29e: the Int index a lazy node [p] declares: a count `items`'s parameter, an `itemsIndexed` index, a pager's page; else null. */
+private fun indexNameOf(p: DocNode.Widget, fields: Map<String, String>): String? = when (p.type) {
+  // Only a COUNT source makes `items`'s parameter an index (`items(list) { m -> }`'s is an item: K7).
+  LAZY_ITEMS -> if (isCountSource((p.props["items"] as? PropValue.Lit)?.s.orEmpty(), fields)) (p.props["item"] as? PropValue.Lit)?.s else null
+  LAZY_PAGE -> (p.props["item"] as? PropValue.Lit)?.s
+  LAZY_ITEMS_INDEXED -> (p.props["index"] as? PropValue.Lit)?.s?.takeIf { it != "_" }
+  else -> null
+}?.takeIf { it.isNotBlank() }
+
+/** MS4-29e: whether `items(`[source]`)` counts, as the recognizer reads it: an Int literal, `.size`/`.count()`, or a field the contract declares Int. */
+private fun isCountSource(source: String, fields: Map<String, String>): Boolean = when {
+  Regex("^\\d+$").matches(source) -> true
+  Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> true
+  else -> Regex("^(?:[A-Za-z_][A-Za-z0-9_]*\\.)?([A-Za-z_][A-Za-z0-9_]*)$").find(source)?.groupValues?.get(1)
+    ?.let { fields[it] }?.replace(" ", "")?.removePrefix("kotlin.") == "Int"
+}
+
+/** Every index name any lazy block of [n] declares. */
+private fun allIndexNames(n: DocNode, fields: Map<String, String>): Set<String> {
+  if (n !is DocNode.Widget) return emptySet()
+  return n.children.flatMapTo(HashSet<String>()) { allIndexNames(it, fields) } + listOfNotNull(indexNameOf(n, fields))
+}
+
+/** MS4-29e: why a template's arithmetic part in [v] (also in a conditional's branch) reads a name that is no index in scope at [h]. */
+private fun indexArithMisfit(root: DocNode, h: Handle, v: PropValue, fields: Map<String, String>): String? {
+  if (v is PropValue.Conditional) return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { indexArithMisfit(root, h, it, fields) }
+  if (v !is PropValue.Template) return null
+  val inScope = indexNamesAt(root, h, fields)
+  val arith = v.parts.filterIsInstance<PropValue.Arith>()
+  val bad = arith.flatMap { it.operandValues() }.filterIsInstance<PropValue.Bind>().firstOrNull { it.field !in inScope }
+  if (bad != null) {
+    return "a template's arithmetic reads `${bad.field}`, which is no index in scope (an `items(count) { index -> }`, `itemsIndexed` or pager block's parameter)"
+  }
+  // A BARE name: a screen field is fine, an unlisted name is a new field; but a name this document declares as an index elsewhere
+  // and the contract does not list reads an index that is not in scope here (the code would not compile).
+  val indexes = allIndexNames(root, fields)
+  val bare = v.parts.filterIsInstance<PropValue.Bind>().filter { '.' !in it.field && it.field !in fields }
+  val stale = bare.firstOrNull { it.field !in inScope && it.field in indexes }
+  if (stale != null) return "a template reads `${stale.field}`, an index of another block, which is no index in scope here and no screen field"
+  // MS4-29f: the same for the item of an `items(list) { name -> }` block (a scalar item reads as a bare name).
+  val itemsHere = itemVarsAt(root, h)
+  val names = allLazyItemNames(root)
+  val staleItem = bare.firstOrNull { it.field !in inScope && it.field !in itemsHere && it.field in names } ?: return null
+  return "a template reads `${staleItem.field}`, the item of another block, which is no item in scope here (an `items(list) { name -> }` block's parameter) and no screen field"
+}
+
+/** MS4-29f: every item name an `items(list) { name -> }` / `itemsIndexed` block of [n] declares. */
+private fun allLazyItemNames(n: DocNode): Set<String> {
+  if (n !is DocNode.Widget) return emptySet()
+  val own = if (n.type == LAZY_ITEMS || n.type == LAZY_ITEMS_INDEXED) listOfNotNull((n.props["item"] as? PropValue.Lit)?.s?.takeIf { it.isNotBlank() }) else emptyList()
+  return n.children.flatMapTo(HashSet<String>()) { allLazyItemNames(it) } + own
+}
+
+/** The props of a lazy block that name what its content may read: the source, the item (or index) name, an `itemsIndexed` index. */
+private val LAZY_BLOCK_KEYS = setOf("item", "items", "index")
+
+/** Why a template or item reference inside the block at [h] (below its own props) no longer reads a name in scope; null when each fits. */
+private fun blockContentMisfit(root: DocNode, h: Handle, fields: Map<String, String>): String? {
+  val block = findIn(root, h) as? DocNode.Widget ?: return null
+  fun walk(n: DocNode): String? {
+    if (n !is DocNode.Widget) return null
+    (n.props.keys + n.modifiers.keys.map { "mod.$it" }).forEach { k -> itemRefMisfitAt(root, n.handle, k, fields)?.let { return it } }
+    return n.children.firstNotNullOfOrNull(::walk)
+  }
+  return block.children.firstNotNullOfOrNull(::walk)
+}
+
+private const val LAZY_PREFIX = "lazy:"
+private const val LAZY_ITEMS = "lazy:items"
+private const val LAZY_ITEMS_INDEXED = "lazy:itemsIndexed"
+private const val LAZY_PAGE = "lazy:page"
+
+/** Which kind of lazy parent a widget type is: a list, a grid or a pager (their content blocks are different things). */
+private enum class LazyKind {
+  List,
+  Grid,
+  StaggeredGrid,
+  Pager,
+  Carousel,
+  ;
+
+  /** MS4-29e: a pager and a carousel hold one `page` block (a lambda over the index); the others hold item blocks. */
+  val pages: Boolean get() = this == Pager || this == Carousel
+}
+
+private fun lazyKindOf(type: String?): LazyKind? = type?.substringBefore('#')?.let {
+  when {
+    it.endsWith(".foundation.lazy.LazyColumn") || it.endsWith(".foundation.lazy.LazyRow") -> LazyKind.List
+    it.endsWith(".foundation.lazy.grid.LazyVerticalGrid") || it.endsWith(".foundation.lazy.grid.LazyHorizontalGrid") -> LazyKind.Grid
+    it.endsWith(".foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid") || it.endsWith(".foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid") ->
+      LazyKind.StaggeredGrid
+    it.endsWith(".foundation.pager.HorizontalPager") || it.endsWith(".foundation.pager.VerticalPager") -> LazyKind.Pager
+    it.endsWith(".material3.carousel.HorizontalMultiBrowseCarousel") ||
+      it.endsWith(".material3.carousel.HorizontalUncontainedCarousel") ||
+      it.endsWith(".material3.carousel.HorizontalCenteredHeroCarousel") -> LazyKind.Carousel
+    else -> null
+  }
+}
+
+/**
+ * The item-scope modifiers (`Modifier.fillParentMaxWidth()`, `animateItem()`; MS4-29e: a carousel item's `maskClip()`/`maskBorder()`)
+ * only an item block's content may use.
+ */
+private val LAZY_ITEM_MODIFIERS = setOf("fillParentMaxWidth", "fillParentMaxHeight", "fillParentMaxSize", "animateItem", "maskClip", "maskBorder")
+
+/**
+ * The catalog tags (the `#N` of a modifier key) of the item-scope modifiers of each lazy kind: the list scope has `fillParentMax*` and
+ * its own `animateItem`, the grid scope its own `animateItem` and no `fillParentMax*`. A modifier of one scope does not resolve in
+ * another's, so a move that would carry one across is refused, as write-back's LazyPlacement would. (The catalog test in
+ * portal-ingest pins these tags to the catalog's scopes.)
+ */
+private val LIST_ITEM_MODIFIER_TAGS = setOf(27, 28, 29, 30)
+private val GRID_ITEM_MODIFIER_TAGS = setOf(60)
+private val STAGGERED_GRID_ITEM_MODIFIER_TAGS = setOf(61)
+private val CAROUSEL_ITEM_MODIFIER_TAGS = setOf(69, 70)
+
+/**
+ * MS4-29c/d: what a move into [newParent] would write that does not compile. By the parent's kind: `item`/`items` blocks only in a
+ * list or a grid, a `page` block only in a pager, and no other content directly in any of them; and each scope's modifiers only in
+ * that scope (a list item may use `fillParentMaxWidth`, a grid item may not, a page has none). [after] is the document with the node
+ * at its new place.
+ */
+private fun lazyMoveMisfit(after: DocNode, node: DocNode, newParent: DocNode.Widget): String? {
+  val parentKind = lazyKindOf(newParent.type)
+  if (node is DocNode.Widget && node.type == LAZY_PAGE) {
+    if (parentKind?.pages != true) return "a `page` block belongs directly in a HorizontalPager, VerticalPager or carousel, not in ${newParent.type}"
+  } else if (node is DocNode.Widget && node.type.startsWith(LAZY_PREFIX)) {
+    if (parentKind == null || parentKind.pages) {
+      return "a `${node.type.removePrefix(LAZY_PREFIX)}` block belongs directly in a LazyColumn, LazyRow or lazy grid, not in ${newParent.type}"
+    }
+  } else if (node is DocNode.Widget && parentKind != null) {
+    return if (parentKind.pages) {
+      "a pager or carousel holds its one page block only: put ${node.type} inside it"
+    } else {
+      "a lazy list or grid holds `item { }`, `items(..) { }` and `itemsIndexed(..) { }` blocks only: put ${node.type} inside one of them"
+    }
+  }
+  // (An item variable read out of its block is refused by the editor's DeclarationScope, with the forEach's: it needs the whole move.)
+  fun scoped(n: DocNode.Widget) = n.modifiers.keys.map { it.substringAfter(':').substringBefore('.') }
+    .filter { it.substringBefore('#') in LAZY_ITEM_MODIFIERS }
+  fun tagOf(scopedKey: String): Int? = scopedKey.substringAfter('#', "").toIntOrNull()
+  fun check(n: DocNode): String? {
+    if (n !is DocNode.Widget) return null
+    val used = scoped(n)
+    if (used.isNotEmpty()) {
+      // The nearest enclosing block (the node itself counts) decides the scope.
+      val block = generateSequence<DocNode.Widget>(n) { parentOf(after, it.handle) }.firstOrNull { it.type.startsWith(LAZY_PREFIX) }
+      val kind = block?.let { lazyKindOf(parentOf(after, it.handle)?.type) }
+      when {
+        block == null || kind == null -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which only an item block's content may"
+        kind == LazyKind.Pager -> return "${n.type} uses a LazyItemScope modifier (${used.first()}), which a pager's page content has not"
+        else -> {
+          val (here, name) = when (kind) {
+            LazyKind.Grid -> GRID_ITEM_MODIFIER_TAGS to "a grid item's"
+            LazyKind.StaggeredGrid -> STAGGERED_GRID_ITEM_MODIFIER_TAGS to "a staggered grid item's"
+            LazyKind.Carousel -> CAROUSEL_ITEM_MODIFIER_TAGS to "a carousel item's"
+            else -> LIST_ITEM_MODIFIER_TAGS to "a list item's"
+          }
+          used.firstOrNull { tagOf(it).let { t -> t != null && t !in here } }?.let {
+            return "${n.type} uses `${it.substringBefore('#')}` of another item scope, which $name has not"
+          }
+        }
+      }
+    }
+    return n.children.firstNotNullOfOrNull(::check)
+  }
+  return check(node)
 }
 
 /**
@@ -627,6 +924,7 @@ private fun itemVarsAt(root: DocNode, h: Handle): Set<String> {
  * declare it `Boolean` — a template prints a declared Boolean.
  */
 private fun conditionTypeMisfit(
+  catalog: WidgetCatalog,
   root: DocNode,
   field: String,
   test: CondTest,
@@ -672,7 +970,7 @@ private fun conditionTypeMisfit(
     if (n !is DocNode.Widget) return
     if (n.type == "Repeat" && (n.props["items"] as? PropValue.Lit)?.s == field) list = true
     if (n.type == "Condition" && skip != (n.handle to null)) cond(n.conditionTerms())
-    val spec = widgetSpec(n.type)
+    val spec = catalog.widgetSpec(n.type)
     n.props.forEach { (k, v) ->
       if (skip == (n.handle to k)) return@forEach
       if (n.type == "Condition" && isConditionKey(k)) return@forEach
@@ -1077,17 +1375,17 @@ private fun refFields(v: PropValue?): List<String> = when (v) {
  * template on a project component's parameter is left to the server, which
  * knows the signature; a component parameter is never a list.
  */
-private fun refValueMisfit(nodeType: String, key: String, v: PropValue, contract: Contract): String? {
+private fun refValueMisfit(catalog: WidgetCatalog, nodeType: String, key: String, v: PropValue, contract: Contract): String? {
   val fields = contract.fields
   val where = "$nodeType.$key"
   if (v is PropValue.Conditional) {
     if (listOfNotNull(v.whenTrue, v.whenFalse).any { it is PropValue.ListOf }) return "conditional $where: a list prop cannot be conditional"
-    return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { refValueMisfit(nodeType, key, it, contract) }
+    return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { refValueMisfit(catalog, nodeType, key, it, contract) }
   }
   if (v is PropValue.Template) {
     if (key.startsWith("mod.")) return "template $where: a template fits only a String prop"
-    if (widgetSpec(nodeType) != null) {
-      val type = propSourceType(nodeType, key)
+    if (catalog.widgetSpec(nodeType) != null) {
+      val type = catalog.propSourceType(nodeType, key)
       if (type != "String") return "template $where: a template fits only a String prop (this one is ${type ?: "not a prop"})"
     }
     for (p in v.parts) {
@@ -1105,14 +1403,16 @@ private fun refValueMisfit(nodeType: String, key: String, v: PropValue, contract
             "template $where: token ${p.ref} is not a String, Int or Boolean"
           }
         }
-        else -> return "template $where: a part is text, a binding or a design token"
+        // MS4-29e: Int arithmetic over a lazy block's index (`page + 1`): operators and operands as K7's, no token and no screen field.
+        is PropValue.Arith -> templateArithWhy(p)?.let { return "template $where: $it" }
+        else -> return "template $where: a part is text, a binding, a design token or Int arithmetic over an index"
       }
     }
     return null
   }
   if (v !is PropValue.ListOf) return null
-  if (key.startsWith("mod.") || widgetSpec(nodeType) == null) return "list $where: a list with references fits only a widget's list prop"
-  val type = propSourceType(nodeType, key)
+  if (key.startsWith("mod.") || catalog.widgetSpec(nodeType) == null) return "list $where: a list with references fits only a widget's list prop"
+  val type = catalog.propSourceType(nodeType, key)
   val tag = listKindOf(type) ?: return "list $where: a list with references fits only a List<Int> or List<String> prop (this one is ${type ?: "not a prop"})"
   if (v.tag != tag) return "list $where: the list's tag is ${v.tag}, the prop's is $tag"
   val element = listElementType(tag)
@@ -1133,11 +1433,11 @@ private fun refValueMisfit(nodeType: String, key: String, v: PropValue, contract
 }
 
 /** [refValueMisfit] for every prop and modifier of an inserted subtree. */
-private fun refValueMisfit(n: DocNode, contract: Contract): String? {
+private fun refValueMisfit(catalog: WidgetCatalog, n: DocNode, contract: Contract): String? {
   if (n !is DocNode.Widget) return null
-  n.props.forEach { (k, v) -> refValueMisfit(n.type, k, canonicalValue(v), contract)?.let { return it } }
-  n.modifiers.forEach { (k, v) -> refValueMisfit(n.type, "mod.$k", canonicalValue(v), contract)?.let { return it } }
-  return n.children.firstNotNullOfOrNull { refValueMisfit(it, contract) }
+  n.props.forEach { (k, v) -> refValueMisfit(catalog, n.type, k, canonicalValue(v), contract)?.let { return it } }
+  n.modifiers.forEach { (k, v) -> refValueMisfit(catalog, n.type, "mod.$k", canonicalValue(v), contract)?.let { return it } }
+  return n.children.firstNotNullOfOrNull { refValueMisfit(catalog, it, contract) }
 }
 
 /**
@@ -1175,12 +1475,12 @@ private fun refBooleanMisfitAt(root: DocNode, h: Handle, key: String, fields: Ma
  * (also in a conditional's branches). A binding on a project component's
  * parameter is left out (the server knows its type).
  */
-private fun scalarReads(nodeType: String, key: String, v: PropValue?): Set<String> {
+private fun scalarReads(catalog: WidgetCatalog, nodeType: String, key: String, v: PropValue?): Set<String> {
   val out = refFields(v).filterTo(LinkedHashSet()) { '.' !in it }
   val binds = (if (v is PropValue.Conditional) listOfNotNull(v.whenTrue, v.whenFalse) else listOfNotNull(v))
     .filterIsInstance<PropValue.Bind>().filter { '.' !in it.field }
   if (binds.isNotEmpty()) {
-    val type = propSourceType(nodeType, key)?.replace(" ", "")
+    val type = catalog.propSourceType(nodeType, key)?.replace(" ", "")
     if (type != null && !type.startsWith("List<")) binds.forEach { out += it.field }
   }
   return out
@@ -1195,7 +1495,7 @@ private fun scalarReads(nodeType: String, key: String, v: PropValue?): Set<Strin
  * every Repeat. Null = none. Whatever the contract declares: no type is both
  * a List and what a template, a list element or a scalar prop reads.
  */
-private fun repeatListMisfitAt(root: DocNode, h: Handle, key: String): String? {
+private fun repeatListMisfitAt(catalog: WidgetCatalog, root: DocNode, h: Handle, key: String): String? {
   val w = findIn(root, h) as? DocNode.Widget ?: return null
   fun why(field: String) =
     "`$field` is a Repeat's List: a template, a list element or a prop that is not a List does not read the whole list (read its items inside the Repeat)"
@@ -1203,14 +1503,14 @@ private fun repeatListMisfitAt(root: DocNode, h: Handle, key: String): String? {
     val field = (w.props["items"] as? PropValue.Lit)?.s?.takeIf { it.isNotEmpty() } ?: return null
     fun reads(n: DocNode): Boolean {
       if (n !is DocNode.Widget) return false
-      if (n.props.any { (k, v) -> field in scalarReads(n.type, k, v) }) return true
-      if (n.modifiers.any { (k, v) -> field in scalarReads(n.type, "mod.$k", v) }) return true
+      if (n.props.any { (k, v) -> field in scalarReads(catalog, n.type, k, v) }) return true
+      if (n.modifiers.any { (k, v) -> field in scalarReads(catalog, n.type, "mod.$k", v) }) return true
       return n.children.any(::reads)
     }
     return if (reads(root)) why(field) else null
   }
   val v = (if (key.startsWith("mod.")) w.modifiers[key.removePrefix("mod.")] else w.props[key]) ?: return null
-  val read = scalarReads(w.type, key, v)
+  val read = scalarReads(catalog, w.type, key, v)
   if (read.isEmpty()) return null
   fun iterated(n: DocNode): String? {
     if (n !is DocNode.Widget) return null
@@ -1225,9 +1525,10 @@ private fun repeatListMisfitAt(root: DocNode, h: Handle, key: String): String? {
  * key [key] of node [h] reads outside a Repeat over that item — null when
  * every such reference is in scope.
  */
-private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String): String? {
+private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String, fields: Map<String, String>): String? {
   val w = findIn(root, h) as? DocNode.Widget ?: return null
   val v = (if (key.startsWith("mod.")) w.modifiers[key.removePrefix("mod.")] else w.props[key]) ?: return null
+  indexArithMisfit(root, h, v, fields)?.let { return "${w.type}.$key: $it" }
   fun refs(x: PropValue?): List<String> = when (x) {
     is PropValue.Conditional -> refs(x.whenTrue) + refs(x.whenFalse)
     is PropValue.Template -> x.parts.filterIsInstance<PropValue.Bind>().map { it.field }
@@ -1243,11 +1544,11 @@ private fun itemRefMisfitAt(root: DocNode, h: Handle, key: String): String? {
 }
 
 /** [tokenMisfit] for every prop and modifier of an inserted subtree. */
-private fun tokenMisfit(n: DocNode): String? {
+private fun tokenMisfit(catalog: WidgetCatalog, n: DocNode): String? {
   if (n !is DocNode.Widget) return null
-  n.props.forEach { (k, v) -> tokenMisfit(n.type, k, v)?.let { return it } }
-  n.modifiers.forEach { (k, v) -> tokenMisfit(n.type, "mod.$k", v)?.let { return it } }
-  return n.children.firstNotNullOfOrNull { tokenMisfit(it) }
+  n.props.forEach { (k, v) -> tokenMisfit(catalog, n.type, k, v)?.let { return it } }
+  n.modifiers.forEach { (k, v) -> tokenMisfit(catalog, n.type, "mod.$k", v)?.let { return it } }
+  return n.children.firstNotNullOfOrNull { tokenMisfit(catalog, it) }
 }
 
 /**
@@ -1264,16 +1565,16 @@ private fun tokenMisfit(n: DocNode): String? {
  * `Int` where the contract declares it (never nullable, never another
  * type).
  */
-private fun arithMisfit(nodeType: String, key: String, v: PropValue, contract: Contract): String? {
-  if (v is PropValue.Conditional) return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { arithMisfit(nodeType, key, it, contract) }
+private fun arithMisfit(catalog: WidgetCatalog, nodeType: String, key: String, v: PropValue, contract: Contract): String? {
+  if (v is PropValue.Conditional) return listOfNotNull(v.whenTrue, v.whenFalse).firstNotNullOfOrNull { arithMisfit(catalog, nodeType, key, it, contract) }
   if (v !is PropValue.Arith && v !is PropValue.IntDp) return null
   val where = "arithmetic $nodeType.$key"
   if (key.startsWith("mod.")) return "$where: an arithmetic value fits a widget's Int prop or a component's Int parameter, never a modifier argument"
-  val catalogued = widgetSpec(nodeType) != null
+  val catalogued = catalog.widgetSpec(nodeType) != null
   val expr: PropValue = when (v) {
     is PropValue.IntDp -> {
       if (!catalogued) return "$where: an Int used as a Dp fits only a widget's Dp prop (a component parameter is never a Dp)"
-      val type = propSourceType(nodeType, key)
+      val type = catalog.propSourceType(nodeType, key)
       if (type != "Dp" || '.' in key) return "$where: an Int used as a Dp fits only a Dp prop (this one is ${if ('.' in key) "a Margin side" else type ?: "not a prop"})"
       if (v.form != null && v.form != DP_CTOR_FORM) return "$where: unknown Dp spelling '${v.form}' (none for `x.dp`, \"$DP_CTOR_FORM\" for `Dp(x.toDouble())`)"
       when (val x = v.value) {
@@ -1284,7 +1585,7 @@ private fun arithMisfit(nodeType: String, key: String, v: PropValue, contract: C
     }
     else -> {
       if (catalogued) {
-        val type = propSourceType(nodeType, key)
+        val type = catalog.propSourceType(nodeType, key)
         if (type != "Int") return "$where: an arithmetic value fits only an Int prop (this one is ${type ?: "not a prop"})"
       }
       v
@@ -1319,6 +1620,20 @@ private fun arithMisfit(nodeType: String, key: String, v: PropValue, contract: C
   return operand(expr, divisor = false)
 }
 
+/** MS4-29e: why [a], a template's arithmetic part, is not an Int expression over Int literals and bare index names (null = it is). */
+private fun templateArithWhy(a: PropValue.Arith): String? {
+  val op = dev.keliver.portal.ArithOp.fromSymbol(a.op) ?: return "unknown operator '${a.op}' (+, -, *, / or %)"
+  fun operand(x: PropValue, divisor: Boolean): String? = when {
+    divisor -> if (x is PropValue.Lit && x.tag == "i" && x.i != null && x.i != 0 && x.i != Int.MIN_VALUE) null else "`/` and `%` divide only by a non-zero Int literal"
+    x is PropValue.Arith -> templateArithWhy(x)
+    x is PropValue.Lit -> if (x.tag == "i" && x.i != null && x.i != Int.MIN_VALUE) null else "a literal operand is an Int"
+    // Which name is an index in scope is [indexArithMisfit]'s check (it knows the node's place); a screen field is none, so it fails there.
+    x is PropValue.Bind -> if ('.' !in x.field && CONDITION_FIELD.matches(x.field)) null else "'${x.field}' is not an index name"
+    else -> "an operand of a template's arithmetic is an Int literal or an index"
+  }
+  return operand(a.left, divisor = false) ?: operand(a.right, divisor = op.divides)
+}
+
 /** K7: why a screen field [field] the contract declares is not an Int operand (null = it is, or the contract does not declare it). */
 private fun declaredOperandWhy(field: String, contract: Contract): String? {
   if ('.' in field) return null
@@ -1332,11 +1647,11 @@ private fun declaredOperandWhy(field: String, contract: Contract): String? {
 }
 
 /** [arithMisfit] for every prop and modifier of an inserted subtree. */
-private fun arithMisfit(n: DocNode, contract: Contract): String? {
+private fun arithMisfit(catalog: WidgetCatalog, n: DocNode, contract: Contract): String? {
   if (n !is DocNode.Widget) return null
-  n.props.forEach { (k, v) -> arithMisfit(n.type, k, canonicalValue(v), contract)?.let { return it } }
-  n.modifiers.forEach { (k, v) -> arithMisfit(n.type, "mod.$k", canonicalValue(v), contract)?.let { return it } }
-  return n.children.firstNotNullOfOrNull { arithMisfit(it, contract) }
+  n.props.forEach { (k, v) -> arithMisfit(catalog, n.type, k, canonicalValue(v), contract)?.let { return it } }
+  n.modifiers.forEach { (k, v) -> arithMisfit(catalog, n.type, "mod.$k", canonicalValue(v), contract)?.let { return it } }
+  return n.children.firstNotNullOfOrNull { arithMisfit(catalog, it, contract) }
 }
 
 /**
@@ -1362,6 +1677,7 @@ private fun arithMisfit(n: DocNode, contract: Contract): String? {
  * compiles for a Double too). Null = fine.
  */
 private fun arithUseMisfitAt(
+  catalog: WidgetCatalog,
   root: DocNode,
   h: Handle,
   key: String,
@@ -1376,7 +1692,7 @@ private fun arithUseMisfitAt(
   val where = "arithmetic ${w.type}.$key"
   val asDp = dpFields(v)
   for (field in read) {
-    if ('.' !in field) otherReadMisfit(root, field, h to key)?.let { return "$where reads `$field` as an Int, but $it" }
+    if ('.' !in field) otherReadMisfit(catalog, root, field, h to key)?.let { return "$where reads `$field` as an Int, but $it" }
     if (typeReadable(field, contract)) continue
     if (field in asDp) {
       return "$where uses `$field` as a Dp, but the type of `$field` is not readable here " +
@@ -1394,11 +1710,11 @@ private fun arithUseMisfitAt(
 }
 
 /** K7: how the screen reads the screen field [field] other than as an Int (null = only as an Int, or not at all), the use at [skip] aside. */
-private fun otherReadMisfit(root: DocNode, field: String, skip: Pair<Handle, String>): String? {
+private fun otherReadMisfit(catalog: WidgetCatalog, root: DocNode, field: String, skip: Pair<Handle, String>): String? {
   fun walk(n: DocNode): String? {
     if (n !is DocNode.Widget) return null
     if (n.type == "Condition") termReadMisfit(field, n.conditionTerms())?.let { return it }
-    val spec = widgetSpec(n.type)
+    val spec = catalog.widgetSpec(n.type)
     n.props.forEach { (k, v) ->
       if (n.type == "Condition" && isConditionKey(k)) return@forEach
       if (v is PropValue.Conditional) termReadMisfit(field, v.docTerms())?.let { return it }
@@ -1470,11 +1786,11 @@ private fun intReads(root: DocNode, skip: Pair<Handle, String>, excluded: Handle
 }
 
 /** K7: [arithUseMisfitAt] for every prop of an inserted subtree at [h] (nothing was there before). */
-private fun insertedArithMisfit(root: DocNode, h: Handle, contract: Contract): String? {
+private fun insertedArithMisfit(catalog: WidgetCatalog, root: DocNode, h: Handle, contract: Contract): String? {
   val top = findIn(root, h) as? DocNode.Widget ?: return null
   fun walk(n: DocNode): String? {
     if (n !is DocNode.Widget) return null
-    n.props.keys.forEach { k -> arithUseMisfitAt(root, n.handle, k, null, contract, excluded = h)?.let { return it } }
+    n.props.keys.forEach { k -> arithUseMisfitAt(catalog, root, n.handle, k, null, contract, excluded = h)?.let { return it } }
     return n.children.firstNotNullOfOrNull(::walk)
   }
   return walk(top)

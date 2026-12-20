@@ -90,10 +90,41 @@ apart from the CI harness.**
     schema has. The host must load it, still show Stockroom and draw both texts, log exactly one
     `report: schema-mismatch` for that sequence, and the relay must count exactly
     one (`GET /reports`, outcome and reason). The probe is switched off again.
-  The rows after P7, the development route (the zip's generic host is on the 0.4
-  line) and W2 (`reference/embed/android` is on AGP 8.12) stay on the central leg
-  for now, listed as SKIP; MS4-32 ports the app. Each results file has a `ROUTE`
-  line, and `route.txt` names the route.
+  - **MS4-32 slice 4: the M0 and W3 rows, on both platforms, on the ported app and
+    the generated host.** After P7 (and MS4-04 on the emulator) the leg runs
+    **W3's static rows** (`ci/w3/android-static.sh`, `ios-static.sh`: S2, S4–S17d, R1,
+    W4.1–W4.5, S7, S9, S9b, S9c, including the app bridge `CiStub@1` of S17c/S17d) and
+    **M0's timing rows** (T0 in `prepare.sh`: the benchmark build, profileable and not
+    debuggable, minified with R8, and the release build without timing code; T1–T4 in
+    `ci/m0/android-timing.sh`, `ios-timing.sh`: the marks, the frame profile, the memory
+    cycles). `keliver-publish` is the route's relay kit's (`$WORK/relay-kit/bin`), the same
+    modules the relay uses. M0 reads the static site "at v9", which on the central legs W5's
+    update rows publish (after W2's unchanged v7, which is why W5's first publish is v8); this
+    leg runs neither W2 nor W5's rows, so `ci/m0/site-v9.sh` makes the same three publishes (an
+    unchanged v7, v8 "Garage", v9 "Cellar") and nothing else, v9 being at the rollback floor (9)
+    S9 left on the host. On iOS, T1 runs on W3's static host (the one with the app bridge and
+    W3's data), not on an on-resume host as on the central leg, because W5 is skipped; on
+    Android W5's on-resume host is built here and T1 runs on it. No T1 check reads the update
+    mode. The rows' expectations are the
+    central legs' own, unchanged: none needed weakening for the generated host, and the
+    generated host has no legacy-only behaviour that these rows read (they read titles on
+    screen, the hosts' log lines, the index and the timing marks). The results are labelled
+    by route like every other row (`ROUTE`, and a `ROWS` line naming what the leg runs).
+  - **MS4-23's R2 scenarios, in the same static sequence** (after S17d; `ci/w3/compose-levels.sh`,
+    both platforms): **R2a** v7's index entry needs every generated group one level above
+    what the host declares: skipped at lookup, nothing under `bundles/v7/` asked for, the host
+    stays on v6; **R2a2** the index stays honest (a generated-only host skips an entry without a
+    `compose` constraint, so it cannot be silenced) and v7's manifest asks for one level more (edited
+    after signing, the index's sha following): the host reads the requirement from the
+    manifest before verifying and refuses it (`compose refused: the bundle needs ...`), fetches
+    no module and falls back to the cached v6; **R2c** a forged manifest (one metadata entry added
+    after signing, the sha following): it passes the sha, is refused on its signature, nothing of
+    it loads. **R2b, a missing app-component level, is not run**: it needs a host that declares the
+    app's key 100 (slice 3), see `docs/MS4_PLAN.md`. The two edits the scenarios make to the site
+    are tested without a device by `ci/w3/compose-levels-test.sh` (run first by both workflows).
+  Still on the central leg only, listed as SKIP: the development route (the zip's generic
+  host is on the 0.4 line), W2 (`reference/embed/android` is on AGP 8.12), W5's rows,
+  WS6, W8 and A1. Each results file has a `ROUTE` line, and `route.txt` names the route.
 
 Source and reproduction: [`reference/inventory/`](../reference/inventory) —
 `bootstrap.sh` recreates the app from the public release; CI runs it end to end
@@ -442,6 +473,57 @@ With that fix the `google_apis` run is 135/0 with every capture VALID. Moving CI
 to `google_apis` would close D14's screenshot leg for this app (once a person
 has looked at the PNGs). It is a larger image; the switch is left as a decision,
 not made here.
+
+## The ported app (MS4-32 slices 2 and 3b)
+
+`app/` is the legacy app: the published-only proof (tools 0.3.18, Keliver 0.3.3), run by the central legs. The local-maven
+legs (this checkout's libraries, the 0.5 line) run its **port onto the generated API**, `reference/inventory/app-0.5/`:
+the two screens as `portal-migrate` writes them (held to its output, byte for byte, by `PortOverlayTest`, whose inputs are
+declared), `device/Main.kt` on the **app root's** protocol factory (`InventoryRootProtocolWidgetSystemFactory`; the MS4-04
+probe in `ci/ms4-04` delegates to it), a `build.gradle` on the generated guest libraries and the app's own modules, and the
+app's one component (below). `ci/local-maven/route.sh`'s `lm_apply_port` lays it over the bootstrapped app before
+`lm_move_app` (`local-maven-port.diff`); `bootstrap.sh` and `hand-edits.diff` are unchanged. The production hosts on that
+route are the 0.5 line's: generated-only, core, coil, values and icons-core (pickers and overlays are opt-in flags of the
+scaffolders), plus the app's group at key 100.
+
+**The one app component (slice 3b).** The tool writes the legacy `StyledText` as its recipe, an app component, so the
+screens keep `import dev.keliver.legacy.recipes.StyledText` and the port holds that recipe as the app's ONE component: the
+migration-recipes module's own `StyledText.kt`, byte for byte (`PortOverlayTest`), in the layout of design section 27, as
+nine directories of the app (each a Gradle project of its own: `components` applies `dev.keliver.app-components`, with
+`jvm()` and the iOS targets; `schema`, `widget`, `compose` (the guest stubs, JS), `composeui` (the host renderers: `jvm()`
+and the iOS targets, as the host scaffolders need), `root-schema` (core at 10, the group at 100), `root-widget`,
+`root-protocol-guest` (JS) and `root-protocol-host`). The generated files and both locks (`keliver-app.lock.json`, level 1,
+and `keliver-app-root.lock.json`) are checked in: the route runs `:components:checkKeliverAppComponents` against the
+generator it published (tool mode, MS4-54), so a stale file fails the leg. The lock's level is what the bundle's signed
+manifest carries as `100@1` (`ci/local-maven/manifest-key100.sh`, run by both legs after the first publish) and what the
+scaffolded host declares (`KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` from the app's own composeui),
+which MS4-23's R2b (`ci/w3/compose-levels.sh`) then raises by one in v7's manifest alone.
+
+**How the route resolves it.** `publish.sh` publishes, besides the libraries the hosts name, `keliver-compose-generator`,
+`keliver-compose-annotations`, the tooling and the libraries the generator plugins add by coordinate
+(`lm_publish_modules`), and every plugin marker of `keliver-gradle-plugin` (`pluginMarkers`: `dev.keliver.app-components`,
+`dev.keliver.schema`, the generator plugins and `dev.keliver.compose-manifest`). `local_maven.py` writes the plugin
+versions and the nine `include`s into the app's `settings.gradle` (the same disposable repository, an exclusive filter
+for exactly those plugin ids: never `dev.keliver.zipline`, which is Maven Central's), and moves every module build file's
+`dev.keliver` libraries onto the route's version. Nothing of the 0.5 line comes from `~/.m2` or Maven Central. The host
+scaffolders' composite build (`includeBuild('..')`) takes the app's `composeui` and `root-protocol-host` from the app's
+own build, which resolves the same repository.
+
+**The legacy-to-Compose comparison (owner decision D3).** A job in each workflow (`compare` in `reference-app.yml` and
+`ios-host.yml`) reads the two legs of one run (a pull request, the nightly run, or a dispatch with `libraries=both`) and
+compares, for P2 "Inventory", P3's list and item screen, and P4/P6 "Stockroom", the visible strings in order. **Android
+reads the view hierarchy's visible text and iOS uses OCR** (D3 names OCR; the Ubuntu runner has none, and the hierarchy
+is deterministic): on Android the `uiautomator dump` that `drive.py` keeps, counting only nodes whose rectangle is
+non-empty and inside the screen (hidden, zero-size or off-screen text cannot pass); on iOS `ci/ocr.swift`'s OCR of the
+screenshot, with the simulator's status bar overridden to a fixed one, status-bar lines dropped, and lines ordered by
+rows (overlapping vertical extents, left to right) so a few dp of layout shift cannot swap a headline and its trailing
+text. A leg that read no strings fails. Equal strings in the same order is the gate; a per-screen similarity score is recorded and never gates (`ci/compare/compare_legs.py`; the known differences are in
+`docs/MIGRATION_TOOL.md`). The M0 and W3 rows (T0-T4, S17*) run on the local-maven legs too since slice 4 (see "What the
+leg does" above); neither leg's results have been seen yet, so any row that differs on the generated host is a finding
+to record here, not a row to weaken.
+
+**Developers on `/bundles/latest`:** a dev host on the legacy route silently keeps the previous bundle once a guest is
+generated (see `PORTAL_USAGE.md`, "Start the stack").
 
 ## Reproducing
 

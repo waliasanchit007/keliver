@@ -17,8 +17,11 @@ package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.ui.ThemeSnapshot
 import kotlin.jvm.JvmInline
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -55,12 +58,24 @@ public value class Color(public val value: ULong) {
     this == Unspecified -> 0f
     else -> ((argb ushr 24) and 0xFF) / 255f
   }
-  public val red: Float get() = ((argb shr 16) and 0xFF) / 255f
-  public val green: Float get() = ((argb shr 8) and 0xFF) / 255f
-  public val blue: Float get() = (argb and 0xFF) / 255f
 
-  /** The sRGB ARGB int of a literal colour. */
+  // A reference's channels are the host's theme value (docs/COMPOSE_GENERATOR_DESIGN.md §44): a read of the theme snapshot,
+  // so only the scope that reads one recomposes when the host's theme changes.
+  public val red: Float get() = ((readArgb shr 16) and 0xFF) / 255f
+  public val green: Float get() = ((readArgb shr 8) and 0xFF) / 255f
+  public val blue: Float get() = (readArgb and 0xFF) / 255f
+
+  /** The sRGB ARGB int of a literal colour (of a reference: the packing's own bits; read its channels instead). */
   public val argb: Int get() = (value shr 32).toInt()
+
+  private val readArgb: Int
+    get() = if (isReference) {
+      // A name the snapshot lacks (a `*Defaults` colour such as DividerDefaults.color, which only the host can evaluate, or a
+      // host older than a name) reads as the baseline's value, else as transparent black (0).
+      (ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]) ?: 0
+    } else {
+      argb
+    }
 
   @Stable
   public fun copy(
@@ -142,6 +157,16 @@ public fun Color(red: Float, green: Float, blue: Float, alpha: Float = 1f): Colo
 @Stable public val Color.isSpecified: Boolean get() = this != Color.Unspecified
 
 @Stable public val Color.isUnspecified: Boolean get() = this == Color.Unspecified
+
+/**
+ * As `androidx.compose.ui.graphics.luminance`: the relative luminance of an sRGB colour, 0 (black) to 1 (white). On a theme
+ * reference it is the host's value from the theme snapshot (design §44), read in the calling scope.
+ */
+public fun Color.luminance(): Float {
+  fun linear(c: Float): Double = c.toDouble().let { if (it < 0.04045) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
+  val l = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+  return l.coerceIn(0.0, 1.0).toFloat()
+}
 
 /** Shadows' default colour, as `androidx.compose.ui.graphics.DefaultShadowColor`. */
 public val DefaultShadowColor: Color = Color(0xFF000000)

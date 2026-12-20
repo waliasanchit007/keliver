@@ -1,12 +1,33 @@
-// ED0 spike (docs/ED0_SPIKE.md): the editor canvas for Compose-shaped screens. A document read from
-// Compose-shaped code (portal-ingest, behind its ED0 flag) is drawn by calling the generated guest
-// stubs, so its changes travel the protocol into the generated host renderers as a device's do.
+// The editor canvas for Compose-shaped screens (docs/ED0_SPIKE.md, MS4-30). A document read from
+// Compose-shaped code (portal-ingest) is drawn by calling the generated guest stubs of the PRODUCT
+// groups (core, coil, material3-pickers, material3-overlays and the icons), so its changes travel the
+// protocol into the generated host renderers as a device's do. No prototype (gatea) and no legacy
+// keliver-material module is linked.
 // src/commonMain/…/GeneratedEditorRender_<Group>.kt (each group's interpreter) and Generated.kt (the
-// dispatcher over them) are written by :keliver-compose-generator:generateComposeApi; the rest is hand-written. A spike on a branch: not published, and nothing shipped depends on it.
+// dispatcher over them) are written by :keliver-compose-generator:generateComposeApi; the rest is
+// hand-written. Published (MS4-30 slice 1) with ComposeCanvas and CanvasEnv as its API; the editor
+// does not call it until slice 2 (the seam).
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-def samples = rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples')
+redwoodBuild {
+  publishing()
+}
+
+// The product's samples (the corpus the canvas is checked against) are core-composeui's same-source folders.
+def samples = rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples')
+
+// A source set takes directories, not file trees: the wanted sample files are copied into one under build/.
+def sampleSources = { String name, String folder, List<String> only, List<String> except ->
+  def copy = tasks.register("copySamples_${name}", Sync) {
+    from(new File(samples, folder)) {
+      if (!only.isEmpty()) include(only)
+      if (!except.isEmpty()) exclude(except)
+    }
+    into layout.buildDirectory.dir("samples/${name}")
+  }
+  return copy.map { it.destinationDir }
+}
 
 kotlin {
   jvm()
@@ -15,31 +36,46 @@ kotlin {
     commonMain {
       dependencies {
         api projects.portalDocument
-        api projects.keliverComposeGateaCompose
+        api projects.keliverComposeCoreCompose
+        api projects.keliverComposeCoilCompose
+        api projects.keliverComposeMaterial3PickersCompose
+        api projects.keliverComposeMaterial3OverlaysCompose
+        api projects.keliverComposeIconsCoreCompose
+        api projects.keliverComposeValues
         implementation libs.kotlinx.serialization.json
         implementation libs.jetbrains.compose.runtime
       }
     }
     commonTest {
-      // Gate A's sample screen, compiled against the guest stubs: what the canvas is compared with.
-      kotlin.srcDir(new File(samples, 'guest'))
+      // The core group's sample screen (SampleCard), compiled against the guest stubs: what the canvas is compared with.
+      kotlin.srcDir(sampleSources('commonTest', 'guest', ['SampleCard.kt'], []))
       dependencies {
         implementation libs.kotlin.test
-        implementation projects.keliverComposeGateaProtocolGuest
+        implementation projects.keliverComposeRootProtocolGuest
+        // The sample's icons: ChevronRight is an icons-extended name (the app's allowlist).
+        implementation projects.keliverComposeIconsExtendedCompose
         implementation projects.keliverProtocolGuest
         implementation projects.keliverProtocolHost
       }
     }
     jvmTest {
-      // The same screen as native Compose: what the canvas's pixels are compared with.
-      kotlin.srcDir(new File(samples, 'native'))
+      // Every same-source guest sample: the corpus (generated and hand-written) the canvas is checked against.
+      kotlin.srcDir(sampleSources('jvmTestGuest', 'guest', [], ['SampleCard.kt']))
+      // The same sample as native Compose: what the canvas's pixels are compared with.
+      kotlin.srcDir(sampleSources('jvmTestNative', 'native', ['SampleCard.kt'], []))
       dependencies {
         implementation projects.portalIngest
-        implementation projects.keliverComposeGateaComposeui
-        implementation projects.keliverComposeGateaProtocolHost
-        implementation projects.keliverMaterialComposeui
-        implementation projects.keliverLayoutComposeui
-        implementation projects.keliverLazylayoutComposeui
+        implementation projects.keliverComposeRootComposeui
+        implementation projects.keliverComposeRootProtocolHost
+        implementation projects.keliverComposeCoreComposeui
+        implementation projects.keliverComposeCoilComposeui
+        implementation projects.keliverComposeMaterial3PickersComposeui
+        implementation projects.keliverComposeMaterial3OverlaysComposeui
+        // The guest samples' icons (the guest halves of icons-core and icons-extended).
+        implementation projects.keliverComposeIconsExtendedCompose
+        // The host resolves the app's allowlist (the sample's ChevronRight); without it the canvas draws the placeholder.
+        implementation projects.keliverComposeIconsExtendedComposeui
+        implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
         implementation libs.jetbrains.compose.foundation
         implementation libs.jetbrains.compose.material3
@@ -47,6 +83,7 @@ kotlin {
         implementation libs.jetbrains.compose.material.icons.extended
         implementation libs.jetbrains.compose.ui
         implementation libs.jetbrains.compose.ui.test
+        implementation libs.jetbrains.compose.ui.tooling.preview
         implementation libs.coil.compose.full
         implementation rootProject.ext.skikoHostRuntime()
         implementation libs.kotlinx.coroutines.test
@@ -56,22 +93,28 @@ kotlin {
 }
 
 tasks.named('jvmTest').configure {
-  systemProperty('dev.keliver.portal.ed0.editorJson', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath)
   systemProperty('dev.keliver.portal.ed0.sample', new File(samples, 'guest/SampleCard.kt').absolutePath)
   systemProperty('dev.keliver.portal.ed0.golden', file('src/commonTest/kotlin/dev/keliver/portal/compose/render/SampleCardDocument.kt').absolutePath)
-  // -Ped0.updateGolden=true rewrites the golden document from the sample (then review its diff).
+  // The Repeat form of the tag chips (`forEach`), for the canvas tests' Repeat coverage (a test-side sample).
+  systemProperty('dev.keliver.portal.ed0.tagChips', file('src/commonTest/kotlin/dev/keliver/portal/compose/render/SampleTagChips.kt').absolutePath)
+  systemProperty('dev.keliver.portal.ed0.tagChipsGolden', file('src/commonTest/kotlin/dev/keliver/portal/compose/render/TagChipsDocument.kt').absolutePath)
+  // The corpus's guest samples, read by CanvasCorpusTest.
+  systemProperty('dev.keliver.portal.corpus.guest', new File(samples, 'guest').absolutePath)
+  // -Ped0.updateGolden=true rewrites the golden documents from the samples (then review their diff).
   systemProperty('dev.keliver.portal.ed0.updateGolden', providers.gradleProperty('ed0.updateGolden').getOrElse('false'))
-  inputs.file(rootProject.file('keliver-compose-gatea-schema/gatea.editor.json'))
-  inputs.file(new File(samples, 'guest/SampleCard.kt'))
+  // The ingest reads the product catalog from portal-ingest's resources (the groups' editor.json files, and the
+  // hand modifiers): its jar is a test input already.
+  inputs.dir(new File(samples, 'guest')).withPropertyName('guestSamples').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(file('src/commonTest/kotlin/dev/keliver/portal/compose/render/SampleTagChips.kt'))
 }
 
 // The generator writes the dispatcher Generated.kt and each group's GeneratedEditorRender_<Group>.kt
-// (its staleness guard compares them byte for byte) and the JVM test writes the golden document: no
+// (its staleness guard compares them byte for byte) and the JVM test writes the golden documents: no
 // spotless on any of them.
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude('src/**/Generated.kt', 'src/**/GeneratedEditorRender_*.kt', 'src/commonTest/**/SampleCardDocument.kt')
+      targetExclude('src/**/Generated.kt', 'src/**/GeneratedEditorRender_*.kt', 'src/commonTest/**/SampleCardDocument.kt', 'src/commonTest/**/TagChipsDocument.kt')
     }
   }
 }

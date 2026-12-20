@@ -1,8 +1,21 @@
+public abstract interface annotation class dev/keliver/schema/AtOrigin : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class dev/keliver/schema/BlocksFrameWhenPresent : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/schema/BlocksFrameWhenTrue : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/schema/Children : java/lang/annotation/Annotation {
 	public abstract fun tag ()I
+}
+
+public abstract interface annotation class dev/keliver/schema/ComposeGroup : java/lang/annotation/Annotation {
+	public abstract fun group ()Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/keliver/schema/HostReport : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/schema/Modifier : java/lang/annotation/Annotation {
@@ -39,9 +52,6 @@ public abstract interface annotation class dev/keliver/schema/Schema : java/lang
 public abstract interface annotation class dev/keliver/schema/Schema$Dependency : java/lang/annotation/Annotation {
 	public abstract fun schema ()Ljava/lang/Class;
 	public abstract fun tag ()I
-}
-
-public abstract interface annotation class dev/keliver/schema/Scrolls : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/schema/StyleToken : java/lang/annotation/Annotation {

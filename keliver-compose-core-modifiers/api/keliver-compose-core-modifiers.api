@@ -1,6 +1,26 @@
+public abstract interface class dev/keliver/compose/core/modifier/ExtraAnchoredDraggable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getFling ()Ljava/lang/String;
+	public abstract fun getOnEvent ()I
+	public abstract fun getOrientation ()I
+	public abstract fun getReverseDirection ()I
+	public abstract fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraAnimated : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getLabel ()Ljava/lang/String;
 	public abstract fun getParam ()Ljava/lang/String;
 	public abstract fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraDraggable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOnEvent ()I
+	public abstract fun getOnStarted ()Z
+	public abstract fun getOnStopped ()Z
+	public abstract fun getOrientation ()I
+	public abstract fun getReverseDirection ()Z
+	public abstract fun getStartDragImmediately ()Z
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraDrawBehind : dev/keliver/Modifier$UnscopedElement {
@@ -44,6 +64,10 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraGraphicsL
 	public abstract fun getOnSize ()I
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraNestedScroll : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getConnection ()Ljava/lang/String;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraOnFocusChanged : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getOnFocusChanged ()I
 }
@@ -55,6 +79,59 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraOnFocusEv
 public abstract interface class dev/keliver/compose/core/modifier/ExtraPress : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getOnCancel ()I
 	public abstract fun getOnPress ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraProgressSemantics : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getIndeterminate ()Z
+	public abstract fun getRangeEnd ()F
+	public abstract fun getRangeStart ()F
+	public abstract fun getSteps ()I
+	public abstract fun getValue ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraScrollable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOrientation ()I
+	public abstract fun getReverseDirection ()Z
+	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getActions ()Ljava/lang/String;
+	public abstract fun getBlock ()Ljava/lang/String;
+	public abstract fun getClear ()Z
+	public abstract fun getHasHorizontalRange ()Z
+	public abstract fun getHasVerticalRange ()Z
+	public abstract fun getHorizontalMaxValue ()F
+	public abstract fun getHorizontalReverse ()Z
+	public abstract fun getHorizontalValue ()F
+	public abstract fun getMergeDescendants ()Z
+	public abstract fun getOnAction ()I
+	public abstract fun getVerticalMaxValue ()F
+	public abstract fun getVerticalReverse ()Z
+	public abstract fun getVerticalValue ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraSharedElement : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBoundsTransform ()Ljava/lang/String;
+	public abstract fun getKey ()Ljava/lang/String;
+	public abstract fun getKind ()I
+	public abstract fun getLayout ()I
+	public abstract fun getPlaceholderSize ()I
+	public abstract fun getRenderInOverlayDuringTransition ()Z
+	public abstract fun getVisibility ()I
+	public abstract fun getVisible ()Z
+	public abstract fun getZIndexInOverlay ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraTransformable : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getLockRotationOnZoomPan ()Z
+	public abstract fun getOnEvent ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenAbsoluteOffset1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOffset ()Ldev/keliver/compose/wire/PerFrameForm;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenAlpha1 : dev/keliver/Modifier$UnscopedElement {
@@ -98,6 +175,15 @@ public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeAli
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeMatchParentSize1 : dev/keliver/Modifier$ScopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCarouselItemScopeMaskBorder1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCarouselItemScopeMaskClip1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenClickable1 : dev/keliver/Modifier$UnscopedElement {
@@ -188,6 +274,10 @@ public abstract interface class dev/keliver/compose/core/modifier/GenLazyStagger
 public abstract interface class dev/keliver/compose/core/modifier/GenOffset1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getX-2cwfqtY ()F
 	public abstract fun getY-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenOffset2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOffset ()Ldev/keliver/compose/wire/PerFrameForm;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenOnFirstVisible1 : dev/keliver/Modifier$UnscopedElement {

@@ -18,6 +18,7 @@ bin/keliver-new-device-target.sh   # (app root) the bundle entry point a device 
 bin/keliver-install-device-host.sh # install host/'s development device host APK
 bin/keliver-new-publish-target.sh  # (app root) wire POST /publish + bundle signing
 bin/keliver-publish                # publish a signed bundle to a static host/CDN, no relay
+bin/keliver-migrate                # rewrite legacy keliver-material screens to the generated Compose API
 bin/keliver-new-production-host.sh # (app root) your own production Android host
 bin/keliver-new-ios-host.sh        # (app root) your own production iOS host
 bin/keliver-run-android.sh         # (app root) your screens on a phone or emulator: build, install, start
@@ -28,6 +29,7 @@ bin/keliver-adopt-legacy-store.sh  # copy the old shared ~/.keliver-portal store
 bin/keliver-record-http.sh         # local client for recording HostHttp fixtures
 relay/bin/portal-relay             # the portal server alone
 mcp/bin/portal-mcp                 # stdio MCP surface (for AI agents)
+relay/bin/keliver-migrate-jvm      # the migration tool's JVM entry point (bin/keliver-migrate runs it)
 editor/                            # the wasm editor (static)
 host/                              # the development-only device host APK (below)
 templates/, wrapper/               # what the scaffolders copy into your app
@@ -288,6 +290,20 @@ Central plus an Xcode app. It applies the same key checks and refusals as
 With `--embed --into DIR` (from 0.3.8) it writes only the framework's Gradle
 build, `DIR/keliver-host-ios/`, for an existing Xcode app, plus
 `KeliverScreen.swift` and `EMBED.md` with the Xcode edits; `host/README.md` §4.
+
+### bin/keliver-migrate
+
+```bash
+keliver-migrate [--write] [--accept-rawcode] [--recipes-package PKG] <screen.kt | dir> ...
+```
+
+Rewrites legacy `keliver-material` / RedwoodLayout / RedwoodLazyLayout guest
+screens to the generated Compose API (`docs/MIGRATION_TOOL.md` in the Keliver
+repository). Without `--write` the converted source goes to stdout and a report
+to stderr; with it each file is rewritten in place. A call it cannot convert
+exactly is left as written and reported. Exit status: 0 everything converted; 2
+some calls were reported (convert them by hand); 1 usage or I/O error. Needs
+Java 17+. It reads and writes only the files you name.
 
 ### bin/keliver-publish (from 0.3.8)
 

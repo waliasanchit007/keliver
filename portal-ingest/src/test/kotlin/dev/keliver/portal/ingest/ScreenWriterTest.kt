@@ -128,6 +128,32 @@ class ScreenWriterTest {
     assertTrue("export" in r.reason, r.reason)
   }
 
+  @Test fun aComposeScreenNeverFallsBackToAFullFileExport() {
+    val source = ComposeFixtures.INBOX_SCREEN
+    val recognized = Recognizer.recognize("InboxScreen.kt", source)!!
+    val base = UiDocument("inbox", recognized.root, recognized.contract, version = 0, nextHandle = 1000)
+    val text = ComposeFixtures.widgets(base.root).first { it.type.startsWith("dev.keliver.compose.material3.Text#") }
+    val target = base.apply(DocOp.SetProp(text.handle, "text", lit("Changed"))).doc
+
+    WriteBack.afterSpliceForTest.set { it.replace("Text(", "TextOops(") }
+    try {
+      val refused = assertIs<ScreenWriter.Refuse>(
+        ScreenWriter.plan(
+          onDisk = source,
+          doc = target,
+          base = base,
+          baseText = source,
+          fileName = "InboxScreen.kt",
+          functionName = "InboxScreen",
+          packageName = "app.screens",
+        ),
+      )
+      assertTrue("Compose screen cannot be rewritten by a full-file export" in refused.reason, refused.reason)
+    } finally {
+      WriteBack.afterSpliceForTest.remove()
+    }
+  }
+
   @Test fun anExportWritesCodeAsItsOwnText() {
     val text = exported(simple)
     val d = doc(text)

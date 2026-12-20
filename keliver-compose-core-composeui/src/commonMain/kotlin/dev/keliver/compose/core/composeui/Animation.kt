@@ -17,15 +17,36 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.VectorConverter
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.DurationBasedAnimationSpec
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateTo
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.repeatable
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -42,7 +63,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -57,6 +83,11 @@ import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.DecodedSpec
 import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.compose.LocalFrameReplay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -69,12 +100,20 @@ import kotlinx.serialization.json.jsonPrimitive
 /*
  * Gate B-e (docs/COMPOSE_GENERATOR_DESIGN.md §10), hand-written once: the host's half of animated
  * references and the converters of the animation mirrors. An animated argument is wrapped in the
- * real `animate*AsState`, keyed by the guest's reference id, so the animation runs on the host's
- * frame clock exactly as native Compose runs it.
+ * real `animate*AsState` (a transition's value in `animateTransitionValue`, which runs it as Compose's
+ * `Transition` does, MS4-20e), so the animation runs on the host's frame clock exactly as native
+ * Compose runs it.
  */
 
 /** A spec as it travelled, as the real spec for [T] (its visibility threshold decoded for [T]). */
-internal inline fun <reified T> AnimationSpecWire.toCompose(): FiniteAnimationSpec<T> = composeSpec(this) { threshold<T>(it) }
+internal inline fun <reified T> AnimationSpecWire.toCompose(): FiniteAnimationSpec<T> {
+  val spec = toAnimationSpec<T>()
+  // The guest's types keep an infinite spec out of a finite parameter; an old or hand-made bundle may not.
+  return spec as? FiniteAnimationSpec<T> ?: error("Keliver: an infinite animation spec cannot be used where Compose needs a finite one")
+}
+
+/** As [toCompose] for a parameter that takes any [AnimationSpec] (`animate*AsState`, an infinite transition). */
+internal inline fun <reified T> AnimationSpecWire.toAnimationSpec(): AnimationSpec<T> = composeSpec(this) { threshold<T>(it) }
 
 @Suppress("UNCHECKED_CAST")
 @PublishedApi
@@ -83,14 +122,47 @@ internal inline fun <reified T> threshold(json: JsonElement): T? = when (T::clas
   Dp::class -> Dp(json.jsonPrimitive.float) as T
   IntSize::class -> json.jsonArray.let { IntSize(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) } as T
   IntOffset::class -> json.jsonArray.let { IntOffset(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) } as T
+  // Only a keyframe's value reads a colour (a spring has no threshold for one): its bits, as a string.
+  Color::class -> Color(json.jsonPrimitive.content.toULong()) as T
   else -> null
 }
 
+private fun easingOf(e: List<Float>?): Easing = e?.let { CubicBezierEasing(it[0], it[1], it[2], it[3]) } ?: LinearEasing
+
 @PublishedApi
-internal fun <T> composeSpec(wire: AnimationSpecWire, threshold: (JsonElement) -> T?): FiniteAnimationSpec<T> = when (val d = wire.decode()) {
-  is DecodedSpec.Tween -> tween(d.durationMillis, d.delay, d.easing?.let { CubicBezierEasing(it[0], it[1], it[2], it[3]) } ?: LinearEasing)
-  is DecodedSpec.Spring -> spring(d.dampingRatio, d.stiffness, d.threshold?.let(threshold))
+internal fun <T> composeSpec(wire: AnimationSpecWire, value: (JsonElement) -> T?): AnimationSpec<T> = composeDecoded(wire.decode(), value)
+
+private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): AnimationSpec<T> = when (d) {
+  is DecodedSpec.Tween -> tween(d.durationMillis, d.delay, easingOf(d.easing))
+  is DecodedSpec.Spring -> spring(d.dampingRatio, d.stiffness, d.threshold?.let(value))
   is DecodedSpec.Snap -> snap(d.delay)
+  is DecodedSpec.Keyframes -> keyframes {
+    durationMillis = d.durationMillis
+    delayMillis = d.delay
+    for (k in d.entries) {
+      val v = value(k.value) ?: error("Keliver: a keyframe value of this animation's type cannot be read on the host")
+      val entry = if (k.timestamp != null) v at k.timestamp!! else v atFraction k.fraction!!
+      if (k.easingSet) entry using easingOf(k.easing)
+    }
+  }
+  is DecodedSpec.Repeatable -> repeatable(
+    d.iterations,
+    composeDecoded<T>(d.animation, value) as DurationBasedAnimationSpec<T>,
+    if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
+    StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
+  )
+  is DecodedSpec.Infinite -> infiniteRepeatable(
+    composeDecoded<T>(d.animation, value) as DurationBasedAnimationSpec<T>,
+    if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
+    StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
+  )
+}
+
+/** The spec of an infinite transition's reference (`infiniteTo` set), or a Keliver error naming what the bundle sent. */
+internal inline fun <reified T> AnimationSpecWire?.toInfiniteSpec(): InfiniteRepeatableSpec<T> {
+  val sent = this ?: error("Keliver: an infinite transition's reference carries no animation spec (the guest bundle and this host disagree)")
+  return sent.toAnimationSpec<T>() as? InfiniteRepeatableSpec<T>
+    ?: error("Keliver: an infinite transition's reference carries a spec that is not infiniteRepeatable: $sent")
 }
 
 /** The animated references at the end of a widget's own chain (they name the widget's parameters). */
@@ -123,14 +195,19 @@ private class LastReference {
   var ref: AnimatedRef? = null
   var target: Any? = null
 
-  fun resolve(found: AnimatedRef?, value: Any): AnimatedRef? {
+  /** The debug label of [ref] (it travels beside the reference, not in it: MS4-36 slice 2). */
+  var label: String? = null
+
+  fun resolve(found: ExtraAnimated?, value: Any): AnimatedRef? {
     if (found != null) {
-      ref = found
+      ref = found.ref
+      label = found.label.ifEmpty { null }
       target = value
-      return found
+      return found.ref
     }
     if (ref != null && target == value) return ref
     ref = null
+    label = null
     target = null
     return null
   }
@@ -140,42 +217,135 @@ private class LastReference {
 // equal-target values whose reads were matched the other way round, or another value passed to it)
 // keeps its animation and takes the new spec, instead of jumping to its target (H2 of #380's review).
 
+// Compose's `Transition` interruption springs (`TransitionAnimationState.interruptionSpec`): `spring` with the
+// type's entry in `VisibilityThresholdMap` (Float 0.01, Dp 0.1); a Color's converter has no entry, so plain `spring()`.
+private val floatInterruption: FiniteAnimationSpec<Float> = spring(visibilityThreshold = 0.01f)
+private val dpInterruption: FiniteAnimationSpec<Dp> = spring(visibilityThreshold = Dp.VisibilityThreshold)
+private val colorInterruption: FiniteAnimationSpec<Color> = spring()
+
+/**
+ * MS4-20e: a value of `updateTransition` (its reference marked `"tr":<id>`), run as Compose's `Transition` runs one
+ * (`TransitionAnimationState`, Compose 1.12), where `animate*AsState` would differ in three ways:
+ * - a new target while the value is still running animates with [interruptionSpec] (`spring(visibilityThreshold)`)
+ *   unless the new spec is a spring (`updateAnimation`'s `isInterrupted`);
+ * - that new animation starts at the LAST frame's time (Transition `delayed`s it by its play time, so at the next frame
+ *   it is a frame in), from that frame's value and velocity;
+ * - the velocity is carried as the raw vector (`Animatable.animateTo` passes it as a `T`, and a Color's converter
+ *   clamps it on the way), and is kept after the value settles, as the transition keeps it.
+ * `AnimationState.animateTo` does all three with Compose's own frame code: it starts the animation from the state's
+ * value and velocity vector, `sequentialAnimation` starts it at the state's last frame time, and cancelling the
+ * previous run leaves both as they were. Targets arrive as `animateValueAsState`'s do (a SideEffect into a conflated
+ * channel), so a target set in a frame is picked up where `animate*AsState` picks it up.
+ */
+@Composable
+private fun <T, V : AnimationVector> animateTransitionValue(
+  targetValue: T,
+  typeConverter: TwoWayConverter<T, V>,
+  animationSpec: AnimationSpec<T>,
+  interruptionSpec: FiniteAnimationSpec<T>,
+): State<T> {
+  val state = remember { AnimationState(typeConverter, targetValue) }
+  val spec by rememberUpdatedState(animationSpec)
+  val channel = remember { Channel<T>(Channel.CONFLATED) }
+  SideEffect { channel.trySend(targetValue) }
+  LaunchedEffect(channel) {
+    var target = targetValue
+    var run: Job? = null
+    for (newTarget in channel) {
+      if (newTarget == target) continue
+      target = newTarget
+      // Running = the transition's `!isFinished` (the state stops running on its last frame).
+      val interrupted = state.isRunning
+      val next = if (interrupted && spec !is SpringSpec<*>) interruptionSpec else spec
+      // Depends on first-in-first-out dispatch: the cancelled run's handler (which clears `isRunning` unless another
+      // animation started) must run before the new run's first frame, as it does on today's dispatchers.
+      run?.cancel()
+      run = launch { state.animateTo(newTarget, next, sequentialAnimation = interrupted) }
+    }
+  }
+  return state
+}
+
 @Composable
 internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
-  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
-  val target = this
+  val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
+  return animatedFloatState(ref, this, last.label).value
+}
+
+/** True while a stored frame is being drawn (`CachedFrameContent` provides it). */
+@OptIn(KeliverFrameWidgetApi::class)
+@Composable
+private fun inFrameReplay(): Boolean = LocalFrameReplay.current
+
+/** A constant `State` of [value] (an infinite loop held at its start inside a replayed frame); it follows the guest's value if that changes. */
+@Composable
+internal fun frameReplaySnapped(value: Float): State<Float> = rememberUpdatedState(value)
+
+/**
+ * The host's animation of [ref] towards [target], as the State Compose returns (MS4-51b reads it in a later phase: a
+ * per-frame form's input, PerFrame.kt): `animateFloatAsState`, an infinite transition's value, or a transition's.
+ */
+@Composable
+internal fun animatedFloatState(ref: AnimatedRef, target: Float, debugLabel: String? = null): State<Float> {
   val threshold = ref.visibilityThreshold ?: 0.01f
   // One call whatever the spec: two branches would be two composition groups, and a parameter whose
   // reference switches between the default spec and an explicit one would restart at its target.
   // The default is what Compose's own animateFloatAsState uses (spring with the threshold).
-  val spec = remember(ref.spec, threshold) { ref.spec?.toCompose<Float>() ?: spring(visibilityThreshold = threshold) }
-  val label = ref.label ?: "FloatAnimation"
-  return animateFloatAsState(target, spec, threshold, label).value
+  val spec = remember(ref.spec, threshold) { ref.spec?.toAnimationSpec<Float>() ?: spring(visibilityThreshold = threshold) }
+  val label = debugLabel ?: "FloatAnimation"
+  // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
+  ref.infiniteTo?.let { to ->
+    val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
+    // MS4-36 slice 2c: a replayed frame is inert and shows the loop at its start (the value the guest sent): a timer that runs in
+    // a stored frame would start at the replay and again at the hand-off, so it is held (frameReplaySnapped).
+    if (inFrameReplay()) return frameReplaySnapped(target)
+    return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label)
+  }
+  // MS4-20e: a transition's value (a parameter whose reference switches between a transition's and another kind
+  // changes branch, so it starts again at its target, as a parameter switching to an infinite transition does).
+  if (ref.transition != 0) return animateTransitionValue(target, Float.VectorConverter, spec, floatInterruption)
+  return animateFloatAsState(target, spec, threshold, label)
 }
 
 @Composable
 internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
-  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
-  val target = this
+  val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
+  return animatedDpState(ref, this, last.label).value
+}
+
+/** As [animatedFloatState], for a `Dp`. */
+@Composable
+internal fun animatedDpState(ref: AnimatedRef, target: Dp, debugLabel: String? = null): State<Dp> {
   // The default is Compose's dpDefaultSpring: spring(visibilityThreshold = Dp.VisibilityThreshold).
-  val spec = remember(ref.spec) { ref.spec?.toCompose<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
-  val label = ref.label ?: "DpAnimation"
-  return animateDpAsState(target, spec, label).value
+  val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
+  val label = debugLabel ?: "DpAnimation"
+  if (ref.transition != 0) return animateTransitionValue(target, Dp.VectorConverter, spec, dpInterruption)
+  return animateDpAsState(target, spec, label)
 }
 
 @Composable
 internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
-  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
+  val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
   val target = this
   // The default is Compose's colorDefaultSpring: spring().
-  val spec = remember(ref.spec) { ref.spec?.toCompose<Color>() ?: spring() }
-  val label = ref.label ?: "ColorAnimation"
+  val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Color>() ?: spring() }
+  val label = last.label ?: "ColorAnimation"
+  ref.infiniteTo?.let { to ->
+    val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
+    if (inFrameReplay()) return target // snapped, as animatedFloatState's
+    return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
+  }
+  if (ref.transition != 0) {
+    // As Transition.animateColor: the converter of the target's colour space.
+    val converter = remember(target.colorSpace) { Color.VectorConverter(target.colorSpace) }
+    return animateTransitionValue(target, converter, spec, colorInterruption).value
+  }
   return animateColorAsState(target, spec, label).value
 }
 
@@ -196,9 +366,25 @@ private class Part(json: JsonElement) {
   fun float(key: String): Float = args.getValue(key).jsonPrimitive.float
   fun bool(key: String): Boolean = args.getValue(key).jsonPrimitive.boolean
   fun alignment(key: String): BiasAlignment = args.getValue(key).jsonArray.let { BiasAlignment(it[0].jsonPrimitive.float, it[1].jsonPrimitive.float) }
+
+  /** A `slideIntoContainer` or `slideOutOfContainer` direction, by the guest's `SlideDirection.code`. */
+  fun slideDirection(): AnimatedContentTransitionScope.SlideDirection? = when (args["towards"]?.jsonPrimitive?.int) {
+    0 -> AnimatedContentTransitionScope.SlideDirection.Left
+    1 -> AnimatedContentTransitionScope.SlideDirection.Right
+    2 -> AnimatedContentTransitionScope.SlideDirection.Up
+    3 -> AnimatedContentTransitionScope.SlideDirection.Down
+    4 -> AnimatedContentTransitionScope.SlideDirection.Start
+    5 -> AnimatedContentTransitionScope.SlideDirection.End
+    // A missing or unknown direction (a newer guest): the caller reports it and uses no transition for the part.
+    else -> null
+  }
 }
 
-internal fun K_EnterTransition.toCompose(): EnterTransition = parts.fold(EnterTransition.None) { acc, json ->
+/**
+ * The parts as the real transition. [scope] is the `AnimatedContent`'s own (MS4-20c), which the parts that name the
+ * container (`slideIntoContainer`) need; an `AnimatedVisibility` has none, and such a part is reported there.
+ */
+internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): EnterTransition = parts.fold(EnterTransition.None) { acc, json ->
   val p = Part(json)
   acc + when (p.name) {
     "fadeIn" -> fadeIn(p.spec.toCompose(), p.float("alpha"))
@@ -207,11 +393,18 @@ internal fun K_EnterTransition.toCompose(): EnterTransition = parts.fold(EnterTr
     "expandVertically" -> expandVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("from")), p.bool("clip"))
     "expandHorizontally" -> expandHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("from")), p.bool("clip"))
     "slideInVertically" -> slideInVertically(p.spec.toCompose())
+    "slideIntoContainer" -> p.slideDirection().let { direction ->
+      if (scope != null && direction != null) {
+        scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
+      } else {
+        EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+      }
+    }
     else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
   }
 }
 
-internal fun K_ExitTransition.toCompose(): ExitTransition = parts.fold(ExitTransition.None) { acc, json ->
+internal fun K_ExitTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): ExitTransition = parts.fold(ExitTransition.None) { acc, json ->
   val p = Part(json)
   acc + when (p.name) {
     "fadeOut" -> fadeOut(p.spec.toCompose(), p.float("alpha"))
@@ -220,6 +413,13 @@ internal fun K_ExitTransition.toCompose(): ExitTransition = parts.fold(ExitTrans
     "shrinkVertically" -> shrinkVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("to")), p.bool("clip"))
     "shrinkHorizontally" -> shrinkHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("to")), p.bool("clip"))
     "slideOutVertically" -> slideOutVertically(p.spec.toCompose())
+    "slideOutOfContainer" -> p.slideDirection().let { direction ->
+      if (scope != null && direction != null) {
+        scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
+      } else {
+        ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+      }
+    }
     else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
   }
 }

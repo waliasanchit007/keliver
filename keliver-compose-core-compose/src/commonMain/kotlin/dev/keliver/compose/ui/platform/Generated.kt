@@ -13,6 +13,10 @@ public fun InterceptPlatformTextInput(interceptor: Any?, content: Any?): Unit = 
 @dev.keliver.compose.KeliverErrorStub
 public fun PlatformInsets(getLeft: Any? = null, getTop: Any? = null, getRight: Any? = null, getBottom: Any? = null): Nothing = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.unit.Density.PlatformInsets(left: Any? = null, top: Any? = null, right: Any? = null, bottom: Any? = null): Nothing = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: 'definitions': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun debugInspectorInfo(definitions: Any?): Nothing = throw UnsupportedOperationException()

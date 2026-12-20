@@ -15,6 +15,7 @@ kotlin {
       dependencies {
         api projects.keliverComposeRootWidget
         api projects.keliverComposeCoreModifiers
+        api projects.keliverComposeMaterial3OverlaysModifiers
         implementation projects.keliverProtocolHost
       }
     }
@@ -24,4 +25,9 @@ kotlin {
 redwoodSchema {
   source = projects.keliverComposeRootSchema
   type = 'dev.keliver.compose.root.KeliverCompose'
+  // MS4-36: the product's groups carry NF5 A1's rules. The root schema has no members of its own; the
+  // checked-in review list (KeliverComposeFrameRules.review.txt) has one section per dependency
+  // (core, coil, material3-pickers, material3-overlays) and must match: regenerate it with
+  // redwoodFrameRulesGenerate and read its diff.
+  frameRules { strict = true }
 }

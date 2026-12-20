@@ -42,6 +42,7 @@ class ErrorStubsTest {
   private val sources = (System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")).split(File.pathSeparator).map(::File)
   private val guestRoot = File("../keliver-compose-core-compose/src/commonMain/kotlin")
   private val valuesRoot = File("../keliver-compose-values/src/commonMain/kotlin")
+  private val callsRoot = File("../keliver-compose-calls/src/commonMain/kotlin")
 
   private val config by lazy { loadConfig(File("core.json")) }
   private val index by lazy { GenericIndex(classpath) }
@@ -49,7 +50,7 @@ class ErrorStubsTest {
   /** The core group, generated as `generateComposeApiCore` does (the lock is only read). */
   private val core by lazy {
     val lock = lockJson.decodeFromString(Lock.serializer(), File("core.lock.json").readText())
-    generate(config, lock, classpath, sources, guestRoots = listOf(guestRoot), valuesRoots = listOf(valuesRoot))
+    generate(config, lock, classpath, sources, guestRoots = listOf(guestRoot), valuesRoots = listOf(valuesRoot), callsRoots = listOf(callsRoot))
   }
 
   private class Snippet(val code: String, val imports: List<String>, val message: String)
@@ -118,8 +119,8 @@ class ErrorStubsTest {
   }
 
   private val layout = "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."
-  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47."
-  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47."
+  private val pointer = "raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."
+  private val gestures = "gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47)."
   private val android = "and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."
   private val resources = "and a guest has none."
 
@@ -218,6 +219,8 @@ class ErrorStubsTest {
     val declared = mutableMapOf<String, MutableSet<String>>()
     for (text in core.guest.values) declaredNames(text, declared)
     for ((pkg, names) in scanDeclaredNames(listOf(guestRoot, valuesRoot), setOf("Generated.kt", GENERATED_DEFAULTS))) declared.getOrPut(pkg) { mutableSetOf() } += names
+    // MS4-17d: the call-record types' widget-API names (`KeyboardOptions`) are the values module's aliases.
+    for ((pkg, names) in scanDeclaredNames(listOf(callsRoot), emptySet())) declared.getOrPut(pkg) { mutableSetOf() } += names
     for (text in core.values.values) declaredNames(text, declared)
     val missing = mutableListOf<String>()
     for (pkg in config.includePackages) {
@@ -323,6 +326,91 @@ class ErrorStubsTest {
     // Two overloads that differ only in parameter names have one signature: one is written.
     val signatures = core.errorStubs.filter { !it.member }.mapNotNull { it.erased?.let { e -> it.pkg + "|" + e } }
     assertEquals(signatures.size, signatures.toSet().size)
+  }
+
+  /**
+   * MS4-51b slice 2b: `absoluteOffset(offset: Density.() -> IntOffset)` is generated and needs its argument, so a call with no
+   * arguments cannot pick it: the stub of Compose's `absoluteOffset(x = 0.dp, y = 0.dp)` keeps its defaults and
+   * `Modifier.absoluteOffset()` reaches Keliver's message instead of "no value passed for parameter 'x'". A name whose generated
+   * declaration is callable with no arguments, or one the guest hand-writes (`fadeIn`), still has its first parameter required.
+   */
+  @Test fun absoluteOffsetWithNoArgumentsReachesTheStubsMessage() {
+    val stub = core.errorStubs.single { !it.member && it.name == "absoluteOffset" }
+    assertTrue(Regex("""fun dev\.keliver\.compose\.ui\.Modifier\.absoluteOffset\(x: Any\? = null, y: Any\? = null\)""").containsMatchIn(stub.text), stub.text)
+    withStubsCompiled(
+      """
+      import dev.keliver.compose.ui.Modifier
+      import dev.keliver.compose.foundation.layout.*
+      fun f() = Modifier.absoluteOffset()
+      """.trimIndent() + "\n",
+      mapOf("dev.keliver.compose.foundation.layout" to "fun dev.keliver.compose.ui.Modifier.absoluteOffset(offset: Any.() -> Any): dev.keliver.compose.ui.Modifier = this"),
+    ) { errors, _ ->
+      assertEquals(1, errors.size, errors.toString())
+      assertTrue("is deprecated" in errors.single() || "Deprecated" in errors.single() || "Keliver" in errors.single(), errors.single())
+    }
+  }
+
+  /**
+   * Review of #471, item 3: the guest `Density` (the receiver of `Modifier.offset { … }`) has no font scale, so `fontScale` and the
+   * `sp` conversions are `@Deprecated(level = ERROR)` members with Keliver's message, not a bare "Unresolved reference". The real
+   * file is compiled with small fixtures for `Dp` and `TextUnit`.
+   */
+  @Test fun theGuestDensitysFontScaleAndSpConversionsFailWithKelivers() {
+    val source = File(valuesRoot, "dev/keliver/compose/ui/unit/Density.kt").readText().lines().filter { !it.startsWith("package ") }.joinToString("\n")
+    val fakes = "\nclass Dp(val value: Float)\nclass TextUnit\n"
+    val snippets = listOf("val a = fontScale", "val b = TextUnit().toPx()", "val c = TextUnit().roundToPx()", "val d = Dp(1f).toSp()")
+    val text = "package snippets\nimport dev.keliver.compose.ui.unit.*\n" +
+      snippets.withIndex().joinToString("\n") { (i, s) -> "fun Density.s$i() { $s }" } + "\n"
+    withStubsCompiled(text, mapOf("dev.keliver.compose.ui.unit" to source + fakes), reserved = setOf("dev.keliver.compose.ui.unit.Dp", "dev.keliver.compose.ui.unit.TextUnit", "dev.keliver.compose.ui.unit.Density")) { errors, _ ->
+      assertEquals(4, errors.size, errors.toString())
+      assertTrue(errors.all { "Keliver: " in it && "font scale" in it }, errors.toString())
+    }
+  }
+
+  /** MS4-20c: a function the config lists as hand-written has no stub, in any overload, while its neighbours keep theirs. */
+  @Test fun noStubIsWrittenForAFunctionTheConfigListsAsHandWritten() {
+    assertTrue(config.handWrittenFunctions.isNotEmpty(), "core.json lists the hand-written functions")
+    for (fq in config.handWrittenFunctions) {
+      val stubbed = core.errorStubs.filter { "${it.pkg}.${it.name}" == fq }
+      assertEquals(emptyList(), stubbed.map { it.text.lines().last() }, "$fq is hand-written, so it has no stub")
+    }
+    // The neighbours in the same package still do (`MutableContentTransform` is not hand-written).
+    assertTrue(core.errorStubs.any { it.name == "MutableContentTransform" }, "a stub of the same package is still written")
+  }
+
+  /** MS4-20c: the scan that finds the names the guest declares reads `infix` and `operator` declarations. */
+  @Test fun theDeclaredNamesScanReadsInfixAndOperatorFunctions() {
+    val into = mutableMapOf<String, MutableSet<String>>()
+    declaredNames(
+      """
+      package dev.keliver.x
+
+      public infix fun Foo.togetherWithIt(other: Foo): Foo = this
+      public operator fun Foo.plus(other: Foo): Foo = this
+      public infix fun <T> List<T>.and(other: T): List<T> = this
+      """.trimIndent(),
+      into,
+    )
+    assertEquals(setOf("togetherWithIt", "plus", "and"), into.getValue("dev.keliver.x"))
+  }
+
+  /** MS4-20c: #351's review low, re-homed on a synthetic function (AnimatedContent, its old subject, is no longer a stub). */
+  @Test fun aRequiredSlotParameterIsNamedBeforeAnOptionalOneListedEarlier() {
+    val generic = "Keliver: `f` is not in the generated API."
+    val message = firstKindMessage(
+      generic,
+      listOf(
+        KindCandidate("transitionSpec", optional = true, why = "must answer the host at once (K13)"),
+        KindCandidate("content", optional = false, why = "keeps old content (K5)"),
+      ),
+    )
+    assertEquals("Keliver: 'content': keeps old content (K5)", message)
+    // With no required parameter that has a kind, the optional one names itself after the generic text.
+    assertEquals(
+      "$generic If you pass 'transitionSpec': must answer the host at once (K13)",
+      firstKindMessage(generic, listOf(KindCandidate("transitionSpec", true, "must answer the host at once (K13)"), KindCandidate("targetState", false, null))),
+    )
+    assertEquals(null, firstKindMessage(generic, listOf(KindCandidate("a", false, null))))
   }
 
   @Test fun globsMatchByNameAndAMessageNeedsAMatch() {

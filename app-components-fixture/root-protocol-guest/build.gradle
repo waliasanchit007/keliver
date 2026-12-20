@@ -1,0 +1,20 @@
+// MS4-11's fixture app: the guest's protocol for the app's root (core and the app components).
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.generator.protocol.guest'
+
+kotlin {
+  jvm()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.appComponentsFixtureRootWidget
+        implementation projects.keliverProtocolGuest
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.appComponentsFixtureRootSchema
+  type = 'example.app.root.FixtureRoot'
+}

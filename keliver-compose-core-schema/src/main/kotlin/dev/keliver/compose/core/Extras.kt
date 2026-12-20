@@ -17,13 +17,26 @@ package dev.keliver.compose.core
 
 import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
+import dev.keliver.schema.NeverCached
+import dev.keliver.schema.NotData
+import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
+import dev.keliver.schema.Replayable
+import dev.keliver.schema.StyleToken
 import dev.keliver.schema.Widget
 
 /*
  * Keliver extras (docs/COMPOSE_GENERATOR_DESIGN.md §14): hand-written widgets that are not Compose
  * API, imported from dev.keliver.compose.extras so a reader sees they are not Compose. Tags from 500
  * up; the generated group's lock assigns from 1.
+ *
+ * NF5's frame rules (docs/SHOW_BEFORE_COMPUTE.md 2.4) are written here by hand (MS4-36 slice 1), as in the
+ * prototype's extras: the lazy item, the animated reference, the press signal and the retained container
+ * and its entry are replayable. Not annotated, so never replayed (fail closed): the skeleton (a loading
+ * state), and the extras whose values are recorded blocks or host-object handles (inline content, the three
+ * draw scopes, focus, semantics, progress semantics, draggable, anchored draggable, scrollable, transformable,
+ * nested scroll, animated content, crossfade): their text paths and hooks are MS4-36 slice 2's. A new extra
+ * left unannotated fails closed AND fails FrameRuleEmitterTest until it is named in that test's off-list.
  */
 
 /** An animated skeleton placeholder, drawn by the host (its renderer is the one hand-written one). */
@@ -38,9 +51,10 @@ public data class ExtraShimmer(
  * item key (typed, as a string) and the item's content, which the host renders in the real
  * `LazyItemScope`. Structure only; screens never name it.
  */
+@Replayable
 @Widget(501)
 public data class ExtraLazyItem(
-  @Property(1) val key: String?,
+  @Property(1) @PositionKey val key: String?,
   @Children(1) val content: GenLazyItemScope.() -> Unit,
 )
 
@@ -51,10 +65,19 @@ public data class ExtraLazyItem(
  * `animate*AsState` ([ref] carries the id, spec and label). Structure only; screens never name it.
  * A host built before it ignores it (an unknown modifier) and renders the target with no animation.
  */
+@Replayable
 @Modifier(500)
 public data class ExtraAnimated(
-  val param: String,
-  val ref: dev.keliver.compose.animation.core.AnimatedRef,
+  /** A parameter's name: a code. */
+  @StyleToken val param: String,
+  /** An id and a spec: codes. The debug label is not part of the value any more ([label]). */
+  @StyleToken val ref: dev.keliver.compose.animation.core.AnimatedRef,
+  /**
+   * The guest's debug label for the animation (inspector name only; never drawn). Split out of [ref] in MS4-36 slice 2,
+   * so a `Shell` frame does not keep guest text: `@NeverCached`. Empty: the host's default name (a modifier property
+   * cannot be a nullable String: the protocol codegen's serializer for it does not compile).
+   */
+  @NeverCached val label: String = "",
 )
 
 /**
@@ -70,10 +93,12 @@ public data class ExtraAnimated(
  * that does. A host built before it would ignore it as an unknown modifier, and a guest then falls
  * back to the click.
  */
+@Replayable
 @Modifier(501)
 public data class ExtraPress(
-  val onPress: Int,
-  val onCancel: Int,
+  /** Event handles: wire bookkeeping. */
+  @NotData val onPress: Int,
+  @NotData val onCancel: Int,
 )
 
 /**
@@ -95,26 +120,44 @@ public data class ExtraPress(
  * index's widgetVersion gate must read that number, and a test must show an older host refusing the
  * bundle at selection.
  */
+@Replayable
 @Widget(502)
 public data class ExtraRetained(
-  /** How many [onBack] calls the guest has handled (confirmed or refused). */
-  @Property(1) val backHandled: Int,
+  /** How many [onBack] calls the guest has handled (confirmed or refused). Back bookkeeping. */
+  @Property(1) @NotData val backHandled: Int,
   /** The host went back on its own and now shows the entry with this key. */
   @Property(2) val onBack: (String) -> Unit,
   @Children(1) val entries: () -> Unit,
 )
 
 /** One entry of an [ExtraRetained] stack. Structure only; screens never name it. */
+@Replayable
 @Widget(503)
 public data class ExtraRetainedEntry(
   /** The guest's key for this entry, unique in its stack. */
-  @Property(1) val key: String,
+  @Property(1) @PositionKey val key: String,
   /**
    * Whether the host may go back from this entry on its own: the guest can pop it, and no
-   * `BackHandler` in it was enabled when it was last shown.
+   * `BackHandler` in it was enabled when it was last shown. Back bookkeeping.
    */
-  @Property(2) val hostBack: Boolean,
+  @Property(2) @NotData val hostBack: Boolean,
   @Children(1) val content: GenBoxScope.() -> Unit,
+)
+
+/**
+ * One entry of a text widget's `inlineContent` map (MS4-49, docs/COMPOSE_GENERATOR_DESIGN.md §38; K8): the placeholder
+ * text layout reserves in the line (its [width] and [height], `sp` or `em`, and Compose's vertical alignment number
+ * [align]) for the string's annotation with id [id], and the composable the guest composed for it ([content]), which
+ * the host places there. The widget's `inlineContent` children are these. Structure only; screens never name it.
+ * A host built before it does not know tag 507 (an unknown widget: MS4-23 refuses the bundle on the core level).
+ */
+@Widget(507)
+public data class ExtraInlineContent(
+  @Property(1) val id: String,
+  @Property(2) val width: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(3) val height: dev.keliver.compose.ui.unit.TextUnit,
+  @Property(4) val align: Int,
+  @Children(1) val content: () -> Unit,
 )
 
 /*
@@ -212,4 +255,224 @@ public data class ExtraFocusRestorer(
 public data class ExtraFocusManager(
   val manager: dev.keliver.compose.remote.RemoteObjectWire,
   val onReport: Int,
+)
+
+/*
+ * MS4-45, semantics (docs/COMPOSE_GENERATOR_DESIGN.md §34). `Modifier.semantics {}` and `clearAndSetSemantics {}`
+ * carry the guest's recorded block as JSON text ([block], an array of commands in the shared values lock's
+ * `scopes` tags, as G3's draw modifiers); the host replays it inside Compose's own `semantics {}`, so the host's
+ * semantics tree is built by Compose from the guest's values. No size and no event: the block is recorded
+ * when the modifier is written and sent with the chain. A host that does not know the tag skips the modifier
+ * (every host reports an unknown modifier and draws the rest), so an old host simply has no guest semantics.
+ */
+
+/**
+ * `Modifier.semantics(mergeDescendants) {}` ([clear] false) and `Modifier.clearAndSetSemantics {}` ([clear] true).
+ *
+ * Slice 2 (K13, §34) adds the actions the block set, before the 0.5.0 freeze: [actions] is a JSON array, one entry per
+ * action in the order set (`{"k":kind,"l":label,"n":true,"t":text}`: `k` names Compose's member, `l` is its label,
+ * `n` is present when the action's lambda was null, `t` is `fillableData`'s text); an entry's position is its action
+ * number. [onAction] is the event handle: the host answers every action `true` at once and sends it to the guest as
+ * payload words (the action number, then its arguments; numbers as two 16-bit words, text as a length and one word
+ * per UTF-16 unit), then this handle (as `onFocusChanged`). -1 when the block set no action. An older bundle does not
+ * send the two fields.
+ *
+ * MS4-45's remainder adds the scroll axis ranges, also before the freeze (§34): per axis, [hasHorizontalRange] says the
+ * block set `horizontalScrollAxisRange`, and its [horizontalValue], [horizontalMaxValue] and [horizontalReverse] are the
+ * numbers the guest evaluated from the range's lambdas where the block was written (K13: the host's lambdas return the
+ * last numbers received). The vertical four are the same. An older bundle does not send them (no range); an older host
+ * ignores them (no range, as before).
+ */
+@Modifier(511)
+public data class ExtraSemantics(
+  val block: String,
+  val mergeDescendants: Boolean,
+  val clear: Boolean,
+  /**
+   * U68: the JSON this string carries is locked as text (`core-extras.lock.json`'s `jsonShapes`): changing the line below
+   * is refused. A new action kind, a new key or another meaning for one is a new member, not an edit of this one.
+   * @jsonShape [{"k":kind,"l":label,"n":true,"t":text}]
+   */
+  val actions: String = "[]",
+  val onAction: Int = -1,
+  val hasHorizontalRange: Boolean = false,
+  val horizontalValue: Float = 0f,
+  val horizontalMaxValue: Float = 0f,
+  val horizontalReverse: Boolean = false,
+  val hasVerticalRange: Boolean = false,
+  val verticalValue: Float = 0f,
+  val verticalMaxValue: Float = 0f,
+  val verticalReverse: Boolean = false,
+)
+
+/**
+ * `Modifier.progressSemantics(value, valueRange, steps)` ([indeterminate] false) and `progressSemantics()`
+ * ([indeterminate] true; the other fields are then ignored). The host calls Compose's own modifier.
+ */
+@Modifier(512)
+public data class ExtraProgressSemantics(
+  val value: Float,
+  val rangeStart: Float,
+  val rangeEnd: Float,
+  val steps: Int,
+  val indeterminate: Boolean,
+)
+
+/**
+ * `Modifier.draggable(state, orientation, …)` (MS4-47, docs/COMPOSE_GENERATOR_DESIGN.md §41). The gesture runs on the
+ * host in Compose's own `draggable`; [onEvent] is the event handle each report is sent with, as payload words then
+ * this handle (as `onFocusChanged`): word 0 the kind (0 a delta, 1 the drag started, 2 the drag stopped), then
+ * the values as two 16-bit words per float, exact (a delta; the start position's x and y; the stop velocity). A
+ * report is sent only when [onStarted] / [onStopped] say the guest has the callback; deltas always (the state
+ * has one). [orientation] is Compose's ordinal (0 Vertical, 1 Horizontal). Hand-written, outside the lock.
+ */
+@Modifier(513)
+public data class ExtraDraggable(
+  val orientation: Int,
+  val enabled: Boolean,
+  val startDragImmediately: Boolean,
+  val reverseDirection: Boolean,
+  val onStarted: Boolean,
+  val onStopped: Boolean,
+  val onEvent: Int,
+)
+
+/**
+ * `Modifier.nestedScroll(connection)` with a connection the HOST made (MS4-47, §41; Material's scroll behaviours):
+ * [connection] names it in the host's registry. A guest-implemented connection is never sent. Hand-written, outside
+ * the lock.
+ */
+@Modifier(514)
+public data class ExtraNestedScroll(
+  val connection: String,
+)
+
+/**
+ * `Modifier.transformable(state, lockRotationOnZoomPan, enabled)` (MS4-47 slice 2, §41): the gesture is Compose's own on
+ * the host; each zoom, pan and rotation change, and whether a transformation is in progress, reach the guest as events on
+ * [onEvent] (payload words, then the handle). Hand-written, outside the lock.
+ */
+@Modifier(515)
+public data class ExtraTransformable(
+  val lockRotationOnZoomPan: Boolean,
+  val enabled: Boolean,
+  val onEvent: Int,
+)
+
+/**
+ * `Modifier.anchoredDraggable(state, orientation, …)` (MS4-47 slice 3, §41.2). The gesture, the settle and the fling are Compose's
+ * own on the host, over a real `AnchoredDraggableState<Int>` the host makes from [state] (a remote object: the anchors are in its
+ * `init`, the guest's commands `animateTo` and `snapTo` are on its wire). The anchor VALUES cross as the guest's own small integers (an
+ * index it gave each distinct value). [onEvent] is the event handle: payload words, then the handle, as `draggable`'s; word 0 the
+ * kind (0 the acknowledgements of commands, 1 a snapshot of the state's fields: three value ids, then the offset and the last
+ * velocity as exact floats, then whether an animation runs). [orientation] is Compose's ordinal; [reverseDirection] -1 (from the
+ * layout direction, the overload without it), 0 or 1. [fling] (extras level 3, design §41.4): the guest's
+ * `AnchoredDraggableDefaults.flingBehavior` as a JSON object (`pt`: `[[distance, threshold], …]`, the positional threshold's answer for
+ * each distance between neighbouring anchors and 0; `spec`: the snap animation spec), or "" for the host's default fling.
+ * Hand-written, outside the lock.
+ */
+@Modifier(516)
+public data class ExtraAnchoredDraggable(
+  val state: dev.keliver.compose.remote.RemoteObjectWire,
+  val orientation: Int,
+  val enabled: Boolean,
+  val reverseDirection: Int,
+  val onEvent: Int,
+  /**
+   * U68: the JSON this string carries is locked as text (`core-extras.lock.json`'s `jsonShapes`): changing the line below is
+   * refused. "" is the host's default fling. A changed key or meaning is a new member, not an edit of this one. U67: it has a
+   * default because it was added at extras level 3 to an extra older bundles carry without it.
+   * @jsonShape {"pt":[[Float,Float]],"spec":AnimationSpecWire}
+   */
+  val fling: String = "",
+)
+
+/**
+ * `Modifier.scrollable(state: ScrollState, orientation, …)` (MS4-47 slice 3, §41.2): Compose's own `scrollable` over a real
+ * `ScrollState` the host makes from [state], the same wire `verticalScroll` carries. Hand-written, outside the lock.
+ */
+@Modifier(517)
+public data class ExtraScrollable(
+  val state: dev.keliver.compose.foundation.ScrollStateWire,
+  val orientation: Int,
+  val enabled: Boolean,
+  val reverseDirection: Boolean,
+)
+
+/*
+ * MS4-20c, AnimatedContent and Crossfade (docs/COMPOSE_GENERATOR_DESIGN.md §36). The guest composes only the TARGET's
+ * content: [key] names the target it is the content of (the guest's `contentKey`, typed as a lazy item's key) and the
+ * children are that content. The host keeps the children it was given for each key and hands them to the real
+ * `AnimatedContent` (or `Crossfade`), which keeps the outgoing content on screen until its exit has run. D2: a host
+ * that does not render them throws on the unknown widget tag, as for tags 502 and 503 (504 is `SlotPlaceholder`); a guest sends them only to a
+ * host that declares the host feature `keliver.animatedContent@1`.
+ */
+
+/**
+ * `AnimatedContent`. [transition] is the `ContentTransform` the guest's `transitionSpec` returned for the change to
+ * [key] (JSON; empty for the first content, which has no transition).
+ */
+@Widget(505)
+public data class ExtraAnimatedContent(
+  @Property(1) val key: String,
+  /**
+   * U68: locked as text (`core-extras.lock.json`'s `jsonShapes`); a change of the line below is a new member, not an edit.
+   * @jsonShape {"enter":EnterTransitionCodec,"exit":ExitTransitionCodec,"size":{"spec":AnimationSpecWire,"clip":Boolean}|null,"z":Float}
+   */
+  @Property(2) val transition: String,
+  @Property(3) val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Children(1) val content: () -> Unit,
+)
+
+/** `Crossfade`: [animationSpec] is its float spec. */
+@Widget(506)
+public data class ExtraCrossfade(
+  @Property(1) val key: String,
+  @Property(2) val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @Children(1) val content: () -> Unit,
+)
+
+/*
+ * MS4-48 slice 1, shared elements within a screen (docs/COMPOSE_GENERATOR_DESIGN.md §42). The host renders Compose's real
+ * `SharedTransitionLayout` and the shared-element modifiers, so lookahead, matching, the bounds animation and the overlay are
+ * Compose's own and nothing crosses the bridge while a transition runs; the guest says only structure and configuration.
+ * D2: a guest sends them only to a host that declares the host feature `keliver.sharedTransition@1`; without it the guest
+ * lays `SharedTransitionLayout`'s content out in a `Box` and sends no shared-element modifier.
+ */
+
+/**
+ * `SharedTransitionLayout`: the host renders Compose's own, with the widget's modifier, and gives its real
+ * `SharedTransitionScope` to every descendant (the scope chain, design §31): a shared-element modifier names it by distance.
+ */
+@Widget(508)
+public data class ExtraSharedTransitionLayout(
+  @Children(1) val content: () -> Unit,
+)
+
+/**
+ * `Modifier.sharedElement(state, animatedVisibilityScope, …)` (design §42.2). Applied at its place in the widget's chain (what is
+ * left of it is its parent, what is right of it its content). [layout] and [visibility] are RELATIVE scope references, computed
+ * by the guest where the widget carrying the modifier is emitted: the distance up the chain of enclosing
+ * `SharedTransitionScope`s (0 = the nearest) and of enclosing `AnimatedVisibilityScope`s (0 = the nearest; an
+ * `AnimatedContentScope` is one); the host resolves them on its own scope chain. [kind] is 0 for `sharedElement`; slice 2 adds
+ * `sharedBounds` (1) and `sharedElementWithCallerManagedVisibility` (2, [visibility] -1, [visible]). [key] is the content key
+ * typed as a lazy item's, an object key being the guest's integer id for it. [boundsTransform] is empty for Compose's default
+ * (slice 2: a spec). [placeholderSize] is 0 for `ContentSize` and 1 for `AnimatedSize`.
+ */
+@Modifier(518)
+public data class ExtraSharedElement(
+  val kind: Int,
+  val key: String,
+  val layout: Int,
+  val visibility: Int,
+  val visible: Boolean = true,
+  /**
+   * U68: locked as text (`core-extras.lock.json`'s `jsonShapes`). It carries no JSON today (always empty); slice 2's spec
+   * must come as a new member, which the empty shape below forces.
+   * @jsonShape ""
+   */
+  val boundsTransform: String = "",
+  val placeholderSize: Int = 0,
+  val renderInOverlayDuringTransition: Boolean = true,
+  val zIndexInOverlay: Float = 0f,
 )

@@ -112,8 +112,6 @@ import coil3.PlatformContext
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
-import dev.keliver.material.protocol.host.KeliverMaterialHostProtocol
 import dev.keliver.portal.sql.HostSqlDriver
 import dev.keliver.Modifier as RedwoodModifier
 import dev.keliver.treehouse.Crashed
@@ -399,7 +397,7 @@ internal class Session(
     failedSha256 = failedUrl?.let(pinning::pinnedSha256)
     failedReason = reportReason("not-loaded", reason)
     unloadable = "rollback refused:" in reason || "bridge refused:" in reason || "engine refused:" in reason ||
-      SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
+      "compose refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
   }
 
   /**
@@ -1375,7 +1373,7 @@ public object Keliver {
       val release = drawing(app)
       onDispose { release() }
     }
-    val widgetSystem = remember { ComposeUiKeliverMaterialWidgetSystem(imageLoader) }
+    val widgetSystem = remember { lineWidgetSystem(imageLoader) }
     val treehouseApp = app
     val contentSource = remember(app) {
       object : TreehouseContentSource<PortalPresenter> {
@@ -1806,7 +1804,7 @@ private class AppParts(
     concurrentDownloads = 4,
     stateStore = MemoryStateStore(),
     leakDetector = LeakDetector.none(),
-    hostProtocolFactory = KeliverMaterialHostProtocol.Factory,
+    hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
   )
   // One of each per host, bound into every code load (not one per load: each
   // holds a connection or a session).
@@ -2105,10 +2103,8 @@ private class AcceptCachedBundle(
     // So does B4's bridge check, on the verified metadata. WS6: a set-aside sequence is refused
     // too, and the bundle crash rollback goes back to may be below the floor (cachedBundleProblem).
     // NF2: and a bundle for another engine (a host updated to another engine keeps its old cache).
-    val problem = cachedBundleProblem(manifestSequence(manifest.metadata), floor(), crash)
-      ?: manifestBridgeProblem(manifest.metadata[BRIDGES_METADATA_KEY], bridges)
-      ?: engineProblem(manifest.metadata[ENGINE_METADATA_KEY], engine)
-      ?: return true
+    // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
+    val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine) ?: return true
     log("cached bundle refused: $problem")
     return false
   }

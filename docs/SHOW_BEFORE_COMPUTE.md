@@ -60,6 +60,90 @@ time (4 ms when warm). The guest's first composition of the same list costs 45�
 anything is sent. The stored list is 7.9 KB gzipped and draws pixel-identical to the live host.
 Only the A12 can say whether this lands within native + 0.4 s (section 7).
 
+**A6 on the A12 (2026-12-05; bench arms of [PR #384](nf5-a6/README.md); [`THREE_WAY_BENCHMARK.md`, "NF5 A6"](THREE_WAY_BENCHMARK.md#nf5-a6-the-cached-first-frames-bench-arms-a12-2026-12-05)).**
+Every arm was valid, 10 of 10 launches. The owner reads these before (A) is on by default.
+
+| Gate | Verdict | Reading |
+|---|---|---|
+| A-1 | **MET** | the frame drew at 633 ms, against native's list data at 650.5 (+ 400) |
+| A-2 | **MET** | 622.5 ms |
+| A-2b | **NOT MET** | lead 264.5 ms, against ≥ 300; so **option (c)** of decision 8 (decided 2026-11-24, as recommended); A5 builds it |
+| A-3 | **NOT MET** | took over 133.5 ms after today's data frame (1,898.5 against 1,765) |
+| A-4 | **NOT MET** | +32.5 ms, against + 10 |
+| A-5 | **MET** | by pixels, 0 of 5 |
+| A-6 | reported | store construction 7 ms, open 8 ms (16 with a session change's deletion), read 35 ms, compose 78 ms, all on the main thread (the marks miss about 7 ms of it) |
+| A-7 | **NOT MET** | only on its `dark` case (below) |
+| A-8 | **NOT MET** | on the simulator's A-4: +21.5 against + 10; ordering 10 of 10, A-5 0 of 5 |
+
+- **A-2b: no choice is pending.** Decision 8 was decided on 2026-11-24 ("as recommended"): if A-2b
+  misses, option (c), under `parallel` draw at once and drop the frame on `LOAD_NAMED`. A5 builds
+  it. A6 did not exercise `LOAD_NAMED`, so (c)'s host test (2.8) and a `LOAD_NAMED` check go with
+  A5. The owner may revisit it (the lead missed by about 35 ms, on a pessimistic model).
+- **A-7 stays NOT MET, as pre-registered. Its `dark` case did not test anything on this phone:** the
+  phone is already in dark mode, so the case's `night=yes` did not change the key, and the frame was
+  correctly a hit. A supplementary `night=no` case, run once by hand outside the bar with a log
+  line only and no recording, missed and named `configuration.night`; it is informative only. The
+  kit fix (`night=flip`; a configuration case that does not change the key counts as INVALID) is in
+  a separate PR.
+- **A-3 and A-4: the ordering explains part, not all, and it is the design's order too.** From the
+  cold lines' marks (no trace): the guest's code load starts 104 ms later under cache-first (57.5
+  before `contentSet`, 46.5 after) and 21 ms later with no frame. About 30 ms of A-3 and about 10
+  ms of A-4 come after the load has started. Under `parallel`, whose frame composes after the load
+  has started, A-3 is still missed by 31.5 ms, so both changes are needed. iOS's A-4 miss is not
+  the store (about 1.65 ms). The designed host has the same order (section 2.1;
+  `scripts/templates/production-host/src/main/kotlin/KeliverScreen.kt:87` starts the load in a
+  `LaunchedEffect`, after the first composition). **PROPOSED (maintainer, 2026-12-05; owner to
+  confirm), a timing requirement for A4b/A5:** the guest's code load starts before the frame's
+  store read and composition, and the read does not sit on the main thread's critical path. The
+  bench re-run (arms `prestart`, `loadfirst`, `ioread`) ran on 2026-12-05 (PR #392's kit; the
+  A6b rows below) with A-3, A-4, A-7 and A-8. **(rv-394, 2026-12-05: adopt as is, bars
+  stay; A4b targets the +19–27 ms between main() end and codeLoadSuccess with a Perfetto pair, and
+  re-measures A-4 at N=20) — OWNER TO CONFIRM.** Not adopted.
+
+**A6b on the A12 (2026-12-05; the ordering arms of the kit in [PR #392](https://github.com/waliasanchit007/keliver/pull/392) at
+`62be74234`; [`THREE_WAY_BENCHMARK.md`, "NF5 A6b"](THREE_WAY_BENCHMARK.md#nf5-a6b-the-ordering-arms-a12-2026-12-05)).**
+Each arm is judged against its own interleaved guest (medians of 10; every arm valid, the frame drew
+in 10 of 10; the primed prestart arms are compared within their stage).
+
+| Arm | A-1[arm] | A-3[arm] (took over vs reference guest) | A-4[arm] (no frame vs guest + 10) |
+|---|---|---|---|
+| `loadfirst` | **MET** 667.5 | **NOT MET** +36 ms over the guest (1,733.5 vs 1,697.5; guest spread 51) | **NOT MET**, **+7.5 ms past the bar** (+17.5 over the guest: 1,718 vs 1,700.5; spread 31) |
+| `ioread` | **MET** 599.5 | **NOT MET** +15 ms over the guest (1,823.5 vs 1,808.5; spread 54) | **NOT MET**, **+19 ms past the bar** (+29 over the guest: 1,834 vs 1,805; spread 91) |
+| `loadfirst` + `ioread` | **MET** 624 | **NOT MET** +26 ms over the guest (1,723.5 vs 1,697.5) | **NOT MET**, **+2 ms past the bar** (+12 over the guest: 1,712.5 vs 1,700.5) |
+| `prestart` | **MET** 701 | **NOT MET** +39.5 ms over the guest (1,705.5 vs 1,666; spread 196, one 1,841 outlier) | **NOT MET**, **+13 ms past the bar** (+23 over the guest: 1,689 vs 1,666) |
+| A-5 (the three `a5` arms) | | | first run **INVALID** (kit capture bug); **rerun with the fixed kit (`ed4ea7086`): NOT MET by size in all three arms**: 12 of 15 launches had a 720x1555 first image against the settled 720x1527, only in the first 1 or 2 frames and never after the swap; 3 of 15 were clean (`differing=0`, `bad=0`). One saved pair read: the same screen with 28 more pixels at the bottom, read as a window/inset change, not the frame. **Maintainer ruling (2026-12-05, after the run; a definition fix): A-5 compares the overlapping rows when the window height changes before the swap. Every saved pair is identical to the settled screen over its 1,527 overlapping rows → A-5[arm] MET, 15 of 15** (THREE_WAY_BENCHMARK, "A-5 rerun and A-2 check") |
+| A-7 (`night=flip`) | | | **MET** (7 of 7; the dark case flipped for real) |
+
+The bar for A-4 is the guest + 10; A6's cache-first reference overshot it by 31.5 ms. A-8 on the
+simulator: **MET on this run** (one run; its A-4 part moved from +21.5 to +4.5; the iPhone is
+pending; the ordering arms were not run on iOS). This phone ran about 45 ms slower than in A6's own
+run (native 690.5 vs 650.5), and A-2 moved +174 ms (796.5 vs 622.5). **Checked 2026-12-05 (A → B →
+A on the same phone): not the kit and not the libraries.** A6's own build gives 793 today (the
+frame's wait after the lookup: 261.5 ms against 122.5 in A6's run; B's two runs 263 and 265), so
+the shift is the phone's or its state; the mechanism is not found. A6's A-2 number is not
+comparable to today's. See THREE_WAY_BENCHMARK, "A-5 rerun and A-2 check".
+
+- **No ordering closes A-3 or A-4 at the bars as written.** The closest is `loadfirst` + `ioread`
+  (A-4 +2 ms past the bar, A-3 +26 ms); `ioread` alone is +15 ms on A-3. Same-setup guest medians
+  reproduce within about 3 to 7 ms, and rank tests (Mann-Whitney) say A-3's gaps are real
+  (`loadfirst` p<0.001, `prestart` p about 0.004, `loadfirst` + `ioread` p about 0.003, `ioread`
+  borderline at p about 0.04, interval -2 to +32), while A-4 is within noise of its bar
+  (`loadfirst` + `ioread`: interval -12 to +19 past it). The remaining A-3 gap sits in the guest's
+  step from `main()` ending to `codeLoadSuccess`: 68.5 ms against 49.5 (+19), while the hit launch
+  composes (about 118 ms) and draws the stored frame on the main thread; nothing differs after
+  `codeLoadSuccess`. `loadfirst`'s load starts only 12.5 ms earlier than the interleaved guest's
+  (the "290 vs 449" is against the plain guest).
+- **For the proposed timing requirement:** it holds in direction (the load starts earlier, the read
+  leaves the main thread) but not as "A-3 ≤ guest, A-4 ≤ guest + 10". See the dated note on the
+  PROPOSED row above; it is not adopted.
+- **A-5 for the ordering arms: NOT MET by size on the rerun with the fixed kit** (the first run's
+  INVALID was a kit capture bug, now fixed: every launch gives a result). The size change is in the
+  first 1 or 2 frames, 28 px of window height, before any swap. **Maintainer ruling (2026-12-05,
+  after the run; a definition fix, not a new bar): A-5 compares the overlapping rows when the
+  window height changes before the swap; every saved pair is identical to the settled screen over
+  its 1,527 overlapping rows, so A-5[arm] is MET, 15 of 15** (see the row above and
+  THREE_WAY_BENCHMARK).
+
 **(B) Pre-composed destinations: three steps before any (B) PR.** Changing a hidden detail's
 arguments is 2.6–7.5× cheaper than composing it fresh on the Mac. But on the A12 every guest step
 pays a large fixed cost. Even a detail that is already composed with the right item took 80–85 ms
@@ -283,18 +367,18 @@ interfaces in `keliver-widget` (common, host only):
   PR A4a; host test: a touch, a key, a focus, a semantics click (`performSemanticsAction(OnClick)`)
   and a semantics scroll each block the write; the lazy list's own viewport reports, which are
   events but not input, do not.
-- **Origin (condition 5): `ScrollOrigin`.** `interface ScrollOrigin { val atOrigin: Boolean }`, which
+- **Origin (condition 5): `FrameOrigin`.** `interface FrameOrigin { val atOrigin: Boolean }`, which
   every scrolling host widget implements from its own state: `LazyListState.firstVisibleItemIndex
   == 0 && firstVisibleItemScrollOffset == 0`, `ScrollState.value == 0`, `PagerState.currentPage ==
   0 && currentPageOffsetFraction == 0f`. Codegen knows which widgets scroll: the schema marks them
-  `@Scrolls` (2.4), and `FrameRules` lists their tags. At the `ready` edge the recorder asks every
+  `@AtOrigin` (2.4), and `FrameRules` lists their tags. At the `ready` edge the recorder asks every
   such node in the marked subtree. **A node whose tag is in the list but whose widget does not
-  implement `ScrollOrigin` blocks the write** (fail closed), so an adopter's own scroller cannot be
+  implement `FrameOrigin` blocks the write** (fail closed), so an adopter's own scroller cannot be
   recorded scrolled by mistake. To reach the widgets, `HostProtocolAdapter` gains an internal
   `widgetsUnder(id)` for the recorder. The interface and the recorder's use of it: PR A3c. The
   implementations, one per scroller of the generated groups (retargeted under Q17, 2.4): PR A4a.
 
-  | Schema | Widgets that implement `ScrollOrigin` |
+  | Schema | Widgets that implement `FrameOrigin` |
   |---|---|
   | the generated groups (`gatea`; the product's in MS4-36) | `LazyColumn`, `LazyRow` (the hand `LazyRuntime`'s two copies), and a node carrying `verticalScroll` or `horizontalScroll` |
   | keliver-material (Q17 (i) only) | `ScrollableColumn`, `LazyVerticalGrid`, `LazyHorizontalGrid`, `HorizontalPager`, `VerticalPager` |
@@ -313,11 +397,11 @@ interfaces in `keliver-widget` (common, host only):
   the recorder calls `layoutWanted` when an edge starts to wait, and the UI layer asks two frames
   later (the first recomposes and lays out the batch, the second starts after that layout; a newer
   wish restarts the wait; nothing ticks while no edge waits). The generated renderers implement
-  `ScrollOrigin` through the scroll container mark they already carry (`pressScrollContainer` gained
+  `FrameOrigin` through the scroll container mark they already carry (`pressScrollContainer` gained
   an `owner`: while attached, the node registers its `ScrollableState` with the widget; a
   `ScrollState` counts at `value == 0`, a `LazyListState` at item 0 and offset 0, any other state
   not at origin). **Not built in A4a:** the Android root accessibility delegate (an `ACTION_SCROLL_*`
-  or focus action that sends no event: a scroll moves a scroller, so `ScrollOrigin` catches it; a
+  or focus action that sends no event: a scroll moves a scroller, so `FrameOrigin` catches it; a
   focus action is caught by the focus observer), and wrapping the content's event sink with
   `FrameRecorder.eventSink` (the sink lives in `keliver-treehouse-host`; wired with the recorder in
   A4b/A5).
@@ -325,7 +409,7 @@ interfaces in `keliver-widget` (common, host only):
   **Review fixes (A4a).**
   - *Only what is shown (H1).* The guest's window of a lazy list reaches past the viewport, and the
     host's lazy layout lays out only the rows in view, so a row below the fold has no text layout and
-    could never be measured. `LaidOutItems` (beside `ScrollOrigin`; the generated lazy renderers report
+    could never be measured. `LaidOutItems` (beside `FrameOrigin`; the generated lazy renderers report
     it through `FrameHooks.registerLazyRows`) says which of the guest's rows the host laid out;
     `FrameRecorder` hands that to the fold (`LaidOutRows`), which drops every other row with its
     subtree, in `Whole` and in `Shell`. The list's counts of rows before and after its window are
@@ -337,6 +421,8 @@ interfaces in `keliver-widget` (common, host only):
     when it has a frame observer; a generated `Text` passes `onTextLayout` only then (a non-null
     `onTextLayout` takes Compose's heavier text path, which an app that records nothing must not
     pay on every `Text`). The kept layouts are dropped when the observer finishes (`onFinished`).
+    It also tells the observer (`listeningProvided()`); a recorder never told refuses every text at
+    `Shell` (`notMeasured:noListening`), since a text without hooks answers as one never composed (U82).
   - *Own line lengths only for a listed string (M2).* The generator's `frameRules.notDrawnStrings`
     (`contentDescription`) lists the string properties no renderer draws; they answer with their own
     line lengths. Every other string property a renderer does not draw through `onTextLayout`
@@ -360,9 +446,9 @@ The fold works from a list generated by codegen from the schema. Nothing is repl
 
 - **Schema annotations** (in `keliver-schema`, beside `@Widget` and `@Property`; built in A1):
   - `@Replayable` on a widget or modifier: it may be replayed;
-  - `@Scrolls` on a widget, or on a modifier that makes its node scroll (the generated groups'
+  - `@AtOrigin` on a widget, or on a modifier that makes its node scroll (the generated groups'
     `verticalScroll` and `horizontalScroll`): it scrolls, so its host widget must implement
-    `ScrollOrigin` (2.3, condition 5);
+    `FrameOrigin` (2.3, condition 5);
   - `@NeverCached` on a property: its value is never stored, in either level;
   - `@BlocksFrameWhenTrue` on a non-null `Boolean` property: while it is true, nothing is recorded
     (2.3, condition 7). A recorded value is therefore always false, so it needs no other
@@ -452,9 +538,15 @@ The fold works from a list generated by codegen from the schema. Nothing is repl
     guest-chosen string should store nothing; the label inside `ExtraAnimated.ref` travels in that one
     `@StyleToken` value, so a `Shell` frame keeps it: splitting it out is MS4-36's). Every generated member is
     `@Replayable` unless the config takes it off or a parameter's type has no category (fail
-    closed); the `scrollContainers` are `@Scrolls`. Its hand-written extras are annotated by hand:
+    closed); the `scrollContainers` are `@AtOrigin`. Its hand-written extras are annotated by hand:
     all but `ExtraShimmer` (a skeleton) are replayable.
-  - **`core` and `coil`** (the product): not annotated until MS4-36, so no frame (fail closed).
+  - **The product's groups** (`core`, `coil`, `material3-pickers`, `material3-overlays`; MS4-36 slice 1):
+    annotated by the same emitter, with `frameRules` blocks in each group's config, and strict mode on
+    the root protocol host, whose one checked-in list
+    ([`KeliverComposeFrameRules.review.txt`](../keliver-compose-root-protocol-host/KeliverComposeFrameRules.review.txt))
+    has a section per group. `icons-core` has no schema (an icon resolver), so there is nothing to
+    annotate: an icon travels as a `@StyleToken` value of the widget that takes it. See "The product
+    groups' rules (MS4-36 slice 1)" below.
   - **Legacy** (keliver-material, RedwoodLayout, RedwoodLazyLayout): not annotated. No `gatea`
     screen uses their widgets (the generated `Column`, `Row` and `LazyColumn` have `gatea`'s own
     tags), and an unannotated schema fails closed: its screens get no frame. Until MS4-32 ports the
@@ -462,9 +554,9 @@ The fold works from a list generated by codegen from the schema. Nothing is repl
     2026-11-28**, so legacy's hand annotations are not added. They are kept below only as the record
     of what option (i) would have been:
   - (Q17 (i) only) **RedwoodLayout**: `Row`, `Column`, `Box`, `Spacer` and its nine modifiers are
-    replayable; `Row` and `Column` are `@Scrolls` (their `overflow` can be `Scroll`).
+    replayable; `Row` and `Column` are `@AtOrigin` (their `overflow` can be `Scroll`).
   - (Q17 (i) only) **RedwoodLazyLayout**: `LazyList` and `RefreshableLazyList` are replayable and
-    `@Scrolls`; `RefreshableLazyList.refreshing` is `@BlocksFrameWhenTrue`. Only the rows the guest
+    `@AtOrigin`; `RefreshableLazyList.refreshing` is `@BlocksFrameWhenTrue`. Only the rows the guest
     had composed are stored, at the first position (5.2); the guest's `onViewportChanged` reports
     from the replayed list are dropped with the other events (2.6).
   - (Q17 (i) only) **keliver-material**: every widget and modifier is replayable except ten
@@ -477,7 +569,7 @@ The fold works from a list generated by codegen from the schema. Nothing is repl
     - a skeleton: `Shimmer` (below).
 
     `ScrollableColumn`, `LazyVerticalGrid`, `LazyHorizontalGrid`, `HorizontalPager` and
-    `VerticalPager` are `@Scrolls`. `Icon.name`, `ListItem.leadingIcon` and `ListItem.trailingIcon`
+    `VerticalPager` are `@AtOrigin`. `Icon.name`, `ListItem.leadingIcon` and `ListItem.trailingIcon`
     are `@StyleToken`: without it `Shell` would replace an icon's name and draw the neutral
     placeholder icon.
 - **Animated widgets: each is snapped or excluded.** A replay must not play an animation the live
@@ -514,7 +606,7 @@ on iOS), so most of the host side is common code.
 | Piece | Where | What |
 |---|---|---|
 | `FrameRules` | generated per schema (2.4) | the replayable, scrolling and blocking tags, the text-bearing and never-cached properties, the review list |
-| `ScrollOrigin`, `TextLines` | new interfaces, `keliver-widget` (A3c); implemented by the generated groups' host widgets (A4a; retargeted under Q17, 2.4) | a scroller reports whether it is at its origin (2.3); a text-bearing widget reports how many lines each of its text properties laid out to (5.2) |
+| `FrameOrigin`, `TextLines` | new interfaces, `keliver-widget` (A3c); implemented by the generated groups' host widgets (A4a; retargeted under Q17, 2.4) | a scroller reports whether it is at its origin (2.3); a text-bearing widget reports how many lines each of its text properties laid out to (5.2) |
 | `ChangeFolder` | new, `keliver-treehouse-host` (host only) | folds batches (Create, Property, Modifier, Add, Move, Remove) into the current tree of the marked subtree; prunes hidden entries; applies `Shell`, `notCached`, `@NeverCached` and position keys; emits a `SnapshotChangeList` (`keliver-protocol/.../SnapshotChangeList.kt`) |
 | `FrameRecorder` | new, `keliver-treehouse-host` | wraps the content's change sink (as `KeliverTiming.firstFrame` does), feeds `ChangeFolder`, takes `inputSeen()` from the root observer, asks the scrollers and text widgets of the marked subtree at the `ready` edge, writes by the rule in 2.3, and records `writeSkipped(reason)` |
 | `FrameStore` | new, `keliver-treehouse-host`; a file implementation per platform | `read(key)`, `write(key, frame)`, `clear(reason)`, `clear(route)`. Atomic writes, size caps, checksum (I5). The file format lives here, on the host, not in `keliver-protocol` |
@@ -660,6 +752,37 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   back and drawn by `CachedFrameContent`, equals that host's pixels (0 differing). The sequences come from
   gate A's guest samples, not the separate sample app's own (keliver-material) screens.
 
+**As built (A5, remainder; draft, 2026-12-19).**
+- *Where the wiring lives.* The templates' shared files (`KeliverHost.kt`, `KeliverScreen.kt`, `MainViewController.kt`) are the same
+  Kotlin on every line and the 0.4 line's output is held byte for byte (`scripts/fixtures/host-0.4.1/*.sha256`), and the scaffolders
+  copy only each line's `KeliverLine.kt` and `HostFeatures.kt`. So this slice wires what those two 0.5 files can reach, with no change to
+  the shared files, the scaffolders or the 0.4 manifests: `KeliverTreehouseContent` (the one call the shared screen makes) wraps the content on
+  show in `FrameHandOff` + `CachedFrameContent` with a `FrameRecorder` built from the generated root's `KeliverComposeFrameRules`
+  (`lineRecordingRules()`); `frameMayShow(mode, lookup, frame, cached)` is the start table of 2.8 with decision 8's option (c) (`parallel` draws
+  at once and `FrameLookup.Named` ends the hand-off with `releaseMismatch`; `network-first` only after the lookup names the frame's own
+  manifest; no recorded identity is no frame); `KeliverCachedFrames.install(wiring, accounts)` opens the store (`FrameAccounts`),
+  `session(id)` and `clear(route)` are the app's calls.
+- *The off switch and the default.* `HostFeatures.cachedFrames` (one line, `false`): off declares no `keliver.cachedFrame@1`, builds nothing and
+  draws the live content as before. **Shipped off**, because section 0's rule is that the owner reads A-1 to A-8 before (A) is on by default,
+  and the same gates (A-3, A-4, A-7, A-8) are NOT MET today.
+- *Not wired, for the reason above* (each is a call in a shared file, which moves the 0.4 manifests, or a scaffolder change): the host does not
+  set `startMode`/`lookup` from `StartChoice.mode` and the lookup's step, nor `loadedRelease` from `codeLoadSuccess` (so until it does, `startMode`
+  is null and **no frame is drawn**: the content composes live alone, with no hand-off to hide it, and nothing is recorded until `loadedRelease` is
+  set, so no frame is filed under the cached release's identity), the frame is not shown before the host state is `Running` (so under `parallel` it appears when
+  the screen composes, which is after the lookup's decision; option (c)'s "at once" is therefore not yet earlier than strict), `discardPrefetched()`
+  is not deprecated or folded into `session()`, the `HOST`/`GUEST` accounts' `keliver.frameScope@1` is not declared, `contentVisible` defaults to
+  true, and the iOS host's `MainViewController.kt` has no install (its `KeliverLine.kt` is this one, so the wrapping is shared).
+- *Precondition 3 (M6)*: `TreehouseContentTapBindingTest` composes the real `TreehouseContent(frameObserver, frameTap)`, reads `frameTap` off the
+  view the content bound and gives the Compose screen the sink that tap wraps: a semantics click, a semantics scroll action (the list's
+  `ScrollOrigin` answers `notAtOrigin`) and a tap in a popup window each skip the write (`input`), and the controls are written. The half
+  `TreehouseAppContent` owns (it reads `view.frameTap` and calls `eventSink`) stays in `FrameTapWiringTest`, with a real Zipline guest and
+  non-Compose widgets. One test with a real guest AND Compose widgets is not built (the guest bundle is not on a Compose module's test classpath).
+- *The host test* (`TemplateCachedFrameHostTest`, in keliver-compose-core-composeui's JVM tests, compiling the template's two files and the
+  reference app's `inventory.kt` and `item.kt` as written): start 1 records the item screen at `ready` and start 2 draws the stored frame over a
+  live tree that has had no batch: 0 differing pixels against start 1's live screen and against start 2's own live screen after the swap; the
+  inventory list records nothing (`skipped:notReplayable…`, its search field), the start table's `parallel` `LOAD_NAMED` drop and `network-first`
+  cases, a `codeLoadSuccess` of another release, and the session's fail-closed behaviour. A host on a real device is what only the A12 run proves.
+
 ### 2.8 Which release the frame belongs to
 
 A frame records the **release identity of the app that produced it**: its sequence, its manifest
@@ -683,7 +806,8 @@ No identity recorded means no frame.
 the row for `parallel` is the one most users get. Under it the frame waits for the lookup; on a slow
 network the lookup can take about as long as the guest's own data, and (A) then gains little on the
 default path. Gate A-2b measures that, with a pass bar (section 7), and decision 8 says what to do if
-it misses. Its options, priced:
+it misses (it missed on the A12, 2026-12-05, so **option (c)**, as decided 2026-11-24). Its options,
+priced:
 - **(a) Strict, as above** (recommended for the first ship): the frame never shows a release that
   might be replaced. Cost: on a slow lookup the frame comes late.
 - **(b) The existing per-channel `cache-first` override.** Cost: it also gives up `parallel`'s
@@ -1769,7 +1893,7 @@ content without one) and **guest took over** (the draw after the swap).
 |---|---|---|
 | A-1 | first content drawn, with a frame, `cache-first` | within native + 0.4 s of native's list-data frame (about 1.13 s) |
 | A-2 | the same under `parallel` with the bench's local lookup | within native + 0.4 s |
-| A-2b | the same under `parallel` (the shipped default) with a **throttled remote lookup** (a server behind a 3G profile: 300 ms RTT, 1.6 Mbit/s, cold DNS and TLS) | **the frame's first draw at least 300 ms before A-3 (guest took over), median of 10.** If it misses, decision 8 chooses between its options (b) and (c) (2.8) |
+| A-2b | the same under `parallel` (the shipped default) with a **throttled remote lookup** (a server behind a 3G profile: 300 ms RTT, 1.6 Mbit/s, cold DNS and TLS) | **the frame's first draw at least 300 ms before A-3 (guest took over), median of 10.** If it misses, decision 8 (decided 2026-11-24, as recommended) takes option (c) (2.8). **A6 on the A12: missed (264.5 ms), so (c); see section 0** |
 | A-3 | guest took over | not later than today's data frame for the same build |
 | A-4 | cold start without a frame (first launch, after a session change) | not slower than today by more than 10 ms |
 | A-5 | the swap | no frame without content between the frame and the guest's (frame trace); pixel diff of the swap frames |
@@ -1839,6 +1963,338 @@ How each open is judged depends on decision 7 (section 11), decided by the owner
 | Disk (A) | the store's size after a session | under the caps |
 | First launch (A) | cold start after `pm clear` | unchanged |
 
+### The product groups' rules (MS4-36 slice 1)
+
+The emitter (`FrameRules.kt`) classifies a product group's parameters by the same category table as
+`gatea`'s, plus the types the product groups bring. Exceptions live in each group's config
+(`frameRules` in `core.json`, `coil.json`, `material3-pickers.json`, `material3-overlays.json`), never in a
+generated file; an exception that matches nothing fails generation.
+
+| Parameter's type | Annotation | Why |
+|---|---|---|
+| a call record (`CallRecordWire`: a FAB's position, a menu anchor type) | `@StyleToken` | names a Compose call and its arguments, no text; `Shell` keeps it |
+| a per-frame binding (`() -> Float`, `Density.() -> IntOffset`) | `@StyleToken` | one JSON form (binding name, numbers); `@NotData` refuses its type, as it may hold a String |
+| `IntrinsicSize`, `GridCells`, `StaggeredGridCells`, `PageSize` | `@NotData` | layout rules: numbers and enum names |
+| `ToggleableState` | none (review list) | a control's own state, like `checked` |
+| a host-state handle (`RemoteObjectWire`), structured text (`AnnotatedStringWire`) | none: **the member is not `@Replayable`** | fail closed until slice 2's hook (the handle) and a text-path rule for the span codec (structured text); slice 2b gives each its rule, below |
+
+Declarations taken off `@Replayable` by `notReplayable` exceptions: **window or popup**
+(`ModalBottomSheet`, `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`, `ExposedDropdownMenu`, both
+search bars, `TooltipBox`, both tooltips, the two picker dialogs) and **live text input** (the six
+`TextField`, `OutlinedTextField` and `BasicTextField` overloads; NF5's decision 14 replays them empty, in slice 2).
+A unit test pins, per group, exactly which members are off `@Replayable` and why (the generated members, scoped
+modifiers and core's hand-written extras), so a new one is a reviewed choice. Strict mode is on for the root protocol host (the product's root schema has no members of
+its own, and the list has one section per dependency); `redwoodFrameRulesCheck` covers it.
+
+**First corpus pass of A4b's pixel test** (`ProductCorpusFrameGateTest`, core-composeui's JVM tests; **a ratchet**:
+the checked-in `frame-gate.expected.txt` lists every sample that is not equal today with its outcome (`differs`, or
+`not recorded: <reason>`), and the test fails on a failed sample, on a differing one that is not listed as differing
+(only the progress indicators are), and on one refused for a reason it was not listed with; a listed sample that is
+now equal passes and the test prints how to shrink the list: copy `build/frame-gate/expected.new.txt` over it).
+Each sample of the generated corpus (544: core, pickers, overlays, icons) runs as a guest
+under a root with the real `Modifier.cachedFrame`; its protocol batches go through the real recorder, and the stored
+frame is replayed by `CachedFrameContent` against the live host. Result at this commit, **415 equal, 4 differ,
+125 not recorded, 0 failed** (it was 425, 4 and 108 before #433: its nullable `scrollBehavior` handle took the four
+top bars off `@Replayable`, which refuses their 10 samples; #444's three samples, `exposedDropdownSize` inside
+`ExposedDropdownMenuBox` and the `ExposedDropdownMenuDefaults.textFieldColors` factory on a `TextField`, are refused
+and listed in the expected file). The 125 are the recorder refusing the screen (fail
+closed), by reason. Which hand-written extras are deliberately NOT `@Replayable` is not in the review list: it is
+the off-list in `FrameRuleEmitterTest` (a new unannotated extra fails that test until it is named there):
+
+| Reason | Samples | Widgets |
+|---|---|---|
+| a scroller not at its origin (`FrameOrigin` hooks are slice 2) | 22 | the four grids, both pagers, the three carousels, `animateItem` and `maskClip`/`maskBorder` inside them |
+| a window, popup or live input taken off `@Replayable` by config | about 53 | the dialogs, sheets, menus, search bars, tooltips, the text fields |
+| a host-state handle, no hook yet | about 35 | the four top bars (`scrollBehavior`), the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`, the four pickers |
+| input during the recording | 7 | `onFirstVisible`, `onVisibilityChanged`, `onGloballyPositioned`, `onPlaced`, `onSizeChanged` (the host's reports are sent to the guest as events) |
+
+The 4 that differ are `CircularProgressIndicator` and `LinearProgressIndicator`, defaults and explicit (131 to
+435 pixels). Not yet investigated: this table's own rule says an indeterminate indicator is Material's own loop, which
+restarts at the swap, so the likely cause is the loop's phase; the slice-2 follow-up decides whether to exclude them,
+snap them or accept the movement (I4 allows it). The pass found one gap by itself: core's hand-written extras were
+unannotated, so every lazy list's `ExtraLazyItem` blocked the write; they are annotated by hand now, as the
+prototype's.
+
+**What slice 1 does not do, and what slice 2 decides** (the review of #448; the plan row lists slice 2 in order):
+
+- **Nothing runs yet.** Slice 1 changes nothing at runtime: no product code consumes `KeliverComposeFrameRules`. The
+  product host builds its `RecordingRules` from it when MS4-32 makes the templates' widget system the generated
+  root; C14 re-runs on generated screens.
+- **Host-state handles, hook first rule.** #433's nullable `scrollBehavior` handle took the four top bars
+  (`TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`) off `@Replayable`; accepted for now.
+  Slice 2's host-state hook starts with "block the frame only when the handle is present": a bar without a
+  `scrollBehavior` is the common case and should replay.
+- **A per-frame form is data (M2).** `PerFrameForm` is `@StyleToken`, so `Shell` keeps it and it has no review-list
+  line. It carries a progress fraction and, for an animated form, an `AnimatedRef` with a guest-chosen debug `label`.
+  Its wire freezes at 0.5.0 as version 1, so the `label` inside it must be split out as `@NeverCached` before the
+  freeze, as `ExtraAnimated.ref`'s is. **Decision needed (owner):** is a determinate progress fraction an accepted
+  kept value, or does it need its own review-list line?
+- **Timer-driven widgets (M3).** An indeterminate progress indicator, and any `ExtraAnimated` or `PerFrameForm` that
+  follows an infinite animation, restart their loop at the replay and again at the hand-off (the 4 differing
+  samples). Slice 2 decides: exclude them, snap them, or accept the jump as an expected difference.
+- **Report modifiers (M4).** `onSizeChanged`, `onGloballyPositioned`, `onPlaced`, `onFirstVisible` and
+  `onVisibilityChanged` are `@Replayable`, but the host's report to the guest counts as input, so a screen using one
+  never gets a frame (fail-safe, and `onSizeChanged` is common). They become host reports (`reportEvents`, as the
+  generated `…Report` properties are). Decision 2's extras, in order: `Semantics` and the draw scopes, then these
+  five; focus requesters, `draggable`, nested scroll and 47c's `transformable`, `anchoredDraggable` and
+  `scrollable` stay fail-closed until their hooks exist.
+- **Known gaps, recorded.** Keyboard focus can still reach a widget behind another focus target inside a replayed
+  frame (`CachedFrameContent`'s `canFocus = false` does not reach a Button in a clickable Card; focus is lost at the
+  hand-off). The name-wide `NotData` exceptions (`alpha`, `scale`, `fraction`, `fill`, `weight`) and "every call
+  record is `@StyleToken`" classify future parameters of that name or type without a review line. The pixel pass
+  covers the `Whole` level only, not `Shell`, which the strict list exists for.
+
+### The product groups' rules (MS4-36 slice 2, first part)
+
+What slice 2's first PR does, in the plan row's numbering:
+
+- **(6) The debug label leaves the wire's values (before the 0.5.0 freeze).** `AnimatedRefCodec` no longer writes
+  (or reads) `"label"`: `{"id":7,"spec":…,"vt":0.02}` is the whole value. `ExtraAnimated` gains
+  `@NeverCached val label: String = ""` (a modifier property cannot be a nullable `String`: the protocol codegen's
+  serializer for one does not compile), which the guest fills from the reference's label and the host reads for the
+  `animate*AsState` label (empty: the default name). So a `Shell` frame no longer keeps guest text inside a
+  `@StyleToken` value. A `PerFrameForm`'s `in.anim` carries no label either (the form's version-1 grammar is unchanged:
+  the closed key set never had one; the nested `AnimatedRef` had), so a form's input animation has the host's default
+  inspector name. An older guest's `"label"` still decodes (ignored). `Shimmer` stays excluded.
+- **(1) The host-state handle's first hook: `@BlocksFrameWhenPresent`.** On a nullable `RemoteObjectWire?`
+  property: while the handle is present nothing is recorded (`refreshing`), absent the widget replays. The four top bars'
+  `scrollBehavior` carry it, so a bar without one is `@Replayable` again (10 samples). The recorder reads it from the
+  same `blockingWidgetProperties` list as `@BlocksFrameWhenTrue`: a Boolean is a JSON primitive, a handle an object.
+- **(7) The five report modifiers are host reports: `@HostReport`.** `onSizeChanged`, `onGloballyPositioned`,
+  `onPlaced`, `onFirstVisible` and `onVisibilityChanged` are listed under `frameRules.hostReports` in `core.json`; the
+  generated `reportModifierHandles` (a new `RecordingRules` parameter) names each one's `Int` handle property. An event
+  on a node's modifier channel (tag 1000) is not input when it carries that handle, or is one of the payload words sent
+  before it (negative: `-1 - w`) on a node with such a modifier. A click's handle on the same node still is input.
+  **A gap to know:** a screen that lays itself out from the reported size has the guest's answer one message later
+  than the recorded edge, so its frame can show the pre-report layout. The corpus samples draw the modifier only; the
+  gate cannot see that. A screen that does this should be checked on a device before C14 counts it.
+- **(2) `FrameOrigin` on the grids, pagers and carousels.** The renderers already registered their states with the
+  hooks (`pressScrollContainer`); `atOrigin()` now knows `LazyGridState`, `LazyStaggeredGridState`
+  (`firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0`), `PagerState` (`currentPage == 0 &&
+  currentPageOffsetFraction == 0f`) and `CarouselState` (`currentItem == 0`: it exposes no offset and snaps, so a
+  carousel that is not scrolling is at an item; **not exact for a carousel left part of an item off item 0**, KNOWN_BUGS U72). Their non-null
+  `state` handle is `@StyleToken` for a `scrollContainers` declaration (its wire holds indices, offsets and scroll
+  commands, never text): replayed fresh, which is the drawn state because the recorder records a scroller only at its
+  origin. `FrameHooksTest` has a case per kind (`LazyVerticalGrid`, `LazyVerticalStaggeredGrid`, `HorizontalPager`,
+  `HorizontalUncontainedCarousel`): a pixel off the origin blocks the write (a drag for the pager; whole items for the
+  carousel, whose check cannot see a pixel), and a carousel the guest started at item 1 is not at its origin.
+
+**The ratchet, at this PR.** 454 equal, 4 differ, 82 not recorded, 0 failed (415, 4 and 121 before): the 10 top-bar
+samples (`TopAppBar` x4 with factory samples), the 7 report-modifier samples and the 22 scroller samples (the 4 grids,
+both pagers, the 3 carousels, `animateItem` in a grid, `maskClip` and `maskBorder` in a carousel) are equal. Each moved
+because of exactly the hook above and shows 0 differing pixels replayed against live. What stays not recorded, by
+reason: windows, popups and live input off `@Replayable` by config (about 53), a non-null host-state handle without a
+hook (the drawers and drawer sheets, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `WideNavigationRail`,
+the four pickers, about 25) and `AnnotatedString` text (`Text`, `BasicText`).
+
+**Costed, not done in this PR** (agent-days, by the plan row's numbering; slice 2b, below, did (1) and (3)): (1) the non-null handles, one hook per widget
+(a drawer's state is `Closed` at the first frame, a picker's selection is data), about 1.5; (3) `TextLines` and text
+paths for `AnnotatedString` on `Text`, `BasicText` and the Material 3 text widgets, with I4's height test (the
+generator's host emitter, then the gate on `Shell`), about 1.5; (4) text fields replayed empty (decision 14), about 0.5;
+(5) the pager's auto-advance held for `LocalContentShown`, about 0.5; (8) `Semantics` and the draw scopes, about 1;
+(9) the timer-driven widgets (the 4 differing indicator samples: exclude, snap or accept as an expected difference),
+about 0.5; (10) I4's height-equality test and the gate's iOS run, about 0.5.
+
+### The product groups' rules (MS4-36 slice 2b)
+
+Slice 2b does the plan row's items (1), the non-null host-state handles, and (3), `TextLines` on the `AnnotatedString` text
+paths. Items (4), (5), (8), (9) and (10) are costed below, not built; item (7)'s recorder guard (an owner decision is open) and the
+determinate progress fraction are untouched.
+
+**(1) A non-null handle is recorded only at its origin.** A group's config lists each such handle under `frameRules.origins`,
+one entry per widget and parameter, each with its reason (`core.json`, `material3-pickers.json`). An entry does four things:
+
+- the member is `@AtOrigin` (the recorder already asks a `@AtOrigin` widget's `FrameOrigin` at the ready edge and blocks with
+  `notAtOrigin` or `noFrameOrigin:<tag>`; the name is reused for "has a position", see the question at the end);
+- the handle is `@StyleToken`: the stored frame keeps its wire (`id`, `type`, `init`, `observed`, `restore`; at an origin it
+  holds codes and numbers, never text) and the replay builds a FRESH state from it;
+- the generated renderer keeps the host state it resolved (`h_<param>`) and answers `FrameOrigin.atOrigin` with the hand-written
+  `State.atFrameOrigin(wire)` of the group's `FrameOrigins.kt`: a missing function is a compile error in the generated module;
+- the review list gets the member's line (one per widget).
+
+A fresh state is the drawn state when three things hold, and each `atFrameOrigin` checks all three: the host state is at rest at
+its first value; the wire's factory arguments ask for no other first value (`init` carries "the position the guest last knew":
+a state the guest started elsewhere is a preset, which is data and which `Shell` would keep inside the handle); and no guest
+command is on the wire (a replay would run it again). A handle the guest did not send (a defaulted `state`) is the host's own
+fresh default state, with nothing on a wire to check. The user's own input before the recording ends it already (`input`), so
+the origin rule covers what is not input: a guest command, a preset, an animation still running.
+
+| Widget (handle) | Origin | Blocks when |
+|---|---|---|
+| `ModalNavigationDrawer`, `DismissibleNavigationDrawer`, `ModalDrawerSheet`, `DismissibleDrawerSheet` (`drawerState`) | `Closed`, target `Closed`, no animation; `initialValue` absent or `Closed` | open, opening or closing; started open |
+| `SwipeToDismissBox` (`state`) | `Settled`, target `Settled`, `dismissDirection` `Settled`; `initialValue` absent or `Settled` | held part way, settled on a dismiss value, started dismissed |
+| `PullToRefreshBox`, `PullToRefreshDefaults.Indicator` (`state`) | `distanceFraction == 0` and not animating; the widget's `isRefreshing` is `@BlocksFrameWhenTrue` | pulled, animating back, refreshing |
+| `WideNavigationRail` (`state`) | `Collapsed`, target `Collapsed`; `initialValue` absent or `Collapsed` | expanded, expanding, started expanded |
+| `DatePicker`, `DateRangePicker` (`state`) | nothing selected, picker mode, no preset on the wire | any selection (a preset date is the guest's data) |
+| `TimePicker` (`state`) | 00:00 (the factory's defaults), no other `initialHour` or `initialMinute` on the wire | any other time |
+| `SnackbarHost` (`hostState`) | no snackbar showing, no command on the wire | a message showing (a message is data) |
+
+`SnackbarHost` is not on the plan row's list; it is the one other non-null handle in core, and without it every `Scaffold` that has a
+snackbar host stays unrecorded. **`TimeInput` is not recorded.** It had an origin rule like `TimePicker`'s, and the gate showed
+its 4 samples differ against live (two live text fields: focus and caret), so the config takes it off `@Replayable` until item
+(4) (text fields replayed empty) exists. A refreshing `PullToRefreshBox` is the corpus's `#defaults` sample: the origin check
+(the indicator is animating) refuses it before the fold's `refreshing` would, so its reason in the ratchet changes to `notAtOrigin`.
+
+`FrameHooksTest` has a case per widget kind: at its origin the renderer is `atOrigin`, and moved off it (by a guest command,
+by a preset, or by a held touch) it is not. They pass on the JVM. A command still on the wire (sent, not yet acknowledged) is the one
+case they do not reach on its own: the host runs a command within the frames the test pumps, so the guest-command cases move the
+host state too. `wire.commands.isEmpty()` is the check; a test that holds a command back is left to item (10)'s iOS run.
+
+**(3) `TextLines` on an `AnnotatedString` text.** `Text` and `BasicText`'s `AnnotatedString` overloads (`GenText2`, `GenBasicText2`;
+no other Material 3 widget holds a text of its own: the rest take slots) hook `onTextLayout` while a recorder listens, as the String
+overloads do (`onTextLayout` is passed `{}` when nobody listens: Compose's `Text(AnnotatedString)` takes a non-null callback), and are
+`@Replayable`: the `AnnotatedStringWire` is text, with no annotation. The wire is `[text, [annotation…]]`, and `Shell` replaces EVERY
+string of a value that has no `@TextPaths`, in document order: the text, then each annotation's kind (`"s"`, `"u"`, …), link target
+and tag. So the renderer's `TextLines.lines` answers one entry per string: the text from its layout (`FrameHooks.drawnAnnotatedLines`:
+the same lines and placeholder counts as a plain String, measured in the text's base style), every other string with its own line
+lengths (`plainTextLines`: not drawn). What a `Shell` frame then draws is the plain placeholder: the placeholder is shorter than
+the text, so the host's parse skips every annotation whose range is outside it, and a replaced kind names no annotation, which
+the parse also skips. So no link target reaches the disk in `Shell` (`Whole` keeps the value, as it keeps every text), and a
+span cannot make the replayed lines wrap differently from the placeholder's measurement. The parse reports each skip once
+(`reportMismatchOnce`, a fixed message with no text in it), which a `Shell` frame will show in the host's mismatch log. A
+span that makes a line taller than the base style (a bigger font, an emoji line) makes the placeholder shorter than the text:
+`toTextLines` refuses it as `notMeasured:height` and the write is blocked, which is the I4 rule's own answer. I did not use
+`@TextPaths` for this: its parser checks each path against the property's type, and `AnnotatedStringWire` wraps a `JsonElement`.
+
+Tests: `FrameHooksTest` (the answer's shape: the first entry holds the text's laid-out lines, one entry per other string, the link
+target among them; a malformed wire or an unlaid text answers null); `ProductCorpusFrameGateTest.anAnnotatedTextInAShellFrameKeepsItsHeight`
+(the real recorder at the `Shell` level: a narrow box with a bold span and a link, and one with no annotation, replay as tall as
+live; the rich-text panel (`RichTextPanel`) is refused with `notMeasured:height:<Text>` on this Mac, as the rule says).
+**The ratchet has no `AnnotatedString` sample:** the generated corpus only draws the String overloads, so no line of
+`frame-gate.expected.txt` is about item (3).
+
+**The ratchet, at this PR.** 478 equal, 4 differ, 58 not recorded, 0 failed (454, 4 and 82 before). Line by line, 24 listed samples
+left the list (each shows 0 differing pixels replayed against live) and 1 changed its reason; nothing was added:
+
+| Samples | Was | Now |
+|---|---|---|
+| `ModalNavigationDrawer`, `DismissibleNavigationDrawer` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `ModalDrawerSheet`, `DismissibleDrawerSheet` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `SwipeToDismissBox` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `PullToRefreshBox#explicit` | not recorded: notReplayable | equal |
+| `PullToRefreshBox#defaults` | not recorded: notReplayable | not recorded: **notAtOrigin** (a refreshing box; the only changed line) |
+| `WideNavigationRail` (#defaults, #explicit, `WideNavigationRailDefaults.colors()`) | not recorded: notReplayable | equal |
+| `DatePicker` (#defaults, #explicit, three factory samples), `DateRangePicker` (#defaults, #explicit) | not recorded: notReplayable | equal |
+| `TimePicker` (#defaults, #explicit, `TimePickerDefaults.layoutType()`) | not recorded: notReplayable | equal |
+| `TimeInput` (4 samples) | not recorded: notReplayable | unchanged (taken off `@Replayable` by config: it differed) |
+
+What stays not recorded: windows and popups (36 samples), live text input (21, of them 4 `TimeInput`) and the one refreshing box.
+The review list gained 17 lines, changed 4 and opened a section for the pickers group. Ten are member lines, one per newly replayable
+widget (the two drawers, `SwipeToDismissBox`, `PullToRefreshBox` and its indicator, `SnackbarHost`, `WideNavigationRail`, the three
+pickers); the `Text`, `BasicText`, `ModalDrawerSheet` and `DismissibleDrawerSheet` lines now say `x2` (the second overload became
+replayable). Seven are kept values, each an interaction toggle the frame keeps as it is: `gesturesEnabled` on both drawers and on
+`SwipeToDismissBox`, `SwipeToDismissBox`'s two `enableDismissFrom…`, and `showModeToggle` on both date pickers. None is a name-wide
+exception.
+
+**Wire:** none. `FrameHooks.drawnAnnotatedLines`, `FrameOrigins.kt` and the generated renderers are host code; the schemas gain only
+frame-rule annotations; the `keliver-api.xml` files, the locks and the protocol are unchanged.
+
+**Costed, not built** (agent-days; (1) and (3) are done): (4) text fields replayed empty (NF5's decision 14), now with `TimeInput` and
+`DatePicker`'s input mode behind it: about 0.5 for the fields, +0.25 to bring `TimeInput` back; (5) the pagers' auto-advance held for
+`LocalContentShown`, about 0.5; (8) `Semantics` and the draw scopes (`ExtraSemantics`, `ExtraDrawBehind`, `ExtraDrawWithContent`,
+`ExtraGraphicsLayer`, `ExtraProgressSemantics`), about 1; (9) the timer-driven widgets (the 4 differing indicator samples: exclude,
+snap or accept), about 0.5; (10) I4's height-equality test over every generated text-bearing widget (the `Text` AnnotatedString
+now joins the String one) and the gate's iOS run on the simulator, about 0.5. **Settled before the 0.5.0 freeze:** the annotation `@Scrolls` was
+renamed `@AtOrigin` (and the host interface `ScrollOrigin` to `FrameOrigin`), because it now also marks "a drawer, a swipe box, a
+picker, a snackbar host has a position"; neither name was in 0.4.1, so it is a plain rename (the schema's `Widget.scrolls` and `Modifier.scrolls` became `atOrigin`, and the generated
+`scrollingWidgets` and `scrollingModifiers` of `RecordingRules` and `<Schema>FrameRules` became `atOriginWidgets` and
+`atOriginModifiers`, for the same reason: none was in 0.4.1).
+
+### The product groups' rules (MS4-36 slice 2c)
+
+Slice 2c does the plan row's items (4), text fields replayed empty (with `TimeInput`), (9), the timer-driven widgets, and (10), I4's
+height equality over the corpus and the gate on the iOS simulator. Items (5), (8) and (7)'s recorder guard are not built, and the
+determinate progress fraction's review line is untouched (owner questions); what is left is costed at the end.
+
+**(4) Text fields are replayed empty (NF5's decision 14).** A group's config lists each live-input parameter under
+`frameRules.replayEmpty`, one entry per widget and parameter, with its reason (`core.json`: the `value: String` of the three
+`String` overloads, the `state: TextFieldState` of the three state overloads; `TextField`, `OutlinedTextField`, `BasicTextField`).
+An entry does three things:
+
+- the parameter is `@NeverCached`: the typed text, and the handle whose wire carries it (`initialText`), are never stored, in either
+  level. The member stays `@Replayable` (it was taken off by `notReplayable` exceptions until now);
+- the schema property is nullable (`String?`, `RemoteObjectWire?`), because the frame-rule parser requires a `@NeverCached` property
+  to be able to be absent. The wire is the same (a non-null value is written as before); the host's `keliver-api.xml` records six
+  property types widened, which `redwoodApiCheck` calls fatal. The core schema is not published (0.4.1 has no generated core), so the
+  file is reset before the 0.5.0 freeze, as the plan's pre-freeze rule allows;
+- the generated renderer treats it as optional: a value it never received is `""`, a state it never received is a fresh
+  `TextFieldState()` (`remember`ed), and the widget is drawn instead of waiting for the required parameter.
+
+A replayed field is therefore empty, takes no focus (the frame is unfocusable) and has the live host's height. What it does not have
+is the typed text, the focus ring or the caret, and a width that follows the typed text (a field's minimum width is 280 dp; one with no
+width modifier and more content than that is wider live): the guest's text appears at the swap, which decision 14 accepts. What else
+a field needed to replay, and why: `KeyboardActions`, `KeyboardActionHandler` (IME-action masks and a code) and `TextFieldLineLimits`
+(a kind and two counts) are `@NotData` (numbers and codes, no typed text); `ExtraSlotPlaceholder` (where a `BasicTextField`'s
+`decorationBox` places `innerTextField`) is `@Replayable` with a `@StyleToken` slot name, and the replay draws the real `innerTextField`
+its parent gave it. Review list: 16 new lines: five member lines (the three field widgets, each `x2`; `ExtraSlotPlaceholder`;
+`TimeInput`) and eleven kept values, the `enabled`, `readOnly`, `isError` and `singleLine` toggles, which a `Shell` frame keeps as it
+keeps `checked` (control state and layout, never text).
+
+**`TimeInput` is recorded again.** It has the origin rule `TimePicker` has (no preset time: `TimePickerState.atFrameOrigin`). Its
+4 samples differ from the live host by one thing, the focus ring (676 pixels) on the hour field, which the live `TimeInput` focuses
+and a frame never does. That is the same cause as a text field's, so it is listed (`differs: focus ring`), not fixed.
+
+**(9) Timer-driven widgets: two rules, each with its reason.**
+
+- **An infinite loop the host runs for a guest value is held.** `animatedFloatState` and `Color.animated` run
+  `rememberInfiniteTransition` for an `ExtraAnimated` whose reference has `infiniteTo` (and, through `animatedFloatState`, for a
+  `PerFrameForm`'s input animation). In a replayed frame (`LocalFrameReplay`) they return the value the guest sent, constant: a
+  timer in an inert frame would start at the replay and again at the hand-off, and the frame would run a clock nobody can see.
+  `FrameReplayTimersTest`: live, the value moves off its start after 200 ms; replayed, it is the guest's value after 200 ms and 1 s;
+  a colour loop likewise.
+- **An indeterminate progress indicator is accepted as a difference.** It is Material's own loop (`CircularProgressIndicator()`,
+  `LinearProgressIndicator()`), which a frame cannot hold: the arc is at its start in the replay and wherever the live loop is at
+  the swap. NF5 2.4's table already says this is the one movement besides text reflow that I4 allows; excluding the indicators would
+  leave every screen with a "loading more" row without a frame. The 4 samples keep their place in the ratchet with the reason
+  (`differs: indeterminate loop`), and `indeterminateIndicatorsKeepTheirSize` asserts what I4 asks: the frame is as tall as the live
+  host's, at both levels.
+
+**(10) I4's height equality over the corpus, and the gate on the iOS simulator.** `ShellHeightTest` (A4a's) covers `Text` over a
+seeded text corpus at three widths, two font scales and three line limits. `theProductCorpusAtShellKeepsEveryHeight` is the rest:
+every sample of the generated corpus is recorded at the `Shell` level (every text a placeholder) and replayed, and the frame must be
+as tall as the live host's. Each generated text-bearing widget and property is drawn by some sample (the explicit samples set every
+parameter), so this is the height test of all of them: **503 of 540 are as tall; none is taller or shorter; 37 are not recorded**
+(36 windows and popups off `@Replayable`, the refreshing box; the 9 `notMeasured` of the first run, a `Text` the widget does not
+lay out in the explicit sample's state (a placeholder, a prefix or a suffix under a label, a collapsed extended FAB's text, a chip's,
+hidden `AnimatedVisibility` content), were fixed by KNOWN_BUGS U82: such a text is not in the composition and answers with its own
+line lengths). The list is
+`frame-gate-shell.expected.txt`, a ratchet like the pixel pass's. Along the way `label` joined `notDrawnStrings`: the three
+`AnimatedVisibility` overloads' `label` is an inspector name that no renderer draws (it was `notMeasured` for every screen that
+set it).
+
+The gate test moved from the JVM tests to the same-source tests, so the simulator runs it (`:keliver-compose-core-composeui:
+iosSimulatorArm64Test --tests '*ProductCorpusFrameGateTest*' -Pkeliver.iosCorpus=1`; the corpus runs on the simulator only with
+`KELIVER_IOS_CORPUS=1` or that property, Q6). **First simulator run, 2026-12-19: both lists match the JVM's exactly** (pixel pass
+479 equal, 24 differ, 37 not recorded, 0 failed; `Shell` pass 494 equal, 46 not recorded, 0 differing in height), so the two
+platforms share the checked-in lists.
+
+**The ratchet, at this PR.** 479 equal, 24 differ, 37 not recorded, 0 failed (478, 4 and 58 before). Line by line (24 lines of
+the list changed; none was added to the not-equal set that is not named here):
+
+| Samples | Was | Now |
+|---|---|---|
+| `TextField`, `OutlinedTextField`, `BasicTextField`, state and `String` overloads, defaults and explicit, and the factory samples on a `TextField` (16) | not recorded: notReplayable | **differs: typed text** (replayed empty: the corpus guest types "Sample") |
+| `BasicTextField(value, ...)#explicit` (1) | not recorded: notReplayable | equal (its `decorationBox` never draws `innerTextField`) |
+| `TimeInput` (4) | not recorded: notReplayable | **differs: focus ring** |
+| `CircularProgressIndicator`, `LinearProgressIndicator`, defaults and explicit (4) | differs | differs: indeterminate loop (the reason is written; the outcome is the same) |
+
+The "typed text" line is not proof of the cause by itself: `emptyTextFieldsReplayEqualToLive` is. It records the six forms holding an
+empty text and finds the replay pixel-equal to the live host; holding a typed text, the frame is recorded in `Whole` and `Shell`,
+differs from the live host, and holds neither the value nor the state's wire anywhere in its changes (`typed 4242` is absent);
+and a `Shell` frame has the live host's height.
+
+**Wire:** none. A `@NeverCached` text-field property is nullable in the schema (`keliver-api.xml`, six lines), written the same.
+`FrameHooks`, the renderers' `p_value`/`p_state` handling and `Animation.kt`'s hold are host code.
+
+**Costed, not built** (agent-days; (1), (3), (4), (9) and (10) are done): (5) the pagers' auto-advance held for `LocalContentShown`:
+the generated group has no host-side auto-advance (Compose's `HorizontalPager` has none; an app's is a guest `LaunchedEffect` that
+starts when the guest composes, hidden), so the hold needs a guest-visible signal (a host report of "shown", read by a new guest API),
+a design choice for the owner, about 1 with the design and the host test; (8) `Semantics` and the draw scopes: the three draw scopes'
+recorded `block` can hold `drawText` text, which `Shell` would keep inside a `@StyleToken` value, so they need a text path into the
+block's JSON, and `ExtraSemantics`' `block` and `actions` carry labels and descriptions, which need the same: about 1.5;
+`ExtraProgressSemantics` (numbers only) replays as soon as the progress fraction's review line is decided (the owner's question), 0.1;
+(7)'s recorder guard, 0.25 once decided. (The texts Material does not lay out, U82, are done: a text not in the composition answers with its own line lengths.)
+
 ## 8. Alternatives considered and rejected
 
 | Alternative | Why not |
@@ -1879,14 +2335,14 @@ and 6), with no new design round needed.
 | PR | Module(s) | What | Tests | Gate |
 |---|---|---|---|---|
 | **H0** | templates, `keliver-treehouse-host-composeui` | host feature names as constants in one place; templates declare what they implement; `TreehouseContent(backEnabled)` and its use for hidden content; the lastGood record with sequence and module digest, written with `commit()` | a test that each template declares exactly its features; back with hidden content reaches no guest | apiCheck; reference-app and ios-host workflows |
-| **A1** (retargeted under Q17, [`MS4_PLAN.md`](MS4_PLAN.md) 2.2) | `keliver-schema` annotations, `keliver-tooling-schema` (parsing), `keliver-tooling-codegen`, `keliver-gradle-plugin` (strict), `keliver-compose-generator` (the frame-rule emitter), the prototype's `gatea` group | `@Replayable`, `@Scrolls`, `@NeverCached`, `@BlocksFrameWhenTrue`, `@StyleToken`, `@NotData`; generated `FrameRules` and the checked-in review list, strict mode (`redwoodSchema { frameRules { strict = true } }`); **the prototype's group classified** by the generator from each parameter's category, with `gatea.json`'s exceptions, and strict (2.4). Legacy's schemas are not annotated (Q17 (iii); (i) alone adds them); the product's groups are MS4-36's | codegen tests (the lists for a test schema; strict mode fails on an unclassified property; the review list's content); parser tests (each annotation's check; the `String` walk); the emitter's tests; `checkComposeApi` (the generated schema's staleness guard) and the review list's strict check | apiCheck |
+| **A1** (retargeted under Q17, [`MS4_PLAN.md`](MS4_PLAN.md) 2.2) | `keliver-schema` annotations, `keliver-tooling-schema` (parsing), `keliver-tooling-codegen`, `keliver-gradle-plugin` (strict), `keliver-compose-generator` (the frame-rule emitter), the prototype's `gatea` group | `@Replayable`, `@AtOrigin`, `@NeverCached`, `@BlocksFrameWhenTrue`, `@StyleToken`, `@NotData`; generated `FrameRules` and the checked-in review list, strict mode (`redwoodSchema { frameRules { strict = true } }`); **the prototype's group classified** by the generator from each parameter's category, with `gatea.json`'s exceptions, and strict (2.4). Legacy's schemas are not annotated (Q17 (iii); (i) alone adds them); the product's groups are MS4-36's | codegen tests (the lists for a test schema; strict mode fails on an unclassified property; the review list's content); parser tests (each annotation's check; the `String` walk); the emitter's tests; `checkComposeApi` (the generated schema's staleness guard) and the review list's strict check | apiCheck |
 | **A2** | `keliver-protocol`, `keliver-compose`, `keliver-protocol-host` | `FrameCacheTags` (lock test); `Modifier.cachedFrame(policy, ready, paneTitle)`, `cached()`, `notCached()`, `FrameScope`; `UiChange.fromProtocol` drops the reserved tags; both guest adapters write them through one helper; `FrameMarks.read` | batches byte-identical without the feature; with it, only the markers; reserved tags never reach the mismatch handler | apiCheck |
 | **A3a** | `keliver-treehouse-host` | `ChangeFolder`: the fold, pruning by entry state, `Shell` (placeholders by line count, strings inside structured values, `@StyleToken` kept), `notCached`, `@NeverCached`, position keys | the round-trip tests of I11 (raw batches on one host, the folded snapshot on another, trees compared); random batch sequences; I2's byte searches | apiCheck; unit tests on JVM, Android and the iOS simulator |
 | **A3b** | `keliver-treehouse-host` | `FrameStore`, the format, the key and invalidation, the session record and fail-closed rule, the off switch, clearing, size caps | I1's key tests, I5, I10 | the same |
-| **A3c** | `keliver-treehouse-host`, `keliver-widget`, `keliver-protocol-host` | `FrameRecorder`: the rule of 2.3 with all seven conditions, `inputSeen()`, `ScrollOrigin` and `TextLines` (the interfaces) and `widgetsUnder(id)`, `writeSkipped(reason)`; record only when exactly one node carries the `CACHED_FRAME` mark and it is the root's direct child, otherwise `writeSkipped(reason)` | I11's navigation test; one blocked write per condition, each recording its reason; a scroller tag without `ScrollOrigin` blocks the write | the same |
-| **A4a** (retargeted under Q17) | `keliver-treehouse-host-composeui`; the prototype's composeui module and the product's `LazyRuntime` copy; the generator's host emitter | the root input observer in `TreehouseContent`; `ScrollOrigin` on `LazyColumn`/`LazyRow` (the hand `LazyRuntime`'s two copies) and on `verticalScroll`/`horizontalScroll`; `TextLines` on `Text`; replay snapping for `AnimatedVisibility` and `animateContentSize` (2.4). Hooks in generated renderers come from the generator's host emitter, so they reach both copies by regeneration. Legacy's `AnimatedBorder` clock phase and its pager's auto-advance are not built (MS4-36 builds the generated pagers') | per scroller: scrolled by a pixel blocks the write; I4's height-equality test; the snapping tests (2.4); input observer tests | apiCheck; the height test |
+| **A3c** | `keliver-treehouse-host`, `keliver-widget`, `keliver-protocol-host` | `FrameRecorder`: the rule of 2.3 with all seven conditions, `inputSeen()`, `FrameOrigin` and `TextLines` (the interfaces) and `widgetsUnder(id)`, `writeSkipped(reason)`; record only when exactly one node carries the `CACHED_FRAME` mark and it is the root's direct child, otherwise `writeSkipped(reason)` | I11's navigation test; one blocked write per condition, each recording its reason; a scroller tag without `FrameOrigin` blocks the write | the same |
+| **A4a** (retargeted under Q17) | `keliver-treehouse-host-composeui`; the prototype's composeui module and the product's `LazyRuntime` copy; the generator's host emitter | the root input observer in `TreehouseContent`; `FrameOrigin` on `LazyColumn`/`LazyRow` (the hand `LazyRuntime`'s two copies) and on `verticalScroll`/`horizontalScroll`; `TextLines` on `Text`; replay snapping for `AnimatedVisibility` and `animateContentSize` (2.4). Hooks in generated renderers come from the generator's host emitter, so they reach both copies by regeneration. Legacy's `AnimatedBorder` clock phase and its pager's auto-advance are not built (MS4-36 builds the generated pagers') | per scroller: scrolled by a pixel blocks the write; I4's height-equality test; the snapping tests (2.4); input observer tests | apiCheck; the height test |
 | **A4b** | `keliver-treehouse-host-composeui` | `CachedFrameContent` (inert, cache-only images, indicator slot, no frame for a restored binding), `FrameHandOff` (both limits, deferred update, `LocalContentShown`), the swap's accessibility; **wrap the content's event sink with `recorder.eventSink`, with the semantics click and scroll tests (TalkBack double-tap; a tap inside a dialog or popup window), as a precondition for turning recording on** (A4a built the root observer only: a dialog or popup is a separate window the root never sees, and a TalkBack action reaches the guest only through the sink) | I3, I4, I12 host tests; the semantics click and scroll tests above; the Hindi corpus (the `notMeasured:height` reason) on the A12 and the iOS simulator, for the owner's Devanagari decision; **0 differing pixels on the prototype's generated widgets** (retargeted under Q17, as appendix C's table A), replayed against live, on real multi-batch sequences from the sample app's screens | the host tests; the pixel gate |
-| **A5** | templates (Android, iOS), docs | the start table on `StartChoice.mode` (and option (c) if decision 8 takes it), the `codeLoadSuccess` check, `session()` and `accounts = NONE`, storage dirs, the off switch from the index, adopter docs (what `Shell` does not hide, I2); **preconditions for turning recording on, each owned here (A4b's row-deliverables list names them): (1) cache-only images (a replayed frame makes no network request: owner step, make `LocalFrameReplay` readers and the template's image loader cache-only, with a test that a replayed frame issues no request); (2) the I3 tests, an IME request into a field nested in a focus group and an Android back press reaching the activity while the frame is up (owner step: write them on the template's host, and close or document the nested-focus gap); (3) the M6 tests, a semantics click or scroll action and a tap in a dialog or popup, through the real `TreehouseAppContent` binding (owner step: extend `FrameTapWiringTest` or a host test with a real Compose widget host); (4) the lazy-list report events generated (owner step: the A1 follow-up, until then every screen with a list skips as `input`)** | template tests (start table; backup exclusion; fail closed); the four precondition tests above | reference-app and ios-host workflows |
+| **A5** | templates (Android, iOS), docs | the start table on `StartChoice.mode` (and option (c), which decision 8 takes since A-2b missed on the A12: with its host test and a `LOAD_NAMED` check, which A6 did not exercise), the `codeLoadSuccess` check, `session()` and `accounts = NONE`, storage dirs, the off switch from the index, adopter docs (what `Shell` does not hide, I2); **preconditions for turning recording on, each owned here (A4b's row-deliverables list names them): (1) cache-only images (a replayed frame makes no network request: owner step, make `LocalFrameReplay` readers and the template's image loader cache-only, with a test that a replayed frame issues no request); (2) the I3 tests, an IME request into a field nested in a focus group and an Android back press reaching the activity while the frame is up (owner step: write them on the template's host, and close or document the nested-focus gap); (3) the M6 tests, a semantics click or scroll action and a tap in a dialog or popup, through the real `TreehouseAppContent` binding (owner step: extend `FrameTapWiringTest` or a host test with a real Compose widget host); (4) the lazy-list report events generated (owner step: the A1 follow-up, until then every screen with a list skips as `input`)** | template tests (start table; backup exclusion; fail closed); the four precondition tests above | reference-app and ios-host workflows. **Status 2026-12-19:** preconditions 1, 2 and 4 merged (#368); precondition 3, the Android 0.5 line's wiring in its two line files (off by default behind `HostFeatures.cachedFrames`), the start table with option (c) as a tested function, and the adopter docs are in a draft PR; the calls in the shared host files (`StartChoice.mode`, `codeLoadSuccess`, `session()` in `KeliverHost`) and the iOS install are not (see "As built (A5, remainder)" in 2.7: they move the 0.4 manifests or need a scaffolder change) |
 | **A6** | sample, benchmarks | the bench's `x=cachedframe`, both marks, the throttled lookup; the iOS simulator arm | — | **A-1 to A-8**; the owner reads them before (A) is on by default |
 
 **(B)**, in this order. Its PRs wait for R0 and R1 (decision 7 was decided on 2026-11-24, and the
@@ -1904,6 +2360,25 @@ review is done):
 | **B3** | `keliver-nav`, templates | the idle policy and the two host signals | idle policy with a fake clock; host signal tests | apiCheck |
 | **B4** | the container's renderer, `keliver-treehouse-host`, `keliver-nav` | the production reveal: `keliver.nav.reveal@1`, `revealsPrepared`, `revealBack`, the inert states, the reveal's back, `REVEAL_LIMIT`, accessibility, telemetry (3.2, 3.5) | I12's and I13's host tests, Android and the iOS simulator | apiCheck |
 | **B5** | sample, benchmarks, the reference app | the arms in section 7 | — | **B-1 to B-10 on the A12** and the simulator |
+
+**B1's case list, addition (MS4-20d, 2026-12-09): N animated values on the opening screen.** The read log
+(MS4-20a/b) costs a first composition about 0.12 ms per animated value in QuickJS on the Mac, about
+an estimated 1.5 ms on the A12 (the Mac's time at ratio 12, not measured); G has 2.6 ms of headroom
+(25 − R0's 22.4, from one screen), so the A12 shell measurements add an arm. The guest profile runs it as
+`nf5=fresh,heavy=0,animopen=0+2+4+8,animkind=plain+animated,rounds=5` (QuickJsProfile.kt `nf5Runs`; the
+guest's `OpenValues`, ReadLogRows.kt): the same open step with N rows, each reading one
+`animateFloatAsState` for `Modifier.alpha`, composed in the pass that composes the detail; `plain` is
+the control with the same widgets and a plain alpha. On the A12, B1 measures G (d_running) and the
+open's batch for each N in {0, 2, 4, 8} on both kinds, interleaved by round, and reports the
+difference animated − plain per N next to G ≤ 25: the Mac's values (open step wall, 5 interleaved
+rounds, simple detail, median and range) are +0.28 (0.26–0.30) ms at N = 2, +0.50 (0.38–0.66) at 4
+and +0.96 (0.75–1.18) at 8, over an open of about 7.7 ms, so an ESTIMATED +3.4, +6.0 and +11.5 ms on
+the A12 at ratio 12: by that estimate two values already take the headroom, which is what the arm
+must confirm or refute. MS4-20d's reading is that the log is not the bulk: of a first composition's
+cost per value, Compose's own `mutableStateOf` write and read is about a third, the call site's State
+about a fifth, the log plus sending the reference about two fifths (KNOWN_BUGS U61). A debug-only
+audit warns past two (`AnimatedReadLog.openAuditThreshold`); **K = 2 is provisional, and B1's A12
+result sets it again** (and decides whether U61's remainder is built).
 
 ## 10. Proposed D1 clarification
 
@@ -2119,7 +2594,7 @@ compiled in R0's build, before this PR merges). None rejected.
 | M1 allowlist covers one of three schemas; animations; `refreshing` | Fixed: 2.4. A1 annotates keliver-material, RedwoodLayout and RedwoodLazyLayout. Per animated widget: `AnimatedVisibility` and `AnimateContentSize` snap (and why), `AnimatedBorder` replayable once its loop is clock-phased (A4a), `Shimmer` excluded, indeterminate indicators allowed with the restart named in I4, pager auto-advance held until shown. `RefreshableLazyList.refreshing` is `@BlocksFrameWhenTrue` (condition 7) |
 | M2 the placeholder breaks wrapped text | Fixed: 5.2. Breakable groups (U+2007 × 4 joined by U+0020), `maxLines` kept, no cap, and the recorded line count: `n` lines joined by `\n`. Structured text keeps its spans. I4's height-equality test over widths, font scales, `maxLines` and a corpus. Variation: recording the line count (through `TextLines`) rather than only dropping the cap, because breakable groups alone still change the line count at some widths |
 | M3 `Shell` hides text, not data | Fixed: 2.2 and I2 say "`Shell` removes strings; the structure and every non-text value remain", with examples; codegen's review list of non-String properties, with a strict mode (2.4). Also found: without `@StyleToken`, `Shell` would have replaced `Icon.name` and drawn the placeholder icon |
-| M4 conditions 4 and 5 have no mechanism | Fixed: 2.3. Condition 4: a root observer in `TreehouseContent` (A4a). Condition 5: `ScrollOrigin`, implemented by every `@Scrolls` widget of the three schemas, `ScrollableColumn` and RedwoodLayout's `Row`/`Column` included (A4a); the recorder's use and fail-closed rule in A3c |
+| M4 conditions 4 and 5 have no mechanism | Fixed: 2.3. Condition 4: a root observer in `TreehouseContent` (A4a). Condition 5: `FrameOrigin`, implemented by every `@AtOrigin` widget of the three schemas, `ScrollableColumn` and RedwoodLayout's `Row`/`Column` included (A4a); the recorder's use and fail-closed rule in A3c |
 | M5 the reveal's estimate comes from a laid-out list | Fixed: the container measures `Prepared` entries while idle without placing them (3.2, 3.5, B0); R1, a reveal-only arm on the A12, before any (B) PR (section 7) |
 | M6 real screens may never park | Fixed: 3.3. Release counts `nav.parked(kind)` and `nav.disposed(kind, leaked)` from the host; B-9 on the reference app's Style B screen (95% of pops park); the docs show the presenter keyed on the id |
 | M7 the bind does not bring data | Fixed: 3.4. A revealable kind's shell is its loading UI (one layout filled in place), enforced by the generated `assertShellIsLoadingUi(kind)` |

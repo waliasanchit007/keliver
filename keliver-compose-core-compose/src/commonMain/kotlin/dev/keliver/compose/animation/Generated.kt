@@ -35,7 +35,7 @@ public fun AnimatedVisibility(
     enter = if (enter == default_enter) null else enter,
     exit = if (exit == default_exit) null else exit,
     label = if (label == default_label) null else label,
-    content = { AnimatedVisibilityScopeInstance.content() },
+    content = { dev.keliver.compose.animation.WithAnimatedVisibilityScope { scope__ -> scope__.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -60,7 +60,7 @@ public fun dev.keliver.compose.foundation.layout.ColumnScope.AnimatedVisibility(
     enter = if (enter == default_enter) null else enter,
     exit = if (exit == default_exit) null else exit,
     label = if (label == default_label) null else label,
-    content = { AnimatedVisibilityScopeInstance.content() },
+    content = { dev.keliver.compose.animation.WithAnimatedVisibilityScope { scope__ -> scope__.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -85,7 +85,7 @@ public fun dev.keliver.compose.foundation.layout.RowScope.AnimatedVisibility(
     enter = if (enter == default_enter) null else enter,
     exit = if (exit == default_exit) null else exit,
     label = if (label == default_label) null else label,
-    content = { AnimatedVisibilityScopeInstance.content() },
+    content = { dev.keliver.compose.animation.WithAnimatedVisibilityScope { scope__ -> scope__.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -135,16 +135,9 @@ public interface AnimatedVisibilityScope {
 
 }
 
-@PublishedApi
-internal object AnimatedVisibilityScopeInstance : AnimatedVisibilityScope
-
 @Deprecated("Keliver: `Animatable` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: 'content': `@Composable androidx.compose.animation.AnimatedContentScope.(T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun AnimatedContent(targetState: Any?, modifier: Any? = null, transitionSpec: Any? = null, contentAlignment: Any? = null, label: Any? = null, contentKey: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `AnimatedVisibility` (composable function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -158,10 +151,6 @@ public fun dev.keliver.compose.foundation.layout.RowScope.AnimatedVisibility(vis
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.foundation.layout.ColumnScope.AnimatedVisibility(visibleState: Any?, modifier: Any? = null, enter: Any? = null, exit: Any? = null, label: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'content': `@Composable (T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Crossfade(targetState: Any?, modifier: Any? = null, animationSpec: Any? = null, label: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `CustomizedLookaheadAnimationVisualDebugging` (composable function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CustomizedLookaheadAnimationVisualDebugging(debugColor: Any?, content: Any?): Unit = throw UnsupportedOperationException()
@@ -174,17 +163,9 @@ public fun LookaheadAnimationVisualDebugging(isEnabled: Any? = null, overlayColo
 @dev.keliver.compose.KeliverErrorStub
 public fun MutableContentTransform(initialVeilMatchParentSize: Any? = null, targetVeilMatchParentSize: Any? = null, initialOffsetVelocityProvider: Any? = null, targetOffsetVelocityProvider: Any? = null, block: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `SharedTransitionLayout` (composable function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SharedTransitionLayout(modifier: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: 'content': `@Composable androidx.compose.animation.SharedTransitionScope.(androidx.compose.ui.Modifier)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun SharedTransitionScope(content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SizeTransform` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'sizeAnimationSpec': `(androidx.compose.ui.unit.IntSize,androidx.compose.ui.unit.IntSize)->androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntSize>` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SizeTransform(clip: Any? = null, sizeAnimationSpec: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `animateBounds` (modifier in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -270,10 +251,6 @@ public fun slideOutVertically(animationSpec: Any?, targetOffsetY: Any? = null): 
 @dev.keliver.compose.KeliverErrorStub
 public fun splineBasedDecay(density: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `togetherWith` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.animation.EnterTransition.togetherWith(exit: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `unveilIn` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun unveilIn(animationSpec: Any? = null, initialColor: Any? = null, matchParentSize: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -281,22 +258,6 @@ public fun unveilIn(animationSpec: Any? = null, initialColor: Any? = null, match
 @Deprecated("Keliver: `veilOut` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun veilOut(animationSpec: Any? = null, targetColor: Any? = null, matchParentSize: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `AnimatedContentScope` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface AnimatedContentScope
-
-@Deprecated("Keliver: `AnimatedContentTransitionScope` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface AnimatedContentTransitionScope<S>
-
-@Deprecated("Keliver: `BoundsTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface BoundsTransform
-
-@Deprecated("Keliver: `ContentTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ContentTransform private constructor()
 
 @Deprecated("Keliver: `EnterExitState` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -321,18 +282,6 @@ public class MutableContentTransform private constructor()
 @Deprecated("Keliver: `MutableTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class MutableTransform private constructor()
-
-@Deprecated("Keliver: `SharedTransitionDefaults` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object SharedTransitionDefaults
-
-@Deprecated("Keliver: `SharedTransitionScope` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SharedTransitionScope
-
-@Deprecated("Keliver: `SizeTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SizeTransform
 
 @Deprecated("Keliver: `SplineBasedFloatDecayAnimationSpec` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

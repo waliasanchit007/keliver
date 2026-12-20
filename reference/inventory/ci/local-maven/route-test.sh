@@ -57,6 +57,10 @@ for want in "id 'dev.keliver.zipline'" "'dev.keliver.zipline:zipline:$TOOLCHAIN_
             "compilerOptions.freeCompilerArgs.add('-Xes-long-as-bigint')"; do
   has "$B" "$want" && case_ok || case_bad "build.gradle lacks: $want"
 done
+# MS4-32 R1: plugins resolve from the local repository too (pluginManagement), the plugin and its marker group only.
+[ "$(grep -c "keliverLocalMavenPlugins" "$S")" = 1 ] && has "$S" "includeGroup('dev.keliver.compose-manifest')" \
+  && [ "$(awk '/^pluginManagement/{f=1} f&&/exclusiveContent/{print "y"; exit} /^dependencyResolutionManagement/{exit}' "$S")" = y ] \
+  && case_ok || case_bad "settings.gradle: the plugin repository is not in pluginManagement exactly once"
 grep -qE "['\"]app\.cash\.zipline['\":]" "$S" "$B" && case_bad "upstream Zipline is still named" || case_ok
 [ "$(grep -oE "'dev\.keliver:[a-z0-9-]+:[^']+'" "$B" | grep -vc ":$V'")" = 0 ] && case_ok || case_bad "a Keliver library is not at $V"
 has "$A/gradle/wrapper/gradle-wrapper.properties" "gradle-$TOOLCHAIN_GRADLE-bin.zip" && case_ok || case_bad "the wrapper is not Gradle $TOOLCHAIN_GRADLE"
@@ -69,6 +73,8 @@ A3="$T/app3"; mkdir -p "$A3/src/jsMain/kotlin/device"; cp "$S" "$B" "$A/keliver.
 cp "$REF/app/src/jsMain/kotlin/device/Main.kt" "$A3/src/jsMain/kotlin/device/"   # the bundle's entry point, which it requires
 if ( cd "$A3" && "$(lm_publish_target)" ) > "$T/publish-target.log" 2>&1; then case_ok
 else case_bad "lm_publish_target refused the moved app: $(grep -v '^$' "$T/publish-target.log" | head -2 | tr '\n' ' ')"; fi
+has "$A3/build.gradle" "id 'dev.keliver.compose-manifest'" && has "$A3/settings.gradle" "id 'dev.keliver.compose-manifest' version '$V'" && case_ok \
+  || case_bad "lm_publish_target did not apply dev.keliver.compose-manifest at $V"
 has "$A3/build.gradle" "ZiplineCompileTask" && has "$A3/keliver.portal.json" '"publishTask"' && case_ok \
   || case_bad "lm_publish_target wrote no signing block or publishTask"
 
@@ -142,6 +148,105 @@ case "$got" in
   *"-local."[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]" $catalog_kotlin") case_ok ;;
   *) case_bad "this checkout's publish version: $got (want <version>-local.<12 hex> on Kotlin $catalog_kotlin)" ;;
 esac
+
+# MS4-32 slice 2: the port (app-0.5) laid over an app, then moved: every port file is in place, the move still finds
+# its anchors, and nothing of the legacy widget libraries is left in the build.
+P="$T/ported"; mkdir -p "$P/gradle/wrapper" "$P/src/jsMain/kotlin/screens" "$P/src/jsMain/kotlin/device"
+cp "$REF/app/build.gradle" "$REF/app/settings.gradle" "$REF/app/keliver.portal.json" "$P/"
+cp "$REPO/scripts/templates/app-wrapper/wrapper.properties" "$P/gradle/wrapper/gradle-wrapper.properties"
+cp "$REF/app/src/jsMain/kotlin/screens/"*.kt "$P/src/jsMain/kotlin/screens/"; cp "$REF/app/src/jsMain/kotlin/device/Main.kt" "$P/src/jsMain/kotlin/device/"
+if lm_apply_port "$P"; then case_ok; else case_bad "lm_apply_port: $LM_ERROR"; fi
+for f in $(lm_port_files); do cmp -s "$REF/app-0.5/$f" "$P/$f" && case_ok || case_bad "the port's $f was not laid over the app"; done
+# MS4-32 slice 3b: the port's component modules are laid over too, as NEW files (nothing of the legacy app is at their paths).
+NEW_FILES="$(lm_port_new_files)"
+[ "$(printf '%s\n' "$NEW_FILES" | grep -c .)" -ge 18 ] && case_ok || case_bad "the port lists too few component files: $(printf '%s\n' "$NEW_FILES" | grep -c .)"
+for m in components schema widget compose composeui root-schema root-widget root-protocol-guest root-protocol-host; do
+  printf '%s\n' "$NEW_FILES" | grep -qx "$m/build.gradle" && case_ok || case_bad "the port has no $m/build.gradle"
+done
+for f in components/keliver-app.lock.json components/keliver-app-root.lock.json components/src/commonMain/kotlin/legacy/recipes/StyledText.kt; do
+  printf '%s\n' "$NEW_FILES" | grep -qx "$f" && case_ok || case_bad "the port has no $f"
+done
+for f in $NEW_FILES; do cmp -s "$REF/app-0.5/$f" "$P/$f" && case_ok || case_bad "the port's $f was not laid over the app"; done
+if lm_move_app "$P"; then case_ok; else case_bad "lm_move_app on the port: $LM_ERROR"; fi
+has "$P/build.gradle" "'dev.keliver:keliver-compose-core-compose:$V'" && ! has "$P/build.gradle" "keliver-material" \
+  && case_ok || case_bad "the moved port's build.gradle is not on the generated libraries"
+# The component modules: in settings, their plugins at the route's version and resolved ONLY from the local repository, their
+# libraries at the route's version (none left at the legacy app's 0.3.3).
+for want in "include ':components', ':schema', ':widget', ':compose', ':composeui', ':root-schema', ':root-widget', ':root-protocol-guest', ':root-protocol-host'" \
+            "id 'dev.keliver.app-components' version '$V'" "id 'dev.keliver.schema' version '$V'" "id 'dev.keliver.generator.widget' version '$V'" \
+            "id 'dev.keliver.generator.compose' version '$V'" "id 'dev.keliver.generator.protocol.guest' version '$V'" \
+            "id 'dev.keliver.generator.protocol.host' version '$V'" "id 'org.jetbrains.kotlin.jvm' version '$TOOLCHAIN_KOTLIN'" \
+            "includeGroup('dev.keliver.app-components')" "includeGroup('dev.keliver.schema')" "includeGroup('dev.keliver.generator.protocol.host')"; do
+  has "$P/settings.gradle" "$want" && case_ok || case_bad "the moved port's settings.gradle lacks: $want"
+done
+grep -q "includeGroup('dev.keliver.zipline')" "$P/settings.gradle" && case_bad "the fork's Zipline plugin would resolve from the local repository" || case_ok
+for m in components schema widget compose composeui root-schema root-widget root-protocol-guest root-protocol-host; do
+  grep -qE "'dev\.keliver:[a-z0-9-]+:[^']+'" "$P/$m/build.gradle" && [ "$(grep -oE "'dev\.keliver:[a-z0-9-]+:[^']+'" "$P/$m/build.gradle" | grep -vc ":$V'")" = 0 ] \
+    && case_ok || { grep -q "dev.keliver:" "$P/$m/build.gradle" && case_bad "$m/build.gradle: a Keliver library is not at $V"; }
+done
+# Moved twice, the same files (one include line, one version per plugin).
+for f in "$P/settings.gradle" "$P/components/build.gradle"; do cp "$f" "$f.once"; done
+lm_move_app "$P" && cmp -s "$P/settings.gradle" "$P/settings.gradle.once" && cmp -s "$P/components/build.gradle" "$P/components/build.gradle.once" \
+  && case_ok || case_bad "a second lm_move_app changed the ported app's component modules ($LM_ERROR)"
+# A port whose component file would land on one of the app's own files is refused, with the reason (the port is
+# laid over an app that already has a components/build.gradle).
+P2="$T/ported2"; mkdir -p "$P2/src/jsMain/kotlin/screens" "$P2/src/jsMain/kotlin/device" "$P2/components"
+cp "$REF/app/build.gradle" "$P2/"; cp "$REF/app/src/jsMain/kotlin/screens/"*.kt "$P2/src/jsMain/kotlin/screens/"
+cp "$REF/app/src/jsMain/kotlin/device/Main.kt" "$P2/src/jsMain/kotlin/device/"; : > "$P2/components/build.gradle"
+lm_apply_port "$P2" && case_bad "lm_apply_port overwrote an app's own components/build.gradle" \
+  || { case "$LM_ERROR" in *"already has components/build.gradle"*) case_ok ;; *) case_bad "lm_apply_port: $LM_ERROR" ;; esac; }
+# An app that lacks a port file is refused, with the reason.
+rm "$T/ported/src/jsMain/kotlin/device/Main.kt"
+lm_apply_port "$P" && case_bad "lm_apply_port took an app without device/Main.kt" || { case "$LM_ERROR" in *"no src/jsMain/kotlin/device/Main.kt to port"*) case_ok ;; *) case_bad "lm_apply_port: $LM_ERROR" ;; esac; }
+
+# H2 (the slice 2 review): the ported guest's libraries are in the publish list. Only app-0.5/build.gradle
+# (and the lines' dependencies-* files) name them; no host module's closure carries them.
+PUBLISH_LIST="$(lm_publish_modules "$REPO")"
+for m in keliver-compose-core-compose keliver-compose-icons-core-compose \
+    keliver-compose-root-composeui keliver-compose-coil-compose keliver-compose-material3-overlays-compose \
+    keliver-compose-material3-pickers-compose keliver-compose-icons-extended-compose \
+    keliver-compose-icons-extended-composeui; do
+  printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":$m" && case_ok || case_bad "publish list lacks :$m"
+done
+# MS4-32 slice 3b: the generator (tool mode), the annotation and the tooling and libraries the app's component modules'
+# plugins add by coordinate (no project dependency of a published module names them) are roots too.
+for m in keliver-compose-generator keliver-compose-annotations keliver-tooling-codegen keliver-tooling-schema keliver-schema \
+    keliver-runtime keliver-widget keliver-protocol-guest keliver-protocol-host keliver-widget-composeui keliver-compose-values \
+    keliver-compose-core-schema keliver-compose-core-widget keliver-compose-core-modifiers keliver-gradle-plugin; do
+  printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":$m" && case_ok || case_bad "publish list lacks :$m (the app's component modules)"
+done
+# MS4-14b: the 0.5 guest the device-target scaffolder writes (keliver-c8-rehearsal.sh's app) names the root's protocol guest; only
+# that scaffolder's file names it, so the list scans it.
+printf '%s\n' "$PUBLISH_LIST" | grep -qxF ":keliver-compose-root-protocol-guest" && case_ok || case_bad "publish list lacks :keliver-compose-root-protocol-guest (keliver-new-device-target.sh's guest)"
+# publish.sh publishes every plugin marker (the modules apply several dev.keliver.* plugins by id): both platforms.
+for p in android ios; do
+  grep -E "^  $p\) +PUBLICATIONS=" "$HERE/publish.sh" | grep -q "pluginMaven,pluginMarkers" && case_ok || case_bad "publish.sh's $p publications lack pluginMaven,pluginMarkers"
+done
+grep -q "wanted.contains('pluginMarkers')" "$HERE/publish.init.gradle" && grep -q "endsWith('PluginMarkerMaven')" "$HERE/publish.init.gradle" && case_ok \
+  || case_bad "publish.init.gradle does not expand pluginMarkers to the plugins' marker publications"
+
+# MS4-32 slice 3b: manifest-key100.sh (the bundle's signed manifest names key 100 at the app lock's level).
+printf '{"level": 3, "widgets": {}}' > "$T/app.lock.json"
+printf '{"metadata":{"keliver.compose":"10@19,100@3,values@1"}}' > "$T/m-ok.json"
+out="$(bash "$HERE/manifest-key100.sh" "$T/m-ok.json" "$T/app.lock.json" 2>&1)" && [ "$out" = "keliver.compose 100@3 (the app lock's level 3)" ] \
+  && case_ok || case_bad "manifest-key100.sh refused a manifest at the lock's level: $out"
+printf '{"metadata":{"keliver.compose":"10@19,100@2,values@1"}}' > "$T/m-low.json"
+out="$(bash "$HERE/manifest-key100.sh" "$T/m-low.json" "$T/app.lock.json" 2>&1)" && case_bad "manifest-key100.sh took 100@2 against a lock at level 3" \
+  || { case "$out" in *"names 100@2, the app lock's level is 3"*) case_ok ;; *) case_bad "manifest-key100.sh: $out" ;; esac; }
+printf '{"metadata":{"keliver.compose":"10@19,values@1"}}' > "$T/m-none.json"
+out="$(bash "$HERE/manifest-key100.sh" "$T/m-none.json" "$T/app.lock.json" 2>&1)" && case_bad "manifest-key100.sh took a manifest with no key 100" \
+  || { case "$out" in *"does not name key 100"*) case_ok ;; *) case_bad "manifest-key100.sh: $out" ;; esac; }
+printf '{"metadata":{}}' > "$T/m-bare.json"
+bash "$HERE/manifest-key100.sh" "$T/m-bare.json" "$T/app.lock.json" >/dev/null 2>&1 && case_bad "manifest-key100.sh took a manifest with no keliver.compose" || case_ok
+printf '{"metadata":{"keliver.compose":"100@3,100@3"}}' > "$T/m-dup.json"
+bash "$HERE/manifest-key100.sh" "$T/m-dup.json" "$T/app.lock.json" >/dev/null 2>&1 && case_bad "manifest-key100.sh took key 100 twice" || case_ok
+# The checked-in lock: level 1 today, which R2b's N (the host declares 100@N, v7's manifest asks for 100@N+1) reads from the bundle.
+grep -q '"level": [0-9]' "$REF/app-0.5/components/keliver-app.lock.json" && case_ok || case_bad "app-0.5's app lock has no level"
+
+# Every script of the route parses (slice 1 shipped one that did not).
+for f in "$HERE"/*.sh; do
+  /bin/bash -n "$f" 2>/dev/null && case_ok || case_bad "bash -n $(basename "$f")"
+done
 
 if [ "$fail" -eq 0 ]; then
   echo "local-maven route-test: $pass cases hold"

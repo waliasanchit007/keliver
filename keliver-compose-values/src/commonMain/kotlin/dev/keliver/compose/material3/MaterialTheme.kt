@@ -18,6 +18,7 @@ package dev.keliver.compose.material3
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import dev.keliver.compose.foundation.shape.CornerBasedShape
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ShapeReference
 import dev.keliver.compose.ui.text.TextStyle
@@ -105,11 +106,11 @@ public object Typography {
 
 @Immutable
 public object Shapes {
-  public val extraSmall: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.extraSmall")
-  public val small: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.small")
-  public val medium: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.medium")
-  public val large: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.large")
-  public val extraLarge: dev.keliver.compose.ui.graphics.Shape get() = ShapeReference.of("shapes.extraLarge")
+  public val extraSmall: CornerBasedShape get() = ShapeReference.of("shapes.extraSmall")
+  public val small: CornerBasedShape get() = ShapeReference.of("shapes.small")
+  public val medium: CornerBasedShape get() = ShapeReference.of("shapes.medium")
+  public val large: CornerBasedShape get() = ShapeReference.of("shapes.large")
+  public val extraLarge: CornerBasedShape get() = ShapeReference.of("shapes.extraLarge")
 }
 
 /** `LocalTextStyle.current` is a reference to the host's text style where the widget renders. */
@@ -131,6 +132,16 @@ public object LocalTextStyle {
 public fun contentColorFor(backgroundColor: Color): Color {
   val on = if (backgroundColor.alpha == 1f) contentColorNames[backgroundColor.referenceName] else null
   return on?.let { Color.reference(it) } ?: LocalContentColor.current
+}
+
+/**
+ * As `androidx.compose.material3.ColorScheme.contentColorFor`: the theme's "on" colour for a theme colour, else
+ * [Color.Unspecified] (not `LocalContentColor.current`, which only the top-level [contentColorFor] falls back to).
+ * `NavigationBar`'s `contentColor` defaults to it (MS4-18); the host evaluates that default itself (design §5).
+ */
+public fun ColorScheme.contentColorFor(backgroundColor: Color): Color {
+  val on = if (backgroundColor.alpha == 1f) contentColorNames[backgroundColor.referenceName] else null
+  return on?.let { Color.reference(it) } ?: Color.Unspecified
 }
 
 private val contentColorNames: Map<String?, String> = buildMap {

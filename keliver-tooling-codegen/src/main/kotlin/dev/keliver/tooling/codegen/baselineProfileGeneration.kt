@@ -53,8 +53,26 @@ internal fun SchemaSet.hostBaselineProfileRules(): List<String> {
     add(schema.widgetPackage().toProfilePath() + "/*")
     add(schema.modifierPackage().toProfilePath() + "/*")
   }
+  // MS4-14 (design §44): a generated group's host renderers (`<schema package>.composeui`, written by the Compose
+  // generator, not by these generators) and the value codecs every generated host decode runs.
+  // The root group has no widgets or modifiers of its own, so it counts when the set has a generated group (its
+  // `composeui` holds the widget system).
+  val generated = all.filter { it.isGeneratedGroup() }
+  if (generated.isNotEmpty()) {
+    for (schema in all.filter { it.isGeneratedGroup() || it.isEmptyGroup() }) {
+      add(schema.type.names[0].toProfilePath() + "/composeui/*")
+    }
+    for (valuePackage in listOf("ui/**", "wire/*", "foundation/**", "animation/**", "material3/*", "remote/*")) {
+      add("dev/keliver/compose/$valuePackage")
+    }
+  }
   return (methods + classes).distinct()
 }
+
+/** A group the Compose generator wrote: its schema interface carries `@ComposeGroup("<group>")` (MS4-14c). Names do not matter. */
+private fun dev.keliver.tooling.schema.Schema.isGeneratedGroup(): Boolean = composeGroup != null
+
+private fun dev.keliver.tooling.schema.Schema.isEmptyGroup(): Boolean = widgets.isEmpty() && modifiers.isEmpty()
 
 internal fun SchemaSet.hostBaselineProfileFileName(): String =
   "keliver-${schema.type.flatName.lowercase()}-host-baseline-prof.txt"

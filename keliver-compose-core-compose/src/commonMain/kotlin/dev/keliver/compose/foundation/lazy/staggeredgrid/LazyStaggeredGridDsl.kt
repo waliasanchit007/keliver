@@ -40,6 +40,7 @@ private const val SPAN_MESSAGE = "Keliver: a staggered grid item's span is not i
   "(K13). Leave it out (each item takes one lane), or put the full-width content above the grid."
 
 /** The receiver scope of the staggered grids' content, as `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope`. */
+@LazyStaggeredGridScopeMarker // Compose's own marker (MS4-17g), declared by the generator in Generated.kt
 public interface LazyStaggeredGridScope {
   public fun item(
     key: Any? = null,

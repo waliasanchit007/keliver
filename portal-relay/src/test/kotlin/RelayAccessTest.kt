@@ -287,7 +287,7 @@ class RelayAccessTest {
    * relay already holds, the same for any request.)
    */
   private val readOnlyContexts = setOf(
-    "/devstate", "/capabilities", "/runtime-metadata", "/preview-build", "/components", "/flow",
+    "/devstate", "/capabilities", "/runtime-metadata", "/compose-catalog", "/preview-build", "/components", "/flow",
     "/doc", "/doc-events", "/publickey", "/bundles", "/reports", "/tokens", "/preview-assets",
   )
 

@@ -140,8 +140,8 @@ class CachedFramePixelGateTest {
   private val rules = RecordingRules(
     replayableWidgets = Rules.replayableWidgets,
     replayableModifiers = Rules.replayableModifiers,
-    scrollingWidgets = Rules.scrollingWidgets,
-    scrollingModifiers = Rules.scrollingModifiers,
+    atOriginWidgets = Rules.atOriginWidgets,
+    atOriginModifiers = Rules.atOriginModifiers,
     blockingWidgetProperties = Rules.blockingWidgetProperties,
     blockingModifierProperties = Rules.blockingModifierProperties,
     textWidgetProperties = Rules.textWidgetProperties,
@@ -157,6 +157,7 @@ class CachedFramePixelGateTest {
     textPathWidgetProperties = Rules.textPathWidgetProperties,
     textPathModifierProperties = Rules.textPathModifierProperties,
     reportEvents = Rules.reportEvents,
+    reportModifierHandles = Rules.reportModifierHandles,
   )
 
   private val key = FrameKey(FrameRelease(1, "manifest", "modules"), "engine", "widgets", "schema", "route", "configuration", "variant")
@@ -311,6 +312,7 @@ class CachedFramePixelGateTest {
       )
       recorder.layoutWanted = {}
       val tap = RecordingFrameTap(recorder, late)
+      recorder.listeningProvided() // TreehouseContent does this when it provides the listening below
       val listening = FrameListening { !recorder.finished }
 
       val live = ComposeWidgetChildren()

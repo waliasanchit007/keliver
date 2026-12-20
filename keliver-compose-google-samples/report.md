@@ -1,0 +1,40 @@
+# Google's samples as guest code: the outside measure (generated)
+
+Written by `:keliver-compose-google-samples:googleSamplesReport` from `samples.manifest` and
+`expected-differences.txt`; `ManifestTest` checks it is fresh. **Compile**: both copies compile (the
+guest against the product groups). **Rendered**: compiling and callable with no arguments, so
+`GoogleSamplesTest` renders it. **Match**: rendered with 0 differing pixels and equal semantics trees.
+
+| module | samples | compile | rendered | match | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| material3 | 179 | 73 | 71 | 71 | 81 | 0 | 1 | 6 | 2 | 16 | 0 |
+| foundation | 165 | 31 | 31 | 30 | 55 | 4 | 13 | 45 | 0 | 17 | 0 |
+| foundation-layout | 124 | 35 | 35 | 35 | 52 | 9 | 0 | 5 | 0 | 23 | 0 |
+| animation | 49 | 5 | 5 | 5 | 24 | 2 | 7 | 1 | 0 | 10 | 0 |
+| animation-core | 37 | 6 | 3 | 3 | 20 | 3 | 0 | 4 | 0 | 4 | 0 |
+| ui | 141 | 23 | 20 | 20 | 30 | 3 | 1 | 60 | 3 | 21 | 0 |
+| **all** | 695 | 173 | 165 | 164 | 262 | 21 | 22 | 121 | 5 | 91 | 0 |
+
+**73 of 179 material3 samples compile; 71 match.**
+
+## Google's semantics samples (MS4-45's gate)
+
+The samples that call a semantics modifier (`semantics`, `clearAndSetSemantics`, `progressSemantics`, `testTag`; 15), and their class today. The plan counts 15 (eff-samples); this list is the calls, found by name:
+
+| sample | class | reason |
+|---|---|---|
+| `foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample` | compiles |  |
+| `foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample` | compiles |  |
+| `material3/BadgeSamples.kt/NavigationBarItemWithBadge` | compiles |  |
+| `material3/NavigationRailSamples.kt/ModalWideNavigationRailSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]; stub: `ModalWideNavigationRail` (composable function in `androidx.compose.ma [ModalWideNavigationRail] |
+| `material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder] |
+| `material3/RadioButtonSamples.kt/RadioButtonSample` | compiles |  |
+| `material3/SwitchSamples.kt/SwitchSample` | compiles |  |
+| `material3/SwitchSamples.kt/SwitchWithThumbIconSample` | compiles |  |
+| `material3/TextFieldSamples.kt/TextFieldWithErrorState` | compiles |  |
+| `ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics` | compiles |  |
+| `ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics` | ms4 | MS4-15 [replace] |
+| `ui/ModifierSamples.kt/DelegatedNodeSampleImplicit` | never | Modifier.Node API (guest node code) [Node, delegate]; guest pointer code (pointerInput) [PointerEventPass, raw] |
+| `ui/ModifierSamples.kt/LazyDelegationExample` | never | Modifier.Node API (guest node code) [Node, delegate]; guest pointer code (pointerInput) [PointerEventPass, raw] |
+| `ui/SetFrameRateCategorySample.kt/SetFrameRateCategorySample` | android-only | unresolved reference 'android'. |
+| `ui/SetFrameRateSample.kt/SetFrameRateSample` | android-only | unresolved reference 'android'. |

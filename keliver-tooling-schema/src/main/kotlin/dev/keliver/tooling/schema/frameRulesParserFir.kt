@@ -50,9 +50,10 @@ import org.jetbrains.kotlin.name.Name
 
 private object FrameFqNames {
   val Replayable = FqName("dev.keliver.schema.Replayable")
-  val Scrolls = FqName("dev.keliver.schema.Scrolls")
+  val AtOrigin = FqName("dev.keliver.schema.AtOrigin")
   val NeverCached = FqName("dev.keliver.schema.NeverCached")
   val BlocksFrameWhenTrue = FqName("dev.keliver.schema.BlocksFrameWhenTrue")
+  val BlocksFrameWhenPresent = FqName("dev.keliver.schema.BlocksFrameWhenPresent")
   val StyleToken = FqName("dev.keliver.schema.StyleToken")
   val NotData = FqName("dev.keliver.schema.NotData")
   val Url = FqName("dev.keliver.schema.Url")
@@ -68,8 +69,12 @@ internal fun List<FirAnnotation>.hasReport(session: FirSession): Boolean =
 internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
   any { it.fqName(session) == FrameFqNames.Replayable }
 
-internal fun List<FirAnnotation>.hasScrolls(session: FirSession): Boolean =
-  any { it.fqName(session) == FrameFqNames.Scrolls }
+/** `@HostReport` (a modifier whose one `Int` property is the handle of a callback the host answers on its own). */
+internal fun List<FirAnnotation>.hasHostReport(session: FirSession): Boolean =
+  any { it.fqName(session) == FqName("dev.keliver.schema.HostReport") }
+
+internal fun List<FirAnnotation>.hasAtOrigin(session: FirSession): Boolean =
+  any { it.fqName(session) == FrameFqNames.AtOrigin }
 
 internal fun List<FirAnnotation>.hasFrameMarker(session: FirSession): Boolean =
   any { it.fqName(session) in setOf(FrameFqNames.Url, FrameFqNames.PositionKey, FrameFqNames.TextPaths) }
@@ -80,12 +85,13 @@ internal fun List<FirAnnotation>.findFrameRule(session: FirSession, where: Strin
   val rules = listOfNotNull(
     FramePropertyRule.NeverCached.takeIf { FrameFqNames.NeverCached in names },
     FramePropertyRule.BlocksFrameWhenTrue.takeIf { FrameFqNames.BlocksFrameWhenTrue in names },
+    FramePropertyRule.BlocksFrameWhenPresent.takeIf { FrameFqNames.BlocksFrameWhenPresent in names },
     FramePropertyRule.StyleToken.takeIf { FrameFqNames.StyleToken in names },
     FramePropertyRule.NotData.takeIf { FrameFqNames.NotData in names },
   )
   require(rules.size <= 1) {
     "$where has ${rules.joinToString(" and ") { "@$it" }}: a property carries at most one of " +
-      "@NeverCached, @BlocksFrameWhenTrue, @StyleToken and @NotData"
+      "@NeverCached, @BlocksFrameWhenTrue, @BlocksFrameWhenPresent, @StyleToken and @NotData"
   }
   return rules.singleOrNull()
 }
@@ -246,6 +252,9 @@ internal fun checkFrameRule(
       (type as? ConeClassLikeType)?.lookupTag?.classId == BOOLEAN && !type.isMarkedNullable,
     ) {
       "@BlocksFrameWhenTrue $where must be a non-null Boolean. Found: $typeName"
+    }
+    FramePropertyRule.BlocksFrameWhenPresent -> require(type.isMarkedNullable) {
+      "@BlocksFrameWhenPresent $where must be nullable: it blocks the frame while a value is present. Found: $typeName"
     }
     FramePropertyRule.StyleToken -> require(containsString) {
       "@StyleToken $where: $typeName contains no String. " +

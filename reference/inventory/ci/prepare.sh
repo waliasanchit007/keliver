@@ -29,12 +29,15 @@
 # published by ci/local-maven/publish.sh into that repository: the app moves to their version and
 # line, and its guest and production host build against them; the publish wiring and the relay are
 # this checkout's too (the 0.3.18 zip's predate the fork's line). That route runs sections 1-5 (the
-# app, the relay, D1, a signed v1 and the production host); the rows after them stay on the other
-# two routes for now, and are listed as SKIP.
+# app, the relay, D1, a signed v1 and the production host) and, since MS4-32 slice 4, the builds of
+# W3's static host (with the app bridge), W5's on-resume host (M0's T1 runs on it) and M0's benchmark
+# and release builds (T0); W5's rows, W2, W8 and the development bundle stay on the other two
+# routes and are listed as SKIP.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd "$HERE/../../.." && pwd -P)"
+. "$HERE/gradle-retry.sh"  # gradle_retry: every Gradle call below survives a Plugin Portal outage
 WORK="${1:?usage: $0 <work-dir> <evidence-dir> [tools.zip]}"
 EV="${2:?}"
 ZIP="${3:-}"
@@ -61,6 +64,8 @@ if [ -n "${KELIVER_LOCAL_MAVEN:-}" ]; then
   [ "${KELIVER_SCAFFOLD_FROM:-zip}" = repo ] \
     || { bad "local-maven: the route scaffolds with this checkout's scripts/ (KELIVER_SCAFFOLD_FROM=repo), not ${KELIVER_SCAFFOLD_FROM:-zip}"; exit 1; }
   out="$(bash "$HERE/local-maven/route-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
+  out="$(bash "$HERE/w3/compose-levels-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
+  out="$(bash "$HERE/w3/bridge-declare-test.sh" 2>&1)" && ok "harness: $out" || { bad "harness: $out"; exit 1; }
   LIBRARIES=local-maven
   ROUTE="$(lm_route_label)"
   LIBS_FROM="the local repository's $KELIVER_LOCAL_VERSION"
@@ -121,9 +126,21 @@ echo "APP=$APP" > "$WORK/env"; echo "KP=$KP" >> "$WORK/env"
 # local-maven: the app moves onto this checkout's libraries, committed so the D2 edit below still
 # changes exactly one tracked file. local-maven-app.diff is that move.
 if [ "$LIBRARIES" = local-maven ]; then
+  # MS4-32 slice 2: the app on this route is its PORT onto the generated API (app-0.5: the two screens as
+  # portal-migrate writes them, device/Main.kt, build.gradle), laid over the legacy app before it moves.
+  # local-maven-port.diff is that, the move's own diff (local-maven-app.diff) comes after.
+  if lm_apply_port "$APP"; then
+    # MS4-32 slice 3b: the port also ADDS the app's component modules (new files: staged first, so the diff names them).
+    ( cd "$APP" && git add -A && git diff --cached > "$EV/local-maven-port.diff" \
+        && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "local-maven: the port onto the generated API (app-0.5)" ) \
+      && ok "local-maven: the app is the port onto the generated API ($(lm_port_files | tr '\n' ' ')); local-maven-port.diff" \
+      || { bad "local-maven: the port's diff could not be written"; exit 1; }
+  else
+    bad "local-maven: the app could not be ported onto the generated API: $LM_ERROR"; exit 1
+  fi
   if lm_move_app "$APP"; then
     ( cd "$APP" && git diff > "$EV/local-maven-app.diff" \
-        && git add keliver.portal.json settings.gradle build.gradle gradle/wrapper/gradle-wrapper.properties \
+        && git add -A \
         && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "local-maven: Keliver $KELIVER_LOCAL_VERSION" ) \
       && ok "local-maven: the app is on Keliver $KELIVER_LOCAL_VERSION (the $KELIVER_LINE line: Kotlin $TOOLCHAIN_KOTLIN, $ZIPLINE_GROUP $TOOLCHAIN_ZIPLINE, Gradle $TOOLCHAIN_GRADLE), dev.keliver only from $KELIVER_LOCAL_MAVEN (local-maven-app.diff)" \
       || { bad "local-maven: the moved app could not be committed"; exit 1; }
@@ -150,16 +167,21 @@ if [ "$RELAY_PORT" != 8077 ]; then
     || { bad "could not set the relay's port in keliver.portal.json"; exit 1; }
 fi
 
-( cd "$APP" && ./gradlew compileKotlinJs --console=plain ) > "$EV/compile.log" 2>&1 \
+( cd "$APP" && gradle_retry ./gradlew compileKotlinJs --console=plain ) > "$EV/compile.log" 2>&1 \
   && ok "compile: ./gradlew compileKotlinJs against $LIBS_FROM (Keliver $APP_KV)" \
   || { bad "compile failed"; tail -30 "$EV/compile.log"; exit 1; }
 # local-maven: where every Keliver artifact of the GUEST came from, as for the host below.
 if [ "$LIBRARIES" = local-maven ]; then
-  ( cd "$APP" && ./gradlew --console=plain -q dependencies --configuration jsRuntimeClasspath ) \
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain -q dependencies --configuration jsRuntimeClasspath ) \
     > "$EV/guest-dependencies.txt" 2>&1
   lm_check_artifacts "$EV/guest-dependencies.txt" "$EV/guest-keliver-artifacts.txt" \
     && ok "local-maven: all $(grep -c . "$EV/guest-keliver-artifacts.txt") dev.keliver artifacts of the guest (jsRuntimeClasspath) are $KELIVER_LOCAL_VERSION" \
     || bad "local-maven: the guest's dev.keliver artifacts (jsRuntimeClasspath): $LM_ERROR"
+  # MS4-32 slice 3b: the app's ONE component (StyledText, key 100): the checked-in group (generated files, both locks, the
+  # app root) is what the PUBLISHED generator (tool mode, from the local repository) writes from the app's sources.
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain :components:checkKeliverAppComponents ) > "$EV/app-components-check.log" 2>&1 \
+    && ok "local-maven: the app's component group is fresh against the generator published to the local repository (:components:checkKeliverAppComponents)" \
+    || { bad "local-maven: :components:checkKeliverAppComponents failed (a stale generated file, or the generator did not resolve from the local repository)"; tail -30 "$EV/app-components-check.log"; }
 fi
 
 # publishTask/publishOutput and the signing block. The bootstrap no longer
@@ -173,8 +195,9 @@ if [ "$LIBRARIES" = local-maven ]; then PUB_TARGET="$(lm_publish_target)"; PUB_T
   || { bad "keliver-new-publish-target.sh failed"; cat "$EV/publish-target.log"; exit 1; }
 cp "$APP/build.gradle" "$EV/app-build.gradle"
 # Committed, as an adopter would: D2 asserts that a layout edit changes exactly
-# one tracked file.
-( cd "$APP" && git add build.gradle keliver.portal.json \
+# one tracked file. settings.gradle too: from 0.5.0 the scaffolder writes
+# dev.keliver.compose-manifest's version there (MS4-32 R1).
+( cd "$APP" && git add build.gradle settings.gradle keliver.portal.json \
     && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "keliver-new-publish-target.sh" ) \
   || { bad "could not commit the publish wiring"; exit 1; }
 
@@ -243,6 +266,11 @@ KEYNAME="keliver-ed25519-$(printf %s "$PUB" | tr 'A-F' 'a-f' | cut -c1-16)"
 grep -qxE "signed by \[('$KEYNAME', )?'portal-ed25519'\]" "$EV/manifest-v1.summary" \
   && ok "v1's manifest is signed with this app's key, portal-ed25519 last ($(grep '^signed by' "$EV/manifest-v1.summary"))" \
   || bad "v1's manifest is not signed as expected (portal-ed25519 last, by this app's key; $KEYNAME)"
+# MS4-32 slice 3b: the signed manifest names the app component's key 100, at the app lock's level.
+if [ "$LIBRARIES" = local-maven ]; then
+  out="$(bash "$HERE/local-maven/manifest-key100.sh" "$M1" "$APP/components/keliver-app.lock.json" 2>&1)" \
+    && ok "local-maven: v1's signed manifest carries $out" || bad "local-maven: v1's manifest: $out"
+fi
 portal_down "$APP"
 
 # --- 5. P1: the production host, scaffolded, with THIS app's key ------------
@@ -265,6 +293,14 @@ esac
   && ok "P1: keliver-new-production-host.sh ($PROD_WHICH) scaffolded host-android/" \
   || { bad "P1: the production host was not scaffolded"; cat "$EV/host-scaffold.log"; exit 1; }
 sed 's/^/    /' "$EV/host-scaffold.log"
+# MS4-53: on the 0.5 line the scaffolder writes the editor's groups into keliver.portal.json's composeGroups. An
+# adopter commits that with the host, as the publish wiring above, so D2's edit still changes only the screen.
+if ! ( cd "$APP" && git diff --quiet -- keliver.portal.json ); then
+  ( cd "$APP" && git add keliver.portal.json \
+      && git -c user.name=prepare -c user.email=prepare@invalid commit -qm "keliver-new-production-host.sh: composeGroups" ) \
+    && ok "P1: the scaffolder's composeGroups in keliver.portal.json committed" \
+    || { bad "P1: could not commit the scaffolder's keliver.portal.json"; exit 1; }
+fi
 if [ "$LIBRARIES" = local-maven ]; then
   lm_add_repository "$APP/host-android/settings.gradle" \
     && ok "local-maven: host-android/settings.gradle resolves dev.keliver only from $KELIVER_LOCAL_MAVEN" \
@@ -276,11 +312,11 @@ printf 'sdk.dir=%s\n' "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android
 # Every host but W5's is pinned to next-launch: the rows expect a bundle published
 # while the app runs to show only after a relaunch (a template from tools 0.3.10
 # on leaves keliver.updates empty, which a debug build takes as on-resume).
-( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.updates=next-launch -Pkeliver.reportUrl="http://$HOST_ADDR:$RELAY_PORT/report" ) > "$EV/host-build.log" 2>&1 \
+( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.updates=next-launch -Pkeliver.reportUrl="http://$HOST_ADDR:$RELAY_PORT/report" ) > "$EV/host-build.log" 2>&1 \
   && ok "P1: the scaffolded host built from $LIBS_FROM" \
   || { bad "P1: the scaffolded host did not build"; tail -40 "$EV/host-build.log"; exit 1; }
 # Where every Keliver artifact in that build came from.
-( cd "$APP" && ./gradlew --console=plain -q -p host-android dependencies --configuration debugRuntimeClasspath ) \
+( cd "$APP" && gradle_retry ./gradlew --console=plain -q -p host-android dependencies --configuration debugRuntimeClasspath ) \
   > "$EV/host-dependencies.txt" 2>&1
 if [ "$LIBRARIES" = local-maven ]; then
   lm_check_artifacts "$EV/host-dependencies.txt" "$EV/host-keliver-artifacts.txt" \
@@ -300,14 +336,14 @@ EMB="$(unzip -p "$EV/production-host.apk" assets/keliver/portal_ed25519.pub 2>/d
 echo "PROD_ID=$PROD_ID" >> "$WORK/env"
 echo "APK=$EV/production-host.apk" >> "$WORK/env"
 
-# local-maven: the rows after P1 stay on the other two routes for now (MS4-32 ports the reference
-# app; MS4-04, -17 and -23 add their own rows here). Listed, never counted as passes.
+# local-maven (MS4-32 slice 4): the static route's host (W3, with the app bridge of S17c/S17d), the
+# on-resume host W5 built and M0's benchmark and release builds (T0) are built here, against this
+# checkout's libraries, for the PORTED app; device.sh and ios.sh run W3's S rows and M0's T rows on
+# them. The rows below stay on the other two routes, listed and never counted as passes.
 if [ "$LIBRARIES" = local-maven ]; then
-  skip "W3, W5, U0, T0 and W8 (the static route's, update, timing and rotation builds): not on the local-maven route yet; the repo-scaffold job runs them"
+  skip "W5's device rows (U1-LV5), WS6, W8 and A1: not on the local-maven route (W5's host is built here only because M0's T1 runs on it); the repo-scaffold job runs them"
   skip "W2 (the embedded host): reference/embed/android is on the 0.4 line (AGP 8.12, upstream Zipline), and this route's libraries need AGP $TOOLCHAIN_AGP_MIN or newer (the $KELIVER_LINE line builds with AGP $TOOLCHAIN_AGP)"
   skip "the development bundle: the development route's generic host (the tools zip's) is on the 0.4 line"
-  echo "prepare: passed $pass, failed $fail"
-  [ "$fail" -eq 0 ]; exit $?
 fi
 
 # --- 6. W3 inputs: keliver-publish, a throwaway CA, the host for HTTPS -------
@@ -319,7 +355,14 @@ fi
 W3="$WORK/w3"; mkdir -p "$W3"
 # The zip's own keliver-publish and publish-target scaffolder when it ships them
 # (0.3.8 on) and the hosts come from the zip; otherwise this checkout's.
-if [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
+if [ "$LIBRARIES" = local-maven ]; then
+  # The relay kit lm_relay_kit laid out (this checkout's portal-relay, in the tools layout: bin/keliver-publish
+  # beside relay/bin/keliver-publish-jvm), so no second Gradle build of the same modules.
+  W3_PUBLISH="$WORK/relay-kit/bin/keliver-publish"; W3_PUBLISH_TARGET="$(lm_publish_target)"
+  [ -x "$W3_PUBLISH" ] && [ -x "$WORK/relay-kit/relay/bin/keliver-publish-jvm" ] \
+    && ok "W3: keliver-publish from this checkout's relay kit (local-maven), in the tools layout" \
+    || bad "W3: the relay kit has no executable bin/keliver-publish and relay/bin/keliver-publish-jvm"
+elif [ "${KELIVER_SCAFFOLD_FROM:-zip}" = zip ] && [ -x "$KP/keliver-publish" ]; then
   W3_PUBLISH="$KP/keliver-publish"; W3_PUBLISH_TARGET="$KP/keliver-new-publish-target.sh"
   ok "W3: keliver-publish and keliver-new-publish-target.sh from the tools zip's bin/"
 else
@@ -342,7 +385,7 @@ fi
 # built as it is.
 . "$HERE/w3/bridge-stub.sh"
 w3_host_build(){  # the static host, into production-host-static.apk
-  ( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.updates=next-launch -Pkeliver.bundleServer="https://$HOST_ADDR:8443" ) \
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.updates=next-launch -Pkeliver.bundleServer="https://$HOST_ADDR:8443" ) \
     > "$EV/w3-host-build.log" 2>&1 \
     && cp "$(find "$APP/host-android/build/outputs/apk/debug" -name '*.apk' | head -1)" "$EV/production-host-static.apk"
 }
@@ -374,14 +417,14 @@ fi
 # on-resume.
 if grep -rqs DEBUG_CHECK_FOR_UPDATE "$APP/host-android/src/main/kotlin"; then W5_UPDATES=""; else W5_UPDATES="-Pkeliver.updates=on-resume"; fi
 # shellcheck disable=SC2086 # W5_UPDATES: one argument or none
-( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.bundleServer="https://$HOST_ADDR:8443" $W5_UPDATES -Pkeliver.reportUrl="https://$HOST_ADDR:8443/report" ) \
+( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.bundleServer="https://$HOST_ADDR:8443" $W5_UPDATES -Pkeliver.reportUrl="https://$HOST_ADDR:8443/report" ) \
   > "$EV/w5-host-build.log" 2>&1 \
   && cp "$(find "$APP/host-android/build/outputs/apk/debug" -name '*.apk' | head -1)" "$EV/production-host-onresume.apk" \
   && ok "W5: the production host, built with ${W5_UPDATES:-keliver.updates unset (the debug default)} and keliver.reportUrl" || { bad "W5: the on-resume host did not build"; tail -30 "$EV/w5-host-build.log"; }
 # U0: with keliver.updates unset, the debug build type takes on-resume and every
 # other one next-launch (the release variant's BuildConfig, https servers).
 if [ -z "$W5_UPDATES" ]; then
-  ( cd "$APP" && ./gradlew --console=plain -p host-android generateDebugBuildConfig generateReleaseBuildConfig \
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android generateDebugBuildConfig generateReleaseBuildConfig \
       -Pkeliver.bundleServer="https://$HOST_ADDR:8443" -Pkeliver.reportUrl="https://$HOST_ADDR:8443/report" ) > "$EV/u0-buildconfig.log" 2>&1 \
     || bad "U0: generating the debug and release BuildConfig failed: $(grep -E 'What went wrong' -A2 "$EV/u0-buildconfig.log" | head -3 | tr '\n' ' ')"
   u0(){ find "$APP/host-android/build/generated/source/buildConfig/$1" -name BuildConfig.java -exec grep -h KELIVER_UPDATES {} + 2>/dev/null | sed 's/.*= *"\([^"]*\)".*/\1/'; }
@@ -396,7 +439,7 @@ echo "W5_APK=$EV/production-host-onresume.apk" >> "$WORK/env"
 # server, and the release build to show it has no marks. Not on a phone: the
 # test CA is in the debug build only.
 if grep -rqs "interface KeliverTrace" "$APP/host-android/src/timing" && [ "$DEVICE_KIND" != physical ]; then
-  ( cd "$APP" && ./gradlew --console=plain -p host-android assembleBenchmark assembleRelease -Pkeliver.bundleServer="https://$HOST_ADDR:8443" ) \
+  ( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android assembleBenchmark assembleRelease -Pkeliver.bundleServer="https://$HOST_ADDR:8443" ) \
     > "$EV/m0-benchmark-build.log" 2>&1 \
     && cp "$(find "$APP/host-android/build/outputs/apk/benchmark" -name '*.apk' | head -1)" "$EV/production-host-benchmark.apk" \
     && echo "M0_BENCH_APK=$EV/production-host-benchmark.apk" >> "$WORK/env" \
@@ -438,6 +481,12 @@ if grep -rqs "interface KeliverTrace" "$APP/host-android/src/timing" && [ "$DEVI
   fi
 fi
 
+# local-maven: W8 and W2 stay on the other two routes (listed above); the development bundle too.
+if [ "$LIBRARIES" = local-maven ]; then
+  echo "prepare: passed $pass, failed $fail"
+  [ "$fail" -eq 0 ]; exit $?
+fi
+
 # W8 (key rotation): the next signing key, made by keliver-publish
 # --new-signing-key, and the same host built trusting this app's key AND the
 # next one, then the next one only (only the key file differs). Only with tools
@@ -455,7 +504,7 @@ if "$W3_PUBLISH" --help 2>/dev/null | grep -q -- '--new-signing-key' \
     || bad "W8: --new-signing-key (mode '$mode'): $(head -3 "$EV/w8-new-key.log" | tr '\n' ' ')"
   HKEY="$APP/host-android/src/main/assets/keliver/portal_ed25519.pub"; cp "$HKEY" "$W8/key.saved"
   w8_host(){  # $1 label: build the host for the static server with the key file as it is now
-    ( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.updates=next-launch -Pkeliver.bundleServer="https://$HOST_ADDR:8443" ) \
+    ( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android assembleDebug -Pkeliver.updates=next-launch -Pkeliver.bundleServer="https://$HOST_ADDR:8443" ) \
       > "$EV/w8-host-$1-build.log" 2>&1 \
       && cp "$(find "$APP/host-android/build/outputs/apk/debug" -name '*.apk' | head -1)" "$EV/production-host-$1.apk"
   }
@@ -529,19 +578,19 @@ if [ "$DEVICE_KIND" = physical ]; then
 fi
 grep -q "^warning:" "$EV/w2-embed-scaffold.log" && bad "W2: --embed warned about the existing app's build: $(grep '^warning:' "$EV/w2-embed-scaffold.log" | head -2 | tr '\n' ' ')" \
   || ok "W2: the existing app's build declares what the library needs (no warning)"
-( cd "$EMB_APP" && ./gradlew --console=plain assembleDebug -Pkeliver.updates=next-launch ) > "$EV/w2-embed-build.log" 2>&1 \
+( cd "$EMB_APP" && gradle_retry ./gradlew --console=plain assembleDebug -Pkeliver.updates=next-launch ) > "$EV/w2-embed-build.log" 2>&1 \
   && cp "$(find "$EMB_APP/app/build/outputs/apk/debug" -name '*.apk' | head -1)" "$EV/embed-app.apk" \
   && ok "W2: the existing app built with the embedded host, from Maven Central" \
   || { bad "W2: the existing app did not build"; grep -E '^e: |What went wrong' -A3 "$EV/w2-embed-build.log" | head -20; }
 EMB_KEY="$(unzip -p "$EV/embed-app.apk" assets/keliver/portal_ed25519.pub 2>/dev/null | tr -d ' \n')"
 [ -n "$EMB_KEY" ] && [ "$EMB_KEY" = "$PUB" ] && ok "W2: the existing app's APK trusts this app's key (assets/keliver/)" || bad "W2: the embedded key is not this app's"
 # W2.7: the same app shrunk by R8 (a release build, debug-signed for the emulator).
-( cd "$EMB_APP" && ./gradlew --console=plain assembleRelease ) > "$EV/w2-embed-release-build.log" 2>&1 \
+( cd "$EMB_APP" && gradle_retry ./gradlew --console=plain assembleRelease ) > "$EV/w2-embed-release-build.log" 2>&1 \
   && cp "$(find "$EMB_APP/app/build/outputs/apk/release" -name '*.apk' | head -1)" "$EV/embed-app-release.apk" \
   && ok "W2.7: the existing app's minified release (R8) built" || { bad "W2.7: the release build failed"; grep -E 'Missing class|ERROR|What went wrong' -A3 "$EV/w2-embed-release-build.log" | head -20; }
 KEYF="$EMB_APP/keliver-host/src/main/assets/keliver/portal_ed25519.pub"; cp "$KEYF" "$WORK/embed-key.saved"
 printf '%s\n' "$(printf '5a%.0s' $(seq 1 32))" > "$KEYF"
-( cd "$EMB_APP" && ./gradlew --console=plain assembleDebug -Pkeliver.updates=next-launch ) > "$EV/w2-embed-foreign-build.log" 2>&1 \
+( cd "$EMB_APP" && gradle_retry ./gradlew --console=plain assembleDebug -Pkeliver.updates=next-launch ) > "$EV/w2-embed-foreign-build.log" 2>&1 \
   && cp "$(find "$EMB_APP/app/build/outputs/apk/debug" -name '*.apk' | head -1)" "$EV/embed-app-foreign.apk" \
   && ok "W2: the same app, built trusting another key (for the refusal check)" || bad "W2: the foreign-key build failed"
 cp "$WORK/embed-key.saved" "$KEYF"
@@ -550,7 +599,7 @@ cp "$WORK/embed-key.saved" "$KEYF"
 
 # Warm the development bundle so the device step's serveDevelopmentZipline does not wait on it.
 # (Publishing builds the Production bundle, which keliver-new-publish-target.sh wires by default.)
-( cd "$APP" && ./gradlew compileDevelopmentExecutableKotlinJsZipline --console=plain ) > "$EV/dev-bundle.log" 2>&1 \
+( cd "$APP" && gradle_retry ./gradlew compileDevelopmentExecutableKotlinJsZipline --console=plain ) > "$EV/dev-bundle.log" 2>&1 \
   && ok "the development bundle builds" || bad "the development bundle did not build"
 
 echo "prepare: passed $pass, failed $fail"

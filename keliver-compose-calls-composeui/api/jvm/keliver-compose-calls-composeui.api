@@ -15,6 +15,8 @@ public final class dev/keliver/calls/composeui/GeneratedScopeReplayKt {
 	public static synthetic fun replayGraphicsLayerScope$default (Landroidx/compose/ui/graphics/GraphicsLayerScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
 	public static final fun replayPath (Landroidx/compose/ui/graphics/Path;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
 	public static synthetic fun replayPath$default (Landroidx/compose/ui/graphics/Path;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
+	public static final fun replaySemanticsPropertyReceiver (Landroidx/compose/ui/semantics/SemanticsPropertyReceiver;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static synthetic fun replaySemanticsPropertyReceiver$default (Landroidx/compose/ui/semantics/SemanticsPropertyReceiver;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
 }
 
 public final class dev/keliver/calls/composeui/ScopeReplayMismatches {
@@ -25,5 +27,12 @@ public final class dev/keliver/calls/composeui/ScopeReplayMismatches {
 	public final fun reset ()V
 	public final fun setSink (Lkotlin/jvm/functions/Function1;)V
 	public final fun unknownCommand (Ljava/lang/String;I)V
+}
+
+public final class dev/keliver/calls/composeui/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/calls/composeui/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
 }
 

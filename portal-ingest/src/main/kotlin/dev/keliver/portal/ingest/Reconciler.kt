@@ -68,6 +68,8 @@ object Reconciler {
       contract = parsed.contract,
       version = old.version + 1,
       nextHandle = next,
+      // MS4-53: the catalog is the document's input, not the file's: the reconciled document keeps its own.
+      catalog = old.catalog,
     )
   }
 }

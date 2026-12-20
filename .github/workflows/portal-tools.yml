@@ -246,6 +246,12 @@ jobs:
           scripts/keliver-publish-selftest.sh "$RUNNER_TEMP/keliver-publish-pkg" \
             --package "$(ls -d "$RUNNER_TEMP"/pkg/keliver-portal-tools-*)"
           echo "::endgroup::"
+          echo "::group::keliver-migrate (MS4-32), from the package"
+          # The candidate zip's own bin/keliver-migrate on the migration tool's legacy fixture
+          # (exit 0, the report, no --write), and that relay/lib carries the tool's jar.
+          scripts/build-portal-tools-selftest.sh "$RUNNER_TEMP/keliver-migrate-pkg" \
+            --package "$(ls -d "$RUNNER_TEMP"/pkg/keliver-portal-tools-*)"
+          echo "::endgroup::"
           echo "::group::private signing key permissions (U27)"
           # The relay used to create keys/ed25519.priv 0644 under 0755
           # directories: readable by every local user. This asserts a fresh key

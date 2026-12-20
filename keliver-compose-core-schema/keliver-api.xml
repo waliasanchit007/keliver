@@ -195,6 +195,8 @@
   <widget tag="23" type="dev.keliver.compose.core.GenTopAppBar1">
     <property tag="5" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="7" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="8" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="9" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="title" />
     <children tag="3" name="navigationIcon" />
@@ -224,12 +226,6 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="6" name="content" />
   </widget>
-  <widget tag="27" type="dev.keliver.compose.core.GenTimeInput1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
-    <property tag="3" name="colors" type="dev.keliver.compose.material3.TimePickerColors?" />
-    <event tag="4" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
-    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
-  </widget>
   <widget tag="28" type="dev.keliver.compose.core.GenFlowColumn1">
     <property tag="2" name="verticalArrangement" type="dev.keliver.compose.foundation.layout.Arrangement.Vertical" />
     <property tag="3" name="horizontalArrangement" type="dev.keliver.compose.foundation.layout.Arrangement.Horizontal" />
@@ -249,6 +245,7 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
   <widget tag="30" type="dev.keliver.compose.core.GenScaffold1">
+    <property tag="6" name="floatingActionButtonPosition" type="dev.keliver.compose.wire.CallRecordWire?" />
     <property tag="7" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="8" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="11" name="contentPadding" type="kotlin.Int" />
@@ -292,14 +289,19 @@
     <children tag="4" name="content" />
   </widget>
   <widget tag="34" type="dev.keliver.compose.core.GenBasicTextField1">
-    <property tag="1" name="value" type="kotlin.String" />
+    <property tag="1" name="value" type="kotlin.String?" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
     <property tag="5" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="7" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="8" name="keyboardActions" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
     <property tag="9" name="singleLine" type="kotlin.Boolean" />
     <property tag="10" name="maxLines" type="kotlin.Int?" />
     <property tag="11" name="minLines" type="kotlin.Int" />
+    <property tag="12" name="visualTransformation" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="17" name="valueAnswered" type="kotlin.Int" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
+    <event tag="18" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="16" name="decorationBox" />
   </widget>
@@ -699,6 +701,663 @@
     <children tag="1" name="text" />
     <children tag="2" name="icon" />
   </widget>
+  <widget tag="72" type="dev.keliver.compose.core.GenCheckbox1">
+    <property tag="1" name="checked" type="kotlin.Boolean" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="colors" type="dev.keliver.compose.material3.CheckboxColors?" />
+    <event tag="2" name="onCheckedChange" params="kotlin.Boolean" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="73" type="dev.keliver.compose.core.GenTriStateCheckbox1">
+    <property tag="1" name="state" type="dev.keliver.compose.ui.state.ToggleableState" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="colors" type="dev.keliver.compose.material3.CheckboxColors?" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="74" type="dev.keliver.compose.core.GenSwitch1">
+    <property tag="1" name="checked" type="kotlin.Boolean" />
+    <property tag="5" name="enabled" type="kotlin.Boolean" />
+    <property tag="6" name="colors" type="dev.keliver.compose.material3.SwitchColors?" />
+    <property tag="8" name="thumbContentPresent" type="kotlin.Boolean" />
+    <event tag="2" name="onCheckedChange" params="kotlin.Boolean" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="4" name="thumbContent" />
+  </widget>
+  <widget tag="75" type="dev.keliver.compose.core.GenRadioButton1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="colors" type="dev.keliver.compose.material3.RadioButtonColors?" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="76" type="dev.keliver.compose.core.GenSlider1">
+    <property tag="1" name="value" type="kotlin.Float" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
+    <property tag="6" name="steps" type="kotlin.Int" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
+    <event tag="2" name="onValueChange" params="kotlin.Float" nullable="true" />
+    <event tag="7" name="onValueChangeFinished" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="77" type="dev.keliver.compose.core.GenTextField1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <property tag="3" name="enabled" type="kotlin.Boolean" />
+    <property tag="4" name="readOnly" type="kotlin.Boolean" />
+    <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="14" name="isError" type="kotlin.Boolean" />
+    <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="18" name="onKeyboardAction" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="19" name="lineLimits" type="dev.keliver.compose.foundation.text.input.TextFieldLineLimits?" />
+    <property tag="21" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
+    <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="24" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="27" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="28" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="29" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="30" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="31" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="32" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="33" name="supportingTextPresent" type="kotlin.Boolean" />
+    <event tag="26" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="34" name="onKeyboardActionEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="label" />
+    <children tag="8" name="placeholder" />
+    <children tag="9" name="leadingIcon" />
+    <children tag="10" name="trailingIcon" />
+    <children tag="11" name="prefix" />
+    <children tag="12" name="suffix" />
+    <children tag="13" name="supportingText" />
+  </widget>
+  <widget tag="78" type="dev.keliver.compose.core.GenOutlinedTextField1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <property tag="3" name="enabled" type="kotlin.Boolean" />
+    <property tag="4" name="readOnly" type="kotlin.Boolean" />
+    <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="14" name="isError" type="kotlin.Boolean" />
+    <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="18" name="onKeyboardAction" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="19" name="lineLimits" type="dev.keliver.compose.foundation.text.input.TextFieldLineLimits?" />
+    <property tag="21" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
+    <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="24" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="27" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="28" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="29" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="30" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="31" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="32" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="33" name="supportingTextPresent" type="kotlin.Boolean" />
+    <event tag="26" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="34" name="onKeyboardActionEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="label" />
+    <children tag="8" name="placeholder" />
+    <children tag="9" name="leadingIcon" />
+    <children tag="10" name="trailingIcon" />
+    <children tag="11" name="prefix" />
+    <children tag="12" name="suffix" />
+    <children tag="13" name="supportingText" />
+  </widget>
+  <widget tag="79" type="dev.keliver.compose.core.GenTextField2">
+    <property tag="1" name="value" type="kotlin.String?" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="readOnly" type="kotlin.Boolean" />
+    <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="14" name="isError" type="kotlin.Boolean" />
+    <property tag="15" name="visualTransformation" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="16" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="17" name="keyboardActions" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="18" name="singleLine" type="kotlin.Boolean" />
+    <property tag="19" name="maxLines" type="kotlin.Int?" />
+    <property tag="20" name="minLines" type="kotlin.Int" />
+    <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="24" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="25" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="26" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="27" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="28" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="29" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="30" name="supportingTextPresent" type="kotlin.Boolean" />
+    <property tag="31" name="valueAnswered" type="kotlin.Int" />
+    <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
+    <event tag="32" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="label" />
+    <children tag="8" name="placeholder" />
+    <children tag="9" name="leadingIcon" />
+    <children tag="10" name="trailingIcon" />
+    <children tag="11" name="prefix" />
+    <children tag="12" name="suffix" />
+    <children tag="13" name="supportingText" />
+  </widget>
+  <widget tag="80" type="dev.keliver.compose.core.GenOutlinedTextField2">
+    <property tag="1" name="value" type="kotlin.String?" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="readOnly" type="kotlin.Boolean" />
+    <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="14" name="isError" type="kotlin.Boolean" />
+    <property tag="15" name="visualTransformation" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="16" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="17" name="keyboardActions" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="18" name="singleLine" type="kotlin.Boolean" />
+    <property tag="19" name="maxLines" type="kotlin.Int?" />
+    <property tag="20" name="minLines" type="kotlin.Int" />
+    <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="24" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="25" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="26" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="27" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="28" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="29" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="30" name="supportingTextPresent" type="kotlin.Boolean" />
+    <property tag="31" name="valueAnswered" type="kotlin.Int" />
+    <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
+    <event tag="32" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="label" />
+    <children tag="8" name="placeholder" />
+    <children tag="9" name="leadingIcon" />
+    <children tag="10" name="trailingIcon" />
+    <children tag="11" name="prefix" />
+    <children tag="12" name="suffix" />
+    <children tag="13" name="supportingText" />
+  </widget>
+  <widget tag="81" type="dev.keliver.compose.core.GenBasicTextField2">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <property tag="3" name="enabled" type="kotlin.Boolean" />
+    <property tag="4" name="readOnly" type="kotlin.Boolean" />
+    <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="7" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="8" name="onKeyboardAction" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="9" name="lineLimits" type="dev.keliver.compose.foundation.text.input.TextFieldLineLimits?" />
+    <property tag="15" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
+    <event tag="16" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="17" name="onKeyboardActionEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="82" type="dev.keliver.compose.core.GenCenterAlignedTopAppBar1">
+    <property tag="5" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="7" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="8" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="9" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="title" />
+    <children tag="3" name="navigationIcon" />
+    <children tag="4" name="actions" />
+  </widget>
+  <widget tag="83" type="dev.keliver.compose.core.GenMediumTopAppBar1">
+    <property tag="5" name="collapsedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="9" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="10" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="title" />
+    <children tag="3" name="navigationIcon" />
+    <children tag="4" name="actions" />
+  </widget>
+  <widget tag="84" type="dev.keliver.compose.core.GenLargeTopAppBar1">
+    <property tag="5" name="collapsedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
+    <property tag="9" name="scrollBehavior" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <event tag="10" name="scrollBehaviorReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="title" />
+    <children tag="3" name="navigationIcon" />
+    <children tag="4" name="actions" />
+  </widget>
+  <widget tag="85" type="dev.keliver.compose.core.GenBottomAppBar1">
+    <property tag="4" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="7" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="9" name="floatingActionButtonPresent" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="actions" />
+    <children tag="3" name="floatingActionButton" />
+  </widget>
+  <widget tag="86" type="dev.keliver.compose.core.GenBottomAppBar2">
+    <property tag="2" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="3" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="5" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="content" />
+  </widget>
+  <widget tag="87" type="dev.keliver.compose.core.GenNavigationBar1">
+    <property tag="2" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="3" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="content" />
+  </widget>
+  <widget tag="88" type="dev.keliver.compose.core.GenNavigationRail1">
+    <property tag="2" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="3" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="7" name="headerPresent" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="4" name="header" />
+    <children tag="6" name="content" />
+  </widget>
+  <widget tag="89" type="dev.keliver.compose.core.GenNavigationRailItem1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="5" name="enabled" type="kotlin.Boolean" />
+    <property tag="7" name="alwaysShowLabel" type="kotlin.Boolean" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.NavigationRailItemColors?" />
+    <property tag="10" name="labelPresent" type="kotlin.Boolean" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="icon" />
+    <children tag="6" name="label" />
+  </widget>
+  <widget tag="90" type="dev.keliver.compose.core.GenPrimaryTabRow1">
+    <property tag="1" name="selectedTabIndex" type="kotlin.Int" />
+    <property tag="3" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="divider" />
+    <children tag="7" name="tabs" />
+  </widget>
+  <widget tag="91" type="dev.keliver.compose.core.GenSecondaryTabRow1">
+    <property tag="1" name="selectedTabIndex" type="kotlin.Int" />
+    <property tag="3" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="divider" />
+    <children tag="7" name="tabs" />
+  </widget>
+  <widget tag="92" type="dev.keliver.compose.core.GenTab1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="7" name="selectedContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="8" name="unselectedContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="10" name="textPresent" type="kotlin.Boolean" />
+    <property tag="11" name="iconPresent" type="kotlin.Boolean" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="5" name="text" />
+    <children tag="6" name="icon" />
+  </widget>
+  <widget tag="93" type="dev.keliver.compose.core.GenTab2">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="selectedContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="unselectedContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="94" type="dev.keliver.compose.core.GenLeadingIconTab1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="6" name="enabled" type="kotlin.Boolean" />
+    <property tag="7" name="selectedContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="8" name="unselectedContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="text" />
+    <children tag="4" name="icon" />
+  </widget>
+  <widget tag="95" type="dev.keliver.compose.core.GenSingleChoiceSegmentedButtonRow1">
+    <property tag="2" name="space" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="content" />
+  </widget>
+  <widget tag="96" type="dev.keliver.compose.core.GenMultiChoiceSegmentedButtonRow1">
+    <property tag="2" name="space" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="content" />
+  </widget>
+  <widget tag="97" type="dev.keliver.compose.core.GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="3" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property tag="5" name="enabled" type="kotlin.Boolean" />
+    <property tag="6" name="colors" type="dev.keliver.compose.material3.SegmentedButtonColors?" />
+    <property tag="8" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="11" name="label" />
+  </widget>
+  <widget tag="98" type="dev.keliver.compose.core.GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1">
+    <property tag="1" name="checked" type="kotlin.Boolean" />
+    <property tag="3" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property tag="5" name="enabled" type="kotlin.Boolean" />
+    <property tag="6" name="colors" type="dev.keliver.compose.material3.SegmentedButtonColors?" />
+    <property tag="8" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <event tag="2" name="onCheckedChange" params="kotlin.Boolean" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="11" name="label" />
+  </widget>
+  <widget tag="99" type="dev.keliver.compose.core.GenRowScopeNavigationBarItem1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="5" name="enabled" type="kotlin.Boolean" />
+    <property tag="7" name="alwaysShowLabel" type="kotlin.Boolean" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.NavigationBarItemColors?" />
+    <property tag="10" name="labelPresent" type="kotlin.Boolean" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="icon" />
+    <children tag="6" name="label" />
+  </widget>
+  <widget tag="100" type="dev.keliver.compose.core.GenModalNavigationDrawer1">
+    <property tag="3" name="drawerState" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="4" name="gesturesEnabled" type="kotlin.Boolean" />
+    <property tag="5" name="scrimColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <event tag="7" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="drawerContent" />
+    <children tag="6" name="content" />
+  </widget>
+  <widget tag="101" type="dev.keliver.compose.core.GenDismissibleNavigationDrawer1">
+    <property tag="3" name="drawerState" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="4" name="gesturesEnabled" type="kotlin.Boolean" />
+    <event tag="6" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="drawerContent" />
+    <children tag="5" name="content" />
+  </widget>
+  <widget tag="102" type="dev.keliver.compose.core.GenPermanentNavigationDrawer1">
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="drawerContent" />
+    <children tag="3" name="content" />
+  </widget>
+  <widget tag="103" type="dev.keliver.compose.core.GenModalDrawerSheet1">
+    <property tag="2" name="drawerShape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="3" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="content" />
+  </widget>
+  <widget tag="104" type="dev.keliver.compose.core.GenModalDrawerSheet2">
+    <property tag="1" name="drawerState" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="drawerShape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="4" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="9" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="105" type="dev.keliver.compose.core.GenDismissibleDrawerSheet1">
+    <property tag="2" name="drawerShape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property tag="3" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="content" />
+  </widget>
+  <widget tag="106" type="dev.keliver.compose.core.GenDismissibleDrawerSheet2">
+    <property tag="1" name="drawerState" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="drawerShape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property tag="4" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="9" name="drawerStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="107" type="dev.keliver.compose.core.GenPermanentDrawerSheet1">
+    <property tag="2" name="drawerShape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property tag="3" name="drawerContainerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="drawerContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="drawerTonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="content" />
+  </widget>
+  <widget tag="108" type="dev.keliver.compose.core.GenNavigationDrawerItem1">
+    <property tag="2" name="selected" type="kotlin.Boolean" />
+    <property tag="7" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.NavigationDrawerItemColors?" />
+    <property tag="10" name="iconPresent" type="kotlin.Boolean" />
+    <property tag="11" name="badgePresent" type="kotlin.Boolean" />
+    <event tag="3" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="1" name="label" />
+    <children tag="5" name="icon" />
+    <children tag="6" name="badge" />
+  </widget>
+  <widget tag="109" type="dev.keliver.compose.core.GenSnackbarHost1">
+    <property tag="1" name="hostState" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <event tag="4" name="hostStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="110" type="dev.keliver.compose.core.GenSnackbar1">
+    <property tag="4" name="actionOnNewLine" type="kotlin.Boolean" />
+    <property tag="5" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="6" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="7" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="8" name="actionContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="9" name="dismissActionContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="11" name="actionPresent" type="kotlin.Boolean" />
+    <property tag="12" name="dismissActionPresent" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="2" name="action" />
+    <children tag="3" name="dismissAction" />
+    <children tag="10" name="content" />
+  </widget>
+  <widget tag="111" type="dev.keliver.compose.core.GenSwipeToDismissBox1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="4" name="enableDismissFromStartToEnd" type="kotlin.Boolean" />
+    <property tag="5" name="enableDismissFromEndToStart" type="kotlin.Boolean" />
+    <property tag="6" name="gesturesEnabled" type="kotlin.Boolean" />
+    <event tag="7" name="onDismiss" params="kotlin.String" nullable="true" />
+    <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="2" name="backgroundContent" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="112" type="dev.keliver.compose.core.GenPullToRefreshBox1">
+    <property tag="1" name="isRefreshing" type="kotlin.Boolean" />
+    <property tag="4" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="5" name="contentAlignment" type="dev.keliver.compose.ui.Alignment" />
+    <event tag="2" name="onRefresh" nullable="true" />
+    <event tag="8" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="indicator" />
+    <children tag="7" name="content" />
+  </widget>
+  <widget tag="113" type="dev.keliver.compose.core.GenPullToRefreshDefaultsIndicator1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="2" name="isRefreshing" type="kotlin.Boolean" />
+    <property tag="4" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="maxDistance" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="7" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="114" type="dev.keliver.compose.core.GenWideNavigationRail1">
+    <property tag="2" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="4" name="colors" type="dev.keliver.compose.material3.WideNavigationRailColors?" />
+    <property tag="10" name="headerPresent" type="kotlin.Boolean" />
+    <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="5" name="header" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="115" type="dev.keliver.compose.core.GenWideNavigationRailItem1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="5" name="railExpanded" type="kotlin.Boolean" />
+    <property tag="7" name="enabled" type="kotlin.Boolean" />
+    <property tag="8" name="iconPosition" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="9" name="colors" type="dev.keliver.compose.material3.NavigationItemColors?" />
+    <property tag="11" name="labelPresent" type="kotlin.Boolean" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="icon" />
+    <children tag="4" name="label" />
+  </widget>
+  <widget tag="116" type="dev.keliver.compose.core.GenRangeSlider1">
+    <property tag="1" name="value" type="dev.keliver.compose.wire.FloatRangeWire" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
+    <property tag="6" name="steps" type="kotlin.Int" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
+    <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.FloatRangeWire" nullable="true" />
+    <event tag="7" name="onValueChangeFinished" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="117" type="dev.keliver.compose.core.GenHorizontalMultiBrowseCarousel1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="2" name="preferredItemWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="4" name="itemSpacing" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="6" name="userScrollEnabled" type="kotlin.Boolean" />
+    <property tag="7" name="minSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="8" name="maxSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="11" name="contentBefore" type="kotlin.Int" />
+    <property tag="12" name="contentAfter" type="kotlin.Int" />
+    <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="14" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="10" name="content" />
+  </widget>
+  <widget tag="118" type="dev.keliver.compose.core.GenHorizontalUncontainedCarousel1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="2" name="itemWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="4" name="itemSpacing" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="6" name="userScrollEnabled" type="kotlin.Boolean" />
+    <property tag="7" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="9" name="contentBefore" type="kotlin.Int" />
+    <property tag="10" name="contentAfter" type="kotlin.Int" />
+    <event tag="11" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="12" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="119" type="dev.keliver.compose.core.GenHorizontalCenteredHeroCarousel1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="maxItemWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="4" name="itemSpacing" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="6" name="userScrollEnabled" type="kotlin.Boolean" />
+    <property tag="7" name="minSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="8" name="maxSmallItemWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="11" name="contentBefore" type="kotlin.Int" />
+    <property tag="12" name="contentAfter" type="kotlin.Int" />
+    <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="14" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="10" name="content" />
+  </widget>
+  <widget tag="120" type="dev.keliver.compose.core.GenCircularProgressIndicator2">
+    <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
+    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="strokeWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="5" name="trackColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="7" name="gapSize" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="121" type="dev.keliver.compose.core.GenLinearProgressIndicator2">
+    <property tag="1" name="progress" type="dev.keliver.compose.wire.PerFrameForm" />
+    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="trackColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="gapSize" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="122" type="dev.keliver.compose.core.GenText2">
+    <property tag="1" name="text" type="dev.keliver.compose.wire.AnnotatedStringWire?" />
+    <property tag="3" name="color" type="dev.keliver.compose.ui.graphics.Color" />
+    <property tag="5" name="fontSize" type="dev.keliver.compose.ui.unit.TextUnit" />
+    <property tag="6" name="fontStyle" type="dev.keliver.compose.ui.text.font.FontStyle?" />
+    <property tag="7" name="fontWeight" type="dev.keliver.compose.ui.text.font.FontWeight?" />
+    <property tag="8" name="fontFamily" type="dev.keliver.compose.ui.text.font.FontFamily?" />
+    <property tag="9" name="letterSpacing" type="dev.keliver.compose.ui.unit.TextUnit" />
+    <property tag="10" name="textDecoration" type="dev.keliver.compose.ui.text.style.TextDecoration?" />
+    <property tag="11" name="textAlign" type="dev.keliver.compose.ui.text.style.TextAlign?" />
+    <property tag="12" name="lineHeight" type="dev.keliver.compose.ui.unit.TextUnit" />
+    <property tag="13" name="overflow" type="dev.keliver.compose.ui.text.style.TextOverflow" />
+    <property tag="14" name="softWrap" type="kotlin.Boolean" />
+    <property tag="15" name="maxLines" type="kotlin.Int" />
+    <property tag="16" name="minLines" type="kotlin.Int" />
+    <property tag="19" name="style" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <event tag="20" name="textEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="17" name="inlineContent" />
+  </widget>
+  <widget tag="123" type="dev.keliver.compose.core.GenBasicText2">
+    <property tag="1" name="text" type="dev.keliver.compose.wire.AnnotatedStringWire?" />
+    <property tag="3" name="style" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="5" name="overflow" type="dev.keliver.compose.ui.text.style.TextOverflow" />
+    <property tag="6" name="softWrap" type="kotlin.Boolean" />
+    <property tag="7" name="maxLines" type="kotlin.Int" />
+    <property tag="8" name="minLines" type="kotlin.Int" />
+    <event tag="12" name="textEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="9" name="inlineContent" />
+  </widget>
+  <widget tag="124" type="dev.keliver.compose.core.GenExposedDropdownMenuDefaultsTrailingIcon1">
+    <property tag="1" name="expanded" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="125" type="dev.keliver.compose.core.GenSecureTextField1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <property tag="3" name="enabled" type="kotlin.Boolean" />
+    <property tag="4" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="13" name="isError" type="kotlin.Boolean" />
+    <property tag="15" name="textObfuscationMode" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="16" name="textObfuscationCharacter" type="kotlin.Char?" />
+    <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="18" name="onKeyboardAction" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="20" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="21" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="22" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="26" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="27" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="28" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="29" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="30" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="31" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="32" name="supportingTextPresent" type="kotlin.Boolean" />
+    <event tag="24" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="25" name="onKeyboardActionEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="label" />
+    <children tag="7" name="placeholder" />
+    <children tag="8" name="leadingIcon" />
+    <children tag="9" name="trailingIcon" />
+    <children tag="10" name="prefix" />
+    <children tag="11" name="suffix" />
+    <children tag="12" name="supportingText" />
+  </widget>
+  <widget tag="126" type="dev.keliver.compose.core.GenOutlinedSecureTextField1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire?" />
+    <property tag="3" name="enabled" type="kotlin.Boolean" />
+    <property tag="4" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="13" name="isError" type="kotlin.Boolean" />
+    <property tag="15" name="textObfuscationMode" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="16" name="textObfuscationCharacter" type="kotlin.Char?" />
+    <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="18" name="onKeyboardAction" type="dev.keliver.compose.wire.KeyboardActionsWire?" />
+    <property tag="20" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="21" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
+    <property tag="22" name="contentPadding" type="dev.keliver.compose.foundation.layout.PaddingValues?" />
+    <property tag="26" name="labelPresent" type="kotlin.Boolean" />
+    <property tag="27" name="placeholderPresent" type="kotlin.Boolean" />
+    <property tag="28" name="leadingIconPresent" type="kotlin.Boolean" />
+    <property tag="29" name="trailingIconPresent" type="kotlin.Boolean" />
+    <property tag="30" name="prefixPresent" type="kotlin.Boolean" />
+    <property tag="31" name="suffixPresent" type="kotlin.Boolean" />
+    <property tag="32" name="supportingTextPresent" type="kotlin.Boolean" />
+    <event tag="24" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="25" name="onKeyboardActionEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="label" />
+    <children tag="7" name="placeholder" />
+    <children tag="8" name="leadingIcon" />
+    <children tag="9" name="trailingIcon" />
+    <children tag="10" name="prefix" />
+    <children tag="11" name="suffix" />
+    <children tag="12" name="supportingText" />
+  </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -719,6 +1378,27 @@
   </widget>
   <widget tag="504" type="dev.keliver.compose.core.ExtraSlotPlaceholder">
     <property tag="1" name="slot" type="kotlin.String" />
+  </widget>
+  <widget tag="505" type="dev.keliver.compose.core.ExtraAnimatedContent">
+    <property tag="1" name="key" type="kotlin.String" />
+    <property tag="2" name="transition" type="kotlin.String" />
+    <property tag="3" name="contentAlignment" type="dev.keliver.compose.ui.Alignment" />
+    <children tag="1" name="content" />
+  </widget>
+  <widget tag="506" type="dev.keliver.compose.core.ExtraCrossfade">
+    <property tag="1" name="key" type="kotlin.String" />
+    <property tag="2" name="animationSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <children tag="1" name="content" />
+  </widget>
+  <widget tag="507" type="dev.keliver.compose.core.ExtraInlineContent">
+    <property tag="1" name="id" type="kotlin.String" />
+    <property tag="2" name="width" type="dev.keliver.compose.ui.unit.TextUnit" />
+    <property tag="3" name="height" type="dev.keliver.compose.ui.unit.TextUnit" />
+    <property tag="4" name="align" type="kotlin.Int" />
+    <children tag="1" name="content" />
+  </widget>
+  <widget tag="508" type="dev.keliver.compose.core.ExtraSharedTransitionLayout">
+    <children tag="1" name="content" />
   </widget>
   <modifier tag="1" type="dev.keliver.compose.core.GenPadding1">
     <property name="all" type="dev.keliver.compose.ui.unit.Dp" />
@@ -963,7 +1643,21 @@
     <property name="minDurationMs" type="kotlin.Long" />
     <property name="minFractionVisible" type="kotlin.Float" />
   </modifier>
+  <modifier tag="69" type="dev.keliver.compose.core.GenCarouselItemScopeMaskClip1">
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+  </modifier>
+  <modifier tag="70" type="dev.keliver.compose.core.GenCarouselItemScopeMaskBorder1">
+    <property name="border" type="dev.keliver.compose.foundation.BorderStroke" />
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+  </modifier>
+  <modifier tag="71" type="dev.keliver.compose.core.GenOffset2">
+    <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
+  </modifier>
+  <modifier tag="72" type="dev.keliver.compose.core.GenAbsoluteOffset1">
+    <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
+  </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
+    <property name="label" type="kotlin.String" />
     <property name="param" type="kotlin.String" />
     <property name="ref" type="dev.keliver.compose.animation.core.AnimatedRef" />
   </modifier>
@@ -1010,5 +1704,69 @@
   <modifier tag="510" type="dev.keliver.compose.core.ExtraFocusManager">
     <property name="manager" type="dev.keliver.compose.remote.RemoteObjectWire" />
     <property name="onReport" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="511" type="dev.keliver.compose.core.ExtraSemantics">
+    <property name="actions" type="kotlin.String" />
+    <property name="block" type="kotlin.String" />
+    <property name="clear" type="kotlin.Boolean" />
+    <property name="hasHorizontalRange" type="kotlin.Boolean" />
+    <property name="hasVerticalRange" type="kotlin.Boolean" />
+    <property name="horizontalMaxValue" type="kotlin.Float" />
+    <property name="horizontalReverse" type="kotlin.Boolean" />
+    <property name="horizontalValue" type="kotlin.Float" />
+    <property name="mergeDescendants" type="kotlin.Boolean" />
+    <property name="onAction" type="kotlin.Int" />
+    <property name="verticalMaxValue" type="kotlin.Float" />
+    <property name="verticalReverse" type="kotlin.Boolean" />
+    <property name="verticalValue" type="kotlin.Float" />
+  </modifier>
+  <modifier tag="512" type="dev.keliver.compose.core.ExtraProgressSemantics">
+    <property name="indeterminate" type="kotlin.Boolean" />
+    <property name="rangeEnd" type="kotlin.Float" />
+    <property name="rangeStart" type="kotlin.Float" />
+    <property name="steps" type="kotlin.Int" />
+    <property name="value" type="kotlin.Float" />
+  </modifier>
+  <modifier tag="513" type="dev.keliver.compose.core.ExtraDraggable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="onEvent" type="kotlin.Int" />
+    <property name="onStarted" type="kotlin.Boolean" />
+    <property name="onStopped" type="kotlin.Boolean" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Boolean" />
+    <property name="startDragImmediately" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="514" type="dev.keliver.compose.core.ExtraNestedScroll">
+    <property name="connection" type="kotlin.String" />
+  </modifier>
+  <modifier tag="515" type="dev.keliver.compose.core.ExtraTransformable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="lockRotationOnZoomPan" type="kotlin.Boolean" />
+    <property name="onEvent" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="516" type="dev.keliver.compose.core.ExtraAnchoredDraggable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="fling" type="kotlin.String" />
+    <property name="onEvent" type="kotlin.Int" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Int" />
+    <property name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+  </modifier>
+  <modifier tag="517" type="dev.keliver.compose.core.ExtraScrollable">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="orientation" type="kotlin.Int" />
+    <property name="reverseDirection" type="kotlin.Boolean" />
+    <property name="state" type="dev.keliver.compose.foundation.ScrollStateWire" />
+  </modifier>
+  <modifier tag="518" type="dev.keliver.compose.core.ExtraSharedElement">
+    <property name="boundsTransform" type="kotlin.String" />
+    <property name="key" type="kotlin.String" />
+    <property name="kind" type="kotlin.Int" />
+    <property name="layout" type="kotlin.Int" />
+    <property name="placeholderSize" type="kotlin.Int" />
+    <property name="renderInOverlayDuringTransition" type="kotlin.Boolean" />
+    <property name="visibility" type="kotlin.Int" />
+    <property name="visible" type="kotlin.Boolean" />
+    <property name="zIndexInOverlay" type="kotlin.Float" />
   </modifier>
 </schema>

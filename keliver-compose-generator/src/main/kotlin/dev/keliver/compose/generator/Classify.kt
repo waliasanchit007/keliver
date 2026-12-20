@@ -60,6 +60,8 @@ object TypeMap {
     "androidx.compose.foundation.lazy.grid.GridCells",
     "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells",
     "androidx.compose.foundation.pager.PageSize",
+    // MS4-17d: a `TextFieldState` field's line limits (single line, or between a minimum and a maximum).
+    "androidx.compose.foundation.text.input.TextFieldLineLimits",
   )
 
   /**
@@ -71,7 +73,7 @@ object TypeMap {
     "androidx.compose.animation.core.FiniteAnimationSpec" to "dev.keliver.compose.animation.core.AnimationSpecWire",
     "androidx.compose.animation.core.AnimationSpec" to "dev.keliver.compose.animation.core.AnimationSpecWire",
   )
-  private val primitives = setOf("kotlin.String", "kotlin.Boolean", "kotlin.Int", "kotlin.Float", "kotlin.Long", "kotlin.Double")
+  private val primitives = setOf("kotlin.String", "kotlin.Boolean", "kotlin.Int", "kotlin.Float", "kotlin.Long", "kotlin.Double", "kotlin.Char")
 
   /** Types only a `*Defaults` factory makes (`ButtonColors`): generated `DefaultsValue` classes. */
   val opaque: MutableSet<String> = sortedSetOf()
@@ -109,6 +111,16 @@ object TypeMap {
   const val PAGER_SCOPE = "androidx.compose.foundation.pager.PagerScope"
 
   /**
+   * Scopes whose member modifiers are applied at their place in the guest's chain (not first, as the parent's other
+   * scoped modifiers are), on the nearest enclosing slot scope of that type (MS4-50b, design §35): the carousel's
+   * `maskClip` and `maskBorder` draw, so `padding(8.dp).maskClip(s)` and `maskClip(s).padding(8.dp)` differ.
+   */
+  val inPlaceScopes: Set<String> = setOf("CarouselItemScope")
+
+  /** A carousel's `content` (`@Composable CarouselItemScope.(itemIndex: Int) -> Unit`): windowed as a pager's pages are (MS4-50b). */
+  const val CAROUSEL_SCOPE = "androidx.compose.material3.carousel.CarouselItemScope"
+
+  /**
    * The windowed contents (design §16; grids and pagers MS4-38): each scope with the guest's window
    * factory a generated stub calls, and the host state the window follows (the widget's `state`).
    */
@@ -121,12 +133,75 @@ object TypeMap {
       "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState",
     ),
     LazyScope(PAGER_SCOPE, "dev.keliver.compose.foundation.pager.rememberPagerWindow", "androidx.compose.foundation.pager.PagerState"),
+    LazyScope(CAROUSEL_SCOPE, "dev.keliver.compose.material3.carousel.rememberCarouselWindow", "androidx.compose.material3.carousel.CarouselState"),
   ).associateBy { it.scope }
+
+  /**
+   * MS4-17d (design §30): types a widget takes as its own parameter that cross as G1 call records
+   * (`KeyboardOptions`, `VisualTransformation`): the guest's value is the values module's mirror (named in the
+   * widget API by `GeneratedCallAliases.kt`), the wire is its record ([CALL_RECORD_WIRE]), and the host's
+   * renderer replays it into the widget call. The config's `callRecordTypes`; reset by every run.
+   */
+  val callRecord: MutableSet<String> = sortedSetOf()
+  const val CALL_RECORD_WIRE = "dev.keliver.compose.wire.CallRecordWire"
+
+  /**
+   * MS4-17d (design §30): a text field's IME-action handlers, guest code that cannot ride in a record. The widget's
+   * parameter binds them (the guest's binder, here) and sends [ACTION_BINDING_WIRE] (which actions have a handler,
+   * and the default actions the handlers asked for); the host's action comes back as the widget's event
+   * (`<name>Event`, the lock's synthetic `<name>.event`) carrying the action's code, and the host's factory
+   * (the value) makes Compose's `KeyboardActions` or `KeyboardActionHandler` that sends it.
+   */
+  val actionBinding: Map<String, Pair<String, String>> = mapOf(
+    "androidx.compose.foundation.text.KeyboardActions" to
+      ("dev.keliver.compose.internal.rememberKeyboardActionsBinding" to "rememberHostKeyboardActions"),
+    "androidx.compose.foundation.text.input.KeyboardActionHandler" to
+      ("dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding" to "rememberHostKeyboardActionHandler"),
+    // MS4-49 (design §38): an `AnnotatedString` whose links' listeners stay in the guest; a link's tap comes back as the event.
+    ANNOTATED_STRING to
+      ("dev.keliver.compose.internal.rememberAnnotatedStringBinding" to "rememberHostAnnotatedString"),
+  )
+  const val ANNOTATED_STRING = "androidx.compose.ui.text.AnnotatedString"
+  const val ACTION_BINDING_WIRE = "dev.keliver.compose.wire.KeyboardActionsWire"
+  const val ANNOTATED_STRING_WIRE = "dev.keliver.compose.wire.AnnotatedStringWire"
+
+  /** The wire class a binding's parameter crosses as. */
+  fun bindingWire(fq: String): String = if (fq == ANNOTATED_STRING) ANNOTATED_STRING_WIRE else ACTION_BINDING_WIRE
+
+  /**
+   * MS4-51b (design §37), its own emitter class: per-frame value lambdas (K12) the binding serves, by canonical shape. The
+   * guest's stub sends the lambda's probed form ([PER_FRAME_WIRE], from [PerFrameBinding.probe] in keliver-compose-values)
+   * and the host's renderer passes Compose a lambda that evaluates it each frame ([PerFrameBinding.host], core-composeui's
+   * PerFrame.kt). Only for a group that sets `perFrameBindings` ([perFrameEnabled], reset by every run); elsewhere the
+   * shapes stay K12 error stubs.
+   */
+  class PerFrameBinding(val probe: String, val host: String)
+
+  val perFrame: Map<String, PerFrameBinding> = mapOf(
+    "()->kotlin.Float" to PerFrameBinding("dev.keliver.compose.perframe.perFrameFloat", "rememberHostPerFrameFloat"),
+    "androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset" to
+      PerFrameBinding("dev.keliver.compose.perframe.perFrameIntOffset", "rememberHostPerFrameIntOffset"),
+  )
+  const val PER_FRAME_WIRE = "dev.keliver.compose.wire.PerFrameForm"
+  var perFrameEnabled: Boolean = false
+
+  /** The binding of a per-frame lambda parameter of type [t], or null (not bound: the K12 error stub stays). */
+  fun perFrameOf(t: TypeRef): PerFrameBinding? =
+    if (perFrameEnabled && t.isFunction && !t.composable && !t.suspend && !t.nullable) perFrame[t.canonical()] else null
+
+  /**
+   * MS4-17c (design §30): a `ClosedFloatingPointRange<Float>` crosses as [FLOAT_RANGE_WIRE] (`[start, endInclusive]`).
+   * The guest's value is Kotlin's own range (`0f..100f` compiles unchanged); the host rebuilds it with `toRange()`.
+   */
+  fun isFloatRange(t: TypeRef): Boolean = t.fq == FLOAT_RANGE && t.args.size == 1 && t.args[0].fq == "kotlin.Float" && !t.args[0].nullable
+  const val FLOAT_RANGE = "kotlin.ranges.ClosedFloatingPointRange"
+  const val FLOAT_RANGE_WIRE = "dev.keliver.compose.wire.FloatRangeWire"
 
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
-      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque)) ||
-        (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs })
+      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
+        (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs }) ||
+        isFloatRange(t)
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
 
@@ -144,8 +219,25 @@ object TypeMap {
     "androidx.compose.ui.graphics.Color" to "a.toGuest()",
   )
 
-  /** An event argument the host can send: a primitive, or a value with a reverse decoder. */
-  fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse)
+  /** MS4-18 remainder (§32): the config's `eventEnums`, which an event carries by the entry's name. Reset by every run. */
+  val eventEnums: MutableSet<String> = sortedSetOf()
+
+  /** An event argument the host can send: a primitive, a value with a reverse decoder, or a configured enum. */
+  fun isEventArg(t: TypeRef): Boolean = !t.nullable &&
+    !t.isFunction &&
+    (isFloatRange(t) || (t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)))
+
+  /** Whether an event with this argument sends its value through the host's expression ([reverseExpr]) rather than as it is. */
+  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums || isFloatRange(t)
+
+  /** The host's expression making the wire value from the Compose value `a`: the guest's mirror, or an enum's entry name. */
+  fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) {
+    "a.name"
+  } else if (fq == FLOAT_RANGE) {
+    "$FLOAT_RANGE_WIRE(a.start, a.endInclusive)"
+  } else {
+    error("$fq has no reverse decoder")
+  }
 
   /**
    * MS4-46 (K11), a modifier's event with a host value (`onSizeChanged`, `onGloballyPositioned`,
@@ -164,13 +256,27 @@ object TypeMap {
   fun isWordsArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && t.fq in hostWords
 
   /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
-  fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) t.fq else mirrorFq(t.fq)
+  fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) {
+    t.fq
+  } else if (isFloatRange(t)) {
+    FLOAT_RANGE_WIRE
+  } else if (t.fq in eventEnums) {
+    "kotlin.String"
+  } else {
+    mirrorFq(t.fq)
+  }
 
   /** Type arguments a generic wire type may carry that are not themselves sent (`IntSize`). */
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
 
   /** The value a stub sends for a parameter of this type: `.wire` for a handle or a generic type. */
-  fun sendExpr(t: TypeRef, name: String): String = if (t.fq in wireValue || t.fq in generic) "$name.wire" else name
+  fun sendExpr(t: TypeRef, name: String): String = when (t.fq) {
+    in wireValue, in generic -> "$name.wire"
+    // MS4-17d: a call record travels as the record the guest's mirror holds.
+    in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
+    FLOAT_RANGE -> "dev.keliver.compose.wire.floatRangeWire($name)"
+    else -> name
+  }
 
   /**
    * MS4-43 (G2, M1): the host-owned state classes the group exposes as remote objects (its
@@ -180,18 +286,37 @@ object TypeMap {
    * real state the guest's commands run on. Reset by every run of the generator.
    */
   val remoteState: MutableSet<String> = sortedSetOf()
+
+  /** The members of [remoteState] whose host side is hand-written (MS4-17: `TextFieldState`). Reset by every run. */
+  val handWrittenRemote: MutableSet<String> = sortedSetOf()
+
+  /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
+  val droppedParams: MutableSet<String> = sortedSetOf()
+
+  /** The declarations of the config's `reconcileStringValue`: they carry `value.answered` (the guest's acknowledgement). Reset by every run. */
+  val reconciled: MutableSet<String> = sortedSetOf()
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
   /** The type as the guest and the schema write it. */
-  fun wireType(t: TypeRef, nullable: Boolean): String = when (t.fq) {
-    IMAGE_MODEL -> "kotlin.String?"
-    in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
-    else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+  fun wireType(t: TypeRef, nullable: Boolean): String = if (perFrameOf(t) != null) {
+    PER_FRAME_WIRE
+  } else {
+    when (t.fq) {
+      IMAGE_MODEL -> "kotlin.String?"
+      in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
+      in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
+      in actionBinding -> "${bindingWire(t.fq)}?"
+      FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
+      else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+    }
   }
 
-  /** Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. */
-  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset")
+  /**
+   * Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. `Density` (MS4-51b) is
+   * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37).
+   */
+  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Density")
 
   /** Parameter types an animated reference can stand for (`animate*AsState`, Gate B-e). */
   val animatable: Set<String> = setOf("kotlin.Float", "androidx.compose.ui.unit.Dp", "androidx.compose.ui.graphics.Color")
@@ -216,7 +341,21 @@ enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK }
  * - [PLACER]: a composable to place (`decorationBox`'s `innerTextField`, K8): the guest composes a
  *   placeholder child the host fills with the real one.
  */
-enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER }
+enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE }
+
+/**
+ * MS4-49 (design §38): `inlineContent: Map<String, InlineTextContent>` of a text widget. Not a function, but a slot: the
+ * guest composes each entry's content as a child (an `ExtraInlineContent` carrying the id and the placeholder's metrics),
+ * and the host's renderer makes the map from those children.
+ */
+const val INLINE_TEXT_CONTENT = "androidx.compose.foundation.text.InlineTextContent"
+
+fun isInlineContentMap(t: TypeRef): Boolean = !t.isFunction &&
+  !t.nullable &&
+  t.fq == "kotlin.collections.Map" &&
+  t.args.size == 2 &&
+  t.args[0].fq == "kotlin.String" &&
+  t.args[1].fq == INLINE_TEXT_CONTENT
 
 /** The scope whose measured values come back to the guest as an event ([SlotArg.CONSTRAINTS]). */
 const val BOX_WITH_CONSTRAINTS_SCOPE = "androidx.compose.foundation.layout.BoxWithConstraintsScope"
@@ -227,6 +366,7 @@ const val PADDING_VALUES = "androidx.compose.foundation.layout.PaddingValues"
 
 /** What [t] (a function-typed parameter) is as a generated slot, or null when the generator does not build it. */
 fun slotArg(t: TypeRef): SlotArg? {
+  if (isInlineContentMap(t)) return SlotArg.INLINE
   if (!t.isFunction || !t.composable || t.suspend || t.functionReturn?.fq != "kotlin.Unit") return null
   val params = t.functionParams
   return when (slotKind(t)) {
@@ -255,8 +395,8 @@ fun slotArg(t: TypeRef): SlotArg? {
 
 /** A windowed content's scope (TypeMap.lazyScopes): the guest's [window] factory and the [state] class it follows. */
 data class LazyScope(val scope: String, val window: String, val state: String) {
-  /** A pager's pages: the content is a composable taking the page, not a DSL block. */
-  val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE
+  /** A pager's pages or a carousel's items: the content is a composable taking the index, not a DSL block. */
+  val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE || scope == TypeMap.CAROUSEL_SCOPE
 }
 
 /**
@@ -313,6 +453,10 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val defaultProblem = p.defaultText?.takeIf { p.hasDefault && !isLiteralDefault(it) }?.let(unsupportedDefault)
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
+    // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the
+    // guest has not got, with values it cannot read), or one the config leaves out: Compose's default applies on the host. A
+    // presence split (MS4-08) would let a guest pass its own.
+    slotArg(t) != null && p.hasDefault && (defaultProblem != null || "${decl.spec}#${p.name}" in TypeMap.droppedParams) -> ParamKind.DROP
     slotArg(t) != null -> ParamKind.SLOT
     decl.kind == DeclKind.WIDGET && lazyScopeOf(t) != null -> ParamKind.LAZY
     t.isFunction &&
@@ -324,11 +468,25 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
       // K11: a widget's event may carry a host value with a reverse decoder (its own property); a modifier's
       // event a primitive, or (MS4-46) a host value with a payload-word codec (`onSizeChanged`'s IntSize).
       t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) || TypeMap.isWordsArg(it) } -> ParamKind.EVENT
+    // MS4-51b (§37): a per-frame value lambda the binding serves crosses as its probed form (a widget's or a modifier's).
+    decl.kind != DeclKind.SCOPED_MODIFIER && TypeMap.perFrameOf(t) != null -> ParamKind.VALUE
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
-    decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
+    // MS4-47 slice 2 (§41): nullable too (`TopAppBar`'s `scrollBehavior: TopAppBarScrollBehavior? = null`): the wire and the
+    // report event are nullable, and a null binds nothing.
+    decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.isFunction -> ParamKind.VALUE
+    // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
+    // one is not generated yet.
+    // MS4-17h (§40): a scoped modifier's non-null one crosses too (`menuAnchor(type: ExposedDropdownMenuAnchorType)`).
+    t.fq in TypeMap.callRecord && (decl.kind == DeclKind.MODIFIER || t.nullable) -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
+    // MS4-17d: IME-action handlers are bound to a widget (nullable or not: `onKeyboardAction` is nullable).
+    t.fq in TypeMap.actionBinding && t.args.isEmpty() && decl.kind == DeclKind.WIDGET -> ParamKind.VALUE
+    // A modifier's are not generated.
+    t.fq in TypeMap.actionBinding -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).
     TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault -> ParamKind.DROP
     defaultProblem != null -> ParamKind.DROP
+    // MS4-17: a parameter the config leaves out (its default depends on other parameters: `contentPadding`).
+    p.hasDefault && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> ParamKind.DROP
     // A nullable parameter whose default is not null needs an explicit-null marker on the wire.
     TypeMap.isMapped(t) && t.nullable && p.hasDefault && p.defaultText != "null" && !TypeMap.hasExplicitNull(t) -> ParamKind.DROP
     TypeMap.isMapped(t) -> ParamKind.VALUE
@@ -338,17 +496,27 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val case = when {
     kind != ParamKind.VALUE || !p.hasDefault -> DefaultCase.NONE
     t.fq in TypeMap.hostState || t.fq in TypeMap.remoteState -> DefaultCase.LITERAL // a handle: always sent
+    t.fq in TypeMap.actionBinding -> DefaultCase.LITERAL // a binding: always sent
+    TypeMap.perFrameOf(t) != null -> DefaultCase.LITERAL // a form: always sent
     isLiteralDefault(p.defaultText ?: error("${decl.spec}: ${p.name} has a default but no source text")) -> DefaultCase.LITERAL
     else -> DefaultCase.EXPRESSION
   }
   val reason = when {
     kind == ParamKind.DROP && defaultProblem != null -> "default: $defaultProblem"
+    (kind == ParamKind.DROP || kind == ParamKind.BLOCK) && t.fq in TypeMap.callRecord -> CALL_RECORD_ELSEWHERE
+    kind == ParamKind.DROP && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> CONFIG_DROPPED
     kind == ParamKind.DROP && TypeMap.isMapped(t) && t.nullable && decl.kind == DeclKind.WIDGET -> "nullable with a non-null default"
     kind == ParamKind.DROP || kind == ParamKind.BLOCK -> t.canonical()
     else -> null
   }
   Classified(p, kind, case, reason, explicitNull = kind == ParamKind.VALUE && t.nullable && case == DefaultCase.EXPRESSION)
 }
+
+/** The [Classified.reason] of a call-record parameter (MS4-17d) where only a widget's non-null one crosses. */
+const val CALL_RECORD_ELSEWHERE = "a call record as a modifier's or a nullable parameter"
+
+/** The [Classified.reason] of a parameter the config leaves out (`dropParams`): Compose's own default applies on the host. */
+const val CONFIG_DROPPED = "left to the host's default (dropParams)"
 
 /** Types an error stub's signature names that have no mirror: placeholder classes are generated. */
 fun unmappedTypes(t: TypeRef): List<String> = buildList {

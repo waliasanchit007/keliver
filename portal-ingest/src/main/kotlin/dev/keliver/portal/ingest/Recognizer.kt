@@ -23,6 +23,7 @@ import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.Cond
 import dev.keliver.portal.ELSE_TYPE
 import dev.keliver.portal.EmptyComponentRegistry
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.PropSpec
 import dev.keliver.portal.RESERVED_COMPONENT_NAMES
@@ -83,6 +84,7 @@ data class Recognized(
   internal val bindingsParam: String? = null,
   /** Why each RawCode node is not grammar, in source order — the screen's diagnostics. */
   val rawReasons: List<String> = emptyList(),
+  internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
 )
 
 /**
@@ -137,6 +139,7 @@ data class RecognizedComponent(
   internal val tokenLookup: TokenLookup? = null,
   internal val condParser: CondParser? = null,
   internal val rawReasons: List<String> = emptyList(),
+  internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
 )
 
 object Recognizer {
@@ -199,7 +202,7 @@ object Recognizer {
       CondParser { t ->
         (CondReader(screenCtx, lookup, { f -> if ('.' in f) null else screenCtx.fieldTypes[f] ?: screenCtx.undeclared }).read(t) as? CondRead.Ok)?.cond
       },
-      bindingsParam, walk.rawReasons.toList(),
+      bindingsParam, walk.rawReasons.toList(), walk.rawReasonByHandle.toMap(),
     )
   }
 
@@ -227,7 +230,7 @@ object Recognizer {
     )
     return Recognized(
       root, contract, rc.functionName, rc.psiByHandle, rc.file, null, rc.tokenLookup, rc.condParser,
-      COMPONENT_PARAMS, rc.rawReasons,
+      COMPONENT_PARAMS, rc.rawReasons, rc.rawReasonByHandle,
     )
   }
 
@@ -245,11 +248,25 @@ object Recognizer {
     source: String,
     components: ComponentRegistry = EmptyComponentRegistry,
     tokens: TokenTable = TokenTable.EMPTY,
+  ): RecognizedComponent? = recognizeComponent(fileName, source, components, tokens, null)
+
+  internal fun recognizeComponentNamed(fileName: String, source: String, functionName: String): RecognizedComponent? =
+    recognizeComponent(fileName, source, EmptyComponentRegistry, TokenTable.EMPTY, functionName)
+
+  private fun recognizeComponent(
+    fileName: String,
+    source: String,
+    components: ComponentRegistry,
+    tokens: TokenTable,
+    functionName: String?,
   ): RecognizedComponent? {
     val file = PsiEnv.parse(fileName, LineEndings.toLf(source))
     val pkg = file.packageFqName.asString().takeIf { it.isNotEmpty() }
     val fn = file.declarations.filterIsInstance<KtNamedFunction>()
-      .firstOrNull { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+      .firstOrNull { f ->
+        (functionName == null || f.name == functionName) &&
+          f.annotationEntries.any { it.shortName?.asString() == "Composable" }
+      }
       ?: return null
     val lookup = tokens.lookupFor(file, fileName, TokenTable.shadowedNames(fn))
     val name = fn.name ?: return null
@@ -389,7 +406,7 @@ object Recognizer {
     }
     val acceptsModifier = paramTypes["modifier"]?.let(::isModifierType) == true
     val compose = composeContext(file)
-    // ED0: a List parameter is a binding a Repeat iterates (`for (tag in tags)`).
+    // ED0: a List parameter is a binding a Repeat iterates (`tags.forEach { ... }`).
     if (compose != null) paramTypes.filter { (n, t) -> t.trim().startsWith("List<") && n !in eventParams }.keys.forEach { valueParams += it }
     val ctx = NameCtx.Component(
       valueParams,
@@ -405,6 +422,8 @@ object Recognizer {
       lookup,
       typeDecls(file),
       compose,
+      // MS4-17i: `fun MultiChoiceSegmentedButtonRowScope.ItalicButton(…)` reads its top-level widgets against that scope.
+      receiverScope = fn.receiverTypeReference?.text?.trim()?.let { compose?.scopeNamed(it) },
     )
     val root = walk.rootOf(body)
     val hasRaw = containsRawCode(root)
@@ -438,12 +457,25 @@ object Recognizer {
       diagnostic = invalidSlotUse ?: if (hasRaw) rawDiagnostic else null,
       packageName = pkg,
     )
-    return RecognizedComponent(spec, root, name, walk.psiByHandle, file, lookup, walk.condParser(), walk.rawReasons.toList())
+    return RecognizedComponent(
+      spec,
+      root,
+      name,
+      walk.psiByHandle,
+      file,
+      lookup,
+      walk.condParser(),
+      walk.rawReasons.toList(),
+      walk.rawReasonByHandle.toMap(),
+    )
   }
 
-  /** ED0 (docs/ED0_SPIKE.md): the Compose-shaped reading of [file], only while its flag is on. */
-  private fun composeContext(file: org.jetbrains.kotlin.psi.KtFile): ComposeContext? =
-    ComposeIngest.catalog()?.let { ComposeContext(it, file) }
+  /** ED0 (MS4-29): generated calls resolve only from this file's imports. */
+  private fun composeContext(file: org.jetbrains.kotlin.psi.KtFile): ComposeContext? {
+    if (!ComposeContext.mayImportGenerated(file)) return null
+    val catalog = ComposeIngest.catalog()
+    return ComposeContext(catalog, file)
+  }
 
   private fun containsRawCode(n: DocNode): Boolean = when (n) {
     is DocNode.RawCode -> true
@@ -468,7 +500,7 @@ object Recognizer {
   }
 
   private fun docNodeToWidget(n: DocNode.Widget): WidgetNode =
-    UiDocument("_", n, Contract(), 0, 0).toWidgetTree()
+    UiDocument("_", n, Contract(), 0, 0, LegacyCatalog).toWidgetTree()
 
   private fun scalarKind(typeText: String): PropKind? = when (typeText.removeSuffix("?").trim()) {
     "String" -> PropKind.Text
@@ -490,16 +522,39 @@ object Recognizer {
     private val tokens: TokenLookup = TokenLookup { null },
     /** K4: the file's top-level classes and interfaces — a Repeat's item type is read here. */
     private val typeDecls: Map<String, KtClass> = emptyMap(),
-    /** ED0: the generated catalog and the file's imports when the flag is on; null = today's grammar. */
+    /** The generated catalog and imports that resolve into it; null = today's grammar. */
     private val compose: ComposeContext? = null,
+    /** MS4-17i: the scope a component's own extension receiver gives (`fun MultiChoiceSegmentedButtonRowScope.ItalicButton()`), or null. */
+    receiverScope: String? = null,
   ) {
     private val componentNames = components.names()
+
+    /**
+     * MS4-17i: the receiver scopes of the slots enclosing the statement being read, outermost first. Kotlin resolves a
+     * scope-receiving widget (`NavigationBarItem`) to the NEAREST enclosing implicit receiver of its type, also through a
+     * wrapper that gives another scope (`NavigationBar { AnimatedVisibility { NavigationBarItem(…) } }`), so a node is
+     * matched against this chain, not only its parent's scope (§31).
+     */
+    private val scopeChain = ArrayList<String>().also { chain -> receiverScope?.let(chain::add) }
 
     /**
      * K4: each item variable in scope → its item type's members (null when the
      * type is not declared in this file: its members' types are not read).
      */
     private val itemTypes = HashMap<String, MemberTypes?>()
+    private val itemValueTypes = HashMap<String, String>()
+
+    /**
+     * MS4-29e: the Int index names in scope: the parameter of `items(count) { index -> }`, the first of `itemsIndexed { index, item -> }`
+     * and a pager's `{ page -> }` (the implicit `it` of the one-parameter forms too). A template reads one as a bare binding.
+     */
+    private var indexNames: Set<String> = emptySet()
+
+    /**
+     * MS4-29f: the lambda parameters of `items(list) { name -> }` / `itemsIndexed(list) { i, name -> }` (and the implicit `it`) whose
+     * list is a declared `List<String|Int|Long|Boolean>`, by name to the element type: a template reads one as a bare binding.
+     */
+    private val itemScalarTypes = HashMap<String, String>()
 
     /** K4: why the last template was refused for a reference's type — the argument's RawCode reason. */
     private var templateWhy: String? = null
@@ -538,6 +593,7 @@ object Recognizer {
 
     /** K3: why each RawCode node is not grammar, in source order (component diagnostics). */
     val rawReasons = mutableListOf<String>()
+    val rawReasonByHandle = mutableMapOf<Long, String>()
     private fun nextTemp() = Handle(temp--)
     private fun track(h: Handle, e: KtExpression): Handle {
       psiByHandle[h.v] = e
@@ -547,7 +603,10 @@ object Recognizer {
     /** [expr] verbatim as RawCode, recording [reason]. */
     private fun raw(expr: KtExpression, reason: String): DocNode.RawCode {
       rawReasons += reason
-      return rawNode(expr, ::nextTemp).let { it.copy(handle = track(it.handle, expr)) }
+      return rawNode(expr, ::nextTemp).let {
+        rawReasonByHandle[it.handle.v] = reason
+        it.copy(handle = track(it.handle, expr))
+      }
     }
 
     fun rootOf(body: KtBlockExpression): DocNode.Widget {
@@ -556,11 +615,32 @@ object Recognizer {
       if (ctx is NameCtx.Component) body.statements.filterIsInstance<KtProperty>().mapNotNullTo(pendingLocals) { it.name }
       // Top-level statements have no layout parent: no scope receiver in source.
       val single = body.statements.count { !isLocal(it) } == 1
+      var seenNode = false
       val statements = body.statements.mapNotNull { st ->
-        if (isLocal(st)) localWhy(st)?.let { raw(st, it) } else statementToNode(st, emptySet(), null, isRoot = single)
+        // MS4-29f (U71): a plain `val x = <expression>` that is no derived condition and comes BEFORE the first composable statement stays
+        // code the editor does not touch (no node, no RawCode); a later one stays RawCode (a node moved above it would no longer compile),
+        // as do a `var`, a delegated or annotated local and a name that shadows a parameter.
+        if (isLocal(st)) {
+          localWhy(st)?.let { if (!seenNode && isPlainValueLocal(st)) null else raw(st, it) }
+        } else {
+          seenNode = true
+          statementToNode(st, emptySet(), null, isRoot = single)
+        }
       }
+      // MS4-30 slice 3 (U71): the made-up root's handle names the body itself, so write-back merges its children there.
       return statements.singleOrNull() as? DocNode.Widget
-        ?: DocNode.Widget(nextTemp(), "Column", children = statements)
+        ?: DocNode.Widget(track(nextTemp(), body), "Column", children = statements, synthetic = true)
+    }
+
+    /** MS4-29f: [st] is a body-level `val name = <initializer>` with no delegate, modifier or annotation that shadows no parameter. */
+    private fun isPlainValueLocal(st: KtExpression): Boolean {
+      val p = st as? KtProperty ?: return false
+      val name = p.name ?: return false
+      val c = ctx as? NameCtx.Component ?: return false
+      // Compose-shaped files only: a legacy (Redwood schema) component stays opaque on a local it cannot read (K6's rule, its tests).
+      if (compose == null) return false
+      return !p.isVar && !p.hasDelegate() && p.modifierList == null && p.initializer != null &&
+        name !in c.valueParams && name !in c.eventParams && name !in c.slotParams && name !in locals && name !in intLocals
     }
 
     /**
@@ -738,35 +818,19 @@ object Recognizer {
       return DocNode.Widget(track(nextTemp(), expr), type, props, modifiers, children)
     }
 
-    // ── ED0 spike (docs/ED0_SPIKE.md): Compose-shaped code, only while its flag is on ──────────
+    // ── ED0 (docs/ED0_SPIKE.md): Compose-shaped code ────────────────────────────────────────────
 
     /** Why the last Compose argument or chain did not read (the RawCode reason). */
     private var composeWhy: String? = null
 
     /**
-     * A statement the generated catalog claims: a `for` loop (a Repeat), a call the file's imports
-     * resolve to a generated widget (a Compose node, or RawCode with the reason), or a call whose
+     * A statement the generated catalog claims: a call the file's imports resolve to a generated
+     * widget (a Compose node, or RawCode with the reason), or a call whose
      * resolution is not certain ([ComposeContext.callee]: RawCode, since read by its simple name it
      * could be taken for a legacy widget). Null = today's grammar reads it.
      */
     private fun composeStatement(expr: KtExpression, itemScope: Set<String>, parentType: String?): DocNode? {
       val cc = compose ?: return null
-      recognizeFor(expr)?.let { (items, itemVar, bodyStmts) ->
-        val had = itemVar in itemTypes
-        val outer = itemTypes[itemVar]
-        itemTypes[itemVar] = itemMemberTypes(items)
-        val children = try {
-          bodyStmts.map { statementToNode(it, itemScope + itemVar, parentType) }
-        } finally {
-          if (had) itemTypes[itemVar] = outer else itemTypes.remove(itemVar)
-        }
-        return DocNode.Widget(
-          track(nextTemp(), expr),
-          "Repeat",
-          mapOf("items" to PropValue.Lit("s", s = items), "item" to PropValue.Lit("s", s = itemVar)),
-          children = children,
-        )
-      }
       val call = expr as? KtCallExpression ?: return null
       val simple = (call.calleeExpression as? org.jetbrains.kotlin.psi.KtNameReferenceExpression)?.getReferencedName() ?: return null
       return when (val c = cc.callee(simple, componentNames)) {
@@ -776,29 +840,18 @@ object Recognizer {
       }
     }
 
-    /** `for (x in items) { … }` over a list binding — the Repeat `items.forEach { x -> … }` is. */
-    private fun recognizeFor(expr: KtExpression): Triple<String, String, List<KtExpression>>? {
-      val f = expr as? org.jetbrains.kotlin.psi.KtForExpression ?: return null
-      val param = f.loopParameter ?: return null
-      if (param.destructuringDeclaration != null || param.typeReference != null) return null
-      val itemVar = param.name ?: return null
-      val range = f.loopRange?.text?.trim() ?: return null
-      val items = when (ctx) {
-        is NameCtx.Screen -> ctx.bindingsParam?.let {
-          Regex("^${Regex.escape(it)}\\.([A-Za-z_][A-Za-z0-9_]*)$").find(range)?.groupValues?.get(1)
-        }
-        is NameCtx.Component -> range.takeIf { it in ctx.valueParams }
-      } ?: return null
-      val body = (f.body as? KtBlockExpression)?.statements ?: return null
-      return Triple(items, itemVar, body)
-    }
-
     /** A call to the generated widget [fq]: its overload, arguments, modifier list and slots. */
     private fun composeNode(call: KtCallExpression, fq: String, itemScope: Set<String>, parentType: String?): DocNode {
       val cc = compose!!
       val scope = cc.scopeOf(parentType)
       composeWhy = null
-      val bound = ComposeSyntax.bind(call, cc.catalog.widgetOverloads(fq)) { p, arg -> composeFits(p, arg, scope, itemScope) }
+      val allOverloads = cc.catalog.widgetOverloads(fq)
+      // The nearest enclosing scope that some overload extends (the direct parent's first, then each outer slot's).
+      val scopedOverloads = (listOfNotNull(scope) + scopeChain.asReversed()).distinct().firstNotNullOfOrNull { s ->
+        allOverloads.filter { it.receiverScope == s }.takeIf { it.isNotEmpty() }
+      }.orEmpty()
+      val overloads = scopedOverloads.ifEmpty { allOverloads.filter { it.receiverScope == null } }
+      val bound = ComposeSyntax.bind(call, overloads) { p, arg -> composeFits(p, arg, scope, itemScope) }
       val b = when (bound) {
         is ComposeSyntax.Bound.Ok -> bound.binding
         is ComposeSyntax.Bound.No -> return raw(call, bound.why)
@@ -810,26 +863,167 @@ object Recognizer {
         val arg = b.args[p.name] ?: continue
         when (p.kind) {
           "modifier" -> modifiers = composeChain(arg.getArgumentExpression(), scope, itemScope)!!
-          "slot" -> {}
+          "slot", LAZY_CONTENT -> {}
           else -> props[p.name] = composeArg(p, arg, itemScope)!!
         }
       }
+      // MS4-29c: a `LazyListScope` block's `item { }` / `items(list) { }` calls are this node's children.
+      e.params.firstOrNull { it.kind == LAZY_CONTENT && isLazyListType(e.type) }?.let { p ->
+        val lambda = ComposeSyntax.lambdaOf(b.args.getValue(p.name))!!
+        if (isPageLambdaType(e.type)) {
+          return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, listOf(pageBlock(lambda, itemScope, carousel = isCarouselType(e.type))))
+        }
+        val blockScope = when {
+          isLazyGridType(e.type) -> "lazy:grid:"
+          isStaggeredGridType(e.type) -> "lazy:sgrid:"
+          else -> "lazy:"
+        }
+        val children = lambda.bodyExpression?.statements.orEmpty().map { lazyBlock(it, itemScope, blockScope) }
+        return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)
+      }
       val single = e.singleContentSlot
       val slotArgs = b.args.filterKeys { e.param(it)?.kind == "slot" }.entries.sortedBy { it.value.textOffset }
+      fun slotChildren(name: String, arg: org.jetbrains.kotlin.psi.KtValueArgument, parentType: String): List<DocNode> {
+        val lambda = ComposeSyntax.lambdaOf(arg)!!
+        val slotVariable = lambda.valueParameters.firstOrNull()?.name
+        if (slotVariable != null) {
+          return listOf(raw(lambda, "slot parameter `$slotVariable` is outside the Compose ingest subset"))
+        }
+        // The content gives its scope to what it holds (a slot with no receiver adds none: the outer one stays visible).
+        val given = cc.scopeOf(parentType)
+        if (given != null) scopeChain += given
+        try {
+          return lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, itemScope, parentType) }
+        } finally {
+          if (given != null) scopeChain.removeAt(scopeChain.lastIndex)
+        }
+      }
       val children = if (single != null) {
-        ComposeSyntax.lambdaOf(b.args.getValue(single.name))!!.bodyExpression?.statements.orEmpty()
-          .map { statementToNode(it, itemScope, e.type) }
+        slotChildren(single.name, b.args.getValue(single.name), e.type)
       } else {
         slotArgs.map { (name, arg) ->
           val lambda = ComposeSyntax.lambdaOf(arg)!!
           DocNode.Widget(
             track(nextTemp(), lambda),
             "slot:$name",
-            children = lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, itemScope, "${e.type}/$name") },
+            children = slotChildren(name, arg, "${e.type}/$name"),
           )
         }
       }
       return DocNode.Widget(track(nextTemp(), call), e.type, props, modifiers, children)
+    }
+
+    /**
+     * MS4-29d: a pager's `pageContent` lambda (`{ page -> … }`) is one `lazy:page` node holding the lambda's statements; the page
+     * parameter's name is its `item` (`it` when the lambda declares none). One lambda serves every page, so the node is the
+     * lambda, not a call, and its content is a `PagerScope` body (no lazy-item modifiers).
+     */
+    private fun pageBlock(lambda: KtLambdaExpression, itemScope: Set<String>, carousel: Boolean = false): DocNode {
+      val params = lambda.valueParameters
+      if (params.size > 1) return raw(lambda, if (carousel) "a carousel's item content takes one parameter (the item index)" else "a pager's page content takes one parameter (the page index)")
+      if (params.any { it.name == null }) return raw(lambda, "a destructured page parameter is outside the Compose ingest subset")
+      val name = params.singleOrNull()?.name ?: "it"
+      val scope = if (name == "_") itemScope else itemScope + name
+      val outerIndex = indexNames
+      indexNames = if (name == "_") outerIndex else outerIndex + name
+      val children = try {
+        // MS4-29e: a carousel item's content is in CarouselItemScope (`maskClip`), a pager's page in none.
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (carousel) "lazy:carousel" else "lazy:page") }
+      } finally {
+        indexNames = outerIndex
+      }
+      return DocNode.Widget(track(nextTemp(), lambda), "lazy:page", mapOf("item" to PropValue.Lit("s", s = name)), children = children)
+    }
+
+    /**
+     * MS4-29c: one statement of a lazy list's content. `item { … }`, `items(source) { x -> … }` and `itemsIndexed(source) { i, x -> … }`
+     * are nodes of the types `lazy:item` / `lazy:items` / `lazy:itemsIndexed` that hold the block's statements as children. The source,
+     * `key` and `contentType` stay code references (a String literal of the source text, as a `Repeat`'s list does), and the item's
+     * names are `item` / `index`. Anything else in the block is RawCode with the reason.
+     */
+    private fun lazyBlock(st: KtExpression, itemScope: Set<String>, blockScope: String = "lazy:"): DocNode {
+      val call = st as? KtCallExpression
+        ?: return raw(st, "a lazy list's content holds `item { }`, `items(…) { }` and `itemsIndexed(…) { }` calls only")
+      val name = call.calleeExpression?.text.orEmpty()
+      if (name !in LAZY_BLOCKS || call.typeArgumentList != null) {
+        return raw(st, "`${call.calleeExpression?.text}(…)` is not `item { }`, `items(…) { }` or `itemsIndexed(…) { }`")
+      }
+      val props = LinkedHashMap<String, PropValue>()
+      var lambda: KtLambdaExpression? = call.lambdaArguments.firstOrNull()?.getLambdaExpression()
+      // `item(key, contentType)` and `items(source, key, contentType)`, positional or named.
+      val order = if (name == "item") listOf("key", "contentType") else listOf("items", "key", "contentType")
+      var position = 0
+      for (arg in call.valueArguments) {
+        if (arg is org.jetbrains.kotlin.psi.KtLambdaArgument) continue
+        val expression = arg.getArgumentExpression() ?: return raw(st, "`$name(…)` has an empty argument")
+        val given = arg.getArgumentName()?.asName?.asString()
+        val key = given ?: order.getOrNull(position++) ?: return raw(st, "`$name(…)` has more positional arguments than its parameters")
+        when (key) {
+          "itemContent", "content" -> lambda = ComposeSyntax.lambdaOf(arg) ?: return raw(st, "`$key` is not a `{ … }` lambda")
+          "items", "count" -> props["items"] = PropValue.Lit("s", s = expression.text.trim())
+          "key", "contentType" -> props[key] = PropValue.Lit("s", s = expression.text.trim())
+          else -> return raw(st, "`$name(…)` argument `$key` is outside the lazy-list subset")
+        }
+      }
+      if (lambda == null) return raw(st, "`$name(…)` has no `{ … }` content")
+      if (name != "item" && "items" !in props) return raw(st, "`$name(…)` has no list")
+      val params = lambda.valueParameters
+      val expected = when (name) {
+        "item" -> 0
+        "items" -> 1
+        else -> 2
+      }
+      if (params.size > expected) return raw(st, "`$name` content takes at most $expected parameter(s)")
+      val names = params.map { it.name }
+      if (names.any { it == null }) return raw(st, "a destructured parameter of `$name` content is outside the Compose ingest subset")
+      val declared = names.filterNotNull().filter { it != "_" }
+      val implicit = if (name == "items" && params.isEmpty()) listOf("it") else emptyList()
+      val itemName: String?
+      when (name) {
+        "items" -> itemName = names.firstOrNull() ?: "it"
+        "itemsIndexed" -> {
+          itemName = names.getOrNull(1) ?: "it"
+          props["index"] = PropValue.Lit("s", s = names.getOrNull(0) ?: "_")
+        }
+        else -> itemName = null
+      }
+      if (itemName != null) props["item"] = PropValue.Lit("s", s = itemName)
+      val scope = itemScope + declared + implicit
+      // K4: the item's members are typed by the list's element type, when the source is a declared field.
+      val field = props["items"]?.let { (it as PropValue.Lit).s }?.let { source ->
+        when (ctx) {
+          is NameCtx.Screen -> ctx.bindingsParam?.let { Regex("^${Regex.escape(it)}\\.([A-Za-z_][A-Za-z0-9_]*)$").find(source)?.groupValues?.get(1) }
+          is NameCtx.Component -> source.takeIf { it in ctx.valueParams }
+        }
+      }
+      // MS4-29e: `items(count) { index -> }` (an Int count) and `itemsIndexed`'s first parameter are indices, not items.
+      val countItems = name == "items" && isCountSource(props["items"]?.let { (it as PropValue.Lit).s }.orEmpty())
+      val indexName = when {
+        countItems -> itemName
+        name == "itemsIndexed" -> names.getOrNull(0) ?: "_"
+        else -> null
+      }?.takeIf { it != "_" }
+      val typed = if (itemName != null && field != null && !countItems) itemName else null
+      val had = typed != null && typed in itemTypes
+      val outer = typed?.let { itemTypes[it] }
+      if (typed != null) itemTypes[typed] = itemMemberTypes(field!!)
+      // MS4-29f: a name this block declares shadows an outer scalar item; its own item is one when the list's element is a scalar.
+      val outerScalars = HashMap(itemScalarTypes)
+      (declared + implicit).forEach { itemScalarTypes.remove(it) }
+      // An item named like an enclosing index (a pager's implicit `it`, an outer `index`) would read as that index: not read.
+      if (typed != null && typed !in indexNames) scalarElementType(field!!)?.let { itemScalarTypes[typed] = it }
+      val outerIndex = indexNames
+      // A name this block declares (or its implicit `it`) shadows an index of an enclosing block.
+      indexNames = (outerIndex - declared.toSet() - implicit.toSet()) + listOfNotNull(indexName)
+      val children = try {
+        lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "$blockScope$name") }
+      } finally {
+        indexNames = outerIndex
+        if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
+        itemScalarTypes.clear()
+        itemScalarTypes.putAll(outerScalars)
+      }
+      return DocNode.Widget(track(nextTemp(), call), "lazy:$name", props, children = children)
     }
 
     /** Null when [arg] reads as [p]'s kind; else why not. */
@@ -838,6 +1032,8 @@ object Recognizer {
       return when (p.kind) {
         "modifier" -> if (composeChain(arg.getArgumentExpression(), scope, itemScope) != null) null else composeWhy
         "slot" -> if (ComposeSyntax.lambdaOf(arg) != null) null else "a slot takes a `{ … }` lambda"
+        LAZY_CONTENT -> if (ComposeSyntax.lambdaOf(arg) != null) null else "a lazy list's content takes a `{ … }` lambda"
+        "block" -> if (composeArg(p, arg, itemScope) != null) null else composeWhy
         else -> if (composeArg(p, arg, itemScope) != null) null else composeWhy ?: "`${arg.text.oneLine()}` is outside the grammar"
       }
     }
@@ -852,12 +1048,27 @@ object Recognizer {
       val ve = arg.getArgumentExpression() ?: return null.also { composeWhy = "an empty argument" }
       val t = ve.text.trim()
       fun no(why: String): PropValue? = null.also { composeWhy = why }
+      if (p.kind == "block") {
+        // MS4-17i: a `Modifier.semantics { … }` block, kept as its recorded commands (SemanticsBlocks).
+        val lambda = ComposeSyntax.lambdaOf(arg) ?: return no("a block takes a `{ … }` lambda")
+        return when (val r = SemanticsBlocks.read(lambda)) {
+          is ComposeValues.Read.Ok -> PropValue.Lit("c", s = r.json)
+          is ComposeValues.Read.No -> no(r.why)
+        }
+      }
       if (p.kind == "event") {
         return parseValue(ve, ctx, itemScope, componentNames) as? PropValue.Action
           ?: no("`${t.oneLine()}` is not an action (`{ b.x() }`, `b::x`, or a component's event parameter)")
       }
       if (t == "null") return if (p.nullable) PropValue.Lit("c", s = "null") else no("`null` for the non-null `${p.name}`")
-      if (t in itemScope) return PropValue.Bind(t)
+      if (t in itemScope) {
+        val actualType = itemValueTypes[t]
+        return if (actualType == null || actualType == p.type) {
+          PropValue.Bind(t)
+        } else {
+          no("`$t` is a ${actualType.substringAfterLast('.')} binding, not a ${p.type?.substringAfterLast('.')}")
+        }
+      }
       when (val v = parseValue(ve, ctx, itemScope, componentNames)) {
         is PropValue.Bind -> return v
         is PropValue.Action -> return no("an action is not a ${p.type?.substringAfterLast('.')}")
@@ -942,7 +1153,7 @@ object Recognizer {
      */
     private fun tokenArg(type: String, name: String, text: String): PropValue.Token? {
       val token = tokens.lookup(text) ?: return null
-      return token.takeIf { tokenFits(propSourceType(type, name, components), litValue(it.value)) }
+      return token.takeIf { tokenFits(LegacyCatalog.propSourceType(type, name, components), litValue(it.value)) }
     }
 
     /**
@@ -951,7 +1162,7 @@ object Recognizer {
      * reference ([templateRef]); otherwise null (the call stays RawCode).
      */
     private fun templateArg(type: String, name: String, ve: KtExpression, itemScope: Set<String>): PropValue.Template? {
-      if (propSourceType(type, name, components) != "String") return null
+      if (LegacyCatalog.propSourceType(type, name, components) != "String") return null
       return TemplateSyntax.parse(ve) { templateRef(it, itemScope) }
     }
 
@@ -962,12 +1173,46 @@ object Recognizer {
      * is not grammar.
      */
     private fun templateRef(e: KtExpression, itemScope: Set<String>): PropValue? =
+      indexRef(e) ?: scalarItemRef(e, itemScope) ?: templateRefValue(e, itemScope)
+
+    /**
+     * MS4-29f: a template part that is the bare name of a lazy block's item whose list is a declared scalar list (`List<String>`,
+     * `Int`, `Long`, `Boolean`: the types a template prints alike on the device and in the preview). A member or call on it is not read.
+     */
+    private fun scalarItemRef(e: KtExpression, itemScope: Set<String>): PropValue? {
+      val name = (e as? org.jetbrains.kotlin.psi.KtNameReferenceExpression)?.getReferencedName() ?: return null
+      return PropValue.Bind(name).takeIf { name in itemScope && name in itemScalarTypes }
+    }
+
+    /**
+     * MS4-29e: a template part over a lazy block's or a pager's Int index: the bare name, or arithmetic over it and Int literals
+     * (`index + 1`, `page * 2`). Any other name or operand is not read here (null).
+     */
+    private fun indexRef(e: KtExpression): PropValue? {
+      if (indexNames.isEmpty()) return null
+      val t = e.text.trim()
+      if (t in indexNames) return PropValue.Bind(t)
+      val read = ArithSyntax.readInt(e) { x ->
+        val n = x.text.trim()
+        if (n in indexNames) {
+          ArithSyntax.Operand(PropValue.Bind(n), null)
+        } else {
+          ArithSyntax.Operand(null, "`${n.oneLine()}` is not an index or an Int literal (a template over an index reads those only)")
+        }
+      }
+      return (read as? ArithRead.Ok)?.value?.takeIf { it is PropValue.Arith }
+    }
+
+    private fun templateRefValue(e: KtExpression, itemScope: Set<String>): PropValue? =
       when (val v = parseValue(e, ctx, itemScope, componentNames)) {
         // K4: only a type the device (Kotlin/JS) and the preview print alike — never a
         // Double/Float (`1` vs `1.0`) or a nullable value (`null` vs nothing).
         is PropValue.Bind -> {
           val type = declaredType(v)
-          if (dev.keliver.portal.templateRefTypeFits(type)) {
+          if ('.' in v.field && v.field.substringBefore('.') in itemScalarTypes) {
+            // MS4-29f: `name.length` of a `List<String>` item is a member of a String, not a field the item type could declare.
+            null.also { templateWhy = "a template does not read `${e.text.trim()}`: `${v.field.substringBefore('.')}` is a ${itemScalarTypes[v.field.substringBefore('.')]} item, not a record with fields" }
+          } else if (dev.keliver.portal.templateRefTypeFits(type)) {
             v
           } else {
             null.also { templateWhy = refusedRefWhy(e.text.trim(), type!!) }
@@ -1000,10 +1245,27 @@ object Recognizer {
      * type not declared in this file, a field contract write-back adds).
      */
     private fun declaredType(b: PropValue.Bind): String? = when {
+      b.field in itemScalarTypes -> itemScalarTypes[b.field]
       '.' in b.field -> itemTypes[b.field.substringBefore('.')]?.typeOf(b.field.substringAfter('.'))
       ctx is NameCtx.Screen -> ctx.fieldTypes[b.field] ?: ctx.undeclared
       ctx is NameCtx.Component -> ctx.paramTypes[b.field]
       else -> null
+    }
+
+    /** MS4-29e: whether `items(`[source]`)` counts: an Int literal, a field declared Int, or a `size`/`count()`. */
+    private fun isCountSource(source: String): Boolean = when {
+      Regex("^\\d+$").matches(source) -> true
+      Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> true
+      else -> (parseValue(PsiEnv.factory.createExpression(source), ctx) as? PropValue.Bind)?.let(::declaredType)?.removePrefix("kotlin.") == "Int"
+    }
+
+    /** MS4-29f: the element type of the list field [items] when it is a scalar a template prints alike on the device and in the preview. */
+    private fun scalarElementType(items: String): String? {
+      val listType = when (ctx) {
+        is NameCtx.Screen -> ctx.fieldTypes[items]
+        is NameCtx.Component -> ctx.paramTypes[items]
+      }
+      return listElementName(listType)?.takeIf { it in setOf("String", "Int", "Long", "Boolean") }
     }
 
     /** K4: the members of the element type of the list field [items], when that type is declared in this file. */
@@ -1023,7 +1285,7 @@ object Recognizer {
      */
     private fun listArg(type: String, name: String, ve: KtExpression, itemScope: Set<String>): PropValue? {
       if (widgetSpec(type) == null) return null
-      val tag = listKindOf(propSourceType(type, name, components)) ?: return null
+      val tag = listKindOf(LegacyCatalog.propSourceType(type, name, components)) ?: return null
       val element = listElementType(tag)
       val items = ListSyntax.elements(ve)?.map { e ->
         val lit = parseLiteral(e.text.trim())
@@ -1072,7 +1334,7 @@ object Recognizer {
      * why, when it is arithmetic outside the grammar).
      */
     private fun arithArg(type: String, name: String, ve: KtExpression, itemScope: Set<String>): PropValue? {
-      val read = when (propSourceType(type, name, components)) {
+      val read = when (LegacyCatalog.propSourceType(type, name, components)) {
         "Int" -> {
           if (ctx is NameCtx.Component) intLocals[ve.text.trim()]?.let { return it }
           ArithSyntax.readInt(ve, operands(itemScope, dp = false))

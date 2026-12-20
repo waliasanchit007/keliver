@@ -22,401 +22,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /**
- * The guest's proxy of the host's `androidx.compose.material3.SheetState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 4.
- */
-@Stable
-public class SheetState(public val remote: RemoteObject) {
-  /** The property the state's widget sends. */
-  public val wire: RemoteObjectWire get() = remote.wire
-
-  /** The widget's event: the host's report. */
-  public fun onHostReport(report: RemoteReport) {
-    remote.onHostReport(report)
-  }
-
-  /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
-  public val currentValue: dev.keliver.compose.material3.SheetValue get() = remote.read(9)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SheetValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SheetValue.entries.first()
-
-  /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
-  public val targetValue: dev.keliver.compose.material3.SheetValue get() = remote.read(10)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SheetValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SheetValue.entries.first()
-
-  /** The host's `isVisible`, as last reported (observed from the first read; at most once a frame). */
-  public val isVisible: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
-
-  /** The host's `isAnimationRunning`, as last reported (observed from the first read; at most once a frame). */
-  public val isAnimationRunning: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: false
-
-  /** The host's `hasExpandedState`, as last reported (observed from the first read; at most once a frame). */
-  public val hasExpandedState: kotlin.Boolean get() = remote.read(3)?.jsonPrimitive?.booleanOrNull ?: false
-
-  /** The host's `hasPartiallyExpandedState`, as last reported (observed from the first read; at most once a frame). */
-  public val hasPartiallyExpandedState: kotlin.Boolean get() = remote.read(4)?.jsonPrimitive?.booleanOrNull ?: false
-
-  @Deprecated("Keliver: `SheetState.requireOffset` returns a value synchronously: the host's answer cannot be waited for in composition.", level = DeprecationLevel.ERROR)
-  public fun requireOffset(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
-
-  /** `expand()` on the host's state; returns when the host's call returns. */
-  public suspend fun expand() {
-    remote.call(5, kotlinx.serialization.json.buildJsonObject {
-
-    })
-  }
-
-  /** `partialExpand()` on the host's state; returns when the host's call returns. */
-  public suspend fun partialExpand() {
-    remote.call(6, kotlinx.serialization.json.buildJsonObject {
-
-    })
-  }
-
-  /** `show()` on the host's state; returns when the host's call returns. */
-  public suspend fun show() {
-    remote.call(7, kotlinx.serialization.json.buildJsonObject {
-
-    })
-  }
-
-  /** `hide()` on the host's state; returns when the host's call returns. */
-  public suspend fun hide() {
-    remote.call(8, kotlinx.serialization.json.buildJsonObject {
-
-    })
-  }
-}
-
-/**
- * Creates the proxy of a host `SheetState`, made on the host by `rememberModalBottomSheetState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- */
-@Composable
-public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false): SheetState {
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 4, "SheetState", listOf()) {
-      kotlinx.serialization.json.buildJsonObject {
-        put("skipPartiallyExpanded", kotlinx.serialization.json.JsonPrimitive(skipPartiallyExpanded))
-      }
-    }
-  }
-  return remember(remote) { SheetState(remote) }
-}
-
-/**
- * The guest's proxy of the host's `androidx.compose.material3.DatePickerState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 5.
- */
-@Stable
-public class DatePickerState(public val remote: RemoteObject) {
-  /** The property the state's widget sends. */
-  public val wire: RemoteObjectWire get() = remote.wire
-
-  /** The widget's event: the host's report. */
-  public fun onHostReport(report: RemoteReport) {
-    remote.onHostReport(report)
-  }
-
-  /** The host's `selectedDateMillis`, as last reported (observed from the first read; at most once a frame). */
-  public var selectedDateMillis: kotlin.Long?
-    get() = remote.read(1)?.jsonPrimitive?.longOrNull
-    set(value) {
-      remote.assign(1, if (value == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(value), 2, kotlinx.serialization.json.buildJsonObject {
-        put("value", if (value == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(value))
-      })
-    }
-
-
-  /** The host's `displayedMonthMillis`, as last reported (observed from the first read; at most once a frame). */
-  public var displayedMonthMillis: kotlin.Long
-    get() = remote.read(3)?.jsonPrimitive?.longOrNull ?: 0L
-    set(value) {
-      remote.assign(3, kotlinx.serialization.json.JsonPrimitive(value), 4, kotlinx.serialization.json.buildJsonObject {
-        put("value", kotlinx.serialization.json.JsonPrimitive(value))
-      })
-    }
-
-
-  @Deprecated("Keliver: `DatePickerState.displayMode` (DisplayMode) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val displayMode: Nothing get() = error("not remote")
-
-  @Deprecated("Keliver: `DatePickerState.yearRange` (IntRange) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val yearRange: Nothing get() = error("not remote")
-
-  @Deprecated("Keliver: `DatePickerState.selectableDates` (SelectableDates) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val selectableDates: Nothing get() = error("not remote")
-
-  @Deprecated("Keliver: `DatePickerState.locale` (Locale) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val locale: Nothing get() = error("not remote")
-}
-
-/**
- * Creates the proxy of a host `DatePickerState`, made on the host by `rememberDatePickerState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialSelectedDateMillis`'s fields (once the state has been still: a scroll reports nothing per frame unless the
- * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
- */
-@Composable
-public fun rememberDatePickerState(initialSelectedDateMillis: kotlin.Long? = null): DatePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 5, "DatePickerState", listOf(1)) {
-      kotlinx.serialization.json.buildJsonObject {
-        put("initialSelectedDateMillis", peek(1) ?: if (initialSelectedDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedDateMillis))
-      }
-    }.also { r ->
-      r.seed(1, restore.saved?.get("initialSelectedDateMillis") ?: if (initialSelectedDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedDateMillis))
-      restore.saved = null
-      restore.live = {
-        kotlinx.serialization.json.buildJsonObject {
-          r.peek(1)?.let { put("initialSelectedDateMillis", it) }
-        }
-      }
-    }
-  }
-  return remember(remote) { DatePickerState(remote) }
-}
-
-/**
- * The guest's proxy of the host's `androidx.compose.material3.DateRangePickerState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 6.
- */
-@Stable
-public class DateRangePickerState(public val remote: RemoteObject) {
-  /** The property the state's widget sends. */
-  public val wire: RemoteObjectWire get() = remote.wire
-
-  /** The widget's event: the host's report. */
-  public fun onHostReport(report: RemoteReport) {
-    remote.onHostReport(report)
-  }
-
-  /** The host's `selectedStartDateMillis`, as last reported (observed from the first read; at most once a frame). */
-  public val selectedStartDateMillis: kotlin.Long? get() = remote.read(1)?.jsonPrimitive?.longOrNull
-
-  /** The host's `selectedEndDateMillis`, as last reported (observed from the first read; at most once a frame). */
-  public val selectedEndDateMillis: kotlin.Long? get() = remote.read(2)?.jsonPrimitive?.longOrNull
-
-  /** The host's `displayedMonthMillis`, as last reported (observed from the first read; at most once a frame). */
-  public var displayedMonthMillis: kotlin.Long
-    get() = remote.read(3)?.jsonPrimitive?.longOrNull ?: 0L
-    set(value) {
-      remote.assign(3, kotlinx.serialization.json.JsonPrimitive(value), 4, kotlinx.serialization.json.buildJsonObject {
-        put("value", kotlinx.serialization.json.JsonPrimitive(value))
-      })
-    }
-
-
-  @Deprecated("Keliver: `DateRangePickerState.displayMode` (DisplayMode) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val displayMode: Nothing get() = error("not remote")
-
-  @Deprecated("Keliver: `DateRangePickerState.yearRange` (IntRange) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val yearRange: Nothing get() = error("not remote")
-
-  @Deprecated("Keliver: `DateRangePickerState.selectableDates` (SelectableDates) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val selectableDates: Nothing get() = error("not remote")
-
-  @Deprecated("Keliver: `DateRangePickerState.locale` (Locale) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val locale: Nothing get() = error("not remote")
-
-  /** `setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)` on the host's state; sent, not awaited. */
-  public fun setSelection(startDateMillis: kotlin.Long?, endDateMillis: kotlin.Long?) {
-    remote.send(5, kotlinx.serialization.json.buildJsonObject {
-      put("startDateMillis", if (startDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(startDateMillis))
-      put("endDateMillis", if (endDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(endDateMillis))
-    })
-  }
-}
-
-/**
- * Creates the proxy of a host `DateRangePickerState`, made on the host by `rememberDateRangePickerState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialSelectedStartDateMillis`, `initialSelectedEndDateMillis`'s fields (once the state has been still: a scroll reports nothing per frame unless the
- * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
- */
-@Composable
-public fun rememberDateRangePickerState(initialSelectedStartDateMillis: kotlin.Long? = null, initialSelectedEndDateMillis: kotlin.Long? = null): DateRangePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 6, "DateRangePickerState", listOf(1, 2)) {
-      kotlinx.serialization.json.buildJsonObject {
-        put("initialSelectedStartDateMillis", peek(1) ?: if (initialSelectedStartDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedStartDateMillis))
-        put("initialSelectedEndDateMillis", peek(2) ?: if (initialSelectedEndDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedEndDateMillis))
-      }
-    }.also { r ->
-      r.seed(1, restore.saved?.get("initialSelectedStartDateMillis") ?: if (initialSelectedStartDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedStartDateMillis))
-      r.seed(2, restore.saved?.get("initialSelectedEndDateMillis") ?: if (initialSelectedEndDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedEndDateMillis))
-      restore.saved = null
-      restore.live = {
-        kotlinx.serialization.json.buildJsonObject {
-          r.peek(1)?.let { put("initialSelectedStartDateMillis", it) }
-          r.peek(2)?.let { put("initialSelectedEndDateMillis", it) }
-        }
-      }
-    }
-  }
-  return remember(remote) { DateRangePickerState(remote) }
-}
-
-/**
- * The guest's proxy of the host's `androidx.compose.material3.TimePickerState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 7.
- */
-@Stable
-public class TimePickerState(public val remote: RemoteObject) {
-  /** The property the state's widget sends. */
-  public val wire: RemoteObjectWire get() = remote.wire
-
-  /** The widget's event: the host's report. */
-  public fun onHostReport(report: RemoteReport) {
-    remote.onHostReport(report)
-  }
-
-  /** The host's `minute`, as last reported (observed from the first read; at most once a frame). */
-  public var minute: kotlin.Int
-    get() = remote.read(1)?.jsonPrimitive?.intOrNull ?: 0
-    set(value) {
-      remote.assign(1, kotlinx.serialization.json.JsonPrimitive(value), 2, kotlinx.serialization.json.buildJsonObject {
-        put("value", kotlinx.serialization.json.JsonPrimitive(value))
-      })
-    }
-
-
-  /** The host's `hour`, as last reported (observed from the first read; at most once a frame). */
-  public var hour: kotlin.Int
-    get() = remote.read(3)?.jsonPrimitive?.intOrNull ?: 0
-    set(value) {
-      remote.assign(3, kotlinx.serialization.json.JsonPrimitive(value), 4, kotlinx.serialization.json.buildJsonObject {
-        put("value", kotlinx.serialization.json.JsonPrimitive(value))
-      })
-    }
-
-
-  /** The host's `is24hour`, as last reported (observed from the first read; at most once a frame). */
-  public var is24hour: kotlin.Boolean
-    get() = remote.read(5)?.jsonPrimitive?.booleanOrNull ?: false
-    set(value) {
-      remote.assign(5, kotlinx.serialization.json.JsonPrimitive(value), 6, kotlinx.serialization.json.buildJsonObject {
-        put("value", kotlinx.serialization.json.JsonPrimitive(value))
-      })
-    }
-
-
-  @Deprecated("Keliver: `TimePickerState.selection` (TimePickerSelectionMode) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val selection: Nothing get() = error("not remote")
-}
-
-/**
- * Creates the proxy of a host `TimePickerState`, made on the host by `rememberTimePickerState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialHour`, `initialMinute`'s fields (once the state has been still: a scroll reports nothing per frame unless the
- * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
- */
-@Composable
-public fun rememberTimePickerState(initialHour: kotlin.Int = 0, initialMinute: kotlin.Int = 0): TimePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 7, "TimePickerState", listOf(3, 1)) {
-      kotlinx.serialization.json.buildJsonObject {
-        put("initialHour", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialHour))
-        put("initialMinute", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialMinute))
-      }
-    }.also { r ->
-      r.seed(3, restore.saved?.get("initialHour") ?: kotlinx.serialization.json.JsonPrimitive(initialHour))
-      r.seed(1, restore.saved?.get("initialMinute") ?: kotlinx.serialization.json.JsonPrimitive(initialMinute))
-      restore.saved = null
-      restore.live = {
-        kotlinx.serialization.json.buildJsonObject {
-          r.peek(3)?.let { put("initialHour", it) }
-          r.peek(1)?.let { put("initialMinute", it) }
-        }
-      }
-    }
-  }
-  return remember(remote) { TimePickerState(remote) }
-}
-
-/**
- * The guest's proxy of the host's `androidx.compose.material3.TooltipState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 8.
- */
-@Stable
-public class TooltipState(public val remote: RemoteObject) {
-  /** The property the state's widget sends. */
-  public val wire: RemoteObjectWire get() = remote.wire
-
-  /** The widget's event: the host's report. */
-  public fun onHostReport(report: RemoteReport) {
-    remote.onHostReport(report)
-  }
-
-  @Deprecated("Keliver: `TooltipState.transition` (MutableTransitionState<Boolean>) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val transition: Nothing get() = error("not remote")
-
-  /** The host's `isVisible`, as last reported (observed from the first read; at most once a frame). */
-  public val isVisible: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
-
-  /** The host's `isPersistent`, as last reported (observed from the first read; at most once a frame). */
-  public val isPersistent: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: false
-
-  /** `show(mutatePriority:androidx.compose.foundation.MutatePriority)` on the host's state; returns when the host's call returns. Left to Compose's defaults: mutatePriority. */
-  public suspend fun show() {
-    remote.call(3, kotlinx.serialization.json.buildJsonObject {
-
-    })
-  }
-
-  /** `dismiss()` on the host's state; sent, not awaited. */
-  public fun dismiss() {
-    remote.send(4, kotlinx.serialization.json.buildJsonObject {
-
-    })
-  }
-
-  /** `onDispose()` on the host's state; sent, not awaited. */
-  public fun onDispose() {
-    remote.send(5, kotlinx.serialization.json.buildJsonObject {
-
-    })
-  }
-}
-
-/**
- * Creates the proxy of a host `TooltipState`, made on the host by `rememberTooltipState` with these arguments. A lambda is sampled: its value is sent
- * whenever it changes.
- * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialIsVisible`'s fields (once the state has been still: a scroll reports nothing per frame unless the
- * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
- */
-@Composable
-public fun rememberTooltipState(initialIsVisible: kotlin.Boolean = false, isPersistent: kotlin.Boolean = false): TooltipState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 8, "TooltipState", listOf(1)) {
-      kotlinx.serialization.json.buildJsonObject {
-        put("initialIsVisible", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialIsVisible))
-        put("isPersistent", kotlinx.serialization.json.JsonPrimitive(isPersistent))
-      }
-    }.also { r ->
-      r.seed(1, restore.saved?.get("initialIsVisible") ?: kotlinx.serialization.json.JsonPrimitive(initialIsVisible))
-      restore.saved = null
-      restore.live = {
-        kotlinx.serialization.json.buildJsonObject {
-          r.peek(1)?.let { put("initialIsVisible", it) }
-        }
-      }
-    }
-  }
-  return remember(remote) { TooltipState(remote) }
-}
-
-/**
  * The guest's proxy of the host's `androidx.compose.material3.SwipeToDismissBoxState`: a field is read from the host's last report (and observed from its
  * first read), a command is sent to the host. Created by the factory below. Class tag 9.
  */
 @Stable
 public class SwipeToDismissBoxState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `SwipeToDismissBoxState()` cannot be constructed in a guest: the state lives on the host. Use `rememberSwipeToDismissBoxState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -426,22 +39,28 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
   }
 
   /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
-  public val currentValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val currentValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
   /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
-  public val targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(4)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(4)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
   /** The host's `settledValue`, as last reported (observed from the first read; at most once a frame). */
-  public val settledValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val settledValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
-  /** The host's `progress`, as last reported (observed from the first read; at most once a frame). */
+  /**
+   * The host's `progress`, as last reported (observed from the first read; at most once a frame). Inside a per-frame lambda
+   * (`progress = { … }`, `Modifier.offset { … }`) the host evaluates it each frame from its own state, and it is not observed.
+   */
   public val progress: kotlin.Float get() = remote.read(1)?.jsonPrimitive?.floatOrNull ?: 0f
 
   /** The host's `dismissDirection`, as last reported (observed from the first read; at most once a frame). */
-  public val dismissDirection: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(6)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val dismissDirection: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(6)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.requireOffset` returns a value synchronously: the host's answer cannot be waited for in composition.", level = DeprecationLevel.ERROR)
-  public fun requireOffset(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
+  /**
+   * The host's `requireOffset()`, as last reported (observed from the first read; at most once a frame). Inside a per-frame lambda
+   * (`Modifier.offset { … }`) the host evaluates it each frame from its own state. Throws, as Compose does, before the host has a value.
+   */
+  public fun requireOffset(): kotlin.Float = remote.read(9)?.jsonPrimitive?.floatOrNull ?: throw IllegalStateException("Keliver: `SwipeToDismissBoxState.requireOffset()` was read before the host reported a value (Compose throws before it has one, too).")
 
   /** `snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)` on the host's state; returns when the host's call returns. */
   public suspend fun snapTo(targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue) {
@@ -470,11 +89,19 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
  * whenever it changes.
  */
 @Composable
-public fun rememberSwipeToDismissBoxState(): SwipeToDismissBoxState {
+public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled): SwipeToDismissBoxState {
   val remote = remember {
     RemoteObject(RemoteObject.nextId(), 9, "SwipeToDismissBoxState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
+        put("initialValue", kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       }
+    }.also { r ->
+      r.seed(3, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(4, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(5, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(6, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.perFrame(1, dev.keliver.compose.remote.PerFrameField("SwipeToDismissBoxState.progress", 0.0f, 1.0f, 0.0f, 1.0f))
+      r.perFrame(9, dev.keliver.compose.remote.PerFrameField("SwipeToDismissBoxState.requireOffset()", -1.6777216E7f, 1.6777216E7f, -1000.0f, 1000.0f))
     }
   }
   return remember(remote) { SwipeToDismissBoxState(remote) }
@@ -486,6 +113,9 @@ public fun rememberSwipeToDismissBoxState(): SwipeToDismissBoxState {
  */
 @Stable
 public class SliderState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `SliderState()` cannot be constructed in a guest: the state lives on the host. Use `rememberSliderState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -578,6 +208,9 @@ public fun rememberSliderState(value: kotlin.Float = 0f, steps: kotlin.Int = 0):
  */
 @Stable
 public class RangeSliderState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `RangeSliderState()` cannot be constructed in a guest: the state lives on the host. Use `rememberRangeSliderState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -654,6 +287,9 @@ public fun rememberRangeSliderState(activeRangeStart: kotlin.Float = 0f, activeR
  */
 @Stable
 public class TopAppBarState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `TopAppBarState()` cannot be constructed in a guest: the state lives on the host. Use `rememberTopAppBarState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -736,6 +372,9 @@ public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initia
  */
 @Stable
 public class DrawerState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `DrawerState()` cannot be constructed in a guest: the state lives on the host. Use `rememberDrawerState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -806,6 +445,7 @@ public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.Drawe
         put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       }
     }.also { r ->
+      r.seed(5, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       r.seed(3, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       restore.saved = null
       restore.live = {
@@ -824,6 +464,9 @@ public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.Drawe
  */
 @Stable
 public class SnackbarHostState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `SnackbarHostState()` cannot be constructed in a guest: the state lives on the host. Use `rememberSnackbarHostState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -861,11 +504,88 @@ public fun rememberSnackbarHostState(): SnackbarHostState {
   return remember(remote) { SnackbarHostState(remote) }
 }
 
-/** The guest's copy of the host's `androidx.compose.material3.SheetValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
-public enum class SheetValue {
-  Hidden,
-  Expanded,
-  PartiallyExpanded,
+/**
+ * The guest's proxy of the host's `androidx.compose.material3.WideNavigationRailState`: a field is read from the host's last report (and observed from its
+ * first read), a command is sent to the host. Created by the factory below. Class tag 16.
+ */
+@Stable
+public class WideNavigationRailState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `WideNavigationRailState()` cannot be constructed in a guest: the state lives on the host. Use `rememberWideNavigationRailState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
+  /** The property the state's widget sends. */
+  public val wire: RemoteObjectWire get() = remote.wire
+
+  /** The widget's event: the host's report. */
+  public fun onHostReport(report: RemoteReport) {
+    remote.onHostReport(report)
+  }
+
+  /** The host's `isAnimating`, as last reported (observed from the first read; at most once a frame). */
+  public val isAnimating: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
+  public val targetValue: dev.keliver.compose.material3.WideNavigationRailValue get() = remote.read(2)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.WideNavigationRailValue.Collapsed
+
+  /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
+  public val currentValue: dev.keliver.compose.material3.WideNavigationRailValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.WideNavigationRailValue.Collapsed
+
+  /** `expand()` on the host's state; returns when the host's call returns. */
+  public suspend fun expand() {
+    remote.call(4, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  /** `collapse()` on the host's state; returns when the host's call returns. */
+  public suspend fun collapse() {
+    remote.call(5, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  /** `toggle()` on the host's state; returns when the host's call returns. */
+  public suspend fun toggle() {
+    remote.call(6, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  /** `snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)` on the host's state; returns when the host's call returns. */
+  public suspend fun snapTo(targetValue: dev.keliver.compose.material3.WideNavigationRailValue) {
+    remote.call(7, kotlinx.serialization.json.buildJsonObject {
+      put("targetValue", kotlinx.serialization.json.JsonPrimitive(targetValue.name))
+    })
+  }
+}
+
+/**
+ * Creates the proxy of a host `WideNavigationRailState`, made on the host by `rememberWideNavigationRailState` with these arguments. A lambda is sampled: its value is sent
+ * whenever it changes.
+ * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
+ * reported of `initialValue`'s fields (once the state has been still: a scroll reports nothing per frame unless the
+ * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ */
+@Composable
+public fun rememberWideNavigationRailState(initialValue: dev.keliver.compose.material3.WideNavigationRailValue = WideNavigationRailValue.Collapsed): WideNavigationRailState {
+  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember {
+    RemoteObject(RemoteObject.nextId(), 16, "WideNavigationRailState", listOf(3)) {
+      kotlinx.serialization.json.buildJsonObject {
+        put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      }
+    }.also { r ->
+      r.seed(2, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(3, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      restore.saved = null
+      restore.live = {
+        kotlinx.serialization.json.buildJsonObject {
+          r.peek(3)?.let { put("initialValue", it) }
+        }
+      }
+    }
+  }
+  return remember(remote) { WideNavigationRailState(remote) }
 }
 
 /** The guest's copy of the host's `androidx.compose.material3.SwipeToDismissBoxValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
@@ -885,5 +605,11 @@ public enum class DrawerValue {
 public enum class SnackbarResult {
   Dismissed,
   ActionPerformed,
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.WideNavigationRailValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class WideNavigationRailValue {
+  Collapsed,
+  Expanded,
 }
 

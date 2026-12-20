@@ -1,0 +1,23 @@
+// MS4-11's fixture app: the app components' host widget interfaces, from the schema by
+// keliver-tooling-codegen. JS as well as the JVM: the guest stubs (compose) build on it.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.generator.widget'
+
+kotlin {
+  jvm()
+  js {
+    nodejs()
+  }
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeValues
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.appComponentsFixtureSchema
+  type = 'example.app.schema.FixtureComponents'
+}

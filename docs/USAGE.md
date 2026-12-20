@@ -456,7 +456,92 @@ keliver-generator-modifiers      = { id = "dev.keliver.generator.modifiers", ver
 # Optional, from 0.5.0, on the Android app module: a baseline profile for the generated host code
 # (off unless applied; docs/DEVICE_HOST.md, "Baseline profiles").
 keliver-generator-host-baseline-profile = { id = "dev.keliver.generator.host-baseline-profile", version.ref = "keliver" }
+# Experimental, 0.5.0: your own composables as app components (below).
+keliver-app-components = { id = "dev.keliver.app-components", version.ref = "keliver" }
 ```
+
+### App components: your own composables in guest screens (0.5.0, experimental)
+
+Annotate a composable in your **commonMain** with `@KeliverAppComponent`. It comes from
+`dev.keliver:keliver-compose-annotations` and needs `@OptIn(ExperimentalKeliverAppComponentsApi::class)`.
+A guest screen can then call that composable by the same name, from `dev.keliver.<your package>`, and
+the host draws your real function. Apply `dev.keliver.app-components` to the module that declares the
+composable. That module needs a `jvm()` target, because the generator reads the signatures from its
+JVM classes. If your shared UI module has none (Android and iOS only), put the exported components in
+a small dedicated components module that has one; that module needs a JVM `actual` only for what it
+declares. Then point `keliverAppComponents { … }` at four modules of yours:
+
+- the group's schema module (`dev.keliver.schema`);
+- its widget module (`dev.keliver.generator.widget`);
+- its guest module (`dev.keliver.generator.compose`, on top of `keliver-compose-core-compose`);
+- its host module (Compose UI, on top of `keliver-compose-core-composeui`, depending on your module).
+
+Name your root as well (`root { packageName; name; schemaDir }`). Keliver's groups keep Keliver's
+tags in it (core at 10), and your group takes **100**.
+
+The bundle module (the one that applies `app.cash.zipline` or `dev.keliver.zipline`) is usually not the module
+that applies `dev.keliver.app-components`: it depends on your guest module. It applies
+`dev.keliver.compose-manifest`, which writes the generated groups and levels the guest compiled against into
+the signed manifest (`keliver.compose`; design §33), and **names your group's key itself**:
+
+```
+keliverComposeManifest {
+  requiredKeys.add("100")
+}
+```
+
+If no klib on the bundle module's JS classpath carries the key-100 item, the build fails and says where the
+item should have come from, instead of producing a bundle that no host can gate. (`keliver-new-publish-target` writes the plugin and this block for an app on 0.5.0 or later that has app components;
+an app on 0.4 does not get them, the plugin is not in 0.4's libraries.)
+
+`generateKeliverAppComponents` writes the group and appends to its lock, `keliver-app.lock.json`,
+which you commit beside the module. `checkKeliverAppComponents` runs as part of `check`. It fails
+when a generated file is stale, when a component was removed or its signature changed (old bundles
+still send its tag), or when the lock was edited by hand.
+
+To change a signature, keep the old function annotated beside the new one. Mark it
+`@Deprecated(level = HIDDEN)` when the new one only adds parameters with defaults, as Compose does.
+Leave it as a plain annotated overload when a parameter's type changes. The plugin refuses, and says
+why, a component that is:
+
+- declared outside commonMain;
+- not public, or not `@Composable`;
+- a member of a class, or has a receiver or type parameters;
+- given a parameter the generated API cannot carry, such as one of your own classes;
+- given a default that names one of your own declarations (use a literal or a Compose value such as
+  `MaterialTheme.colorScheme.primary`; your host module then depends on Material 3).
+
+**The host (0.5 line).** `keliver-new-production-host.sh` (with or without `--embed`) and `keliver-new-ios-host.sh`
+detect an app with components the way `keliver-new-publish-target` does (the plugin in a build file, or a
+`keliver-app.lock.json`; one implementation, `keliver-app-components.py`), and write a host that renders them and
+declares their level. The host's widget system is the app root's generated `<Root>WidgetSystem` (core, the Keliver
+groups your root lists in `keliverAppComponents { root { keliverGroups } }`, and your group), its protocol the
+root's, and `HostFeatures.kt` declares key 100 from your composeui module's own `ComposeApi.KEY` and `.LEVEL`; it declares
+coil's level only when your root lists `coil` (and the pickers and overlays levels only with the flags). It reads the names
+from your `keliverAppComponents { … }` block, in whichever build file holds it (the plugin may be applied by its id, a
+version-catalog alias or a convention plugin: the block is what counts), so the block must spell `schemaPackage`,
+`schemaName`, `hostDir` (`file('…')` or `project(':x').file('…')`) and `root { packageName; name }` as plain literals (no
+`$` interpolation), and `keliverGroups` as a list of string literals; the generated renderers must be committed (it
+refuses otherwise: run `generateKeliverAppComponents`). Your modules reach the host **from your build**, as a composite
+build: the standalone host's `settings.gradle` gets `includeBuild('..')` with the app's composeui module and the
+module that applies the host protocol generator (`dev.keliver.generator.protocol.host`, by id or catalog alias, with
+`redwoodSchema { type }` naming your root) substituted in; an `--embed` module in your own Gradle build takes them as
+project dependencies, and into another app it prints the lines for that app's `settings.gradle` (a relative
+`includeBuild` path: the two repositories must be checked out side by side). **Target requirements:** the composeui
+module must be consumable by the host: for iOS it needs `jvm()` **as well as** the iOS targets (the host's shared source
+set also compiles for the JVM), and for Android a `jvm()` or Android target; the scaffolder refuses early when the
+module's own `kotlin { }` block lacks them. `--pickers` and `--overlays` apply only to a root that lists those groups. An
+app without components, and the 0.4 line, get exactly the host they got before.
+
+[`app-components-fixture/`](../app-components-fixture) is a complete example: two components, one
+with a slot and one with an event, a nullable parameter and an expression default, and a same-source
+pixel test. Design:
+[`COMPOSE_GENERATOR_DESIGN.md` §27](COMPOSE_GENERATOR_DESIGN.md).
+**Not on Maven Central yet:** the plugin runs `keliver-compose-generator` as
+`dev.keliver:keliver-compose-generator:<plugin version>`. The build publishes it
+([MS4-54](MS4_PLAN.md): a "tool" publishing mode, no API dump), but no release carries it yet: it goes out
+with the 0.5.0 candidate (C2), so until then the plugin works only inside this repository's build or
+against a local repository.
 
 ---
 
@@ -1745,6 +1830,12 @@ silent failures here. The TL;DR:
    `adb reverse tcp:8080 tcp:8080`. Physical iOS → LAN IP or ngrok HTTPS.
    iOS additionally needs `NSExceptionDomains` in `Info.plist` for
    IP-literal URLs.
+6. **A visual that must track a gesture every frame: use the host widget**
+   (e.g. the default `PullToRefreshDefaults.Indicator`) **rather than branching
+   on a remote state's observed field** (`state.distanceFraction`,
+   `state.dismissDirection`). The guest reads the host's value as last
+   reported (at most once a frame), so a branch lags a moving gesture by one
+   frame ([KNOWN_BUGS.md](KNOWN_BUGS.md) U51).
 
 For anything mysterious, grep [KNOWN_BUGS.md](KNOWN_BUGS.md) for the symptom
 before debugging.

@@ -1,5 +1,9 @@
 # The Compose-generated guest API — design
 
+> **Reading order.** Sections are numbered in the order they were written, not the order to read them
+> in, and other documents cite the numbers, so they are not renumbered. In the file, §34 comes before
+> §31, and §37 before §36 before §35. Read by number, not by position.
+
 MS2 (Gate A) of [`PLAN_2026-11.md`](PLAN_2026-11.md), decision PD2 and workstream WS2: generate the
 guest API from Compose's own API and sources, and have hosts call the real Compose functions.
 This note fixes the generator's shape before code, as
@@ -214,7 +218,22 @@ refuses function-typed modifier properties (U6). The generated stub keeps the la
 guest, in a per-node table, and the element carries only a handle; every generated widget has a
 reserved event `modifierEvent(handle, args)` that the host's `clickable` calls. Recomposing
 replaces the lambda in the table without changing the chain, so a new lambda does not resend
-modifiers. This works on generated widgets; a legacy widget keeps its own click properties.
+modifiers. Every guest event element (click, pair, words) compares its callback's identity (by
+reference, as Compose's own `ClickableElement` does) and its wire element by value (`factory(0)`),
+so a changed capture recomposes the stub and the table gets the new lambda (equal elements would
+skip the stub and leave the old lambda, with stale captures, in the table), and a changed
+`enabled`/`selected`/`state`/threshold reaches the host; the wire modifier is unchanged for a
+lambda-only change. Where the lambda is an adapter the generator builds (`toggleable`, the words
+events), the user's callback is the element's `identity`, so the adapter does not make every call
+unequal. With strong skipping a user's lambda is memoized by its captures (stable captures are
+compared with `==`, unstable ones by instance identity), so it is new only when a capture
+changes. A modifier built outside
+composition (a plain helper function) is a new lambda on each call, so its stub recomposes on
+each parent recomposition (no wire traffic). Handles are positions in the split's table: a
+change of the chain's shape (a conditional modifier before a lambda one) renumbers them, and
+an event the host sent against the old chain reaches whatever is now at its position. The words
+events rely on no guest frame coming between a value's words and its handle
+(`ModifierWordsEventElement`). This works on generated widgets; a legacy widget keeps its own click properties.
 
 ## 9. Slots, children and scopes
 
@@ -264,10 +283,13 @@ one naming its category. First entries:
 
 ## 12. The compatibility gate (extends D2)
 
+(The plan, as written before MS4-23. What MS4-23 builds, with the exact shapes, is §33: the manifest keys
+a group by its dependency tag, not its name, and also carries the values lock's level.)
+
 - **What a bundle needs** is written by its build into the signed manifest metadata,
   `keliver.compose = "foundation-layout@1,material3@1"`: each generated group the guest depends
   on, at the level it was compiled against. Gradle reads it from the generated `ComposeApi`
-  constants of the guest's dependencies, so nobody writes it by hand (unlike `keliver.bridges`).
+  constants of the guest's dependencies, so nobody writes it by hand (nor `keliver.bridges`, which the same plugin writes from the generated bridge contracts' `MANIFEST_ITEM`s: MS4-26).
 - **The index entry is derived from the manifest**, on the same paths B4 derives `bridges`
   (`publishStatic`, republish and promotion, the relay's per-request index):
   `constraints.compose = {"foundation-layout": 1, "material3": 1}`.
@@ -327,7 +349,7 @@ one naming its category. First entries:
 | `animation` (16) | `androidx.compose.animation(.core)` | B |
 | `coil` (17) | `coil3.compose` | A: `AsyncImage` (URL model) |
 | `extras` (18) | Keliver-only, imported from `dev.keliver.compose.extras` so a reader sees it is not Compose | A: the shimmer, the one hand-written renderer |
-| app components (100+) | an app's own composables, exported by explicit opt-in | after Gate B |
+| app components (100+) | an app's own composables, exported by explicit opt-in | MS4-11 (§27): generated in the app's build |
 
 - **Groups and app size:** a host ships only the groups it includes. Gate A shipped every group
   it used; Gate B measured app size, and #244's decision 3 asked for absent groups. Built by
@@ -367,6 +389,24 @@ one naming its category. First entries:
     and widget runtime, which core shares (`sharedRuntime`: public behind `@RedwoodCodegenApi`).
     A group with a base has widgets only; its own modifiers, extras or `*Defaults` factories would
     need the base to dispatch to it (Q1's cross-group dispatch), and the generator refuses them.
+  - **The optional Material 3 groups** (dependency tags 18 and 19, SIZE_OPTIONS step 3).
+    `material3-pickers` (`TimeInput`, the picker states) and `material3-overlays` (the sheet and tooltip
+    states; their widgets come with MS4-18) are based on core as coil is, and may also hold remote objects: each has its own
+    `GeneratedRemoteObjects` (public behind `@RedwoodCodegenApi`) on core's public `RemoteHost`. A based group may name
+    `*Defaults` factories the values owner's lock already has (core's), whose stubs and replay stay core's
+    (`TimePickerColors.toCompose` is public for it: config `publicConverters`). Their guest files carry a suffix
+    (`GeneratedPickers.kt`, config `guestFileSuffix`) because they write into core's guest package.
+    **A host built without such a group** reports its widgets once and draws nothing, but the guest still binds the
+    group's state (`TimePickerState`): its setters queue commands that no host acknowledges (the queue grows, and the
+    property is re-sent on each change), and a suspend command (`SheetState.show()`) waits until its caller is
+    cancelled. MS4-23 fixes this at the gate (§33: an absent group is level 0, and a bundle that needs it is refused with
+    `compose-missing`). `AbsentGroupTest` pins that link, and that without the gate (a test, the editor's canvas) nothing
+    throws and the tree keeps rendering.
+    **Moving a declaration out of core is recorded, not removed**: core's config lists it under `moved` (`widget` or
+    `remote`, and the target group); the lock drops the entry and records `moved` (its tags stay reserved by the
+    counters), and `checkAppendOnly` accepts that one removal only while the lock's `frozen` flag is false. The
+    release step that tags `v0.5.0` sets `"frozen": true` in every product lock; after it, a move is refused by the
+    generator and by the check, and a frozen lock never unfreezes.
   - **Fresh product locks** (MS4-06, Q2). `core.lock.json` and `coil.lock.json` started over at
     level 1, with none of the prototype's history: tags from 1 with no gap, every entry at level 1.
     The product's configs therefore list no overload Compose hides (a hidden overload keeps only an
@@ -907,7 +947,10 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **The coverage report** (`corpus.<group>.report.md`, SkipUI's per-API table format): one row per lock
   entry with its support level (full, partial, defaults only, none). A `none` row always says why; the
   generator's test fails on an entry that has neither a sample nor a reason. A declaration is exempted in
-  the group's `corpus.exempt` (its spec and the reason).
+  the group's `corpus.exempt` (its spec and the reason). A declaration whose same-source samples are
+  hand-written in another module's tests is listed in `corpus.coveredBy` (its spec, the test, the sample
+  ids) and counts as covered; coil's two `AsyncImage` overloads are (MS4-05b: keliver-compose-coil-composeui's
+  `CoilSameSourceTest`, with a fake image loader, which also checks the ids against the config).
 - **Icons** (`icons-core`): one sample per allowlisted icon, drawn through a resolver the corpus writes
   from the same allowlist; the real `IconsCore` is the icon module's own tests.
 
@@ -941,27 +984,3225 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   default applies and a guest that passes `border` gets the error. `DefaultsMirror.resolve`
   does this check; the non-elevated chips and the toggle button lose `border` in the guest for now
   (the elevated chips default it to `null`, so they keep it). `ProgressIndicatorDefaults.*StrokeCap`
-  has no mirror either, so `strokeCap` is dropped from the progress indicators.
+  cannot be written as a default in the guest (a `StrokeCap` mirror exists since MS4-49b, but no default is a snapshot of
+  one), so `strokeCap` is dropped from the progress indicators and the error stubs say so.
 - **A type only a deprecated overload returns is not mirrored.** `ChipBorder` (what the deprecated
   `assistChipBorder(borderColor, …)` overloads return; Compose replaced it by `BorderStroke?`) has no
   host converter and no use, so `DefaultsMirror` leaves those overloads out and no `ChipBorder` class
-  exists in the values module.
+  exists in the values module. The rule is general in the code: a deprecated overload is left out when
+  a non-deprecated overload of the same name returns another type.
 - **A factory argument the guest did not send does not crash the host.** A mirrored factory parameter
   with no Compose default the host can write (such as `enabled` of `outlinedIconButtonBorder`) used to
-  be `error("… not sent")`; it now reports one mismatch (`reportMismatchOnce`) and the factory result is
-  null, so Compose's own default applies, as for an unknown factory tag.
+  be `error("… not sent")`; it now runs the factory with a stand-in: `true` for a Boolean (`enabled`), so
+  Compose's own factory still returns its value (a border). A parameter of another type with no default
+  reports one mismatch (`reportMismatchOnce`) and the factory result is null (as for an unknown factory
+  tag), which the border converter turns into no border.
 - **The double-tap limit of §23 applies here too.** `IconToggleButton` and its filled, tonal and
   outlined forms, and `Surface(checked)`, send `!old` from the value the guest last composed with: two
   taps before the guest recomposes send the negation twice, and the second is lost (as in
   `toggleable`, MS4-12).
-- **Lock:** `core.lock.json` reaches level 11, appended (no tag changed).
+- **Lock:** `core.lock.json` is appended, no tag changed (the lock files are the record of the level).
 - **Samples:** `M3Panel` and `M3PanelMore` (same-source pairs, 0 differing pixels) draw every generated
   widget of this PR except the determinate indicators; `M3PanelMore` includes an explicit
   `ButtonDefaults.elevatedButtonColors(containerColor = …)` call, the three other floating action
   buttons, and taps that reach the guest as `onCheckedChange(true)` for an icon toggle button and for
   `Surface(checked)`. `M3Progress` draws the indeterminate indicators with the clock paused. Google's
   material3 samples for these families join the ratchet with MS4-05b, and the corpus (§24)
-  covers every entry of these families (core: 212 full, 10 partial, 1 none; 372 samples, 367 equal). The
+  covers every entry of these families (core: 233 full, 10 partial, 1 none, after MS4-17's inputs; 403 samples with the icons, 398 equal). The
   five known differences: the four indeterminate progress indicator samples (an infinite animation, drawn
   in different clock phases by the native and the guest copy, which `M3Progress` pins equal with the clock
   paused) and #373's own `SwipeToDismissBoxState`. This row's Google-samples gate completes with MS4-05b.
+
+## 26. MS4-17: Material 3, part 2 (inputs)
+
+- **Generated:** `Checkbox`, `TriStateCheckbox`, `Switch`, `RadioButton`, `Slider(value, onValueChange, …)`,
+  `TextField(state)` and `OutlinedTextField(state)` (on `TextFieldState`), the `String`-valued
+  `TextField`/`OutlinedTextField` overloads, and `BasicTextField(state)` (the MS4-15 carry: it was an error stub).
+  `onCheckedChange`, `onClick` and `onValueChange` are K11 events with one argument (no per-frame lambda, MS4-51).
+  **A `Slider` draws the guest's `value`**, so on a device the thumb trails the finger by one guest round trip:
+  Compose's `SliderState` fires `onValueChange` on every pointer move whose value differs from the (stale) one
+  it is given, so nothing is coalesced and each move that changes the value is one event. The events stay in order, and
+  `onValueChangeFinished` arrives after the last value. (A host that kept the thumb local, as the text fields
+  below do, is MS4-17c's choice to make with the `valueRange` mirror.) `valueRange` is an error stub until MS4-17c
+  (a `ClosedFloatingPointRange` does not cross), so the supported slider runs over `0f..1f`; scale in `onValueChange`.
+- **The `String` text fields keep their text on the host (review H1).** Compose's `String` overload draws `value`
+  and applies the next keystroke to what it draws, so a value that comes back a message later loses keystrokes
+  (type `a` then `b` before the guest answers) and resets the IME's composing region. The new config key
+  `reconcileStringValue` lists `TextField(value: String)`, `OutlinedTextField(value: String)` and
+  `BasicTextField(value: String)`: their renderers call the `TextFieldValue` overload with `ReconciledText`
+  (core-composeui's `TextValueReconciler.kt`, written once). The user's typing updates a local `TextFieldValue`
+  (text, selection, composition) at once and each text change goes to the guest (`sent` counts them).
+  **The guest acknowledges (review N1).** These three widgets carry one more property than Compose's parameters:
+  `value.answered`, an `Int` (the schema's `valueAnswered`, lock tag appended at level 14, sent with `value`). The
+  guest's generated wrapper counts the value-change events its handler has run in a state and passes the count, so
+  the guest redraws, and the host learns the handler ran, even when it left the state as it was (a digits filter, a
+  `take(5)` at the cap, `onValueChange = {}`). While `answered < sent` the guest has not handled the last keystroke:
+  the local value is kept whatever the guest's `value` is (typing faster than a round trip loses nothing, an answer
+  to an older keystroke does not undo a newer one; an uppercasing guest's text stays as typed, lowercase, until it has
+  answered the last keystroke: no lost keystroke, but one round trip of the user's own case). Once `answered >= sent`
+  the guest's `value` is its answer to the last keystroke: if it differs from the local text it is adopted (the
+  filter's, the cap's, the uppercase, a reset), the composition dropped and the selection clamped, a caret at the end
+  staying at the end; if it is equal the local value stays, composition included. There is no pending list. Compared
+  with Compose, whose `String` field keeps the caret index when the value changes under it, a caret at the end moves
+  to the end of the adopted text (review N9). **A field that leaves the host's composition and comes back** (a lazy
+  list item scrolled out and in, a pager page) while the guest's widget stays starts counting `sent` from what the
+  guest had already answered (review R1; `ReconciledTextTest` pins it, and `M3InputsTest` drops and restores the field in the host's composition
+  over a live guest and checks the first keystroke after it is not reverted).
+  **Limit (review L1):** a change the guest starts itself (a timer, a network result) while a keystroke is in flight
+  is ignored by the host until the guest has answered it, and the handler's answer to that keystroke, built on the old
+  value, overwrites the guest's change on both sides; Compose would apply the change and then the keystroke on top.
+  A change started by a host event (a button) is ordered after the keystrokes in flight and is not lost. A
+  `TextFieldState` field needs none of this: the state lives on the host. **Wire change of this round:** the three `String` text fields' widgets (`TextField`, `OutlinedTextField`,
+  `BasicTextField`, the `value: String` overloads) gain the property `valueAnswered: Int` (new tag, appended to their
+  lock entries); nothing else on any wire changed. A guest built before it never sent it, which is why this is
+  pre-freeze work (those guests are this branch's).
+- **`TextFieldState` binds through the hand-written remote host.** The new config key
+  `handWrittenRemoteObjects` makes a widget parameter of that class bind as a generated remote object does (the
+  wire and a report event), and the renderer takes the real state from `handWrittenRemoteHost`
+  (core-composeui's `FoundationRemote.kt`, MS4-15) instead of `GeneratedRemoteObjects.host`. So
+  `TextFieldState` is not added to the shared `when` that links every generated state class (SIZE_OPTIONS);
+  no class is generated.
+- **`dropParams`** (new config key, `<declaration spec>#<parameter>`) leaves a defaulted parameter out of the
+  guest's function: the renderer does not pass it, so Compose's default applies on the host. `TextField(state)`
+  and `OutlinedTextField(state)` drop `labelPosition` (a type that is not mirrored) and `contentPadding`
+  (its default reads `label` and `labelPosition` and calls two `PaddingValues` factories the guest cannot mirror).
+  The guest's function does not have the parameter, so a call that passes one resolves to the full-signature error
+  stub, whose message for it says the generated API leaves it to the host's default. A `dropParams` entry
+  `<pkg>.<Owner>.<factory>#<parameter>` does the same for a `*Defaults` factory: `TextFieldDefaults.colors` and
+  `OutlinedTextFieldDefaults.colors` drop `selectionColors` (a type with no mirror), so a text field's colours can be
+  set; the text-selection colours cannot. A `dropParams`, `reconcileStringValue` or `handWrittenRemoteObjects`
+  entry that matches nothing, or a class `handWrittenRemoteHost` has no branch for, or a hand-written class in a
+  group with a base, fails the generation (`require`).
+- **Error stubs type a parameter that cannot cross as `Any?`, and keep a default for every parameter Compose
+  defaults** (`= TODO("unreachable")`, as the widget stubs). The default's text named an internal constant and a
+  type with no mirror, which did not compile in the guest module, but with no default at all
+  `TextFieldDefaults.colors(focusedContainerColor = …)` failed on 42 missing arguments instead of with the curated
+  message (the chip-border stubs had lost the defaults they had). The unreleased 0.5.0 stubs' JVM and klib
+  signatures changed with it.
+- **Segmented buttons, `Slider(state)` and `RangeSlider` stay curated error stubs** (kind `notYet`, naming the
+  follow-up). `SegmentedButton` is an extension of its row's scope (`SingleChoiceSegmentedButtonRowScope`), and the
+  generator does not pass a scope receiver into an extension widget (the scoped-row widgets of §22 are called
+  without a receiver): MS4-17b. `Slider(valueRange)` and `RangeSlider(value)` need a `ClosedFloatingPointRange<Float>`
+  mirror: MS4-17c. `Slider(state)` and its `thumb`/`track` slots read a `SliderState` every drag frame (K7) and stay
+  an error by design. The stub's message is matched by name, so it covers every `Slider` overload that is not
+  generated and says which part is missing.
+- **Text-field input options were not generated in this part (review M4); MS4-17d delivers them (§30).** As of this
+  part: `keyboardOptions`,
+  `lineLimits`, `onKeyboardAction` (`TextField(state)`, `OutlinedTextField(state)`, `BasicTextField(state)`) and
+  `keyboardOptions`, `keyboardActions`, `visualTransformation` (the `String` overloads) do not cross. `KeyboardOptions`
+  and `KeyboardActions` DO have G1 call records (`keliver-compose-calls`, `foundation/text/GeneratedCalls.kt`, which
+  core-compose already depends on); `TextFieldLineLimits` has none, and `KeyboardActionHandler` is not carried as an
+  event. What the generator lacks is **a call-record type as a widget parameter** (a record crosses today only as a
+  `*Defaults` factory's result and as a value in a factory call), so a call that passes one of them is the
+  full-signature error stub. MS4-17d starts from those records. **Without them a
+  login form (a single line, an email keyboard, a password, an IME "Done") cannot be written**: a `TextField` left
+  at the defaults is multi-line. `inputTransformation` and `outputTransformation` run synchronously on every
+  keystroke, so they cannot cross (the guest answers a message later): the guest's own filter in `onValueChange`
+  is the alternative, and they stay curated stubs.
+- **The text fields stay in core (maintainer decision, 2026-12-04).** Almost every app needs text input, and the
+  owner's size plan moves the pickers, dialogs and sheets to optional groups, not the text fields. Their tags are
+  at core lock level 12, which `checkAppendOnly` refuses to remove, so a later move to a group would be an API
+  break. **Size** (`scripts/keliver-compose-size.sh`, this part's whole addition against #377's `3e4670d14`: the
+  inputs, the text stack, the hand-written host and the reconciler together, not the text fields alone): the Product
+  route's arm64-v8a APK +131,237 B (dex +273,844 B), iOS Product executable stripped +1,394,920 B (as linked
+  +2,046,232 B). Q11's budgets are measured against the whole product; the pickers, dialogs and sheets are where
+  the size plan looks for its optional groups.
+- **Checkbox and Switch double tap (review M6).** The host calls `onCheckedChange(!checked)` with the value the guest
+  last composed with, so two taps before the guest recomposes send the same value twice (`true`, `true`) where
+  Compose, whose state changes at once, ends `false`; with `toggleable` the caller form `{ x = !x }` is safe (§23),
+  here the canonical `{ checked = it }` is not. The same limit as §23's and §25's toggle buttons;
+  `M3InputsTest.twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice` pins it.
+- **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
+  stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
+  read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list (a 0.5.x row in docs/MS4_PLAN.md, with the `contentPadding` factories).
+- **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
+  passing one state to two fields shows typing in neither of the other (remote objects have one host state per
+  widget, `RemoteObject.kt`); nothing detects it.
+- **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
+  command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
+  selection into the host state of the field when it is shown again. The commands still queued from when the field
+  was composed are dropped too (`cancelPending`, review N2): the new host state runs every queued command after it is
+  made from `init`, and a stale `clearText` would overwrite the hidden edit.
+- **Lock:** `core.lock.json` reaches level 14, appended (12 the inputs, 13 the `TextFieldDefaults.colors` and
+  `OutlinedTextFieldDefaults.colors` factories, 14 the `valueAnswered` property of the three `String` fields; no tag
+  changed).
+- **Samples:** `M3InputsPanel` (a same-source pair, 0 differing pixels). `M3InputsTest` types into the real field
+  on the JVM host: the edit reaches the guest's `TextFieldState` and comes back once, a second edit lands after the
+  first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
+  `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
+  reference app does after MS4-32), so it is **unverified** here.
+
+## 27. MS4-11: app components (100+)
+
+An app exports its own composable to guests by annotating it. The app's build generates a group for
+it, as `keliver-compose-generator` generates `coil`: a Redwood schema, guest stubs, host renderers
+that call the app's real function, editor metadata, and an append-only lock. Q8 and Q15 fix where:
+a task of the existing `keliver-gradle-plugin` (`dev.keliver.app-components`), running the generator
+under its own name (`dev.keliver:keliver-compose-generator`), with the lock in the app's repository.
+
+```kotlin
+@OptIn(ExperimentalKeliverAppComponentsApi::class)
+@KeliverAppComponent
+@Composable
+fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) { … }
+```
+
+- **The annotation** is `dev.keliver.compose.annotations.KeliverAppComponent`, in a new small
+  artifact, `keliver-compose-annotations` (common and wasm targets, no dependencies, as
+  `keliver-bridge-annotations` is). Its retention is SOURCE, so it costs nothing at run time. It is
+  Keliver's own API, so it needs the opt-in `@ExperimentalKeliverAppComponentsApi` (Q10).
+- **How it is found: a source scan, plus the compiled class for the signature.** This follows the
+  generator's input model (§1): binaries for signatures, sources for defaults. The plugin hands the
+  generator every Kotlin source set of the module, by name (`commonMain`, `androidMain`, `jvmMain`,
+  …), and the module's compiled JVM classes (`jvmJar`, with the JVM compile classpath, which already
+  holds the Compose jars the app compiles against). The generator then:
+  - finds every function annotated `@KeliverAppComponent` in any source set, with PSI, as
+    `SourceReader` already reads Compose's sources. The name resolves through the file's imports: a
+    same-named annotation from another package is not ours;
+  - reads each one's parameters and types from the Kotlin metadata of the JVM classes (`ApiReader`,
+    unchanged except that it also reads a directory). That gives types the compiler resolved, where a
+    PSI-only reading would have to guess imports, same-package types and type aliases;
+  - reads the defaults, KDoc and imports from the commonMain source (`SourceReader`, as for Compose).
+  KSP was the third option, and it does not fit: it adds a compiler plugin to the app's build, has no
+  place in the generator's input model, and runs once per target compilation. So it cannot see a
+  declaration in another source set, and the refusal below needs to see those.
+- **What is refused, with the reason printed** (`AppComponents.kt`; a generation writes nothing then):
+
+| Case | Reason text (shortened) |
+|---|---|
+| Declared outside `commonMain` (`androidMain`, `jvmMain`, `iosMain`, …) | `<fq> is declared in <set> (<file>): an app component must be declared in commonMain, because the host renderers are common code that the Android host, the iOS host and the editor's wasm canvas all call` |
+| Not `@Composable`, not public, has a receiver or type parameters, does not return `Unit` | names which rule it breaks, for example `an app component is a public top-level @Composable function returning Unit` |
+| A parameter that cannot cross (an app type such as `User`, a `Painter`, a nullable slot of a kind the generator lacks) | `parameter 'user': a example.User cannot cross to the host …` (the generator's own drop message, §11). An app component may not drop a parameter, because the guest would lose part of the app's API without being told |
+| Not in the JVM classes (the module has no `jvm()` target, or the class is out of date) | `<fq> is not in the module's compiled JVM classes: add a jvm() target …` |
+
+- **The group is a based group** (§14, MS4-03), as `coil` is. Its `base` is core, so its renderers
+  use core's applier, converters and widget runtime. It has widgets only, which is all an app
+  component is. Each component gets one widget, with Compose's slot and event rules (§9; the modifier
+  rides the chain as on every generated widget). Guest stubs follow the package rule (§4): the guest
+  calls `dev.keliver.example.app.SectionCard`, and the native screen calls `example.app.SectionCard`,
+  so one screen file differs only in its imports, as the same-source rule needs. Editor metadata
+  (MS4-10) is written by the same emitter, so an app component reaches the palette with its kinds,
+  defaults and slots.
+- **The lock** (`keliver-app.lock.json` by default, in the app's repository) has the format of the
+  product's locks (§3, MS4-06): widget tags from 1, parameter tags by position, a `since` per entry,
+  and a level that grows by one with each append. It is append-only from its first generation. An
+  app has no freeze tag: the first host built at a level is already its release. Two checks guard it:
+  - a component that leaves the scan (deleted, unannotated, or its signature changed, which makes it
+    a new key) is refused as **removed**, because old bundles still send its tag. To change a
+    signature, the app keeps the old overload `@Deprecated(level = HIDDEN)` and annotated. That is
+    Compose's own pattern, and the generator's hidden-overload rule (§3) keeps the old tag and calls
+    the new function;
+  - the lock is checked against the checked-in schema, which records every tag a second time. A
+    lock edited by hand (a renumbered entry, or a lock deleted and regenerated from level 1) no
+    longer matches, and the generation is refused before it can write sources that agree with the
+    edited lock.
+  `checkKeliverAppComponents` (a dependency of `check`) fails on either one, and on any checked-in
+  file that differs from a fresh generation, as `checkComposeApi` does in this repository.
+- **The app's root.** An app with components has its own root, generated by the same task from
+  `Root.kt`. It lists Keliver's groups at **Keliver's tags** (core 10, and coil 17 if the app lists
+  it), and the app's group at **100**. Tags below 100 stay Keliver's for its future groups (Redwood
+  allows up to 2,000). Keliver's tags are kept so that a bundle built against `KeliverCompose`, with
+  no app components, encodes the same on the app's root, which is its superset. The root's lock
+  (`keliver-app-root.lock.json`) is append-only, as `root.lock.json` is (MS4-06). The generator
+  refuses an app group below 100, and a Keliver group at any tag other than Keliver's. One app group
+  per app for now. A second one would take 101, and the root's lock already allows that.
+- **How the host registers it.** The app's root modules are ordinary Redwood generator modules
+  (`-schema`, `-widget`, `-protocol-guest`, `-protocol-host`). The root has no widgets of its own, so
+  its generated widget system takes each group's factory as nullable (MS4-03):
+  `<AppRoot>WidgetSystem(<AppRoot> = …, KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
+  <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
+  the app root's `ProtocolWidgetSystemFactory`. The host scaffolders write this wiring for an app with components
+  (MS4-32 slice 3, §33.1).
+- **After the review of #393** (fix round, 2026-12-05):
+  - **Stale files are the group's own** (M1). Only a `Generated.kt` whose header says this entry wrote it
+    for an app (the components' or the root's) is deleted or reported stale, so an adopter may point
+    `guestDir` or `hostDir` at a module that holds other generated files.
+  - **A type-only change keeps both overloads** (M2). Overloads that share a name and parameter names are
+    told apart by typed specs (`name:Type`, only for the colliding ones). `price: Int` becoming
+    `price: Long` keeps the old function annotated beside the new one, each with its own tag. The
+    `@Deprecated(HIDDEN)` route stays for a new overload that only adds defaulted parameters: its renderer
+    passes the old overload's values to the new function, which compiles only when the types are equal.
+  - **A default may not name the app's own declarations** (M4). The stubs copy a default expression into
+    the guest (which has no such name) and the renderer into the host module (which cannot see a private
+    or internal one). Such a default is refused with the reason; a literal or a Compose value
+    (`MaterialTheme.colorScheme.primary`, `Color.Red`) is fine. The host module therefore depends on what
+    the app's defaults name (Material 3, here). An app host module also calls core's value converters
+    (`Color`, `Dp`, `Shape`, `TextStyle`, …), which are now public behind `@RedwoodCodegenApi`, as coil's are.
+  - **Defaults start from names the guest has** (verify of #393, F2 and F3). Each root identifier of a
+    default expression (not one after a `.`, so `MaterialTheme.shapes.medium` is not confused with an app
+    `medium`) must be an earlier parameter, a Kotlin builtin, or resolve to `kotlin.*` or `androidx.compose.*`
+    by an explicit import, or by wildcard imports that are all Compose or Kotlin. A declaration of another
+    module of the app (a design system's `AppSpacing.medium`) is refused by name. The rule is conservative:
+    a name with no import beside a non-Compose wildcard import is refused too.
+  - **`HIDDEN` needs equal types** (F1): a hidden overload whose visible successor changes the type of a
+    shared parameter is refused (its renderer would pass one type to the other); keep it as a plain overload.
+  - **A missing lock is refused when the group exists** (L1): the root lock lists the group, or one of its
+    generated files is on disk. Starting again at level 1 would give old bundles' tags to new widgets.
+  - The fixture's `ProductRow` covers an event, a nullable parameter and an expression default in the same-source test.
+- **Hooks left for later rows.**
+  - MS4-23 writes `keliver.compose` from the guest's generated level constants. The app group's level
+    is the `level` in its lock, but the manifest is built in the guest module, a different project from
+    the one that owns the lock, and reading another project's file is cross-project access. So the
+    generation should also write the level as a constant into the generated guest stubs (the mechanism
+    MS4-23 builds for core), and the manifest step reads that. Not built here (review of #393, L2).
+  - MS4-31 compiles its recipes (`RefreshableLazyColumn`, `StyledText`, …) as app components: a
+    recipe is a commonMain composable with this annotation, in the app or in a module the tool writes.
+  - MS4-34's `llms.txt` reads the editor metadata, which an app group writes in the same format.
+- **Not in this row:**
+  - **Publishing the generator** (MS4-54, gated by C2). Q15 keeps its name, but the build's
+    `publishing()` turns on explicit-API mode and an API dump, and the generator declares almost
+    nothing `internal`. Built by MS4-54 as the review's smaller path: build-support's `toolPublishing()`
+    (POM, sources, javadoc, signing and the BOM entry as `publishing()`, but no explicit API and no
+    dump: the generator is reached only through `javaexec`), which `keliver-compose-generator` opts
+    into. The plugin resolves it with `redwoodDependency` (`dev.keliver:keliver-compose-generator:<plugin
+    version>` outside this repository, the project inside it under `dev.keliver.internal`).
+    `AppComponentsPublishedToolTest` (keliver-gradle-plugin) publishes it to the build's local repository and runs
+    `checkKeliverAppComponents` on a copy of the fixture against it. Nothing is released until the 0.5.0
+    candidate publishes it.
+  - An app module with no `jvm()` target. Reading Android's compiled classes instead is a follow-up.
+  - More than one app group.
+  - The editor canvas (wasm): the components module and the host module would also need a `wasmJs`
+    target, which neither the plugin nor the fixture has.
+  - A device render of the fixture on Android and iOS. The fixture's same-source test runs on the
+    JVM, as `SameSourceTest` does, and its modules build for the JVM (and JS for the guest's), not
+    for Android or iOS.
+
+## 28. MS4-20b: the animation family
+
+What MS4-20b generates, what is an error stub and why, and who owns each value (MS4-20a, §22, built the read log;
+this is the part of MS4-20's row that needs no new host mechanism. `AnimatedContent`, `Crossfade` and
+`animateItem`'s specs are MS4-20c, MS4_PLAN.md).
+
+- **Specs, as data (built).** `keyframes { durationMillis; delayMillis; v at t [using easing]; v atFraction f }`,
+  `repeatable`, `infiniteRepeatable`, `RepeatMode`, `StartOffset` and `StartOffsetType` are hand-written mirrors like
+  `tween` (AnimationSpec.kt). They travel inside `AnimationSpecWire` as `{"keyframes":[duration,delay,[[0|1,pos,value,easing?]…]]}`,
+  `{"repeat":[n,inner,mode,offset,type]}` and `{"infinite":[inner,mode,offset,type]}`, and the host rebuilds the real
+  spec (`composeSpec`). A keyframe value travels by its type (a number for `Float` and `Dp`, `[x,y]` for `IntSize` and
+  `IntOffset`, the bits as a string for `Color`; a theme colour is an error at the call). `InfiniteRepeatableSpec` is an
+  `AnimationSpec`, not a finite one, so `fadeIn(animationSpec = infiniteRepeatable(…))` does not compile, as in Compose.
+  `Animatable` on the guest's clock still runs only tween, spring and snap (its error names them).
+  **Compatibility (L5):** the new keys are additive inside a JSON value that already travels whole: no tag, no lock
+  entry, and no host feature. A host built before them throws `unknown animation spec` on `keyframes`, `repeat` or
+  `infinite`. No 0.5.0 host exists yet, so this is not gated; a spec kind added AFTER 0.5.0 needs a host feature
+  (D2). **Q10 (L7):** the Keliver-only public additions (`AnimatedRef.infiniteTo`, `AnimatedRef.transition` (MS4-20e),
+  `DecodedSpec.Keyframe`, `Keyframes`, `Repeatable`, `Infinite`) carry no opt-in, as the types they sit beside; they
+  belong in the Q10 sweep before the freeze.
+- **`updateTransition` (built).** A guest `Transition<S>` holds the target the guest passed and the one before it.
+  `animateFloat`, `animateDp` and `animateColor` return the State an `animate*AsState` returns: the exact value for the
+  target, through the read log, with a reference carrying the spec `transitionSpec` gave for the segment and the
+  transition's id (`"tr":<id>`, MS4-20e). The host runs the value where it is used, as Compose's `Transition` runs it
+  (below), so a transition's values are read, matched, audited and kept across a child's own recomposition exactly as
+  §22's. The segment is Compose's (previous target to the new target):
+  `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` retargets A to B to C with a `transitionSpec` that
+  branches on `initialState` and gets 0 differing pixels.
+- **`rememberInfiniteTransition` (built, Float and Color).** `animateFloat(initial, target, infiniteRepeatable(…))`
+  returns `initial` (what Compose's value is at time zero) through the log, and the reference carries `infiniteTo`
+  (the other end); the host runs the real infinite transition. `animateValue` (Dp, IntOffset…) stays an error stub. The
+  call's `label` does not reach the host (N5).
+- **Error stubs (curated, not silent).** `Transition.currentState`, `isRunning`, `playTimeNanos`,
+  `createChildTransition`: DeprecationLevel.ERROR with a message (the host owns them; nothing reports them).
+  `AnimatedContent` and `Crossfade`: the generator's K5 error stub, whose message names MS4-20c and the alternatives
+  (`AnimatedVisibility` per state, an alpha per state). `animateItem`'s spec overload stays dropped (a nullable spec
+  with a non-null default needs a wire marker the generator lacks, §5): MS4-20c.
+
+### A value retargeted while it is moving (MS4-20e: matches native)
+
+#387 shipped this as its one accepted divergence (a non-spring spec retargeted mid-flight kept its spec on the host,
+so the whole box differed from 96 to 400 ms after such a change). MS4-20e removed it; what follows is what Compose
+does, what the host now does, and the one case that still differs.
+
+**What Compose's `Transition` does** (read from `Transition.kt` of animation-core 1.12.2, `TransitionAnimationState`):
+when a value's target changes while that value is still running (`!isFinished`), `updateAnimation` replaces its new
+spec with `interruptionSpec` unless the new spec is a `SpringSpec`. `interruptionSpec` is `spring` with the type's
+entry in `VisibilityThresholdMap` (Float 0.01, Dp 0.1; a Color's converter has no entry, so plain `spring()`). The new
+animation starts from the last frame's value with the last frame's velocity VECTOR, and is `delayed` by the
+transition's play time, so it starts at the LAST frame's time (at the next frame it is already a frame in). After a
+value settles its velocity is kept (a linear tween ends at full speed), and the next segment starts with it.
+`animate*AsState` differs in all of these: it keeps the spec; `Animatable.animateTo` passes the velocity as a `T` (a
+Color's converter clamps it); and a settled `Animatable` has reset its velocity.
+
+**What the host does (built).** The guest marks a reference of `updateTransition(…).animate*` with its transition's id
+(`AnimatedRef.transition`, wire `"tr":<id>`, absent otherwise; `animate*AsState` and the infinite transition do not
+send it). For a marked Float, Dp or Color the host runs `animateTransitionValue` (Animation.kt, core and gatea) in
+place of `animate*AsState`: one `AnimationState`, its targets fed as `animateValueAsState` feeds them (a SideEffect
+into a conflated channel), each new target animated by `AnimationState.animateTo` with the interruption spring when
+the state is running and the new spec is not a spring, and `sequentialAnimation` (start at the state's last frame
+time) when it is running. `AnimationState` carries the velocity as the vector, keeps it after the value settles, and
+cancelling a run leaves its value, velocity and last frame time as they were, which is the transition's arithmetic with
+Compose's own frame code. Unmarked references run the real `animate*AsState` as before. A parameter whose reference
+switches between a transition's and another kind changes branch and starts again at its target, as one that switches
+to an infinite transition does (only the log's false-positive matching can do it).
+
+**Results** (`AnimationFamilyTest`, JVM and iOS simulator; a differing-pixel count says how much of the box differs,
+about 9,100 px being the whole 96 dp box, and the largest per-channel difference, 0 to 255, how much):
+
+- The two #387 pins are now equality tests, 0 px at 16, 96, 192 and 400 ms after the change and at rest:
+  `aTweenRetargetedMidFlightMatchesNative` (A to B to C) and `aTargetChangedBackMidFlightMatchesNative` (A to B to A).
+  With the host's transition path turned off they fail with 9,124 / 9,126 / 9,126 px at 96 / 192 / 400 ms.
+- `aDpAndColorTweenRetargetedMidFlightMatchesNative`: a transition's Dp and Color, 0 px. A first host version that ran
+  an `Animatable` differed at 96 ms by 48 px (anti-aliased corner pixels, less than 1 of 255 in the colour): the
+  Color's velocity clamped through `Animatable`'s `T`. `AnimationState` keeps the vector, and the frame agrees.
+- `aSpringAfterASettledTweenMatchesNative`: a tween that settled, then a spring segment: 0 px. The old host (rest
+  velocity) differed by the whole box at 96, 192 and 400 ms; this was a second, unnoticed divergence of #387's host.
+- `anAnimateAsStateRetargetedMidFlightKeepsItsSpecLikeNative`: `animateFloatAsState` (not a transition) with a tween,
+  retargeted mid-flight: no `"tr"` on the wire and 0 px against native `animateFloatAsState`, which keeps its tween.
+- Unchanged and still 0 px: test (c) `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (two different
+  springs, kept on interruption), `theDefaultSpringRetargetedMidFlightMatchesNative`,
+  `aTargetChangedBackAfterTheAnimationSettledMatchesNative` (a change after settling), and
+  `twoTargetChangesInOneGuestRoundTripCollapseLikeNative`.
+
+**The 96 ms residual, settled.** #387's mechanism test (native transition against a native `Animatable` that switches
+to a spring) differed at 96 ms only, 19 of 255. It was that model's start, not a second Compose mechanism: the model ran
+each target in `LaunchedEffect(step)`, and changing the key cancels the running `animateTo` before the new body reads
+anything; Animatable's cancellation (`endAnimation`) resets the velocity and the last frame time, so its spring started
+from rest a frame late. The same rule started as `animateValueAsState` starts it (a `launch` from a loop already
+running, so `animateTo` reads the velocity and the last frame time before it cancels the old run) agrees at every
+frame: `aNativeTransitionIsAnAnimatableThatSwitchesToASpringOnInterruption` is now an equality test, and
+`theInterruptionSpringStartedByALaunchedEffectDiffersAt96MsOnly` keeps #387's model and pins its residual with this
+cause (it reproduces 9,124 px, 19 of 255, at 96 ms only). The control,
+`nativeTransitionAndNativeAnimateAsStateDifferOnAMidFlightRetarget`, still shows native `animateFloatAsState` differing
+from a native transition.
+
+**Scope.** What decides is the spec of the NEW segment: a spring-to-tween change is switched to the spring, a
+tween-to-spring one keeps its spring. Only `tween` is tested; `keyframes`, `repeatable` and `snap` (with a delay)
+follow from the same rule (they are not `SpringSpec`s). No corpus sample covers it, so the corpus known-differences
+list is unchanged.
+
+**What still differs, two cases, both for one host-only fix** (a per-GUEST registry of transitions keyed by the
+reference's `"tr"` id, one per guest because two guests both count ids from 1, ROADMAP item 25).
+
+**U47: a running value whose OWN target is unchanged is not re-created on a state change** (the review of #402's M1).
+Compose's `Transition.updateTarget` calls `_animations.fastForEach { it.resetAnimation() }` on every target-STATE change
+(Transition.kt 1335 in animation-core 1.12.2), which sets `resetSnapValue = ResetNoSnap` (1636-1637); `updateTargetValue`
+returns early only when `resetSnapValue == NoReset` (1710-1716), so a value whose own target is unchanged is re-created,
+with `isInterrupted = !isFinished` (1728): while it runs and its spec is not a spring, it becomes the interruption spring
+toward the same target (and a settled value keeps its end velocity into a spring). The host runs each value on its own and
+sees only its value's target. A transition where alpha is the same in B and C (a common button pattern), A to B and then
+to C mid-tween: `aNativeTransitionRecreatesAValueWhoseTargetIsUnchanged` (native against native, alpha on its own) differs
+at 96 and 192 ms (the largest channel difference 34 and 28 of 255), and `aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost`
+pins the host's side (the guest against native: the same frames, 9,124 px at 96 and 192 ms; 0 at 16 ms, 400 ms and rest).
+The guest now sends the transition's target-state counter on each value's reference (`AnimatedRef.segment`, wire `"seg":<n>`,
+only when non-zero; the host decodes it and ignores it), so the fix needs no wire change. KNOWN_BUGS U47.
+
+**U46: a settled value retargeted while ANOTHER value of its transition still runs.** Compose's
+transition is still running, so it starts the settled value's new animation `delayed` by its play time (at the last
+frame's time); the host runs each value on its own and starts a settled one at the next frame. The host is one frame
+late for that value's new animation: `aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost`
+(alpha `tween(100)` settled, colour `tween(400)` running, retargeted at 160 ms) differs at 96 ms only, the whole box,
+17 of 255, which is one 16 ms frame of the 100 ms tween over 0.4 of alpha (0.4 × 16 / 100 × 255 ≈ 16); every other
+frame agrees. Fixing it needs the values of one transition to share a running state on the host; the reference already
+carries the transition's id for that, so a fix is host-only. Not built (owner's call; it needs values in different
+host widgets to share state). KNOWN_BUGS U46. A second interruption while the interruption spring runs (A to B to C to B)
+matches: `aSecondInterruptionWhileTheInterruptionSpringRunsMatchesNative`.
+
+### Who owns each value (the round-trip check)
+
+| Value | Compose | Keliver | Pinned by |
+|---|---|---|---|
+| `transition.targetState` | what the composition passed | the same: the guest's own, exact | `AnimationFamilyTest` (the guest's lambda sees the target) |
+| `transition.currentState`, `isRunning`, `playTimeNanos` | the settled state, running flag, play time: they change as the animation runs | host-owned and not reported: **error stubs** | the stubs' deprecation |
+| `segment.initialState`, `targetState` | previous target to new target | the same | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (0 px) |
+| two target changes within one guest round trip | the composition sees the last | the guest is not pumped between the two: it sends only the last target | `twoTargetChangesInOneGuestRoundTripCollapseLikeNative` |
+| target changed mid-animation, spring spec | the spring is kept | the same (`animateTo`) | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (the proof: two different springs, 0 px); `theDefaultSpringRetargetedMidFlightMatchesNative` (the default spring, retargeted at 64 ms while it is mid-way, 0 px; it cannot tell kept from replaced by an equal spring) |
+| target changed mid-animation (or during its delay), non-spring spec (A to B to A, or a third state) | the new segment's non-spring spec becomes `interruptionSpec`, started at the last frame with the velocity vector | **matches native** (MS4-20e): the host, seeing `"tr"`, does the same; 0 px at every frame, Float, Dp and Color | `aTweenRetargetedMidFlightMatchesNative`, `aTargetChangedBackMidFlightMatchesNative`, `aDpAndColorTweenRetargetedMidFlightMatchesNative`; the mechanism tests |
+| target changed after the animation settled | animates | animates | `aTargetChangedBackAfterTheAnimationSettledMatchesNative` |
+| a spring segment after a settled tween | starts with the tween's last velocity | the same (MS4-20e; the host's `animate*AsState` started from rest before) | `aSpringAfterASettledTweenMatchesNative` |
+| a running value whose own target is unchanged, when the transition's state changes | re-created (the interruption spring, toward the same target) | **known difference (U47)**: keeps its tween; the host never sees the state change (it sends `"seg"` for the later fix) | `aNativeTransitionRecreatesAValueWhoseTargetIsUnchanged`, `aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` |
+| a settled value retargeted while another value of its transition still runs | starts at the last frame (`delayed` by the play time) | **known difference (U46)**: starts at the next frame, one frame late; the 96 ms frame differs, 17 of 255 | `aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` |
+| `animate*AsState` (not a transition) retargeted mid-animation | keeps its spec | the same: no `"tr"`, the real `animate*AsState` | `anAnimateAsStateRetargetedMidFlightKeepsItsSpecLikeNative` |
+| a transition value read, kept, used in a later pass | the live animated value | a missing animation (read log); reported when read in a composition pass | `aTransitionValueReadInASideEffectAndKeptDoesNotAnimate` |
+| a transition value in arithmetic | animates | plain target; reported by the audit | `aTransitionValueInArithmeticIsReported` |
+| an infinite transition's value read by the guest | the live value | `initial` for ever (host-owned, does not cross); arithmetic on it is reported | `anInfiniteTransitionValueInArithmeticIsReported` |
+| an infinite transition started late (a guest restart is a new composition on the host) | starts when its composition does | the host's group is new, so it starts from `initial` | `anInfiniteTransitionMountedLateStartsFromItsInitialValues` (L4: it mounts late, it does not restart a guest) |
+| `AnimatedContent`'s content keyed by a state that changes again before the host finishes | Compose keeps both outgoing contents | not built (error stub, MS4-20c) | none yet |
+
+### Pixel coverage (M2)
+
+`AnimationFamilyTest` compares native and guest frame by frame with the test's clock stopped, on JVM and the iOS
+simulator, with 0 differing pixels and 0 change batches while the host animates: `transition` (float and colour),
+`animateDp`, a transition with the default spring, a segment-dependent spring spec, keyframes (plain; with a delay,
+an `atFraction` entry and a FastOutSlowIn entry easing; `Dp` and `Color` values), `repeatable` (Restart; Reverse with
+a tween delay and a FastForward `StartOffset`) and infinite transitions (Reverse; with a Delay `StartOffset`); since
+MS4-20e also a transition's tween retargeted mid-flight (Float A to B to C and A to B to A; Dp and Color), a spring
+segment after a settled tween, and `animateFloatAsState` retargeted mid-flight.
+
+**A finding, bisected, not from this PR:** a rounded box drawn with no layer
+(`Modifier.size(48.dp).background(color, RoundedCornerShape(12.dp))`, no `alpha`) differs by 3 pixels (largest channel
+difference 8 of 255) between native and guest. The bisect (`aStaticRoundedBoxWithoutALayerDiffersByThreePixels` and
+`aRoundedBoxSizedByAnAnimatedDpAtRestDiffersByTheSameThreePixels`): a STATIC box with no animation at all differs by
+the same 3 pixels, and so does one sized by an animated `Dp` at rest. So animation is not the cause, and nothing in
+this PR touches background, shape or size; the corpus's static rounded backgrounds pass at other sizes. It is
+recorded in docs/KNOWN_BUGS.md. The two Dp panels keep a constant `alpha(0.9f)` (a layer draws both the same), each
+with a comment saying why, and the two bisect tests fail when the difference is fixed, which is the signal to remove
+the alpha.
+
+## 29. MS4-18: Material 3, part 3 (containers, navigation; the pickers and overlays groups)
+
+(§27 and §28 are MS4-11's and MS4-20b's.)
+
+- **How an optional group's widget reaches its `*Defaults` members (`factoriesOf`).** A group with a base
+  (`material3-pickers`, `material3-overlays`; SIZE_OPTIONS step 3) has widgets only: the `*Defaults` factories its
+  widgets' defaults name are the values owner's (core's) — one guest stub in keliver-compose-values, one host replay
+  in core-composeui, one tag in `core.lock.json` — and the group names them through `--factories-lock`. Core used to
+  derive factories only from the widgets it lists in `declarations` and `moved`, so `DatePicker`
+  (`DatePickerDefaults.colors`, `dateFormatter`), `ModalBottomSheet` (`BottomSheetDefaults`) and `AlertDialog`
+  (`AlertDialogDefaults`) were refused in their groups. The core config list **`factoriesOf`** names those widgets by
+  their spec, exactly as the group lists them. Core resolves their parameters' defaults as it does a moved widget's (the
+  `moved` loop in `Main.kt`, generalised), so it writes:
+  - the factories they name and the factories' own defaults (guest stubs, host replay, lock entries appended to core's
+    lock; the group's lock gets none);
+  - the references they name (`AlertDialogDefaults.containerColor`: the guest's member, and the host's by-name
+    `defaultsColor`/`defaultsShape` branch that the group's renderer reaches through core's converters);
+  - a **public** converter (`@RedwoodCodegenApi`) for every factory-made type such a widget (or a moved one) takes,
+    since the group's renderer calls it. `publicConverters` stays for a type listed by hand; the derived set is
+    `Config.publicConverterTypes`.
+  The widget itself is not core's: no schema entry, no lock entry.
+- **Core's corpus exempts each such factory, with its reason.** A factory no core widget takes is sampled in the
+  group's corpus (`GeneratedCorpus<Suffix>.kt`, as `TimePickerDefaults.colors` is with `TimeInput`). Core's generation
+  fails when a factory whose type only a `factoriesOf` or moved widget takes has no `corpus.exempt` entry: the report's
+  `none` row must say where it is sampled, never "no generated widget takes it" by default.
+- **Checks.** `factoriesOf` is the values owner's (a config with a base is refused), never lists core's own or a moved
+  widget, nor one twice; a group that names a factory core's lock lacks is refused with a message naming `factoriesOf`;
+  and the checked-in configs are cross-checked: each `factoriesOf` entry is declared by exactly one optional group
+  (`FactoriesOfTest`). A reference the owner did not write is not refused by the group's generation, but the group's
+  guest module then fails to compile on the unresolved `XDefaults.member` (the guest object is the owner's).
+- **Order.** Core is generated before its groups (`generateComposeApi` already runs them in that order), so a new
+  `factoriesOf` entry and the group's widget land in one regeneration. Core skips, in its generic error stubs, the names
+  its sibling groups' guests declare, which it reads from disk, so after a group gains widgets a second regeneration
+  reaches the fixed point.
+- **A based group shares core's guest package (`--base-guest`).** The pickers' and overlays' guests write into
+  `dev.keliver.compose.material3`, where core and values already declare the scopes, placeholders and error stubs.
+  `generateComposeApi` passes every based group (coil included) core's guest roots (core-compose and values). The
+  generator reads the names they declare, and a based group then:
+  - writes no scope interface and no placeholder in Compose's mirror space (`androidx.compose.*`). A placeholder
+    of the group's own library stays (coil's `AsyncImagePainter`).
+  - implements a slot's receiver scope in a file-private object of its own (`ColumnScopeInstancePickers`), because
+    core's `ColumnScopeInstance` is internal.
+  - types an error stub's parameter as `Any?` when the base has no usable declaration for it. That covers a type the
+    base lacks (`DialogProperties`) and one it declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR
+    level: `ModalBottomSheetProperties`, `BottomSheetScaffoldState`, `DpOffset`), which a signature cannot name.
+  - seeds its opaque types from the base's factory-made classes (`baseFactoryMadeTypes`: the
+    `class X(call: DefaultsCall) : DefaultsValue(call)` declarations in values). This lets the group plan a factory call
+    whose argument is one (`DatePickerDefaults.colors(…, dateTextFieldColors: TextFieldColors)`) exactly as the owner
+    did. Production runs each group in its own JVM, so nothing else seeds them there.
+  - reaches core's host helpers that are not converters (`ProvideHostPadding`, `ReportHostPadding`, the `ScrollState`
+    and `BorderStroke` converters) through `@RedwoodCodegenApi public` declarations, so no API dump changes.
+- **What the pickers family needed of the generator.**
+  - A `*Defaults` function that returns Unit draws (`DatePickerDefaults.DatePickerTitle`). It is an error stub
+    ("a composable that draws, not a value"), not a factory of `kotlin.Unit`.
+  - A slot whose default the guest cannot write (`DatePicker`'s `title = { DatePickerDefaults.DatePickerTitle(…) }`)
+    is dropped: the generated function has no such parameter, the host draws Compose's default, and passing one is the
+    error stub with the reason. A guest's own title needs MS4-08's presence split.
+  - A factory default that names a member of its own owner (`yearSelectionSkeleton = YearMonthSkeleton`) is
+    snapshotted (`"yMMMM"`), as a non-public token is.
+  - Corpus: a factory call equal to the default is left out of the explicit sample (`colors = SwitchDefaults.colors()`),
+    a `*Skeleton` string is a valid pattern, and an Int named `*Index` is 0 (a tab row's indicator reads the selected
+    tab's position).
+- **The corpus captures the whole scene.** A dialog, a sheet or a menu opens a layer of the scene placed in the window,
+  not inside the slot's node. CorpusTest therefore runs in a window the size of the slot (360 × 640 at density 1) and
+  captures the whole scene; a sample without an overlay gives the slot's picture as before. The guest's box fills the
+  slot, as the slot does for the native sample, so a popup (`DropdownMenu`) anchors in the same layout.
+- **Not in this slice, and why.**
+  - Tooltips (`TooltipBox`, `PlainTooltip`, `RichTooltip`) and `NavigationBarItem` are extensions of a scope
+    (`TooltipScope`, NavigationBar's `RowScope`). The host passes a parent's scope only to modifiers (`applyScoped`),
+    not into a widget's renderer, so they wait for MS4-17b with `SegmentedButton`. `NavigationBarItem`'s error stub
+    says so.
+  - `ExposedDropdownMenuBox` needs its scope too (MS4-17b).
+  - `TopAppBarScrollBehavior` stays excluded (Gate B part b, nested scrolling): the app bars take no `scrollBehavior`
+    yet, so the collapse-on-scroll gate is open.
+  - Not crossing yet (error stubs typed `Any?`): `DialogProperties`, `PopupProperties`, `ModalBottomSheetProperties`,
+    `DpOffset` (DropdownMenu's `offset`), `SearchBarColors`, `WindowInsets`. `BottomSheetScaffold`'s `scaffoldState`
+    waits for G1.
+
+## 30. MS4-17d: call records as a widget's own parameter (text-field input options)
+
+Before this, a G1 call record (MS4-42, `keliver-compose-calls`) crossed only as a `*Defaults` factory's result and as
+a value inside another record; a widget's own parameter of a recorded type (`TextField(keyboardOptions = …)`) was a
+dropped parameter, so a login form (an email keyboard, a password, an IME "Done") could not be written.
+
+- **Config.** `values.json`'s `widgetAliases` lists the mirrored types a widget takes, with the types their producers
+  take (`KeyboardOptions` with `KeyboardType`, `ImeAction`, `KeyboardCapitalization`; `VisualTransformation` with
+  `PasswordVisualTransformation`). A group's `callRecordTypes` (core: `KeyboardOptions`, `VisualTransformation`)
+  lists the ones its widgets' parameters take; each must be aliased (the generation fails otherwise), and a group
+  with a base may list none (the host helper is core's runtime). The same holds for the IME-action bindings below
+  (`actionBinding`): a based group's widget that takes one is refused by the generator.
+- **The guest's names.** The mirrors live in `dev.keliver.calls.*`; the widget API is Compose's names under
+  `dev.keliver` (§4, so a same-source screen differs only in its imports). The values run writes, beside the mirrors,
+  `GeneratedCallAliases.kt` in each widget-API package: a typealias per listed type (members and companion constants
+  come with it: `ImeAction.Done`, `copy`) and a forwarding function per constructor and top-level producer, with the
+  mirror's parameters (`KeyboardOptions(imeAction = …)`, `PasswordVisualTransformation()`). They replace the
+  placeholder classes the group run wrote for those names; the group run reads them (`--calls-guest`) so its error
+  stubs and placeholders never declare an aliased name, and runs after the values run. `PasswordVisualTransformation`
+  has no `mask` (a `Char` does not cross in a record yet): `PasswordVisualTransformation('*')` is an error overload
+  that says so; `SecureTextField` waits for the same (MS4-17d's 0.5.x row).
+- **The wire.** One hand-written class for every call-record parameter, `CallRecordWire` (keliver-compose-values):
+  the record's JSON exactly as the mirror built it (`{"call":<values lock tag>,"args":{…}}`). The schema names this
+  class, not the mirror, so neither the widget module nor a host links the mirrors. The parameter is case 3 of §5: the
+  guest sends `null` when the value equals Compose's default expression evaluated in the guest
+  (`KeyboardOptions.Default`, `VisualTransformation.None`), else `callRecordWire(value)`.
+- **The host.** The renderer's local is `(p_x as CallRecordWire?)?.replayAs<T>() ?: <Compose's default>`:
+  `replayAs` (core-composeui's `CallRecordParams.kt`) runs the generated `GeneratedReplay` once per distinct record
+  (`remember`) and returns null, with a mismatch reported once, for a record this host cannot make (a producer a newer
+  guest knows, or a value of another type). Compose's default then applies, as for an unknown `*Defaults` factory. It
+  is all or nothing: one argument newer than the host drops the whole record to the default.
+  `TextFieldOptionsTest.anUnknownOrWrongTypeRecordRendersComposesDefaultAndReportsOnce` pins both cases (an unknown
+  producer tag and a record that makes another type: no value, so Compose's default, and one report each across
+  recompositions).
+- **Compatibility and MS4-23.** An old guest sends no record and the host uses Compose's default; a new guest on an
+  older host is MS4-04's path (the unknown properties are reported and dropped) and MS4-23 refuses the bundle on the
+  core level. **A record parameter also depends on the VALUES lock level**: the record names producer tags of
+  `values.lock.json` (200, 201, 641), which the core group's level does not capture, so MS4-23's manifest must carry
+  the values level (it matters for `*Defaults` arguments the same way). The MS4-23 row says so.
+- **Not generated.** A call record as a modifier's parameter, as a nullable widget parameter, or as a `*Defaults`
+  factory's argument: dropped or an error stub with a message naming this section. A guest's own
+  `VisualTransformation` implementation (card or phone formatting) is not supported either: format in
+  `onValueChange` (follow-up: a type-specific message).
+- **IME-action handlers are bound, not recorded (`keyboardActions`).** A handler is guest code, so it cannot ride in a
+  record. `TypeMap.actionBinding` makes the parameter a binding, as a remote object's state is (MS4-43): the guest's
+  stub binds the value (`rememberKeyboardActionsBinding`, core-compose's `KeyboardActionBindings.kt`) and sends
+  `KeyboardActionsWire` (keliver-compose-values): a bit per IME action that has a handler, plus a count of the
+  default actions the guest's handlers asked for and the last one's code. The host's action comes back as the
+  widget's own event, `<parameter>Event` (`(Int) -> Unit`, the lock's synthetic `<parameter>.event`), carrying the
+  action's code. The host's renderer (`rememberHostKeyboardActions`, core-composeui's `KeyboardActionParams.kt`) makes
+  Compose's `KeyboardActions` with a handler for each handled action only, so an action without one runs Compose's own
+  behaviour, as natively, with no guest event; the value is the same while the handled set is, so a guest's new
+  lambdas do not recompose the field. The guest's `KeyboardActions` and `KeyboardActionScope` are hand-written
+  (Compose's names and constructor). `KeyboardActionsWire`'s JSON is an array (`[handled, defaultRequests,
+  defaultAction]`, as `TextFieldLineLimits`'s), and the class is not a `data class` (no `copy`, no `componentN`).
+  A field can be added after the freeze if the three-argument constructor stays as a secondary one (it is in the API
+  dumps) and a newer host reads the new element with `getOrNull(3)`, so it accepts an older guest.
+- **One difference: default actions run a message later.** `defaultKeyboardAction(ImeAction.Next)` in a guest handler
+  runs after the handler returns (each unseen increment of the request count runs Compose's default for its action on
+  the scope of the field's last action, in a `SideEffect`), where Compose runs it inside the handler; the focus still
+  moves to the next field (`TextFieldOptionsTest.anImeActionRunsTheGuestsHandler`). A handled action that does not
+  ask for the default leaves the focus where it is (`aHandledActionThatSkipsTheDefaultLeavesTheFocus`). The requests of
+  one guest frame each run a default; the wire names the last requested action only, so requests for different
+  actions in one frame all run that one. **Ordering caveat:** the request and a guest `LocalFocusManager`
+  command (MS4-44) travel on two different wires, so a late default can run before or after the focus-manager
+  commands whatever the order of the calls in the handler (and the tree may have changed by then: a removed field's
+  default is lost). Do not mix them in one handler. The fix is a ROADMAP line: route `Next`/`Previous` defaults
+  through the FocusManager's sequenced command queue and keep only `Done` on this path. Recorded in KNOWN_BUGS.
+- **`onKeyboardAction` (the `TextFieldState` fields) is the same binding.** The guest's `KeyboardActionHandler` (a
+  hand-written `fun interface`, Compose's name) binds with `rememberKeyboardActionHandlerBinding`: with a handler,
+  every action bit is set; the host (`rememberHostKeyboardActionHandler`) makes Compose's `KeyboardActionHandler`,
+  which sends the event and keeps `performDefaultAction`, and runs it once per default request, a message later.
+  Compose does not tell a handler which action ran (the same API as Compose's), so the event's code is
+  `ImeActionCode.NONE`; the handler runs on any IME action, as natively. Without a handler (`null`, the default) the
+  host passes `null` and the field runs its own action.
+- **`TextFieldLineLimits` is a mirror, not a record.** Its producers are nested (`TextFieldLineLimits.SingleLine`,
+  `TextFieldLineLimits.MultiLine(min, max)`), which the values run does not mirror, so it is a hand-written mirror in
+  keliver-compose-values (`foundation/text/input/TextFieldLineLimits.kt`, wire `["single"]` or
+  `["multi",min,max]`, Compose's own `require` on the bounds) with a host converter (core-composeui's
+  `Converters.kt`), like `PageSize`. `lineLimits` on the three `TextFieldState` fields is case 3 of §5 (null for
+  `TextFieldLineLimits.Default`).
+- **`inputTransformation` and `outputTransformation` do not cross, by design.** Compose runs an
+  `InputTransformation` synchronously inside each edit and an `OutputTransformation` each time the text is drawn; the
+  guest answers a message later. Core's `typeMessages` give every overload that takes one a message saying so and
+  naming the alternative: the guest's own filter in a `String` field's `onValueChange`, or reading `state.text` and
+  correcting it with `setTextAndPlaceCursorAtEnd` (the field shows the typed text until the guest answers), and
+  `visualTransformation` for display on a `String` field.
+- **Lock.** Core's lock reaches **level 18**, one level for the whole of MS4-17d, appended on top of the stack
+  before it (MS4-20b, MS4-11 and MS4-18 took levels up to 17; this part's four steps were regenerated on top of that
+  lock, not merged as text). In that one level: `keyboardOptions` on the six text fields, `visualTransformation` and
+  `keyboardActions` (with its synthetic `keyboardActions.event`) on the three `String` ones, `lineLimits`,
+  `onKeyboardAction` and `onKeyboardAction.event` on the three `TextFieldState` ones. The parameters keep the tags
+  their Compose position already had; the two events come after each field's last tag; nothing was removed or
+  renumbered. The values lock is unchanged (the aliases call existing producers).
+- **Tests.** `CallRecordParamTest` (generator): the aliases, the wire on the six fields, the bindings, the messages,
+  the drops and the config's checks. `TextFieldOptionsTest` (JVM and iOS-simulator host): a login form draws 0
+  differing pixels from the guest; each composed field's IME action, password flag and height equal native
+  Compose's; a guest record replays, through JSON text, to the value Compose builds; an unknown or wrong-type record
+  renders the default and reports once; an IME action on the email field runs the guest's `onNext` (which asks for the
+  default: the focus moves to the password field), "Done" on the password field reaches the guest's `onDone`; on the
+  `TextFieldState` fields, the name field's `onKeyboardAction` calls `performDefaultAction()` (the focus moves to the
+  PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
+  events, in the same order, as natively.
+
+### 30.1 MS4-17c: `ClosedFloatingPointRange<Float>` (a slider's `valueRange`, `RangeSlider`)
+
+`Slider(value, onValueChange, valueRange = 0f..100f, steps = …)` (the most-used overload) and `RangeSlider(value = a..b,
+onValueChange)` were error stubs: the type was unmapped, and a required one blocked the declaration.
+
+- **No guest mirror.** A float range IS Kotlin's `ClosedFloatingPointRange<Float>` (the `..` operator), so `0f..100f`
+  compiles in a guest unchanged and the guest's stubs take and give the stdlib type. A call-record mirror would have
+  needed a `rangeTo` producer the values run does not read; a hand codec such as `TextFieldLineLimits` would have
+  needed a guest class, which `0f..100f` could not build. The mapping is therefore the generator's own
+  (`TypeMap.isFloatRange`), not a values-run mirror.
+- **The wire.** `FloatRangeWire` (keliver-compose-values): `[start, endInclusive]`, an array. A property sends
+  `floatRangeWire(valueRange)`; it is case 3 of §5 for a default (`valueRange: … = 0f..1f`: null when the guest's value
+  equals Compose's default expression). The host reads `p_valueRange.toRange()` and Compose's default when not sent.
+- **The event.** `RangeSlider.onValueChange` carries a range: the host sends `FloatRangeWire(a.start, a.endInclusive)`
+  and the guest's stub calls the screen's lambda with `w.toRange()`.
+- **Still errors, by design (K7).** `Slider(state)`, `RangeSlider(state)` and the `thumb`/`track` slots: Compose hands a
+  `SliderState` to the slot every drag frame. The stub message says so and names the generated overloads.
+- **Editor.** The canvas takes a range's stub default (as it does a call record); a required one (`RangeSlider`'s
+  `value`) leaves the branch (no node value codec yet). The editor's value form for a float range (`a..b` literals) is MS4-29's, before 0.5.0
+  (MS4_PLAN, MS4-29's "Must also read"); until then every `RangeSlider` and any `Slider` with a non-default `valueRange` is
+  raw code in the editor (write-back is safe: unread code stays verbatim).
+- **Lock.** Core level 23 (RangeSlider is widget tag 116): `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps
+  (the parameters keep their position tags); nothing is removed or renumbered. The values lock is unchanged.
+- **One difference.** A slider's `value` reaches the host a message after a drag frame reaches the guest, as for every
+  controlled widget (K13): a slider that has not yet seen the guest's new value reports the same drag position once more,
+  so the guest can get a repeat of a value (`slider:75, slider:75`) where native Compose's own state stops it. The sequence
+  of distinct values and the steps are native's (`SliderRangeTest` compares them with consecutive repeats collapsed).
+
+### 30.2 MS4-17e: `SecureTextField` / `OutlinedSecureTextField` (a `Char` in a call record, `TextObfuscationMode`)
+
+A password on a `TextFieldState` (the `TextFieldState` overloads take no `visualTransformation`) was an error stub: its
+`textObfuscationMode` had no mirror, and `textObfuscationCharacter` (a `Char`) crossed nowhere. Both blockers are one mechanism with
+`PasswordVisualTransformation(mask)`'s error overload, which this section also closes.
+
+- **`Char` crosses in a record.** `kotlin.Char` is a primitive of the values run (`CallRecordEmit.primitives`): one-character JSON string
+  on the wire (`JsonPrimitive(c.toString())`, read with `.content.single()`: JSON has no character type), `kotlin.Char` in the guest. A
+  producer parameter with a default is `kotlin.Char? = null` in the guest, as every defaulted parameter is. `PasswordVisualTransformation`
+  therefore takes its `mask` (`PasswordVisualTransformation('*')`), at its old lock tag 641 with a new wire field; the hand-written
+  error overload (`PasswordMask.kt`) is gone.
+- **`TextObfuscationMode` is a recorded alias.** Its companion constants (`Hidden`, `RevealLastTyped`, `System`, `Visible`) are four new
+  producers (values lock tags 956–959), the type a `widgetAliases` entry (so the guest writes `TextObfuscationMode.Hidden` under
+  `dev.keliver`) and a core `callRecordTypes` entry (§30). The values run now also reads `androidx.compose.foundation.text.input`; its
+  other types (`TextFieldState`, `TextFieldLineLimits`, `ExpandPolicy`) are `excludeTypes`, so the package adds the four producers and
+  nothing else.
+- **The widget parameter `Char`.** A `Char` is a wire primitive of the widget schema too (`Classify.primitives`): `kotlin.Char?` on the
+  wire, `null` when the guest's value is Compose's default. The editor's canvas reads one as the first character of the document's
+  string.
+- **A `Char` is `@StyleToken`.** The recorder's `Shell` level treats a `Char` as a String-bearing property (it replaces its text and asks the
+  widget for its lines), and a field's `textObfuscationCharacter` is a mask glyph, a style, never typed text: `FrameRules.category` gives a
+  `Char` `@StyleToken` (kept), so the secure fields' Shell frame is recorded (`notMeasured:10000125` otherwise). The two secure fields
+  join `ProductCorpusFrameGateTest`'s typed-text test (`TextFieldsHolding`): an empty one replays equal to live, and typed text never
+  reaches a stored frame at either level; their `#defaults`/`#explicit` rows in `frame-gate.expected.txt` are `differs: typed text` as
+  the other text fields' (the guest's "Sample", drawn as bullets, which a replayed-empty field omits).
+- **Defaults that name private members.** Compose's `SecureTextField` defaults `textObfuscationCharacter` to a private constant and
+  `keyboardOptions` to a private `SecureTextFieldKeyboardOptions` (neither importable). The config's `defaultOverrides` write them out:
+  `'\u2022'` and `KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)`, the same text in the guest (where the
+  field compares against it) and on the host (Compose's call). `SecureFieldsTest` compares each field's password flag and IME action with
+  native Compose's for the same source.
+- **Lock.** Core level 30 (the two widgets are tags 125 and 126, nothing renumbered); values level 3 (an append: 4 producers and `mask`).
+  An old host without the two widgets skips them (MS4-04) and MS4-23 refuses the bundle on the core level. A `mask` sent to a host that
+  predates it is the values level's case (MS4-23 carries the values level, §30): that host's replay of tag 641 builds
+  `PasswordVisualTransformation()` from the arguments it knows, so the default bullet shows (not run against an older host here).
+- **Tests.** `SecureFieldsTest` (it runs on the JVM and on the iOS simulator: `:keliver-compose-core-composeui:iosSimulatorArm64Test` with this test and `SwitchPaddingTest` passed, 5 tests, on 2026-12-20; the host side did change, with the two renderers, factory 103 and the `Char` decode): the guest draws 0 differing
+  pixels from native Compose for a hidden field, a reveal-last-typed one, a visible one, a `'*'` one and a `String` field with
+  `PasswordVisualTransformation('*')`; after a character is typed into the reveal field both sides still draw the same pixels (and the
+  picture differs from before the edit: the last character is shown); the password flag and IME action of each field are native's.
+  `CallRecordParamTest` pins the generated shapes; `PasswordVisualTransformation()` (a `String` field, the login form of §30) is
+  unchanged.
+
+### 30.3 MS4-17f: `SwitchDefaults.colors(...)` and the text fields' `contentPadding`
+
+- **`SwitchDefaults.colors(checkedTrackColor = …)`.** The 16 colour defaults name `SwitchTokens` values (`SwitchTokens.SelectedHandleColor.value`),
+  which §32's `themeTokenDefaults` already rewrites to the public theme value they stand for (`MaterialTheme.colorScheme.onPrimary`); all 16
+  parameters are listed, so the factory is an ordinary `DefaultsCall` (the guest sends only the colours that differ from its default, the
+  host's factory-tag-103 branch reads each of the 16 arguments, an unsent one falling back to the host's own copy of Compose's default
+  expression, and passes all 16 to `SwitchDefaults.colors`). Seven disabled colours are blends
+  (`onSurface.copy(alpha = 0.38f).compositeOver(surface)`): a guest's theme colour is a reference with no value to blend, so the
+  config's new `unspecifiedDefaults` gives those parameters the guest default `Color.Unspecified` ("not passed"; sent only when the screen
+  gives another colour) and the host keeps Compose's own expression. `colors()` with no argument is the old tag 72; the new overload is
+  factory tag 103 (core's lock), so an old host reads an unknown factory: MS4-04 reports it and the switch draws Compose's colours.
+- **`contentPadding` on the `TextFieldState` fields.** `PaddingValues` already crosses (`ButtonDefaults.ContentPadding`); the parameter
+  was in `dropParams` only because no factory could make a default. `TextField(state)` and `SecureTextField` default it to
+  `if (label == null || labelPosition is Above) contentPaddingWithoutLabel() else contentPaddingWithLabel()`; the guest cannot set
+  `labelPosition` (dropped: the host's `Attached` applies), so the config's `defaultOverrides` write `if (label == null) …` for the guest. The
+  host's renderer has no `label` local (a slot is only its presence flag, `p_labelPresent`), so an override may carry a second text after
+  `;host:` (`ParamInfo.hostDefaultText`) and the host's emitter uses that one: `if (p_labelPresent != true) …`. The merge with #496 (the
+  text fields replay empty) also puts both secure fields in the group's `replayEmpty` (their `state` is nullable on the wire, like the
+  other text fields', and `keliver-api.xml` carries that for the two new widgets; the frame-gate list lost its `notReplayable` rows).
+- **The three factories are computed in the guest** (`GuestComputedDefaults`, §31): `TextFieldDefaults.contentPaddingWithLabel` (16, 8,
+  16, 8), `contentPaddingWithoutLabel` (16 all round) and `OutlinedTextFieldDefaults.contentPadding` (16 all round) are
+  `PaddingValues(start, top, end, bottom)` over four `Dp`s. They replace the error stubs the generator wrote ("a factory of PaddingValues
+  is not mirrored"): a computed member now replaces a generated error stub of its name (it still refuses a real generated member).
+  `SwitchPaddingTest.theGuestComputedPaddingFactoriesAreComposes` compares each, with and without arguments, with Compose's.
+- **Lock.** The same core level 30 as §30.2 (one PR, one level): `contentPadding` joins the two `TextFieldState` fields' wire maps
+  (the parameters keep their position tags; `since` 30) and the factory tag 103. The values lock is unchanged by this part.
+- **Tests.** `SwitchPaddingTest`: a coloured switch (checked, unchecked, disabled checked, disabled unchecked) and a padded field of
+  each kind (`TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField`) draw 0 differing pixels from native.
+
+## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
+
+(§31 is MS4-17b's scope receivers.)
+
+- **A based group stubs the other overloads of its widgets (rv-395 M1).** Core's generic error stubs skip every name a
+  sibling group's guest declares (a second declaration would be a duplicate on JS, wasm and iOS). That also dropped the
+  overloads of a group widget that the group does not generate, so `SearchBar(state, inputField, …)`,
+  `SearchBar(query, …)`, `DockedSearchBar(query, …)` and `AlertDialog(onDismissRequest, modifier, properties, content)`
+  were "unresolved reference". The group now writes them (`ErrorStubs.overloadsOf`: `pkg|name` of every widget a
+  group with a base declares; each overload of that name the group's own plans do not cover becomes the usual ERROR-level
+  stub). Chosen over a by-signature rule in core because core cannot know which overloads a group generates (it would
+  stub the generated one too), and the stub should sit beside the widget that owns the name. A stub's first parameter is
+  required once its name is taken, so a real overload always wins on specificity. Coil's two non-generated `AsyncImage`
+  overloads gain stubs by the same rule.
+- **A widget parameter whose default names a non-public design token is left to the host.** `NavigationDrawerItem`'s
+  `shape = NavigationDrawerTokens.ActiveIndicatorShape.value` has no text a guest can write (the token object is
+  internal, `.value` is a composable), and the generator copied it into the stub, which did not compile. A parameter
+  whose default names a member of a non-public class (`DefaultsMirror.nonPublicOwner`, §31's and the same rule: this slice found it first with `NavigationDrawerItem`) is now classed like `windowInsets`:
+  the main overload leaves it out, Compose's default applies on the host, and passing it is the error overload with the
+  reason. (A factory's token defaults are snapshotted as before.)
+- **No placeholder beside a real declaration.** A type that only an error overload names gets a placeholder class
+  (§11). One the guest already declares for real (a remote object's value enum, `SwipeToDismissBoxValue`; a generated
+  scope, `BoxScope`) gets none: it would be a redeclaration. `Emit` filters the placeholders by what the run's own
+  remote file and scope list declare.
+- **A bare call of an imported `*Defaults` member.** `PullToRefreshBox`'s default `indicator = { Indicator(…) }` is
+  `PullToRefreshDefaults.Indicator`, imported by name, so the qualified-name scan (`DEFAULTS_REF`) missed it and the
+  guest copied an import of an object it does not have. `DefaultsMirror.resolve` now also reads a bare call whose name
+  the file imports from a `*Defaults` object. A Unit-returning member draws, so the slot is left to the host (the
+  default indicator) and passing `indicator` is the error overload. A guest's own `indicator = { PullToRefreshDefaults.Indicator(…) }`
+  (the row's "passing the state to `Indicator`") needs `Indicator` as a widget on an object's member: not in this slice.
+- **`Scaffold.floatingActionButtonPosition`.** `FabPosition` (companion constants `Start`, `Center`, `End`, `EndOverlay`)
+  is a G1 call record of the values lock (MS4-42). Adding it to `values.json`'s `widgetAliases` and to core's
+  `callRecordTypes` (§30) is all it took: the guest's `FabPosition.Center` is the record, the host replays it. Scaffold
+  keeps `contentWindowInsets` as the host's (window insets are Gate B part b's).
+- **Snackbar and drawers need nothing new.** `DrawerState`, `SnackbarHostState`, `SwipeToDismissBoxState` and
+  `PullToRefreshState` were already remote objects (MS4-43); the widgets that take them make their corpus entries
+  full ("as the state of …"). `SnackbarHost`'s `snackbar` slot takes a `SnackbarData` (no mirror), so it is the host's
+  default snackbar; the guest passes the message, action label and dismiss action to `showSnackbar`. The corpus exempts
+  `SnackbarHost` (its required state has no native twin to build in a generated sample); `ContainersTest` is its gate,
+  with a test-only `rememberSnackbarHostState()` in `androidx.compose.material3` (sameSourceTest) so the native and guest
+  samples are one source.
+- **rv-395 L5: the host replay names a public owner member.** A factory default that names a public member of its own
+  `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
+  changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
+
+### Remainder (PR #408)
+
+What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
+
+- **A composable member of an object is a widget (`PullToRefreshDefaults#Indicator`).** A config spec `pkg.Owner#member(…)` whose
+  owner is an `object` and whose member returns Unit is a widget (`DeclInfo.objectOwner`); the same spec form for a scope's
+  member modifier is unchanged. General, not a one-off: any `*Defaults` composable member can be listed.
+  - *Guest.* The member is declared in an object of the owner's name, so a call reads as Compose's (`PullToRefreshDefaults.Indicator(…)`;
+    an extension would need its own import, which same-source code does not have). One object cannot be declared in two modules, so
+    the group that has the widget writes the whole object into its guest, including the `*Defaults` members its defaults name
+    (`indicatorColor` references, `IndicatorMaxDistance`), and keliver-compose-values no longer declares it (its `vararg` error stub
+    is gone from the API dump). Inside the object, Compose names its own members bare or as `this.x`; the default texts are rewritten
+    to `Owner.x` (`DefaultsMirror.qualifyOwnerMembers`) so the ordinary `*Defaults` scan mirrors them.
+  - *The slot.* `PullToRefreshBox`'s `indicator` default is `{ Indicator(…) }`, now guest-writable text, so the slot crosses (K3) and
+    the error overload is gone. A guest that passes no indicator composes the default one as a child, which the host draws.
+    A guest built before this level (core 20) sent no indicator and now draws none: the lock is unfrozen until 0.5.0.
+  - *Host.* The member's renderer calls `Owner.member(…)`. It takes a `PullToRefreshState`, which must be the state of the box it sits
+    in (a second real state would not follow the gesture), so a widget that takes a state class an object-member widget also takes hands
+    its real state down its slots (`ProvideHostedState`, a composition local keyed by the guest's id: two guests in one process both
+    have an `r1`) and the member finds it (`hostedState`), or makes its own when stray. Only `PullToRefreshBox`'s output changed.
+  - *A branching indicator is no K7 error.* The task text expected one; `indicator` is Compose's plain `BoxScope.() -> Unit` (K3), and a
+    guest reading `state.distanceFraction` in it is an observed field of the remote state (one frame behind). Gated
+    (`aCustomIndicatorThatBranchesOnTheStateFollowsTheRealPull`). A slot parameterised by a state (Slider's `thumb`) stays K7.
+- **Drawer item colours and shape (`themeTokenDefaults`).** The defaults name `NavigationDrawerTokens.ActiveIndicatorShape.value`
+  and `…Color.value`, internal tokens whose theme values the old rule left to the host. A config entry (`spec#param`, or
+  `pkg.Owner.factory#param`) now rewrites such a default, read from the jar, to the public theme value it stands for:
+  `MaterialTheme.colorScheme.<token>`, `MaterialTheme.shapes.<size>`, `CircleShape` or `RectangleShape`; anything else (a typography
+  or one-sided shape token) is a generation error. The text means the same in the guest (its theme references) and on the host, so no
+  second default is written. The guest can pass explicit values and `NavigationDrawerItemDefaults.colors(selectedContainerColor = …)`
+  with the rest defaulted (the factory records only differing arguments; the host replays Compose's own defaults). Without a
+  listing a token default stays the host's, so no other widget changed.
+- **Enum events and enum factory defaults (U48).** `eventEnums` lists public enums a widget's event may carry (K11): the host sends
+  the entry's name (`a.name`), the schema's event is `(kotlin.String) -> Unit`, and the guest stub reads the guest's copy back by name
+  (an unknown name, an entry of a newer host, calls nothing). The copy is the one a remote object of the group already declares
+  (G2: a state's enum field); generation fails if none does. `enumDefaultFactories` lists `remember*` factories that also send an enum
+  argument whose default is one of its entries (`rememberSwipeToDismissBoxState(initialValue = Settled)`); elsewhere such a
+  parameter is left to the host as before (pickers and overlays unchanged). The state's enum fields are seeded from `initialValue`,
+  so a state created at `StartToEnd` reads it from the first frame. `confirmValueChange` and `positionalThreshold` (K13/K12)
+  stay host-only: passing one is a compile error. §34's K13 rule (a semantics action answers `true`) does not carry over: a
+  `confirmValueChange` that always said yes is no veto, so deciding the change in the guest stays the advice.
+
+(§33 is MS4-23's gate and §34 MS4-45's semantics; this remainder belongs to §32.)
+
+## 34. MS4-45: semantics (`Modifier.semantics {}`, `clearAndSetSemantics {}`)
+
+(Placed after §32, MS4-18 slice 2; §31 follows it in this file; §33 is MS4-23's gate, further down.)
+
+- **A recorded scope, G3's mechanism.** `SemanticsPropertyReceiver` is a configured scope (`values.json`'s `scopes`): the guest
+  mirror records every call and the host replays it on the real receiver inside Compose's own `Modifier.semantics {}`. The block
+  runs once per recomposition in the guest (no size: unlike `drawBehind`, a semantics block never reads layout), is sent as the
+  recorded commands, and the host replays it from `semantics { … }`, so the host's semantics tree is built by Compose's own
+  code from the guest's values. `clearAndSetSemantics {}` is the same element with the "clear" flag.
+- **What is new in the emitter: extension properties.** Every semantics property is an extension `var` on the receiver
+  (`var SemanticsPropertyReceiver.contentDescription: String`), declared in a package-level file, not a member, so the scope
+  emitter (members and extension *functions* only) saw none of them. It now also reads the public extension properties on a
+  configured scope in the scope's own package. A `var` whose type crosses is a recorded setter (`contentDescription = "…"` is one
+  command, as `GraphicsLayerScope.alpha = …`); a read is the same deprecated-error getter. Its guest declaration is a top-level
+  extension property in the guest mirror's package, so same-source `import androidx.compose.ui.semantics.contentDescription`
+  resolves after the usual import rewrite. A `val` or a property whose type does not cross is an error stub with the reason.
+- **K13, custom actions (decided): answer `true` and send the action as an event.** Compose's callers of a semantics action
+  (`CustomAccessibilityAction(label) { Boolean }`, `onClick(label) { Boolean }`, `onFillData`, …) are the accessibility
+  services' `performAction`: they call the lambda *synchronously* and hand its Boolean back to the service as "the action was
+  performed" (TalkBack announces a failure for `false`, and may also hide an action whose handler throws). The guest runs in
+  another thread behind a bridge, so the host cannot ask it, and an error would make every custom action a failing one, which is
+  worse for a screen-reader user than an action that sometimes does nothing visible. So the host's handler sends an event and
+  returns `true`; the guest's own Boolean result is dropped (documented on the guest's declaration). A guest that cannot perform an
+  action *now* must not offer it (state-driven: build the list from state), exactly as on a native screen where `false` is a
+  rarely-used refusal. What an accessibility service sees is therefore always success, never a stale tree. The same rule serves
+  every Boolean-returning semantics callback. The event path is the modifier-event path (MS4-44's, `ModifierEventElement`).
+- **Built in the first slice.** Property setters (String, Int, Float, Boolean, call-record values such as `ContentType`,
+  `LiveRegionMode`, `ImeAction`, `AnnotatedString`) and Unit functions with crossing parameters (`heading()`, `error(text)`,
+  `disabled()`, …) are generated from Compose (39 setters and functions); the
+  two modifiers, `testTag` (Compose's own definition, `semantics { testTag = … }`) and `Modifier.contentType`.
+- **Where the guest's names live (`apiPackage`).** The same-source rewrite turns `import androidx.compose.ui.semantics.contentDescription`
+  into `dev.keliver.compose.ui.semantics.contentDescription`, while a recorded scope's mirror sits under the calls root
+  (`dev.keliver.calls.compose.…`). A scope configured with `apiPackage` keeps the interface and its recorder in the calls
+  root and writes its extension properties and functions, plus a typealias of the interface, in the widget API's package.
+  A getter's failure is `kotlin.error(…)`: the same package has the recorded `SemanticsPropertyReceiver.error(text)`, which an
+  unqualified `error(…)` inside an extension property would call.
+- **`Role` is the hand mirror.** `dev.keliver.compose.ui.semantics.Role` (an int on the wire, what `clickable(role = …)` takes)
+  is the guest's one `Role`; the call-record emitter excludes `androidx.compose.ui.semantics.Role` so a second class does not
+  shadow it, and the scope's `Hand` table decodes the int on the host (`decodeRole`). The hand mirror has all nine roles
+  Compose has (0 `Button` … 6 `DropdownList`, 7 `ValuePicker`, 8 `Carousel`), and the host decodes an int it does not know to
+  NO role (never `Button`): a newer guest's role on an older host is left unset, not announced wrongly.
+- **The record of the lock (level 2 of `values.lock.json`).** It adds 87 entries: the 39 recorded setters and functions, and 48
+  call records from adding `androidx.compose.ui.autofill` and `androidx.compose.ui.semantics` to `values.json`'s packages
+  (the 36 `ContentType` and 5 `ContentDataType` constants and `ContentType.plus`, `CollectionInfo`, `CollectionItemInfo` and
+  `InputTextSuggestionState` constructors, the two `LiveRegionMode` constants, `ProgressBarRangeInfo.Indeterminate`). Each
+  is something a guest may construct; the legacy `AutofillTree` and `AutofillType` and the generated `Role` are excluded
+  (entries are never dropped later). `awtRole` (desktop-only) is excluded from the guest API (`excluded` in the scope's config).
+- **K13 for adopters: the Boolean answer is dropped.** A semantics action's answer to the accessibility service is always
+  `true`, so an action the guest cannot perform must be LEFT OUT of the block, not answered `false`. Example: Compose's
+  `pageUp`/`pageDown` answer `false` at a list's edge; a guest that always offers them has TalkBack announce success at the edge.
+  State-driven availability (`if (canPageDown) pageDown { … }`) is the rule.
+- **Slice 2's wire shape (built).** Actions route through the modifier-event path, and `ExtraSemantics` (511) gained two
+  fields before the 0.5.0 freeze: `actions` (a JSON array) and `onAction` (the event handle), both with defaults (`"[]"`,
+  -1), so a bundle from before the fields simply does not send them. `redwoodApiGenerate` accepts a property added to an
+  existing modifier (it refuses removals); after the freeze the same change must take a new tag.
+  - **One handle for all of a block's actions.** The guest sends `actions`: `[{"k":kind,"l":label,"n":true,"t":text}]`,
+    one entry per action in the order set (`k` is Compose's member name, `l` the label, `n` when the lambda was null,
+    `t` is `fillableData`'s text); an entry's POSITION is its action number. A block with no action sends `onAction = -1`
+    and is a plain wire element as in slice 1. A block with actions is a `ModifierWordsEventElement` (no host feature).
+    A host from before slice 1 skips tag 511 altogether; a host from slice 1 (before the two fields) decodes the element
+    with Zipline's Json, which ignores the two unknown keys (pinned by `SemanticsWireJsonTest`), so it applies the
+    properties and silently drops the actions.
+  - **The event.** The host's handler for action `i` sends payload words (`-1 - word`, never a handle) then the handle:
+    word 0 is `i`, word 1 is the 16-bit hash of the action's kind and label (FNV-1a over `kind`, a NUL and `label`,
+    folded to 16 bits, computed identically on both sides), then the arguments. A number is two 16-bit words (so a word
+    is never negative), a Boolean one word, text a length then one UTF-16 unit per word (so `setText` of N characters
+    is N+3 events: acceptable for accessibility). The guest's table calls the lambda of the entry at `i` when its hash
+    matches; if the guest's list shifted before the host applied the new one, the first entry with that hash runs; if
+    none has it the event is DROPPED (said once). So a stale host node can never run another action. The host
+    answers `true` at once (K13), and the guest's Boolean is dropped.
+  - **Written by hand, not generated.** The generator's scope config `excluded` list (extended in slice 2 from
+    extension properties to functions) leaves out every action name: no stub, no command, no lock entry, so `core.lock.json`
+    and `values.lock.json` are unchanged by slice 2. The guest declarations are `SemanticsActions.kt` and
+    `FillableData.kt` in keliver-compose-core-compose, and the host's replay is `Semantics.kt` in core-composeui, which calls
+    Compose's own `onClick`, `scrollBy`, … on the real receiver. An action kind the host does not know is skipped and
+    reported once (a newer guest).
+  - **What is in:** `onClick`, `onLongClick`, `expand`, `collapse`, `dismiss`, `requestFocus`, `pageUp`/`Down`/`Left`/`Right`,
+    `copyText`, `cutText`, `pasteText`, `clearTextSubstitution`, `scrollBy(x, y)`, `scrollToIndex`,
+    `setProgress`, `setSelection(start, end, relative)`, `setText`, `insertTextAtCursor`, `onAutofillText`,
+    `setTextSubstitution`, `showTextSubstitution`, `onFillData`, `customActions = listOf(CustomAccessibilityAction(label) { … })`
+    `fillableData` (with a guest `FillableData`: `createFromText` and `textValue`) and `toggleableState` (an entry kind
+    whose text is the enum's name; no lock line). A text argument is the TEXT only: the guest's `AnnotatedString(text)`
+    has no spans.
+  - **What is out (KNOWN_BUGS U54), rulings of 2026-12-08:** permanent gaps for 0.5.0: `getTextLayoutResult`,
+    `scrollByOffset` (suspending), `getScrollViewportLength` and `indexForKey` (the host would ask the guest and need the
+    answer in the same call: K13 has no answer for a value), `onImeAction` (needs an `ImeAction` argument) and
+    `performImeAction` (deprecated in Compose). Backlog: the non-text kinds of `FillableData`. They stay error stubs,
+    whose messages say which (the scroll axis ranges, scheduled in slice 2, are built: next bullet). `excluded` is guarded: a
+    generator test fails when an excluded name has no hand declaration.
+  - **Scroll axis ranges (MS4-45's remainder, decided: the guest evaluates and sends numbers).** `ScrollAxisRange(value: () -> Float,
+    maxValue: () -> Float, reverseScrolling)`'s lambdas are read by the accessibility service on the host, synchronously (K13).
+    (a) **Built:** the guest runs both lambdas where the semantics block is written, in the writer's composition (the same
+    place the block's own reads are tracked, so a state they read recomposes the writer), and sends the numbers as new
+    `ExtraSemantics` properties (`hasHorizontalRange`, `horizontalValue`, `horizontalMaxValue`, `horizontalReverse` and the four
+    vertical ones, all with defaults, so an old bundle sends none and an old host ignores them; no new tag, no lock change).
+    The host's lambdas answer the last numbers received (`rememberUpdatedState`; a new message also rebuilds the node's
+    semantics, the States are what a service holding an older node still reads):
+    a frame or a message behind the guest's state, recorded in KNOWN_BUGS U54/U49. A NaN crosses as 0 and an infinity as the
+    largest finite float (JSON has neither; NaN to 0 can offer scroll forward where native offers none, infinity to
+    `Float.MAX_VALUE` is equivalent on Android but not oracle-identical).
+    **What freezes:** the numbers are read once per run of the block, in the writer's composition, so a range whose modifier is
+    `remember`ed, hoisted or built in a callback, or whose lambda reads a non-snapshot value, keeps its first numbers (native
+    reads the lambda on every ask and stays right; TalkBack/VoiceOver then offer a stale position and a wrong forward/backward
+    at rest); the workaround is to build the modifier in composition and read snapshot state. Not reported in this PR (a
+    follow-up could, as #422's per-frame refusals do). **Cost, unmeasured:** the writer recomposes every frame a read state
+    moves (native never does) and the whole modifier chain, `block` and `actions` included, is resent each time.
+    (b) a lambda reading a host-backed scroll state's field binding to the host
+    state directly (the per-frame bindings of §37, MS4-51b): (a) leaves room for it, because the new properties
+    are plain values with `has…` flags; (b) would add a binding handle per axis as further defaulted properties and the host
+    would prefer it over the number, with no change to the guest's declaration. It needs no new tag after the freeze, though
+    the rule above says a change of this kind does: an old 0.5.0 host ignores the handle and falls back to the numbers, which a new
+    guest still sends, so the degradation is harmless. A range lambda that reads an input §37 binds per frame brings the
+    per-frame recomposition back (against §37's "nothing crosses while the input moves").
+    `ScrollAxisRange` is a hand class
+    (`excludeTypes`) and the two properties are hand extension `var`s in `SemanticsActions.kt` (`excluded`). A guest
+    `verticalScroll`, `horizontalScroll` or lazy list needs none of it: Compose's own modifier sets the range on the host
+    (`ScrollAxisRangeTest.aGuestVerticalScrollHasTheHostsOwnRange`). The oracle now compares both ranges (their lambdas' answers).
+- **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
+  "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
+- **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
+  `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
+  `progressSemantics`. The two overloads are the two Google samples' gate.
+- **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
+  skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.
+- **The second slice** (above) built the callback members and `FillableData`; a string-carrying event is the length-prefixed
+  word list. A semantics block is recorded where the modifier is written, so a state it reads recomposes that writer (not
+  the widget's stub, as `drawBehind`'s `RecordedBlock` does); a block with actions is a new element each time it is
+  written (its lambdas are new), so the writer's stub recomposes, and the wire chain is resent only when a value changed.
+
+## 31. MS4-17b: scope receivers for extension widgets
+
+Some widgets are extensions of their parent's scope and have no receiver-less overload: `SegmentedButton` on
+`SingleChoiceSegmentedButtonRowScope` and `MultiChoiceSegmentedButtonRowScope`, `NavigationBarItem` on NavigationBar's
+`RowScope`, `PlainTooltip` and `RichTooltip` on `TooltipScope`. Compose's function needs the real scope object (the segmented
+row's scope wrapper carries the row's semantics; `NavigationBarItem` calls `Modifier.weight`), and until this part the host
+passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9), so they were curated `notYet` stubs.
+
+- **Which widgets.** `ApiReader.find` marks a widget spec named with a receiver (`pkg.Name@Scope(…)`, §22) as needing its
+  scope (`DeclInfo.needsScope`, `scopeReceiver`) when Compose has no receiver-less function of that name with the same
+  parameters. `ColumnScope.AnimatedVisibility` has one, so its renderer keeps calling the plain overload with its own
+  defaults (§22), unchanged; nothing else in the lock changes behaviour.
+- **The guest keeps Compose's shape.** The stub is the extension of the guest's scope mirror
+  (`fun SingleChoiceSegmentedButtonRowScope.SegmentedButton(…)`), as §22's scoped overloads already were, and the scope
+  interface extends the guest's `RowScope` because Compose's does, so `Modifier.weight` resolves inside it and same-source code
+  compiles unchanged. The generation fails when no generated slot (the group's own, or for a group with a base, its base's)
+  gives the receiver: no guest code could call the widget.
+- **The host passes the real scope into the renderer.** Such a renderer implements `ScopeReceiving` (core-composeui's
+  `Runtime.kt`, `@RedwoodCodegenApi`): its body is `RenderIn(scope, incoming)` instead of the `value` lambda, and it calls
+  Compose's extension on the receiver `nearestScope(scope, <Scope>::class) as? <Scope>` (imported under an alias,
+  `OnScope<Name>`, because a fully qualified extension call does not resolve against an implicit receiver).
+  `ScopedChildren.Render(scope)`, which already receives the real scope object of the parent's content lambda, calls
+  `RenderIn` for such a child instead of `value`.
+- **The nearest enclosing scope (fix round).** Kotlin resolves the receiver of `NavigationBarItem(…)` to the nearest
+  enclosing implicit receiver of its type, which is not always the direct parent's scope: `NavigationBar { AnimatedVisibility(v)
+  { NavigationBarItem(…) } }` and `TooltipBox(tooltip = { Column { PlainTooltip { … } } })` compile and draw natively (the DSL
+  marker only hides an outer receiver behind another scope with the same marker, and these scopes have none). So each group's
+  widget factory registers the scope types its scope-receiving widgets need (`ScopeChain.need(…)`), a `ScopedChildren.Render`
+  whose scope is one of them provides it down the composition (a composition-local chain, remembered per scope), and a
+  scope-receiving renderer takes `nearestScope`: its direct parent's scope when that is its type, else the nearest provided
+  one. Every other slot adds nothing; the cost is one remembered provider per slot whose scope is a registered type: core
+  registers `RowScope` for `NavigationBarItem`, so that is every `RowScope` slot (`Row`, `FlowRow`, every Button variant's
+  content, the app bars' `actions`, the bottom app bars, `NavigationBar`), plus each segmented row and tooltip slot. A later
+  saving: skip the provider when the parent already provides the same scope object (a Button inside a Row).
+  Lazy items compose in a subcomposition that inherits composition locals, so
+  `NavigationBar { LazyRow { items(n) { NavigationBarItem(…) } } }` takes the same path; it is not pixel-tested.
+- **What is supported.** A scope-receiving widget is drawn wherever Kotlin would resolve its receiver: a direct child of a
+  slot that gives its scope, inside `if`/`for`/`key`, inside the screen's own composable that extends the scope
+  (`@Composable fun MultiChoiceSegmentedButtonRowScope.ItalicButton()`), inside a wrapper with another scope
+  (`AnimatedVisibility`, `Column`, `Box`, lazy items) and through a kept scope (`with(row)`). `NestedScopesTest` compares the
+  first and the tooltip case with native Compose, 0 differing pixels.
+- **What is not drawn.** No enclosing slot gives the scope (the root, a retained entry, a scope captured and used after its
+  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink).
+- **DSL markers (MS4-17g).** Each generated guest scope carries the `@DslMarker` annotation its Compose scope has, so an
+  outer receiver behind an inner scope of the same marker is refused in the guest as in Compose (a `Row { … }` inside a
+  `Column { … }` cannot call the `ColumnScope`'s members unlabelled). The marker is READ from Compose's class files
+  (`ApiReader.dslMarker`: the class annotation whose own class is `@DslMarker`), not chosen by the generator:
+  `LayoutScopeMarker` on the layout scopes (`BoxScope`, `ColumnScope`, `RowScope`, `FlowRowScope`), `LazyScopeMarker`,
+  `LazyGridScopeMarker` and `LazyStaggeredGridScopeMarker` on the lazy item scopes, none on `AnimatedVisibilityScope`
+  (Compose has none). The generator declares each marker as a real `@DslMarker public annotation class` in the guest
+  package (replacing the error placeholder the generic stubs wrote for it). The hand-written windowed scopes
+  (`LazyListScope`, `LazyGridScope`, `LazyStaggeredGridScope`) are annotated by hand with the same names, and
+  `ScopeMarkerTest` compares each with Compose's. The gate is a compile-fail fixture built from the generated marker text:
+  an outer member behind an inner scope fails, its labelled form and the innermost scope's members compile.
+- **The editor (MS4-17i update).** The ingest now reads `itemShape` (Int literals), `*Defaults` factory calls (the generator's editor
+  metadata lists `factories` with the lock's tags; the document keeps the `DefaultsCall` wire), a scoped function's receiver, and
+  scope-receiving widgets nested under wrappers (the recognizer matches the nearest enclosing scope, as Kotlin does). Only the
+  canvas scope chain is open (below, as written at PR #401), deferred to MS4-30. Edit granularity of the new values (accepted
+  2026-12-08): editing a factory's argument re-spells the whole `colors = …` argument (named, in declaration order, comments
+  inside it lost); an edited semantics block is re-spelled on one line with `; ` separators; an edited `itemShape` becomes a
+  concrete `RoundedCornerShape(…)`. An unedited value is never touched (write-back is byte-for-byte for it). The paragraph that
+  follows is the state before that PR:
+- **The editor (before MS4-17i).** Not at the D14 "0 raw code" bar for these families: every `TooltipBox` is raw code (`positionProvider`: a
+  PopupPositionProvider value is not in the ED0 value table); `SegmentedButtonDefaults.itemShape(…)` is not a shape form the
+  editor's value table reads, so an idiomatic segmented row is raw code; a scoped widget at the top of a screen's own scoped
+  function does not match an overload; and the canvas cannot pass a scope into `renderGenerated`, so it draws no
+  scope-receiving widget (a navigation bar shows empty). Write-back is safe (unread code stays raw, verbatim). One editor
+  follow-up row is in MS4_PLAN.
+- **`SegmentedButtonDefaults.itemShape` is computed in the guest.** Every segmented button takes a `shape` with no default,
+  and Compose's samples pass `itemShape(index, count)`; it is not a factory any default names, so the values run did not write
+  it. The new config key `guestComputedDefaults` (the values owner's) lists `*Defaults` members the guest computes itself, each
+  one the generator knows (`GuestComputedDefaults.kt`): `itemShape` is Compose's arithmetic (the base shape for one button, its
+  start for the first, its end for the last, a rectangle between) over `baseShape`, which is the full-corner token Compose draws
+  as `CircleShape` whatever the theme. The result is an ordinary rounded or cut `Shape`: no factory tag, no host replay.
+- **What the segmented buttons leave to the host.** `border` (its default reads `colors.borderColor(enabled, selected)`, an
+  internal member, `dropParams`), `icon` (its default draws `SegmentedButtonDefaults.Icon`, so the slot is dropped as §29's
+  pickers' titles are: the host draws Compose's checkmark) and `interactionSource`.
+- **Lock.** Core's lock reaches **level 19**, one level for this part's core widgets: `SingleChoiceSegmentedButtonRow`,
+  `MultiChoiceSegmentedButtonRow`, both `SegmentedButton` overloads and `NavigationBarItem` (widget tags 95–99), and the
+  factories `SegmentedButtonDefaults.colors` (both overloads), `borderStroke` and `NavigationBarItemDefaults.colors` (both).
+  No tag changed.
+- **Tests.** `ScopeReceiverTest` (generator): which declarations need a scope, the guest's extension stubs and scope
+  interface, the renderers' `ScopeReceiving` call, the canvas skip, the guest-computed `itemShape`, and the config's checks.
+  `ScopeReceiversTest` (core-composeui, JVM): a screen with both segmented rows (one button drawn by the screen's own
+  extension function) and a navigation bar draws 0 differing pixels from native Compose before and after a tap on a segment,
+  a toggle and an item, each tap reaching the guest; and `with(row)` inside a `Box` draws, with no report. `NestedScopesTest`:
+  the item inside `AnimatedVisibility` and the tooltip inside a `Column`. The corpus samples each widget in its parent
+  (CorpusEmit's wrappers).
+
+### Tooltips (material3-overlays level 3; core's tooltip factories are in its level 19)
+
+`TooltipBox` takes `tooltip: @Composable TooltipScope.() -> Unit`, and `PlainTooltip` and `RichTooltip` are extensions of
+`TooltipScope`, so the same mechanism applies; three things are new.
+
+- **The scope's guest declaration is core's, with no schema marker.** The overlays group has widgets only and its base's
+  scopes, but no core widget has a `TooltipScope` slot, so core's guest would not declare it. `factoriesOf` (§29) lists the
+  three tooltip widgets, and the generator now also declares in core's guest the slot receivers of the `factoriesOf` widgets
+  (`Emitter.guestOnlyScopes`: the interface and its instance, no `Gen…` marker, since no core slot uses it). The overlays
+  guest implements it in a file-private object, as for `ColumnScope`. Compose's scope is a sealed interface whose members
+  (`obtainPositionProvider`, `obtainAnchorBounds`) need the host's layout; they are error stubs.
+- **`extraFactories` (core.json, the values owner's; overlays names the same ones).** `TooltipBox.positionProvider` is
+  required, and no default names its makers, so no factory was generated and the widget had no way to be called. The new key
+  lists `*Defaults` factories to generate as if a default named them: the three `TooltipDefaults.remember…PositionProvider`
+  overloads (spacing only; the modern one takes a `TooltipAnchorPosition` call record, which factories do not take, §30, so
+  it stays an error stub). All three are deprecated at WARNING level in Compose. `PopupPositionProvider` becomes an opaque
+  factory-made type (`dev.keliver.compose.ui.window`). A required factory-made parameter whose factory the host does not know
+  draws no tooltip (its converter reports once), since it has no default to fall back on; a wrapper with a plain `content` slot
+  (TooltipBox) still draws that content (its anchor), as Compose never hides it.
+- **Non-public defaults.** `RichTooltip`'s `tonalElevation = ElevationTokens.Level0` and `shadowElevation` name Compose's
+  non-public tokens, which neither side can import. `defaultsProblem` now drops a widget parameter whose default names a
+  non-public class (the host's default applies); a factory's are snapshotted as before. `RichTooltip`'s two elevations are
+  therefore error stubs for a guest that passes them.
+- **A quirk of Compose, kept.** `rememberTooltipState(initialIsVisible = true)` shows a tooltip whose transition has not
+  run, so it stays transparent; `show()` runs it. Only one tooltip is shown at a time (a shared mutex), and a persistent
+  tooltip's `show()` stays until it is dismissed. The corpus's samples use `initialIsVisible = true` (a popup is not in
+  their capture; the two `#explicit` samples are listed as unobservable); `TooltipsTest` (core-composeui, JVM) shows the rich
+  tooltip, taps its action (which reaches the guest, which dismisses the real state and shows the plain one) and compares both
+  images with native Compose: 0 differing pixels. `RichTooltip`'s colours, shape, max width and caret are not pixel-tested
+  (the popup is not in the corpus capture; the pixel test uses the defaults), nor is a non-null `caretShape`.
+- **Not done: `ExposedDropdownMenuBox`.** Its content scope is a sealed class whose menu is a *member* composable
+  (`ExposedDropdownMenuBoxScope.ExposedDropdownMenu`; member widgets are not supported), its `Modifier.menuAnchor` is a scoped
+  modifier of a based group (a based group has widgets only; core's `applyScoped` would have to dispatch to the group), and
+  both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
+  (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.
+
+## 33. MS4-23: the compatibility gate for the generated API (`keliver.compose`)
+
+§12 planned the gate; this is what it is. It extends D2 for the generated groups, on the paths B4's `bridges`
+and NF2's `engine` gates take. Q5 (2026-12-04) fixes the comparison: the whole group level in 0.5.0, with the app
+components' level beside it. A finer reading (only the levels a bundle uses) stays open question 4.
+
+- **The manifest field.** The signed manifest metadata carries `keliver.compose`, a string of comma-separated
+  `<key>@<level>` items, for example `10@19,18@3,100@2,values@4`:
+  - `<key>` is a group's dependency tag on the root, in decimal: core 10, coil 17, material3-pickers 18,
+    material3-overlays 19 (`root.lock.json`), and an app's components group 100 (§27; the app's root gives it the tag).
+    Tags, not names, because a tag is the group's identity on the wire and its root lock keeps it for ever. The
+    other keys are `values`, the values lock's level (§30): a call record names producer tags of
+    `values.lock.json`, which no group's level captures; and `extras`, the level of core's hand-written extras
+    (§33.2), which no lock captured before it.
+  - `<level>` is the level of that lock the guest was compiled against, 1 to 999,999,999.
+  - Order: tags ascending, then `extras`, then `values`. Each key at most once. `values` (and `extras`) is written
+    only beside at least one group (a guest that uses no generated group needs nothing of the values either).
+  - No `keliver.compose` (a legacy bundle, or a guest that uses no generated group): the bundle needs no
+    generated group, and the gate admits it on every host.
+- **Where the levels come from: generated constants.** Every generation writes, beside the group's other files, an
+  object `ComposeApi` with the group's `KEY` and `LEVEL`:
+  - in the guest, `<schemaPackage>.api.ComposeApi`, with `MANIFEST_ITEM = "keliver.compose[10@19]"` as well;
+  - in the host, `<schemaPackage>.composeui.api.ComposeApi`, which a host's declaration names (below).
+
+  Each file takes a name its run already owns, in the new `api` package: `Generated<suffix>.kt` for a group,
+  `GeneratedCalls.kt` and `GeneratedReplay.kt` for the values, and `Generated.kt` for an app. So the stale-file
+  rules and the modules' spotless exclusions cover them unchanged.
+
+  A product group finds its tag in `root.json` (`--root-config`), so nobody types it, and a group the root does
+  not list (the prototype `gatea`) gets no constants. The values run writes `dev.keliver.calls.api.ComposeApi`
+  (keliver-compose-calls) and `dev.keliver.calls.composeui.api.ComposeApi` (keliver-compose-calls-composeui) with
+  the key `values`. An app's components run writes its group's pair at tag 100 into the app's own guest and host
+  directories (the §27 hook: the app's lock is another project's file, and the manifest step reads the constant).
+- **The library half: the Gradle plugin `dev.keliver.compose-manifest`** (keliver-gradle-plugin), applied by a guest
+  that builds a Zipline bundle. Its task `keliverComposeManifest` reads every `keliver.compose[<key>@<level>]`
+  string in the guest's JS main compilation output and in its JS runtime classpath (klib files and klib
+  directories). It keeps the highest level per key, and writes the value to `build/keliver/compose-manifest.txt`.
+  The plugin puts that value into `zipline { metadata }` as `keliver.compose`, so the manifest the compile writes
+  carries it, and the signing block (`signing.gradle`) signs it with the rest of the metadata.
+  - **Why read klibs.** A guest's dependencies reach it as klibs, which offer no resource channel a build can rely
+    on, so the constants are what the dependency carries.
+    The compiler keeps a `const val`'s string in the klib's metadata and IR string tables, byte for byte. Reading
+    the resolved artifacts means the manifest names the levels the guest compiled against, from the generated
+    constants, with no list in the plugin or the app. The brackets delimit the item, because those tables
+    concatenate strings.
+  - **Highest wins.** Code that inlined the constant (a module compiled against an older level of the same group)
+    carries a lower copy. The resolved artifact is never lower, because locks only append.
+  - A `keliver.compose` the app writes into `zipline { metadata }` by hand fails the build, unless it equals the
+    derived value. A malformed constant string (a level out of range, a key that is neither a tag nor `values`)
+    fails the build too.
+- **The tools half: the index constraint.** `constraints.compose` is derived from the signed manifest, never typed
+  in: `{"10": 19, "18": 3, "100": 2, "values": 4}`. It uses B4's paths: keliver-publish's `publishStatic`,
+  republish and promotion, and the relay's per-request index. A malformed `keliver.compose` refuses the publish,
+  as a malformed `keliver.bridges` does. The relay's legacy `/bundles/latest` route leaves out a bundle with
+  `keliver.compose`, as it leaves out one whose bridges are malformed. A host from before this gate skips the
+  entry, because `compose` is a constraint key it does not know (W4.5's fail-closed rule).
+- **The host half: one declaration, one `admits`.** A host template declares what it renders in the H0 declaration,
+  `src/line-<line>/kotlin/HostFeatures.kt`, as host-feature names:
+  `KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` gives `keliver.compose.<key>@1` up to
+  `keliver.compose.<key>@<level>`. This keeps H0's rule: a host declares each level it implements, so a guest can
+  also ask `LocalHostFeatures` whether its host has `keliver.compose.18@1` before it uses the pickers group.
+  - `BundleIndex.kt` (one file for the Android and iOS hosts) reads that set (`composeLevelsOf`): per key, the highest
+    level declared with every level below it. A key with no names is level 0. The rule (`composeProblem`): every
+    `(key, level)` the bundle needs has a host level at least as high.
+  - **An optional group the host was built without counts as level 0** (SIZE_OPTIONS step 3): a bundle whose manifest
+    needs `18@1` is refused by a host without material3-pickers. It is not drawn with an empty node.
+  - At lookup, `pickFromIndex` skips an entry whose `compose` constraint the host does not meet, or whose
+    constraint is malformed. At load, the manifest is refused on every path that refuses `keliver.bridges`:
+    `ManifestPinningHttpClient` on the network, the crash-rollback kept copy, and the cache start's check. The
+    detail is `compose refused: the bundle needs 18@3; this host has level 0` (or `… malformed keliver.compose`), and
+    the report reason is `compose-missing`.
+  - A 0.4-line host declares no compose names, and neither does a 0.5-line template before MS4-32 (its widget system
+    is the legacy root), so each refuses every bundle that names `keliver.compose`. That is the correct answer: it
+    renders no generated group. MS4-32 makes the generated root the templates' widget system and adds the
+    declarations, from the generated host constants.
+- **What the gate fixes.** Before it, an absent optional group's widgets were reported once (MS4-04) and drew
+  nothing. The guest still bound the group's state: setters queued commands nobody acknowledged, and a suspend
+  command (`sheetState.show()`) waited until its caller was cancelled. A refused bundle never runs, so neither can
+  happen on a host that declares its levels. `AbsentGroupTest` now pins that the gate refuses such a bundle, and
+  keeps its pins of what happens inside the gate (a host that renders without the gate: a test, or the editor's
+  canvas).
+- **Over-claiming.** The plugin reads the classpath, not the code that runs. Any generated-group klib on the
+  resolved classpath, even an unused transitive one, puts its key into `keliver.compose`, so a host built without
+  that optional group refuses the bundle. This fails safe. An adopter who chooses size options (SIZE_OPTIONS) must
+  keep an unused group's klib off the guest's classpath.
+- **When the field is safe to use: after the freeze.** The comparison (host level at least the bundle's) is sound
+  only for frozen, append-only locks (§12). Before `v0.5.0` sets `"frozen": true`, a declaration can move to
+  another group (the lock drops it) and a pre-freeze reset can put levels back to 1, so a bundle at core N could be
+  admitted by a later host at core N or above that no longer has what the bundle uses. Until the freeze, **no
+  bundle carrying `keliver.compose` goes to a channel a 0.5 host reads.** The alternative, if one is ever needed
+  before the freeze, is a lock identity in the field (a digest of the lock beside each level), at the cost of a
+  format change and of every host knowing the digests it renders.
+- **Not in the first slice** (MS4-23's PR lists the rest, costed; the plan has "MS4-23's remainder after PR #404"):
+  the reference app's scenarios on MS4-35's route, and a way out of the gap that a marker which is not found reads
+  as "not needed", so a guest without the plugin is admitted ungated (today a 0.4-era bundle needs that, and a
+  generated-API guest after MS4-32 must not have it). A guard that refuses a JS module holding a marker would
+  probably find nothing, because dead-code elimination in a production compile likely removes a marker nothing
+  references (unconfirmed; check on a production compile). The design to land before MS4-32's declarations:
+  - the plugin **fails the build** when the resolved JS classpath holds a known Keliver generated-group klib (by
+    its `unique_name`), or the project applies `dev.keliver.app-components`, and the expected key is missing;
+  - for a guest built without the plugin, either the marker is made reachable from code the group always runs, or
+    the Keliver guest setup applies the plugin itself (the second looks cheaper; both are left open for the row).
+
+  The first of these, and the confirmation of the DCE worry, landed in R3 (§33.1).
+
+### 33.1 R3: the plugin's cross-check, and a guest built without the plugin
+
+- **The fact (confirmed on a production compile).** The plugin's functional fixture (a guest on a stand-in group
+  klib plus an app-components-style `ComposeApi` of its own module) compiled both ways:
+
+  | output searched for `keliver.compose[` | development | production |
+  |---|---|---|
+  | the group klib's compiled JS and its `.zipline` | 0 | 0 |
+  | the guest's own module's JS and its `.zipline` (an app's components group) | 1 + 1 | 0 + 0 |
+  | the signed manifest's `keliver.compose` (the plugin reads klibs, not output) | present | present |
+
+  Nothing references `ComposeApi`, so a production compile removes the marker, and even a development compile
+  removes the one of a dependency's klib. So **a check on the compiled output cannot work**, and a guest without the
+  plugin cannot be detected from its output. `FixtureTest.theMarkerDoesNotSurviveAProductionCompile…` pins it.
+- **The cross-check (fails closed).** `keliverComposeManifest` fails the build when:
+  - the resolved JS classpath holds a klib whose `unique_name` is a known Keliver generated-group klib
+    (`keliver-compose-core-compose` 10, `-coil-compose` 17, `-material3-pickers-compose` 18,
+    `-material3-overlays-compose` 19, `keliver-compose-calls` `values`; the name is the part after the last `:`, with
+    an optional `-js`), and no `keliver.compose[<key>@<level>]` item was found anywhere on the classpath;
+  - a key the bundle module **requires** was found nowhere. The setting is `keliverComposeManifest { requiredKeys.add("100") }`
+    (a `SetProperty<String>`: a dependency tag or `values`; a malformed key fails the build). It exists because the
+    app's group has an arbitrary klib name, so no list can know it, and because the documented layout (USAGE.md)
+    applies `dev.keliver.app-components` to the host-side module while the generated key-100 group lives in a
+    sibling guest module that the Zipline bundle module depends on: the bundle module never applies the app
+    components plugin. A project that DOES apply `dev.keliver.app-components` adds `100` itself (a second source of
+    the same requirement). **The scaffolder writes `requiredKeys.add("100")` into the guest build for an app with
+    components** (R1's job, the MS4-32 row); until then an app names it by hand (USAGE.md).
+
+  The message names the klib or the key (and where the item should have come from) and what to do. A guest that
+  uses no known group and requires no key is unaffected. The check asks that the key was found on the classpath,
+  not in which klib: `crossCheck` accepts it from any klib, and the highest level wins.
+  The list of known klibs is in the plugin (`ComposeManifest.KNOWN_GROUPS`), and unit tests hold it from both
+  sides: the modules that carry a generated item (found by walking `keliver-*/src/commonMain`, not listed) are
+  exactly its artifacts with their keys, and its numeric keys are exactly `root.json`'s dependency tags. A new group
+  that ships a `ComposeApi` without a line there fails those tests. The files they read are declared inputs of the
+  plugin's test task.
+- **The scan reads what it needs.** Of a klib only `ir/strings.knt`, `linkdata/` and the manifest are read.
+- **A guest built without the plugin: choice (b), and what it still leaves.** Choice (a) (the marker reachable from
+  code the group always runs) would change generated code in every group and the generator, and it puts the string
+  in the guest's JS (another copy to inline), for a case (b) covers more cheaply. But "the Keliver guest setup"
+  is not a Gradle plugin today: a guest applies third-party plugins and `app.cash.zipline` (or
+  `dev.keliver.zipline`) and the scaffolders (`keliver-new-publish-target`) append only the signing block. So (b)
+  is **having the scaffolders and the docs add `id 'dev.keliver.compose-manifest'` to the guest build**; that
+  edit reaches adopters through MS5's tools release and belongs with R1/R5 (MS4-32's templates), not here. Until
+  then **a guest that does not apply the plugin gets no `keliver.compose`, and a host admits it ungated** (KNOWN_BUGS
+  U50). The closure is MS4-32's (R1), in two parts: the scaffolder and docs apply the plugin to the guest and write
+  `requiredKeys.add("100")` for an app with components; and a host that serves only generated groups refuses a
+  bundle without `keliver.compose` (it can render nothing of it). (No host serves both schemas: owner decision D1,
+  2026-12-12, the 0.5 line's host is generated-only; the 0.4 line's host stays legacy-only.)
+- **Not done: always writing the field.** The plugin could write an explicit empty value, so "plugin applied" is
+  distinguishable from "plugin not applied". The hosts' parser accepts it (`parseCompose("")` is an empty need), but
+  the publisher's and the relay's readings of `constraints.compose` for an empty value are unchecked, and it would
+  change the signed metadata of every bundle, including a guest that uses no generated group. Left for MS4-32, which
+  can ask for it if its refusal needs the distinction.
+- **R1 (MS4-32): what was built, and what waits.**
+  - *Scaffolder.* `keliver-new-publish-target` (0.5 line only, where the plugin exists) adds `id 'dev.keliver.compose-manifest'`
+    to the guest's `plugins {}` and its version beside the zipline plugin's in `settings.gradle`, staged with the signing
+    block (all or nothing). It writes `keliverComposeManifest { requiredKeys.add('100') }` when the app has components,
+    which it tells by a `keliver-app.lock.json` under the app or any build file applying `dev.keliver.app-components`.
+    The plugin writes the field whenever a generated group's `ComposeApi` item is on the guest's JS classpath: for a
+    legacy guest (keliver-material only) it writes none, but for **an app with components** (its group depends on core,
+    so the field is `10@N,100@M`, and `requiredKeys` makes sure of it) and for any 0.5 guest written against the
+    generated API, it does.
+  - *Host gate.* `HostFeatures.servesLegacySchema` (true on the 0.4 line, false on the 0.5 line since MS4-32 slice 2) feeds `HostFacts.legacy` and
+    `ManifestPinningHttpClient.legacy`. With it false, `manifestComposeProblem(null, …)` refuses with
+    `compose refused: the bundle carries no keliver.compose; …` (report reason `compose-legacy`: the fix is the guest's, not the host's; network, kept copy and
+    cache start) and the index lookup skips an entry with no `compose` constraint. With it true (the 0.4 line) a bundle
+    without the field is admitted as legacy. No host renders both schemas, so there is no "legacy-only bundle" limit
+    (`legacyOnlyBundle` was removed with D1).
+  - *Not always writing the field:* not needed. "No field" on a generated-only host means legacy or no plugin, and both
+    are refused; the one case lost is a generated guest using no group, which renders nothing.
+  - *Done in slice 2:* the 0.5 host is the generated root (core, coil, values and icons-core shipped; pickers and
+    overlays only with the scaffolder flags), its `HostFeatures.kt` declares the levels of the groups it ships
+    (core, coil, values), and `servesLegacySchema` is false (D1). `HostFeaturesTemplateTest` fails the day a host
+    references a group's renderers without declaring its level.
+  - *Done in slice 3 (key 100 on the host).* The host scaffolders (Android, Android `--embed`, iOS; the 0.5 line only)
+    ask `keliver-app-components.py detect`, the same detection `keliver-new-publish-target` calls (one implementation),
+    and for an app with components rewrite the staged host at the line's seam: `KeliverLine.kt` returns the app root's
+    `<Root>WidgetSystem` (core, the groups the root lists, the app's group, icons-core installed as the Keliver root
+    does) and `<Root>HostProtocol.Factory`; `HostFeatures.kt`'s `generatedLevels()` adds `appComponentsLevels()`, which
+    is `KeliverHostFeatures.compose(<composeui package>.api.ComposeApi.KEY, .LEVEL)` (the app's own constants, never a
+    number); two files from the line's `app-components/` templates sit beside them. The names are read from the
+    app's `keliverAppComponents { … }` block (literals only), the app's modules reach the host by a composite build with
+    synthetic coordinates (`keliver-app:<name>`, substituted for the app's composeui and root-protocol-host
+    projects), so no group or version of the app's is needed (a later `--app-components-from <group>:<version>` flag, for a
+    guest app in another repository, is on the ROADMAP). Review fixes (#437): a root that lists no coil gets a host that
+    declares no coil level (the widget system renders none; the line's coil declaration is removed); the block may sit in
+    any build file (plugin by id, catalog alias or convention plugin), `hostDir` may be `project(':x').file('…')`, the
+    protocol module is found by `redwoodSchema { type }` plus a protocol-host marker by id or alias; values with `$` and an
+    unreadable `keliverGroups` are refused. **Target requirements:** the app's composeui module must be consumable by the
+    host: on iOS `jvm()` as well as the iOS targets (the host's shared source set, which holds the key-100 level, also
+    compiles for the JVM), on Android a `jvm()` or Android target; the scaffolder refuses when the module's own `kotlin { }`
+    block lacks them. The relative `includeBuild` of an `--embed` into another repository needs the two checkouts side by
+    side. Refusals, with nothing written: no readable block,
+    renderers never generated, `--pickers`/`--overlays` for a root that lists no such group. A host of an app without
+    components, and the whole 0.4 line, are byte for byte what they were (the 0.4.1 manifests did not move).
+    Not built in slice 3: the reference app's component and the local-maven legs' end-to-end check of key 100 (slice 3b,
+    after MS4-54 publishes the generator; MS4_PLAN, MS4-32 row).
+  - *Slice 3b (draft PR, 2026-12-19): the route resolves the generator and the plugins from the local repository.* The
+    local-maven route publishes `keliver-compose-generator` (tool mode), `keliver-compose-annotations`, the tooling the
+    schema and generator plugins run and every plugin marker of `keliver-gradle-plugin` into its disposable repository, and
+    the reference app's nine component modules (design §27's layout, `reference/inventory/app-0.5`) apply
+    `dev.keliver.app-components`, `dev.keliver.schema` and the generator plugins from there (an exclusive filter for exactly
+    those ids; the fork's `dev.keliver.zipline` stays Maven Central's). The first real Gradle build of a scaffolded components
+    host passed on that repository (Android, locally); `generateKeliverAppComponents`, `checkKeliverAppComponents` and
+    `compileKotlinJs` ran on the published generator, and a leg checks that v1's signed manifest names `100@<the app
+    lock's level>`. No change to the plugin or the scaffolders was needed. **The local-maven legs' first runs (emulator
+    and simulator) still gate the freeze.**
+  - *Limits of detection (U50):* detection (`keliver-app-components.py detect`, shared by the publish target and the host
+    scaffolders) is a `keliver-app.lock.json` under the app or a build file naming the plugin id (comments stripped). It
+    misses an app whose lock was renamed (`lock = …`) AND that applies the plugin through a version-catalog alias or a binary
+    convention plugin; the publish target then writes no `requiredKeys` (the plugin still writes `100@M` when the group is
+    on the classpath; only the fail-closed check is lost) and the host scaffolders write a host without key 100. An app
+    detected by its lock but applying the plugin by alias is fine: the host scaffolders read the `keliverAppComponents {` block
+    wherever it sits, whatever applied the plugin. A wrongly detected app fails its build loudly, and the line is removed by
+    hand. The detection's own crash exits 2 and the scaffolders refuse on it (only exit 1 means "no components").
+  - *Freeze (§33) — what this change does, and the guard (maintainer's ruling 2026-12-09; the owner may overturn).* After
+    this change a scaffolded 0.5 app with components, and any 0.5 guest with a generated group on its classpath, publishes
+    bundles carrying `keliver.compose`; there is no publish-side refusal. The guard is: (i) no 0.5 libraries reach Maven
+    Central before 0.5.0, whose release IS the freeze, so such a bundle can only come from local-maven or snapshot builds
+    (CI and the owner's dev apps); (ii) **at the freeze** every channel that may hold one is reset (MS4_PLAN C3a); (iii) a
+    0.5 host that declares levels would admit them, so **MS4-32's declarations must not admit a bundle built before
+    the freeze**. Owner decision D2 (2026-12-12) amends this: the declarations land before the freeze, on the conditions
+    in "At the freeze" below (the channels that may hold such a bundle are reset, MS4_PLAN C3a), so today the 0.5 line's
+    host declares the levels of the groups it ships.
+
+### At the freeze
+
+Before `"frozen": true` is set at v0.5.0, reset every channel that may hold a bundle with `keliver.compose` (CI's
+local-maven stores, dev apps on local-maven or snapshot 0.5 libraries): delete the bundles or republish them from the
+frozen locks. This is the 0.5.0 release checklist's row C3a (MS4_PLAN).
+
+**Amended (owner, 2026-12-12, MS4-32 slice 2): the declarations landed BEFORE the freeze**, in the 0.5 line's
+`HostFeatures.kt` (`generatedLevels()`: core, coil and the values lock always; pickers and overlays only when the
+scaffolders' `--pickers` / `--overlays` shipped them), under three conditions that replace "after": (1) C3a lists every
+channel to reset at the freeze (the owner's dev apps built on local-maven or snapshot 0.5 libraries, the self-hosted
+emulator and simulator caches, CI's local-maven stores, which are per run already); (2) no 0.5 artifact or tools release
+ships before 0.5.0, so no host with these declarations exists outside those channels; (3) a 0.5 host is never pointed at a
+persistent channel. The 0.5 line is generated-only (`servesLegacySchema = false`, D1); the 0.4 line stays legacy and
+declares none.
+- **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
+  fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+### 33.2 Hand-written extras: the `extras` key (MS4-23, from the review of PR #405)
+
+- **The gap.** Core's extras are the hand-written widgets and modifiers of core's schema, tags from 500 (`Extras.kt`,
+  `ExtraSlotPlaceholder.kt`; §14). On main: widgets 500–507, modifiers 500–515 (515 is MS4-47b's `ExtraTransformable`,
+  #433); MS4-47c adds modifiers 516–517 and regenerates the lock. They are outside `core.lock.json`, so adding one, or adding a field to one (511 gained its actions in
+  MS4-45 slice 2 and its scroll ranges in MS4-45d), does not move core's level. A host built before the change admits
+  the bundle and then:
+  - drops an unknown extra modifier (it reports the tag once, MS4-04). Semantics (511, 512) are then simply missing,
+    and nobody sees it;
+  - throws on an unknown extra widget (502, 503, 505–507) while it applies the batch that creates it, which takes
+    down the whole content (`Extras.kt`'s note on 502);
+  - ignores a field it does not know on a modifier it does know (`Extras.kt`'s note on 511: no range).
+- **Three routes, and the one taken.**
+  - *(a) A host feature per extra* (D2's `keliver.press@1`, `keliver.focus@1`, `keliver.animatedContent@1`): every host
+    admits the bundle, and the guest asks `LocalHostFeatures` where it uses the extra and falls back. This is not a
+    gate. A guest that does not ask fails silently (511 and 512 ask nothing), a new field needs a new feature version
+    that the guest must also ask about, and a second mechanism decides whether a bundle works on a host. The
+    features stay for what they are good at: a guest choosing a fallback (press → click) on a host the gate has
+    already admitted.
+  - *(b) Count the extras in core's level*: no new key, but `core.lock.json` belongs to the generator (derived from
+    Compose's API and checked by `checkAppendOnly`). The generator knows the extras only by name (`core.json`'s
+    `extras` and `extraModifiers`), not by tag or field, so the lock would hold entries whose source it does not
+    read, and an extras change would move core's level when nothing generated changed.
+  - **(c) Chosen: an `extras` key in `keliver.compose`, with its own lock**, as the values lock has `values` (§33: a
+    lock that no group's level covers). There is still one field, one `admits` and one rule, and an extra changes the
+    number the gate compares.
+- **The lock: `keliver-compose-generator/core-extras.lock.json`**, checked in. The core run writes it; nobody edits it
+  by hand. Its source is core's schema API file `keliver-compose-core-schema/keliver-api.xml`, which
+  `redwoodApiCheck` holds equal to the schema sources: every `<widget>` and `<modifier>` with tag 500 or above, with
+  its members (a widget's properties, events and children by kind and tag; a modifier's properties by name, which is
+  how its JSON names them) and each member's type. The names must also be exactly `core.json`'s `extras` and
+  `extraModifiers`, with the `Extra` prefix.
+  - `level` (1 when first written; a pre-freeze reset is a deleted lock, as for the product locks, Q2), and per entry
+    `since` and per member `since`.
+  - **What moves the level** (by one per run, however much changed): a new extra, or a new member of an existing
+    one. Both get the new level as their `since`. Nothing else moves it: a host renderer's change with the same wire,
+    or a KDoc change, does not.
+  - **Refused at every run, before and after the freeze**: a removed extra or member, a changed tag, kind or member
+    type. Each of these changes the wire that bundles carry: add a new member or tag instead. A run whose
+    `keliver-api.xml` is older than the schema (an extra in `core.json` that the XML lacks) fails and says to run
+    `redwoodApiGenerate` first.
+  - **Consequence, stated outright (accepted by the owner 2026-12-16, with "refuse, not limit" for the new key and
+    the `extras` key added before the freeze).** Adding a property to an EXISTING extra
+    modifier moves the extras level, so it REFUSES every older host, though such a host would in fact ignore the new
+    field and still apply the modifier (`SemanticsWireJsonTest` decodes 511 with an unknown key through
+    `zipline.json`, as `RealTreehouseApp` does). That is "refuse, not limit" (Q5) applied to the new key: the host
+    would silently drop the new semantics. It changes the freeze policy written in that test ("a property may be added
+    to a modifier"): after the freeze, adding one refuses every older host. Changes inside a JSON-in-string member
+    (511's `actions`, 505's `transition`) need a new member (U68: their declared shape is locked as text, §33.3). Defaults
+    are recorded (U67) and two PRs that each add an extra cannot share a level (U69): both in §33.3.
+- **Pre-freeze reset (2026-12-16).** Level 1 never shipped, so the lock was deleted and regenerated at level 1 when
+  main's 515 arrived (§33.2's "a deleted lock"), rather than moving to level 2, and again when main's 516
+  (`ExtraAnchoredDraggable`, MS4-47c, PR #455) arrived.
+- **The constants.** Core's run writes a second object, `ExtrasApi` (`KEY = "extras"`, `LEVEL`, and in the guest
+  `MANIFEST_ITEM = "keliver.compose[extras@N]"`), beside `ComposeApi` in the same two files (core's guest
+  `api/Generated.kt` and host `composeui/api/Generated.kt`). So the files keep their owner and spotless exclusion,
+  and every klib that carries core's item also carries the extras item.
+- **The field.** The grammar becomes `<tag>@<level>`, `extras@<level>` or `values@<level>`. The order is tags
+  ascending, then `extras`, then `values`, for example `10@27,extras@1,values@4`. `extras` is written only beside a group (it
+  comes with core's klib). The plugin reads the item as it reads the others, and its cross-check requires
+  both `10` and `extras` from a classpath that holds core's klib. The publisher and the relay (`signedCompose`), the
+  hosts (`BundleIndex.kt`, Android and iOS) and `KeliverHostFeatures.compose` accept the key.
+- **The host.** The 0.5 line's `HostFeatures.kt` declares `KeliverHostFeatures.compose(ExtrasApi.KEY, ExtrasApi.LEVEL)`
+  from core's host constants, beside core's own level. `HostFeaturesTemplateTest` fails if a line declares core
+  without the extras level.
+- **A host one extras level older refuses the bundle.** It does not limit it and report. This is the group rule (Q5,
+  the whole level), and the detail is `compose refused: the bundle needs extras@N; this host has level N-1`
+  (`compose-missing`). At lookup the entry is skipped, so the host keeps the bundle it has, or takes an older entry
+  that it meets. Limit-and-report is what happens today without the gate, and it cannot be made safe: an unknown
+  extra widget throws in the batch, and the report would arrive after the user had seen the screen without its
+  semantics. A host from before this key exists reads `extras@N` as a malformed `keliver.compose` and refuses too.
+  That fails closed, and no such host exists outside C3a's channels (D2's conditions).
+- **Over-claiming, as for a group.** The level comes with core's klib, not with the extras a guest uses. Every
+  bundle built on a core whose extras level moved is refused by hosts below that level, even if the bundle uses no
+  new extra. This is the same today for core's own level. The finer reading (only what a bundle uses) stays open
+  question 4.
+- **At the freeze.** The extras lock is append-only, with no `frozen` flag (as the values lock). It is copied with
+  the others to `keliver-compose-generator/src/test/resources/product-0.5.0/` (MS4_PLAN section 3), and a test then
+  holds every later lock append-only against that copy (it passes vacuously until the copy exists). Its pre-freeze
+  levels may be reset (by deleting the lock), so a pre-freeze bundle carrying `extras@N` is on C3a's reset list with
+  the rest of `keliver.compose`.
+
+### 33.3 Hardening the extras lock before the freeze: defaults, JSON shapes, a shared level (MS4-23; KNOWN_BUGS U67, U68, U69)
+
+Three holes the review of #457 found in §33.2's lock, closed before the freeze. None moves the level (the checked-in lock
+stays at level 2; it gains two kinds of text).
+
+- **U67: defaults are recorded, from the sources.** `keliver-api.xml` carries no `default=` for a modifier member, so the lock
+  could not say whether a bundle built before a member existed still decodes on a newer host (`MissingFieldException` in
+  `decodeFromJsonElement` when the bundle's modifier omits a required field). Core's run now also reads the schema SOURCES
+  (`--extras-source`, `keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core`): for every `@Widget(n)` /
+  `@Modifier(n)` data class with a tag of 500 or more it reads each constructor parameter and whether an `=` follows its type
+  (comments, strings and lambda types are skipped: `ExtrasLockTest.theSourceReaderSeesDefaultsThroughCommentsStringsAndLambdaTypes`).
+  The lock's member gets `default`. Rules at every run:
+  - a NEW property (modifier or widget) of an EXISTING extra needs a default, else generation fails naming the extra and the
+    member (`extra modifier 511 (ExtraSemantics) gained the member property:zNew (zNew) without a default …`). A new extra, and
+    events and children, are exempt: a host that does not know the extra refuses the bundle on the level, and events and
+    children carry no value an older bundle must supply;
+  - a default may be added later, and may not be lost (`lost its default: add a new member instead`);
+  - a class or member the sources do not declare (the XML and the sources disagree) fails too.
+  Existing members that have no default stay as they are: the level they sit at never shipped.
+- **U69: CI refuses a level that two pull requests share.** `scripts/keliver-lock-levels-check.py` compares every
+  `keliver-compose-generator/*.lock.json` (each group's and the extras lock) with the base branch's tip, which a pull request's
+  merge ref already contains: every `since` that the head has and the base does not (an entry, a member, a wire field) must be
+  GREATER than the base's `level`, and a `since` that exists on both must be equal. Two pull requests that each add an extra both
+  write level 3; the second to meet main's tip finds its additions at a level the base already holds and fails, whether git
+  merged the locks without a conflict or someone resolved one by keeping both. The fix is the ordinary one: merge the base,
+  regenerate (the lock moves to the next level), commit. It runs in the `Compose-generated group is fresh` step (pull requests
+  and a push to main, against `github.event.before`, skipped when that sha is all zeros or cannot be fetched, and on a force-push, whose previous tip need not be an ancestor; the step fetches the base sha, as the job's checkout is shallow), after `scripts/keliver-lock-levels-check-selftest.sh`
+  (its cases on a throwaway repository, run by `scripts/keliver-lock-levels-check-selftest.sh`: next level passes; the base's level refused for an entry, a wire field and an extras
+  member; a changed `since` refused; a clean reset, a new lock and a frozen lock at its own level pass; a lower level that is
+  not a clean reset and a reset of a frozen base are refused). **A lower `level` than the base's is passed only as the pre-freeze
+  reset** (C3a), a release step that regenerates every lock at level 1: the head must be at level 1 with every `since` and wire
+  field 1, and the base lock must not be `"frozen": true`. A frozen lock refuses any lower level, so deleting and regenerating
+  it cannot slip through. The guard compares `since` stamps only, and a push to main runs it against the previous main tip, so a
+  collision that two pull requests merged on old green checks fails main at once (it detects after the merge; it does not prevent it).
+- **U68: a JSON shape is locked as text, by the line the schema declares.** A string member that carries JSON (511's `actions`,
+  505's `transition`) is `kotlin.String` to the lock, so a new action kind or key moved nothing. Two routes were costed:
+  - *Read the shape.* The shapes live in the guest's encoder (`SemanticsActions.toJson`, the animation codecs) and the host's
+    decoder (`parseActions`, `decodeContentTransform`): hand-written code in two modules the generator does not read, so
+    reading them means a parser for each, or moving the shapes into schema types (a wire change, before the freeze, for two
+    members). Not cheap.
+  - **Chosen: a declared line, locked.** The member carries a `@jsonShape <one line>` marker in the comment above its
+    constructor parameter (`Extras.kt`); the lock records it as `jsonShapes` (`<kind>:<tag>:<member key>`), and a changed or
+    removed line is refused (`changed its JSON shape from … to …: add a new member`). A marker on a name that is not a member
+    fails too. Today 511's `actions` and 505's `transition` carry one. **What it does not do:** it cannot see the encoder, so an
+    author who changes the code and does not touch the line changes nothing the lock can see. The line is the contract (the
+    KDoc already said it in prose, and now an edit to it is refused rather than silently accepted); the encoder and decoder
+    tests are what hold the code to it. Members added later that carry JSON take a marker in the same change. `boundsTransform`
+    (518) has none yet: its spec is slice 2's, and it gets the marker with it. The recorded-block members (`block`) are covered by
+    the values lock's `scopes` tags, and the focus members' strings are names, not JSON.
+- **For the freeze procedure.** The pre-freeze reset still deletes the lock and regenerates it at level 1; the regenerated lock
+  carries `default` and `jsonShapes`, and the guard passes the lowered level as a reset. Nothing else in the steps changes.
+
+## 37. MS4-51b slice 1: per-frame value lambdas, the binding
+
+The mechanism of [`PER_FRAME_LAMBDAS.md`](PER_FRAME_LAMBDAS.md) (run-time probing, §3.1), in the product, with its first
+three bindings. A K12 value lambda (`progress = { … }`, `offset { … }`) no longer crosses as values the guest re-sends:
+the guest runs it against probe values of the ONE animated input it reads, recognises its form, and sends the form once;
+the host evaluates the form each frame against its own run of that animation. Nothing crosses while the input moves.
+
+**What landed.**
+- **The emitter class** (§2.2's one emitter per mechanism): a function type the generator maps to a per-frame binding
+  (`TypeMap.perFrame`: `() -> Float` and `Density.() -> IntOffset`) classifies as a value whose wire type is
+  `PerFrameForm`. The guest stub calls the probe (`perFrameFloat(site, lambda)`, `perFrameIntOffset(site, lambda)`) and
+  sends its result; the host renderer passes Compose `rememberHostPerFrameFloat(form)` /
+  `rememberHostPerFrameIntOffset(form)`, a lambda Compose reads in its own phase (draw for the indicators, placement
+  for `offset {}`), so a moving input invalidates that phase only, as natively. A group opts in with
+  `"perFrameBindings": true` in its config (core only; a dependency group with `base` may not); without it the K12
+  stubs of MS4-09 stay.
+- **Declarations bound:** `LinearProgressIndicator(progress: () -> Float, …, gapSize, drawStopIndicator)`,
+  `CircularProgressIndicator(progress: () -> Float, …, gapSize)`, `Modifier.offset(offset: Density.() -> IntOffset)`
+  and `Modifier.absoluteOffset(…)`. The overloads Material 3 deprecates stay error stubs naming these.
+- **The probe runtime** (`keliver-compose-values`, `dev.keliver.compose.perframe`): discovery at rest, the ladder to
+  ±2^24, the repeat, segmentation and bisection on the bits (at most 4 corners), rounded forms from their steps,
+  validation at two irrational fractions of every gap and 16 usual-range points; tolerance 4 ULPs of the largest term
+  (a rounded value may be one off within that tolerance of a half). The probe mode is a branch in the read log's
+  getter (Q3, §8 of the note): only the chosen input answers, with the probe value, and nothing is appended to the log;
+  any other hooked read aborts the call. The whole run is one `Snapshot.observe` with a write observer (a write is an
+  error); its reads merge into the composition's own observer, so **a change of guest state the lambda reads
+  recomposes the caller, which probes again** and sends one batch (MS4-51a's read observer).
+- **The host evaluator** (`keliver-compose-core-composeui`, `PerFrame.kt`): the form's input is the guest's animated
+  reference run here by the same code the animated references use (`animatedFloatState`/`animatedDpState`, split out of
+  `Float.animated`/`Dp.animated`). Per frame: one snapshot read, a segment lookup (at most 4 comparisons), one multiply
+  and one add in `Float`, an optional `roundToInt()`.
+
+**The wire** (`PerFrameForm`, version 1; a hand codec in `keliver-compose-values/…/wire/PerFrameForm.kt` with golden
+tests in `PerFrameFormTest`; the schema property's type is `dev.keliver.compose.wire.PerFrameForm`, so the lock
+records it by name):
+```
+{"v":1,
+ "in":{"anim":<AnimatedRef>,"t":"f"|"dp","to":<target>},      absent: a constant form
+ "out":[ {"k":c} | {"pass":true} | {"lines":[[b]|[s,b],…],"cuts":[x1,…],"r":true?} ],
+ "ctor":"IntOffset"?,                                           absent: one Float
+ "fb":[…]}                                                      the value at rest, per component
+```
+A `lines` component has one more piece than cuts; `[b]` is a constant piece (exact), `[s,b]` is `s*x+b` in `Float`;
+`"r"` rounds (`roundToInt()`, one line only in this version). The host's decoder is closed: an unknown key or kind, a
+version other than 1, cuts out of order, more than 5 pieces, a non-finite number (checked after rounding to `Float`, so
+`1e39` fails on Kotlin/JS too), a rounded form with a corner, or a component count that does not match `ctor` is a
+`PerFrameFormException`; the host then draws `fb` and reports once (`reportMismatchOnce`). A later grammar raises `v`.
+
+**The forms supported**: a pass-through, a straight line (`1f - p`, `lerp(a, b, p)`, `p * 120f + 8f`), up to 4 corners
+between straight or constant pieces (`coerceIn`, `abs`, a pager transform), constants, and `roundToInt()` of a straight
+line (each `IntOffset` component); a `Dp` input as well as a `Float` one; a lambda that reads no animated value is a
+constant form.
+
+**Debug and release** (the maintainer's ruling, 2026-12-09). In a debug build (its host declares
+`keliver.animationAudit@1`, MS4-21's debug feature) every refused lambda throws `PerFrameLambdaException` at the
+composition. In a release build the stub sends the value at rest as a constant form and reports once through
+`AnimationMismatches`: an over-the-air screen must not crash on a form only production reaches. The build comes from the
+host's features, never from what the lambda read (the verify review of #422 found a remote-field-only lambda, a plain
+`var` and a write reported in a debug host, because only an animated input carried the mark):
+- A widget stub is a composable call: it passes `perFrameDebugHost()` (the composition's `LocalHostFeatures`) to the
+  probe, which throws or reports at once.
+- `Modifier.offset { … }` is made outside a composable call, so its probe cannot read the features: the refusal waits in
+  the guest, and the next widget stub's `rememberModifierEvents` settles it with its composition's features
+  (`settlePerFrameRefusals`). That is the NEXT stub to compose after the modifier is made, usually the one the modifier is
+  passed to, but not necessarily (a wrapper composable may compose another stub first; the refusal is a global, so any
+  stub's composition settles it with ITS host features). A hand-written composable settles it only through
+  `rememberModifierEvents` (the extras' `Shimmer` did not until the review lows of 2026-12-13); a modifier no stub
+  follows is not settled at all. The check is one global read per stub. On the host, an input whose animation cannot be set up (a spec it cannot decode, an infinite
+transition without its spec) draws `fb` and reports once, as a form it cannot decode does.
+
+**The messages** (every one pinned in `PerFrameProbeTest`; each ends by saying the lambda runs a few hundred times when
+probed, so it must be free of side effects); each starts "Keliver: `<site>` reads the animated value '<label>' (<kind>),
+but …":
+- not piecewise-linear: "its result is not a form the host can evaluate each frame: it curves between the probes (…)",
+  then the forms the host evaluates and the alternatives (an easing spec; a plain value computed in composition);
+- more than 4 corners, and a rounded value with a clamp or a corner: the same, with that detail;
+- a jump: "it jumps from a to b at input ≈ x: a branch (`if`). … use `coerceAtLeast`/`coerceIn`, or branch on guest
+  state, which the host follows";
+- two inputs, at rest or only at some inputs (also when the second read's abort is caught by a `try` in the lambda):
+  "it reads two host values (…). A per-frame lambda may follow one host value; …";
+- an unobservable read: "it gave a and then b for the same input: it reads something the guest cannot observe (a plain
+  `var`, a clock, a random number). Keep it in `mutableStateOf`, or pass the value itself";
+- a write: "it writes guest state; a per-frame lambda only reads";
+- a throw at some input, a non-finite value, and a colour read (a colour that follows an animation is
+  `animateColorAsState`'s, passed to a colour parameter);
+- a remote object's field (the maintainer's ruling, 2026-12-09: refused now, as allowing it later is compatible and
+  forbidding it after 0.5.0 is not): "it reads a field of `SwipeToDismissBoxState`, which the host reports at most once a
+  frame … not in this version; use the host's own widget for a visual that tracks the gesture".
+
+**The fit's snap** (the note's §3.1, the maintainer's ruling): each sloped piece takes the `Float` slope and intercept
+within ±2 ULPs of the fitted ones that reproduce the most probes bit for bit in the host's arithmetic (ties: more check
+points matched, then the smaller error). An affine form comes out with exactly its coefficients.
+
+A K7 slot whose type has a host-state parameter stays a compile error with MS4-09's message
+(`RemoteStubMessageTest`-style compile test in `SlotEmitTest`); the K12 parameters not bound here keep theirs.
+
+**Tests.** `PerFrameFormTest` (6: goldens, the host's reading, clamp bounds exact, the closed decoder, the fallback,
+equality) and `PerFrameProbeTest` (22: every form, every message, the read log untouched, guest state seen by the
+caller's observer, the snap's dense bitwise sweep, the release fallback, the remote-field refusal), on the JVM, Kotlin/JS
+(Node), wasm and the iOS simulator. Same-source, `PerFrameTest` (core-composeui, JVM and the iOS simulator, 6): the
+progress bar and ring, the offset and absolute offset in both directions, and the offset that reads guest state with
+three changes mid-animation, frame by frame (every 16 ms) against native Compose; 0 change batches while the host
+animates, exactly one per change of the guest state; the curve fails with its message in a debug build and draws its
+value at rest with one report in a release build. Every gate is at 0 differing pixels on the JVM and the iOS simulator:
+progress 31 frames, offset 61, offset reading guest state 43. The progress gate asserts the exact forms (`{"pass":true}`
+and `{"lines":[[1],[-1,1],[0]],…}`). It draws native and guest in two sessions at the same window position: Skia
+rasterises an arc's edge pixels by its window position, and `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` shows
+native Compose differing from itself 200 px to the right on exactly the 2 frames (352 ms: 11 pixels, 400 ms: 33) the
+first version of the gate reported. `PerFrameIngestTest` (portal-ingest): both lambdas read as RawCode (MS4-29), the
+screen round-trips byte for byte and an edit elsewhere is surgical.
+
+**Cost, for MS4-20d.** A Float form costs 230–330 lambda calls to recognise, an `IntOffset` form about 440 (each
+component is fitted from its steps); the JVM runs them in well under a millisecond. A target change re-probes in full
+(the input's usual range moves with its target), and so does each change of guest state the lambda reads: a lambda that
+reads guest state written every frame (a drag offset kept in guest state) probes every frame. That is the per-site
+budget of the note's §9.3, not built. **Probe time on QuickJS and on the A12: not measured** (no device runs in this
+slice).
+
+**What remains (costed, MS4-51b's remainder, about 4.25 of the note's 8.5 days):**
+- **The debug-build sampled check** over `keliver.animationAudit@1` with versioned samples (the release fallback landed
+  in the fix round). 0.5 day.
+- **Probes after the first frame, remembered** (§6 and the probe gate; remembered probes and the budget DONE in §37.1,
+  probing after the first frame still open): probes run at composition and on every
+  recomposition of the caller (the stub does not remember the form); remember it keyed on the lambda and the states its
+  probe read, draw the value at rest first and probe after, with the per-site budget (a stub that re-probes more than N
+  times a second falls back to sending values). 0.5 day.
+- **Remote-object fields as inputs** (`SwipeToDismissBoxState.progress`, G2's per-field metadata, the registry): 1.5
+  days (the note's 0.5 + 1). DONE in §37.1.
+- **`graphicsLayer {}`'s layer-phase setters**, by perturbation (G3's recorded scope): 0.75 day.
+- **`Density`'s members** inside `offset { }` (`8.dp.roundToPx()`): the guest's `Density` has none, so a lambda that
+  converts units does not compile; the probe density and the host's need the same scale, and the form gains the density
+  as a constant. 0.25 day.
+- **Kotlin/JS in QuickJS** (the note's day-0 gate on the guest's real engine), the probe's time there, and the iOS
+  simulator's bitwise no-FMA table: the JS run here is Node's. Kotlin/JS computes `Float` arithmetic in `Double`, so the
+  lambda's `p * 0.3f + 0.1f` rounds once where the host's `Float` multiply and add round twice: on Node the probe test
+  measures 1 431 inputs of the dense sweep an ULP apart (within the tolerance; the snap still picks `0.3f` and `0.1f`, so
+  the host computes native Compose's `float32` result). The check repeats that on QuickJS. 0.5 day.
+- **Int constants beyond 2^24** lose precision in a Float line (an offset of 16 777 217 px); refused or carried exact:
+  part of the above.
+
+**The wire after 0.5.0** (review of #422): remote-object inputs need a new kind of `"in"` and `graphicsLayer {}` new
+output kinds (and a new modifier tag), so both are a `v` 2 and a new core lock level, as this section's rule says;
+`Density`'s members need no wire change, but the guest's `Density` must carry the host's density and a density change
+must re-probe.
+
+### 37.1 MS4-51b slice 2a: remote-object fields as per-frame inputs; remembered probes
+
+Slice 1 refused a remote object's field inside a per-frame lambda (the maintainer's ruling of 2026-12-09: refusing first
+is compatible, allowing later is additive). This slice allows the fields the generator flags, and stops probing on
+recompositions that change nothing. Ownership: the probe runtime and the input side of the wire are this slice's;
+`graphicsLayer {}`'s setters, `Density` and the `absoluteOffset` stub rule are slice 2b's (output side).
+
+**Which fields are inputs: metadata, not a type** (the note's §3.1 step 1, review M1). The group config lists them,
+`"perFrameFields": ["<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>", …]`: the field's domain (the ladder never
+leaves it, so a lambda that validates its input is not refused at ±2^24) and its usual range (the ladder's dense part).
+Core lists `SwipeToDismissBoxState#progress` (domain and usual range 0..1) and `SwipeToDismissBoxState#requireOffset()`
+(±2^24, usual ±1000 px). A member is either a `Float` field or **a no-argument `Float` function that is a field in
+disguise** (`requireOffset()`, which slice 1's proxy stubbed as "returns a value synchronously"): the proxy gets a real
+`requireOffset()` that reads the host's last report (observed from its first read, as a field) and throws Compose's
+`IllegalStateException` when there is none, as Compose throws before the anchors exist. The metadata is lock-tracked:
+each listed member is a `types` line of the class's lock entry, `"@perFrame.<member>": "<lo>..<hi>;<ulo>..<uhi>"`, and
+a function member is a crossing member with its own tag. Both append, so core's lock gains a level (28 on this base); a
+changed range is a changed `types` line, which `checkAppendOnly` refuses (a lock reset is the only way to change it).
+An unlisted field (`currentValue`, `dismissDirection`, `targetValue`) is **an ordinary read** inside a per-frame lambda:
+observed, a constant of the form, re-probed when the host reports a change (one round trip late, the note's
+`CanScrollSample` case). No field is refused any more; slice 1's "remote field" message is gone with its rule.
+
+**The guest.** `RemoteObject.perFrame(member, PerFrameField(…))` (the generated factory calls it) records the metadata. In
+probe mode `RemoteObject.read` of a listed member goes to the probe, not to the field map: at discovery it returns the
+newest value known **without observing it** (`peek`; when there is none, 0 clamped into the domain, so a
+`requireOffset()` before the first report probes instead of throwing) and records `(object, member)` as an input; at a
+probe it returns the probe value for the chosen input and aborts for any other (slice 1's rules, unchanged: one input,
+any second hooked read is the two-input error, animated or remote alike). Nothing a probe does marks a listed field
+observed, so **the guest is never told the field per frame**: the traffic the binding removes. A listed field read
+outside a probe is an ordinary observed read (a captured value; its report is the remainder).
+
+**The wire: `PerFrameForm` version 2, only where needed.** A form whose input is a remote field is written
+```
+{"v":2,"in":{"remote":{"obj":"r4","cls":9,"m":1}},"out":[…],"ctor":…?,"fb":[…]}
+```
+`obj` is the guest's object id, `cls` its class tag (`RemoteObjectWire.type`), `m` the member's lock tag. Every other
+form (animated input, constant) is still written as version 1, byte for byte as slice 1 wrote it, so nothing a v1 host
+evaluates changes. The decoder reads versions 1 and 2 and stays closed: a `remote` input in a version-1 form, an unknown
+key in `remote`, a non-integer `cls` or `m`, or both `anim` and `remote`, is a `PerFrameFormException`.
+**What an old host does.** A bundle compiled against level 28 names `10@28` in `keliver.compose`, so a host below it
+refuses the bundle (MS4-23's gate; the whole-group level of Q5), whatever forms it sends. Where no gate runs (a test
+host, the editor's canvas on an older build), a v1-only decoder meets `"v":2`: `PerFrameFormException`, the host draws
+`fb` (the value at rest) and reports once (`reportMismatchOnce`), as for any form it cannot decode.
+
+**The version rule** (the maintainer, 2026-12-15): a form is written at the lowest version that carries it, so every
+form slice 1 knew stays version 1 byte for byte. Slice 2b's output kinds (`graphicsLayer {}`) share version 2 if both
+slices land before the 0.5.0 freeze (no released host knows version 1 alone: the lock level gates the bundle), and take
+version 3 if 2b lands after it.
+
+**The host: a registry by guest id, read in the phase that reads the value.** `RemoteHost` registers `(id → class tag,
+real state, dispatcher)` in a `HostRemoteObjects` registry while it is composed, and removes its own entry when it leaves;
+only a class whose dispatcher has per-frame members (`hasPerFrameMembers`, generated with `readFloat`) registers (a focus
+requester's id can be shared by several widgets, and nothing would read it). The registry is observable state (a snapshot
+map), so a form whose lambda looks the id up before the state registers is re-run when it does. It is **per root**, kept in
+the root's `RootObjects` (§41: provided by `ComposeWidgetChildren.Render`, the production root, and by `ScopedChildren.Render`
+for a core-only root), so a state bound in one slot (a `Scaffold`'s content) reaches a form in a sibling slot (its `topBar`),
+and two roots never meet (ids are a guest's own, `r1` in every guest). A lookup that misses is not answered from elsewhere.
+Outside any root (a host that renders widgets without `ComposeWidgetChildren`) a process-wide default serves both the
+registering widget and the reading form. The renderer passes Compose `{ form(read()) }`, where `read()` is the
+dispatcher's typed reader (`readFloat(state, member)`, generated per class for the listed members: `state.progress`; no
+JSON, though the `Float` is boxed on the JVM by the function types it passes through, as slice 1's `State<Float>` path
+already did). Compose reads it in its own phase (draw for a progress indicator, placement for `offset {}`), so a swipe
+re-places or re-draws without recomposing, as natively, and **nothing crosses while the gesture runs**. An id not
+registered, a class tag that does not match, or a reader that has no value (`requireOffset()` before the anchors: Compose
+throws there) draws `fb`, with no report (a host widget that left while the guest's object lives, a hoisted state read by
+a bar elsewhere, draws `fb`, where Compose would keep the last `progress`: U57).
+
+**Remembered probes.** Slice 1 probed on every recomposition of the caller. Now each probe is a `derivedStateOf` over the
+lambda, cached by the lambda instance (Compose's strong skipping keeps a lambda instance while its captures are the same):
+it is recomputed only when a snapshot state it read changed (guest state, an animated target, a discrete host field), so a
+recomposition that changes none of them costs one cache lookup. An animated input whose spec or label changed without its
+target also re-probes (the form carries them). The cache is bounded (the most recent 256 lambdas). **The per-site budget**
+(the note's §9.3): a call site (the lambda's class: one per lambda literal, not the parameter text every
+`Modifier.offset { … }` shares) whose remembered probe runs AGAIN more than 30 times within one second (the guest's
+monotonic clock) reports once through `AnimationMismatches`, naming the parameter text and the count, and keeps probing:
+a lambda whose guest state changes every guest frame (a drag offset kept in guest state, the note's row 11) is the case.
+**Measured limit (this fix round): Kotlin/JS gives every function the same class**, so in the production guest (Kotlin/JS
+on QuickJS) all call sites pool into one budget (the JVM and Kotlin/Native give each literal its own class); the pool
+is still re-probes only, so the false report of a list composing its items is gone on every platform, but two sites
+that each re-probe 16 times a second report together. A per-site key on JS needs the stub to pass one (the generator's
+call-site position: a follow-up, 0.25 day). A new lambda instance (a list composing its items, a fast scroll) is a first probe and does not count; a window that
+stayed within the budget lets a later excess report again (review of #451, M2); the report goes to the sink directly,
+because `AnimationMismatches.report` drops a message it already sent and this one always reads "31 times" (a test sends a second).
+Falling back to sending values (the note's option) is not built: it would change pixels, and the report says what to do.
+**Not built here: probes after the first frame** (a release build drawing the value at rest first): the remainder, with
+the A12 timing that decides it.
+
+**The gate** (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`, same source, native and
+guest each in its own session): `PerFrameSwipePanel` holds a `SwipeToDismissBox`, a bar on `{ state.progress }`, a
+marker on `offset { IntOffset(state.requireOffset().roundToInt(), 0) }` and a bar on an animated value. The animated
+bar's target changes, a finger drags the box 12 px a frame for 10 frames, lets go, and the box settles over 30 frames:
+41 frames compared, 0 differing pixels, 0 batches from the drag's start, on the JVM and the iOS simulator. The forms
+crossed are pinned: progress a v2 pass-through of member 1, the marker a v2 `IntOffset` of member 9 (a rounded
+pass-through in x, 0 in y), the animated bar a v1 form. On the iOS simulator the marker's intercept is 2^-25, not 0: the
+guest probes there in Kotlin/Native, whose `Float.roundToInt()` (`floor(x + 0.5f)`) steps one ULP below 0.5, and slice
+1's rounded fit reads the intercept from the step (a slice-1 trait of the fit; pixels equal). `AnchoredDraggableState` is not on main (MS4-47), so the `SwipeToDismissBoxState` stands in for it; its
+`requireOffset()` is the same reader.
+
+**What remains after slice 2a (costed):**
+- Probes after the first frame, in a release build (draw at rest, probe after; the budget's fallback): 0.5 day. The
+  maintainer's decision (2026-12-15): it waits for the A12 timing of the probe.
+- A debug-build report of a listed field read OUTSIDE a per-frame lambda (a captured `state.progress` steps at the
+  report's rate, U51's lag): 0.25 day.
+- `AnchoredDraggableState.offset` and `requireOffset()` with MS4-47's `anchoredDraggable`: one `perFrameFields` line
+  each, a lock level, and its same-source drag gate: 0.25 day there.
+- A per-lambda-site key from the generator (its call-site position), so Kotlin/JS reports per site instead of pooled: 0.25 day.
+- The QuickJS check of the forms and the probe's time (§37's list), unchanged: 0.5 day.
+
+### 37.2 MS4-51b slice 2b: `graphicsLayer {}` setters, `Density`, the sampled check, the QuickJS check
+
+- **`graphicsLayer {}` by perturbation.** The hand-written `Modifier.graphicsLayer(block)` runs the block under `perFrameLayer`
+  (values module): a scope that records as G3 does and also keeps each layer-phase setter's number. The first run is the
+  recording at rest (reads return the target and nothing enters the read log, so the audit does not flag them); the probe runs
+  the block at the input's probe values, one block run per input, memoised across the setters. The setters that follow the
+  input are one form, `ctor` `"Layer:alpha,translationX"` (names in `PerFrameLayerForm.SETTERS`), **written as version 2**
+  (the version rule of §37.1: the output kind is new). The form travels inside the block's command array as one command with
+  tag −51 (no scope command is negative), so no schema property or lock level changes and an older host skips it with G3's
+  unknown-command report. The host splits it off, replays the recorded commands, then sets the named setters from the form
+  inside the same `graphicsLayer {}` block, so Compose reads the input in the layer phase. Decoder: a layer ctor in a
+  version-1 form, an unknown or repeated setter, or a count that does not match the list is a `PerFrameFormException`.
+  **Gate** (`PerFrameLayerGateTest`, native and guest each in its own session): three boxes, 61 frames, 0 differing pixels, 0
+  batches while animating, on the JVM and the iOS simulator. Side by side in one window 40 of the 61 frames differed at the
+  rotated box's antialiased edges (the arcs' window-position effect of §37).
+- **`Density`.** The guest's `Density` has `density`, `Dp.toPx()`, `Dp.roundToPx()`, `Int.toDp()`, `Float.toDp()`. The probe
+  receiver's density is `hostDensity` (keliver-compose; snapshot state the composition sets from `UiConfiguration.density`,
+  which the host sets from `LocalDensity`), so a conversion is a constant of the form and a density change re-probes. No wire
+  change. Gate: `densityMembersInAnOffsetFollowTheHostsDensityFrameByFrame` at density 1.5625 (8 dp = 12.5 px, a tie): 31
+  frames, 0 differing, JVM and iOS simulator.
+  `fontScale`, `TextUnit.toPx()`, `TextUnit.roundToPx()` and `Dp.toSp()` are `@Deprecated(level = ERROR)` members with Keliver's
+  message (the guest has no font scale), as `GraphicsLayerScope`'s unreadable members are; `Dp.Unspecified.roundToPx()` is 0 as in
+  Compose (review of #471).
+- **The sampled check** (`PerFrameCache.sample`): see KNOWN_BUGS U57. Debug hosts only; `PerFrameProbes.sampleEvery` (16). A
+  remote per-frame input compares `in`, `out` and `ctor` only: its value at rest (`fb`) is the newest value the host reported,
+  which nothing observes. `Modifier.offset { … }` passes no build, so the widget stub it is passed to settles the entry's
+  flag together with the refusals (`PerFrameProbes.awaitingBuild`). It does not cover `graphicsLayer {}` (0.1 day, below).
+- **What a layer block costs, and its commonest limit** (review of #471; numbers in U57). One probe is 62 ms in QuickJS here
+  (three followed setters), about 0.75 s on the A12 (Mac ≈ A12/12). A block is probed once at its first composition, once more
+  at the host's size report only if it read `size` (`RecordedBlock` records a block that did not read `size` once), and once per
+  caller recomposition that makes a new block instance. The layer form is not kept in `PerFrameCache` and `PerFrameBudget` does
+  not count it: 0.25 day to do both. **Two animated values in one block** (a fade plus a slide; two values of one
+  `updateTransition`) are `TWO_INPUTS`: a debug host throws at the composition, a release host draws the layer at rest and
+  reports once. One form command per input fixes it (the probe perturbs one input at a time, the setters are grouped by the input
+  they follow, a setter following two is refused): about 1 day with a gate. Until then: one `graphicsLayer {}` per animated value.
+- **The QuickJS check** (`profileQuickJs`, `-Pkeliver.guestProfile=true`, `-PprofileArgs=perframe=1`): the probe and the forms run
+  in Zipline's QuickJS (2026-06-04); each case's form is verified against the lambda's arithmetic inside the engine (all within
+  1 ULP; the rounded offset exact) and its probe timed. Numbers in U57.
+- **`absoluteOffset()`**: `ErrorStubs.functionStub` no longer requires the first parameter of a MODIFIER stub when its only
+  same-named declaration is a generated one that needs an argument.
+- **Remainder, costed:** a host-reported sampled check (the host sends the form's value at a sampled input through a new event,
+  the guest compares): 0.5 day; the sampled check for `graphicsLayer {}`: 0.1 day; an early exit in the fit's snap (QuickJS
+  time above): 0.25 day; a phone's probe time: with the A12 run. (§37.3 did the layer check, the early exit, the field report and
+  the per-stub site key; the host-reported check and a phone's time are what is left.)
+
+### 37.3 MS4-51b remainder: the layer sampled check, the snap's early exit, the field report, the site key, and C3's K12 sweep
+
+- **C3's K12 sweep** (`GenericSurveyTest.everyK12ParameterBindsOrFailsWithItsMessage`). It reads every K12 parameter (a function
+  type the slot classifier calls K12: a value lambda `() -> T` or `Density.() -> T`) on the surface of every package
+  `core.json` includes, and asserts that each one is accounted for BY WHAT THE GENERATOR EMITTED in the checked-in guest sources
+  (not by the message function, which answers K12 for any K12 type), per parameter and per declaration (every match is tied to
+  the declaration's package and name): it BINDS (a generated
+  `<param> = …perFrame…("<label>` call site names this parameter: the progress lambdas and `offset`/`absoluteOffset`), is SAMPLED by a
+  remote object's factory (an emitted `<name>(…, <param>: () -> …)` that RETURNS a class declared `(public val remote: RemoteObject)`:
+  `rememberPagerState`/`rememberCarouselState`; a plain wrapper that keeps the lambda is not this), FAILS WITH K12's MESSAGE (an emitted
+  `@Deprecated` text naming this parameter and its type, directly above the next declaration, which must be `<name>` with this
+  parameter), fails through its DECLARATION (an error stub of `<name>` in that package holding the parameter as `<param>: Any?`, whose
+  message names a parameter of the same stub: the declaration's first PROBLEM parameter, a K12 or a K13 one, e.g.
+  `AnchoredDraggableState`'s names `positionalThreshold`, not its K12 `velocityThreshold`), is a CONSTRUCTOR the remote object's class
+  refuses (`CarouselState()`, an ERROR: the guest cannot call it, and its factory is the sampled one), or is NOT IN THE GUEST API (no
+  declaration, or an ERROR-level "not in the generated API" one: a compile error). A K12
+  parameter in none of these fails the test, so a new one cannot arrive silent. Today: 24 parameters, 4 bind, 2 sampled by a factory,
+  6 fail with their message, 6 through their declaration's stub, 1 constructor refused, 5 not in the guest API, 0 neither (the counts go to
+  `build/k12-sweep.md`). `k12MatchersRefuseNearMisses` calls the matchers on synthetic text: a wrapper that keeps the lambda, a
+  normally emitted overload beside a stub, a message for another declaration (and in another package) each land in `neither`. The check
+  reads text, so it is as strong as the emitted wording: reword the message and the test says so.
+  A shape the binding serves
+  (`() -> Float`) binds only where a call site exists: `AnchoredDraggableState.velocityThreshold` and `SheetState`'s thresholds have
+  the same shape and are constructor or state lambdas, so they fail with the message. (They are what MS4-47's `anchoredDraggable`
+  and a later row's state objects take on, with one `perFrameFields` line each.)
+- **The sampled check for `graphicsLayer {}` blocks** (`PerFrameLayerSampler`, a debug host only). The block is probed AGAIN on
+  the first composition of the call site and every `PerFrameProbes.sampleEvery`-th after (the same rate as a lambda's check), at
+  the size its recording was made at, and its layer form is compared with the one the recording sent (`sameForm`: `in`, `out`,
+  `ctor`, and the value at rest only where the input is not remote). A difference is reported through `AnimationMismatches`, never
+  thrown. The recording is refreshed first without subscribing the composition to what the block reads. It still compares the
+  guest's second probe with its first, not with a host value.
+- **The fit's early exit.** When the unsnapped fit already reproduces every probe and every check point bit for bit, the
+  coefficient snap returns it without trying its 24 other candidates (same result, since the search keeps the first of equals and
+  the fit is its first candidate). `SnapStats` counts early exits and searches for the test.
+- **A listed field read outside a lambda.** `RemoteObject.read` of a `perFrameFields` member with no probe running is an
+  ordinary observed read: the host then reports the field to the guest on every change. It is reported once per message through
+  `AnimationMismatches` (whose sink prints by default), naming the field and the lambda to move the read into. It is reported in
+  every build, not only a debug one: the read is legal, only costly.
+- **The site key.** `PerFrameBudget`'s key is now the lambda's class AND the generator's site text (the stub's parameter text,
+  `LinearProgressIndicator(progress = { … })`, `Modifier.offset { … }`). On the JVM and Kotlin/Native the class still separates
+  literals; on Kotlin/JS, where every function has one class, the site text separates STUBS, so two stubs that each re-probe 16
+  times a second no longer report together. What the generator cannot do is tell two literals passed to the SAME stub apart (it
+  does not see the user's literal), so those still pool on Kotlin/JS. No new generated code: the text was already emitted, so no
+  lock level and no regeneration changed.
+- **Left, costed.** The host-reported sampled check (the host evaluates the form at a sampled input and sends the value to the
+  guest through a new host-to-guest event, a schema change with a lock level; the guest compares): 0.5 day plus the lock level's
+  review. A source position per literal (a compiler plugin or the Compose compiler's own key; not available to generated
+  stubs): 0.25 day only if a plugin route is taken. The layer form in `PerFrameCache` and `PerFrameBudget` (§37.2): 0.25 day. One form
+  per input in a layer block: 1 day. A phone's probe time: with the A12 run. (§37.4 did the layer form in the cache and budget
+  and two inputs in one lambda or block, as a sum or a product.)
+
+### 37.4 MS4-51b remainder: the layer form in the cache and budget; two inputs in one lambda or block
+
+**(A) The `Layer:` form is remembered and counted like the others.** `Modifier.graphicsLayer {}` ran its probe on every
+recording (`rememberRecordedBlock`'s own `derivedStateOf` was the only cache, per call site, so a caller that recomposed with a
+new block instance probed in full, and nothing counted a block that re-probed every frame). `PerFrameCache.remembered` is now
+the one entry point (`form()` for a value lambda, `perFrameLayerRemembered` for a block): a `derivedStateOf` per block
+instance, keyed by the block and the size it is recorded at (`variant`: a block that read `size` is recorded again at the host's
+report, as a first probe), holding the form AND what the caller computed in the same run (the block's recording at rest: the
+run that makes the form is the run that makes the recording, so a hit costs no block run at all). A re-probe (guest state the
+block read changed, an animated reference's spec or label changed) is counted by `PerFrameBudget` under the site text
+`Modifier.graphicsLayer { … }` and the block's class (so on Kotlin/JS every layer block pools into the one site, as every
+literal passed to one stub does: §37.3), with the same report past 30 a second. A new block instance is a first probe and
+does not count. `PerFrameCache.sample` skips a layer entry: `PerFrameLayerSampler` is the layer's check (it holds the size).
+Tests: `PerFrameLayerTest` (a block reused across frames runs 0 more times; a changed state or size probes again; 60 re-probes
+a second report once naming the layer site; 100 new instances do not).
+
+**(B) Two inputs: what a form over two host values is.** The form stays separable. The host evaluates one component per frame
+from two numbers, so the grammar names the shapes instead of carrying an expression language:
+
+```
+{"v":2,"in":<input>,"in2":<input>,"out":[<component>, …],"ctor":…?,"fb":[…]}
+<input>     = {"anim":…,"t":…,"to":…} | {"remote":{"obj":…,"cls":…,"m":…}}      (either kind, in either place)
+<component> = {"k":c} | {"pass":true} | {"lines":…}            over the FIRST input (the one-input kinds, unchanged)
+            | {"y":<part>}                                      follows the second input only
+            | {"sum":[<part of x>,<part of y>]}                 a(x) + b(y), in Float
+            | {"prod":[<part of x>,<part of y>]}                a(x) * b(y), in Float
+            | {"sprod":[k,m,<part of x>,<part of y>]}           k + m * (a(x) * b(y)), in Float, in that order (§37.4 (C))
+<part>      = {"k":c} | {"pass":true} | {"lines":…}             never nested, never rounded
+```
+So `{ state.progress * fill }` is `{"v":2,"in":{"remote":…},"in2":{"anim":…},"out":[{"prod":[{"pass":true},{"pass":true}]}]}`,
+and a `graphicsLayer { translationX = state.progress * fill * 160f; alpha = state.progress * fill }` block is one `Layer:` form
+(`Layer:alpha,translationX`) whose components are over the same two inputs; a setter that follows one input only is `y`
+(second) or the one-input kind (first), a setter that follows neither stays in the recorded commands as before. **What is
+refused**: a lambda that is none of a sum, a product or a shifted product of one form of each (`p * p * q`, `p / q`, `max(p, q)`,
+`(p * q).coerceIn(0f, 1f)`, `lerp(p, q, r)`, a branch on one input; `1f - p * q` and `p * q + p + q` were refused by §37.4's first
+slice and are the shifted product of (C) below), three host values, a `Modifier.offset {}` (an `IntOffset` has rounded components: its two-input form
+is not in the grammar), and a second read at only some inputs. Each keeps `TWO_INPUTS`'s message where it already applied, and
+the new case, `NOT_SEPARABLE`, says: "it reads two host values (A and B), but it is neither a sum nor a product of one function of each
+… With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each".
+
+**The input vector and the probe.** Discovery already records each hooked read in order (animated references and listed
+remote fields alike); with exactly two, the first read is `in` and the second `in2`, and both are held at their probe values
+(`ProbeRun.x`, `.y`, one `readChosen` flag each: a probe call that does not read both is `TWO_INPUTS`, so a `try` around a
+read cannot hide it, as in one input). A third hooked read aborts as before. The lambda is a function `F(x, y)`; `recogniseTwo`
+(`Recognise2.kt`) recognises it by slices at a base point `(bx, by)`: `F(x, by)` and `F(bx, y)` are each recognised as a ONE-input
+form by the existing `recogniseFloat` (steps 3 to 7 of the note: ladder, corners, snap, validation), so each part keeps the
+one-input guarantees (4 ULPs of the largest term, 4 corners). The candidates are built from the two FITTED parts by exact
+scaling (product: `f = a/m`, `g = b·m/c`, `c = F(bx, by)`) or shifting (sum: `f = a - s`, `g = b - (c - s)`), because the split of
+a constant between the parts is free; the normalisations that make a part the input itself (`m = by` or `m = c/bx`; `s = by` or
+`s = c - bx`) are tried with the raw one, and a slope within 2 ULPs of ±1 is ±1 (so `p * fill` comes out as two pass-throughs and
+the host computes native's single multiply bit for bit). Scaling the coefficients, not the probed values, matters: shifting a
+probed `x + 1f` would put one ULP of 1 into a part that is `x`. A candidate stands only if it matches the lambda within 8 ULPs of
+its largest term on a 7 × 7 grid of OFF-AXIS points (irrational fractions of both usual ranges and points beyond them): that is
+what separates `p * q` from `p * q + p + q`, whose slices are straight too. The simplest valid candidate over the bases wins (the
+values at rest first; then the origin where both domains hold it, which gives a sum without the rounding of a large `c`; then an
+interior point; a product whose rest slice is constant, `progress = 0` at rest, is found at the next base). The lambda calls are
+about 330 for `progress * fill` and 1 000 to 1 700 for the cases in `PerFrameTwoInputTest` (a block runs once per distinct input
+pair: `perFrameLayer` memoises by both inputs), 3 to 5 times a one-input form: the A12's time is with the A12 run. A sampled
+check compares `in`, `in2`, `out` and `ctor` as it does for one input (`sameForm`), skipping `fb` when either input is remote.
+
+**The wire version and the lock** (the maintainer's rule: any wire change is a new lock level above main's). The form's payload is
+not in any lock: `PerFrameForm` is recorded by name only, and a layer form travels in a block's command array (§37.2). What a
+lock gates is a bundle's names (`10@28`): there is nothing to append for a payload grammar. So this slice adds **no lock
+level** and writes the new kinds as **version 2**, which §37.1's version rule allows while core is unfrozen (`core.lock.json` has no
+`frozen`; no released host knows any version of the form, and a host built from main before this commit that meets `in2` fails its
+closed decoder with `PerFrameFormException`, draws `fb` and reports once). **After the freeze** a new kind is `v` 3 and, to
+make a host below it refuse the bundle, a lock record (a `types` line on the form's declarations or a new entry in `values.lock.json`,
+a level above main's): that rule is unchanged, only its first use is later. No `*.lock.json` differs from origin/main in this PR.
+(Decision for the maintainer: if the 0.5.0 freeze is to name the form grammar in the lock, that is a level and a line, 0.25 day,
+better before the freeze than after; it belongs to the pre-freeze lock reset, not to this slice or to (C)'s.)
+
+**The host** (`PerFrame.kt`): `rememberHostPerFrameFloat` and `rememberHostPerFrameLayer` read both inputs in the phase that
+reads the value (an animation run here, or the root's registry for a remote field) and evaluate `eval2`; a NaN in either (an
+object not bound here) draws `fb`. A form that cannot be set up (`checkInput` over both) draws `fb` and reports once.
+
+**Gate** (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`, same source, the swipe panel gains
+`{ state.progress * fill }` and `graphicsLayer { translationX = state.progress * fill * 160f; alpha = state.progress * fill }`):
+41 frames while a finger drags and the box settles with the animated target changing, 0 differing pixels, 0 batches from the
+drag's start (the new forms are `in` remote, `in2` animated, products of two pass-throughs; the translation `160x` times `y`).
+
+**(C) A shifted or scaled product: `k + m·f(x)·g(y)`** (MS4-51b, the review of #506's decision 2: before the freeze, because a `sum`
+part cannot hold a `prod`, and after it the shape is a version 3 and a lock record). It is one more component kind of version 2,
+`{"sprod":[k,m,<part of x>,<part of y>]}`: `k` and `m` are finite Float constants, the parts are the one-input kinds (never nested,
+never rounded), and the kind is allowed only in a form with `in2`. A host from main before this change meets an unknown component kind
+in its closed decoder, throws `PerFrameFormException`, draws `fb` and reports once, as it does for `in2` (a decoder test pins the
+refusal of an unknown kind and of every malformation of this one: a part count, a nested kind, an extra key, a non-finite number, a form
+with one input). It covers `{ 1f - state.progress * fill }`, `graphicsLayer { alpha = 1f - p * q }` (a fade-out), `0.25f + 0.5f * p * q`,
+`-p * q - 0.5f`, and `p * q + p + q` (= `(p + 1)(q + 1) - 1`: `k = -1`, `m = 1`, parts `p + 1` and `q + 1`).
+
+*The order the host computes in.* `eval2` is `k + m * (a(x) * b(y))`: multiply the parts, scale, then add, three Float operations. Where the
+lambda is `1f - p * q` this is native's own order bit for bit, because `m = -1` and `1 + (-1 * z)` is `1 - z` exactly (a negation and
+an add of the same two Floats). A power-of-two `m` (`0.25f + 0.5f * p * q`) is exact too: `(0.5f * p) * q` equals `0.5f * (p * q)`
+unless a subnormal or an overflow intervenes. Any other `m` or a different association of the lambda (`0.7f * p * q`, `(1f - p) * q` inside
+a shift) rounds differently from native's by at most a few ULPs, and the recogniser admits it only within the same 8 ULPs of the
+largest term (`k`, the scaled product and the lambda's value) on the 7 × 7 off-axis grid as `prod`: `PerFrameTwoInputTest` measures
+0 differing bits of 3 681 points for `1f - p * q`, `1f - q * p`, `0.25f + 0.5f * p * q` and `-p * q - 0.5f`, and at most 4 ULPs for the
+others (`2f - 3f * p * q`, `0.2f + 0.7f * p * q`, `p * q + p + q`, `1f - (1f - p) * q`, a clamp in one part).
+
+*How the recogniser fits `k` and `m`* (`shiftedProducts` in `Recognise2.kt`; tried only when neither the sum nor the product candidates
+stand, so every form recognised before keeps its spelling). The slices at a base point are fitted as one-input forms exactly as before. With
+`F = k + U(x) V(y)` the shifted values form a rank-one matrix, so for one off-axis point `(x1, y1)`
+`(F(x1,y1) - k)(F(bx,by) - k) = (F(x1,by) - k)(F(bx,y1) - k)`; the `k²` terms cancel and `k = (P Q - R c) / (P + Q - R - c)` is linear in four
+probed values (`c` at the base, `P`, `Q` on the slices, `R` off-axis). Up to three off-axis points are tried (a near-zero denominator, a
+pure sum, is skipped), and each estimate is tried rounded to six significant digits when that is within 16 ULPs (the `1f` a person
+wrote, not `0.9999995`). The slices minus `k` are made by shifting the fitted coefficients exactly (as `sum` does), their product over
+`c - k` is `U(x)·V(y)`, and `m` is the ratio that makes both parts the input itself when both slices are lines through the origin
+(snapped to ±1 within 4 ULPs, or to six digits within 16 ULPs), else ±1; the parts are the slices divided by the matching normaliser. A candidate stands
+only if it matches the lambda within 8 ULPs of its largest term on the 7 × 7 grid, which is what keeps the refusals: `p * p * q` and
+`p / q` (a curved slice, refused before the fit), a branch on one input or on the product (a jump, or a grid miss), `max(p, q)` (not rank
+one: `NOT_SEPARABLE`), `(p * q).coerceIn(0f, 0.2f)` and a third value. The lambda calls are 1 400 to 1 550 for the cases above
+(`PerFrameTwoInputTest` prints each; 912 for `1f - progress * fill`), about 4 times a product's. The A12's probe time is with the A12 run.
+
+*Gate* (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`, same source; the swipe panel gains
+`LinearProgressIndicator(progress = { 1f - state.progress * fill })` and `Modifier.graphicsLayer { alpha = 1f - state.progress * fill }`):
+the bar's form is `{"v":2,"in":{"remote":…},"in2":{"anim":…},"out":[{"sprod":[1,-1,{"pass":true},{"pass":true}]}]}`, the layer's is
+`Layer:alpha` with the same component; 41 frames while a finger drags and the box settles with the animated target changing, 0 differing
+pixels against native Compose, 0 batches from the drag's start (JVM). The host's evaluation is the shared `eval2`, unchanged; the iOS
+simulator run is the maintainer's, with the decoder's own tests running on every target (`keliver-compose-values` `jsNodeTest`, and the klib
+targets in CI).
+
+**Left, costed.** (1) A third input, or an `IntOffset` over two inputs (`offset { IntOffset((drag * slide).roundToInt(), 0) }` with both
+hooked): a rounded product has no fit in the one-input rounded recogniser: 0.5 day each. (2) An outer affine over a SUM of two forms
+(`lerp(a, b, p + q)` with both read): its slices curve in neither input, so the recogniser fits it as a `sum` only when the outer map is
+the identity; not asked for. (3) QuickJS and the A12's probe time for two-input forms (about 4 to 5 times the calls of one input): with the A12
+run. (4) The two-input form in the editor (MS4-29 reads these lambdas as RawCode already): none. (5) Naming the form grammar in the lock:
+the pre-freeze lock reset, 0.25 day (above).
+
+## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
+
+What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the
+host's real `AnimatedContent` keeps the outgoing one alive.
+
+- **Two new extras** (outside the lock, as every extra; §14): `ExtraAnimatedContent` (widget 505: `key: String`,
+  `transition: String`, `contentAlignment`, children) and `ExtraCrossfade` (widget 506: `key`, `animationSpec`, children).
+  (504 is `SlotPlaceholder`.) The guest's `AnimatedContent`/`Crossfade` (hand-written, `dev.keliver.compose.animation`)
+  call them with `key = wireKey(contentKey(target))` (typed like a lazy item's key; two distinct keys that print alike are
+  refused in the guest) and compose `content(target)` inside, under `key(contentKey)` so state is per content as in Compose.
+- **The host** (`ComposeUiExtraAnimatedContent`, `ComposeUiExtraCrossfade`, `AnimatedContent.kt`) calls Compose's real
+  `AnimatedContent(targetState = key)` / `Crossfade`. For each key it keeps the widgets the guest gave it
+  (`ScopedChildren.snapshot`, taken on every pass for the current key, so later changes of the current key's children are
+  kept) and draws them from ONE call site: `if (key == current) liveWidgets else kept[key]`, through the same
+  `RenderChildren`, so `key(widget)` keeps each widget's host state (a scroll position, a running host animation) when
+  its content turns from the current one into a leaving one (the first version had two call sites, which Compose treats
+  as two groups: it rebuilt the leaving content as its exit began; review of #415, H1;
+  `leavingContentKeepsItsHostStateThroughTheExitLikeNative`). A copy is dropped when Compose disposes its content. Nothing
+  crosses the bridge while the host animates; the guest's new target is one batch (key, transition, children).
+- **`transitionSpec` runs in the guest**, once per change of key (`remember(wire)`), with `initialState` = the previous
+  target and `targetState` = the new one, against `AnimatedContentTransitionScope` (values module): `slideIntoContainer` and
+  `slideOutOfContainer` are recorded as parts (a direction code and a spec); the host rebuilds the real transition on its own
+  scope (`toCompose(scope)`), where the container's size is known. `togetherWith`, `ContentTransform` (with `using` and
+  `targetContentZIndex`) and `SizeTransform` are hand-written mirrors. The `ContentTransform` travels as JSON
+  `{"enter":[parts],"exit":[parts],"z":f,"size":null|{"clip":b,"spec":{…}}}`, the same parts `AnimatedVisibility`'s
+  `enter`/`exit` send.
+- **Decision: a JSON mirror, not the MS4-42 call record (maintainer's ruling 2026-12-09: accepted, the owner may
+  overturn).** The row asked for "a call record". `ContentTransform`, `SizeTransform` and `EnterTransition` exist as MS4-42
+  call records, but only in `dev.keliver.calls.compose.animation`, a package screens do not import; the `EnterTransition`
+  that `fadeIn()` returns for `AnimatedVisibility` is the values module's parts mirror, and using the call records would
+  need a second `fadeIn`. So the transition is the data `AnimatedVisibility` already sends. The unused call-record
+  producers for `ContentTransform` and `EnterTransition#plus` in `values.lock.json` (tags 1, 5 and 7) STAY: the lock is
+  append-only, so they freeze unused with 0.5.0.
+- **The format is frozen with 0.5.0, and pinned.** `ContentTransformWireTest` (values) holds the guest's JSON to goldens;
+  `ContentTransformDecodeTest` (core-composeui) decodes the same texts, and pins that a missing field, an unknown slide
+  direction or text that is not JSON is REPORTED once (the mismatch channel) and the change has no transition, never a
+  throw in the host's composition. What changing the format costs after the freeze: a new host feature
+  (`keliver.animatedContent@2`) and a host that decodes BOTH formats for as long as a bundle with the old one can run (the
+  guest would send the new one only to a host that declares `@2`); the values module's `ContentTransform` class changes
+  binary shape. A part added to the existing format (a new slide kind) needs no new feature, only a host that reports an
+  unknown part, which every host here does.
+- **Without the feature** the guest lays the content out in `Box(modifier, contentAlignment, propagateMinConstraints = true)`
+  (Crossfade: `Box(modifier, propagateMinConstraints = true)`): `AnimatedContent` hands its own incoming min constraints to
+  the content, which the same-source no-feature test caught (a 30 dp child was stretched to the container's 120 dp natively;
+  review of #415, M1).
+- **The guest's `SentKeys` is bounded** (review of #415, M4): it remembers the most recent 16 distinct content keys
+  (`SENT_KEYS_LIMIT`, most recently used last), for the collision check only. The host does not report finished exits to the
+  guest, so a bound by count needs no new event; a collision with a key older than the 16th most recent goes undetected (the
+  host shows at most the current key and the ones whose exit is running). `SentKeysTest` holds a counter changing 10,000
+  times to 16 entries.
+- **Known, not fixed (one line each; U53 has the detail):** a leaving copy is snapshotted when the host recomposes, so a
+  batch that changes A and is followed by one that switches to B before a recomposition leaves A's copy without it (L2);
+  nothing enforces that nodes under these widgets are never pooled for reuse, though the generated API has no
+  `Modifier.reuse` (L5); an exit longer than the host's leak-detector threshold would be reported as a leak (L6).
+- **`SizeTransform`'s spec lambda** takes the measured sizes, which the guest does not have: it is called with three probe
+  sizes, and a spec that differs between them is an error with a message (U53).
+- **D2.** A host without tags 505/506 would throw on the unknown widget. The guest sends them only to a host that declares
+  `keliver.animatedContent@1` (`KeliverHostFeatures.ANIMATED_CONTENT_1`, declared by the 0.5 production-host template); on any
+  other host the target's content is shown with no transition, and the guest says so once. That fallback is a plain `Box`
+  with no semantics node, where Compose's own `AnimatedContent`/`Crossfade` has one: an adopter-visible accessibility
+  difference (one empty node fewer) on a host without the feature (U53), fixed by declaring the feature.
+- **Stubs.** The generator's K5 stubs for `AnimatedContent`, `Crossfade`, `togetherWith` and `SizeTransform` are gone
+  (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
+  stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
+  `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
+  style offset lambdas (those functions take no lambda), and `animateItem`'s spec overload.
+- **Not built: `animateItem`'s spec overload.** It needs the §5 wire marker for a nullable parameter with a non-null default,
+  a generator change of its own; left for a follow-up row. (2026-12-19: that wire change is MS4-08's nullable-modifier half
+  (`animateItem` is a scoped modifier, whose serializer cannot carry a nullable property, which `Classify` drops), so the marker
+  and the three specs are folded into MS4-08, which lands after MS4-40; about 1 agent-day of its 1.5.)
+- **Known difference (U53).** The outgoing content is the host's copy of what the guest last composed for that key: it stops
+  following the guest's state while it leaves.
+
+### 36.1 K5 samples in the generated corpus (MS4-20c step 3)
+
+C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfade` have no lock entry (extras 505 and 506,
+§33.2: outside the lock, no lock level of its own), so the generator never sampled them, and the hand-written same-source tests
+(`AnimatedContentSameSourceTest`) stood in. They now have samples in the generated corpus too:
+
+- **Where they are written.** In `core.json`'s `corpus.handSamples`: an id (`AnimatedContent#defaults`), the API the row names,
+  the imports (Compose's; the guest copy's are rewritten as for any sample) and the body. `CorpusEmitter` appends them to its
+  sample list after the generated ones and adds one report row per API (kind `hand-written`, support `full`, 2 samples), so the
+  report's count goes from 309 to 311 entries (the lock's 309 plus these two). No generator wire change and no lock change.
+- **Two samples each**, as for a lock entry: the defaults (the first composition, default transition or spec) and every
+  parameter given (`transitionSpec` or `animationSpec`, `contentAlignment` in a box larger than the content, `label`,
+  `contentKey`). Crossfade's explicit sample has no `contentKey`: Compose's top-level `Crossfade` takes none (only
+  `Transition<T>.Crossfade` does), so the guest's `contentKey` has no native twin to compare against; the native copy would not
+  compile. It is a guest-only parameter, noted here.
+- **What they check.** The corpus draws one composition, so no transition runs: `CorpusTest` compares the guest and the native
+  copy's first composition, and `ProductCorpusFrameGateTest` replays them through the frame recorder. The animation itself stays
+  checked by the frame-by-frame same-source tests, which these samples do not replace.
+- **The harness declares the feature.** Without `keliver.animatedContent@1` the guest draws the content in a plain `Box` (D2,
+  above), which has no semantics node where Compose's `AnimatedContent`/`Crossfade` has one: the first run of the oracle found
+  exactly that (pixels equal, trees different). `CorpusTest` now passes `ANIMATED_CONTENT_1` to the guest host (`renderPair`'s
+  `features`, empty by default), and the semantics oracle finds the four samples equal on the
+  host's real path: 544 of 544 samples equal. `ProductCorpusFrameGateTest` declares it too. So does `GoogleSamplesTest`
+  (review fix): Google's `SimpleAnimatedContentSample` and `CrossfadeSample` had listed an unexplained extra node under
+  native; it was this same fallback `Box`, and with the feature declared (as the production-host template does) both are
+  equal, so their two expected differences are removed.
+- **The frame gate.** The recorder refuses these four screens (`not recorded: notReplayable:widget:10000505` and `…506`, the
+  same class as `BasicTextField`: a time-driven widget the recorder never replays), so `frame-gate.expected.txt` gains those
+  four lines and no existing line moves.
+- **Not covered.** `Transition<S>.AnimatedContent`/`Crossfade` stay error stubs (above); no sample, and no row.
+
+## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
+
+- **What the pinned Compose has.** The stack's Material 3 is the JetBrains `material3` 1.9.0 artifact (on CMP 1.12.2), which
+  carries AndroidX material3 1.4.0's API. It has `WideNavigationRail`,
+  `WideNavigationRailItem`, `WideNavigationRailState` (an interface, with `rememberWideNavigationRailState`) and the
+  carousels (`androidx.compose.material3.carousel`). It does **not** have `LoadingIndicator` or
+  `ContainedLoadingIndicator` (no public function of that name exists in the jar; they came with a later material3), so
+  there is nothing to generate, no determinate overload to stub, and nothing for MS4-51b to bind. They enter with the
+  Compose bump that brings them (the generator reads the jar, so listing their spec then is all it takes).
+- **Placement: `WideNavigationRail` and its item go to core.** The row's rule is that navigation and containers are core
+  (like `NavigationRail`, `NavigationBar`, the drawers); the overlay-like `ModalWideNavigationRail` (a modal surface,
+  `ModalWideNavigationRailProperties`) belongs to `material3-overlays` and is **not** generated here (its three Google
+  samples stay listed). **Ruled by the maintainer (2026-12-08): the rail stays in core.** Core already reaches Material 3's
+  strings table (`getString`, the 1.25 MB `l10n` table) through `TextField` and `ModalNavigationDrawer` (#399), so the one
+  pre-0.5.0 size measurement cannot single out the rail, and moving it to an optional group would not remove the table
+  from core. (Whether the rail's own renderer calls `getString` was not checked; it does not change the placement.)
+  No size measurement was run (owner's rule).
+- **`WideNavigationRailState` is a G2 remote object** (`remoteObjects`, seeded from `initialValue`). Its enum
+  (`WideNavigationRailValue`) crosses by name, which needed `rememberWideNavigationRailState` in `enumDefaultFactories`
+  (§32: otherwise the factory's `initialValue` is left to the host and the field cannot be seeded). Fields
+  `currentValue`, `targetValue` and `isAnimating` are observed; `expand()`, `collapse()`, `toggle()` and `snapTo()` are
+  commands. Colours and the item's `iconPosition` follow the existing factory rules (`WideNavigationRailDefaults.colors`,
+  `WideNavigationRailItemDefaults.colors` and `.iconPositionFor` are factories in the lock). `windowInsets`, `arrangement`
+  and `interactionSource` stay host-side or error overloads, as for the other navigation widgets.
+- **The carousels (MS4-50b).** `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel` and
+  `HorizontalCenteredHeroCarousel` (as cheap as the other two: one more declaration line) take
+  `content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit`. By its type alone that is K5 (guest data), a slot
+  kind with no producer; but the host, not the guest, decides which items a carousel lays out, as it does for a pager's
+  pages. So `CarouselItemScope` joins `HOST_CHOOSES` (K7) and `TypeMap.lazyScopes` (K9 windowed content), and the
+  carousel is built exactly as `HorizontalPager` is (§16, MS4-38): the generator's `LazyScope.pager` flag (now "pages or
+  items") picks the indexed form.
+  - **The guest's window.** `rememberCarouselWindow(state, content)` (`CarouselDsl.kt`, hand-written like
+    `PagerDsl.kt`) makes a `LazyWindow` that composes the items around the one the host reports laid out, each an
+    `ExtraLazyItem`; items outside it are placeholders. The item count is the one the screen gave
+    `rememberCarouselState(initialItem, itemCount)`: the generated proxy samples that lambda and sends it, and the
+    window reads it from the proxy's wire (`itemCount`), so both sides count the same items. The initial item is the
+    `currentItem` field, peeked. The wire's synthetic properties are the lazy ones (`content.before`, `.after`,
+    `.viewport`) and `state.report`.
+  - **The host's renderer.** The generated widget calls the real carousel with
+    `content = { item -> lazyPage(…) }`, where `CarouselItemScope.lazyPage` (in `LazyRuntime.kt`) renders the guest's item
+    in the carousel's **real** `CarouselItemScope`, so `maskClip` and `maskBorder` (the scope's two member modifiers,
+    generated as scoped modifiers whose host conversion runs `with(scope)`) are the real ones. The guest's scope
+    interface carries the same two members and forwards each as a recorded modifier; nothing about the mask is computed
+    in the guest. **The viewport.** `CarouselState` has no public layout info (its `pagerState` is internal), so
+    `CarouselSource` takes the viewport from the items the carousel composed (each item registers in a
+    `DisposableEffect`) widened to `currentItem`, and is `currentItem` alone before the first layout. There is no fling
+    prediction (the pager has `targetPage`; the carousel has nothing like it): the multi-browse and centered hero carousels
+    advance one item per fling, but the uncontained carousel's default is a free, non-snapping fling, so an ordinary fling
+    there can show placeholders at the leading edge until the window follows the host's reports (U52). The range runs from the
+    lowest to the highest composed item, so a pinned item far away would widen the guest's window (U52).
+  - **Where a mask applies (review-419, M1 and M2).** The carousel's two scope modifiers are the first **in-place** scoped
+    modifiers (`TypeMap.inPlaceScopes`): the group's `applyGenerated` walks the guest's whole chain in order
+    (`Modifier.forEach`) and applies `maskClip`/`maskBorder` at their place in it, on the nearest enclosing slot scope of
+    that type (`nearestScope`, the carousel's scope registered with `ScopeChain.need`), so `padding(8.dp).maskClip(s)` and
+    `background(X).maskClip(s)` draw what Compose draws and a mask on a widget nested in the item finds the item's scope.
+    A mask composed where no enclosing slot gives that scope reports once and is not applied. **Every other scoped modifier
+    (`weight`, `align`, `matchParentSize`, the lazy and pager item modifiers) is applied as before, first, ahead of the
+    unscoped ones**; moving them to their place in the chain is a follow-up (it matters for the layout ones, such as
+    `padding().fillParentMaxWidth()`), listed in U52.
+  - **`CarouselState` is a G2 remote object** (`initialItem=currentItem`, so the item survives save/restore). Observed
+    fields: `isScrollInProgress`, `currentItem`, `canScrollForward`, `canScrollBackward`, `lastScrolledForward`,
+    `lastScrolledBackward`; awaited commands: `scrollToItem`, `animateScrollToItem` (its `animationSpec` is left to
+    Compose's default). `dispatchRawDelta`/`scroll` (a lambda) and `scrollIndicatorState` are error stubs.
+  - **Excluded, with reasons.** `carouselItemDrawInfo` (the scope's synchronous read of the item's size and mask, a
+    K13 answer: error stub); `rememberMaskShape`; a custom `flingBehavior` (the pager's rule: the carousel's own fling
+    applies; the overload that takes one is an error naming it); `contentPadding` and the item widths cross as values.
+  - **Gate.** `CarouselTest`: each carousel draws the same pixels natively and as a guest at rest and after a tap whose
+    handler sends `scrollToItem(3)` (0 differing); over the real protocol a 500-item carousel composes a window of the
+    items, its two commands reach the real widget and `currentItem` / `canScrollBackward` come back, the window follows.
+    The corpus has the carousel samples. **Google's five carousel samples stay `android-only`**
+    (`R.drawable`, `stringResource`, an `activity` reference): they are not the gate, and each is listed in
+    `samples.manifest` with its first blocker.
+
+## 38. MS4-49: `AnnotatedString`'s links and inline content
+
+(Placed last; §35 to §37 are the other parallel PRs'.)
+
+- **What a guest writes.** Compose's own names, rewritten only by the import: `buildAnnotatedString { append(…);
+  withStyle(SpanStyle(…)) { … }; withLink(LinkAnnotation.Url(url, TextLinkStyles(…))) { … }; appendInlineContent(id) }`,
+  `Text(annotated, inlineContent = mapOf(id to InlineTextContent(Placeholder(…)) { … }))` and `BasicText(annotated, …)`.
+  The guest's `AnnotatedString`, its `Builder`, `LinkAnnotation` (`Url`, `Clickable`), `LinkInteractionListener`,
+  `SpanStyle`, `ParagraphStyle`, `TextLinkStyles`, `Placeholder`, `PlaceholderVerticalAlign` and `InlineTextContent` are
+  hand-written mirrors (§6): keliver-compose-values (`SpanStyle.kt`, `Placeholder.kt`, `wire/AnnotatedStringWire.kt`) and
+  keliver-compose-core-compose (`ui/text/AnnotatedString.kt`, `foundation/text/InlineTextContent.kt`). They are not call
+  records: the lock's `AnnotatedString` producers (tags 495–500) carry the text only, and the G1 `SpanStyle` mirror takes the
+  calls module's own `FontWeight` and `TextAlign`, which would clash with the widget API's hand ones. `SpanStyle` carries
+  the fields `TextStyle` does plus `background`; `ParagraphStyle` carries `textAlign` and `lineHeight` (the first slice;
+  MS4-49b below added the rest).
+- **The wire is a widget parameter, bound to its widget.** `AnnotatedString` joined `TypeMap.actionBinding` (§30's IME
+  bindings): the parameter is `AnnotatedStringWire` (a hand JSON class, as `CallRecordWire`), the guest stub binds it
+  (`rememberAnnotatedStringBinding`) and the host's event comes back as the widget's own `text.event` (an Int: the link's
+  id). The generator needed only a per-binding wire class (`TypeMap.bindingWire`). Two declarations take it: core's
+  `Text(AnnotatedString, …)` (GenText2) and `BasicText(AnnotatedString, …)` (GenBasicText2). `AnnotatedString` as another
+  parameter's type (a text field's `value`, `Modifier.semantics { text = … }`) is not generated.
+- **`AnnotatedStringWire`, frozen at 0.5.0** (goldens: `RichTextTest.theWireIsFrozen`, `theWireKeepsApplicationOrderUtf16OffsetsAndOccurrenceIds`): a JSON array
+  `[text, [annotation…]]` in APPLICATION order (see below); an annotation is an array whose first element is its kind and
+  whose offsets are UTF-16 units of `text`:
+  `["s",start,end,<SpanStyle>]`, `["p",start,end,<ParagraphStyle>]`, `["u",start,end,url,<TextLinkStyles>|null,linkId]`,
+  `["c",start,end,tag,<TextLinkStyles>|null,linkId]`, `["a",start,end,tag,annotation]` (a string annotation: Compose's
+  inline content is one, with `INLINE_CONTENT_TAG`; its `annotation` is the OCCURRENCE's id `id#n`, n counting the string's
+  inline annotations from 0). Styles are objects of the fields set (colours as the `Color` codec's
+  number). New kinds append; a reader ignores elements past those it knows.
+- **A link's listener stays in the guest; the link crosses as an id.** The guest numbers the links that HAVE a listener in
+  annotation order (`linkId`, -1 for none). The host builds Compose's `LinkAnnotation.Url`/`Clickable` with a listener
+  that sends the id (the widget's `text.event`), so Compose's own gesture handling (hit testing, focus, hover, the
+  semantics `Link` actions, Material's default link style) is what runs; the guest runs the listener of the link at that id
+  in the table of its LAST composition (the wire the host holds). A `Url` with no listener has id -1 and no listener on
+  the host, so Compose opens it with the platform's `UriHandler`, as natively; a `Url` WITH a listener runs it instead,
+  and a `Clickable` with none does nothing, both as in Compose. The listener runs a message after the tap, not inside
+  Compose's handler (the K13 rule: nothing it could return crosses). An unchanged wire is the same host `AnnotatedString`
+  (the listeners are made once per distinct wire), so a recomposition does not relayout the text; the style colours resolve
+  each composition, so a theme reference follows the theme.
+- **Annotation order is application order.** The guest's builder keeps annotations in the order they were pushed or added
+  (a pushed one is in the list from its push, its end set at pop), as Compose's does, so an outer style comes before the
+  style nested in it and the host, adding them in that order, lets the inner one win (`RichTextPanel`'s nested case is
+  pixel-equal to native; the golden `theWireKeepsApplicationOrderUtf16OffsetsAndOccurrenceIds`).
+- **Inline content is a slot, composed per occurrence.** `inlineContent: Map<String, InlineTextContent>` is the generator's
+  new `SlotArg.INLINE`: the schema property is a `@Children` list, and the guest stub composes
+  `ComposeInlineContent(text, map)`, which, as Compose does, makes ONE child per OCCURRENCE of an inline annotation in the
+  string (an id used twice has two instances, each with its own state), calls the entry's composable with that
+  occurrence's ALTERNATE TEXT, and composes nothing for an entry no annotation names. Each child is an `ExtraInlineContent`
+  (tag 507; the occurrence's wire id `id#n`, the placeholder's `width`/`height` as `TextUnit`s and its vertical alignment as
+  Compose's own number 1–7), and `toWire` writes the same `id#n` into the string's inline annotation. The host's renderer
+  makes the map from the children (`rememberHostInlineContent`): `InlineTextContent(Placeholder(…)) { child.Render() }`, so
+  Compose's text layout reserves the room and places the real content in the line. The guest's `Placeholder` refuses an
+  unspecified size as Compose's does (`RichTextTest.aPlaceholderNeedsASize`).
+- **The host reads each annotation alone.** One annotation it cannot read (a newer guest's value form inside a known key,
+  a short array) is skipped and reported by its kind and the error's class, never the text or the wire (user text must
+  not reach the host's log; the reports are few, so `GeneratedMismatches.seen` stays bounded); a style field the host does
+  not know is reported once. A field added to `SpanStyle` after 0.5.0 is dropped by every 0.5.0 host (reported), which is
+  why the remaining fields were MS4-49b, before the freeze (below).
+- **The lock (core level 26, on #422's level 25; regenerated 2026-12-12).** Two widgets: `Text(text:AnnotatedString, …)` (tag 122,
+  `GenText2`) and `BasicText(text:AnnotatedString, …)` (tag 123, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
+  `inlineContent` as a children tag. `ExtraInlineContent` (507) is an extra: outside the lock like the other extras (§14, 502–504).
+  The values lock is unchanged (no widgetAliases, no producers). Another open PR taking level 26 or tags 122/123 means a
+  regenerate at integration (the lock is append-only).
+- **The editor leaves them out.** The ingest's catalog skips a widget whose first parameter is an `annotatedString`, so
+  `Text("x")` binds to the String overload as before and a `Text(buildAnnotatedString { … })` stays RawCode (MS4-29).
+- **Old hosts.** A host from before this level does not know tag 122/123 or 507: MS4-23 refuses a bundle that names the
+  widgets on the core level (the level is the manifest's), and an unchecked host takes MS4-04's path (an unknown widget is
+  reported and skipped, so the text is missing). The wire itself is forward-compatible on a host that has it: a host skips
+  and reports once an annotation kind it does not know, or one whose range is outside the text
+  (`RichTextTest.aNewerGuestsWireDrawsWhatThisHostKnows`).
+- **MS4-49b: every other `SpanStyle` and `ParagraphStyle` field (2026-12-13).** Both mirrors carry Compose's whole
+  constructor, in Compose's order with Compose's defaults, plus `copy`, `merge` and `plus`; a field left unset costs no bytes
+  (the first slice's wire is unchanged: `aSpanThatSetsNoNewFieldIsTheFirstSlicesWire`). New hand mirrors in
+  keliver-compose-values, all at Compose's own packages (`dev.keliver.compose.…`): `FontSynthesis`, `Locale`, `LocaleList`,
+  `BaselineShift`, `TextGeometricTransform`, `TextIndent`, `TextDirection`, `LineHeightStyle` (`Alignment`, `Trim`, `Mode`),
+  `LineBreak`, `Hyphens`, `TextMotion`, `Shadow`, `Brush` (`SolidColor` and the five gradient factories), `TileMode`,
+  `DrawStyle` (`Fill`, `Stroke`), `StrokeCap`, `StrokeJoin`, `PlatformSpanStyle`, `PlatformParagraphStyle`. `Offset` is
+  Compose's own (ui-geometry; keliver-compose-values now depends on it, as keliver-compose-calls does). The generator needed
+  no change: it already skips a name the values module declares, so the error stubs and placeholders for these names (and
+  only these) left `keliver-compose-core-compose`'s `Generated.kt`; no lock moved (the codec is hand-written). The call-record
+  mirrors under `dev.keliver.calls.*` are a different route (MS4-42) and are not these types.
+  **The new keys** (all inside the style object; a reader ignores keys it does not know and a host reports each once):
+  - `SpanStyle`: `fontSynthesis` (0 None, 1 All, 2 Weight, 3 Style), `fontFeatureSettings` (string),
+    `baselineShift` (the multiplier), `textGeometricTransform` (`{"scaleX","skewX"}`), `localeList` (array of language tags),
+    `shadow` (`{"color","x","y","blur"}`), `brush` (`["s",color]`, `["l",colors,stops|null,[x0,y0],[x1,y1],tile]`,
+    `["r",colors,stops|null,[cx,cy]|null,radius|null,tile]`, `["w",colors,stops|null,[cx,cy]|null]`; an infinite coordinate
+    is null) with `alpha`, `platformStyle` (`{}`), `drawStyle` (`["f"]` or `["s",width,miter,cap,join]`). A span with a
+    gradient brush has no `color` key (the brush is its foreground, as in Compose); a `SolidColor` brush is the `color` key.
+  - `ParagraphStyle`: `textDirection` (1 Ltr, 2 Rtl, 3 Content, 4 ContentOrLtr, 5 ContentOrRtl), `textIndent`
+    (`{"firstLine","restLine"}`, `TextUnit`s), `platformStyle` (`{}`), `lineHeightStyle` (`{"alignment":topRatio,"trim":flags,"mode":n}`),
+    `lineBreak` (1 Simple, 2 Heading, 3 Paragraph), `hyphens` (1 None, 2 Auto), `textMotion` (1 Static, 2 Animated).
+  - **The hand `TextStyle` is complete too (review round, 2026-12-13).** The same freeze argument applies to it (a field
+    added after 0.5.0 is dropped by every 0.5.0 host), so it is now a `SpanStyle` and a `ParagraphStyle` together, as
+    Compose's is: every field (`color`/`brush`+`alpha`, `fontSize`, `fontWeight`, `fontStyle`, `fontSynthesis`, `fontFamily`,
+    `fontFeatureSettings`, `letterSpacing`, `baselineShift`, `textGeometricTransform`, `localeList`, `background`,
+    `textDecoration`, `shadow`, `drawStyle`, `textAlign`, `textDirection`, `lineHeight`, `textIndent`, `platformStyle`,
+    `lineHeightStyle`, `lineBreak`, `hyphens`, `textMotion`) in Compose's constructor order with Compose's defaults (the
+    positional order of the first slice's nine fields therefore changed: no repository caller used it positionally), `copy`
+    (both overloads), `merge` (with a `TextStyle?`, a `SpanStyle` and a `ParagraphStyle`), `plus` (the same three),
+    `toSpanStyle()` and `toParagraphStyle()`. Wire: `{"ref":…,"set":{…}}` as before; `set` takes the span and paragraph keys
+    above, one top-level key per field (the first slice's nine keep their order; `background` and the rest follow in Compose's
+    order), with its own `platformStyle` (`{"spanStyle":{},"paragraphStyle":{}}`, each key present when set: Compose's
+    `PlatformTextStyle` pairs them; the guest's `PlatformTextStyle` mirror is new). The host reads `set` as the two parts:
+    `base.merge(span).merge(paragraph)`, so a reference keeps following the theme. The portal's ingest still recognizes
+    only the first slice's nine arguments of a `TextStyle(…)` (anything else stays RawCode, as before).
+  - **The wire's shape is frozen at 0.5.0 (review round, 2026-12-13).** After 0.5.0 a later field of an existing value (a
+    `Shadow`'s spread, a `Stroke`'s `pathEffect`, a `Brush`'s new parameter) becomes a new TOP-LEVEL key of the style object,
+    NEVER a nested key of an existing value, an extra element of an existing array or a new meaning of an existing code or
+    number. A 0.5.0 host therefore needs to look only at the top-level keys to know what a newer guest sent, and it also
+    REPORTS, once each through the same channel (`reportMismatchOnce`) and never defaults silently, the shapes that rule
+    forbids: an unknown enumeration code (`fontSynthesis`, `textDirection`, `lineBreak`, `hyphens`, `textMotion`, a tile mode,
+    a cap, a join, a `LineHeightStyle` trim and mode), an extra key inside an object value (`shadow`, `textGeometricTransform`,
+    `textIndent`, `lineHeightStyle`), an extra element in an array value (`brush`, `drawStyle`, a brush's point) and a
+    non-empty `platformStyle`. What it can read of such a value is still drawn (the unknown code reads as its default).
+    The check is `StyleWireCheck` (keliver-compose-values), shared by the annotated-string host and the text style's.
+  - **A value Compose THROWS on never reaches composition (review round).** The rule is "skip only what Compose itself
+    throws on; pass through anything native Compose draws" (the host is Compose, so a pass-through is pixel identity).
+    `ParsedAnnotatedString.of` validates every style inside its per-annotation try/catch (`StyleWireCheck.invalid`): the span
+    or link whose style holds a gradient with fewer than two colours or whose colours and stops differ in number (Compose's
+    `validateColorStops`, and Android's `Gradient`) or a radial gradient whose radius is not above zero (Android's
+    `RadialGradient` throws; Skia tolerates it) is skipped ALONE and reported, as the unknown kinds are, and the rest of the
+    string draws. The guest's `LineHeightStyle.Alignment` (outside [0, 1] and not -1) and `ParagraphStyle` (a negative or NaN
+    line height) have Compose's own checks, with Compose's exception type (`check`: `IllegalStateException`; quoted from memory,
+    the sources were not opened, and the tests `theGuestsAlignmentRefusesWhatComposeRefuses` and
+    `aTextStyleValueComposeRejects…` compare the guest's exception class with native's), so a guest fails where native code
+    fails, and a wire carrying one fails the decode (the annotation is skipped; a text style leaves the line height out and
+    reports it). NOT skipped, because nothing throws: a negative or NaN shadow blur (Android's `setShadowLayer` drops the
+    shadow, Skia draws it unblurred), a negative stroke width or miter (Skia ignores the value); those pass through
+    (`whatComposeDoesNotThrowOnPassesThrough`), with lower confidence for a NaN blur (U58). A text style whose character
+    part holds a gradient Compose throws on leaves that part out and reports it, rather than throwing.
+  - **Gate** (`RichTextFieldsTest`, on the JVM and the iOS simulator): twenty-nine panels draw each field (twenty for the
+    spans and paragraphs and `merge`/`plus`, nine through `Text(style = TextStyle(…))`) alone, native against the guest, 0
+    pixels differing; the host's reading of each field equals Compose's value (`==`, so a field no pixel shows is checked
+    too); the guest's `merge`/`plus` result, read by the host, equals Compose's `merge` of the two read styles (49 span, 16
+    paragraph and 16 text style pairs, brush against colour included); the wire is golden with every key set (the `TextUnit`
+    values pinned as literals); an unknown key, and each shape the frozen-shape rule forbids, is reported once and the rest
+    draws; each value Compose rejects skips its annotation alone. The paragraph fields' non-vacuity is a pixel comparison
+    against the same text with no paragraph style (indent, line height, merge); `LineBreak` `Heading` against `Paragraph` lay the
+    panel's text out alike on the JVM, so no field is claimed visible that is not. `StyleFieldsTest` (values) round-trips every
+    field and checks `StyleWireCheck`.
+- **Not built (KNOWN_BUGS U58).** `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
+  `spanStyles`/`getStringAnnotations` reads; `Text`'s `onTextLayout`; the text-field and semantics uses of `AnnotatedString`.
+- **The editor.** A screen using `buildAnnotatedString`, `withLink` or `InlineTextContent` is RawCode in the editor today
+  (the ingest knows no recognizer for a builder block or an `AnnotatedString` value); recorded for MS4-29.
+
+## 39. MS4-45c: `*Defaults` constants (`SwitchDefaults.IconSize`)
+
+Until now the guest's mirror of a `*Defaults` object (§5–§7) held only the members a generated parameter's default named. A guest
+that wrote Compose's own `modifier = Modifier.size(ButtonDefaults.IconSize)` met "unresolved reference" (nine of Google's material3
+samples: `IconSize` ×6, `LargeIconSize`, `ButtonWithIconContentPadding`, `AvatarSize`). Adopters meet `ButtonDefaults.IconSize` first.
+
+**What counts as a constant.** A public property of a mirrored object with no receiver, no setter and no `@Composable` getter
+(`DefaultsMirror.mirrorConstants`, after every default has been resolved). "Mirrored object" means one the generator already
+mirrors: the sweep adds members to those objects and creates no new object. A `@Composable` getter (`ButtonDefaults.shape`,
+a colour from `MaterialTheme`) is not a constant: it is mirrored only when a default names it, as a theme reference the host
+resolves where the widget renders, exactly as before.
+
+**How the value is read.** As the mirror already reads a snapshot: the object's getter, by reflection on the jar (the value-class
+form `getIconSize-D9Ej5fM` included). A design token (`SwitchDefaults.IconSize = SwitchTokens.IconHandleSize`) needs no token
+table: the getter returns the number. A `const val` has no getter, so the sweep reads its static field (a parameter's default
+keeps its old answer: reading `PagerDefaults.BeyondViewportPageCount` would have turned an unreachable Pager parameter into a wire
+property, and that is not this change's to do). Types written: `Dp`, `PaddingValues`, `Float`, `Int`, `Boolean`, `String`,
+`Color` (sRGB) and now `TextUnit` (as `TextUnit(14f, TextUnitType.Sp)`, in Compose's own packing). A constant `Shape` (rare:
+`PullToRefreshDefaults.indicatorShape`) is a reference like a composable one, resolved by the host by reading Compose's member by name,
+and it keeps Compose's getter kind: `@Composable` only where Compose's getter is (a theme colour), so guest code reads a constant
+shape outside composition (a helper, `remember {}`, `drawBehind {}`) as it does in Compose (rv-417 M1).
+
+**Deprecation.** The sweep follows Compose's `@Deprecated` on a property as functions do: a WARNING is carried on the guest's constant
+with its message and `ReplaceWith` (today `TextFieldDefaults.FocusedBorderThickness`/`UnfocusedBorderThickness`,
+`SearchBarDefaults.Elevation`, `PullToRefreshDefaults.shape`; the generator's run lists them), an ERROR is an error stub with
+Compose's message, HIDDEN is not mirrored (the class metadata does not carry the level, so it is read from the source). Read
+failures name the exception class (`its value could not be read (LibraryLoadException)`); `SliderDefaults` cannot be loaded here
+(a field needs Skiko), so its `TickSize` and `TrackStopIndicatorSize` are the design token their initialiser names, read as a
+snapshot. A `const val` a parameter's default names (`PagerDefaults.BeyondViewportPageCount`) stays an error stub that says so:
+deferred, because reading it would make `beyondViewportPageCount` a wire property.
+
+**What is excluded, and how it is said.** A constant whose type does not cross (`SpringSpec`, `StrokeCap`, `IntRange`,
+`SelectableDates`, `DpSize`, `ModalWideNavigationRailProperties`), or whose value could not be read, becomes the same ERROR stub a
+non-crossing member always was (it names the constant and the reason), and the generator prints it, with its reason, under
+"`*Defaults` constants not mirrored" in its run. Nothing is silently dropped.
+
+**Wire and locks.** None. A snapshot is a guest value: as a parameter's default it never travels (the host evaluates its own);
+a guest that passes it sends a `Dp` or `PaddingValues`, types that already cross. No tag, no `core.lock.json` or
+`values.lock.json` line, no `ComposeApi` level. The host gains two `defaultsShape` entries (`PullToRefreshDefaults.shape` and
+`.indicatorShape`), generated code only. Those two names cross the wire as strings, **unversioned**: a host that lacks an entry (an
+older host, or a name added later) draws `RectangleShape` for an unknown name, silently. That is harmless before the 0.5.0 freeze
+(guest and host ship together); after it a new constant shape needs a host that knows the name (rv-417 L5).
+
+**Test.** `DefaultsConstantsTest` pins five constants' values against Compose's, read from the jar in the test (never written
+out), the padding values, the composable getter that stays a reference, the excluded type and the `TextUnit` packing.
+
+
+## 40. MS4-17h: call records as factory arguments, member widgets, scoped modifiers of a based group, `ExposedDropdownMenuBox`
+
+Four generator features, each blocking the one after it, and then the widget they were for. §31's "Not done: `ExposedDropdownMenuBox`"
+is done by this section.
+
+**(1) A call record as a `*Defaults` factory's argument.** `planFactories` no longer refuses a call-record parameter (a nullable one
+still: a factory's wire has no explicit-null form for it). The guest sends the record its mirror holds, as a widget's parameter does
+(§30): `defaultsArg(callRecordWire(positioning))`; the host's branch reads `call.arg<CallRecordWire>(tag)?.replayAs<T>()` and, for a
+record it cannot make (a producer a newer guest knows), reports once and does not make the factory, so Compose's default applies where
+the provider renders (the converter's existing "unknown factory" path). `TooltipAnchorPosition` and `ExposedDropdownMenuAnchorType` join
+`values.json`'s `widgetAliases` (their producers, lock tags 227–229 and 291–296, existed; the values lock is unchanged).
+- **Where `TooltipDefaults` lives.** The calls module (the mirrors) depends on keliver-compose-values, so a stub taking
+  `TooltipAnchorPosition` cannot be declared in values, where every `*Defaults` mirror was. The new config key `guestDefaultsOwners`
+  (core.json, the values owner's) names owners whose mirror object core writes into its GUEST module (keliver-compose-core-compose),
+  which sees the mirrors, instead of values: `TooltipDefaults` only. The maintainer's ruling 1 (2026-12-12, after the review) keeps it
+  there: the object is in core's guest module, not the overlays group's, because the factories' tags and host replay are core's (the
+  values owner's lock) and a based group would have had to write an object whose members another group's lock numbers; core-compose is always
+  linked, as values was, so no adopter gains or loses a module. Same-source code is unaffected (`TooltipDefaults` is in the same
+  package `dev.keliver.compose.material3` and has Compose's members). No lock entry moved: no `LockBuilder.move`.
+- **Deprecation.** Compose WARNING-deprecates the three spacing-only providers; the guest carries it (`deprecatedWarning`, now written
+  on every non-error factory stub; only these three changed), the modern overload is not deprecated.
+- **Lock.** Core: one new factory entry (`TooltipDefaults.rememberTooltipPositionProvider(positioning, spacing…)`, factory tag 101),
+  one level (**27**: #420 took level 26 with widget tags 122/123 and no factories, so this entry took the next level, factory tag 101).
+- **Core's host.** `replayAs` is public (`@RedwoodCodegenApi`, with `reportMismatchOnce` `@PublishedApi`), so a based group's generated
+  code can replay a record.
+
+**(2) A member widget of a scope class.** `ExposedDropdownMenuBoxScope.ExposedDropdownMenu` is a member of an abstract class. The spec
+`pkg.Scope#name(…)` for a composable that returns Unit and is not a member of an `object` is read as a scope member
+(`DeclInfo.isScopeMember`): a scope-receiving widget (§31) whose receiver is the scope. The guest declares it as a MEMBER of the scope's
+mirror (a call needs no import, as in Compose); the host calls `receiver.ExposedDropdownMenu(…)` on the real scope as a member (no
+aliased import).
+- **A group with a base may declare a scope of its own (`ownScopes`).** The mirror interface carries members only this group has, so
+  the group writes the interface, its instance, and the schema marker; core's error placeholders for the names step aside because core
+  skips every name a sibling guest declares (so generation runs core, overlays, core once for a new owner; checkComposeApi checks the
+  fixpoint).
+
+**(3) A scoped modifier of a based group.** `Modifier.menuAnchor(type, enabled)` is a scoped modifier of `ExposedDropdownMenuBoxScope`.
+A group with a base may now declare scoped modifiers of its `ownScopes`; elements are applied by a handler the group's widget factory
+registers (`ScopedModifiers.register`, core-composeui's `Runtime.kt`, `@RedwoodCodegenApi`). **The nearest scope (review fix 2026-12-12):**
+the handler resolves the box's scope with `nearestScope(scope, Scope::class)` (the parent slot's scope, else the nearest enclosing
+slot's of that type; the type is registered with `ScopeChain`), so `ExposedDropdownMenuBox { Column { TextField(…menuAnchor(t)) } }`
+and an icon anchor in `trailingIcon` (`menuAnchor(SecondaryEditable)`) work as in Compose. With no such scope the element is
+reported once (`reportMissingModifierScope`: the widget is drawn, without its anchor), never dropped silently. **Position in the chain:** the handler still applies the element
+through `applyScoped`, i.e. at the front of the widget's modifier chain, not at its place (as the carousel's masks are, §35). An
+attempt to apply it in place from `applyGenerated` compiled and found the scope, but a tap on the anchor then no longer reached
+`onExpandedChange` (the cause was not found in the time box), so it was dropped (KNOWN_BUGS U62). A same-source sample with
+`Modifier.padding(16.dp).menuAnchor(t)` cannot show the difference: Compose sizes and places the menu from the box, not from the
+anchor, so the menu's pixels and bounds are the same either way. What does differ is the anchor's tap area (a tap in the padding ring
+opens the menu in Keliver, natively it does nothing), offsets (`offset(…).menuAnchor()`: the hit area stays at the un-offset position)
+and the accessibility bounds (role, click action and description sit on the outer, padded bounds). Workaround: write `menuAnchor`
+first in the chain, or put the padding on a wrapper. The base's lock does not change for this: no core entry. A scoped modifier's non-null call-record parameter crosses (`type`), replayed with `replayAs`; a record the
+host cannot make leaves the modifier off (reported once). The group gets a `-modifiers` module
+(`keliver-compose-material3-overlays-modifiers`, wired into the group's widget module and the root protocol host).
+
+**(4) `ExposedDropdownMenuBox` in material3-overlays.** `ExposedDropdownMenuBox(expanded, onExpandedChange, modifier, content)` with the
+member `ExposedDropdownMenu` (Compose's parameters), `menuAnchor`, and the call-record type. The overlays lock gets **one level (4)**:
+widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1 (`menuAnchor`).
+- **Tests.** Generator: `CallRecordFactoryArgTest`, `ScopeMemberTest`; `ExposedDropdownTest` (core-composeui, same-source, JVM and iOS
+  simulator): the closed, open and picked states draw 0 differing pixels from native Compose; the open menu's item rectangle equals
+  native's, has the anchor's width, starts at its left edge and is below it; a tap on the field reaches the guest's `onExpandedChange`,
+  a tap on an item its `onClick`. Review fixes: `ExposedDropdownNestedPanel` (a field in a `Column` after `padding(16.dp)`, and an
+  icon anchor `menuAnchor(SecondaryEditable)` in `trailingIcon`) matches native in four states (0 differing pixels, the same menu item
+  bounds and the same bounds of the field's text; the anchors' own bounds are not compared), and
+  `TooltipPositionPanel` (a visible tooltip positioned by `rememberTooltipPositionProvider(Below)`) matches native with the tooltip
+  below its anchor.
+- **Not done.** `ExposedDropdownMenuDefaults` (`TrailingIcon`, `textFieldColors`, `ItemContentPadding`) and `Modifier.exposedDropdownSize`
+  stay error stubs / absent: Compose's own samples use them (and `setTextAndPlaceCursorAtEnd`), so none of the three Google samples
+  compiles yet (KNOWN_BUGS U62). The editor reads a member widget as raw code (MS4-29's list).
+- **Compose's own samples.** Seven more of Google's material3 samples compile as guest code and match natively (material3: 63 to 70
+  compile, 58 to 65 match; `report.md`): the four tooltip samples (`PlainTooltipSample`, `PlainTooltipWithManualInvocationSample`,
+  `RichTooltipSample`, `RichTooltipWithManualInvocationSample`) and the three app-bar samples (`SimpleTopAppBar`,
+  `SimpleCenterAlignedTopAppBar`, `SimpleBottomAppBar`), which named `TooltipAnchorPosition`. The three exposed-dropdown samples do not
+  compile yet: they need `ExposedDropdownMenuDefaults.TrailingIcon` / `textFieldColors` / `ItemContentPadding` and
+  `setTextAndPlaceCursorAtEnd`.
+- **The editor (MS4-29).** A screen using the box is raw code in the editor (`ExposedDropdownPanel.kt`: its stateful locals and
+  `expanded` binding are the grammar's known limits, as the other hand-written stateful screens), and the three TooltipBox corpus samples
+  that use the modern position provider stop at `positioning`, a call record the ED0 value table does not read as a factory's argument.
+  Both are recorded in `GeneratedCorpusIngestTest`'s expectations; write-back leaves unread code verbatim.
+
+**(5) MS4-17h2: `ExposedDropdownMenuDefaults` and `exposedDropdownSize` (U62).** Config lines, plus two small generator changes.
+- **Where.** The object-member widget `TrailingIcon(expanded, modifier)`, the factory `textFieldColors` and the constant `ItemContentPadding`
+  are **core's** (`core.json`: a `declarations` line, `extraFactories`, `themeTokenDefaults`, `dropParams`), not material3-overlays':
+  the factory's tag belongs to the values owner's lock (a group with a base may not number one), `textFieldColors` makes the
+  `TextFieldColors` core's `TextField` takes, and one object `ExposedDropdownMenuDefaults` stays in one module. Core lock **level 29**
+  (widget tag 124, factory tag 102; #425 held 27 and MS4-47 slice 2 (#433) 28: this PR's entries moved from 28 to 29 on the merge, tags unchanged). The overlays lock gets **level 5**: modifier 2,
+  `exposedDropdownSize(matchAnchorWidth)`, a scoped modifier of `ExposedDropdownMenuBoxScope` like `menuAnchor`.
+- **`textFieldColors` has the 38 colour parameters in the guest.** Compose's defaults are non-public token colours
+  (`FilledAutocompleteTokens.…value`, several with `.copy(alpha = …)`); the config rewrites each to the theme colour it stands for
+  (`themeTokenDefaults`: `MaterialTheme.colorScheme.onSurface`, `.copy(alpha = 0.38f)` for the disabled ones), so the guest's factory
+  takes every colour with its theme default, a colour the guest passes crosses the wire (arguments 1–39 of factory tag 102, all but
+  `selectionColors`) and the host's replay uses it, and `textFieldColors()` is callable with no arguments. `selectionColors` is the one
+  parameter left out (`dropParams`: a `TextSelectionColors` is not on the wire); it can arrive later as a wire append at a new level.
+  `ExposedDropdownTest` passes a non-default container and trailing-icon colour (box A) and finds them drawn, natively and as a guest.
+- **Generator changes.** (a) `Defaults.callable` treats a parameter the config drops as omittable (a factory with a dropped parameter
+  could not be named as an `extraFactory`), and the "needs the theme's tokens" refusal names the parameters that block it (names only,
+  from the test `callable` makes; nothing when none does); (b) the
+  error stub for `ExposedDropdownMenuDefaults` is skipped because this run writes the object (`Main.kt`: the names of the objects the
+  plans write for member widgets are declared). No wire change.
+- **`setTextAndPlaceCursorAtEnd`, `setTextAndSelectAll`, `clearText`** are extension functions in the guest, as in Compose (a member of that
+  name made Google's `import …setTextAndPlaceCursorAtEnd` unresolved); the members became internal helpers they call (keliver-compose-values'
+  API dump). Callers import them, as Compose's do.
+- **Corpus.** The generated corpus cannot sample an object member (a bare `TrailingIcon(…)`), so both new core entries are `corpus.exempt` with
+  `ExposedDropdownDefaultsPanel` (same-source, `ExposedDropdownTest`) as their sample.
+- **Google's samples.** `ExposedDropdownMenuSample` compiles as guest code (material3: one more). `EditableExposedDropdownMenuSample` and
+  `MultiAutocompleteExposedDropdownMenuSample` still do not: both import `androidx.compose.ui.text.substring` (`CharSequence.substring(TextRange)`),
+  which needs a guest `TextRange`; the second also uses `TextFieldState.edit` and `selection`. **Follow-up slice (maintainer's ruling,
+  2026-12-14), ~0.5 day, no wire or lock entry:** a `TextRange` value class in the guest, `TextFieldState.selection` built from
+  `selectionStart`/`selectionEnd`, and `CharSequence.substring(TextRange)`; `Editable…` should then compile. `MultiAutocomplete…` also
+  needs `TextFieldState.edit { }` (MS4-15's territory), costed separately.
+- **The editor: not measured.** Whether ingest reads the new calls is unknown: `ExposedDropdownDefaultsPanel` is stateful, so the
+  recognizer stops at its first `var … by remember` / `expanded = …` (`generated-compose-raw-expectations.json`), before any new call, and the
+  overlays corpus's two `exposedDropdownSize` samples stop at `onExpandedChange = { }`. A stateless fixture would measure it (MS4-29's).
+- **Not done: `menuAnchor` in its place in the chain.** Item 3 of the brief (U62's second paragraph) was not attempted: the time went to the
+  items above (the build machine's queue). U62 keeps that paragraph.
+
+## 41. MS4-47: gesture states with callbacks (`draggable`, `scrollable`, `nestedScroll`)
+
+(Slice 1. §40 is another open PR's; this section is placed last in the file.)
+
+- **The rule (§10, K11 and K13).** The gesture stays on the host, in Compose's own modifier. What the guest may do with it is
+  decided by one question: does the host need an *answer* from the guest in the same call? A callback that only *observes* (a
+  drag's delta, start and stop) is a K11 event, as `onSizeChanged` (MS4-46) and a semantics action (§34): payload words, then the
+  handle, on the widget's modifier-event channel. A callback that must *answer* (`rememberScrollableState`'s consumed delta,
+  `NestedScrollConnection.onPreScroll`'s consumed `Offset`) is K13, and the guest form is an error that names the alternative.
+- **`Modifier.draggable(state, orientation, enabled, interactionSource, startDragImmediately, onDragStarted, onDragStopped,
+  reverseDirection)`** (Compose's signature, the overload with a `Boolean` `startDragImmediately`), written by hand
+  (`foundation/gestures/Draggable.kt`) like the semantics actions: the lambdas are the guest's, so the wire element carries
+  only the gesture's settings. `ExtraDraggable` (modifier tag 513, outside the lock like every extra): `orientation` (Compose's
+  ordinal), `enabled`, `startDragImmediately`, `reverseDirection`, `onStarted` and `onStopped` (whether the guest passed a
+  callback: the host sends no report for one left at its default) and `onEvent`, the event handle. The host's replay is Compose's
+  own `draggable` over a host `rememberDraggableState` (`Gestures.kt`).
+- **The event.** One handle for the three reports. The host sends payload words (`-1 - word`, never a handle), then the handle,
+  in one burst from the UI thread: word 0 the kind (0 a delta, 1 the drag started, 2 it stopped), then each float as **two 16-bit
+  words, exact** (a delta; the start position's x and y; the release velocity), so the guest's callback sees the very sequence of
+  floats Compose gave the host, to the bit (a test compares them against native Compose's own run). A delta is 4 sink calls, a
+  start 6, a stop 4. `ModifierWordsEventElement` carries it (`feature = null`: every host); like `onFocusChanged`, an element is
+  equal to its predecessor only for the same lambda instance, so a recomposed writer recomposes the widget's stub, not the wire.
+  **No dedup:** unlike `HostWordsReport` (a size or position, sent once per change), equal consecutive deltas are all sent.
+- **`rememberDraggableState { delta -> … }`** is the guest's own object (`DraggableState`: `dispatchRawDelta` only; Compose's `drag
+  { }` with its `DragScope` is not in the guest). The latest `onDelta` is the one called. A `DraggableState(onDelta)` made in the
+  guest, or a custom implementation, works the same: the modifier's event calls `state.dispatchRawDelta`.
+- **How the `suspend` lambdas run in the guest.** Compose launches `onDragStarted(Offset)` and `onDragStopped(Float)` in the
+  modifier node's coroutine scope, concurrently with the drag: it never waits for them. The guest does the same in a scope of its
+  own: the scope of the composition of the widget that carries the modifier (`rememberCoroutineScope()` in
+  `rememberModifierEvents`, taken only while the chain has such a modifier). It has the guest's frame clock, so a settle after
+  the drag (`withFrameNanos`, `animateScrollTo`) works as in Compose, and it is cancelled when the widget's LAST such modifier leaves
+  the chain (Compose cancels per modifier node: U64 (2)). An exception in a callback fails the composition's effect job, like a
+  throwing `LaunchedEffect` (in Compose it crashes the app). Each callback is launched `UNDISPATCHED`: it runs inside the event up
+  to its first suspension, so started still runs before the first delta. (Review of #429, High 1: the first version used a global `Dispatchers.Unconfined` scope, which had no frame clock.)
+- **`Modifier.scrollable` and `rememberScrollableState` are errors (K13)**, with Compose's signatures (`consumeScrollDelta:
+  (Float) -> Float`, so a call fails on the deprecation and its message, not on a lambda's missing type). The message names
+  `Modifier.draggable` with `rememberDraggableState` (each delta reaches the callback; nothing is consumed), `verticalScroll` /
+  `horizontalScroll` with `rememberScrollState()`, and `LazyColumn` / `LazyRow` with `rememberLazyListState()` and their observed
+  fields. `scrollable(rememberScrollState(), …)` is the same error for now: carrying a host-owned scroll state on a modifier is
+  the G2 remote-object machinery `focusRequester` uses, and is the costed remainder. `ScrollableState` is a name only (the type
+  the error stubs of its extension functions are written on).
+- **`NestedScrollConnection`.** `onPreScroll` and `onPostScroll` return the consumed `Offset` synchronously (K13), and an
+  observe-only connection that consumed nothing would compile and silently differ from Compose (review L3), so a guest
+  **implementation** is an error: the interface carries `@SubclassOptInRequired(KeliverGuestNestedScrollConnection::class)`, an
+  ERROR-level `@RequiresOptIn` whose message names the host-side connections (Material's scroll behaviours: `Modifier.nestedScroll(
+  scrollBehavior.nestedScrollConnection)`, `TopAppBarDefaults.pinnedScrollBehavior` and the others) and, for observing a scroll, the
+  scroll states' observed fields. Only implementing is an error, not the type (review-314b, Low 5): a host-resolved connection still
+  passes through guest code. `Modifier.nestedScroll(connection)` sends only a `HostNestedScrollConnection` (a guest class, `@
+  KeliverGeneratedApi`, that names a connection by a key): `ExtraNestedScroll` (modifier tag 514, `connection: String`); the host
+  resolves the key in a registry (`HostNestedScrollRegistry`, `LocalHostNestedScrolls`) that the renderer which made the connection
+  fills, and applies Compose's own `Modifier.nestedScroll`. A key the host does not know is reported once (`GeneratedMismatches`)
+  and the modifier left out.
+- **Opting in is no escape.** A guest object passed to `nestedScroll` after `@OptIn` leaves a `ModifierGuestConnectionElement` in
+  the chain, which `rememberModifierEvents` (the stub's composition) fails: **a debug host throws** (one that declares
+  `keliver.animationAudit@1`, which is how a guest tells a debug host today) **and a release host reports it once** (the guest's
+  console, which the host's schema-mismatch listener, MS4-04, reads) and leaves the modifier out. The element is never sent.
+- **What the slice leaves out, with its cost, is the plan row's.** `TopAppBarScrollBehavior` is still a placeholder type in the guest,
+  so nothing yet *produces* a `HostNestedScrollConnection`: the collapse gate (a `TopAppBar` whose `scrollBehavior` is wired with
+  `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` collapses on a scroll) needs the guest's
+  `TopAppBarDefaults.*ScrollBehavior(state)` objects, the app bars taking them, and the renderer registering the behaviour it
+  makes (`TopAppBarScrollBehaviors.kt` has the host behaviours already). `anchoredDraggable`, `transformable` and `scrollable` with
+  a host-owned state are the same machinery as the focus requester's remote element. Visuals that follow the drag every frame
+  (`offset { state.requireOffset() }`) bind through MS4-51b.
+- **Wire and locks.** Two hand-written modifier tags (513 `ExtraDraggable`, 514 `ExtraNestedScroll`), outside the lock as every
+  extra; no `core.lock.json`, `values.lock.json` or `root.lock.json` line, no generated level. A host from before them skips the
+  modifiers as unknown ones (a draggable that does not drag; reported by MS4-04's channel).
+- **The editor.** A screen with `Modifier.draggable` or `Modifier.nestedScroll` is RawCode in the editor, like `Modifier.semantics`
+  (§34): the ingest grammar reads generated modifiers only (MS4-29 owns it).
+
+### 41.1 Slice 2: scroll behaviours on an observable registry, and `transformable`
+
+- **The connection registry is snapshot state, one per root** (review of #429, Low 4; review of #433, H1). `HostNestedScrollRegistry`
+  keeps its connections in a `mutableStateMapOf`, so `resolve` is a read. One registry per ROOT lives in the root's `RootObjects`
+  (keliver-widget-composeui: a small per-root bag, `LocalRootObjects`, `ProvideRootObjects`), which the outermost render of a root
+  provides: `ComposeWidgetChildren.Render` (what `TreehouseContent` and `CachedFrameContent` render in production) and core's
+  `ScopedChildren.Render` (a core-only root). So the Scaffold's own modifier, its `topBar` and `content` slots and top-level lazy items
+  see the SAME registry, and two roots never share one. (First version: `ScopedChildren.Render` only, which production never calls
+  for the root: every slot made its own registry and the canonical Scaffold never collapsed; `ScrollBehaviorTest`'s production-root test
+  is the gate.) A registry keeps a stack per key: two bars that share one behaviour register the same id, the newest wins, and the other
+  remains when it leaves. In the canonical `Scaffold(Modifier.nestedScroll(
+  sb.nestedScrollConnection), topBar = { TopAppBar(scrollBehavior = sb) })` the parent's modifier composes before the bar in the
+  `topBar` slot has registered: it resolves nothing, leaves the modifier out for now, and recomposes with the connection when the
+  registration lands. A key still missing after a frame is reported (`LaunchedEffect` + `withFrameNanos`), never one that was only late.
+- **`TopAppBarScrollBehavior` is a hand-written remote object** (class tag 1004, `HandWrittenRemoteTypes`), like `TextFieldState`
+  (§26): the guest's `TopAppBarScrollBehavior` (keliver-compose-core-compose) has `state` (the ordinary `TopAppBarState` proxy: G2,
+  observed fields, not synchronous answers), `isPinned` and `nestedScrollConnection` (a `HostNestedScrollConnection` named by the
+  behaviour's remote id). Its wire carries its kind and its state's own `RemoteObjectWire` (`init["kind"]`, `init["state"]`); the state's
+  reports travel inside the behaviour's report (field `TopAppBarScrollBehaviorMembers.NestedStateReport`, a `RemoteReport` as JSON).
+  The host (`handWrittenRemoteHost`) makes the real state with the generated creator, Compose's own behaviour over it
+  (`rememberTopAppBarScrollBehavior`), and registers its connection under the behaviour's id in the root's registry.
+- **The app bars take it.** The generator's remote-object binding now accepts a NULLABLE parameter (`scrollBehavior: TopAppBarScrollBehavior?
+  = null` of `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`): the wire and the report event are nullable, a null
+  binds nothing, the editor canvas draws the widget without it. Lock: `scrollBehavior` had its tag already (the old stub dropped it);
+  `scrollBehavior.report` is appended to the four bars at core level 28. `TopAppBarScrollBehavior` leaves `typeMessages`. A nullable
+  remote object is cast with `as?` on the host: a wire it cannot make a state of (undecodable, another class's) leaves the parameter null.
+- **`TopAppBarDefaults.pinnedScrollBehavior / enterAlwaysScrollBehavior / exitUntilCollapsedScrollBehavior(state = rememberTopAppBarState())`**
+  must be members (an extension would need its own import, §32). The new config key `objectSupertypes` (`<Owner>:<supertype>`) makes the
+  group that has the hand-written class write the whole `*Defaults` object in its guest (as §32's owners of object-member widgets) with a
+  hand-written supertype (`TopAppBarScrollBehaviors`, whose members have bodies); keliver-compose-values no longer declares
+  `TopAppBarDefaults`. Compose's other parameters (`canScroll`, the snap and fling specs) run per scroll on the host (K13): ERROR overloads
+  say so.
+- **`Modifier.transformable(state, lockRotationOnZoomPan, enabled)` with `rememberTransformableState { zoom, pan, rotation -> }`**: as
+  `draggable` (§41): Compose's own modifier on the host, `ExtraTransformable` (modifier tag 515: `lockRotationOnZoomPan`, `enabled`, `onEvent`),
+  events of payload words (kind 0: four exact floats; kind 1: `isTransformInProgress` changed). The guest's `TransformableState` has only
+  `isTransformInProgress`; `transform { }` is not in the guest and the `canPan` overload is a K13 error.
+- **Not built (costed in MS4_PLAN's MS4-47 row; built in §41.2):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
+  remote object whose `T` crosses as an index into the anchors; anchors as values), `scrollable(ScrollState, …)` over the host's state
+  (the verticalScroll handle path), and the drag-following visuals after MS4-51b.
+
+### 41.2 Slice 3: `anchoredDraggable` and `scrollable(ScrollState)`
+
+- **`AnchoredDraggableState<T>` is a remote object carried on the modifier**, as the focus requester is (MS4-44): `Modifier.anchoredDraggable(state,
+  orientation, enabled, …)` sends `ExtraAnchoredDraggable` (modifier tag 516: the state's `RemoteObjectWire`, `orientation`, `enabled`,
+  `reverseDirection` -1/0/1, `onEvent`), outside the lock. The guest's state is a MIRROR of a real `AnchoredDraggableState<Int>` the host makes
+  from the wire. **`T` never crosses:** the guest gives each distinct value a small integer the first time it sees it (an index in its own
+  list, kept for the life of the state), the anchors travel in the wire's `init` as `[[id, position], …]`, and the host's state is over those
+  ids, so reports are never ambiguous when the anchors change. `DraggableAnchors { A at 0f }` is built in the guest (Compose's own
+  `closestAnchor` rules).
+- **Host to guest: event words, not a `RemoteReport`.** The modifier channel carries only integers, so the state's fields do not travel as
+  tagged JSON fields. `ModifierRemoteElement` gained `onReport` and `settings`: with `onReport` the first word of an event is a kind, 0 the
+  command acknowledgements (as the focus objects' words, after the kind), 1 a snapshot: current, settled and target value ids, the
+  offset and the last velocity as exact floats (two 16-bit words each), whether an animation runs, and last (the tenth word) the number of the
+  anchors the host has applied (the `gen` the wire's `init` carries, echoed back). The host sends a snapshot from a
+  `snapshotFlow` when any of them changes (once a frame), never before the anchors are set (the guest keeps its own offset until then).
+  A remote element with no feature (`feature = null`) is still bound in `rememberModifierEvents` (its commands need `bind()`).
+- **Commands:** `animateTo(target, animationSpec)` and `snapTo(target)` (extension functions, as Compose's) are remote commands
+  (`AnchoredDraggableMembers`, hand-written type 1005) awaited until the host's call returns; Compose cancels `animateTo` when a drag begins
+  and the guest's caller is cancelled as well. After a command returns the guest's mirror is at the target.
+- **`updateAnchors`** snaps the guest's copy at once (Compose's `trySnapTo`) and is sent in the wire; the host applies it in a side effect
+  (Compose's own `updateAnchors`). Two overloads replace Compose's default argument so the host, not a one-frame-old guest offset, chooses the
+  default target. `AnchoredDraggableState.Saver()` saves the current value.
+- **What is not in the guest (errors with a message):** `AnchoredDraggableDefaults.flingBehavior` (a `positionalThreshold` lambda the host asks
+  at the end of each drag: K13), `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the deprecated `startDragImmediately` overloads.
+  `flingBehavior`, `overscrollEffect` and `interactionSource` can only be null or are not sent; the host's default fling applies.
+- **Drag-following visuals: built in §41.4 (this paragraph is the plan it followed).** `offset`/`requireOffset()` read the guest's copy (guest snapshot state, not a
+  `RemoteObject.read` member), so after MS4-51b slice 2a (#451) a per-frame lambda that reads them
+  (`Modifier.offset { IntOffset(state.requireOffset()…) }`) is an ordinary guest-state read: no refusal, but it re-probes when the guest's copy
+  changes, one guest frame late. Following the drag every frame needs the state's offset listed as a `perFrameFields` member (#451's
+  mechanism) and a per-root registry of hosted states (the host's `AnchoredDraggableState` registered under the wire's id in `RootObjects`,
+  as the connection registry is); about one agent-day. The follow-up: declare `AnchoredDraggableState`'s offset/progress as per-frame fields
+  (the group config's `perFrameFields`, MS4-51b) so a drag-following lambda is host-evaluated each frame instead of one guest frame late.
+  Not in this slice.
+- **`Modifier.scrollable(ScrollState, orientation, …)`** (`ExtraScrollable`, tag 517) is Compose's own `scrollable` on the host over the real
+  state the `ScrollStateWire` makes, the wire `verticalScroll` carries. One host state per widget: the same guest `ScrollState` on two widgets
+  scrolls two host states, and the guest cannot read its `value` (U64 (16)). Other states still give §41's K13 error.
+- **Wire and locks:** modifier tags 516 and 517 and hand-written remote class 1005, all outside the lock; no `core.lock.json` line. A host
+  from before them skips the modifiers as unknown ones (reported by MS4-04's channel). **The editor:** a screen with either is RawCode.
+- **Fixes of the review of slice 3.** The wire's `initial` is the state's CURRENT value (read without observation), so a host state made
+  again (the modifier left composition and returned) starts where the hoisted state is, and an explicit target is cleared only by a report
+  that echoes the anchors' generation (`gen` in the wire's `init`) or a later one, so a report sent before the host composed the new anchors
+  does not clear a target it has not seen; `progress(from, to)` and `lastVelocity` read the guest's copy like `offset` (since #451 a per-frame lambda that reads them is an
+  ordinary guest-state read, one frame late: see "Drag-following visuals" above); the same-source `scrollable` sample uses `reverseDirection = true` (an upward drag is then a positive delta for the box's own
+  state, which takes it; the test asserts that the column behind does not scroll). The per-frame reporting of the offset even when the guest
+  never reads it is U64 (17), a decision.
+
+### 41.3 Event handle generations (U64 (6))
+
+A modifier event names its element by a handle, and a handle was the element's position in the widget's chain of event elements.
+The host sends an event on its own thread, and the guest may have replaced the chain since (a `draggable` dropped while its deltas are
+on their way), so an event could reach whichever element had that index by the time it arrived: `onSizeChanged` would read a drag's
+words as a size. The fix is a generation in the handle, checked by the sink.
+
+- **Where it lives.** In the guest, per widget stub: `rememberModifierEvents` keeps a `ChainGenerations` (a `remember`ed object, taken
+  by every stub that takes a modifier; its tables are allocated on the first event element) with a *kind* and a *generation* per slot.
+  The kind of a slot is what the element is: the wire element's class (for a plain event, a pair and a recorded block, which the
+  split builds once with the slot's current handle and rebuilds only when the handle changes), the modifier's name for a words event
+  (`Modifier.draggable`, `Modifier.onSizeChanged`), the remote object itself (by identity) for a remote element. When the element at an index changes kind, or the
+  slot is vacated (the chain got shorter, or has no event element left) and later used again, the slot gets a new generation from a
+  per-widget counter. The same kind keeps its generation, so a recomposed callback does not change the wire (equal wire element,
+  nothing resent). A slot never used has generation 0: an unchanging chain has the handles 0, 1, 2… as before.
+- **How it is echoed.** The handle is `generation shl 16 or index` (non-negative: 15 bits of generation, 16 of index; a chain with
+  more than 65535 event elements is refused with an error). The host never looks inside a handle: it stores the Int in the wire
+  element (`onEvent`, `onSizeChanged`, …) and sends it back after the payload words (it only checks `handle >= 0`, as before), so the
+  generation the host echoes is the one of the element it knew when it sent the event. The sink (`SplitModifier.events`) decodes the
+  handle, compares the generation with the one of that slot in ITS table, and on a mismatch (or an index past the table) clears
+  the payload words received for it and drops the event; `StaleModifierEvents.dropped` counts them (internal, for tests and a
+  debugger; a drop is normal under load, not an error, so nothing is logged).
+- **Wire versioning: compatible, no refusal.** The wire's shape does not change: the handle was already an `Int` the guest assigns
+  and the host echoes. Old host + new guest: the host echoes a larger Int, which it never interpreted. New host + old guest: the
+  guest's handles are positions, which the host echoes as before (and no stale check happens: the old behaviour). Cost on the wire:
+  event arguments are JSON (`protocol.kt:48`), so a handle is a decimal number of up to 10 digits instead of 1 (the largest is
+  `0x7FFFFFFF`), sent once with the element and echoed on each event; of a burst of sink calls (a delta's four) only the call that
+  carries the handle grows, the payload words do not. No protocol version, no host feature, nothing for the owner's Q5
+  "refuse, not limit" rule to refuse: an old peer is not limited, it simply keeps the old (racy) behaviour.
+- **Cost per event.** One mask, one shift, one list read and one compare in the sink. Per split: a `ChainGenerations.claim` per event
+  element (a list read and an equality test of the kind); a plain event element's wire element is built once more only when its
+  generation changed.
+- **Not covered.** `splitModifierEvents` (outside a composition) keeps nothing between calls: every slot is generation 0, as before.
+  The prototype `keliver-compose-gatea-compose` has its own copy of the split without any of this (it is not a product module). An
+  event for an element that is *replaced by the same kind at the same index* (a new `draggable` for the old one) is delivered to the
+  new one. For a changed callback that is right: it is the same modifier, and Compose keeps a node across a change of its
+  parameters. For a `draggable` given a DIFFERENT state it is not what Compose does: `DraggableNode.update` resets the pointer
+  input, so Compose CANCELS the gesture in progress, while Keliver delivers the rest of the gesture to the new state (the
+  host's gesture is not told). A remaining gap, recorded in KNOWN_BUGS U64 (6). A new remote object at an index IS a new
+  element (its identity is in the kind), so a late acknowledgement or report of the old object is dropped.
+
+### 41.4 MS4-47 remainder: the drag-following offset, fling thresholds, `animateToWithDecay`
+
+(§41.3 is the event handle generations; this is the section the plan reserved for the remainder.)
+
+- **How `Modifier.offset { IntOffset(state.requireOffset().roundToInt(), 0) }` over an `AnchoredDraggableState` binds.** The state is a
+  hand-written remote object (class tag 1005, §41.2), so the group config's `perFrameFields` (generated classes, a `types` line in the
+  lock) does not apply; the guest records the same metadata itself, at creation (`RemoteObject.perFrame`). **One field:**
+  `AnchoredDraggableMembers.Offset` (member 4, domain ±2^24 px, usual ±1000 px). `offset`, `requireOffset()` and `progress(from, to)`
+  all read it: inside a per-frame probe they go through `RemoteObject.probedFloat(4)` (public; null with no probe running, so the
+  guest's own copy is read and nothing is observed or reported: no U57 "read outside a lambda" message), which is `read`'s probe
+  path, and its newest known value at discovery is what the guest last stored with `preset` (the offset from a host report or a local
+  snap). The form is the slice 2a form, version 2, `{"v":2,"in":{"remote":{"obj":"r1","cls":1005,"m":4}},…}`.
+  `progress(from, to)` in a probe is the CLAMPED LINE `fraction.coerceIn(0f, 1f)`: Compose's own snap of a fraction within 1e-6 of 0 or 1
+  is a branch the fit refuses (a first attempt was refused as "jumps from 0.0 to 1.0E-6"), so the form leaves it out, a difference under
+  1e-6 of the bar. (The deprecated `progress` PROPERTY still branches, so a lambda that reads it is refused with the jump message.)
+  The first probe runs before the anchors exist (`progress` is the constant 1 there, as in Compose); setting the anchors changes
+  guest state the lambda read, so the remembered probe runs again and the stub sends the line (one extra property in the first batch).
+- **The registry for a state carried on a modifier.** No second registry: `applyExtraAnchoredDraggable` already composes `RemoteHost`
+  for the wire, and `RemoteHost` registers a state under its wire's id in the ROOT's `HostRemoteObjects` (§37.1) when its dispatcher says
+  `hasPerFrameMembers`. `AnchoredDraggableRemote` now does, and its `readFloat(state, 4)` is `state.offset` (NaN before the anchors:
+  the form draws `fb`, as the swipe's `requireOffset()` does). So a bar in a sibling slot, or the same widget's own `offset {}`, reads the
+  very state the gesture drives, in the phase that uses it (placement or draw): a drag or a settle re-places without a recomposition,
+  and nothing crosses to the guest for the visual. Per root, observable, removed when the modifier leaves.
+- **One lock level.** The extras lock (`core-extras.lock.json`) moves to level 3 (a bundle names `extras@3`; a host below refuses it):
+  `ExtraAnchoredDraggable` gained `fling: String` (since 3), below. `core.lock.json`, `values.lock.json` and `root.lock.json` do not move
+  (the class and its member are hand-written, outside the lock, as 1005 is). Append-only: `fling` is a new member.
+  A host without the registration entry would draw every drag-following form at its value at rest, so this gate is what keeps a
+  bundle with the forms off such a host.
+- **Fling thresholds, answered in advance.** In Compose 1.12.2 the settle after a drag asks `positionalThreshold(distance)` and a fixed
+  `125.dp` velocity threshold; the first is a K13 lambda. `AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)`
+  is now real: the host asks only `abs(left - right)` for the two anchors around the offset, which are neighbouring distinct positions (or 0
+  when the offset is on an anchor), so the guest EVALUATES its lambda at each such distance when the wire is built and sends the table
+  (`ExtraAnchoredDraggable.fling`: `{"pt":[[distance,threshold],…],"spec":<snap spec>}`; "" for the default fling). The host's thresholds
+  are a lookup of the NEAREST table distance within a relative tolerance of 1e-4 (at least 1e-4 px; a distance the table lacks gets
+  Compose's default, half of it), not of its float bits: Kotlin/JS does not round `Float` arithmetic to 32 bits, so the guest's distance
+  between two computed anchors can differ from the host's by ulps (#497). A three-anchor gate (a drag past the middle anchor, non-integer
+  anchors) proves the questions are the neighbouring distances and 0. `fling` has a default (`""`) so an extras@2 bundle, which omits it,
+  still decodes on a level-3 host (U67), and its JSON shape is locked (U68). Under Compose's own
+  `AnchoredDraggableDefaults.flingBehavior`. **The lambda must be a pure function of its distance**; it runs again whenever the anchors or
+  what it reads change, never at the drag. The return type is the guest's own `AnchoredFlingBehavior<T>` (Compose's `TargetedFlingBehavior`
+  has no guest value: its constructor is private), taken by two new `anchoredDraggable` overloads whose `flingBehavior` parameter is
+  required, so a call that leaves it out, or passes null, keeps the old overloads. A behaviour made for another state is refused. The
+  velocity threshold is not Compose's parameter here (it is the density's 125 dp), so nothing else crosses; the old six-argument
+  constructor with its `velocityThreshold` stays the K12/K13 error stub.
+- **`animateToWithDecay(target, velocity, snapAnimationSpec)`** is a remote command (member 3, answered with the consumed velocity; the
+  mirror is then at the target) over Compose's own, with its default `exponentialDecay()`. A `DecayAnimationSpec` has no guest value, so
+  the four-argument overload is an ERROR stub with a message (`decayAnimationSpec: Any?`).
+- **Gates** (`AnchoredPerFrameTest`, native and guest each in its own session, frame by frame on the test clock; samples
+  `AnchoredFollowPanel` and `AnchoredFlingPanel`, same source): the follow panel (a box on `requireOffset()`, a bar on
+  `progress(Closed, Open)`, a marker on half the offset) while a finger drags 12 px a frame for 10 frames and lets go, then 30 settle frames:
+  **41 frames, 0 differing pixels, 0 change batches from the drag's start**. The fling panel (positional threshold a quarter of the distance,
+  a release at about 60 px/s with the box at about 60 px, past the quarter and short of the default half): the box settles Open natively
+  and in the guest, 31 frames, 0 differing. `animateToWithDecay(Open, 2000f)`: 31 frames; the guest's command starts on the host a guest
+  frame or two later than the native call (8 frames differ in that lag, as `animateTo`'s do), the settled frames are identical.
+  `AnchoredPerFrameFormTest` (core-compose) pins the forms (member 4 of class 1005, a pass-through, the 1/160 line) and the threshold table.
+- **JVM against the iOS simulator** (`:keliver-compose-core-composeui:iosSimulatorArm64Test --tests '*Anchored*'`, the guest in Kotlin/Native):
+  slice 3's `AnchoredDraggableTest` (7 tests) and these three pass on both, with the same numbers: follow 41 frames, 0 differing, 5 v2
+  forms of the offset, 0 batches; fling 31 frames, 0 differing; decay 31 frames with the same 8-frame start lag and the last 20 identical.
+  No platform difference showed (unlike the swipe marker's intercept, §37.1): the offset marker's form is the same rounded line on both.
+- **Read-gated reports (U64 (17)).** The host sent the guest its snapshot (ten words and the handle) on every frame of a drag, settle and
+  `animateTo`, though no guest state read it in the follow panel. Now the offset and the velocity are in the snapshot only once the guest has
+  read them, as `RemoteObject`'s fields are. **Mechanism: the object's read-signal channel, not a state write.** The obstacle was that the
+  first read happens inside a composition, where a state write is not allowed. `RemoteObject.read` already solves that for its fields: it
+  adds the member to a plain set and `trySend`s on a conflated channel (no Compose state), and the binding's effect, a frame later, moves the
+  set into the wire's `observed`. The offset is not a `RemoteObject` field (it is guest state set by the modifier's events), so the guest's
+  `offset`, `requireOffset()`, `progress(from, to)` and `lastVelocity` call the new `RemoteObject.observe(member)` (the same two lines
+  without the field's value, the per-frame-field warning or the probe), outside a per-frame probe only (inside one the host evaluates the
+  form and nothing is observed). Considered and rejected: a one-shot command from a `SideEffect` (needs the state to know its effect scope
+  and a second round trip for what the wire already carries), and a `mutableStateOf` flag set in the getter (a state write in a composition).
+  The wire's `observed` list is an existing field: **no lock level** (the extras lock stays at 3; `observed` members 4 and 5, the marker 6, are
+  hand-written, outside the lock, as the class).
+  **Host:** the snapshot's offset and velocity words are the real values only when `observed` has the member, else 0, and word 10 (new, the
+  last) is a bit set saying which are real (bit 0 offset, bit 1 velocity); the `snapshotFlow` reads `observed` (a `rememberUpdatedState`), so
+  the first read makes the snapshot differ and the host sends it AT ONCE with the current offset. A snapshot still goes out when a value id,
+  `isAnimationRunning` or the applied anchors change, never for the offset alone. **Compatibility:** a guest from before this does not put the
+  marker `AnchoredDraggableMembers.ReadGatedReports` (6) in its `observed` (the new guest observes it from creation), and the host then
+  reports both on every change as before; a host from before this sends ten words, and the guest reads a missing word 10 as both real.
+  **Guest:** a report without the offset (and with `isAnimationRunning` false, which a finger drag also is) moves the offset copy to the
+  current value's anchor (not "fresh"); during an animation it leaves the copy alone. So a FIRST read mid-drag presents the anchor until the
+  host's first report, one round trip later (measured: 2 frames; read at drag frame 5, guest 0.0 on frames 5-6 vs native 54, 66, equal from
+  frame 7; test case 4). A correct value sooner is impossible guest-side, so this is documented, not fixed; `updateAnchors`' default target uses the copy only when it is fresh, else the old anchors' position of the current value.
+  **Gates** (`AnchoredReadGateTest`, same-source `AnchoredReadGate`, events counted per frame at the host's event sink; a report is 12
+  events: eleven words and the handle; 10 drag frames, 8 held, release, 30 settle): (1) never read: **2 reports in 48 frames, 1 in the drag**
+  (the target flips past the half way; the settle's end), against 28 reads-from-the-start reports (the old behaviour: 9 of the 10 drag
+  frames and 19 of the settle's); the final `Open` is native's. (2) read from the start: a report on 9 of the 10 drag frames, and with the
+  finger held the guest's reading equals native's. (3) read at the first held frame (after the drag started): the first report comes two
+  frames after the read, and one frame later the guest's reading equals native's. Same-source frames unchanged: follow 41/0 with 0 batches,
+  fling 31/0, fling-three 31/0, decay 31 (8 in the start lag, the last 20 identical).
+- **Still true.** A guest that reads `offset` outside a per-frame lambda still reads the guest's copy, a frame late, and the first read after
+  a long unread stretch sees the at-rest anchor until the host's first report (two frames).
+
+## 42. MS4-48: shared elements (design note and estimate)
+
+(A design note only: nothing here is built. It turns MS4-48's provisional 6 days (4–8) into a costed slice plan. §42 was the
+next free number on `main` at `a2436bd46`; if another section 42 merges first, the second merger renumbers this one.)
+
+**The finding that changes the estimate.** The row assumed shared elements would ride "NF1's retained container and NF5's
+reveal". **Neither animates.** `ComposeUiExtraRetained` composes every retained entry but measures and places only the shown one
+(`keliver-compose-core-composeui/…/Retained.kt:193-211`), so a push or pop is an instant swap in the next frame; a popped entry's
+widgets leave with the guest's pop batch, and the host keeps no copy. NF5's (B) design specifies every switch "in that frame"
+(SHOW_BEFORE_COMPUTE.md, B4: the reveal shows the shell in the frame of the tap, a cancel draws the entry shown at the tap, I4b
+bounds a shell-to-data move to 1 dp), and NF5's B1 spike (#386, draft) keeps placing only the shown entry. A shared element needs
+both ends laid out and drawn for the length of a transition, so **across `keliver-nav` destinations MS4-48 needs a host screen
+transition first**. That transition is not new scope: the plan of record gives it to NF1 ("The pressed state and screen
+transitions run on the host", `PLAN_2026-11.md:299-300`) and `THREE_WAY_BENCHMARK.md:1057` records it as "not built yet". It
+is **NF1's unbuilt remainder**, which MS4-48 needs but should not own, so it is its own Track A row (MS4-48n, S3a and S3b below)
+and MS4-48 depends on it. Inside one screen (`AnimatedContent`, two `AnimatedVisibility`s) the host already has
+both ends (§36's kept content; a guest `AnimatedVisibility` always composes its content and the host's decides), and the work is
+scope identity and the modifiers.
+
+### 42.1 What Compose needs at run time, and where each part lives
+
+Compose's API (androidx.compose.animation 1.12.2; Google's samples use it without `@OptIn(ExperimentalSharedTransitionApi::class)`,
+so at least the members they call are stable; the full member list is checked against the 1.12.2 sources jar in slice S1, which
+this note could not open):
+- `SharedTransitionLayout(modifier) { … }`: a `Box` whose content runs in a `SharedTransitionScope`, which **is a `LookaheadScope`**
+  (sample `SharedTransitionSamples.kt:622-627`). The lookahead pass computes every element's target size and position.
+- Inside the scope (member extensions, so they need the scope as a receiver): `Modifier.sharedElement(state, animatedVisibilityScope,
+  boundsTransform, placeholderSize, renderInOverlayDuringTransition, zIndexInOverlay, clipInOverlayDuringTransition)`,
+  `Modifier.sharedBounds(…, enter, exit, resizeMode, …)`, `Modifier.sharedElementWithCallerManagedVisibility(state, visible, …)`,
+  `Modifier.skipToLookaheadSize()`, `Modifier.skipToLookaheadPosition()`, `Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay,
+  renderInOverlay, clipInOverlayDuringTransition)`, `scaleInSharedContentToBounds`/`scaleOutSharedContentToBounds`, `OverlayClip(shape)`,
+  `isTransitionActive`, `@Composable rememberSharedContentState(key[, config])`, `ResizeMode.scaleToBounds(contentScale, alignment)` and
+  `ResizeMode.RemeasureToBounds`.
+- `SharedContentState`: `key`, `config`, `isMatchFound` (state), `clipPathInOverlay`, `prepareTransitionWithInitialVelocity(velocity)`
+  (sample `:986`). `SharedContentConfig`: an interface with an overridable `SharedContentState.isEnabled` getter (samples `:604-647`,
+  `:770-778`) and `alternativeTargetBoundsInTransitionScopeAfterRemoval(Rect, Size): Rect?` (`:679-721`).
+- **Matching:** the scope keeps a map from key to the registered elements. A transition runs when, in the SAME `SharedTransitionLayout`
+  at the same time, one element with the key is entering and another is leaving, each under the `AnimatedVisibilityScope` passed to
+  it (its `transition: Transition<EnterExitState>` says which side it is). So both ends must be composed, laid out and placed together:
+  under `AnimatedContent`, two sibling `AnimatedVisibility`s, or a caller-managed `visible` Boolean.
+- **Per frame:** a bounds animation (a child of the visibility transition) from the leaving element's bounds to the entering one's
+  lookahead bounds, with `boundsTransform(initial, target)`'s spec (called when the animation starts or retargets, not every frame); the
+  matched element drawn in the scope's **overlay** (above everything, out of its parents' clips) while the transition runs, clipped by
+  `OverlayClip`; `sharedBounds` cross-fades both ends with its own `enter`/`exit`; `placeholderSize` decides the space the element keeps in
+  its parent. Reads that happen during layout or draw: `isEnabled`, `renderInOverlay`, `OverlayClip.getClipPath`.
+
+**The split.** Everything per frame is the host's, as for every animation here (§10, §22, §36): the host calls Compose's real
+`SharedTransitionLayout` and modifiers, so lookahead, matching, the bounds animation, the overlay and the clip are Compose's own code,
+and nothing crosses the bridge while a transition runs. The guest says only **structure and configuration**: where the layout is, which
+node carries which modifier with which key, which visibility scope it names, and the configuration values (specs, sizes, z-index,
+shapes, resize modes). What the guest may not do is anything Compose calls back synchronously during layout or draw (K13; NF1's and
+NF5's rule that the host never waits for the guest in a frame): a guest `SharedContentConfig`, `OverlayClip` or `PlaceholderSize`
+implementation, a `renderInOverlay` lambda that reads host state, a `BoundsTransform` whose spec depends on the bounds. Host-owned
+state the guest may read follows G2's remote objects (observed fields reported at most once a frame): `isTransitionActive` and
+`isMatchFound` are such fields if they are built at all (42.3).
+
+**NF5's frame rules.** A shared-element transition is presentation, like `AnimatedContent`'s: nothing in it is replayable data. The new
+extras are `@NotData`/not cached by A1's rules except their children (a cached first frame shows the screen at rest, which is the
+layout with no transition: identical to Compose at rest). MS4-36 classifies the new tags when they land (strict mode fails otherwise).
+
+### 42.2 The wire
+
+**Within a screen** (no `keliver-nav`):
+- **`ExtraSharedTransitionLayout`** (a new extra widget, outside the lock like every extra; the next free extra tag when it is built):
+  `modifier`, children. The host renders Compose's `SharedTransitionLayout(modifier) { … }` and pushes the real `SharedTransitionScope`
+  onto the render scope chain (`ScopeChain.need(SharedTransitionScope::class)`, `Runtime.kt:105`), so any descendant finds it with
+  `nearestScope` (`Runtime.kt:163`), as §31's scope-receiving widgets do. The guest's `SharedTransitionLayout` is hand-written (the
+  generator's stub, `keliver-compose-core-compose/…/animation/Generated.kt:169-171`, goes to `handWrittenFunctions` as in §36) and calls
+  its `content` on a per-call scope object (below).
+- **`ExtraSharedElement`** (a new extra modifier): `kind` (element, bounds, caller-managed), `key` (`wireKey(key)`, typed as §36's content
+  keys and a lazy item's; **object keys** below), `layout` and `visibility` (relative scope references,
+  below), `visible` (caller-managed only), and the configuration: `boundsTransform` (absent = Compose's default; else a `Rect` spec as
+  §36's JSON spec parts; `Rect` is Compose's own type in the guest since MS4-13, #367), `placeholderSize` (`ContentSize` or `AnimatedSize`),
+  `renderInOverlayDuringTransition`, `zIndexInOverlay`, `clip` (absent = `ParentClip`, else a `Shape` for `OverlayClip(shape)`), and for
+  `sharedBounds` `enter`/`exit` (the parts `AnimatedVisibility` sends) and `resizeMode` (`scaleToBounds(contentScale, alignment)` or
+  `RemeasureToBounds`).
+- **`skipToLookaheadSize`, `skipToLookaheadPosition` and `renderInSharedTransitionScopeOverlay`** as extra modifiers too, carrying the
+  same `layout` reference; `scaleInSharedContentToBounds`/`scaleOutSharedContentToBounds` as two new parts in §36's enter/exit format
+  ("a part added needs no new feature, only a host that reports an unknown part").
+- **Object keys (review M5).** Google's `SharedBoundsSample` uses `remember { Any() }` as its key, and object keys are common in
+  Compose code. On Kotlin/JS every `Any()` prints as `"[object Object]"`, so printing a key would make two distinct keys equal (a
+  wrong match) or, under a "refuse keys that print alike" rule, refuse every such screen. **Decision: a key that is not a
+  primitive, an enum or a string is given an id by the guest** (a per-composition lookup table from the key object, **by `equals`, as
+  Compose does** (owner to confirm; as built, replacing "by identity" in the first draft), to a small integer, kept in a
+  `remember`ed map in the `SharedTransitionLayout`'s scope object); the wire carries the integer, so two keys that are not equal
+  never match and equal ones always do. Compose's `SharedTransitionScopeImpl` keeps its elements in a `MutableScatterMap<Any,
+  SharedElement>` and `rememberSharedContentState` is `remember(key)`, so two equal data-class keys match natively and identity
+  would break parity. Two hazards, both Compose's own: a key mutated after its first use is looked up under its old hash, and two
+  equal keys visible on one side at once count as ONE element (the review of PR #473 confirmed Compose does the same).
+  Strings, booleans and enums cross as their value, tagged by kind (`s:`, `b:`, `e:<simple name>:<constant>`); numbers cross by
+  numeric value (below). Every other key, a `data class` included, takes the id table above (`x:<id>`, by `equals`): nothing
+  is printed, so nothing is refused for holding an object. Owner question 5 poses it with this recommendation; if the owner
+  prefers the smaller scope, the alternative is to refuse object keys at composition (a limitation in §42.3) and promote
+  `SharedBoundsSample` only after its key is rewritten.
+  **Known limits of the wire key (as built):**
+  - *Numbers key by their numeric value on every guest* (owner to confirm; the review of PR #473 recommended it). Every number
+    key (`Int`, `Long`, `Short`, `Byte`, `Float`, `Double`) crosses as `n:<canonical value>`, so `2`, `2L`, `2.0` and `2f` are one
+    key, and `2.5` and `2.5f` are one key. In the guest's JavaScript runtime a whole number is an `Int`, a `Double` and a `Float`
+    at once, so its type cannot be put on the wire; one rule on the JVM and JS guests beats a refusal that could only be enforced
+    on one of them. This differs from JVM Compose, where `2` and `2.0` are two keys, only for code that uses both in one layout.
+    The canonical text, as built: a whole value up to the Long range (`abs < 9.2e18`) prints by integer text (`2.0` is `2`, `-0.0`
+    is `0`, `1e16` is `10000000000000000`); a fractional value in `[1e-3, 1e7)` prints by its own `toString()`, which JS
+    defines as the shortest text that reads back as the same value and the JDK does not always (JDK-4511638: its anomalies,
+    such as `2.0E23` and `8.41E21`, lie outside this range, where every platform refuses; inside it a test samples over 200 000 values on the
+    JVM and finds the shortest text each time (the whole text is compared, so `0.0020` for `0.002` would fail; a list of named values
+    runs beside the sample), a sample and not a proof, so a rare in-range value could still print one digit longer
+    on a JVM guest than on JS and key as two elements),
+    so `0.1f` and `0.1` are both `0.1` (on the JVM `0.1f.toDouble()` is 0.10000000149011612). Everything else is refused, on
+    both platforms (the element is left out and the guest is told why): NaN and the infinities (no numeric value), a fractional
+    value with `abs >= 1e7` or `abs < 1e-3`, and a whole value past the Long range. The reason is that the JVM writes those
+    in exponent form (`5.0E-4`, `1.23456785E7`) from `1e-3` and `1e7`, and JS only from `1e-6` and `1e21`, so the two
+    guests would key one value differently. A `Long` takes its own text first, so it keys exactly beyond 2^53.
+  - *Enum keys are told apart by simple class name and constant name.* Two enums of the same simple name in different packages
+    with a constant of the same name collide (the JS runtime has no `qualifiedName`).
+  - *The id table is never pruned.* It grows by one entry (a key object and an Int) per distinct object key a layout has seen;
+    Compose drops a key once nothing uses it. The table lives and dies with the layout's scope object.
+- **Applied at their place in the chain.** A shared-element modifier is order-sensitive (what is left of it is its parent, what is right
+  of it its content: sample `:373-375`). Today `applyScoped` applies scoped modifiers at the FRONT of the chain (U62), except in-place
+  scopes (`TypeMap.inPlaceScopes`, `CarouselItemScope`, §35). `SharedTransitionScope` and `AnimatedVisibilityScope` join the in-place
+  scopes, so these modifiers are applied inside `applyGenerated` where they stand.
+
+**Scope identity: relative references, not ids.** Compose's `sharedElement` takes its visibility scope as an ARGUMENT
+(`this@AnimatedContent`, `this@AnimatedVisibility`), and the receiver is whichever `SharedTransitionScope` is in lexical scope. Today the
+guest has one singleton per scope type (`AnimatedVisibilityScopeInstance`, `Generated.kt:139`; `AnimatedContentScopeInstance`), the
+guest's `AnimatedContentScope` is an empty interface that does NOT extend `AnimatedVisibilityScope` (Compose's does;
+`keliver-compose-values/…/ContentTransform.kt:191`), and the host's `AnimatedContent` drops its scope (`RenderSnapshot(widgets, null)`,
+`keliver-compose-core-composeui/…/AnimatedContent.kt:83`). The design:
+- **Guest:** each `AnimatedVisibility`, `AnimatedContent` and `SharedTransitionLayout` call makes a per-call scope object (`remember`), which records its place in a composition-local stack of enclosing scopes of its kind. The
+  modifier sends the scope's **distance up that stack** (0 = the nearest enclosing visibility scope). **The distance is computed
+  where the widget carrying the modifier is emitted** (the modifier applies to a node, and the node's position in the composition-local
+  stack fixes the distance), not where the `Modifier` value is built: a modifier built higher up and passed down through another
+  `AnimatedVisibility` still names a real ancestor, but at a different distance from where it is applied, and a distance counted at
+  construction would silently pick the wrong scope. So the modifier carries the scope OBJECT, and the distance is resolved at emit time
+  (the object's depth in the stack at the emitting node). A scope that is not an ancestor of
+  the modifier's node (one captured elsewhere and passed down a parameter to a sibling) is refused at composition: a debug host throws, a
+  release host reports once and leaves the modifier out (MS4-51b's debug/release rule, §37). `AnimatedContentScope` extends
+  `AnimatedVisibilityScope`, as in Compose: a binary change to a values interface, so **before the freeze**.
+- **Host:** `AnimatedVisibility`'s renderers already pass `this` (`Generated.kt:4186`); `ComposeUiExtraAnimatedContent` passes each
+  target's real scope to its kept and live children; both scope types join `ScopeChain.need`. The modifier's renderer walks the chain for
+  the n-th `AnimatedVisibilityScope` and the m-th `SharedTransitionScope`. Not found (a tree the host renders differently) is reported
+  once (`GeneratedMismatches`) and the modifier left out, never a throw in the host's composition.
+- **Why not ids as properties:** an id on `AnimatedVisibility` is a new property of a generated widget (a core lock append for three
+  overloads, and the same for every future scope producer); the relative reference needs no lock line and uses the scope chain the host
+  already threads (§31; PR #461 gives the editor's canvas the same nearest-of-type `ScopeChain`, so the canvas can resolve references the
+  same way when MS4-30 draws these screens).
+
+**Across `keliver-nav` destinations** (needs NF1's host screen transition first: MS4-48n, slices S3a and S3b):
+- **The container animates.** Under a new host feature `keliver.nav.transition@1` (which requires NF5's `keliver.nav.retainedContainer@2`,
+  B0), the retained container draws the change of the SHOWN entry as Compose's `AnimatedContent(targetState = shownEntry)` would: both
+  entries measured, placed and drawn for the transition, each with its own real `AnimatedVisibilityScope`, pushed on the scope chain of
+  that entry's content. A popped entry is kept by the host for its exit, as §36 keeps a leaving content (`ScopedChildren.snapshot`; U53's
+  known difference: it stops following guest state while it leaves). NF1's host back stays host-only: the host starts the pop's
+  transition in the frame of the press and the guest's pop batch arrives into it (0 guest batches are needed to finish it).
+- **The guest chooses the spec**, as `AnimatedContent`'s `transitionSpec` (§36): `KeliverNavHost` (or its frame, `KeliverNavDefaults`) gains
+  `enterTransition`/`exitTransition`/`popEnterTransition`/`popExitTransition`, named as navigation-compose's `NavHost` names them, sent as
+  §36's `ContentTransform` JSON. **Default: none**, which is today's instant swap, so NF5's measurements (B5's B-1…B-10) do not move.
+- **A destination's scope:** `keliver-nav`'s content is `@Composable (R) -> Unit` (`KeliverNavHost.kt:123-127`), with no receiver. A
+  composition local, `LocalNavAnimatedVisibilityScope` (as Navigation 3 provides `LocalNavAnimatedContentScope`), defined in
+  the core group's guest module and provided by the animated frame, keeps `keliver-nav` free of generated types; the screen passes
+  `LocalNavAnimatedVisibilityScope.current` to `sharedElement`, and the relative reference resolves it.
+- **NF5's states.** A `Prepared`, `Pending` or hidden entry never takes part: its slot provides no visibility scope and its shared-element
+  modifiers are inert (`LocalRetainedHidden`), so a destination composed ahead of a tap can never match an element on screen. A reveal
+  (B4) **starts** the transition in the frame of the tap toward the shell (`Revealed`), which is inert while it moves (I13); the data
+  arriving mid-transition retargets the bounds animation (Compose's own retarget); a cancel reverses the transition toward the entry
+  shown at the tap. **Parked pops** (NF5's declared kinds: `SHOW_BEFORE_COMPUTE.md:1147-1153`, `:2072`): a popped entry of a
+  declared kind stays live but hidden, so it can be exiting and parked at once. The host keeps its snapshot for the exit as above
+  while the parked entry's composition stays live underneath; when the exit ends the snapshot is dropped and only the hidden live
+  entry remains (inert, as any hidden entry). A push back to that entry during its exit retargets the transition toward it (the
+  live entry is the target, the snapshot the leaving side). That is S3b's work and is untested. **B4's budget is open:** #386's
+  A12 run (2026-12-05) found that no real shell fits the slice budget and says "the budget decision is now needed", so S3b's
+  reveal shape may change; S3a does not depend on it. This changes the wording of NF5's "in that frame" rules from "X is shown in that frame" to "the transition toward X
+  starts in that frame", and I4b's and B-8's 1 dp bounds hold at rest, not mid-transition. **That is an amendment to NF5's design for
+  Track A to review**, not something this note decides; with the default "none" the rules hold as written.
+- **D2.** Without `keliver.sharedTransition@1` the guest lays `SharedTransitionLayout`'s content out in a `Box` (what it is in Compose) and
+  sends no shared-element modifiers: at rest the screen is identical, the transitions are absent, and the guest says so once (as §36's
+  no-feature path). 0.5.0 has no older hosts (MS4_PLAN's Q5, decided 2026-12-04), so this fallback is a cheap safeguard,
+  following §36's precedent, not a tested path. Without `keliver.nav.transition@1` the guest sends no nav spec and the container swaps as today.
+
+### 42.3 Refused or limited
+
+Each is a compile error with a message naming the alternative (bar 5), a composition-time error under §37's debug/release rule where
+the compiler cannot see it, or a KNOWN_BUGS line:
+- **K13 implementations:** a guest `SharedContentConfig` (its `isEnabled` getter and `alternativeTargetBounds…` are called by the host
+  during layout), `OverlayClip` (`getClipPath` per draw), `PlaceholderSize`, and the `clipInOverlayDuringTransition: (LayoutDirection,
+  Density) -> Path?` lambda of `sharedElement`/`renderInSharedTransitionScopeOverlay` (called during layout or draw; the `clip`
+  parameter carries `OverlayClip(shape)` instead): `@SubclassOptInRequired` with an ERROR-level marker, as
+  `NestedScrollConnection` (§41). The message: enable or disable an element by adding the modifier or not from guest state; clip with
+  `OverlayClip(shape)`; size with the two presets.
+- **`BoundsTransform` and `renderInOverlay` lambdas:** run in the guest against probe values, as `SizeTransform`'s spec (§36, U53): a
+  `BoundsTransform` whose spec is the same for three probe pairs is sent as that spec; one that differs is an error at composition.
+  `renderInOverlay` may be left out (Compose's `{ isTransitionActive }`, run by the host) or return a value that reads no host state
+  (sent as a constant); anything else is an error.
+- **Synchronous host reads:** `lookaheadScopeCoordinates`, `toLookaheadCoordinates` and `LayoutCoordinates` in general stay errors (MS4-46
+  sends a snapshot instead). `SharedContentState.clipPathInOverlay` (a host `Path`) is an error.
+- **Host state read by the guest:** `isTransitionActive` and `isMatchFound` as G2 observed fields (reported at most once a frame, a frame
+  late, as U51) and `prepareTransitionWithInitialVelocity` as a G2 command are **slice S6, not in the core estimate**: until it lands they
+  are error stubs that say so.
+- **`SharedTransitionScope(content: SharedTransitionScope.(Modifier) -> Unit)`** stays the K7 error it is (`Generated.kt:173-175`), naming
+  `SharedTransitionLayout`.
+- **`Transition<S>.AnimatedContent`** stays an error for 0.5.0 (§36), and with it `DynamicallyEnableSharedElementsSample`.
+- **`movableContentOf` with shared elements:** moving guest content between parents is a remove and an insert on the wire, so host state
+  in it (a running animation) restarts. A KNOWN_BUGS line, not an error (bar 1: Compose code that compiles and differs must be listed).
+- **No predictive back and no iOS edge-swipe** (`Retained.kt:77`, `KeliverNavHostBack.kt:87`): once screens animate, their absence
+  shows; a limitation (KNOWN_BUGS line), fixed in S3a's scope only as far as host back's own transition.
+- **Possible `enabled: () -> Boolean` on `skipToLookaheadSize`/`skipToLookaheadPosition`** in recent Compose (unverified): S1's check
+  against the 1.12.2 jar confirms it, and a lambda there gets the same probe treatment as `renderInOverlay`.
+- **`LookaheadAnimationVisualDebugging`** (`@ExperimentalLookaheadAnimationVisualDebugApi`) is in MS4-07's experimental class: an error
+  with that message, unless the owner asks for it (a host-side wrapper widget, about 0.25 day).
+- **The editor:** the new modifiers and `SharedTransitionLayout` are RawCode (MS4-29's list owns the grammar; D6: loud, never wrong); the
+  canvas draws at rest (no transition), which is what the screen is at rest.
+- **D-rules.** D1 unchanged (compiled guests). D2 by the two host features above. D6 as the editor line. D8 unchanged: routes and
+  navigation stay data; the transition is presentation on the host. D14 for the screens in the tests. No decision is amended.
+
+### 42.4 The same-source test plan
+
+- **JVM, `sameSourceTest`** (`SharedTransitionSameSourceTest`, built as `AnimatedContentSameSourceTest`: guest on host against native
+  Compose, `mainClock.autoAdvance = false`, frames at 0/16/96/192/304/400 ms and settled, 0 differing pixels, 0 change batches while the
+  host animates): two sibling `AnimatedVisibility`s with `sharedBounds` and a nested `sharedElement` (`NestedSharedBoundsSample`); an
+  `AnimatedContent` list-to-detail; `sharedBounds` with both resize modes; `skipToLookaheadSize`/`Position` (`SharedElementClipRevealSample`);
+  an element in the overlay above a FAB (`renderInSharedTransitionScopeOverlay`); `OverlayClip(shape)`; a custom `boundsTransform`; a key on
+  one side only (no match: as native); a target changed again mid-transition (retarget); a guest restart mid-transition; the no-feature
+  `Box` at rest; and the error cases (a scope that is not an ancestor; two keys that print alike; a K13 implementation as a compile-fail
+  fixture).
+- **Navigation** (`SharedNavTransitionTest`): the native reference is `SharedTransitionLayout { AnimatedContent(backStack.last(), transitionSpec)
+  { … } }`, which is what the container is specified to equal. Push list-to-detail with a shared image; pop; host back (NF1) with 0 guest
+  batches until it ends; a second push mid-transition; a `Prepared` entry that never matches; a parked pop exiting and then pushed back mid-exit; a reveal (B4) with a shared element in the
+  shell and the data arriving mid-transition; a cancelled reveal reversing; default "none" equal to today's swap (`RetainedHostBackTest`
+  unchanged).
+- **iOS simulator:** the `sameSource` source set already runs on `iosSimulatorArm64Test`, so every same-source case above runs there.
+- **The corpus (MS4-05) and golden screens (MS4-33):** Google's samples in the manifest (13 lines, `samples.manifest:75-87`; the row said
+  12): **2 compile and match** (`NestedSharedBoundsSample`, `SharedElementClipRevealSample`); **4 `android-only` samples are adapted by
+  hand** (their only Android use is a drawable: `ListToDetailSample`, `SharedBoundsSample`, `SharedElementInAnimatedContentSample`,
+  `SharedElementWithFABInOverlaySample`, with a `ColorPainter`) into the same-source set; **5 fail with their curated messages**, asserted
+  by the manifest (`DynamicallyEnabledSharedElementInPagerSample` and `SharedContentConfigSample`: K13 configs;
+  `DynamicallyEnableSharedElementsSample`: `Transition.AnimatedContent`; the two visual-debugging samples: experimental); **2 stay
+  `android-only`** (`SharedElementWithFlingSample`: `draggable2D` and `prepareTransitionWithInitialVelocity`;
+  `SharedElementWithMovableContentSample`, which §42.3 makes a KNOWN_BUGS line rather than an error, and whose only Android use is
+  the drawable (`:233`), like the 4 adapted samples: **adapt it too in S2 and record the known difference**, which makes it 5
+  adapted and 1 `android-only`; the row's count follows when S2 lands). The Pager sample is also blocked on MS4-47 (manifest line
+  78); its gate expects the K13 message for `SharedContentConfig` first, not MS4-47's. The semantics oracle runs over every one (the overlay must not change the semantics tree). MS4-33's emulator and
+  simulator golden run takes the samples at rest when they land; frames stay on the JVM and the simulator.
+- **No phone run** is needed for the gate. With the nav default "none", NF5's B5 numbers stand; turning a spec on is measured in the next
+  scheduled A12 session (open with a transition must still meet "destination complete within about 100 ms", counted at the first frame of
+  the complete destination, not at the transition's end: owner question 2, an extension of NF5's decision 7(b), the split definition
+  of "open", `SHOW_BEFORE_COMPUTE.md:2080-2092`, owner 2026-11-24; compared against a native arm that uses the same transition).
+
+### 42.5 Slices, costs and dependencies
+
+| Slice | Scope | Agent-days | Needs | Before NF5's B5? |
+|---|---|---|---|---|
+| S1 | Scope identity (per-call guest scope objects, relative references, `AnimatedContentScope : AnimatedVisibilityScope`, the host's `AnimatedContent` passing its scope, both scope types in `ScopeChain.need` and in-place), `ExtraSharedTransitionLayout`, `sharedElement` with its default and value parameters, `rememberSharedContentState`, `keliver.sharedTransition@1` and the no-feature path, the refused list's stubs and markers, the API checked against the 1.12.2 sources; same-source tests on JVM and the iOS simulator | 3.5 (3–4) | MS4-20c (#415, merged), §31's scope chain (merged) | Needs nothing from NF5 (touches no `keliver-nav`); **placed after B5 on Track A** with the row, and may start early on L1 or L2 if the owner says so (question 4) |
+| S2 | `sharedBounds` (enter/exit, both resize modes), `sharedElementWithCallerManagedVisibility`, `skipToLookahead*`, `renderInSharedTransitionScopeOverlay`, `scale*SharedContentToBounds`, `OverlayClip(shape)`, the placeholder presets, the `BoundsTransform` and `renderInOverlay` probes; the 2 Google samples promoted, the 4 adapted (and the movable-content one, a 5th), the 5 refusals asserted | 2.5 (2–3) | S1; MS4-13 (`Rect`, merged) | As S1 |
+| S3a (row MS4-48n) | **NF1's unbuilt host screen transition:** the container animating the shown entry (`keliver.nav.transition@1` on `@2`), both entries drawn, the kept popped entry, host back's transition, per-entry visibility scopes and `LocalNavAnimatedVisibilityScope`, the specs on `KeliverNavHost` (default none), the public `keliver-nav` API change (apiCheck); `RetainedHostBackTest` unchanged plus the nav cases; JVM and iOS simulator | 2.5 (2–3.5) | NF5's B0 (`@2`) | After B5 (the container's renderer: B-1…B-10's baseline), Track A (owns `keliver-nav`) |
+| S3b (row MS4-48n) | NF5 integration: `Prepared`/`Pending`/hidden entries inert, the reveal starting the transition, a cancel reversing it, **parked pops** exiting while parked (42.2); Track A's review of the NF5 wording change | 2.5 (2–3) | S3a; NF5's B4 (`reveal@1`) and its open slice-budget decision (#386) | After B5, Track A |
+| S4 | Shared elements across destinations: S1, S2 and MS4-48n together, the nav same-source frames on JVM and the iOS simulator, a reference-app screen on MS4-35's emulator route | 1.5 (1–2) | S2, S3a, S3b | After MS4-48n, Track A |
+| **MS4-48 (S1, S2, S4)** | | **7.5 (6–9)** | | |
+| **MS4-48n (S3a, S3b)** | NF1's remainder | **5 (4–6.5)** | | |
+| **Core total** | | **12.5 (10–15.5)** | | |
+| S5 (option) | `LookaheadScope {}` and `Modifier.animateBounds` (the same lookahead scope and relative references): 5 Google samples (`AnimateBounds_*`, manifest `:41-45`; no row owns them today) | 1.25 | S1 | Yes |
+| S6 (option) | `isTransitionActive` and `isMatchFound` as G2 observed fields, `prepareTransitionWithInitialVelocity` as a command (a hand-written remote object, as `TopAppBarScrollBehavior`, §41.1) | 1.25 | S1, MS4-43 | Yes |
+| Debug wrapper (option) | `LookaheadAnimationVisualDebugging` as a host widget (2 samples) | 0.25 | S1 | Yes |
+
+**The estimate: 12.5 agent-days (10–15.5) in all, against the provisional 6 (4–8): MS4-48 itself 7.5 (6–9; S1, S2, S4) and MS4-48n,
+NF1's host screen transition, 5 (4–6.5; S3a, S3b).** The +6.5 is the transition the row assumed existed (5, now its own row, so
+the plan's NF1 gap is visible and MS4-48 is not blamed for it) and scope identity (S1, about 1.5). With all options, 15.25. **One
+dependency rule, applied everywhere in MS4_PLAN.md: everything is placed after NF5's B5 on Track A** (B0 and B4 are only the
+technical minimum for S3a and S3b: S3a edits the container's renderer, and landing it during B5's A12 measurements would put their
+baseline at risk even with the default off). S1 (3.5 days) and S2 need nothing from NF5 and could run on L1 or L2, which moves their
+days to lanes that end within a day of each other and so moves the date (question 4). The calendar is not re-run: the +6.5 days is
+about 2.2 on the date over three lanes (MS4_PLAN's load note), and the calendar's 6-day MS4-48 slot (Track A, days 57.5–63.5) is
+now about 12.5.
+
+**Owner questions** (in the PR body; each with the review's recommendation):
+1. **Do we drop NF1's host screen transition from 0.5.0?** (The plan of record already promises it; the default "none" leaves that
+   item unmet. Without it, shared elements ship within a screen only: S1 + S2, 6 days, with S3a/S3b/S4 after 0.5.0.)
+   *Recommendation:* no, keep it: MS4-48n is its own Track A row after B5 with S4 after it. If time runs short, S1 + S2 ship in 0.5.0
+   and the rest follows, but only after the owner explicitly amends NF1.
+2. **Where is "open within about 100 ms" counted with a transition on?** *Recommendation:* at the first frame the destination is
+   drawn, by decision 7(b)'s point (the data where native has it at the tap, the shell otherwise), against a native arm with the same
+   transition; not at the transition's end.
+3. **The options S5 (`animateBounds`), S6 (G2 fields) and the debug wrapper.** *Recommendation:* S5 yes (1.25 days, reuses S1's
+   lookahead path, covers 5 corpus samples no row owns); S6 no for 0.5.0 (error stubs are enough); the debug wrapper no.
+4. **Start S1 (and S2) now on L1/L2 instead of in Track A's slot.** *Recommendation:* yes for S1 if a lane has room, because it
+   changes a values interface (`AnimatedContentScope : AnimatedVisibilityScope`) that must land before the freeze; S2 follows it.
+   The lanes end within a day of each other, so it moves the date unless a lane has slack.
+5. **How do plain-object keys cross the wire?** *Recommendation:* the guest assigns each key object an id (identity lookup table), so
+   `remember { Any() }` keys (as in `SharedBoundsSample`) work; the alternative is to refuse them (a §42.3 limitation).
+6. **NF5's "in that frame" wording** (Track A): *Recommendation:* accept "the transition toward X starts in that frame" as an addendum
+   that applies only when a spec is set; B-8's layout-shift measure and I4b's 1 dp bound explicitly leave out transition frames.
+
+Accepted as recommended by the owner, 2026-12-16; S1 started early.
+
+**S1 as built (2026-12-17).** Deviations from the text above, found against the 1.12.2 sources: `clipInOverlayDuringTransition` is an
+`OverlayClip` (an interface, not a lambda), `skipToLookaheadSize`/`Position` do take `enabled: () -> Boolean`, and `PlaceholderSize` is
+spelled `placeholderSize`. `AnimatedContentScope` moved from keliver-compose-values to keliver-compose-core-compose (same package),
+because it must extend the generated, core-owned `AnimatedVisibilityScope`. Per-call scopes come from a new generator key
+`scopeWrappers` (core.json). Object keys get ids by `equals` (not identity), which matches Compose's own map. Wire: widget 508,
+modifier 518, host feature `keliver.sharedTransition@1` (requires `keliver.animatedContent@1`). S2 stubs are error stubs naming slice 2.
+
+## 44. MS4-14: the theme snapshot for guest reads (§7's second half)
+
+§7 says a guest that *reads* a theme value (`MaterialTheme.colorScheme.primary.luminance() > 0.5f`) gets the host's value from a
+snapshot the host sends with the `UiConfiguration`. This section fixes what is in it, when it is sent, how a reference stays a
+reference, the wire, the host feature and what an old host does.
+
+- **Contents (`dev.keliver.ui.ThemeSnapshot`, keliver-runtime).** Three maps, keyed by the reference names the guest already
+  uses (`ColorRefs.names` and the `typography.*` and `shapes.*` names): `colors` (`colorScheme.primary` → ARGB as an `Int`, since QuickJS emulates `Long`; the
+  36 `colorScheme.*` names the renderer's `resolveColor` resolves, and `LocalContentColor` as it is at the host's content root),
+  `textStyles` (`typography.titleMedium` → font size, line height and letter spacing in sp, font weight; an unspecified or
+  `em` size is null) and `shapes` (`shapes.medium` → the four corner sizes in dp: a rounded shape's; a cut-corner or other shape has no
+  entry). Nothing a host cannot state as a number crosses: font families, brushes and the dynamic-colour tonal palette are not in it.
+- **When it is sent.** It is a field of `UiConfiguration` (`theme: ThemeSnapshot? = null`), so it travels where dark mode and
+  density already do, but **only when it changed**: Zipline's bridge encodes every field of every emission (`encodeDefaults`), and
+  the configuration changes for other reasons (the keyboard's insets change every frame while it animates), so a copy of the
+  theme in each (about 3 to 4 KB of JSON against 200 B, by estimate, not measured) would be paid per frame. The host's
+  binding (`ThemeOnceStateFlow`, keliver-treehouse-host) sends, per collector, the theme in the first configuration that collector
+  receives (a guest that starts or restarts always gets it, whatever the other configurations did meanwhile) and in a later one
+  only when it differs from the last one sent; otherwise `theme` is null, and **a guest reads null as "unchanged"** and keeps its
+  last value. (No theme is lost to conflation: the host's StateFlow collect may skip configurations, but `ThemeOnceStateFlow`
+  compares what survives with what it actually sent; Zipline's guest-side StateFlow, `StateFlowSerializer.toStateFlow` in
+  `internal/bridge/flows.kt`, is a `channelFlow` whose `send` suspends the bridge call when full and drops nothing.) A host that never sets a theme (one that does not declare `keliver.themeSnapshot@1`) sends null throughout. The host
+  builds the theme under its own `MaterialTheme` (`themeSnapshot()` in keliver-compose-core-composeui, remembered per theme)
+  and provides it as `LocalThemeSnapshot`. Consequently `LocalUiConfiguration.current.theme` is null on an unchanged
+  configuration: read a theme through `ThemeSnapshotState.current` or the `Color` reads, not through the configuration.
+- **A scaffolded 0.5 host has a Material 3 theme (MS4-14b).** Before it, the Android template wrapped its content in
+  `androidx.compose.material.MaterialTheme` (Material 2) and the iOS template in none, so `themeSnapshot()` was Material 3's
+  default light scheme there, correct but constant. Now the 0.5 line's `KeliverLine.kt` wraps `KeliverTreehouseContent`, the live
+  content and the cached first frame alike, in `KeliverTheme`: Material 3's light or dark scheme by `isSystemInDarkTheme()`
+  (Android's night mode, iOS's appearance), so the snapshot, and with it a guest's `colorScheme.primary.luminance()`, follows the
+  system setting, and every rendered reference follows with it (both read the same theme). Dynamic colour (Android 12+) is an
+  opt-in: `private const val DYNAMIC_COLOR = false` in that file, one line to turn on; the Android platform file
+  (`KeliverPlatformTheme.kt`) supplies the scheme, the iOS one answers null. The 0.4 line's templates are unchanged (its host has
+  no theme snapshot).
+- **A reference stays a reference.** `MaterialTheme.colorScheme.primary` is still `Color.reference("colorScheme.primary")`: the
+  wire of a widget parameter is unchanged and the host still resolves it where the widget renders (§7). The snapshot is read only
+  by a *read*: `Color.red/green/blue` and `luminance()` on a reference look the name up in the guest's current snapshot. That
+  lookup is a Compose snapshot-state read (`ThemeSnapshotState`, a `mutableStateOf` written by `RedwoodComposition` when a
+  configuration arrives), which is the whole recomposition story: a scope that only passes references reads no state, so a
+  theme switch invalidates nothing in it; a scope that reads `luminance()` is invalidated and is the only one. Arithmetic on a
+  read value is a literal, as §7 says. `TextStyle.fontSize` and the other fields of a style reference were first left as the guest set
+  them (they are the *override* the host merges over the reference, §6); §44.1 (MS4-14d) now answers the host's value from the
+  snapshot in the getter while the stored field stays the override, for `fontSize`, `lineHeight`, `letterSpacing`,
+  `fontWeight` and a shape reference's corners.
+- **One holder per guest runtime, shared by its compositions, tracked per composition.** A runtime can hold several compositions
+  (one per bound content; the iOS template keeps hidden contents alive beside the shown one) and a read is a plain function
+  that cannot ask which composition it is in, so the holder is shared; each composition is a source that records its
+  host's latest theme, a read sees the source that wrote most recently among the LIVE ones (last writer wins), and only
+  the last source closing returns reads to the baseline. One composition closing therefore never resets another's theme. (The
+  alternative, one holder per composition, needs composable reads, which breaks the Compose-identical `luminance()`.) The holder's
+  write side is internal to keliver-compose. A test that starts several guests in one JVM shares the holder the same way, and
+  closes its guests.
+- **Wire and host feature.** `keliver.themeSnapshot@1` (`KeliverHostFeatures.THEME_SNAPSHOT_1`, no requirements): the host
+  fills `UiConfiguration.theme`. The field is a new optional key of an already-serializable class: Zipline's JSON ignores unknown
+  keys (a guest built before it never reads it), and a guest that has it takes `null` from a host that does not send it.
+- **An old host (no snapshot).** `theme` is `null` and a read answers from the Material 3 baseline *light* scheme (the
+  `ThemeSnapshot.Baseline` table in the guest). A guest that needs the host's real value checks `LocalHostFeatures.current` for
+  the name first (D2); one that does not still renders correctly, because rendering never goes through the snapshot: only a
+  branch on a *read* can be wrong (a dark-mode host with no snapshot reads light values).
+- **What this does not do.** It does not make `LocalContentColor.current` readable per widget (it differs under every container),
+  and it does not send the theme of a guest-provided `MaterialTheme` (providing a theme from the guest is Gate B, §7).
+- **Host baseline profile (MS4-14's second half).** The `--host-baseline-profile` rules (#290) listed the schema's protocol,
+  widget and modifier packages but not a generated group's host renderers, `<schema package>.composeui`, nor the value codecs
+  every generated host decode runs (keliver-compose-values). Both are added only when the set has a generated group: the group's
+  `composeui` package (and the root group's, which has no members of its own), and `dev/keliver/compose/{ui/**, wire/*,
+  foundation/**, animation/**, material3/*, remote/*}`. An ordinary schema's rules do not change. **Interim detection:** a schema is a
+  generated group when every widget and modifier is named `Gen<Name><n>` or `Extra<Name>` (the group's hand-written extras;
+  core has them) and at least one is a `Gen`. It is a name heuristic; the exact form is a schema-level marker
+  (`@ComposeGroup`, written by the generator, read by the parsers; MS4_PLAN's MS4-14c). The plugin's fixture schema is named so and its test
+  checks the rules reach the merged profile and the AAR.
+- **A name the snapshot lacks.** A `*Defaults` colour reference (`DividerDefaults.color`) is evaluated by the host only; a read
+  of it answers with the baseline's value if the name is there, else transparent black (0), so its `luminance()` is 0.
+
+### 44.1 MS4-14d: a style or shape reference reads the host's numbers, and a read is never an override (KNOWN_BUGS U65)
+
+§44 left `typography.titleMedium.fontSize` unspecified, because a getter that answered the theme's value would turn into an
+override as soon as the style is copied. 14d separates what is **stored** from what is **read**.
+
+- **Stored.** A `TextStyle` keeps the fields the guest set in its span and paragraph styles (`toSpanStyle()`, `toParagraphStyle()`),
+  as before. `copy`, `merge`, `equals`, `hashCode`, `toString` and `TextStyleCodec.toJson` use the stored fields only. `copy`'s
+  default arguments for the four themed fields read the stored field (`fontSize = this.spanStyle.fontSize`, not `this.fontSize`),
+  so `style.copy(color = c)` of a reference carries no `fontSize` and the host keeps merging the reference's own.
+  An argument the guest passes explicitly, `copy(fontSize = style.fontSize)`, is an override, as in Compose.
+- **Read.** The public getters `fontSize`, `lineHeight`, `letterSpacing` and `fontWeight` answer the stored field when it is set,
+  else, for a style that has a `reference`, the host's number from `ThemeSnapshotState.current.textStyles[reference]` (a Compose
+  state read, as for `Color`: only the reading scope recomposes on a theme switch), else unspecified. No other field is in the
+  snapshot, so none changes. `LocalTextStyle` has no snapshot entry (it differs per container) and still reads unspecified.
+- **Shape.** `Shapes.medium` and the others are now typed `CornerBasedShape`, as Compose's are. `ShapeReference` is a
+  `CornerBasedShape` whose `topStart`, `topEnd`, `bottomEnd` and `bottomStart` (now `open` on `CornerBasedShape`) read
+  `ThemeSnapshotState.current.shapes[name]` as dp corners, and zero where the host sent no entry. Its stored corners are zero and
+  `equals`/`hashCode` are the name's, as before; `CornerBasedShape.equals` compares the stored corners. A rounded or cut shape of the
+  guest's own is unchanged.
+- **Before the snapshot arrives.** The baseline holds colours only, so a read of a style or shape before the first snapshot answers
+  unspecified / zero (a null `fontWeight`); a guest that branches on it should read after the host's first configuration
+  (`LocalHostFeatures` for `keliver.themeSnapshot@1`, D2). A baseline for typography and shapes is not added: it would have to be
+  Material 3's default and would be wrong for any host with its own.
+- **Wire: unchanged.** A style's wire is `{"ref":…,"set":{…the stored fields…}}` and a shape's `{"ref":…}`; no byte changes, no host
+  feature, no lock entry. Only the guest library's API changes (the API dump: the four corner getters are `open`, `ShapeReference`
+  extends `CornerBasedShape`, `Shapes.*` return it), which is source-compatible for a caller.
+- **Evidence.** `ThemeStyleReadsTest` (core-composeui same-source; JVM and iOS simulator) under a host theme that is not Material
+  3's default (title medium 30 sp, medium shape 20 dp): the guest's `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight` and
+  corner read the host's numbers, equal to native's; a `copy(color = …)` of a reference still reads (and draws at) the host's own
+  size; and a guest column of copies of references draws 0 differing pixels against the same native column. `ThemeReadsTest`
+  (values; JVM, JS, wasm, iOS) pins the wire and equality of a read-then-copied style.
+
+## 43. MS4-33 slice 1: golden screens for the corpus, native in place on the emulator and the simulator
+
+MS4-05a's `CorpusTest` already compares every generated sample's native picture with the guest's, but on Skiko (the
+JVM, and the iOS simulator in the nightly). Bar 9 (C5) asks for the platforms' own renderers, so slice 1 adds the Android
+emulator and gives both platforms one result format and a control.
+
+- **The golden is the native rendering.** No checked-in picture: each sample is drawn natively, then through the guest
+  (the real protocol into the generated host renderers), in the same slot of the same window, the host's clock advanced 40
+  frames each. Pixels must be equal and the unmerged semantics trees ([`SemanticsOracle`]) equal. Checked-in goldens stay
+  for the reference app's named states (slice 2) and the web canvas's protocol equality (after MS4-30).
+- **Android: an instrumented test in core-composeui** (`src/androidGolden/.../CorpusGoldenAndroidTest.kt`,
+  `connectedDebugAndroidTest`), not a separate app module: the harness needs core's `internal` runtime, and a module of its
+  own would have to republish it. It runs the activity's window (`runAndroidComposeUiTest<ComponentActivity>`), the slot
+  captured with `captureToImage` (PixelCopy of the window), at the device's density. The shared pieces are the same-source
+  files, copied by a `Sync` task (`syncAndroidGoldenSources`) into `build/generated/androidGolden`: `Corpus.kt`,
+  `CorpusShared.kt` (`PairOutcome`, the slot, `CorpusTheme`, the verdict lines), `GuestHost.kt` (`guestOnHost`, moved out of
+  `SameSourceTest.kt` with no change), `TestRoot.kt`, `SemanticsOracle.kt`, `GoldenChecks.kt` and the generated samples. The
+  Skiko harness (`runSkikoComposeUiTest`) and the other same-source tests do not compile on Android, so nothing else is
+  copied; `corpusEnabled()` moved to its own file (an `expect` cannot sit in the copy).
+- **iOS: the existing path.** `CorpusTest` and `SemanticsCorpusTest` with `KELIVER_IOS_CORPUS=1`; they now also write
+  `corpus/golden.tsv` and `corpus/control.tsv`.
+- **One format.** A line is `id TAB pixel verdict TAB semantics verdict`; a verdict is `equal`, `differ: ...` or
+  `failed: ...`. `scripts/corpus-golden-results.sh` merges the two platforms' files into `results.tsv` (every sample, both
+  platforms, both verdicts) and a summary.
+- **The control must differ**, on both platforms: a native `Box` sample against the guest's `Box` of another mode (pixels),
+  and the `Icon` sample against a host that drops `contentDescription` (same pixels, different tree: the semantics control).
+  A control that matches fails the test.
+- **The ratchet.** A pixel difference not in the platform's expected list fails, and so does a listed sample that now draws
+  equal (the list only shrinks), as for `CorpusTest`. Android's list is `EXPECTED_DIFFERENCES` in the test (with the cause);
+  the iOS list is `CorpusTest.KNOWN_DIFFERENCES`.
+- **What the Android run does not compare.** A popup, dialog or sheet is a window of its own on Android, outside the slot's
+  node, so its pixels are not in the picture (the Skiko runs draw it into the scene); its semantics tree is compared.
+  Slice 2 or a window-level capture can close this. **Effect on the counts (review of #450, I2):** the overlay samples
+  (`generatedCorpusOverlays`) are written as `not compared (own window)`, are in no pixel count, no blank check and no
+  unobservable check, and the results summary has its own "pixels not compared" column. Android's "pixels equal" is
+  therefore over the compared samples only; iOS compares every sample (Skiko draws overlays into the scene).
+- **The ratchet is CorpusTest's, per platform (I1).** Android's test also asserts: a blank native picture only if listed
+  (`EXPECTED_BLANK`), an explicit sample that looks like its defaults only if listed (`EXPECTED_UNOBSERVABLE`), a listed pixel
+  difference only within its bound and only if it still differs (`checkPixels`, `<=N`, a size mismatch is a failure), a listed id
+  that names no sample, no failed render, and at least 500 samples run. The lists are for the recorded configuration below.
+- **Threading and settling (I3).** The test body runs on the instrumentation thread; the guest's batches are applied with
+  `runOnUiThread`, where the host's viewport events also run, as in a real host. After the 40 frames each side runs further
+  frames (at most 20) until two consecutive captures and trees are identical. The infinite animations never settle (they hit the
+  cap); the clock-phase difference between the two sides stays a known harness limit (M3: starting the guest's 40 frames at its
+  first applied batch, or pausing the clock as `M3Progress` does, is not done here). **Re-measured with both:** the two pager
+  samples differ by exactly the same 126,085 and 108,892 pixels, with the same missing `text=[Page 2]` node, so they are a guest
+  finding, suspected at density 2 (the cause is unconfirmed; KNOWN_BUGS U66 has the open reproduction), not a harness artefact;
+  they stay in the expected lists with bounds.
+- **The recorded Android run (local, API 35 arm64 `google_apis` AVD, 720 x 1600 px, density 2):** 537 samples; 490 pixels
+  equal, 7 differ (5 animation phases, 2 pagers), 40 not compared (overlays and the two picker dialogs), 0 failed; semantics
+  trees 535 equal, 2 differ (the pagers); both tests pass. The native-blank list is the 3 `AnimatedVisibility` `#explicit` samples
+  and `Tab#defaults`; 15 explicit samples look like their defaults (CorpusTest's list, which is the same on Android).
+- **The CI device differs from the local one, and the first nightly is a baseline (I4).** The local run was an API 35 arm64
+  AVD (720 x 1600 px, density 2 = 320 dpi). The workflow pins CI's emulator to API 35 `google_apis`, 720 x 1600 at 320 dpi
+  (`wm size`, `wm density`), but its ABI is x86_64 and the rendering is software (swiftshader), so a pixel can still differ.
+  A new workflow cannot be dispatched from a branch, so nothing has run it on GitHub: until a run's `config.txt` and
+  `golden.tsv` for that configuration are checked in as the expected lists, the Android job is REPORT ONLY
+  (`KELIVER_GOLDEN_REPORT_ONLY: '1'` in the workflow's `env`; the switch to failing is changing it to `'0'`). Per-PR CI never
+  compiles the androidTest sources, so a corpus or generator change can break the test and only the nightly shows it (L2).
+  The iOS job repeats what the nightly full build already runs (`KELIVER_IOS_CORPUS=1`); folding the two (the full build
+  uploading `golden.tsv`) is a later cleanup (M2).
+- **Report-only still fails on a broken harness (M1).** `scripts/corpus-golden-android.sh` returns Gradle's exit code in
+  report-only mode when `control.tsv` or `golden.tsv` is missing (the control failed, zero samples, a configuration or compile
+  break); only a run that produced both files and failed on the baseline's differences exits 0.
+  `scripts/corpus-golden-android-selftest.sh` runs the real script against a fake `adb` and `gradlew` for six cases.
+- **Animation bound (L2).** `ANIMATION_BOUND` (1000) is the JVM's 56–239 px with headroom, but on Android the five counts
+  are 29–626 px and vary run to run (`LinearProgressIndicator#explicit` was 184 and 626); re-derive it from the CI baseline
+  before the job turns failing.
+- **JDK mismatch (L3).** The local runs and the Android job use JDK 17 (temurin); the iOS job and the rest of the repo's
+  workflows use JDK 21 (zulu, `.github/workflows/.java-version`). The guest is compiled by the same Kotlin compiler either way and
+  no pixel has been shown to depend on the JDK, but the recorded lists are from JDK 17 runs.
+- **Run it.** `scripts/corpus-golden-android.sh <evidence> [filter] [avd]` and `scripts/corpus-golden-ios.sh <evidence>`
+  locally; `.github/workflows/corpus-golden.yml` (manual dispatch and nightly, an `android` and an `ios` job and a `results`
+  job whose artifact is `corpus-golden-results`).
+
+### 43.1 MS4-05c: a paused clock for infinite animations, U66's density test, the `toString()` text
+
+Slice 1 left the corpus with differences that were not host bugs: five samples that run an infinite animation (the four indeterminate progress
+indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the emulator, and Google's samples that print a `Color` or a theme shape.
+
+- **The paused clock (the test clock only).** An infinite animation starts when its widget is first composed, and `renderPair` composed the native copy at
+  `setContent` but the guest's host widget one recomposition later, so the two were captured at different frames of the loop (56 to 239 differing pixels).
+  `pausedClockSample(id)` (CorpusShared.kt: the declarations of the four indicators and `PullToRefreshBox`, and Google's two Material 3 indeterminate
+  samples) makes `renderPair` show each side from an EMPTY slot for the same number of frames: one frame with nothing, the native copy for 40 frames
+  and capture, one frame with nothing, the guest for 40 frames and capture. Nothing a widget draws changes; `SameSourceTest`'s `M3Progress` did the same by hand.
+  `CorpusGoldenAndroidTest.renderPairOnDevice` does the same staging (not yet run on a device: the first corpus-golden run says whether its five
+  Android entries are now equal, and the ratchet then asks for their removal).
+- **A sample that was not a phase (U73, fixed).** Google's `animation-core/InfiniteProgressIndicator` still differed after the paused clock (shifting the native
+  side by up to 6 frames either way never reached 0). The offsets were not the cause: the corpus guest declared no host features, so the guest never sent
+  `graphicsLayer { scaleX = … }` (`keliver.recordedDraw@1` is what lets a guest send a recorded draw scope) and drew three unscaled dots against native's
+  staggered ones. `CorpusHostFeatures` (CorpusShared.kt) now declares `recordedDraw@1` for the guest of `renderPair` and of the Android run, as every real host does; the
+  sample's id joined `PAUSED_CLOCK_SAMPLES` (it was never in the list). `StaggeredDotsTest` (same-source: one `rememberInfiniteTransition`, three `animateFloat`s,
+  both `StartOffsetType`s) is equal at all of 80 frames on a stopped clock, so the host's infinite transitions, the offsets' wire and the per-frame layer were right all along.
+- **The corpus host tells the guest its theme.** `renderPair` now sends `UiConfiguration(density, theme = themeSnapshot())` from the content's first frame, as a
+  real host does (`keliver.themeSnapshot@1`, §44), and the guest's density is the window's (`guestDensity`, default `density`). All 540 corpus samples and
+  Google's stay equal with it.
+- **U66 at density 2 does not reproduce on the JVM.** `PagerDensityTest` (same-source, so the iOS simulator runs it too) draws the pager samples at window
+  density 2 with the guest told 2 (a device host's case) and told 1, and at window density 1 with the guest told 1: equal in pixels and semantics in all three
+  cases (12 renders over the four pager samples). The guest's pager window counts pages, never pixels or dp, so there
+  is no pixels-versus-dp error to fix; the Android run now records the host's events and the guest's wire for a differing sample, and KNOWN_BUGS U66
+  has the plan. Both pager ids stay in `CorpusGoldenAndroidTest`'s expected lists.
+- **`toString()` text.** The guest mirrors print as Compose prints them where the text can match: `CornerSize(size = 8.0.dp)` and `CornerSize(size = 50.0%)`,
+  `RoundedCornerShape(topStart = ..., topEnd = ..., bottomEnd = ..., bottomStart = ...)` (`ShapeToStringTest` compares each against Compose's own), `Dp`
+  with a `.0` on an integral value on Kotlin/JS too (`toComposeString`, Wire.kt), and a theme shape reference prints the shape it resolves to once the snapshot has
+  it (`Shape(ref=shapes.small)` only without a snapshot): Google's `ThemeShapeSample` is equal in pixels and semantics. The JVM and Kotlin/JS agree for integral
+  sizes only (JS prints more digits of a non-integral float; the M3 theme shapes are integral). **`Color.toString()` stays a stated divergence** (the maintainer's
+  ruling of 2026-12-05, re-examined: it needs the colour-space name and the channel floats, and a non-integral channel prints differently on Kotlin/JS, so a JVM-green
+  match would not hold in QuickJS); `google:foundation/SelectableSample` keeps its two listed lines with that reason.
+- **Counts (2026-12-19, local).** JVM corpus: 540 samples, 535 equal and 5 differing before, 540 equal after (semantics 540 equal both times). iOS simulator
+  corpus: 540 samples, 5 differing before (slice 1's record), 540 equal after, semantics 540 equal. Google's samples: 165 rendered; 7 samples listed as
+  different before (Selectable, InfiniteProgressIndicator, the two indeterminate indicators, ThemeShape, SimpleAnimatedContent, Crossfade), 3 after: `SelectableSample` (`Color.toString()`) and the
+  semantics-only `SimpleAnimatedContentSample` and `CrossfadeSample` (native's extra node, MS4-20c). Android: not run (CI's corpus-golden.yml).
+  Later the same day the corpus host declared what the 0.5 host template declares: `keliver.animatedContent@1` for Google's samples (#495,
+  U53: the AnimatedContent and Crossfade lines went) and `keliver.recordedDraw@1` for every sample (#499, U73: InfiniteProgressIndicator
+  equal), so 1 Google sample is listed: `SelectableSample`.

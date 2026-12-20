@@ -148,6 +148,10 @@ if (composePrototype) {
         assets.srcDir(layout.buildDirectory.dir("generated/threewayAssets"))
       }
     }
+    // NF5 A6's pure helpers (A6Keys.kt), tested on the JVM: `:host-android:testDebugUnitTest`.
+    sourceSets.getByName("testDebug") {
+      kotlin.srcDir("src/threewayTest/kotlin")
+    }
   }
   // A build type's source set has one manifest file: the three-way route's activity is declared in
   // src/gateb/AndroidManifest.xml, beside Gate B-e's.
@@ -166,6 +170,7 @@ if (composePrototype) {
       add("${type}Implementation", "org.jetbrains.compose.material3:material3:1.9.0")
       add("${type}Implementation", "org.jetbrains.compose.animation:animation:${libs.versions.composeMultiplatform.get()}")
     }
+    add("testDebugImplementation", libs.junit)
   }
 }
 

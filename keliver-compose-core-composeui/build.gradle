@@ -14,6 +14,36 @@ redwoodBuild {
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
+configurations {
+  googleSamples { canBeConsumed = false }
+}
+
+// NF5 A5: the 0.5 host template's own cached-first-frame wiring (scripts/templates/production-host/src/line-0.5/kotlin/:
+// KeliverLine.kt and HostFeatures.kt, with the default host's groups), compiled into the JVM tests as the scaffolder would
+// write it (package hosttemplate), so TemplateCachedFrameHostTest builds a host the way the template builds it.
+def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/KeliverLine.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/HostFeatures.kt'))
+  // MS4-14b: the theme's platform half. The iOS file (pure Kotlin: no dynamic colour) stands in for the Android one, which needs
+  // android.os.Build and does not compile on the JVM.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/ios/KeliverPlatformTheme.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
+    include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
+  }
+  filter { line -> line.replace('@@PACKAGE@@', 'hosttemplate').replace('@@OWNS_COIL_SINGLETON@@', 'true') }
+  into layout.buildDirectory.dir('generated/hostTemplateLine/kotlin')
+}
+dependencies {
+  googleSamples project(path: ':keliver-compose-google-samples', configuration: 'googleSamplesSources')
+}
+
+def inventoryScreenSource = tasks.register('inventoryScreenSource', Copy) {
+  from(rootProject.file('reference/inventory/app-0.5/src/jsMain/kotlin/screens')) {
+    include 'inventory.kt', 'item.kt'
+  }
+  into layout.buildDirectory.dir('generated/inventoryScreen/kotlin')
+}
+
 kotlin {
   sourceSets {
     commonMain {
@@ -61,12 +91,21 @@ kotlin {
         // The tests' own root system (TestRoot.kt): the root's widget system with core's renderers.
         // On the test classpath only, so core's main code never depends on the root.
         implementation projects.keliverComposeRootWidget
+        // The optional Material 3 groups' guest halves and renderers (SIZE_OPTIONS step 3): TimeInput and the picker,
+        // sheet and tooltip states moved out of core, and core's tests of the remote objects still run them here.
+        implementation projects.keliverComposeMaterial3PickersCompose
+        implementation projects.keliverComposeMaterial3PickersComposeui
+        implementation projects.keliverComposeMaterial3OverlaysCompose
+        implementation projects.keliverComposeMaterial3OverlaysComposeui
         implementation projects.keliverComposeRootProtocolGuest
         implementation projects.keliverComposeRootProtocolHost
         implementation projects.keliverProtocolGuest
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
+        // MS4-36 slice 2c: ProductCorpusFrameGateTest records and replays frames on the JVM and the simulator.
+        implementation projects.keliverTreehouseHost
+        implementation projects.keliverTreehouseHostComposeui
       }
     }
     iosTest {
@@ -74,7 +113,22 @@ kotlin {
     }
     jvmTest {
       dependsOn sameSourceTest
+      // MS4-05b: Google's samples the manifest lists as compiling, guest and native copies and their registry
+      // (keliver-compose-google-samples). Compiling them here is the ratchet's failure: a sample of the set
+      // that stops compiling fails this compile. JVM only for now (the iOS nightly is a follow-up).
+      kotlin.srcDir(configurations.named('googleSamples'))
+      // NF5 A5: the 0.5 host template's wiring (above), and the reference app's own 0.5 inventory screen (a guest
+      // composable on the generated API, `reference/inventory/app-0.5`: compiled here as written, so the test records and
+      // replays the app's real screen).
+      kotlin.srcDir(hostTemplateLineSource)
+      kotlin.srcDir(inventoryScreenSource)
       dependencies {
+        implementation projects.keliverComposeRootComposeui
+        implementation projects.keliverComposeCoilComposeui
+        implementation projects.keliverComposeCallsComposeui
+        implementation libs.coil.compose.full
+        // The native copies' @Preview (the guest copies' is a stand-in).
+        implementation libs.jetbrains.compose.ui.tooling.preview
         implementation libs.kotlin.test
         implementation libs.kotlinx.coroutines.test
         implementation libs.jetbrains.compose.ui.test
@@ -90,6 +144,8 @@ kotlin {
         // RetainedHostBackTest, PressSignalTest: keliver-nav's retained stack on the host container
         // (keliver-nav has jvm and js targets only, so not in sameSourceTest).
         implementation projects.keliverNav
+        // SemanticsWireJsonTest decodes a modifier with the Json Treehouse really uses (zipline.json).
+        implementation libs.zipline
         // RemoteStubMessageTest compiles guest snippets that must fail with the stubs' messages.
         implementation libs.kotlin.compilerEmbeddable
       }
@@ -97,8 +153,70 @@ kotlin {
   }
 }
 
+// MS4-33: the golden screens on a real Android device or emulator (src/androidGolden: CorpusGoldenAndroidTest). The
+// generated corpus, the guest-on-host harness, the test root and the semantics oracle are the same-source files, copied
+// (the Skiko harness and the other same-source tests do not compile on Android) into one generated directory the
+// instrumented test compiles; the files stay where they are, so the JVM and iOS runs and the generator are unchanged.
+def androidGoldenSources = layout.buildDirectory.dir('generated/androidGolden')
+def syncAndroidGoldenSources = tasks.register('syncAndroidGoldenSources', Sync) {
+  from('src/sameSourceTest/kotlin') {
+    include 'dev/keliver/compose/core/composeui/Corpus.kt'
+    include 'dev/keliver/compose/core/composeui/CorpusShared.kt'
+    include 'dev/keliver/compose/core/composeui/GuestHost.kt'
+    include 'dev/keliver/compose/core/composeui/TestRoot.kt'
+    include 'dev/keliver/compose/core/composeui/SemanticsOracle.kt'
+    include 'dev/keliver/compose/core/composeui/GoldenChecks.kt'
+    include 'dev/keliver/compose/core/composeui/samples/*/GeneratedCorpus*.kt'
+    include 'dev/keliver/compose/core/composeui/samples/*/GeneratedIconCorpus.kt'
+  }
+  into androidGoldenSources
+}
+
 android {
   namespace 'dev.keliver.compose.core.composeui'
+
+  defaultConfig {
+    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+  }
+  sourceSets {
+    androidTest {
+      // A bare path on purpose: passing the Sync task here made AGP configure the release variant too early (2026-12-15).
+      java.srcDir('build/generated/androidGolden')
+      java.srcDir('src/androidGolden/kotlin')
+    }
+  }
+}
+
+tasks.matching { it.name.startsWith('compile') && it.name.contains('AndroidTest') }.configureEach {
+  dependsOn syncAndroidGoldenSources
+}
+
+dependencies {
+  androidTestImplementation libs.junit
+  androidTestImplementation libs.androidx.test.runner
+  androidTestImplementation libs.androidx.test.core
+  androidTestImplementation libs.androidx.compose.ui.test.manifest
+  androidTestImplementation libs.androidx.compose.ui.test.junit4
+  androidTestImplementation libs.jetbrains.compose.ui.test
+  androidTestImplementation libs.kotlinx.coroutines.test
+  androidTestImplementation libs.jetbrains.compose.foundation
+  androidTestImplementation libs.jetbrains.compose.material3
+  androidTestImplementation libs.jetbrains.compose.material.icons.core
+  androidTestImplementation libs.jetbrains.compose.material.icons.extended
+  androidTestImplementation projects.keliverComposeCoreCompose
+  androidTestImplementation projects.keliverComposeIconsCoreCompose
+  androidTestImplementation projects.keliverComposeIconsExtendedCompose
+  androidTestImplementation projects.keliverComposeRootWidget
+  androidTestImplementation projects.keliverComposeMaterial3PickersCompose
+  androidTestImplementation projects.keliverComposeMaterial3PickersComposeui
+  androidTestImplementation projects.keliverComposeMaterial3OverlaysCompose
+  androidTestImplementation projects.keliverComposeMaterial3OverlaysComposeui
+  androidTestImplementation projects.keliverComposeRootProtocolGuest
+  androidTestImplementation projects.keliverComposeRootProtocolHost
+  androidTestImplementation projects.keliverProtocolGuest
+  androidTestImplementation projects.keliverProtocolHost
+  androidTestImplementation projects.keliverCompose
+  androidTestImplementation projects.keliverLeakDetector
 }
 
 // HostCompatibilityTest reads the generator's core and root locks from the working directory; declared
@@ -106,6 +224,10 @@ android {
 tasks.matching { it.name == 'jvmTest' }.configureEach {
   inputs.files(rootProject.files('keliver-compose-generator/core.lock.json', 'keliver-compose-generator/root.lock.json'))
     .withPropertyName('productLocks').withPathSensitivity(PathSensitivity.RELATIVE)
+  // ProductCorpusFrameGateTest (MS4-36) reads its expected list from the working directory.
+  inputs.file('frame-gate.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
+  // The Shell pass (MS4-36 slice 2c, item 10) has its own list.
+  inputs.file('frame-gate-shell.expected.txt').withPropertyName('frameGateShellExpected').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The iOS same-source run writes its captures (native, guest, diff) beside the JVM ones. simctl
@@ -116,7 +238,11 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
   def out = layout.buildDirectory.dir("gate-ios/${name}").get().asFile
   environment('SIMCTL_CHILD_GATE_IOS_ARTIFACTS', out.absolutePath)
   // MS4-05a (Q6): the generated corpus runs on the simulator only when the nightly sets this.
-  environment('SIMCTL_CHILD_GATE_IOS_CORPUS', System.getenv('KELIVER_IOS_CORPUS') ?: '0')
+  // (-Pkeliver.iosCorpus=1 does the same, for a run by hand.)
+  environment('SIMCTL_CHILD_GATE_IOS_CORPUS', System.getenv('KELIVER_IOS_CORPUS') ?: providers.gradleProperty('keliver.iosCorpus').getOrElse('0'))
+  // ProductCorpusFrameGateTest's expected lists (the same files the JVM reads), declared so a cached pass cannot outlive a change.
+  environment('SIMCTL_CHILD_GATE_IOS_INPUTS', projectDir.absolutePath)
+  inputs.files('frame-gate.expected.txt', 'frame-gate-shell.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
   if (iosTestDevice.present) device.set(iosTestDevice.get())
   doFirst { out.mkdirs() }
 }
@@ -125,7 +251,7 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude("src/**/Generated.kt", "src/**/GeneratedRemote.kt", "src/**/GeneratedCorpus.kt", "src/**/GeneratedIconCorpus.kt")
+      targetExclude("src/**/Generated.kt", "src/**/GeneratedRemote.kt", "src/**/GeneratedCorpus*.kt", "src/**/GeneratedIconCorpus.kt")
     }
   }
 }

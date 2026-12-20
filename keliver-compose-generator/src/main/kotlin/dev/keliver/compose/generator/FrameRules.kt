@@ -24,7 +24,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * NF5 A1 (docs/SHOW_BEFORE_COMPUTE.md 2.4, retargeted to the generated groups by docs/MS4_PLAN.md
  * 2.2): a group's frame rules. When a group's config has them, the [FrameRuleEmitter] writes the
- * frame-rule annotations (`dev.keliver.schema`'s `@Replayable`, `@Scrolls`, `@NotData`,
+ * frame-rule annotations (`dev.keliver.schema`'s `@Replayable`, `@AtOrigin`, `@NotData`,
  * `@StyleToken`, `@NeverCached`, `@BlocksFrameWhenTrue`) onto the group's generated schema, from each
  * parameter's category, with these [exceptions]. A group without them (the product's groups until
  * MS4-36) gets no annotation, so a host replays nothing of it (fail closed).
@@ -38,7 +38,32 @@ class FrameRulesConfig(
    * a member that draws a `title` must be listed, not get placeholders from its character count).
    */
   val notDrawnStrings: Set<String> = emptySet(),
+  /**
+   * Modifiers (by spec) whose callback the host answers on its own, with a measurement (`onSizeChanged`, ...): they get
+   * `@HostReport`, so their events are not input to a recording (MS4-36 slice 2). Each needs exactly one `Int`
+   * parameter (the callback's handle); a spec that names no generated modifier fails generation.
+   */
+  val hostReports: Set<String> = emptySet(),
+  /**
+   * MS4-36 slice 2b: the non-null host-state handles the recorder may record, each at an origin its renderer reads
+   * (`atFrameOrigin`, hand-written beside the group's host runtime: a closed drawer, a settled swipe, an unrefreshed box, a
+   * collapsed rail, a picker with no preset value). One entry per widget and parameter, each with its reason. The member
+   * is `@AtOrigin` (the recorder then asks its renderer's `FrameOrigin`: a position, as a scroller has) and the handle is
+   * `@StyleToken`, replayed fresh from its wire, which is the drawn state because the recorder records it only there.
+   */
+  val origins: List<FrameRuleOrigin> = emptyList(),
+  /**
+   * MS4-36 slice 2c (NF5's decision 14): the live-input parameters of a text field that a replayed frame draws EMPTY. One entry
+   * per widget and parameter (its `value: String`, or its `state: TextFieldState` handle), each with its reason. The member
+   * stays `@Replayable`, the parameter is `@NeverCached` (the typed text, or the handle that carries it, is never stored, in
+   * either level), and the generated renderer treats the parameter as optional: a value it never received is `""`, a state it
+   * never received is a fresh `TextFieldState()`.
+   */
+  val replayEmpty: List<FrameRuleOrigin> = emptyList(),
 )
+
+/** One non-null host-state handle recorded at its origin (or one text input replayed empty): [param] of [spec], with the reason the config gives. */
+class FrameRuleOrigin(val spec: String, val param: String, val why: String)
 
 /** One exception to the category default, with the reason the config gives for it. */
 class FrameRuleException(
@@ -72,6 +97,23 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
     FrameRuleException(spec, param, rule, notReplayable, why)
   },
   notDrawnStrings = o["notDrawnStrings"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet(),
+  hostReports = o["hostReports"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet(),
+  origins = o["origins"]?.jsonArray.orEmpty().map { e ->
+    val x = e.jsonObject
+    val spec = requireNotNull(x["spec"]?.jsonPrimitive?.content) { "frameRules: an origin names a spec: $x" }
+    val param = requireNotNull(x["param"]?.jsonPrimitive?.content) { "frameRules: an origin names a param: $x" }
+    val why = x["why"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+    requireNotNull(why) { "frameRules: every origin says why: $x" }
+    FrameRuleOrigin(spec, param, why)
+  },
+  replayEmpty = o["replayEmpty"]?.jsonArray.orEmpty().map { e ->
+    val x = e.jsonObject
+    val spec = requireNotNull(x["spec"]?.jsonPrimitive?.content) { "frameRules: a replayEmpty entry names a spec: $x" }
+    val param = requireNotNull(x["param"]?.jsonPrimitive?.content) { "frameRules: a replayEmpty entry names a param: $x" }
+    val why = x["why"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+    requireNotNull(why) { "frameRules: every replayEmpty entry says why: $x" }
+    FrameRuleOrigin(spec, param, why)
+  },
 )
 
 /**
@@ -79,7 +121,7 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
  * calls it). Each generated widget and modifier is `@Replayable` unless the config takes it off, or
  * one of its value parameters has no category (a type the table below does not know): nothing is
  * replayable by default, so an unclassified type fails closed. A declaration in `scrollContainers`
- * is `@Scrolls`. Each value parameter gets its category's annotation:
+ * is `@AtOrigin`. Each value parameter gets its category's annotation:
  *
  * - text (`String`): none, so `Shell` replaces it; a URL (an image's `model`): `@Url`, so `Shell`
  *   writes null;
@@ -114,7 +156,36 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       require(some) { "${config.group}.json frameRules: notDrawnStrings names no String parameter: $name" }
     }
     val specs = generated.map { it.decl.spec }.toSet()
+    for (spec in rules.hostReports) {
+      val m = generated.firstOrNull { it.decl.spec == spec && it.decl.kind == DeclKind.MODIFIER }
+      require(m != null) { "${config.group}.json frameRules: hostReports names no generated modifier: $spec" }
+      require(m.params.count { it.kind == ParamKind.EVENT } == 1) {
+        "${config.group}.json frameRules: hostReports needs a modifier with exactly one callback (its handle): $spec"
+      }
+    }
     val params = generated.associate { it.decl.spec to it.params.map { c -> c.param.name }.toSet() }
+    for (o in rules.origins) {
+      val c = generated.firstOrNull { it.decl.spec == o.spec && it.decl.kind == DeclKind.WIDGET }
+        ?.params?.firstOrNull { it.kind == ParamKind.VALUE && it.param.name == o.param }
+      require(c != null) { "${config.group}.json frameRules: an origin names no generated widget parameter: ${o.spec}#${o.param}" }
+      require(c.param.type.fq in TypeMap.remoteState && !c.param.type.nullable) {
+        "${config.group}.json frameRules: an origin names a non-null host-state handle: ${o.spec}#${o.param}"
+      }
+      require(rules.exceptions.none { it.spec == o.spec && it.notReplayable }) {
+        "${config.group}.json frameRules: ${o.spec} has an origin and is also off @Replayable"
+      }
+    }
+    for (o in rules.replayEmpty) {
+      val c = generated.firstOrNull { it.decl.spec == o.spec && it.decl.kind == DeclKind.WIDGET }
+        ?.params?.firstOrNull { it.kind == ParamKind.VALUE && it.param.name == o.param }
+      require(c != null) { "${config.group}.json frameRules: a replayEmpty entry names no generated widget parameter: ${o.spec}#${o.param}" }
+      require((c.param.type.fq == "kotlin.String" || c.param.type.fq == TEXT_FIELD_STATE) && !c.param.type.nullable) {
+        "${config.group}.json frameRules: a replayEmpty entry names a non-null String or TextFieldState: ${o.spec}#${o.param}"
+      }
+      require(rules.exceptions.none { it.spec == o.spec && it.notReplayable }) {
+        "${config.group}.json frameRules: ${o.spec} has a replayEmpty entry and is also off @Replayable"
+      }
+    }
     for (e in rules.exceptions) {
       val matches = when {
         e.spec != null && e.spec !in specs -> false
@@ -126,13 +197,14 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     }
   }
 
-  /** `@Replayable` and `@Scrolls` lines for a declaration's schema class. */
+  /** `@Replayable` and `@AtOrigin` lines for a declaration's schema class. */
   fun memberAnnotations(p: Plan.Generated): String {
     val rules = rules ?: return ""
     return buildString {
       val off = rules.exceptions.any { it.notReplayable && it.spec == p.decl.spec }
       if (!off && p.params.none { it.kind == ParamKind.VALUE && category(p, it) == null }) append(use("Replayable")).append('\n')
-      if (p.decl.spec in config.scrollContainers) append(use("Scrolls")).append('\n')
+      if (p.decl.spec in config.scrollContainers || rules.origins.any { it.spec == p.decl.spec }) append(use("AtOrigin")).append('\n')
+      if (p.decl.spec in rules.hostReports) append(use("HostReport")).append('\n')
     }
   }
 
@@ -142,11 +214,20 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     return category(p, c)?.takeIf { it.isNotEmpty() }?.let { "${use(it)} " } ?: ""
   }
 
+  /** The parameters of [spec] the config records at their origin (`origins`), for the renderer's `atOrigin`. */
+  fun originParams(spec: String): List<String> = rules?.origins.orEmpty().filter { it.spec == spec }.map { it.param }
+
+  /** True when the config replays [param] of [spec] empty (`replayEmpty`): the renderer does not need it sent. */
+  fun replaysEmpty(spec: String, param: String): Boolean = rules?.replayEmpty.orEmpty().any { it.spec == spec && it.param == param }
+
   /** True when the config lists the String parameter [name] as one no renderer draws (`notDrawnStrings`). */
   fun isNotDrawnString(name: String): Boolean = rules?.notDrawnStrings?.contains(name) == true
 
   /** The annotation of wire bookkeeping (`…IsDefault`, an event handle, a window count), or "". */
   fun bookkeepingAnnotation(): String = if (rules == null) "" else "${use("NotData")} "
+
+  /** `@NeverCached` with a trailing space, or "" without frame rules (a field the config replays empty: its answered count). */
+  fun neverCachedAnnotation(): String = if (rules == null) "" else "${use("NeverCached")} "
 
   /**
    * The annotation of an event the host's renderer sends about its own state, never on the user's
@@ -197,13 +278,43 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     val exception = rules.exceptions.firstOrNull { it.spec == p.decl.spec && it.param == c.param.name }
       ?: rules.exceptions.firstOrNull { it.spec == null && it.param == c.param.name }
     exception?.rule?.let { return it }
+    // MS4-36 slice 2c: a text input the config replays empty: the typed text (a `value: String`, or the `TextFieldState` handle that
+    // carries it, whose wire holds `initialText`) is never stored; the renderer draws it empty when it is not sent.
+    if (rules.replayEmpty.any { it.spec == p.decl.spec && it.param == c.param.name }) return "NeverCached"
     val t = c.param.type
     return when {
       t.fq == TypeMap.IMAGE_MODEL -> "Url" // a nullable String in the schema
       t.fq == "kotlin.String" -> ""
+      // MS4-17e: a `Char` is a string to the recorder's Shell (it replaces a String-bearing property's text and asks the widget for its
+      // lines), and the only one is the secure fields' mask glyph: a style (`textObfuscationCharacter`), never typed text, so kept.
+      t.fq == "kotlin.Char" -> "StyleToken"
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
-      t.fq in STYLE_TOKENS || t.fq in TypeMap.opaque || t.fq in TypeMap.generic -> "StyleToken"
-      TypeMap.isPrimitive(t) -> ""
+      // MS4-36: a call record names a Compose call by its class and arguments (a position, an anchor type):
+      // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) travels as one JSON form
+      // (a binding name and its numbers, no text), which `@NotData` refuses for its type: `@StyleToken`, kept.
+      t.fq in STYLE_TOKENS || t.fq in TypeMap.opaque || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord -> "StyleToken"
+      TypeMap.perFrameOf(t) != null -> "StyleToken"
+      // A control's own state (a tri-state checkbox's): a value Shell keeps, so it is on the review list, as `checked`.
+      TypeMap.isPrimitive(t) || TypeMap.isFloatRange(t) || t.fq == TOGGLEABLE_STATE -> ""
+      // MS4-36 slice 2, the host-state handle's first hook: a NULLABLE handle (a top bar's `scrollBehavior`) blocks the
+      // frame only while it is present, so the common case, a bar without one, replays.
+      t.fq in TypeMap.remoteState && t.nullable -> "BlocksFrameWhenPresent"
+      // MS4-36 slice 2 (FrameOrigin): the `state` handle of a scroller (a grid, a pager, a carousel: a `scrollContainers`
+      // declaration) is replayed fresh from its wire, and the host's `FrameOrigin` hook records the scroller only while it
+      // is at its first item or page and not moving, so a fresh state is the state that was drawn. Its wire holds
+      // numbers (indices, offsets) and scroll commands, never text: style, kept by `Shell`.
+      t.fq in TypeMap.remoteState && p.decl.spec in config.scrollContainers && c.param.name == "state" -> "StyleToken"
+      // MS4-36 slice 2b: a non-null handle the config records at its origin (a closed drawer, a settled swipe, an unrefreshed box,
+      // a collapsed rail, a picker with no preset value): replayed fresh from its wire, which is the drawn state because the
+      // renderer's `FrameOrigin` says so (`atFrameOrigin`). Its wire holds the factory's arguments (codes, numbers, and only the
+      // defaults at an origin) and commands (none at an origin), never text: style, kept by `Shell`.
+      t.fq in TypeMap.remoteState && rules.origins.any { it.spec == p.decl.spec && it.param == c.param.name } -> "StyleToken"
+      // MS4-36 slice 2b: structured text (`AnnotatedString`, wire `[text, [annotation…]]`) is text: `Shell` replaces every string
+      // of it (the text, and each annotation's kind, link target and tag), so no link target reaches the disk and the
+      // placeholder carries no annotation (the renderer's `drawnAnnotatedLines` answers for each string, in document order).
+      t.fq == TypeMap.ANNOTATED_STRING -> ""
+      // A non-null handle (a drawer's, a snackbar host's, a picker's state) has no category yet: the member stays off
+      // `@Replayable` (fail closed) until the handle's own origin rule exists.
       else -> null
     }
   }
@@ -228,7 +339,20 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.ui.text.style.TextOverflow",
       "androidx.compose.ui.text.style.TextDecoration",
       "androidx.compose.ui.semantics.Role",
+      // MS4-36: layout rules, numbers and enum names only (an intrinsic size, how a grid splits its cross axis, a pager's page size).
+      "androidx.compose.foundation.layout.IntrinsicSize",
+      "androidx.compose.foundation.lazy.grid.GridCells",
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells",
+      "androidx.compose.foundation.pager.PageSize",
+      // MS4-36 slice 2c: a text field's own settings: a line-limit kind with its counts, and which IME actions the guest handles (bit
+      // masks and an action code). Numbers and codes, never typed text.
+      "androidx.compose.foundation.text.input.TextFieldLineLimits",
+      "androidx.compose.foundation.text.KeyboardActions",
+      "androidx.compose.foundation.text.input.KeyboardActionHandler",
     )
+
+    const val TOGGLEABLE_STATE = "androidx.compose.ui.state.ToggleableState"
+    const val TEXT_FIELD_STATE = "androidx.compose.foundation.text.input.TextFieldState"
 
     /**
      * Mirrors whose strings are codes (a font family's or an icon's name, an arrangement's code, a

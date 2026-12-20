@@ -46,9 +46,14 @@ import dev.keliver.compose.animation.animateColorAsState
 import dev.keliver.compose.animation.core.AnimatedReadLog
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.LinearEasing
+import dev.keliver.compose.animation.core.RepeatMode
 import dev.keliver.compose.animation.core.animateDpAsState
+import dev.keliver.compose.animation.core.animateFloat
 import dev.keliver.compose.animation.core.animateFloatAsState
+import dev.keliver.compose.animation.core.infiniteRepeatable
+import dev.keliver.compose.animation.core.rememberInfiniteTransition
 import dev.keliver.compose.animation.core.tween
+import dev.keliver.compose.animation.core.updateTransition
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel as GuestAnimatedPanel
 import dev.keliver.compose.foundation.background as guestBackground
 import dev.keliver.compose.foundation.layout.Box as GuestBox
@@ -150,13 +155,16 @@ class AnimationAuditTest {
   }
 
   /** Gate B-e's sample passes each animated value to an animated parameter as itself: nothing is reported. */
-  @Test fun theAnimatedPanelExpandedAndCollapsedReportsNothing() = runComposeUiTest {
+  @Test fun theAnimatedPanelReportsNoUntrackedValueAndOnlyTheOpenAdvisory() = runComposeUiTest {
     val expanded = mutableStateOf(false)
     val host = start { GuestAnimatedPanel(expanded.value) }
     flip(host, expanded, true, false, true)
     assertTrue(host.wire.any { "\"param\":\"alpha\"" in it }, "animated references travelled")
-    assertEquals(emptyList(), audits())
-    assertEquals(emptyList(), beforeTheHost)
+    assertEquals(emptyList(), audits(), "nothing about an untracked value")
+    // MS4-20d: the panel has three animated values, first composed in one pass: past the open audit's two, so that
+    // one advisory, once, on the guest's own sink (not the host's channel: it is about the guest's cost).
+    assertEquals(1, beforeTheHost.size, beforeTheHost.toString())
+    assertTrue("more than 2 animated values" in beforeTheHost[0] && "first composed in one composition pass" in beforeTheHost[0], beforeTheHost[0])
   }
 
   /** M1's crossfade: `alpha` reaches its parameter, `1f - alpha` does not. Reported once, to the host. */
@@ -168,6 +176,34 @@ class AnimationAuditTest {
     assertEquals(1, out.size, out.toString())
     assertTrue("'fade'" in out[0] && "animateFloatAsState" in out[0] && "read 2 times" in out[0], out[0])
     assertEquals(emptyList(), beforeTheHost)
+  }
+
+  /** MS4-20b: a transition's value read early and kept never animates; the audit says nothing for a read outside composition (N4), as for animate*AsState's. */
+  @Test fun aTransitionValueReadInASideEffectAndKeptDoesNotAnimate() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { KeptTransitionPanel(expanded.value) }
+    flip(host, expanded, true, false, true)
+    assertTrue(host.wire.none { "\"param\":\"alpha\"" in it }, "the kept value never animates: ${host.wire}")
+  }
+
+  /** MS4-20b: a transition's value in arithmetic is reported, as an animate*AsState value is (the report names the call it wraps). */
+  @Test fun aTransitionValueInArithmeticIsReported() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { TransitionArithmeticPanel(expanded.value) }
+    flip(host, expanded, true, false, true)
+    val out = allAudits()
+    assertEquals(1, out.size, out.toString())
+    assertTrue("'fade'" in out[0], out[0])
+  }
+
+  /** MS4-20b: an infinite transition's value is the host's; its guest read (the initial value) in arithmetic is reported. */
+  @Test fun anInfiniteTransitionValueInArithmeticIsReported() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { InfiniteArithmeticPanel() }
+    flip(host, expanded, true)
+    val out = allAudits()
+    assertEquals(1, out.size, out.toString())
+    assertTrue("'pulse'" in out[0], out[0])
   }
 
   /** A value read once into a local and passed to two animated parameters is consumed twice: not reported. */
@@ -532,6 +568,32 @@ private fun CrossfadePanel(expanded: Boolean) {
     GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(fade).guestBackground(Color(0xFF6750A4)))
     if (expanded) GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(1f - fade).guestBackground(Color(0xFF7D5260)))
   }
+}
+
+/** MS4-20b: a transition's value, read after composition (a SideEffect), kept, and passed in the next pass. */
+@Composable
+private fun KeptTransitionPanel(expanded: Boolean) {
+  val transition = updateTransition(expanded, label = "t")
+  val fade by transition.animateFloat(transitionSpec = { tween(400, easing = LinearEasing) }, label = "kept") { if (it) 1f else 0.4f }
+  var kept by remember { mutableStateOf(0.4f) }
+  SideEffect { kept = fade }
+  GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(kept).guestBackground(Color(0xFF6750A4)))
+}
+
+/** MS4-20b: a transition's value in arithmetic, which gives a plain value. */
+@Composable
+private fun TransitionArithmeticPanel(expanded: Boolean) {
+  val transition = updateTransition(expanded, label = "t")
+  val fade by transition.animateFloat(transitionSpec = { tween(400, easing = LinearEasing) }, label = "fade") { if (it) 1f else 0.4f }
+  GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(1f - fade).guestBackground(Color(0xFF6750A4)))
+}
+
+/** MS4-20b: an infinite transition's value (the initial one on the guest) in arithmetic. */
+@Composable
+private fun InfiniteArithmeticPanel() {
+  val infinite = rememberInfiniteTransition(label = "pulse")
+  val pulse by infinite.animateFloat(0.2f, 1f, infiniteRepeatable(tween(400, easing = LinearEasing), RepeatMode.Reverse), label = "pulse")
+  GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(pulse * 0.5f).guestBackground(Color(0xFF6750A4)))
 }
 
 /** One read into a local, passed to two animated parameters. */

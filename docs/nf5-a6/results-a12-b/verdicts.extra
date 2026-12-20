@@ -1,0 +1,15 @@
+A-1[cf-loadfirst] MET
+A-3[cf-loadfirst] NOT MET
+A-1[cf-ioread] MET
+A-3[cf-ioread] NOT MET
+A-1[cf-loadfirst-ioread] MET
+A-3[cf-loadfirst-ioread] NOT MET
+A-4[cf-loadfirst-nf] NOT MET
+A-4[cf-ioread-nf] NOT MET
+A-4[cf-loadfirst-ioread-nf] NOT MET
+A-1[cf-prestart] MET
+A-3[cf-prestart] NOT MET
+A-4[cf-prestart-nf] NOT MET
+A-5[cf-a5-loadfirst] INVALID
+A-5[cf-a5-ioread] INVALID
+A-5[cf-a5-loadfirst-ioread] INVALID

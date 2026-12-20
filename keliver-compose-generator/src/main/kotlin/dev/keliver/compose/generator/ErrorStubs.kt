@@ -75,6 +75,20 @@ class ErrorStubs(
   private val existing: Map<String, Set<String>>,
   /** The generated scopes (`androidx.compose.foundation.layout.RowScope`). */
   private val scopes: List<String>,
+  /**
+   * Mirror package → names another group's guest module declares in a package this module shares (SIZE_OPTIONS step 3:
+   * core and the optional material3 groups). No stub of any kind, functions included, takes such a name: a second
+   * declaration would be a duplicate on JS, wasm and iOS and an overload that resolves by luck elsewhere.
+   */
+  private val siblings: Map<String, Set<String>> = emptyMap(),
+  /**
+   * MS4-18 (rv-395 M1): `pkg|name` of the widgets a group with a base declares. The group stubs the overloads of these it does
+   * not generate (`SearchBar(state, inputField, …)`), next to the widget that owns the name: core skips every name a sibling guest
+   * declares, so nobody else would. A name here is a top-level function of an included or not-included package alike.
+   */
+  private val overloadsOf: Set<String> = emptySet(),
+  /** MS4-50: `pkg|name|parameters` of the remote objects' guest factories; a stub with exactly these would be their twin. */
+  private val remoteFactories: Set<String> = emptySet(),
 ) {
   /** One stub's text and the class of its message, for the counts. */
   class Stub(
@@ -109,19 +123,14 @@ class ErrorStubs(
    * fail with the alternative that fits the parameter's type, not a generic text.
    */
   private fun kindMessage(f: KmFunction, generic: String): String? {
-    // A required parameter's kind first: an optional one listed before it must not name itself under the generic text
-    // while a call can only fail on the required one (review of #351, low).
-    for (p in f.valueParameters.sortedBy { it.declaresDefaultValue }) {
-      val t = p.type.toRef()
-      if (!t.isFunction) continue
-      if (slotKind(t) !in kindMessages) continue
-      val why = slotMessage(p.name, t) ?: continue
-      // An optional parameter the caller may have left out: the stub also catches calls that never passed it, so the
-      // message says what is wrong with this overload first and adds the kind note for a call that does pass it
-      // (review of #351b, item 2).
-      return if (p.declaresDefaultValue) "$generic If you pass '${p.name}': $why" else "Keliver: '${p.name}': $why"
-    }
-    return null
+    return firstKindMessage(
+      generic,
+      f.valueParameters.map { p ->
+        val t = p.type.toRef()
+        val why = if (t.isFunction && slotKind(t) in kindMessages) slotMessage(p.name, t) else null
+        KindCandidate(p.name, p.declaresDefaultValue, why)
+      },
+    )
   }
 
   private fun messageFor(pkg: String, name: String, category: String, typeNames: Set<String>, f: KmFunction? = null): Pair<String, String> {
@@ -231,11 +240,22 @@ class ErrorStubs(
     val params = f.valueParameters.map { it.name }
     val receiverSimple = owner ?: classNameOf(f.receiverParameterType)?.substringAfterLast('.')
     if (sig(pkg, receiverSimple, f.name, params) in handled) return null
+    // MS4-20c: a function the guest writes by hand (every overload): no stub twin.
+    if ("$pkg.${f.name}" in config.handWrittenFunctions) return null
+    if (receiverSimple == null && "$pkg|${f.name}|${params.joinToString(",")}" in remoteFactories) return null
     // A name the guest already has (generated, hand-written, a class): a stub that a call with no arguments, or only
     // defaulted ones, could pick is ambiguous with the real one, so its first parameter is required, and a stub with
     // no parameters would be the real one's twin.
-    val nameTaken = f.name in existing[mirrorPackage(pkg)].orEmpty() || "$pkg|${f.name}" in handledNames
-    if (nameTaken && f.valueParameters.isEmpty()) return null
+    val takenByGuest = f.name in existing[mirrorPackage(pkg)].orEmpty()
+    // MS4-51b slice 2b: a name only a GENERATED declaration owns makes the stub's first parameter required only when a call
+    // with no arguments could pick that declaration (every parameter defaults). `absoluteOffset(offset: Density.() -> IntOffset)`
+    // needs its argument, so `Modifier.absoluteOffset()` reaches Compose's `absoluteOffset(x, y)` stub and its message, not
+    // "no value passed for parameter 'x'".
+    val takenByPlan = "$pkg|${f.name}" in handledNames
+    // Only for a modifier (a widget's stub keeps its first parameter required: `FlowRow { }` and `Layout(…)` resolve as before).
+    val narrow = classNameOf(f.receiverParameterType) == MODIFIER && "$pkg|${f.name}" !in handledNamesCallableBare
+    val nameTaken = takenByGuest || (takenByPlan && !narrow)
+    if ((takenByGuest || takenByPlan) && f.valueParameters.isEmpty()) return null
     val (msg, kind) = messageFor(pkg, f.name, category(f, receiverSimple), typeNames(f), f)
     val receiverType = f.receiverParameterType
     val receiverName = receiverType?.let { receiverOf(it) }
@@ -265,6 +285,16 @@ class ErrorStubs(
   private fun body() = "throw UnsupportedOperationException()"
 
   private val handledNames: Set<String> = plans.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
+
+  /** `pkg|name` of the plans a call with no arguments could resolve to (every parameter has a default). */
+  private val handledNamesCallableBare: Set<String> =
+    plans.filter { p -> p.decl.params.all { it.hasDefault } }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
+
+  /** An extension on a class a sibling group's guest module declares (`TimePickerState.isPm`): this module cannot name that receiver. */
+  private fun onSibling(receiver: KmType?, pkg: String, sibling: Set<String>): Boolean {
+    val fq = classNameOf(receiver) ?: return false
+    return fq.startsWith("$pkg.") && fq.removePrefix("$pkg.").substringBefore('.') in sibling
+  }
 
   private fun propertyStub(p: KmProperty, pkg: String, member: Boolean): Stub? {
     val (msg, kind) = messageFor(
@@ -321,12 +351,14 @@ class ErrorStubs(
     for (pkg in config.includePackages.sorted()) {
       val mirror = mirrorPackage(pkg)
       val taken = existing[mirror].orEmpty()
+      val sibling = siblings[mirror].orEmpty()
       for (pf in index.packageFunctions[pkg].orEmpty().sortedBy { it.fn.name }) {
         if (index.isHidden(pf.facade, pf.fn) || pf.fn.name.contains('$') || pf.fn.name.contains('-')) continue
+        if (pf.fn.name in sibling || onSibling(pf.fn.receiverParameterType, pkg, sibling)) continue
         add(functionStub(pf.fn, pkg, null, member = false))
       }
       for (p in index.packageProperties[pkg].orEmpty().sortedBy { it.name }) {
-        if (p.name in taken || p.name.contains('$') || p.name.contains('-')) continue
+        if (onSibling(p.receiverParameterType, pkg, sibling) || p.name in taken || p.name in sibling || p.name.contains('$') || p.name.contains('-')) continue
         add(propertyStub(p, pkg, member = false))
       }
       val classes = index.classes.filter { (fq, c) ->
@@ -341,8 +373,16 @@ class ErrorStubs(
       }
       for ((fq, c) in classes.toSortedMap()) {
         val simple = fq.removePrefix("$pkg.")
-        if (simple in taken) continue
+        if (simple in taken || simple in sibling) continue
         add(classStub(fq, c))
+      }
+    }
+    for (key in overloadsOf.sorted()) {
+      val pkg = key.substringBefore('|')
+      val name = key.substringAfter('|')
+      for (pf in index.packageFunctions[pkg].orEmpty().filter { it.fn.name == name }) {
+        if (index.isHidden(pf.facade, pf.fn)) continue
+        add(functionStub(pf.fn, pkg, null, member = false))
       }
     }
     for (e in config.extraStubs) {
@@ -431,10 +471,28 @@ fun scanDeclaredNames(roots: List<File>, skip: Set<String>): Map<String, Set<Str
   return out
 }
 
+/** One parameter of a stubbed function: its [name], whether it has a default, and the message of its slot kind ([why]; null: none). */
+internal class KindCandidate(val name: String, val optional: Boolean, val why: String?)
+
+/**
+ * The kind-specific message of the first parameter that has one. A required parameter's kind comes first: an optional one
+ * listed before it must not name itself under the generic text while a call can only fail on the required one (review of
+ * #351, low). An optional parameter the caller may have left out: the stub also catches calls that never passed it, so the
+ * message says what is wrong with this overload first and adds the kind note for a call that does pass it (review of #351b,
+ * item 2). Pulled out of `ErrorStubs.kindMessage` (MS4-20c) so a synthetic test can pin the order.
+ */
+internal fun firstKindMessage(generic: String, params: List<KindCandidate>): String? {
+  for (p in params.sortedBy { it.optional }) {
+    val why = p.why ?: continue
+    return if (p.optional) "$generic If you pass '${p.name}': $why" else "Keliver: '${p.name}': $why"
+  }
+  return null
+}
+
 private val packageLine = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
 private val topLevel = Regex(
   // The name is what follows the optional receiver (`dev.keliver.compose.ui.Modifier.width(`), and ends at a delimiter.
-  """^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|data|sealed|enum|value|annotation|abstract|open|inline|const|fun|expect|actual)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+?\.)?`?(\w+)`?(?=[\s(<:={]|$)""",
+  """^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|data|sealed|enum|value|annotation|abstract|open|inline|infix|operator|const|fun|expect|actual)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+?\.)?`?(\w+)`?(?=[\s(<:={]|$)""",
   RegexOption.MULTILINE,
 )
 

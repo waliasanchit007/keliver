@@ -45,6 +45,47 @@ public object HandWrittenRemoteTypes {
 
   /** MS4-44: `androidx.compose.ui.focus.FocusManager`, a guest composition's `LocalFocusManager`. */
   public const val FocusManager: Int = 1003
+
+  /** MS4-47 slice 2: `androidx.compose.material3.TopAppBarScrollBehavior` (keliver-compose-core-compose's `TopAppBarScrollBehavior`). */
+  public const val TopAppBarScrollBehavior: Int = 1004
+
+  /** MS4-47 slice 3: `androidx.compose.foundation.gestures.AnchoredDraggableState` (its wire rides `Modifier.anchoredDraggable`). */
+  public const val AnchoredDraggableState: Int = 1005
+}
+
+/** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */
+@Suppress("ktlint:standard:property-naming")
+public object AnchoredDraggableMembers {
+  public const val AnimateTo: Int = 1
+  public const val SnapTo: Int = 2
+
+  /** MS4-47 remainder (design §41.4): `animateToWithDecay(target, velocity, snapSpec)`, answered with the consumed velocity. */
+  public const val AnimateToWithDecay: Int = 3
+
+  /** MS4-47 remainder (design §41.4): the state's offset, a per-frame member (`PerFrameForm`'s `m`). Outside the lock, as the class. */
+  public const val Offset: Int = 4
+
+  /**
+   * U64 (17), design §41.4: the state's `lastVelocity`. Like [Offset] it is reported only once the guest has read it: the guest's first
+   * read is a member of the wire's `observed` list (the read-signal channel), and the host's snapshot carries the field only then.
+   */
+  public const val LastVelocity: Int = 5
+
+  /**
+   * U64 (17): a marker the guest puts in the wire's `observed` list from the start. A guest that sets it reads [Offset] and [LastVelocity]
+   * through the read signal, so the host may leave them out of the snapshot until they are observed; a guest from before the marker never
+   * sets it, and the host reports both on every change as it always did.
+   */
+  public const val ReadGatedReports: Int = 6
+}
+
+/**
+ * MS4-47 slice 2: the behaviour's report is its state's report inside field [NestedStateReport] (a `RemoteReport` as JSON); the
+ * behaviour's own wire carries the state's `RemoteObjectWire` under `init["state"]` and its kind under `init["kind"]`.
+ */
+@Suppress("ktlint:standard:property-naming")
+public object TopAppBarScrollBehaviorMembers {
+  public const val NestedStateReport: Int = 1
 }
 
 /** The members of [TextFieldState] by tag: fields 1–3, commands 4–7. Shared with the host's dispatcher. */
@@ -118,25 +159,25 @@ public class TextFieldState(public val remote: RemoteObject) {
   @Deprecated("Keliver: TextFieldState.selection is a TextRange, which the wire does not carry yet; use selectionStart and selectionEnd", level = DeprecationLevel.ERROR)
   public val selection: Nothing get() = error("not remote")
 
-  /** Replaces the text and places the cursor after it. */
-  public fun setTextAndPlaceCursorAtEnd(text: String) {
+  // MS4-17h2: Compose's own are EXTENSION functions (`import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd`), so
+  // Google's samples import them by name; a member of the same name would make that import unresolved. The public extensions
+  // are below the class; these are what they call.
+  internal fun placeTextAtEnd(text: String) {
     set(TextFieldStateMembers.SetTextAndPlaceCursorAtEnd, text, text.length, text.length)
   }
 
-  /** Replaces the text and selects all of it. */
-  public fun setTextAndSelectAll(text: String) {
+  internal fun selectAllOf(text: String) {
     set(TextFieldStateMembers.SetTextAndSelectAll, text, 0, text.length)
   }
 
-  /** Empties the text. */
-  public fun clearText() {
-    remote.send(TextFieldStateMembers.ClearText, buildJsonObject {})
+  internal fun emptyText() {
+    sendIfBound(TextFieldStateMembers.ClearText, buildJsonObject {})
     readBack("", 0, 0)
   }
 
   /** Selects [start] until [end] (clamped by the host to the text). */
   public fun selectCharsIn(start: Int, end: Int) {
-    remote.send(
+    sendIfBound(
       TextFieldStateMembers.SelectCharsIn,
       buildJsonObject {
         put("start", start)
@@ -149,8 +190,25 @@ public class TextFieldState(public val remote: RemoteObject) {
   }
 
   private fun set(command: Int, text: String, start: Int, end: Int) {
-    remote.send(command, buildJsonObject { put("text", text) })
+    sendIfBound(command, buildJsonObject { put("text", text) })
     readBack(text, start, end)
+  }
+
+  /**
+   * Sends [command] to the host's state. While no field is composed for this state (`if (editing) TextField(s)
+   * else Text(s.text)`, a draft restored into a collapsed field) there is no host state to command: the guest's own
+   * copy is updated ([readBack]) and the wire's `init` carries it into the host state the field makes when it
+   * is shown again (MS4-17, M2).
+   */
+  private fun sendIfBound(command: Int, args: kotlinx.serialization.json.JsonObject) {
+    if (remote.isBound) {
+      remote.send(command, args)
+    } else {
+      // A command queued while the field was composed and not yet run would replay over this edit when the field
+      // is shown again (the new host state is made from `init`, then runs every queued command). All four commands
+      // set the whole state, nothing awaits them, and `init` carries the result: drop them (review N2).
+      remote.cancelPending()
+    }
   }
 
   private fun readBack(text: String, start: Int, end: Int) {
@@ -183,6 +241,21 @@ public fun rememberTextFieldState(initialText: String = ""): TextFieldState {
     }
   }
   return remember(remote) { TextFieldState(remote) }
+}
+
+/** Replaces the text and places the cursor after it (Compose's `TextFieldState.setTextAndPlaceCursorAtEnd`, an extension). */
+public fun TextFieldState.setTextAndPlaceCursorAtEnd(text: String) {
+  placeTextAtEnd(text)
+}
+
+/** Replaces the text and selects all of it (Compose's extension). */
+public fun TextFieldState.setTextAndSelectAll(text: String) {
+  selectAllOf(text)
+}
+
+/** Empties the text (Compose's extension). */
+public fun TextFieldState.clearText() {
+  emptyText()
 }
 
 /**

@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
 import dev.keliver.Modifier as RedwoodModifier
 import dev.keliver.treehouse.Crashed
 import dev.keliver.treehouse.DynamicContentWidgetFactory
@@ -183,7 +182,7 @@ private fun AppContent(
     val release = host.drawing(app)
     onDispose { release() }
   }
-  val widgetSystem = remember(host) { ComposeUiKeliverMaterialWidgetSystem(host.imageLoader) }
+  val widgetSystem = remember(host) { lineWidgetSystem(host.imageLoader) }
   // K1's routes and close: a new route is a new content source, so the guest launches it
   // (TreehouseContent rebinds). Without onClose, closing finishes the activity (not a back
   // press: the guest's own back handlers, a NavHost's or a sheet's would take that).

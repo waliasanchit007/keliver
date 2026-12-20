@@ -85,8 +85,14 @@ myapp/
 After your first portal edit one more file appears beside the screen:
 
 ```
-    screens/Compiled_home.kt   ← GENERATED version stamp. Portal-owned, do not
-                                 edit; commit it along with the screen.
+    screens/Compiled_home.kt   ← GENERATED stamp: a digest of the screen's source.
+                                 Portal-owned, do not edit; commit it along with
+                                 the screen. It changes only when the screen's
+                                 source does (an edit and its undo leave it
+                                 byte-identical; two machines stamp the same
+                                 number for the same source). A stamp from an
+                                 older portal (a small number) is rewritten as a
+                                 digest by the next edit that changes the screen.
 ```
 
 ## Who owns which file
@@ -196,7 +202,7 @@ Nothing else in the file moves, and `logic/` is untouched. `undo` reverses it.
 
 Two things to expect alongside it: the generated `Compiled_home.kt` stamp
 appears (see above), and after a portal restart the document is read again from
-the `.kt` (its version continues from that stamp) — so always read
+the `.kt` (its version restarts, or continues from an older portal's stamp) — so always read
 `baseVersion` from the `get_document` you just made, never a remembered one.
 
 ## Working in the editor

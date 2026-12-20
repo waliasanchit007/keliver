@@ -884,6 +884,605 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U58. `AnnotatedString`: what the guest's rich text does not carry yet — OPEN, RECORDED (found 2026-12-09, MS4-49)
+
+`Text(AnnotatedString)` and `BasicText(AnnotatedString)` with `buildAnnotatedString`, span styles, `LinkAnnotation.Url` and
+`Clickable` (with their listeners in the guest) and `InlineTextContent` are built (docs/COMPOSE_GENERATOR_DESIGN.md §38). What
+differs from Compose, each a compile error or a documented difference, not a silent one:
+
+- **Hand mirrors, now with every field (MS4-49b, 2026-12-13).** `SpanStyle` and `ParagraphStyle` carry every field Compose
+  has, in Compose's order with Compose's defaults, and `merge`/`plus` (guest side, Compose's result: the tests compare what
+  the host reads of `a.merge(b)` with Compose's own `merge` of what it reads of each, for 49 span pairs and 16 paragraph
+  pairs). What still differs, each a compile error or documented here, not silent:
+  - **`platformStyle` carries no field.** `PlatformSpanStyle`, `PlatformParagraphStyle` and `PlatformTextStyle` are empty
+    mirrors (`Default`); the key crosses as `{}` and the host passes Compose's own `PlatformSpanStyle.Default` /
+    `PlatformParagraphStyle.Default`, so the host's value equals native's for the only value a guest can build. What a guest
+    cannot name (Compose's platform fields are different classes on Android, iOS and the desktop) is not reachable.
+  - **The wire's shape is frozen at 0.5.0** (§38): a later field is a new top-level key. A 0.5.0 host reports (once) a newer
+    guest's unknown enumeration code, an extra key inside an object value, an extra element of an array value and a
+    non-empty `platformStyle`, and still draws the rest. A value Compose or the platform shader THROWS on (a gradient of
+    fewer than two colours, colours and stops of different number, a non-positive radial radius) skips its annotation alone,
+    reported; the guest's `LineHeightStyle.Alignment` and `ParagraphStyle` line height have Compose's own checks, with its
+    exception type. Anything native Compose draws passes through (the maintainer's ruling: match Compose): a negative or NaN
+    shadow blur and a negative stroke width or miter are drawn as the platform draws them. Lower confidence: that a NaN blur
+    does not throw on every platform was not run; if one does, that span fails natively too.
+  - **`SpanStyle.alpha` of a colour span is its colour's alpha** (Compose's; NaN with no colour or brush). It is not on the
+    wire: only a gradient's `alpha` is.
+  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null; a `Shadow`, `TextGeometricTransform`,
+    `Stroke` or `alpha` float writes a non-finite value as the JSON `Infinity`/`NaN` literal (not exercised by a test), and
+    an explicitly set `BaselineShift.Unspecified` is dropped on the wire, so its round trip is not `==`. Recorded, not
+    changed (no guest builds these).
+  - **A gradient `Brush` is parsed on every composition** of the span that holds it (`BrushCodec.parts`); strings are small,
+    so no cache is kept (a wire is read once per distinct value; the colours resolve each composition).
+  - **The hand `TextStyle` is complete (review round).** Every field Compose's has, with `copy`, `merge`, `plus`,
+    `toSpanStyle`, `toParagraphStyle` (§38). The portal's ingest recognizes only the first nine arguments of `TextStyle(…)`
+    (the rest stays RawCode), and `ComposeValues.spellTextStyle` ends in `else -> error(k)`, so a write-back value that
+    carried a newer key would throw instead of being refused (the editor cannot produce one today); the generated prototype
+    host (`keliver-compose-gatea-composeui`) reads only the first nine. Costed in ROADMAP ("TextStyle's remaining fields in
+    the ingest") and the MS4-49b row. Unknown keys inside a text style's `set` are reported by the host as an annotated
+    string's are. Compose's public field-wise `TextStyle.merge(color = …, fontSize = …, …)` overload is not mirrored (a
+    compile error in the guest, not a silent difference).
+  - **`Stroke` has no `pathEffect`** (a `PathEffect` does not cross); the other four parameters are Compose's.
+  - **A gradient `Brush` is its description, not a `ShaderBrush`.** `SolidColor` and the factories `linearGradient`,
+    `horizontalGradient`, `verticalGradient`, `radialGradient`, `sweepGradient` (each with its `colorStops` and `colors`
+    overloads) are mirrored; `Brush.intrinsicSize`, `ShaderBrush` and `ImageShaderBrush` are not. A coordinate that is
+    infinite (a gradient's default end, the default radius) crosses as JSON null. A `SolidColor` brush is a colour, as in Compose.
+  - **`LineBreak` is its three presets** (`Simple`, `Heading`, `Paragraph`, plus `Unspecified`): Compose 1.12's strategy,
+    strictness and word-break parts are not public API, so `LineBreak(strategy, strictness, wordBreak)` is not mirrored.
+  - **`LocaleList` and `Locale` take tags only** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`); `Locale.current` and
+    `LocaleList.current` (the device's locale, a host fact) are not mirrored. `Locale` exposes `language` and
+    `toLanguageTag()` only.
+  - **Fields whose effect depends on the font or the engine** draw what native Compose draws on the same host: `fontSynthesis`,
+    `fontFeatureSettings`, `localeList`, `hyphens` and `textMotion` are not asserted to change a pixel with the test
+    fonts (the pixel gate holds, 0 differing, and what the host reads is asserted equal to Compose's value).
+  - **A `Color` in a gradient or a shadow may be a theme reference** (it resolves on the host, each composition, as a span's colour does).
+  Still missing: the rest of the list below (`Bullet`, `mapAnnotations`, the text-field and semantics uses).
+- **A listener runs a message after the tap.** The host sends the link's id; Compose's handler has returned by then
+  (K13: nothing the listener returns could cross). A `Url` link with a listener does not open its URL (as natively).
+- **The listener table is the last composition's.** A tap on a link of a string the guest has just replaced (before the
+  host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire. Remedy, guest
+  only and no wire change (the host treats ids as opaque): give each string version its own id range and drop a tap that
+  carries an old id.
+- **A `Url` listener cannot open the URL from the guest.** Compose's usual pattern (a listener that logs, then calls
+  `LocalUriHandler.current.openUri`) does not compile in the guest: `LocalUriHandler` is an error stub there. A `Url` with no
+  listener is opened by the host.
+- **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
+  `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
+  `onTextLayout`: error stubs (or missing) with the usual message.
+- **The editor reads none of it.** A screen that builds an `AnnotatedString` is RawCode in the editor (MS4-29's list).
+
+### U57. Per-frame value lambdas: what slice 1 of the binding leaves — OPEN, KNOWN DIFFERENCE (found 2026-12-09, MS4-51b slice 1)
+
+`LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
+`Modifier.absoluteOffset { … }` take the lambda; the guest probes it and the host evaluates its form each frame
+(COMPOSE_GENERATOR_DESIGN.md §37). What still differs from native Compose:
+- (Fixed in the review round of #422, recorded for the next reader.) The progress gate's 2 differing frames of 31 (352 ms:
+  11 pixels, 400 ms: 33) were the test's, not the binding's: native and guest were drawn 200 px apart in one window, and
+  Skia rasterises an arc's edge pixels by its window position. `nativeArcsTwoHundredPixelsApartDifferOnTheirOwn` draws
+  native Compose against itself 200 px apart and gets exactly those frames and counts; drawn at the same position (two
+  sessions), the gate is 31 frames, 0 differing, on the JVM and the iOS simulator.
+- **An unrecognised form throws only in a debug build** (the maintainer's ruling, 2026-12-09): a host that declares
+  `keliver.animationAudit@1` (debug builds) has `PerFrameLambdaException` thrown at the composition; any other host gets
+  the value at rest as a constant (no animation) and one report through `AnimationMismatches`. The build is the host's
+  for every refusal, whatever the lambda reads (a remote field only, a plain `var`, a write; fixed after the verify review
+  of #422): a widget stub (`LinearProgressIndicator(progress = { … })`) reads the host's features and throws there; a
+  `Modifier.offset { … }` is made outside a composable call, so its refusal is thrown (or reported) by the widget stub the
+  modifier is passed to, in the same composition: precisely, the NEXT stub to compose after the modifier is made, which
+  is usually that one but not always (a wrapper composable may compose another stub first), and only a stub that calls
+  `rememberModifierEvents` settles it (all generated stubs and, since the lows batch of 2026-12-13, `Shimmer`; one that
+  never composes afterwards leaves the refusal unsettled). A modifier made outside any composition waits for the next
+  widget stub. The debug-build sampled check is built since slice 2b (design §37.2): in a host that declares `keliver.animationAudit@1`, a remembered probe is probed AGAIN on its first reuse and every 16th after, and a form that differs from the one the host holds is reported through `AnimationMismatches` (never thrown: it runs in a recomposition that changed nothing). It is guest-side: it compares the guest's re-probe with the form the guest sent, not with a value the host reports back (that needs a new host-to-guest event; costed in §37.2), and it runs only when the stub is reused (a plain `var` that changes while nothing recomposes is found at the next recomposition). Since the remainder (design §37.3) it covers `graphicsLayer {}` blocks too (`PerFrameLayerSampler`: the first composition of the call site and every 16th, same guest-side comparison). For a remote per-frame input (`progress = { state.progress }`) it compares `in`, `out` and `ctor` and leaves the form's value at rest out: that is the newest value the host reported, which nothing observes and which changes by design (review of #471). `Modifier.offset { … }` is made outside a composable call, so its stub passes no build: the sampled check's flag is settled by the widget stub the modifier is passed to, as a refusal is (`settlePerFrameRefusals`), with the same limit: only a stub that calls `rememberModifierEvents` settles it.
+- **Slice 2b (design §37.2).** `graphicsLayer { alpha / translationX / translationY / scaleX / scaleY / rotationX / rotationY / rotationZ = … }` follows an animated value per frame (a version-2 `Layer:` form inside the block's command array; a setter set to a constant stays a recorded command; every other setter stays recorded and does not follow). A host that does not know the form command skips it and reports once: the layer then keeps the value at rest. `Density`'s `toPx`, `roundToPx`, `toDp` work inside `offset { }` at the host's density (`UiConfiguration.density`); `fontScale` and the `sp` conversions do not compile (they are `@Deprecated(level = ERROR)` members of the guest's `Density` with Keliver's message: the guest does not know the host's font scale). **Two animated values in one `graphicsLayer {}` block throw in a debug host** (review of #471): a fade plus a slide (`alpha = fade.value; translationX = slide.value`), or two values of one `updateTransition`, is the commonest `graphicsLayer` pattern and the layer follows ONE host value (`TWO_INPUTS`, "it reads two host values (…). A per-frame lambda may follow one host value"). In a debug host (`keliver.animationAudit@1`) the composition throws `PerFrameLambdaException` with that message; in a release host the layer keeps its value at rest and one report is made, so nothing animates. Workaround: one `Modifier.graphicsLayer {}` per animated value (they compose), or combine the targets in guest state and animate the result. Follow-up, costed: one form command per input (the probe perturbs one input at a time with the others at rest, groups the setters by the input they follow, refuses a setter that follows two; the host replays each form command in turn): about 1 day with a gate (guest probe 0.5 day, host loop 0.1 day, gate and tests 0.4 day). **Probe cost of a layer block** (review of #471): the 62 ms below is one PROBE, not a frame, but a probe is a cost to name. A `graphicsLayer {}` block is probed once when it first composes and, if it read `size`, once more at the host's size report (a block that did not read `size` is no longer recorded again at the report: `RecordedBlock`, since the review of #471), plus one probe per caller recomposition that makes a new block instance (a block capturing a value that changed). By the Mac ≈ A12/12 profile (guest-profile findings, PR #252) one 62 ms probe is about 0.75 s on the A12, so a screen with a size-reading layer block spends about 1.5 s of guest time at open, and a layer block in a list item is probed per item. The recording is kept per `RecordedBlock` (a `derivedStateOf`, re-run only when a state the block read changes), but the layer form is not kept in `PerFrameCache` and `PerFrameBudget` does not count layer re-probes (a layer block that re-probes every frame is not reported). Costed follow-up: keep the form in `PerFrameCache` keyed like a lambda and count it in `PerFrameBudget`, 0.25 day; the fit-snap early exit below applies to it too. **The probe's density is the guest's view of the host's**: a subtree the host gives its own `LocalDensity` is not seen. `absoluteOffset()` with no arguments now reaches Keliver's message. **Probe time in QuickJS** (2026-06-04 engine, this Mac, median of 50): pass-through 1.0 ms, `p * 0.3f + 0.1f` 19.6 ms, lerp 19.3 ms, clamp 4.7 ms, rounded offset 3.7 ms, a layer block with three followed setters 62 ms (1 833 lambda calls). The affine cases cost ~18 ms more than the pass-through at the same 230 calls: the fit's snap (25 candidates, each checked against every probe in emulated `Float`) is the cost; an early exit when the unsnapped fit already reproduces every probe bit for bit is the obvious saving (done since design §37.3: a fit that is already exact skips the other 24 candidates; a fit that is not still searches, so those figures are the worst case). A phone's time is not measured.
+- **Silent wrong pixels, by design of the probe** (review of #422): a lambda that is wrong only between probe points (a
+  narrow branch or spike that is continuous where probed), that depends on inputs beyond about ±2^24, or that overflows
+  an `Int` in its own arithmetic draws the probed form without an error. A plain `var` changed after probing likewise.
+- **A listed field read outside a per-frame lambda is reported** (design §37.3): `val p = state.progress` in a body, or in an
+  event handler, is an ordinary observed read, so the host reports the field to the guest on every change while it moves. Said once per
+  message in every build (`AnimationMismatches`), naming the field. The read is legal; it is only the cost the binding avoids.
+- **Side effects outside snapshot state run 230–440 times per probe** (a log line, a counter, analytics), with no error;
+  snapshot writes are refused. Every message says so.
+- **Probes are remembered since slice 2a** (design §37.1): a lambda instance's form is a `derivedStateOf` keyed on the
+  states it read, so a recomposition that changes none of them costs no probe (`recompositionsThatChangeNothingDoNotReprobe`).
+  What still costs a probe: a NEW lambda instance (one that captures a value that changed: the Compose compiler
+  remembers a lambda only while its captures are stable and equal), a changed spec or label of its animated input, and a
+  refused lambda (never remembered, so its report is not lost). The cache keeps the 256 most recently used lambdas. A
+  call site (the lambda's class) whose remembered probe runs again more than 30 times within one second (the guest's
+  monotonic clock) reports once, naming its parameter text (`PerFrameBudget`); a new instance is a first probe and does not
+  count. (On Kotlin/JS, the production guest, every function has the same class, so call sites pool into one budget:
+  two sites that each re-probe 16 times a second report together. Since design §37.3 the key also holds the generator's
+  site text, so two different STUBS (`LinearProgressIndicator(progress = …)`, `Modifier.offset { … }`) no longer pool; two literals
+  passed to the SAME stub still do on Kotlin/JS, because the generator cannot see the user's literal. On EVERY platform the budget is keyed on the class, so all live instances of one literal share it: a grid
+  of 31 or more items, each with `offset { if (editing) … }`, re-probes every instance on one guest-state change and
+  gives a false "changes every frame" report. And a gap: a caller that recomposes every frame with a lambda capturing a
+  changing guest value makes a new instance each frame; each is a first probe, never counted, so the costliest pattern
+  escapes the budget. Both are accepted for 0.5.0: the report is a release-build signal, not an attribution.)
+  **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
+  after it, drawing the value at rest first, is the remainder's, about 0.5 day, after the A12 timing: the maintainer,
+  2026-12-15). Its time on QuickJS and on a device is not measured. **A write a `derivedStateOf` cannot see** (Compose's
+  own included): a state written straight into the global snapshot that created it, before that snapshot advances,
+  overwrites its record in place. The normal guest paths advance it first (a composition takes a mutable snapshot; the
+  recomposer applies the global snapshot before it checks derived states; events, effects and `snapshotFlow` collectors
+  write before one of those). Two narrow ways remain: a BACKWARDS write in composition (the body writes a state created in
+  the same composition after a stub read it; Compose's lint warns about it), and a `Modifier.offset { … }` built outside
+  composition (an event handler or an effect) with two writes in one epoch and a read between them. The unit tests write
+  through a mutable snapshot, as a guest does.
+- **A host widget removed while the guest's object lives draws `fb`.** A `SwipeToDismissBox` that leaves while its
+  hoisted `state` is still read by a bar elsewhere: natively the bar keeps the last `progress`; here its form draws the
+  probe-time value at rest (often 0), because a per-frame field never re-probes. Rare; no report. A form whose id no widget
+  in THIS root has registered (another root's object is never consulted) draws `fb` the same way.
+- **A widget that appears mid-animation starts at the target.** Each host widget runs its own copy of the input's
+  animation (as MS4-20's animated parameters do: a first composition's `animate*AsState` starts at its target), so an
+  indicator or offset that enters while the guest's animation is running, or a lambda that starts reading the value
+  mid-way, shows the target where native Compose shows the value in flight.
+- **A rounded component may be one pixel off** where the exact value is within 4 ULPs of a half (`roundToInt()` of a
+  fitted line: the probe test measured 9 of 6 002 inputs for `-120x + 24.4`). The gate's frames never land there.
+- **`Density` has no members in the guest**: `offset { IntOffset(8.dp.roundToPx(), 0) }` does not compile; write pixels.
+- **The guest probes in its engine's arithmetic**: on Kotlin/JS a `Float` is a double until its bits are taken, so the
+  probed values follow the guest's double arithmetic, not native `float32`. On Node, `p * 0.3f + 0.1f` (one rounding in
+  the lambda, two in the host's `Float` multiply and add) differs from the lambda by an ULP at 1 431 inputs of the dense
+  sweep, within the tolerance; the snap still chose `0.3f` and `0.1f`, so the host computes what native Compose computes
+  and the ULP is the guest's own. The QuickJS check (the remainder) measures it on the guest's engine.
+- **The editor reads a per-frame lambda as RawCode** (`PerFrameIngestTest`): the screen round-trips byte for byte and other
+  properties edit surgically, but `progress = { … }` and `offset { … }` cannot be edited in the portal. MS4-29 owns it.
+- **Remote-object fields are inputs since slice 2a** (design §37.1): a field (or no-argument `Float` function) a class
+  lists in `perFrameFields` (today `SwipeToDismissBoxState.progress` and `requireOffset()`) is the form's input, read by
+  the host from its own state each frame (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`:
+  41 frames while a finger drags and the box settles, 0 differing pixels, 0 batches, on the JVM and the iOS simulator). Such a form is `PerFrameForm`
+  version 2; every other form stays version 1. What still differs: (a) two host values in ONE lambda or `graphicsLayer {}` block (a field and an animated value, or two
+  animated values) are a form only as a SUM, a PRODUCT, or a SHIFTED or SCALED PRODUCT `k + m·f(x)·g(y)` of one form of each (`{ state.progress * fill }`, `alpha = p * q`,
+  `{ 1f - state.progress * fill }`, `alpha = 1f - p * q`, `p * q + p + q`; design §37.4, MS4-51b remainder:
+  the form is `in` and `in2` with `sum`/`prod`/`sprod`/`y` components, wire version 2; `1f - p * fill` is bit for bit, a product whose parts have a clamp
+  or a scale that is not a power of two is within 8 ULPs, not always bit for bit, where `p * fill` is exact); anything else (a curve of
+  the product, a division, a branch, a clamp of the product, `lerp` of three values, a third value, an `offset {}` over two values) is refused with the message that names both values and the forms the host evaluates; (b) any other field of a remote object is an
+  ordinary observed read, a constant of the form that the host's report re-probes, so a lambda over a field nobody listed
+  (`PagerState.currentPageOffsetFraction`, `AnchoredDraggableState`'s `lastVelocity`) steps at the report's rate, at most
+  once a frame, one frame late (U51's lag), with no report (`AnchoredDraggableState.offset`, `requireOffset()` and
+  `progress(from, to)` are inputs since MS4-47's remainder, design §41.4: a hand-written class sets its own metadata, class 1005
+  member 4; in a probe `progress` is the clamped line, without Compose's 1e-6 snap); (c) before the host has a value, `requireOffset()` throws in
+  the guest outside a per-frame lambda, as Compose's does; inside one the probe uses the value it knows, or 0, and the
+  host draws the form's fallback while its own state has no offset (NaN).
+- **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
+  `() -> Dp`/`() -> Color`/`() -> Int` parameters.
+- **`Modifier.absoluteOffset()` with no arguments** gets Kotlin's "no value passed for parameter `x`", not Keliver's
+  message: the error stub for the `Dp` overload (`absoluteOffset(x: Any?, y: Any? = null)`) keeps its first parameter
+  required because the name is taken (the generic rule, `ErrorStubs.functionStub`, which avoids ties with the real
+  overload), and its message still says `absoluteOffset` is not in the generated API although the lambda overload is.
+  Passing `x` reaches the message. Narrowing the rule to names whose real overload is callable without arguments is a
+  generator change for MS4-51b's remainder.
+
+Owner: MS4-51b's remainder (the MS4_PLAN row).
+
+### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
+
+The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)
+are snapshots: the number Compose's jar held at generation. A host on a newer Compose renders its own value for a parameter left
+at its default (the host evaluates the default), but a guest that READS the constant (`Modifier.size(ButtonDefaults.IconSize)`)
+keeps the old one until the guest is regenerated against the new Compose (the same bound as every snapshot, design §5). Not mirrored,
+each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap` and `.ProgressAnimationSpec`,
+`WideNavigationRailDefaults.ModalExpandedProperties`, `DatePickerDefaults.YearRange` and `.AllDates`, and `TooltipDefaults.caretSize`
+(`DpSize`); and `PagerDefaults.BeyondViewportPageCount`, deferred (reading it would make Pager's `beyondViewportPageCount` a wire
+property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` are mirrored from their design tokens
+(the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
+`.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
+
+### U64. A guest `draggable` reaches its callbacks one guest frame late, and what a native drag consumes does not cross — OPEN, RECORDED (found 2026-12-10, MS4-47 slice 1; design §41); (6) FIXED (design §41.3)
+
+`Modifier.draggable(rememberDraggableState { delta -> … })` runs the gesture on the host and sends each delta, the start and the
+stop to the guest as events, so (1) the guest's state changes **at least one guest frame after the finger moved**: a visual that
+follows the drag reads guest state and lags it (`offset { … }` binds through MS4-51b), where native Compose's state changes in the
+same frame; (2) `onDragStarted` and `onDragStopped` run in the widget stub's composition scope (it has the guest's frame clock;
+launched undispatched, so started still runs before the first delta; fixed in the review round of #429). As in Compose, a
+cancelled drag calls `onDragStopped` with velocity 0 and cancels no running callback. The difference: the scope is per WIDGET,
+not per modifier, so a removed `draggable`'s still-suspended callback is cancelled only when the widget's LAST such modifier
+leaves (two `draggable`s on one widget, one removed: its callback keeps running, where Compose would cancel that node's); (3) the guest's `DraggableState` has only
+`dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is an ERROR stub, and a custom
+`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's type is a placeholder) and
+`ExtraDraggable` (513) carries no handle for it, so a guest `collectIsDraggedAsState` cannot work: **a gap to add after the freeze
+as a defaulted property (nothing is reserved now; one line for the 0.5.0 freeze checklist)**; (5) the host sends no report for an
+`onDragStarted` / `onDragStopped` left at its default (no event, no cost); (6) **handles are positions in the widget's chain**, so
+an event in flight after the guest drops `draggable` (a stream of deltas makes the window real) can reach whichever event element
+now has that index (`onSizeChanged` would read the drag's words as a size). **FIXED (design §41.3):** a handle is now
+`generation shl 16 or index`, the generation kept per widget stub and changed when the element at an index changes kind or leaves;
+the host echoes it unread, the sink drops an event whose generation is not the table's (and its payload words), counted in
+`StaleModifierEvents`. Compatible with an older host or guest (the wire's shape is unchanged; an old peer keeps the old behaviour).
+**Remaining gap (found in the review of #472):** a `draggable` replaced by one with a DIFFERENT `DraggableState` at the same index
+keeps its generation (same modifier name), so the rest of a gesture in progress goes to the NEW state. Compose cancels the gesture
+when the state changes (`DraggableNode.update` resets pointer input). A user sees the new state keep following the drag it
+did not start (not verified on a device), only when a screen swaps the state under a finger that is down:
+rare. Follow-up, about 0.5 agent-day (0.25–1): put the state's identity in the kind (as the remote object's now is), so the old
+gesture's events are dropped; ending the host's own gesture as Compose does (a wire change the host resets on) is about 1.5 days more.
+**Not in the guest, by K13 (errors that name the alternative):** `rememberScrollableState { delta -> consumed }`,
+`ScrollableState(…)` and `Modifier.scrollable` (every overload except the ones over a `ScrollState`, real since slice 3, §41.2), and a guest **implementation** of `NestedScrollConnection` (`@SubclassOptInRequired`, an ERROR-level marker
+naming the host-side connections). A guest object passed to `Modifier.nestedScroll` anyway (after opting in) is left out: a debug
+host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
+once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
+**Slice 2 (design §41.1):** (7) a guest `transformable` is told its zoom, pan and rotation one guest frame late, as a drag is (U64 (1));
+`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`. (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
+`heightOffset` and `contentOffset` the guest reads are the host's as of the last report (at most one a frame), so a guest visual
+that follows the collapse lags it by a frame; the bar itself collapses on the host in the same frame. A guest write to `state.heightOffset`
+is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the other two take only the state: `canScroll`, `snapAnimationSpec`
+and `flingAnimationSpec` are ERROR overloads (they are answered per scroll on the host, K13). (10) A behaviour is registered in its
+root's registry when the bar that takes it composes: a `nestedScroll(sb.nestedScrollConnection)` on content with NO bar taking `sb` is
+reported once, a frame after composition, as a connection the host does not have (it still applies if a bar registers later: the
+registry is observable, so the modifier then resolves). (12) **Two bars that take one behaviour** each make their own host state and
+behaviour (the guest's single state proxy gets both reports, the last write wins): the connection drives the newest-registered bar's
+host state, so the other bar does not collapse with it where in Compose both would; when the newest bar leaves, the older one's
+connection is back. Not shared per root and id (costed above 1.5 h).
+**Slice 3 (design §41.2):** (13) an `AnchoredDraggableState`'s fields (`currentValue`, `settledValue`, `targetValue`, `offset`, `lastVelocity`,
+`isAnimationRunning`) are the host's as of its last event, a guest frame after the host moved; a visual that follows the drag reads the
+guest's copy one frame late — **except in a per-frame lambda since MS4-47's remainder (design §41.4)**: `Modifier.offset { IntOffset(
+state.requireOffset().roundToInt(), 0) }` and `progress = { state.progress(A, B) }` are probed over the state's offset (class 1005, member 4,
+version-2 forms) and the host evaluates them against its own state each frame (same source on the JVM: 41 frames, 0 differing, 0 batches;
+the iOS simulator: the same, 41 frames, 0 differing, 0 batches). A read of `offset` anywhere else is still the guest's copy, one frame late; `lastVelocity`, `isAnimationRunning`
+and the values are not inputs. (14) `anchoredDrag { }`, `settle`, `dispatchRawDelta`, the decay spec of `animateToWithDecay` (a
+`DecayAnimationSpec` has no guest value; the host's default `exponentialDecay()` applies; the four-argument overload is an error with its message) and
+the deprecated `startDragImmediately` overloads are errors or absent; `overscrollEffect` and `interactionSource` of `anchoredDraggable` are not sent.
+`AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold, animationSpec)` works since the remainder (§41.4) by answering the
+threshold in advance: the guest evaluates `positionalThreshold` at the distances between neighbouring anchors and 0 when the wire is built
+and sends the table, so the lambda must be a pure function of the distance; its result is the guest type `AnchoredFlingBehavior<T>`, taken
+only by the `anchoredDraggable` overloads that require it (a declaration typed `TargetedFlingBehavior` does not compile). The velocity
+threshold (125 dp/s) is not a parameter of Compose's `flingBehavior`. `animateToWithDecay`'s command starts on the host a guest frame or
+two after a native call would (8 of 31 frames differ in that lag). (15) A guest `updateAnchors` snaps the guest's copy at once but the host's state a frame later; a drag or an
+animation running on the host when anchors change restarts as in Compose. A host state made again (the modifier left composition and
+came back: behind an `if`, a lazy item scrolled away and back) starts at the guest's CURRENT value, as Compose's hoisted state keeps its
+position; an explicit `updateAnchors(…, newTarget)` rides the wire until the host reports that it has applied THOSE anchors (each
+`updateAnchors` is numbered, the host's report ends with the number it has applied; a report from before the host composed them does not
+clear the target). `interactionSource` is not sent: `collectIsDraggedAsState()` on one is never true in the guest.
+(16) `scrollable(ScrollState)` makes one host state per widget (as `verticalScroll` does): the same `ScrollState` on two widgets scrolls
+two host states, and the guest cannot read its `value`. (17) **FIXED (design §41.4, MS4-47's last item).** The host reported the offset and the velocity on every frame of every drag,
+settle and `animateTo`, even for a screen that reads only `currentValue`. Now they are reported only once the guest has read them
+(`RemoteObject`'s rule): the guest's first read outside a per-frame lambda goes through the read-signal channel
+(`RemoteObject.observe`, which writes no state), into the wire's `observed`. Unread, a ten-frame drag and its settle send 2 reports
+instead of 28. What stays: until the host's first report arrives (one guest-host round trip, two frames in the test) a first read
+presents the guest's copy: the current value's anchor whenever the state is not animating, and Compose's `isAnimationRunning` is false
+during a finger drag too, so a first read mid-drag shows that anchor, possibly far from the finger, for those frames (measured: read
+at drag frame 5, guest 0.0 on frames 5 and 6 against 54 and 66, right from frame 7; `AnchoredReadGateTest` case 4). Not fixable guest-side
+(only the host knows the offset); the same latency as every read of `offset` outside a per-frame lambda (13). `lastVelocity` keeps its
+last reported value (0 only if none came) until its first report. A guest from before this (its wire lacks the marker `ReadGatedReports`) is
+still reported both on every change.
+
+### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
+
+**Fixed (MS4-29d).** `ComposeSyntax.bind` now takes, among candidates that all leave defaults unused, the one with the fewest
+unused defaults, only when every parameter name the candidates share has one type in all of them (the compiler's rule as
+`OverloadResolutionProbeTest` records it). `padding()` binds to `padding(horizontal, vertical)` (#2); `AsyncImage(model,
+contentDescription)` binds to the overload without `placeholder`/`error`. A pair that types a shared name differently stays
+ambiguous (`EditorFormsIngestTest.theOverloadPrefixRuleNeedsTheSameTypesOnTheSharedParameters`). Write-back follows: removing
+both of `padding(horizontal, vertical)`'s arguments is now surgical (`ComposeWriteBackTest`). **Alias names (review of #449):** the
+value table also reads the widget API's alias names of call-record types, and only those the generator emits from its
+`widgetAliases` (`KeyboardOptions`, `FabPosition`, `TooltipAnchorPosition`, `NavigationItemIconPosition`,
+`ExposedDropdownMenuAnchorType`, `ContentType`, `ImeAction`, `KeyboardCapitalization`, `KeyboardType`,
+`PasswordVisualTransformation`, `VisualTransformation`); the hand-written `BorderStroke`, `IntrinsicSize` and `ColorFilter` are not
+aliases and read as before. The original record:
+
+
+`OverloadResolutionProbeTest` runs the compiler on an overload pair of `padding`'s shape, `g(h = 0, v = 0)` against
+`g(s = 0, t = 0, e = 0, b = 0)`: a no-argument call compiles and takes the overload that leaves fewer defaults unused. The recognizer
+reads the same call as RawCode ("ambiguous between overloads"), because it applies the compiler's rule only where one overload's
+parameters are a prefix of the other's with the same names and types (`animateContentSize()`). Cost: RawCode, never a wrong pick.
+If it is ever widened, follow the compiler's rule (fewest unused defaults) and only for overloads whose parameter types are equal.
+
+### U61. Each animated value costs about 0.12 ms of guest time on an opening screen (an estimated 1.5 ms on the A12): the headroom is thin, and the audit's K = 2 is provisional — OPEN, MEASURED ON THE MAC, AUDITED (found 2026-12-05 in MS4-20b; measured and partly reduced in MS4-20d, 2026-12-09)
+
+**Symptom.** A first composition reading N animated values (`animate*AsState`, transitions) costs
+about 0.12 ms per value in QuickJS on the Mac (200 rows: 26 ms plain against 48.5 ms animated). **Every
+A12 figure here is an estimate: the Mac's time at ratio 12, not measured on the phone** (about 1.5 ms
+per value). Against G ≤ 25 ms with R0's simple open at 22.4 (a 2.6 ms headroom from that one screen),
+the estimate puts one value inside and two outside. On the Mac's open step (simple detail, 5 interleaved
+rounds, wall time): +0.28 ms at N = 2, +0.50 at 4, +0.96 at 8 (an estimated +3.4, +6.0, +11.5 ms on the
+A12).
+
+**The audit's K = 2 is PROVISIONAL and noise-tolerant** (maintainer's ruling, 2026-12-09; the owner may
+overturn it). By the estimates one value fits and two do not, which would argue for K = 1, but the
+ratio is unmeasured, the headroom comes from one screen, and a warning at K = 1 would fire on almost
+every animated screen. So it warns from the third value, and is set again from B1's A12 case. Evidence
+that K = 2 is already tight: the library's own Gate B-e reference panel (`GuestAnimatedPanel`, three
+values) trips it, and `AnimationAuditTest` now expects that one advisory.
+
+**Where it goes** (200 rows, first composition, warm medians of 7 interleaved rounds, QuickJS on the
+Mac, 1 ms resolution; `readlog=200,variants=plain+state+callonly+bypass+animated`): plain 26; a plain
+Compose `remember { mutableStateOf }`, written and read in composition, 34 (+8: Compose's own floor
+for any state); the `animate*AsState` call with its value unread 34 (the call site alone adds about
+0.025 ms per value beyond that, from the next row); with the value read and the log switched off
+(`bypass`) 39; with the log 48 (+9: **the log plus sending the reference**, about 0.045 ms per value:
+switching the log off also means the stub finds no entry, so no `AnimatedRef` is built into the modifier
+or sent, which is why this share is larger than the log's own append and match). **That split holds for
+the first composition only.** A retarget pass: plain 20, state 42, call only 31, bypass 49, logged 60;
+there the plain state costs more than the call that contains one, so the parts do not add, and those
+numbers are approximate.
+
+**What MS4-20d did.** The call site now keeps the `AnimatedRef` (and so the spec's JSON) it built and
+rebuilds only when the spec, label, threshold, end value, transition or segment differs; a
+`KeyframesSpec` keeps its wire form (a caller who changes a `KeyframesSpecConfig` after building the spec
+and passes the same instance again keeps the old reference: build a new spec). Before and after, in one
+interleaved run: 50 → 48.5 ms on a first composition (1.5 of the 24 ms above plain, 6%; just outside the
+noise: 49.5–51 against 48–49) and 62 → 61 ms on a retarget pass (**within the noise**: 61–62.5 against
+60–62; not a measured saving). The rebuild was not the bulk. Nothing on the wire changed. A debug-only
+audit (host feature `keliver.animationAudit@1`) reports once when more than two animated values are
+first composed in one pass.
+
+**Left.** The log plus sending the reference (about 0.045 ms per value), the call site's State (about
+0.025), and Compose's state floor (about 0.04), which no library change removes. Options, not built: a
+per-parameter static fast path for a value whose target never changes (the stub would skip the log
+when the call site's target was the same at every pass and no spec change is possible: needs the
+host to key on it); fewer snapshot writes (one `mutableStateOf` per call site is what `State` costs).
+Costed at about 1 day each with a frame-by-frame test. **They wait for B1's A12 case** (maintainer's
+ruling, 2026-12-09; SHOW_BEFORE_COMPUTE.md): if the A12 shows the headroom binds, the fast path is built
+first, then fewer snapshot writes, and K is set again from the same measurement.
+
+### U52. The Material 3 carousels — CLOSED by MS4-50b (found 2026-12-08, MS4-50); what stays different is listed here
+
+`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel` and `HorizontalCenteredHeroCarousel` are generated (design §35): a guest
+window (`rememberCarouselWindow`) and a host renderer in the carousel's real `CarouselItemScope`, `CarouselState` as a G2 remote object.
+What stays different from Compose:
+- `carouselItemDrawInfo` (a synchronous read of the item's size and mask) and `rememberMaskShape` are error stubs; `maskClip` and
+  `maskBorder` work, on the host's real scope.
+- A custom `flingBehavior` is an error (the carousel's own applies). `CarouselState.scroll` and `dispatchRawDelta` (a lambda, a
+  synchronous answer) and `scrollIndicatorState` are error stubs; `animateScrollToItem`'s `animationSpec` is Compose's default.
+- `CarouselState` has no public layout info, so the guest's window follows the items the host composed (widened to `currentItem`): a
+  very fast fling shows placeholders until the window's report arrives (the pager's and the staggered grid's behaviour).
+- **No fling prediction (review-419, L2).** The uncontained carousel's default fling does not snap, so an ordinary fling there
+  (not only a very fast one) can show placeholders at the leading edge until the window follows; predicting from `itemWidth` is a
+  follow-up. The multi-browse and centered hero carousels advance one item per fling.
+- **A pinned item widens the window (L4).** The host's viewport runs from the lowest to the highest composed item, so an item pinned
+  far away (a focused one) makes the guest compose every item in between. `visible()` also counts items composed beyond the
+  viewport as laid out, which NF5's recorder reads.
+- **The offset fraction is lost on restore (L5).** `initialItem=currentItem` restores the item, not an uncontained carousel's
+  position inside it: it comes back at the item's start.
+- **Other scoped modifiers still apply first (M2).** Only the carousel's masks apply at their place in the guest's chain; `weight`,
+  `align`, `matchParentSize` and the lazy and pager item modifiers (`fillParentMax*`, `animateItem`) still apply ahead of the
+  unscoped ones, so `padding(8.dp).fillParentMaxWidth()` differs from Compose. A follow-up moves them (design §35).
+- `CarouselDefaults.multiBrowseFlingBehavior` has no named error stub: a guest that calls it gets an unresolved reference, not
+  the message (not checked against the jar; `noSnapFlingBehavior` and `singleAdvanceFlingBehavior` have stubs).
+- Google's five carousel samples stay `android-only` (`R.drawable`, `stringResource`, `activity`); same-source tests stand in.
+- `LoadingIndicator` and `ContainedLoadingIndicator` are not in the pinned material3 (nothing to do until a Compose bump).
+
+Also recorded for the generated rail (MS4-50):
+- Its explicit `colors(...)` overloads (`WideNavigationRailDefaults.colors(containerColor, …)`, the item's likewise) are error
+  stubs: their parameter defaults name non-public properties (`WideNavigationRailDefaults.containerColor`, design §6), which
+  cannot cross to the host; a guest uses `colors()` (the host's own defaults).
+- The guest's `railExpanded` follows an OBSERVED field of the state, which the host reports at most once a frame (the U51 rule,
+  though this is not a slot): the items switch layout one report after the host's rail does. Read `targetValue`, as Google's
+  samples do (the report comes at the start of the animation); `currentValue` flips at its end. `WideRailPanel` uses `targetValue`.
+- `WideNavigationRail(state = …)` ingests as RawCode in the editor (the state is a value outside the ED0 table, as the drawer's is);
+  MS4-29 owns that.
+
+### U54. Semantics actions: the answer is dropped, and what has no guest form — OPEN, RECORDED (found 2026-12-07, MS4-45 slice 2; maintainer's rulings 2026-12-08)
+
+- **The Boolean a guest's action returns is dropped** (K13, design §34): the host answers `true` to the accessibility
+  service at once and sends the action to the guest as an event. An action the guest cannot perform must be LEFT OUT of
+  the block (`if (canPageDown) pageDown { … }`), not answered `false`: on a native screen Compose's `pageUp`/`pageDown`
+  answer `false` at a list's edge, and a guest that always offers them has TalkBack announce success at the edge. Adopters
+  read this on each action's declaration (`SemanticsActions.kt`), here, and in §34.
+- **An event whose action is gone is dropped.** The event carries the action's position and a 16-bit hash of its kind and
+  label; if the guest's list shifted before the host applied the new one, the action with that hash runs, else none does
+  (said once on the console).
+- **Permanent gaps for 0.5.0** (error stubs whose messages say so): `getTextLayoutResult`, `scrollByOffset`,
+  `getScrollViewportLength`, `indexForKey` (the host needs the guest's answer in the same call; the host's own Text and
+  lists set them), `onImeAction` and `performImeAction` (the host's text fields carry their own IME action; Compose
+  deprecates the second). **Built (MS4-45's remainder, design §34):** the two scroll axis ranges, as numbers. **Backlog:** the non-text kinds of `FillableData`
+  (`createFromBoolean`, list index, date). `toggleableState` is built (slice 2's fix round).
+- **Text is text only.** `setText`, `insertTextAtCursor`, `onAutofillText`, `setTextSubstitution` hand the guest
+  `AnnotatedString(text)` without spans; `onFillData` hands text data, and a `FillableData` of another kind arrives with
+  `textValue == null`. A text of N characters is N+3 protocol events (acceptable for accessibility).
+- **Wire:** `ExtraSemantics` (511) has two new fields with defaults. A bundle from before sends none (the defaults fill
+  them in: `SemanticsWireJsonTest`). A host from before the fields decodes the element with Zipline's own Json, which
+  ignores the two unknown keys (`SemanticsWireJsonTest`), so it applies the properties and silently DROPS the actions.
+  After the 0.5.0 freeze a change of this kind needs a new tag.
+- **Scroll axis ranges are a frame behind the guest's state** (MS4-45's remainder): `horizontalScrollAxisRange` and
+  `verticalScrollAxisRange` take a `ScrollAxisRange(value, maxValue, reverseScrolling)` whose lambdas the guest
+  evaluates where the block is written (a state they read recomposes that writer) and sends as numbers; the host's lambdas
+  return the LAST numbers received, so TalkBack/VoiceOver may read the position one guest frame or message old.
+  - **What freezes (native stays right).** The numbers are read ONCE per run of the block, in the writer's composition. A
+    range whose modifier is built where that composition does not track the reads keeps its FIRST numbers: a
+    `remember { Modifier.semantics { verticalScrollAxisRange = … } }`, a hoisted `val`, a modifier built in a callback, or a
+    lambda that reads a value that is not snapshot state (a plain field). Native Compose reads the lambda each time the service
+    asks, so it stays right; the guest leaves TalkBack/VoiceOver with a stale position and a wrong "scroll forward/backward"
+    offer at rest (at the end of the content it still offers forward). **Workaround:** build the semantics modifier in
+    composition (not inside `remember`, not hoisted) and read snapshot state (`mutableStateOf`) in the lambdas. Not reported
+    at run time in this PR; reporting it the way #422's per-frame refusals do (a modifier made outside a composable call) is
+    a possible follow-up.
+  - **Cost, unmeasured.** The writer recomposes on every frame a read state moves (native never does), and each time the
+    whole modifier chain of the node is resent, `block` and `actions` included. A scroller that moves every frame pays this
+    every frame; U61's guest-time headroom is already thin. A range lambda that reads an input #422 binds per frame (§37)
+    brings that per-frame recomposition back, against §37's "nothing crosses while the input moves".
+  - **Non-finite numbers.** A NaN crosses as 0 and an infinity as the largest finite float (JSON has neither). NaN to 0 is not
+    equivalent for `value`: Android offers scroll forward only when `value < maxValue`, NaN never is and 0 can be, so a guest
+    whose `value` is NaN is offered scroll forward where native offers none. ±infinity to ±`Float.MAX_VALUE` is equivalent on
+    Android (both clamp to the same integer, the percentage is about 0) but is not oracle-identical (`Infinity` against
+    `3.4028235E38`).
+  - **Editor.** A semantics block with a range is RawCode in the editor (`SemanticsBlocks.kt`: a lambda value is not a
+    recorded command), like one with an action.
+  - Only a custom scroller needs this: a guest `verticalScroll`, `horizontalScroll` or lazy list
+  is Compose's own on the host, whose range is exact (`ScrollAxisRangeTest`; a block WITHOUT ranges on a guest
+  `verticalScroll` keeps the host's own range, tested). A host from before the fields ignores
+  them (no range, as before); a bundle from before sends none. Wire: eight fields with defaults on `ExtraSemantics` (511).
+- **`SwitchDefaults.IconSize`** (a design-token constant) is not built: a general Defaults token-constant mechanism is
+  MS4-45c (after MS4-50); see U49. A screen with `semantics { onClick { … } }` stays RawCode in the editor (D14; MS4-17i).
+
+### U51. A K3 slot that branches on a remote object's observed field lags the gesture by one frame — OPEN, KNOWN DIFFERENCE (found 2026-12-07, PR #408 review; maintainer's ruling)
+
+A custom `PullToRefreshBox(indicator = { if (state.distanceFraction > 0f) A() else B() })` (or a swipe background reading
+`state.dismissDirection`) is not a K7 error: K7 is a slot whose TYPE has a host-state parameter (`SlotKind.kt`), and these slots
+are K3. The guest reads an observed field of the remote state, which the host reports at most once a frame (G2, MS4-43), so the
+branch shows the previous frame's value. Measured (`ContainersTest.aBranchOnAnObservedFieldLagsTheMovingPullByAtMostOneFrame`,
+a moving pull, 14 frames): native flips at frame 1, the guest at frame 2; **1 frame differs in text and in pixels**, then they agree.
+On a device the trip through QuickJS may make it more than one frame (not measured).
+
+Do: a visual that must track a gesture every frame uses the host widget (the default `PullToRefreshDefaults.Indicator`, drawn by the
+host from its own state: 0 differing pixels) rather than branching on a remote state's observed field. Owner: MS4-43 records the
+latency; MS4-51a decides whether a debug-build report of such reads is worth building.
+
+### U50. A guest built WITHOUT `dev.keliver.compose-manifest` carries no `keliver.compose`, and a host admits it ungated — OPEN, RECORDED; CLOSED BY R1/R5 (found 2026-12-07, MS4-23 R3)
+
+- The cross-check (design §33.1) fails the build only for a guest that applies the plugin. A guest that does not (every
+  guest today: the scaffolders and the reference app do not apply it) writes no field, however many generated groups it
+  uses, and a host reads "no field" as "needs nothing". It cannot be detected from the compiled JS: a production compile
+  removes the marker (design §33.1's table).
+- Closed in two parts: the scaffolders and docs add `id 'dev.keliver.compose-manifest'` to the guest build, and write
+  `requiredKeys.add("100")` for an app with components (R1/R5, MS5's tools release); and MS4-32's host refuses a bundle that
+  needs a generated group but carries no field (the 0.5 line's host serves only the generated API, MS4-32 D1).
+
+- **MS4-32 R1 (PR in review): partly closed.** The scaffolder (`keliver-new-publish-target`) applies the plugin and writes
+  `requiredKeys.add('100')` for an app with components, on the 0.5 line only; the templates' gate refuses a bundle with no
+  field on a host that renders only generated groups (design §33.1, "R1"; since MS4-32 slice 2 the 0.5 line's host is
+  that host, `servesLegacySchema=false`, owner decision D1). **Still open:** the 0.4 line's legacy-only host still admits
+  a guest built without the plugin ungated (it renders no generated group, so nothing is lost).
+- **The coil renderers use the process's Coil singleton (MS4-32 slice 2, library backlog).** The generated coil group's
+  `AsyncImage` renderers load through `SingletonImageLoader`, so the 0.5 host's `lineWidgetSystem` sets one for the
+  process. The standalone host does that with `setUnsafe` (it owns the process). An Android `--embed` host never touches the
+  singleton (`OWNS_COIL_SINGLETON` is false; Coil's `setSafe` would still replace a factory set earlier and win over an
+  `Application`'s `SingletonImageLoader.Factory`), so the embedded guest's images load through the app's loader (its
+  interceptors, cache, authentication), or through Coil's default loader when the app sets none (the embed library ships
+  `coil-network-okhttp`). **An iOS `--embed` host still calls `setUnsafe`** (`keliver-new-ios-host.sh` writes the same
+  line file): harmless in a Swift app, but it replaces the singleton of a Compose Multiplatform app that uses Coil. The
+  real fix, renderers that take the host's `ImageLoader`, is a library change and a backlog item.
+- **Freeze (maintainer's ruling 2026-12-09):** a scaffolded 0.5 app with components, and any 0.5 guest with a generated group
+  on its classpath, now writes `keliver.compose`. No publish-side refusal: 0.5 libraries are not on Maven Central before
+  0.5.0 (the freeze), so such bundles come only from local-maven or snapshot builds; every channel that may hold one is reset
+  at the freeze (MS4_PLAN C3a), and MS4-32's declarations must not admit a bundle built before it.
+- **Detection misses (low):** the scaffolder's "this app has components" misses a renamed lock (`lock = …`), a version-catalog
+  plugin alias and a binary convention plugin; it then writes no `requiredKeys` (the plugin still writes the field when the
+  group is on the classpath; only the fail-closed check is lost). Fix when it matters: read the lock's path from the
+  plugin's setting, or have the plugin require key 100 itself.
+
+Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
+
+### U49. Semantics: callback members, `FillableData`, and three Google samples that still differ — NARROWED by slice 2 (found 2026-12-06, MS4-45)
+
+- **Closed by slice 2 (U54 has what remains):** the callback members (`onClick`, `onLongClick`, `customActions`,
+  `onFillData`, `setText`, `scrollBy`, the page, expand and dismiss actions) and `FillableData` (text) are built (§34).
+  They were error stubs.
+- `AutofillableTextFieldWithFillableDataSemantics` now compiles past semantics and stops at `state.edit { replace(…) }`
+  (`TextFieldBuffer.replace`, MS4-15's text-field mirror), so it is NOT matched by slice 2; its manifest reason is `MS4-15 [replace]`.
+- `SwitchWithThumbIconSample` does not compile for a reason that is not semantics: `SwitchDefaults.IconSize` is a design-token
+  constant (`SwitchTokens.IconHandleSize`) the Defaults mirror does not snapshot (MS4-45c, after MS4-50: every public
+  constant of a mirrored `*Defaults` object whose type crosses). The `WideNavigationRail` samples
+  (MS4-50 generates the rail: design §35): the collapsed, expanded and responsive samples now need only the icons
+  (MS4-19: `FavoriteBorder`, `MenuOpen`, …); the two modal samples need `ModalWideNavigationRail` (the overlays group, not
+  generated). All stay in `samples.manifest` with their reasons.
+- MS4-45's remainder closed the scroll axis ranges (U54 says how, that they lag the guest's state by a frame, what freezes, the per-frame recomposition and chain-resend cost (unmeasured) and the non-finite cases).
+- K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
+  perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
+- FIXED by MS4-17i: a screen with `Modifier.semantics { … }`, `clearAndSetSemantics { … }` or `testTag(…)` ingests with 0 RawCode
+  (the block is kept as its recorded commands, `SemanticsBlocks`; a callback member or a read stays RawCode with its reason).
+  Remainder: `with(scope) { … }` does not add that scope to the recognizer's scope chain (pre-existing; the call stays RawCode),
+  and an explicit `this@Outer.X(…)` is a dot-qualified call the recognizer does not claim (also RawCode).
+- A semantics block is recorded where `Modifier.semantics {}` is written (not on the widget's stub), so a state it reads
+  recomposes the writer.
+
+Plan: docs/COMPOSE_GENERATOR_DESIGN.md §34 and MS4_PLAN's MS4-45 row (the remainder, and its freeze condition).
+
+### U48. Core's containers: what a guest cannot do yet — OPEN, NARROWED (found 2026-12-05, MS4-18 slice 2; narrowed by the remainder PR)
+
+Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enum events cross by name),
+`rememberSwipeToDismissBoxState(initialValue)`, `NavigationDrawerItem`'s `shape` and `colors`, and a guest
+`PullToRefreshDefaults.Indicator`. What is left:
+
+- `rememberSwipeToDismissBoxState(confirmValueChange = …)` and `(positionalThreshold = …)` do not exist in the guest (K13/K12: the
+  host needs the answer at once): passing one is a compile error, not a message.
+- `SnackbarHost`'s `snackbar` slot is the host's: it takes a `SnackbarData`, which has no mirror, so a guest cannot theme its
+  snackbars (owner decision 7). `showSnackbar(message, actionLabel, withDismissAction)` crosses; `SnackbarVisuals` and `duration` do not.
+- Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only (no `WindowInsets` mirror, Gate B part b).
+  Passing one is the error overload.
+
+Plan: docs/MS4_PLAN.md, "MS4-18's remainder".
+
+### U47. A running transition value whose OWN target does not change is not re-created when the transition's state changes — OPEN, RECORDED; HOST-ONLY FIX LATER (0.5.x) (found 2026-12-05, MS4-20e review)
+
+Compose's `Transition.updateTarget` resets every child animation on a target-STATE change, so a child whose own target
+is unchanged is still re-created (with `interruptionSpec` when it was running and its spec is not a spring). The host
+runs each value on its own and sees only its value's target, so it does nothing when that target is unchanged (a value
+that is the same in B and C, A to B then to C mid-tween: native switches it to the interruption spring toward the same
+target, the host keeps the tween). The guest now also sends a per-transition target-state counter (`"seg"`, beside
+`"tr"`; the host decodes it and ignores it). Fix: a per-GUEST registry of transitions keyed by `"tr"`, using `"seg"` to
+re-create every value on a state change; it also fixes U46. Design §28 ("What still differs"), pinned by
+`aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` (native against native: `...NativeRecreatesAnUnchangedTarget...`).
+
+### U46. A settled transition value retargeted while another value of its transition still runs starts one frame late on the host — OPEN, CAUSE KNOWN (found 2026-12-05, MS4-20e)
+
+In `updateTransition`, a value that has settled while a sibling value of the same transition is still running (alpha
+`tween(100)` done, colour `tween(400)` running), then given a new target, starts its new animation at the last frame's
+time in native Compose (`TransitionAnimationState.updateAnimation` `delayed`s it by the running transition's play
+time) and at the next frame on the host, which runs each value on its own. One frame (16 ms) late: the 96 ms frame of
+`aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` differs by the whole box, largest channel
+difference 17 of 255; every other frame agrees. A value that is itself still moving when retargeted matches (MS4-20e).
+Fix: the host's values of one transition share a running state (a per-guest registry keyed by `"tr":<id>`, which also
+fixes U47), host-only. Design §28.
+
+**Costed 2026-12-15, re-costed 2026-12-16 (not fixed in the parity-u43-u46 PR).** The fix needs a start time the host
+must supply: `AnimationState.animateTo(..., sequentialAnimation = true)` starts at the STATE's own `lastFrameTimeNanos`,
+which for a settled value is its old last frame, so a settled value does not borrow its sibling's frame time as
+`animateTransitionValue` (`Animation.kt`) stands. The property has no setter, but a frame time CAN be supplied: the public
+`AnimationState` constructor takes `lastFrameTimeNanos` (confirmed against animation-core 1.12.2: the generator's
+`values.report.md` lists `<init>(typeConverter, initialValue, initialVelocityVector, lastFrameTimeNanos, finishedTimeNanos,
+isRunning)`), and so does the public extension `AnimationState.copy(value, velocityVector, lastFrameTimeNanos, finishedTimeNanos,
+isRunning)` (confirmed 2026-12-16 with `javap` on animation-core-desktop 1.12.0: `AnimationStateKt.copy(AnimationState,
+T, V, long, long, boolean)`, plus a `Float`/`AnimationVector1D` overload). Two routes:
+- (a) Keep Compose's frame code. Hold the state in a `mutableStateOf` (the returned `State<T>` reads through it); on a
+  retarget of a settled value while a sibling runs, swap in `state.copy(lastFrameTimeNanos = <the transition's last frame>)`
+  and keep `animateTo(..., sequentialAnimation = true)`; an interrupted value keeps its own state and frame time.
+  Needs step (1) below only.
+- (b) Own loop: replace `AnimationState.animateTo` with the same loop on `TargetBasedAnimation` and a `startTimeNanos` chosen
+  from the clock, carrying value, velocity vector and `isRunning` as `AnimationState` does (read animation-core 1.12.2
+  `SuspendAnimation.kt` and `Transition.kt` `TransitionAnimationState.updateAnimation` first). The fallback if (a)'s copy
+  does not exist or swapping the state breaks the first frame.
+Steps: (1) a per-guest `TransitionClocks` registry (owner: the guest's host session, reachable like `LastReference`'s owner),
+keyed by the reference's `"tr"`, holding the transition's last frame time and a running count, updated by each running
+value's frame; (2) route (a) or (b); (3) with `"seg"`, re-create every value on a target-state change (U47).
+Cost: the earlier 1.5 agent-days (with U47) assumed (b). With (a), step (2) shrinks to a few lines, so about 1 agent-day
+remains (steps (1) and (3) and the tests, about two thirds of the estimate); with (b), 1.5. Tests: flip
+`aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` and
+`aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` to equality, on the JVM and `iosSimulatorArm64Test`.
+
+### U45. A guest's default keyboard action (`defaultKeyboardAction`, `performDefaultAction`) runs a message late and can order against `LocalFocusManager` calls — OPEN, ACCEPTED FOR 0.5.0 (found 2026-12-05, MS4-17d review)
+
+A handler's request for Compose's default (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) crosses
+as a request counter on the field's `keyboardActions`/`onKeyboardAction` wire and runs on the host after the handler
+returns (docs/COMPOSE_GENERATOR_DESIGN.md §30). A `LocalFocusManager` command (`moveFocus`, `clearFocus`, MS4-44) in
+the same handler travels on another wire, so the host applies the two in tree order, not call order: a late default
+can run before or after the focus-manager command whatever order the handler wrote them in. The tree may also have
+changed by then (a removed field's default is lost, harmless since its focus clears). Workaround: do not mix a
+default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
+defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
+
+### U44. `SecureTextField` does not exist, and `PasswordVisualTransformation(mask)` is an error — OPEN, ROW MS4-17e (found 2026-12-05, MS4-17d)
+
+A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextField` (a `TextObfuscationMode` mirror and a
+`Char`), which are not generated: the `TextFieldState` overloads take no `visualTransformation`. Use a `String` field
+with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
+says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
+
+### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — NOT OURS: the same difference exists between two identical NATIVE panels (investigated 2026-12-15; found 2026-12-05, MS4-20b)
+
+**Investigated 2026-12-15.** The three pixels are (63,25), (61,59) and (60,60) of the 200x240 slot: anti-aliased edge pixels
+of the box's top-right and bottom-right corners, with coverage differing by up to 8 of 255 (alpha 0.722 against 0.753 at the first).
+Control `u43ControlNativeTwice` (`AnimationFamilyTest`): the SAME native panel in BOTH slots of the harness's Row, no guest, no
+host, differs in exactly the same three pixels with the same largest channel difference 8. So neither the generated
+`background` renderer, the shape converter, nor the guest's tree is the cause (the guest builds `RoundedCornerShape` and
+`background(color, shape)` with the same values as native); two identical native draws at the two Row positions anti-alias
+those corner pixels differently (Compose/Skia raster, not Keliver). Nothing to fix; the harness's `alpha(0.9f)` on the
+Dp panels stays (a layer draws both slots the same). Pinned by the control and by `aStaticRoundedBoxWithoutALayerDiffersByThreePixels`
+(which now also asserts the three pixels), so a Compose/Skia change that removes it shows. Both exact assertions pass on the
+JVM and on `iosSimulatorArm64Test` (2 tests, 0 failures, 2026-12-16): iOS rasterises the same three pixels, so one pin serves both. Not found: WHY the second slot
+differs (a sub-pixel offset of the second box in Row was not measured); that is the platform's, not worth more.
+
+(Original entry:)
+
+`Box(Modifier.size(48.dp).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))`, with no `alpha`, `graphicsLayer` or
+other layer, renders 3 pixels differently (largest channel difference 8 of 255) in the guest on the host's generated
+renderers than in native Compose. Bisected in MS4-20b (`AnimationFamilyTest`: `aStaticRoundedBoxWithoutALayerDiffersByThreePixels`,
+`aRoundedBoxSizedByAnAnimatedDpAtRestDiffersByTheSameThreePixels`): it is **static** (no animation involved) and the same
+with a size from an animated `Dp` at rest, so it is not animation's and not MS4-20b's. A layer (a constant `alpha(0.9f)`)
+draws both the same, which is why the animation panels carry one (with a comment). The corpus's static rounded
+backgrounds pass at 0 px at other sizes, so it may depend on the size/radius pair or on anti-aliasing at the corners.
+Next step: find the pair of renderers (the generated `background` and `Modifier.size` application vs native) and
+compare the clip or draw order. The two bisect tests fail when it is fixed: then remove the alpha from the Dp panels.
+
+### K-Color. The guest `Color.toString()` prints `Color(0xFFFF0000)` where Compose prints `Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)` — KNOWN DIVERGENCE, not to be fixed (maintainer 2026-12-05, PR #397)
+
+A JVM-only debug string (keliver-compose-values `Color.kt`); Kotlin/JS prints `1.0f` as `1`, so matching it on the JVM would not fix a device. Google's `SelectableSample` shows it and is an exact listed difference in `keliver-compose-google-samples/expected-differences.txt`.
+
 ### U42. Tools 0.3.18's `keliver-new-editor` wrote a dead JetBrains Space repository, so a new editor could not resolve its plugins — FIXED ON MAIN (#335), in the next tools release (found 2026-11-28)
 
 `keliver-new-editor.sh` wrote `maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")` twice
@@ -2953,6 +3552,13 @@ with the post-1.8.2 runtime both tests fail as before, every removal a
 this. **The quarantine stays and the root cause is open again**; point 3 above and
 the "defer to the next compose-toolchain bump" decision no longer hold.
 
+**Re-run 2026-12-16 (C12 prep, main `a2436bd46`, Kotlin 2.4.21 / CMP 1.12.2): still
+fails, identically.** Both `@Ignore`s removed locally (not committed) and
+`:keliver-protocol-guest:jvmTest -PkeliverWithTestApp --tests '*ProtocolTest'` run: 8 tests,
+2 failed (the same two), every `Remove` `detach=false`, no re-`Add`. Output in
+[`docs/superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md`](superpowers/evidence/c2-c12/c2-api-diff-2026-12-16.md).
+The quarantine stays; the candidate repeats the run.
+
 **Owner.** Keliver.
 
 ---
@@ -3072,3 +3678,258 @@ When you fix one of these:
    version with the fixing commit hash.
 3. Open a corresponding GitHub issue + link to the commit so external
    integrators can find it via search.
+
+### U53. `AnimatedContent`'s outgoing content is a copy: it stops following the guest's state while it leaves — OPEN, KNOWN DIFFERENCE (MS4-20c, found 2026-12-08)
+
+The guest composes only the CURRENT target's content (design §36). When the target changes, the old content stays on the host
+for as long as Compose's exit runs, but it is the widgets the guest last gave the host for that key; the guest has removed them,
+so nothing updates them any more. Native `AnimatedContent` keeps recomposing the leaving content with the state it captured.
+What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
+
+- **The leaving content stops following the guest's state** (a counter that keeps ticking inside the old content stops at the
+  value it had when the target changed). Its HOST state is kept through the exit: a scroll position and a running host animation
+  (an infinite transition, an `animate*AsState` reference) match native at 16/96/192/304/400 ms and settled
+  (`leavingContentKeepsItsHostStateThroughTheExitLikeNative`; one render call site keeps each widget's host state, #415's H1).
+- **Guest effects and `onDispose` run when the TARGET changes**, not when the exit is over: the guest disposes the old content at
+  once, native disposes it at the end of its exit (`theGuestRestartsAContentThatIsChosenAgainMidExitWhereNativeReusesIt`).
+- **A to B to A mid-exit rebuilds A**: the guest composes a new A (its `remember`ed state is new, its effects run again), and
+  the new widgets mean new host nodes (a scroll position is lost and sent again by A's own command), where native reuses the
+  leaving A (`aChangeBackMidExitBuildsANewAWhereNativeReusesTheLeavingOne`, `theGuestRestartsAContentThatIsChosenAgainMidExitWhereNativeReusesIt`).
+- **Clicks on the leaving content are dropped**: the protocol detaches the removed nodes and switches their events off, so the
+  click never reaches a guest node that no longer exists; native would deliver it.
+- A batch that changes A's children and is followed by one that switches to B before the host recomposes leaves the leaving
+  copy without that change (it is snapshotted when the host recomposes; at most one frame of A's state is lost).
+- **On a host that does not declare `keliver.animatedContent@1`, native's semantics tree has one more (empty) top-level
+  node** than the guest's for `AnimatedContent` and `Crossfade` (pixels equal; found when #415 made Google's
+  `SimpleAnimatedContentSample` and `CrossfadeSample` compile; #422's review L2). Cause, confirmed 2026-12-19 (MS4-20c review
+  fix): without the feature the guest draws the content in a plain `Box` (D2), which has no semantics node, where Compose's
+  `AnimatedContent`/`Crossfade` has one; with the feature declared both samples render equal trees (`GoogleSamplesTest` now
+  declares it, as the 0.5 production-host template does, and the two expected differences are gone). An adopter host that
+  does not declare the feature shows this accessibility difference (one empty node fewer). Fix: declare the feature (the
+  `keliver-init` 0.5 host template already does); the fallback does not emit the node, because the host without the feature
+  is the one that cannot draw `AnimatedContent`.
+- Nothing enforces that a node under these widgets is never pooled for reuse (`Modifier.reuse` is not in the generated API
+  today); an exit longer than the host's leak-detector threshold would be reported as a leak (unlikely at normal durations).
+
+This is accepted for 0.5.0 (maintainer's ruling 2026-12-09, as the MS4-20b reversal mismatch the owner accepted on 2026-12-05).
+Also different: `label` does not reach the host (N5), a `SizeTransform` whose spec depends on the measured sizes is an error
+(the guest probes three sizes and refuses a spec that differs), `slideInVertically { it }` style offset lambdas and the
+`initialOffset`/`targetOffset` lambdas of `slideIntoContainer`/`slideOutOfContainer` are compile errors (the container's size is
+a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
+
+Do: put a state that must keep running in the leaving content on the host (an animated reference), keep guest state that must
+survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c
+records it; a fix would keep the leaving content alive in the guest for the exit's duration (the host would report its end).
+
+### U62. `menuAnchor` is applied at the front of the modifier chain; two exposed-dropdown samples still do not compile — OPEN (MS4-17h, found 2026-12-12; the defaults part CLOSED by MS4-17h2, design §40 (5))
+
+CLOSED by MS4-17h2: `ExposedDropdownMenuDefaults.TrailingIcon(expanded, modifier)`, `.textFieldColors()` (every colour a theme reference; `selectionColors`
+left to the host), `.ItemContentPadding` and `Modifier.exposedDropdownSize(matchAnchorWidth)` generate, and `TextFieldState.setTextAndPlaceCursorAtEnd`,
+`setTextAndSelectAll` and `clearText` are extension functions as in Compose. Google's `ExposedDropdownMenuSample` compiles as guest code.
+Still not compiling: `EditableExposedDropdownMenuSample` (it imports `androidx.compose.ui.text.substring`, `CharSequence.substring(TextRange)`) and
+`MultiAutocompleteExposedDropdownMenuSample` (`TextRange`, `TextFieldState.edit`/`selection`, the same import): both need a guest `TextRange`.
+`textFieldColors` has Compose's 38 colour parameters, each defaulting to its theme colour; `selectionColors` is the one left out (a
+`TextSelectionColors` is not on the wire yet: a later wire append at a new level). The guest `TextRange` is its own small slice (~0.5 day,
+no wire or lock; `MultiAutocomplete…` also needs `TextFieldState.edit { }`, costed separately).
+
+A scoped modifier of a based group (`menuAnchor`) is applied at the FRONT of its widget's modifier chain, not at its place in the chain
+(core's carousel masks are in place). Compose applies `Modifier.padding(16.dp).menuAnchor(t)` with the anchor inside the padding. The
+padding sample `ExposedDropdownNestedPanel` cannot show the difference: the menu is sized and placed from the box, not from the anchor.
+What does differ: the anchor's tap area (a tap in the padding ring opens the menu in Keliver, natively it does nothing), offsets
+(`offset(…).menuAnchor()`: the hit area stays at the un-offset position) and the accessibility bounds (role, click action and
+description on the outer, padded bounds). Workaround: write `menuAnchor` first in the chain, or put the padding on a wrapper. An in-place attempt (from `applyGenerated`) made taps stop reaching
+`onExpandedChange` and was dropped.
+
+Compose's deprecated no-argument `Modifier.menuAnchor()` (still in material3 1.9) is not generated either: older code that calls it
+gets an unresolved reference; use `menuAnchor(type)`.
+
+Do: write `menuAnchor` first in the chain (or put the padding on a wrapper). Owner: the slice that moves scoped modifiers of a based group
+to their place in the chain (item 3 of MS4-17h2's brief; not attempted in MS4-17h2, see design §41).
+
+Do: write the trailing icon yourself (`Icon` with `Icons.Filled.ArrowDropDown`), pass `colors` from `TextFieldDefaults`, and size the
+menu with the box's default (`matchAnchorWidth = true`). Owner: the next overlays slice (a config line each for the object member, the
+factory and the scope's second modifier; no new generator feature is expected).
+
+### U65. A theme reference's own fields read as unspecified: `typography.titleMedium.fontSize` is not the host's value — FIXED by MS4-14d (design §44.1, 2026-12-19; was OPEN, KNOWN DIFFERENCE: MS4-14, review of #447; maintainer's ruling 2026-12-15)
+
+**Fixed:** the style and shape store what the guest set; the public getters (`fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`; a
+`ShapeReference`'s four corners) answer the host's value from the snapshot; `copy`, `merge`, `equals` and the codec use the stored
+fields, so a read never becomes an override. Still true: before the host's first snapshot a read answers unspecified / zero, and
+`LocalTextStyle` (no snapshot entry) reads unspecified. The text below is the problem as found.
+
+The theme snapshot (design §44) makes `Color` reads (`colorScheme.primary.luminance()`, `.red/.green/.blue`) the host's values. A
+text-style reference is different: `MaterialTheme.typography.titleMedium` is a `TextStyle` whose reference name is
+`typography.titleMedium` plus the fields the guest set, and `fontSize`, `lineHeight`, `letterSpacing` and `fontWeight` of it read
+as UNSPECIFIED (Compose answers 16.sp, 24.sp, 0.15.sp and 500). They stay so because those fields are the *override* the host
+merges over the reference (design §6): a getter that answered the theme's value would turn into an override as soon as the style is
+copied (`style.copy(color = c)`), and the host would stop following its own theme. The same holds for a `Shape` reference's corner
+sizes (a guest cannot read `shapes.medium`'s radius).
+
+Do now: read a theme style or shape from the snapshot (`ThemeSnapshotState.current.textStyles["typography.titleMedium"]`,
+`.shapes["shapes.medium"]`; null on a host without `keliver.themeSnapshot@1`).
+
+Follow-up (MS4-14d, about 1 agent-day, the reviewer's design): store the override fields in private properties, let the public getter
+resolve a reference from `ThemeSnapshotState` (a state read, like `Color`), and make `copy`, `merge`, `equals`, `hashCode` and the
+codec use the stored fields, so a read never becomes an override; a same-source test of `titleMedium.fontSize` against native.
+
+### U66. `HorizontalPager` / `VerticalPager` with explicit arguments draw a grey placeholder where page 2 should be on a device at density 2 — OPEN; the density-2 hypothesis does NOT reproduce on the JVM (MS4-05c, 2026-12-19) (found 2026-12-15, MS4-33 slice 1, review fix of #450)
+
+**MS4-05c (2026-12-19): the JVM reproduction did not reproduce it, so no fix was made.** `PagerDensityTest` (same-source, so it also runs on the iOS
+simulator) renders the corpus's four pager samples (both orientations, defaults and explicit) natively and as a guest at a WINDOW density of 2
+(`renderPair(density = 2f)`: 720 x 1280 px for the 360 x 640 dp slot), once with the guest told `UiConfiguration.density = 2` (what a device host sends) and
+once with the guest told density 1 on a density-2 window (the mismatch `CorpusGoldenAndroidTest` has had, whose `guestOnHost` default density is 1.0); the test
+loops over `guestDensity` in {window, 1}, and both are pixel-equal and semantics-equal (as is window 1 with the guest told 1). The guest's pager window (`LazyWindow`, `ViewportSizedStrategy`, `MeasuredViewports`) counts PAGES and rows, never pixels or dp, and the
+host reports first and last visible page indices, so a pixels-versus-dp error in the window sizing is not in the code (read through in MS4-05c). What differs on
+the emulator is therefore something else Android has and the Skiko window does not (the activity window around the slot, the platform's layout and timing of the
+first `visiblePagesInfo`, the instrumentation thread). **The next corpus-golden run records the evidence:** for each sample that differs,
+`CorpusGoldenAndroidTest` now writes `<index>-events.txt` (the host's events to the guest, i.e. its viewport reports) and `<index>-wire.txt` (the
+guest's batches), so the nightly shows whether the host asked for page 2 and the guest ignored it, or the host never asked. Both ids stay in the Android
+expected lists until that is read. The older notes follow.
+
+On the Android emulator (API 35, 720 x 1600 px, density 2) the corpus's `#explicit` pager samples differ between native Compose and the guest:
+126,085 px (horizontal) and 108,892 px (vertical); the guest's tree has no `text=[Page 2]` node. They do not differ on the JVM or the iOS
+simulator (density 1). It is NOT a harness artefact: the same counts result with the guest pumped on the UI thread and a settle-until-stable
+loop (up to 20 extra frames), so the window does not settle, it is wrong. Probable cause (unconfirmed): the guest pager composes only the pages
+its measured viewport asks for (`LazyWindowSizing`) and the viewport it reports is in pixels at density 2. Follow-up (about 0.5 day): reproduce
+in a JVM test with `Density(2f)`, fix the window sizing, drop both ids from `CorpusGoldenAndroidTest`'s expected lists. The corpus run lists them
+with their bounds until then.
+
+### U67. A new non-optional member of an extra modifier breaks a newer host on an older bundle: the extras lock does not record defaults — FIXED in the MS4-23 hardening draft PR (2026-12-19; found 2026-12-16, MS4-23 review L1)
+
+**Fixed (design §33.3):** the lock reads each member's default from the schema sources (`--extras-source`) and records `default`; generation fails
+naming a new property of an existing extra that has none, and a lost default is refused (`ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`,
+`theLockRecordsEachMembersDefault`). Members that already lack a default stay: their level never shipped. The original report follows.
+
+`keliver-api.xml` carries no `default=` for a modifier member, and the extras lock (design §33.2) reads only that file. Suppose a modifier gains a member
+without a default. A newer host admits an older bundle (`extras@1 ≤ 2`), then throws `MissingFieldException` in `decodeFromJsonElement` when the
+bundle's modifier omits the field. Neither the lock nor `ApiMerger` refuses it. The hole predates the extras key. The append-only lock is the natural place to
+require a default, which means reading defaults from the schema sources instead of the XML.
+
+### U68. A change inside a JSON-in-string member of an extra is invisible to the extras lock — FIXED in part in the MS4-23 hardening draft PR (2026-12-19; found 2026-12-16, MS4-23 review L2)
+
+**Fixed in part (design §33.3):** each such member declares its JSON shape in a `@jsonShape` line above its parameter in `Extras.kt` (511's `actions`, 505's
+`transition`), the lock records it (`jsonShapes`), and a changed or removed line is refused: add a new member instead
+(`ExtrasLockTest.aChangeOfAJsonInStringMembersShapeIsRefused`). **Still open:** the lock cannot see the encoder or the decoder, so a code change that leaves
+the line alone is not caught (the encoder and decoder tests hold the code to the line). `boundsTransform` (518) carries `@jsonShape ""` (it holds no JSON today), so a later
+spec in it is refused and must come as a new member.
+The original report follows.
+
+511's `actions` entries and 505's `transition` are strings that carry JSON. The lock sees the member and its type, not the shape of the string, so a new
+action kind cannot move the level, and the KDoc says nobody edits the member by hand. Until the lock reads such shapes, a change of that kind needs a new
+member (so a new level), and §33.2 says so.
+
+### U69. Two PRs that each add an extra both write extras level 2, and a merge that keeps both passes every check — FIXED in the MS4-23 hardening draft PR (2026-12-19; found 2026-12-16, MS4-23 review L3, plausible)
+
+**Fixed (design §33.3):** `scripts/keliver-lock-levels-check.py`, run by CI's `Compose-generated group is fresh` step on a pull request, refuses a new entry,
+member or wire field in any group's lock (or the extras lock) whose level is not above the base branch's level; its self-test
+(`scripts/keliver-lock-levels-check-selftest.sh`) runs first. A lowered level is passed only as the pre-freeze reset (level 1, every `since` 1, base lock not
+frozen); any other lower level is refused. **What is caught where:** on a pull request, against the base tip (the merge ref); on a push to main, against the
+previous main tip (`github.event.before`; a force-push is skipped, since its previous tip need not be an ancestor), which catches two pull requests that merged on old green checks (main has no branch protection). **What is not:** the
+push run detects the collision after the merge, it does not prevent it; the fix is then the ordinary one (regenerate on main, commit). The original report follows.
+
+The check recomputes from the merged lock, so a resolution that keeps both PRs' `since: 2` passes. After the freeze, a host built between the two merges could
+declare `extras@2` without the second extra, and the gate would admit a bundle that needs it. A possible guard: CI compares the lock with the base branch's, and
+refuses a level that two entries share across a merge. (The pre-freeze reset in MS4-23 regenerates at level 1 and does not meet this.)
+
+### U70. Three editor findings from the 2026-12-16 D14 round-trip — the column-0 move FIXED in MS4-30 slice 3 (PR #474) and its undo byte-exact through the relay, the other two OPEN (found 2026-12-16)
+
+Found in the D14 run (compile, ingest, device screenshot, write-back round-trip) of the screens PR #449 covers. The first is fixed in MS4-30 slice 3; the other two are open.
+
+- **`MoveNode` write-back lands at column 0 and leaves an empty `item { }`.** Moving a node into a container writes it at the start of the
+  line (no indentation of the container's body) and the source container keeps an empty `item { }` block behind. The file compiles; the
+  diff is noisy and the formatter must run.
+  **FIXED in MS4-30 slice 3 (PR #474), with one remainder:** Moving a statement into or out of a one-line lazy block (`item { Text("Header") }`) used to write it at column 0. Write-back now opens the
+  block first (its statements on their own lines, one step in), whitespace only.
+  **Checked 2026-12-19 (the follow-up below was costed, then not built): through the relay the undo of that move, and its redo, DO restore the file
+  byte for byte** (`OneLineBlockUndoRelayTest`: a move into and out of a one-line block, undo, redo, undo; a block the author wrote on several lines
+  is never touched). The relay already keeps the text of every document it wrote or read (F4, `DocumentService.knownTexts`) and an undo that brings the
+  document back to one of them writes that text again, so a second memory of "blocks write-back opened" would repeat it. The undo stacks are in
+  memory and every read of the file that changes it clears them (with the remembered texts), so the cases the follow-up worried about are:
+  an edit then an external change = nothing left to undo, and the author's file is never rewritten by it (tested); a relay restart = no undo stack
+  at all (tested: the move back made BY HAND is document-equal, whitespace apart). **What remains:** only that last case: after a restart, or
+  after a read of the file, moving the statement back by hand leaves the block opened (whitespace only; the file compiles; `git diff` shows
+  the reopened block). Closing it then needs the memory the follow-up describes, which cannot be told from an author's multi-line block
+  after a restart, so it would have to be a persisted per-file record; not built, low value. Layer by layer:
+  the pure `WriteBack` call (no relay) still restores the document and leaves the block opened. `InspectorWriteBackTest` (`aTextMovedAfterAOneLineItemsTextLandsAtTheBlocksDepth`, `…Before…`) checks the file after the undo reads
+  back as the same tree, with no statement at column 0 and the original once whitespace is collapsed, and that it is NOT byte-equal. What
+  `git diff` shows after the undo of a move in `LazyColumn { item { Text("Header") } item { Text("Footer") } }`: both blocks changed from
+  `item { Text("Header") }` to `item {` / `Text("Header")` / `}` (the same for the footer), and nothing else. Why the bare call cannot do
+  better: write-back is stateless per write, so at the undo it cannot tell a block it opened from one the author wrote on several lines
+  (collapsing every single-statement block would rewrite source nobody touched); the relay's remembered texts are what make its undo exact.
+  An in-memory record of the opened blocks would not cover the restart remainder above either: only a persisted per-file record would.
+  Also fixed there: moving the only statement out of an `item { }` block deletes the emptied block in the same batch, and its undo restores the file
+  byte for byte (that case is exact). U71 (the made-up root of a multi-statement body took no edit) is fixed; its edits, reorders and inserts are
+  undone byte for byte, on generated and on legacy screens.
+- **`{ }` handlers without Bindings ingest as RawCode.** A lambda handler (`onClick = { }` and its kin) on a screen that declares no
+  Bindings is recognized as RawCode instead of a handler, so the node cannot be edited visually.
+- **`AsyncImage` drew blank on the emulator in the D14 run; the cause is UNKNOWN.** Not yet reproduced apart from that run (network,
+  Coil on the host, the URL and the guest's call record are all unchecked).
+
+### U71. Four editor findings from the 2026-12-16 D14 round-trip — the made-up root's refused edits FIXED in MS4-30 slice 3 (PR #474), the other three OPEN (found 2026-12-16)
+
+Found in the same run (PR #460's screens). The first is fixed in MS4-30 slice 3; the other three are open.
+
+- **Write-back refuses every edit on a screen or component with a made-up root.** When the recognizer cannot name the file's root
+  composable it invents one; every edit to such a file is then refused by write-back. **FIXED in MS4-30 slice 3 (PR #474):** edits, reorders and inserts are written and undone byte for
+  byte, on generated and legacy screens; a statement placed first goes after the component's `val` locals.
+- **The made-up root is selectable and shows the legacy inspector with inert controls.** Selecting it opens the old inspector, whose
+  controls do nothing.
+- **A local `val` followed by a `Column` body ingests as 2 RawCode.** The statements before the root composable and the composable
+  itself are each recognized as RawCode.
+  **FIXED in MS4-29f (draft PR):** on a Compose-shaped component a plain body-level `val x = <expression>` (no `var`, delegate, annotation
+  or parameter shadow) placed before the first composable statement is code the editor leaves alone: no node and no RawCode, so the root is
+  the composable itself (no made-up wrapper), and an edit is written and undone byte for byte (`ValBeforeRootIngestTest`). Still RawCode: a
+  `val` AFTER a composable (moving a node above it would no longer compile), a `var`, a delegated local (`by remember`),
+  a local that shadows a parameter, and a widget that READS the local (`Text(greeting)`: the local is no binding). A legacy (Redwood
+  schema) component stays opaque on a local it cannot read, as K6 says.
+- **A component with a multi-statement body overlaps in component editing.** The statements' boxes overlap on the canvas.
+
+### U72. A carousel left part of an item off its first item records as if it were at item 0 — OPEN (found 2026-12-18, MS4-36 slice 2, PR #478)
+
+NF5's frame recorder records a scroller only at its origin (docs/SHOW_BEFORE_COMPUTE.md, FrameOrigin). Material 3's
+`CarouselState` exposes no scroll offset (its pager state is internal, and it does not override `canScrollBackward`), so a
+carousel's origin is `currentItem == 0` while it is not scrolling. A carousel the user flung and stopped with a tap less than
+half an item off item 0 reads as at its origin: the frame is recorded with item 0 exactly placed, and the next open's replayed
+frame shows it so until the guest runs, then the carousel moves by that part of an item. A held drag counts as scrolling and
+blocks, and the guest's `scrollToItem` lands on an item, so this is the only way in. Fix: read the offset through the pager
+(Material 3 would have to expose it) or block the write for a carousel whose last scroll ended without a snap.
+
+### U82. A Text that Material does not lay out blocks the Shell frame of its screen — FIXED (found 2026-12-19, MS4-36 slice 2c; fixed 2026-12-19)
+
+**Fixed:** a text widget that is not in the host's composition (never composed in the recorded state, or composed and since
+gone: every one of the 9 samples) draws nothing, so the recorder is answered with its own line lengths, as for a description
+(`FrameHooks.drawnLines`, `FrameHooks.NotComposed` for a renderer that never allocated hooks). The renderer tells the hooks it
+composed (`composed`, a `SideEffect`, only while a recorder listens): a text that composed and has no layout is drawn and not
+measured (or its layout is pending), and still blocks as `notMeasured` (fail closed). The recorder decides two frames after the
+ready edge (`FrameLayoutWatch`), so a text that is going to compose has composed by then; once a hidden text shows (a label
+floats, `AnimatedVisibility` shows) its layout answers, so no stale placeholder is replayed (`aTextHiddenThenShownIsMeasuredOnceShown`).
+Placeholders hold line lengths only: a text field's typed text is never a text widget's string. All 9 samples are now recorded at
+`Shell` and replay as tall as live (`frame-gate-shell.expected.txt` lost its 9 `notMeasured` lines). A host that records without
+providing `LocalFrameListening` cannot get a Shell frame with a drawn text read as not composed: the recorder answers
+`notMeasured:noListening` for any text unless the UI layer called `FrameObserver.listeningProvided()` (`TreehouseContent` does,
+when it provides the listening; a host that wires a recorder itself must, as the corpus harness does;
+`FrameRecorderTest.shellWithoutAListeningBlocks`). What remains: a late-filling host slot that fills at replay but not at record
+time draws a placeholder of unmeasured width there, so its content could shift at the hand-off. The original report follows.
+
+NF5's `Shell` level replaces every text with a placeholder of the same lines, so the recorder asks each text widget for the lines its
+layout reported (`TextLines`) and writes no frame when a widget has none (`not recorded: notMeasured:<tag>`, fail closed). A `Text`
+that Material composes but never lays out in the state it was recorded in has no lines: a `TextField`'s placeholder, prefix or suffix
+under a floating label, a collapsed `ExtendedFloatingActionButton`'s text, an `InputChip`'s, and the content of an
+`AnimatedVisibility` that is not visible. `ProductCorpusFrameGateTest.theProductCorpusAtShellKeepsEveryHeight` lists the 9 corpus
+samples (`frame-gate-shell.expected.txt`: all `#explicit`, all `notMeasured:10000007`, the `Text` widget). A screen with a labelled
+text field that also has a placeholder or a prefix therefore gets no `Shell` frame (`Whole` is unaffected). No height ever moves: the
+write is refused. Fix: the host answers an unlaid text with the line lengths of its own text (the way `notDrawnStrings` do) when its
+widget says it is not drawn (it knows `visible` and the label state), or the corpus's states are split so only drawn texts are measured.
+
+### U73. `InfiniteProgressIndicator` (animation-core's sample) draws its three dots in one phase where native staggers them — FIXED (found 2026-12-19, MS4-05c; fixed 2026-12-19)
+
+Google's `InfiniteProgressIndicator` sample has three dots, each scaled by an infinite transition (`infiniteRepeatable(tween(600), Reverse)`), the second and
+third with `initialStartOffset = StartOffset(150 / 300, FastForward)`; the corpus guest drew them at nearly one size, 238 to 274 pixels from native's.
+**Cause: the test harness, not the host.** The corpus guest declared no host features, so it never sent `graphicsLayer { scaleX = …; scaleY = … }` (a guest sends
+a recorded draw scope only to a host that declares `keliver.recordedDraw@1`, and prints that it did not) and drew three unscaled dots. The offsets, their
+wire form (`startOffsetJson`/`DecodedSpec.Infinite`), the host's three infinite transitions and the per-frame `graphicsLayer` form were right: a same-source
+test (`StaggeredDotsTest`: one `rememberInfiniteTransition`, three offset `animateFloat`s, FastForward and Delay) differs by 795 to 1002 pixels without the
+feature and by 0 at all of 80 frames with it. A real host declares the feature, so a device was never affected. **Fix:** `CorpusHostFeatures` declares
+`recordedDraw@1` for the guest of `renderPair` (JVM, iOS simulator) and of the Android corpus run; the sample joined `PAUSED_CLOCK_SAMPLES` (it was never in it:
+the 149 pixels left after the feature were its clock phase); its line left `expected-differences.txt`. All 540 corpus samples and Google's other samples keep
+their results.

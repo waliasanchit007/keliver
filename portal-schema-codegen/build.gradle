@@ -39,7 +39,7 @@ def codegenArgs = { extra ->
     '--material-sources', rootProject.file('keliver-material-schema/src/main/kotlin').absolutePath,
     '--layout-sources', rootProject.file('keliver-layout-schema/src/main/kotlin').absolutePath,
     '--classpath', configurations.schemaClasspath.asPath,
-    '--out-core', rootProject.file('portal-core/src/commonMain/kotlin').absolutePath,
+    '--out-legacy-catalog', rootProject.file('portal-legacy-catalog/src/commonMain/kotlin').absolutePath,
     '--out-render', rootProject.file('portal-render/src/commonMain/kotlin').absolutePath,
   ] + extra
 }

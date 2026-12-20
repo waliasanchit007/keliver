@@ -368,6 +368,11 @@ private fun FirContext.parseSchema(type: FqType): ParsedProtocolSchema {
     widgets = widgets,
     modifiers = modifiers,
     taggedDependencies = schemaAnnotation.dependencies.associate { it.tag to it.schema },
+    composeGroup = firClass.annotations.find { it.fqName(firSession) == FqNames.ComposeGroup }?.let { annotation ->
+      val literal = annotation.argumentMapping.mapping[Name.identifier("group")] as? FirLiteralExpression
+      literal?.value as? String
+        ?: throw IllegalArgumentException("Schema $type: @ComposeGroup takes a group name as a string literal")
+    },
   )
 }
 
@@ -600,7 +605,7 @@ private fun FirContext.parseWidget(
     traits = traits,
     internalComposable = annotation.internalComposable,
     replayable = replayable,
-    scrolls = firClass.annotations.hasScrolls(firSession),
+    atOrigin = firClass.annotations.hasAtOrigin(firSession),
   )
 }
 
@@ -714,7 +719,14 @@ private fun FirContext.parseModifier(
     deprecation = deprecation,
     properties = properties,
     replayable = replayable,
-    scrolls = firClass.annotations.hasScrolls(firSession),
+    atOrigin = firClass.annotations.hasAtOrigin(firSession),
+    hostReport = firClass.annotations.hasHostReport(firSession).also { report ->
+      if (report) {
+        require(properties.count { it.type.toString() == "kotlin.Int" } == 1) {
+          "@HostReport $memberType needs exactly one Int property (the callback's handle)"
+        }
+      }
+    },
   )
 }
 
@@ -1004,6 +1016,7 @@ private fun ClassId.toFqType() = FqType(
 
 private object FqNames {
   val Children = FqName("dev.keliver.schema.Children")
+  val ComposeGroup = FqName("dev.keliver.schema.ComposeGroup")
   val Composable = FqName("androidx.compose.runtime.Composable")
   val Deprecated = FqName("kotlin.Deprecated")
   val Modifier = FqName("dev.keliver.schema.Modifier")

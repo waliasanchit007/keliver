@@ -166,7 +166,8 @@ grep -q 'integerForKey(floorKey(it))' "$K/MainViewController.kt" && grep -q 'flo
   && ok "W4.2: the rollback floor guards the network load and the cache start, and rises after a load" \
   || bad "W4.2: the rollback floor is not wired"
 # B4: the bridge check runs where the floor's does, and a refused manifest is unloadable.
-grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'manifestBridgeProblem(manifest.metadata\[BRIDGES_METADATA_KEY\], bridges)' \
+grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$K/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$K/MainViewController.kt" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$K/BundleIndex.kt" \
   && ok "B4: the bridge check guards the network load and the cache start, and a refused manifest is unloadable" \
@@ -452,14 +453,25 @@ grep -q 'val n = write(1, pinned.addressOf(at), (bytes.size - at).convert()).toI
   || bad "a host console line can be split by another thread's (println, or no ConsoleLine.kt)"
 # W4.5: constraints are checked against this install's id, CFBundleVersion and the floor.
 grep -q 'HostFacts(installId(), hostVersion(), floor(), Keliver.served, setAside = crash.setAside(), engine = hostEngine)' "$K/MainViewController.kt" && grep -q 'facts = facts' "$K/MainViewController.kt" \
-  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine")' "$K/BundleIndex.kt" \
+  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")' "$K/BundleIndex.kt" \
   && ok "W4.5: the lookup checks rollout and host-version constraints (install id, CFBundleVersion, floor)" || bad "W4.5: constraints are not wired"
+# MS4-23: as on Android, the generated-API gate reads the line's declaration and refuses on every load path.
+grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.kt" \
+  && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$K/BundleIndex.kt" \
+  && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$K/BundleIndex.kt")" = 2 ] \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$K/BundleIndex.kt" \
+  && grep -q '"compose refused" in d -> "compose-missing"' "$K/BundleIndex.kt" \
+  && grep -q '"compose refused:" in reason' "$K/MainViewController.kt" \
+  && ok "MS4-23: the compose gate reads the line's declaration at every lookup, and the network load, the kept copy and the cache start refuse a bundle needing more" \
+  || bad "MS4-23: the compose gate is not wired"
 # NF2: as on Android, the host's engine gates every lookup and every load.
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewController.kt" \
   && [ "$(grep -c 'HostFacts(' "$K/MainViewController.kt")" = "$(grep -c 'engine = hostEngine)' "$K/MainViewController.kt")" ] \
   && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine)' "$K/MainViewController.kt" \
   && ! grep -q 'AcceptCachedBundle(floor, crash, [A-Za-z.]*served)' "$K/MainViewController.kt" \
-  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'engineProblem(manifest.metadata\[ENGINE_METADATA_KEY\], engine)' \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$K/BundleIndex.kt")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$K/MainViewController.kt" \
   && ok "NF2: the host's engine gates every lookup, and the network load, the kept copy and the cache start refuse another engine's bundle" \
@@ -491,7 +503,7 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q 'report = setAsideNow != null)' "$V" \
   && grep -q 'CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD)' "$V" && grep -q 'return defaults.synchronize()' "$V" \
   && grep -q '^internal const val CRASH_THRESHOLD: Int = 2$' "$K/HostConfig.kt" && grep -q '^internal const val CRASH_WINDOW_MILLIS: Long = 10_000L$' "$K/HostConfig.kt" \
-  && grep -q 'cachedBundleProblem(manifestSequence(manifest.metadata), floor(), crash)' "$V" \
+  && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash)' "$K/BundleIndex.kt" \
   && grep -q 'report(CRASH_ROLLBACK_OUTCOME, step.sequence, "", detail)' "$V" \
   && grep -q 'if (kotlin.native.Platform.isDebugBinary) log("!!!!!!!! CRASH ROLLBACK !!!!!!!!")' "$V" \
   && [ "$(grep -c '    syncCrashWindow()$' "$V")" -ge 2 ] && grep -q 'delay(CRASH_WINDOW_MILLIS.milliseconds)' "$V" \
@@ -652,7 +664,10 @@ if [ "$BUILD" = 1 ]; then
         bad "KeliverScreen.swift does not type-check (framework '${fw}'): $(grep -m3 'error:' "$DISP/swift-typecheck.log" | tr '\n' ' ')"
       fi
     else
-      bad "xcodebuild failed (rc=$rc): $(grep -E '^e: |error:' "$DISP/xcodebuild.log" | head -3 | tr '\n' ' ')"
+      # Gradle's own error (a Plugin Portal outage says "Plugin [id: ...] was not found in any of the
+      # following sources") matches neither pattern below; print it so CI's retry wrapper can see it.
+      grep -E -A3 'What went wrong|was not found in any of the following sources' "$DISP/xcodebuild.log" | head -n 12
+      bad "xcodebuild failed (rc=$rc):$(grep -E '^e: |error:' "$DISP/xcodebuild.log" | head -3 | tr '\n' ' ')"
     fi
     # The host kit's pure-Kotlin checks (RequestPolicy), on the JVM target.
     ( cd "$APP" && ./gradlew --console=plain -p host-ios jvmTest > "$DISP/jvm-tests.log" 2>&1 ); rc=$?
@@ -755,11 +770,152 @@ HF="$APPF/host-ios/build.gradle"
 # NF5 H0: the 0.5 line's files (the Android host's): host features handed over, the back gate
 # passed through, and that line's declaration of the host features.
 KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
-[ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
+[ -n "$PH" ] && sed -e 's/@@PACKAGE@@/com.example.demo.host/' -e 's/@@OWNS_COIL_SINGLETON@@/true/' "$PH/src/line-0.5/kotlin/KeliverLine.kt" | cmp -s - "$KF" \
   && grep -q '^internal const val KELIVER_LINE = "0.5"$' "$KF" && grep -q '    get() = HostFeatures.implemented' "$KF" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/HostFeatures.kt" | cmp -s - "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
   && ok "NF5 H0: an app on 0.5.0 gets the 0.5 line's KeliverLine.kt and HostFeatures.kt in its iOS host" \
   || bad "NF5 H0: the iOS host's KeliverLine.kt or HostFeatures.kt of an app on 0.5.0"
+# MS4-14b: the same Material 3 theme (system appearance; no dynamic colour on iOS: the iOS platform file answers null) and the
+# material3 dependency it compiles against.
+[ -n "$PH" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \
+  && grep -q '^private const val DYNAMIC_COLOR: Boolean = false$' "$KF" && grep -q '^  KeliverTheme {$' "$KF" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformTheme.kt" | cmp -s - "${KF%/*}/KeliverPlatformTheme.kt" \
+  && grep -q 'platformDynamicColorScheme(dark: Boolean): ColorScheme? = null' "${KF%/*}/KeliverPlatformTheme.kt" \
+  && grep -q "implementation 'org.jetbrains.compose.material3:material3:" "$HF" \
+  && ok "MS4-14b: an app on 0.5.0 gets the Material 3 theme in its iOS host (system appearance), its iOS platform file and material3" \
+  || bad "MS4-14b: the iOS host's Material 3 theme, KeliverPlatformTheme.kt or the material3 dependency of an app on 0.5.0"
+# MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
+# reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
+# renderers in iosMain; pickers and overlays are the "no-" files without the flags.
+ID="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host"; CD="$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host"
+sub05() { sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/groups/$1"; }
+[ -n "$PH" ] && grep -q "implementation 'dev.keliver:keliver-compose-root-composeui:0.5.0'" "$HF" \
+  && grep -q "implementation 'dev.keliver:keliver-compose-root-protocol-host:0.5.0'" "$HF" \
+  && grep -q "implementation 'dev.keliver:keliver-compose-icons-core-composeui:0.5.0'" "$HF" \
+  && grep -q '^    commonMain {$' "$HF" && grep -q "implementation 'dev.keliver:keliver-compose-core-composeui:0.5.0'" "$HF" \
+  && ! grep -q 'keliver-material' "$HF" && ! grep -q 'pickers-composeui\|overlays-composeui' "$HF" \
+  && sub05 no-pickers.kt | cmp -s - "$ID/PickersGroup.kt" && sub05 no-pickers-level.kt | cmp -s - "$CD/PickersLevel.kt" \
+  && sub05 no-overlays.kt | cmp -s - "$ID/OverlaysGroup.kt" && sub05 no-overlays-level.kt | cmp -s - "$CD/OverlaysLevel.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
+  && ok "MS4-32: an app on 0.5.0 gets the generated root in its iOS host (core, coil, values, icons-core; no pickers, no overlays, no keliver-material)" \
+  || bad "MS4-32: the generated iOS host of an app on 0.5.0: $(grep -hE 'keliver-compose|commonMain' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
+cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"
+keliver_require_isolated_store "$DISP" "$APPG" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPG" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" --pickers --overlays 2>&1 )"; rc=$?
+GI="$APPG/host-ios/src/iosMain/kotlin/com/example/demo/host"; GC="$APPG/host-ios/src/commonMain/kotlin/com/example/demo/host"
+[ "$rc" = 0 ] && [ "$(grep -c 'material3-pickers-composeui:0.5.0' "$APPG/host-ios/build.gradle")" = 2 ] \
+  && [ "$(grep -c 'material3-overlays-composeui:0.5.0' "$APPG/host-ios/build.gradle")" = 2 ] \
+  && sub05 pickers.kt | cmp -s - "$GI/PickersGroup.kt" && sub05 pickers-level.kt | cmp -s - "$GC/PickersLevel.kt" \
+  && sub05 overlays.kt | cmp -s - "$GI/OverlaysGroup.kt" && sub05 overlays-level.kt | cmp -s - "$GC/OverlaysLevel.kt" \
+  && ok "MS4-32 (D4): --pickers --overlays ship both optional groups in the iOS host (iosMain and commonMain dependencies, renderers, levels)" \
+  || bad "MS4-32 (D4): --pickers --overlays on iOS (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
+groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1], encoding="utf-8")).get("composeGroups") or ["-"]))' "$1" 2>/dev/null; }
+[ "$(groups_of "$APPF/keliver.portal.json")" = "core,coil,values,icons-core" ] \
+  && ok "MS4-53: the default iOS host writes the default group set to composeGroups (core, coil, values, icons-core)" \
+  || bad "MS4-53: composeGroups after the default iOS host: $(groups_of "$APPF/keliver.portal.json")"
+# APPG's file came from APPF, so it already names the default set: kept, with a note that the editor does not offer the extra groups.
+[ "$(groups_of "$APPG/keliver.portal.json")" = "core,coil,values,icons-core" ] \
+  && printf '%s' "$out" | grep -q "this host ships material3-pickers, material3-overlays, which composeGroups in keliver.portal.json does not name" \
+  && ok "MS4-53: a host with more groups than composeGroups names keeps the file's set and says so" \
+  || bad "MS4-53: --pickers --overlays over an existing composeGroups: $(groups_of "$APPG/keliver.portal.json") $(printf '%s' "$out" | grep -i compose | tr '\n' ' ')"
+APPP="$DISP/ios-groups-fresh"; mkdir -p "$APPP/src/jsMain/kotlin/screens"
+printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "0.5.0", "widgetVersion": 1 } }\n' > "$APPP/keliver.portal.json"
+cp "$APP/settings.gradle" "$APPP/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPP/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPP"
+keliver_require_isolated_store "$DISP" "$APPP" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPP" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" --pickers 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && [ "$(groups_of "$APPP/keliver.portal.json")" = "core,coil,values,icons-core,material3-pickers" ] \
+  && printf '%s' "$out" | grep -q 'editor groups    \["core", "coil", "values", "icons-core", "material3-pickers"\] (written' \
+  && ok "MS4-53: --pickers writes its group to composeGroups (an app with no group set yet)" \
+  || bad "MS4-53: --pickers on a fresh app (rc=$rc): $(groups_of "$APPP/keliver.portal.json") $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# A host without a group the file names is refused, and writes nothing (no host, the file unchanged).
+APPR="$DISP/ios-groups-refused"; mkdir -p "$APPR/src/jsMain/kotlin/screens"
+printf '{ "appRuntime": { "keliverVersion": "0.5.0", "widgetVersion": 1 }, "composeGroups": ["core", "coil", "values", "icons-core", "material3-overlays"] }\n' > "$APPR/keliver.portal.json"
+cp "$APPR/keliver.portal.json" "$DISP/ios-groups-refused.json.before"
+cp "$APP/settings.gradle" "$APPR/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPR/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPR"
+keliver_require_isolated_store "$DISP" "$APPR" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPR" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "composeGroups in keliver.portal.json names material3-overlays, which this host would not ship" \
+  && printf '%s' "$out" | grep -q "Pass --overlays, or remove them from composeGroups" \
+  && [ ! -e "$APPR/host-ios" ] && cmp -s "$DISP/ios-groups-refused.json.before" "$APPR/keliver.portal.json" \
+  && ok "MS4-53: an iOS host without a group composeGroups names is refused, and nothing is written" \
+  || bad "MS4-53: composeGroups naming overlays, no --overlays (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# MS4-32 slice 3: an app WITH app components (key 100) gets an iOS host that renders them and declares their level: the app
+# root's widget system and protocol (iosMain), the key-100 level (commonMain, with the host features), the composeui and
+# root-protocol modules from the app's own build (a composite build). The same detection as the publish target's.
+. "$ROOT/scripts/keliver-app-components-fixture.sh"
+APPC="$DISP/ios-components"; mkdir -p "$APPC/src/jsMain/kotlin/screens"
+cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPC/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPC/src/jsMain/kotlin/screens/"
+keliver_components_fixture "$APPC"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPC"
+keliver_require_isolated_store "$DISP" "$APPC" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPC" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+CI_="$APPC/host-ios/src/iosMain/kotlin/com/example/demo/host"; CC="$APPC/host-ios/src/commonMain/kotlin/com/example/demo/host"; CB="$APPC/host-ios/build.gradle"
+[ "$rc" = 0 ] && [ "$(grep -c "implementation 'keliver-app:app-components-host'" "$CB")" = 2 ] && [ "$(grep -c "implementation 'keliver-app:app-components-root-protocol'" "$CB")" = 1 ] \
+  && grep -q "^includeBuild('..') {$" "$APPC/host-ios/settings.gradle" \
+  && grep -q "substitute module('keliver-app:app-components-root-protocol') using project(':root-protocol-host')" "$APPC/host-ios/settings.gradle" \
+  && grep -q '^  return appRootWidgetSystem()$' "$CI_/KeliverLine.kt" && grep -q '^internal val LINE_HOST_PROTOCOL_FACTORY = DemoRootHostProtocol.Factory$' "$CI_/KeliverLine.kt" \
+  && grep -q '^internal fun appRootWidgetSystem(): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CI_/AppComponentsGroup.kt" \
+  && grep -q '^    DemoComponents = ComposeUiDemoComponentsWidgetFactory(),$' "$CI_/AppComponentsGroup.kt" \
+  && grep -q '^      appComponentsLevels()$' "$CC/HostFeatures.kt" \
+  && grep -q '^internal fun appComponentsLevels(): Set<String> = KeliverHostFeatures.compose(AppComponentsApi.KEY, AppComponentsApi.LEVEL)$' "$CC/AppComponentsLevel.kt" \
+  && [ ! -e "$CI_/AppComponentsLevel.kt" ] && [ ! -e "$CC/AppComponentsGroup.kt" ] \
+  && ok "MS4-32 slice 3: an app with components on 0.5.0 gets its root's widget system (iosMain), the key-100 level (commonMain), and its modules from the app's build (iosMain and commonMain)" \
+  || bad "MS4-32 slice 3: the iOS host of an app with components (rc=$rc): $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
+diffs="$(diff -rq "$APPF/host-ios" "$APPC/host-ios" | sed -E 's#^(Only in |Files )##' | grep -vE 'KeliverLine.kt|HostFeatures.kt|AppComponentsGroup.kt|AppComponentsLevel.kt|/build.gradle|/settings.gradle|: (build.gradle|settings.gradle|AppComponents)' || true)"
+[ -z "$diffs" ] && ok "MS4-32 slice 3: that iOS host differs from an app-without-components host in the two build files and four Kotlin files only" \
+  || bad "MS4-32 slice 3: unexpected differences from the plain iOS host: $(printf '%s' "$diffs" | head -3 | tr '\n' ' ')"
+APPC4="$DISP/ios-components-04"; mkdir -p "$APPC4/src/jsMain/kotlin/screens"
+cp "$APP/keliver.portal.json" "$APP/settings.gradle" "$APPC4/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPC4/src/jsMain/kotlin/screens/"
+keliver_components_fixture "$APPC4"; bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPC4"
+keliver_require_isolated_store "$DISP" "$APPC4" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+( cd "$APPC4" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" > /dev/null 2>&1 )
+! grep -rq 'AppComponents\|keliver-app:\|includeBuild' "$APPC4/host-ios" && ! grep -rq 'AppComponents\|keliver-app:\|includeBuild' "$APPF/host-ios" \
+  && ok "MS4-32 slice 3: the 0.4 line (components or not) and a 0.5 app without components get no app-components wiring in the iOS host" \
+  || bad "MS4-32 slice 3: app-components wiring in an iOS host where there must be none"
+rm -rf "$APPC/host-ios"; rm "$APPC/composeui/src/commonMain/kotlin/com/example/demo/schema/composeui/Generated.kt"
+out="$( cd "$APPC" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "run generateKeliverAppComponents" && [ ! -e "$APPC/host-ios" ] \
+  && ok "MS4-32 slice 3: components whose renderers were never generated are refused by the iOS scaffolder (nothing written)" || bad "MS4-32 slice 3: iOS, ungenerated components (rc=$rc)"
+printf 'package com.example.demo.schema.composeui\n' > "$APPC/composeui/src/commonMain/kotlin/com/example/demo/schema/composeui/Generated.kt"
+mkdir -p "$DISP/ios-embed-components/MyApp.xcodeproj"; printf 'PRODUCT_NAME = "MyApp";\n' > "$DISP/ios-embed-components/MyApp.xcodeproj/project.pbxproj"
+out="$( cd "$APPC" && "$SCAFFOLD" --embed --into "$DISP/ios-embed-components" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q "^includeBuild('../../ios-components') {$" "$DISP/ios-embed-components/keliver-host-ios/settings.gradle" \
+  && printf '%s' "$out" | grep -q '^  app components   key 100: ' \
+  && ok "MS4-32 slice 3: --embed (the iOS framework) includes the app's build at its relative path" || bad "MS4-32 slice 3: iOS --embed with components (rc=$rc): $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
+# Review of #437: M1 (an app root with core only declares no coil level, on iOS too) and M3 (the iOS host needs jvm() AND the iOS
+# targets from the app's composeui module; refused early otherwise, nothing written).
+APPK="$DISP/ios-components-core"; mkdir -p "$APPK/src/jsMain/kotlin/screens"
+cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPK/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPK/src/jsMain/kotlin/screens/"
+keliver_components_fixture "$APPK" "'core'"; bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPK"
+keliver_require_isolated_store "$DISP" "$APPK" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPK" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && ! grep -q 'CoilApi' "$APPK/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" \
+  && grep -q 'CoilApi.KEY' "$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt" && ! grep -q 'KeliverComposeCoil' "$APPK/host-ios/src/iosMain/kotlin/com/example/demo/host/AppComponentsGroup.kt" \
+  && ok "M1: an app root with core only gets an iOS host that declares no coil level" || bad "M1: the core-only iOS host (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+APPT="$DISP/ios-components-nojvm"; mkdir -p "$APPT/src/jsMain/kotlin/screens"
+cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPT/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPT/src/jsMain/kotlin/screens/"
+keliver_components_fixture "$APPT"; bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPT"
+printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\nkotlin {\n  iosArm64()\n  iosSimulatorArm64()\n}\n" > "$APPT/composeui/build.gradle"
+keliver_require_isolated_store "$DISP" "$APPT" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPT" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "declares targets but not jvm()" && [ ! -e "$APPT/host-ios" ] \
+  && ok "M3: an iOS host is refused early when the app's composeui module has no jvm() (nothing written)" || bad "M3: iOS, composeui without jvm() (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\nkotlin {\n  jvm()\n}\n" > "$APPT/composeui/build.gradle"
+out="$( cd "$APPT" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "iosArm64()/iosSimulatorArm64()" && [ ! -e "$APPT/host-ios" ] \
+  && ok "M3: an iOS host is refused early when the app's composeui module has no iOS targets (nothing written)" || bad "M3: iOS, composeui without iOS targets (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+# Review round 2: targets written with a block are targets; a file declaring none (sourceSets only) is a convention plugin's business.
+for variant in "blocks|kotlin {\n  jvm {}\n  iosArm64 {}\n  iosSimulatorArm64 {}\n}" "sourcesets-only|kotlin {\n  sourceSets {\n    commonMain {}\n  }\n}"; do
+  rm -rf "$APPT/host-ios"; printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\n${variant#*|}\n" > "$APPT/composeui/build.gradle"
+  out="$( cd "$APPT" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+  [ "$rc" = 0 ] && [ -f "$APPT/host-ios/build.gradle" ] && ok "M3: a composeui module with ${variant%%|*} is accepted by the iOS host" \
+    || bad "M3: iOS, composeui with ${variant%%|*} (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
+done
 # Coil, its Ktor fetcher and the Darwin engine: pinned on the 0.4 line as before; from keliver-image
 # at the app's version on the 0.5 line, so Ktor's client and its Darwin engine cannot split.
 grep -qx "        implementation 'io.coil-kt.coil3:coil-network-ktor3:3.3.0' // images over the network" "$H/build.gradle" \
@@ -807,6 +963,16 @@ keliver_require_isolated_store "$DISP" "$A41" > /dev/null || { echo "isolation g
   && check_manifest "0.4.1, the iOS host" "$A41/host-ios" "$MF/ios.sha256" || bad "0.4.1: the iOS scaffold failed"
 ( cd "$A41" && "$SCAFFOLD" --embed --into "$DISP/line-0.4.1-existing" --bundle-server https://bundles.example --channel beta --public-key-file "$KEY" > /dev/null 2>&1 ) \
   && check_manifest "0.4.1, the iOS --embed" "$DISP/line-0.4.1-existing/keliver-host-ios" "$MF/ios-embed.sha256" || bad "0.4.1: the iOS --embed scaffold failed"
+# L4 (the slice 2 review): the 0.4 line's iOS scaffold refuses --pickers and --overlays, and writes nothing.
+for flag in --pickers --overlays; do
+  A41F="$DISP/line-0.4.1-flag$flag"; mkdir -p "$A41F/src/jsMain/kotlin/screens"
+  cp "$DISP/portal.json.good" "$A41F/keliver.portal.json"; cp "$APP/settings.gradle" "$A41F/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$A41F/src/jsMain/kotlin/screens/"
+  bash "$ROOT/scripts/keliver-app-wrapper.sh" "$A41F" > /dev/null
+  keliver_require_isolated_store "$DISP" "$A41F" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+  out="$( cd "$A41F" && "$SCAFFOLD" "$flag" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+  [ "$rc" != 0 ] && printf '%s' "$out" | grep -q -- "--pickers and --overlays are for Keliver 0.5 and later" && [ ! -e "$A41F/host-ios" ] \
+    && ok "MS4-32 (D4): the 0.4 line's iOS scaffold refuses $flag and writes nothing" || bad "MS4-32 (D4): $flag on the 0.4 line's iOS scaffold (rc=$rc)"
+done
 E41="$DISP/line-0.4.1-existing/keliver-host-ios"
 cmp -s "$A41/gradlew" "$E41/gradlew" && cmp -s "$A41/gradle/wrapper/gradle-wrapper.jar" "$E41/gradle/wrapper/gradle-wrapper.jar" && [ -x "$E41/gradlew" ] \
   && ok "0.4.1, the iOS --embed: gradlew and gradle-wrapper.jar are the app's (not hashed: they follow the wrapper)" \

@@ -16,12 +16,15 @@
 package dev.keliver.tooling.codegen
 
 import assertk.assertThat
+import assertk.assertions.containsAtLeast
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.startsWith
 import dev.keliver.layout.RedwoodLayout
+import dev.keliver.schema.ComposeGroup
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -69,6 +72,91 @@ class BaselineProfileGenerationTest {
       "Ldev/keliver/layout/widget/*;",
       "Ldev/keliver/layout/modifier/*;",
     )
+  }
+
+  @ComposeGroup("core")
+  @Schema(members = [GenCard1::class])
+  interface GeneratedGroupSchema
+
+  @Widget(1)
+  data class GenCard1(@Property(1) val title: String)
+
+  /** MS4-14: a generated group's host renderers and the value codecs join the rules; an ordinary schema's rules do not change. */
+  @Test fun aGeneratedGroupAddsItsRenderersAndTheValueCodecs() {
+    val rules = parseTestSchema(GeneratedGroupSchema::class).hostBaselineProfileRules()
+
+    assertThat(rules).containsAtLeast(
+      "HSPLdev/keliver/tooling/codegen/composeui/*;->**(**)**",
+      "HSPLdev/keliver/compose/ui/**;->**(**)**",
+      "HSPLdev/keliver/compose/wire/*;->**(**)**",
+      "Ldev/keliver/tooling/codegen/composeui/*;",
+      "Ldev/keliver/compose/ui/**;",
+      "Ldev/keliver/compose/wire/*;",
+    )
+    assertThat(parseTestSchema(HostProfileSchema::class).hostBaselineProfileRules().filter { "composeui" in it || "compose/wire" in it })
+      .isEmpty()
+  }
+
+  /** The value codecs outside `ui` and `wire` that every Row, Column and animated parameter decodes (review of #447, L1). */
+  @Test fun aGeneratedGroupAlsoCoversTheOtherValueCodecPackages() {
+    val rules = parseTestSchema(GeneratedGroupSchema::class).hostBaselineProfileRules()
+    assertThat(rules).containsAtLeast(
+      "HSPLdev/keliver/compose/foundation/**;->**(**)**",
+      "HSPLdev/keliver/compose/animation/**;->**(**)**",
+      "HSPLdev/keliver/compose/material3/*;->**(**)**",
+      "HSPLdev/keliver/compose/remote/*;->**(**)**",
+    )
+  }
+
+  @ComposeGroup("core")
+  @Schema(members = [GenCard1::class, ExtraPress::class])
+  interface GeneratedWithExtrasSchema
+
+  @Widget(2)
+  data class ExtraPress(@Property(1) val label: String)
+
+  /** Named like a generated widget, but no marker: an ordinary schema. */
+  @Schema(members = [GenCard1::class, ExtraPress::class])
+  interface LooksGeneratedSchema
+
+  /** Marked, with a hand-written name. */
+  @ComposeGroup("core")
+  @Schema(members = [HandWritten::class])
+  interface MarkedHandNamedSchema
+
+  @ComposeGroup("core")
+  @Schema(members = [GenCard1::class, HandWritten::class])
+  interface MixedSchema
+
+  @Widget(3)
+  data class HandWritten(@Property(1) val label: String)
+
+  @Schema(members = [], dependencies = [Dependency(1, RedwoodLayout::class)])
+  interface RootOverOrdinarySchema
+
+  /** A memberless root over ordinary schemas is not a generated group: nothing is added (the root over a generated dependency has no test: the test schema loader cannot load a nested test schema as a dependency). */
+  @Test fun aMemberlessRootOverOrdinarySchemasAddsNothing() {
+    val rules = parseTestSchema(RootOverOrdinarySchema::class).hostBaselineProfileRules()
+    assertThat(rules.filter { "composeui" in it || "compose/wire" in it }).isEmpty()
+  }
+
+  /** A group is generated when its schema carries `@ComposeGroup`; the names of its members do not matter (MS4-14c). */
+  @Test fun aGroupIsGeneratedOnlyIfItCarriesTheMarker() {
+    assertThat(parseTestSchema(GeneratedWithExtrasSchema::class).hostBaselineProfileRules())
+      .containsAtLeast("Ldev/keliver/tooling/codegen/composeui/*;")
+    // Hand-written names that look generated do not make a group generated...
+    assertThat(parseTestSchema(LooksGeneratedSchema::class).hostBaselineProfileRules().filter { "composeui" in it || "compose/wire" in it })
+      .isEmpty()
+    // ...and a marked group is generated whatever its members are called.
+    assertThat(parseTestSchema(MarkedHandNamedSchema::class).hostBaselineProfileRules())
+      .containsAtLeast("Ldev/keliver/tooling/codegen/composeui/*;")
+    assertThat(parseTestSchema(MixedSchema::class).hostBaselineProfileRules())
+      .containsAtLeast("Ldev/keliver/tooling/codegen/composeui/*;")
+  }
+
+  @Test fun theMarkerIsReadIntoTheSchema() {
+    assertThat(parseTestSchema(MarkedHandNamedSchema::class).schema.composeGroup).isEqualTo("core")
+    assertThat(parseTestSchema(LooksGeneratedSchema::class).schema.composeGroup).isNull()
   }
 
   @Test fun rulesNameTheClassesTheHostGeneratorsEmit() {

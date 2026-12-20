@@ -114,6 +114,11 @@ cp scripts/keliver-portal scripts/keliver-init "$STAGE/bin/"
 # is its JVM entry point, installed with the relay above).
 cp scripts/keliver-publish "$STAGE/bin/"
 [ -x "$STAGE/relay/bin/keliver-publish-jvm" ] || { echo "relay/bin/keliver-publish-jvm is missing from the relay install" >&2; exit 1; }
+# MS4-31/32: keliver-migrate (legacy screens to the generated Compose API); relay/bin/keliver-migrate-jvm
+# runs portal-migrate's main, whose jar rides in relay/lib.
+cp scripts/keliver-migrate "$STAGE/bin/"
+[ -x "$STAGE/relay/bin/keliver-migrate-jvm" ] || { echo "relay/bin/keliver-migrate-jvm is missing from the relay install" >&2; exit 1; }
+ls "$STAGE"/relay/lib/portal-migrate*.jar > /dev/null 2>&1 || { echo "portal-migrate's jar is missing from relay/lib" >&2; exit 1; }
 # WS5: keliver-check (compile, editor ingest, unsupported APIs, bundle budget);
 # relay/bin/keliver-check-jvm is its file-reading half.
 cp scripts/keliver-check "$STAGE/bin/"
@@ -126,6 +131,18 @@ cp scripts/keliver-new-screen.sh scripts/keliver-new-component.sh scripts/kelive
 # NF2: sourced by keliver-init and those scaffolders (which Zipline an app's Keliver version needs);
 # not a command, so not executable.
 cp scripts/keliver-runtime-line.sh "$STAGE/bin/"
+# MS4-32 slice 3: what the scaffolders know about an app's own components (key 100): the publish target's guest
+# side and the host scaffolders' host side call it, one implementation. A script they run, not a command.
+cp scripts/keliver-app-components.py "$STAGE/bin/"
+# MS4-34 (D15): the agent files keliver-init copies into a new app on the 0.5 line (it finds them at
+# bin/../agent, in the layout they link in): llms.txt, docs/AGENT_GUIDE.md and docs/agent/*.md. Generated and checked
+# in at the repository root; the build fails rather than ship a bundle whose scaffolder has nothing to copy.
+mkdir -p "$STAGE/agent/docs/agent"
+cp llms.txt "$STAGE/agent/"
+cp docs/AGENT_GUIDE.md "$STAGE/agent/docs/"
+cp docs/agent/*.md "$STAGE/agent/docs/agent/"
+[ -f "$STAGE/agent/llms.txt" ] && [ -f "$STAGE/agent/docs/AGENT_GUIDE.md" ] && [ -f "$STAGE/agent/docs/agent/core.md" ] \
+  || { echo "build-portal-tools: the agent files did not reach $STAGE/agent" >&2; exit 1; }
 # The production-host scaffolder's templates: an Android module's SOURCE, with
 # no key in it — the key is copied from the adopter's own store when they run
 # the scaffolder. It finds them at bin/../templates.
@@ -154,7 +171,7 @@ cp -R scripts/templates/guest "$STAGE/templates/"
 # refusal is printed from.
 cp scripts/keliver-store-path.sh scripts/keliver-record-http.sh \
    scripts/keliver-adopt-legacy-store.sh scripts/keliver-store-recover.sh "$STAGE/bin/"
-chmod +x "$STAGE/bin/keliver-portal" "$STAGE/bin/keliver-init" "$STAGE/bin/keliver-publish" "$STAGE/bin/keliver-check" \
+chmod +x "$STAGE/bin/keliver-portal" "$STAGE/bin/keliver-init" "$STAGE/bin/keliver-publish" "$STAGE/bin/keliver-migrate" "$STAGE/bin/keliver-check" \
   "$STAGE/bin/keliver-new-screen.sh" "$STAGE/bin/keliver-new-component.sh" "$STAGE/bin/keliver-new-editor.sh" \
   "$STAGE/bin/keliver-new-device-target.sh" "$STAGE/bin/keliver-install-device-host.sh" \
   "$STAGE/bin/keliver-new-production-host.sh" "$STAGE/bin/keliver-new-publish-target.sh" \

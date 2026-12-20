@@ -20,6 +20,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
+import okio.Path.Companion.toPath
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
@@ -49,12 +50,26 @@ internal actual fun writeArtifact(path: String, bytes: ByteArray) {
 }
 
 /**
+ * PerFrameTest's marker intercept on the simulator, where the guest runs as Kotlin/Native: its `Float.roundToInt()` is
+ * `floor(x + 0.5f)`, which steps one ULP below 0.5 (0.49999997f + 0.5f rounds to 1f), and the rounded fit reads its intercept
+ * from that step: 2.9802337E-8 instead of 0. Pixels are equal; the production guest (Kotlin/JS) steps exactly at 0.5.
+ */
+internal actual val markerInterceptPin: Float = 2.9802337E-8f
+
+/**
  * MS4-05a (Q6): the generated corpus runs on the simulator only when the nightly asks for it
  * (`KELIVER_IOS_CORPUS=1` in the build's environment, passed on as `GATE_IOS_CORPUS`); a pull request's
  * simulator run keeps to the hand-written samples, and the corpus runs on the JVM per pull request.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun corpusEnabled(): Boolean = getenv("GATE_IOS_CORPUS")?.toKString() == "1"
+
+/** The same checked-in list the JVM reads (`GATE_IOS_INPUTS` is the module directory; the build sets it). */
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun expectedList(name: String): List<String> {
+  val dir = getenv("GATE_IOS_INPUTS")?.toKString() ?: error("GATE_IOS_INPUTS is not set: the build passes the module directory")
+  return okio.FileSystem.SYSTEM.read("$dir/$name".toPath()) { readUtf8() }.lines()
+}
 
 internal actual fun writePng(path: String, width: Int, height: Int, pixels: IntArray) {
   // BGRA in memory is an ARGB int written little-endian.

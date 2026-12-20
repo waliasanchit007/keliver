@@ -1,0 +1,28 @@
+// SIZE_OPTIONS step 3: the optional group material3-overlays: the host widget interfaces, from the schema by
+// keliver-tooling-codegen. Its one modifier (MS4-17h, `menuAnchor`) is in keliver-compose-material3-overlays-modifiers.
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.Common
+
+redwoodBuild {
+  targets(Common + WasmJs.Browser) // wasmJs: the editor canvas (ED0)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.generator.widget'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeValues
+        api projects.keliverComposeMaterial3OverlaysModifiers
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.keliverComposeMaterial3OverlaysSchema
+  type = 'dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays'
+}

@@ -17,6 +17,8 @@ package dev.keliver.compose.generator
 
 import java.io.File
 import java.util.zip.ZipFile
+import kotlin.metadata.ClassKind
+import kotlin.metadata.KmAnnotationArgument
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmType
@@ -25,9 +27,11 @@ import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isInline
 import kotlin.metadata.isNullable
 import kotlin.metadata.isSuspend
+import kotlin.metadata.isVar
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 import kotlin.metadata.jvm.annotations
+import kotlin.metadata.kind
 import kotlin.metadata.visibility
 import org.jetbrains.org.objectweb.asm.AnnotationVisitor
 import org.jetbrains.org.objectweb.asm.ClassReader
@@ -40,6 +44,11 @@ import org.jetbrains.org.objectweb.asm.Opcodes
  * declare a default, `inline`. Default expressions come from the sources ([SourceReader]).
  */
 class ApiReader(jars: List<File>) {
+  companion object {
+    /** The part of `find`'s "no such function in the package" message that the app-components hint (a missing jvm() target) keys on. */
+    const val NO_NAMED_MATCH = "with these parameters in"
+  }
+
   private class Entry(val zip: ZipFile, val name: String)
 
   /** Class-file entries by package path (`androidx/compose/foundation/layout`). */
@@ -69,6 +78,7 @@ class ApiReader(jars: List<File>) {
     val pkgPath = pkg.replace('.', '/')
     val entries = byPackage[pkgPath] ?: error("$spec: no classes in package $pkg on the classpath")
     val candidates = mutableListOf<KmFunction>()
+    val sameName = mutableListOf<String>()
     for (e in entries) {
       val simple = e.name.substringAfterLast('/').removeSuffix(".class")
       if (owner != null && simple != owner) continue
@@ -79,12 +89,24 @@ class ApiReader(jars: List<File>) {
         is KotlinClassMetadata.Class -> if (owner != null) m.kmClass.functions else emptyList()
         else -> emptyList()
       }
+      sameName += functions.filter { it.name == name && it.visibility == Visibility.PUBLIC }
+        .map { fn -> "(" + fn.valueParameters.joinToString(",") { it.name } + ")" }
       candidates += functions.filter { f ->
         f.name == name &&
           f.visibility == Visibility.PUBLIC &&
           f.valueParameters.map { it.name } == paramNames &&
           paramSpecs.zip(f.valueParameters).all { (ps, vp) -> ':' !in ps || vp.type.toRef().simpleName == ps.substringAfter(':') }
       }
+    }
+    if (candidates.isEmpty() && owner != null) {
+      // Say which overloads the class has, so a spec's parameter names can be corrected from the message.
+      val have = entries.filter { it.name.substringAfterLast('/').removeSuffix(".class") == owner }.mapNotNull { readMetadata(it) }
+        .flatMap { (KotlinClassMetadata.readLenient(it) as? KotlinClassMetadata.Class)?.kmClass?.functions.orEmpty() }
+        .filter { it.name == name }.map { fn -> fn.visibility.toString() + " (" + fn.valueParameters.joinToString(",") { it.name } + ")" }
+      error("$spec: no public $owner.$name with these parameters (the class has: ${have.ifEmpty { listOf("none") }.joinToString("; ")})")
+    }
+    if (candidates.isEmpty()) {
+      error("$spec: no public $name $NO_NAMED_MATCH $pkg (the package has: ${sameName.ifEmpty { listOf("none") }.joinToString("; ")})")
     }
     val byReceiver = if (receiverName != null) {
       candidates.filter { it.receiverParameterType?.toRef()?.simpleName == receiverName }
@@ -98,24 +120,86 @@ class ApiReader(jars: List<File>) {
             fns.joinToString("") { fn -> "\n  candidate: " + fn.valueParameters.joinToString { it.name + ":" + it.type.toRef().canonical() } },
         )
       }
+    // MS4-18 remainder (§32): a composable member of an `object` that returns Unit (`PullToRefreshDefaults#Indicator`) is a
+    // widget of its own; every other `Owner#member` is a scope's member modifier.
+    val returns = f.returnType.toRef()
+    val objectMember = owner != null &&
+      returns.fq != MODIFIER &&
+      classMetadata("$pkg.$owner")?.kind == ClassKind.OBJECT
+    // MS4-17h (§40): a composable member of a scope CLASS or interface (`ExposedDropdownMenuBoxScope#ExposedDropdownMenu`), which is
+    // called on the parent's real scope: a scope-receiving widget (§31) that the guest declares as a member of its scope mirror.
+    val scopeMember = owner != null && returns.fq != MODIFIER && !objectMember && f.receiverParameterType == null
     return DeclInfo(
       spec = spec,
       pkg = pkg,
       name = name,
-      owner = owner,
-      receiver = f.receiverParameterType?.toRef(),
+      owner = if (objectMember || scopeMember) null else owner,
+      receiver = if (scopeMember) TypeRef("$pkg.$owner") else f.receiverParameterType?.toRef(),
       params = f.valueParameters.map { ParamInfo(it.name, it.type.toRef(), it.declaresDefaultValue) },
 
-      returns = f.returnType.toRef(),
+      returns = returns,
       isInline = f.isInline,
-    )
+    ).also { d ->
+      if (objectMember) d.objectOwner = owner
+      d.isScopeMember = scopeMember
+      // §31: an extension widget with no receiver-less twin (same parameter names) is called on the parent's real scope.
+      d.needsScope = scopeMember || (d.widgetReceiver != null && candidates.none { it.receiverParameterType == null })
+    }
+  }
+
+  /**
+   * MS4-45c (design §39): the public read-only properties of an object with no receiver, in declaration order, with their types
+   * (what [property] answers for one name): the candidates for a `*Defaults` constant. A HIDDEN `@Deprecated` is not in the class
+   * metadata (only the annotation, in the sources), so the sweep reads it from [SourceReader.property] and skips such a constant there.
+   */
+  fun publicProperties(ownerFq: String): List<Pair<String, TypeRef>> =
+    classMetadata(ownerFq)?.properties.orEmpty()
+      .filter { it.visibility == Visibility.PUBLIC && it.receiverParameterType == null && !it.isVar }
+      .map { it.name to it.returnType.toRef() }
+
+  /** The names of the properties of [ownerFq] of any visibility (an object's `indicatorColor`, §32). */
+  fun propertyNames(ownerFq: String): Set<String> = classMetadata(ownerFq)?.properties.orEmpty().map { it.name }.toSet()
+
+  private fun classEntry(classFq: String): Entry? {
+    val pkg = packageOf(classFq)
+    val simple = classFq.removePrefix("$pkg.").replace('.', '$')
+    return byPackage[pkg.replace('.', '/')]?.firstOrNull { it.name.substringAfterLast('/') == "$simple.class" }
   }
 
   private fun classMetadata(classFq: String): kotlin.metadata.KmClass? {
-    val pkg = packageOf(classFq)
-    val simple = classFq.removePrefix("$pkg.").replace('.', '$')
-    val e = byPackage[pkg.replace('.', '/')]?.firstOrNull { it.name.substringAfterLast('/') == "$simple.class" } ?: return null
+    val e = classEntry(classFq) ?: return null
     return (KotlinClassMetadata.readLenient(readMetadata(e) ?: return null) as? KotlinClassMetadata.Class)?.kmClass
+  }
+
+  /**
+   * MS4-17g (design §31): the DSL marker Compose's own [classFq] carries (`androidx.compose.foundation.layout.LayoutScopeMarker`
+   * on `RowScope`), read from the class file's annotations: the one whose class is itself annotated `@DslMarker`. Null for a
+   * scope with none (`AnimatedVisibilityScope`), or when the marker's class is not on the classpath.
+   */
+  fun dslMarker(classFq: String): String? {
+    val e = classEntry(classFq) ?: return null
+    for (descriptor in classAnnotations(e)) {
+      val fq = descriptor.removePrefix("L").removeSuffix(";").replace('/', '.').replace('$', '.')
+      val annotation = classEntry(fq) ?: continue
+      if ("Lkotlin/DslMarker;" in classAnnotations(annotation)) return fq
+    }
+    return null
+  }
+
+  /** The descriptors of the annotations a class file carries (visible or not). */
+  private fun classAnnotations(e: Entry): List<String> {
+    val bytes = e.zip.getInputStream(e.zip.getEntry(e.name)).use { it.readBytes() }
+    val found = mutableListOf<String>()
+    ClassReader(bytes).accept(
+      object : ClassVisitor(Opcodes.API_VERSION) {
+        override fun visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor? {
+          found += descriptor
+          return null
+        }
+      },
+      ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+    )
+    return found
   }
 
   /** Every public top-level function [name] in [pkg] (or member of [owner]), as config specs. */
@@ -234,7 +318,18 @@ class ApiReader(jars: List<File>) {
   }
 }
 
-internal fun KmType.toRef(): TypeRef {
+internal fun KmType.toRef(): TypeRef = toRefUnnamed().also { ref ->
+  if (ref.isFunction && !ref.suspend) {
+    // `@ParameterName(name = "newValue")` on each argument type; the receiver of an extension function type is the first argument.
+    val names = arguments.map { a ->
+      a.type?.annotations?.firstOrNull { it.className == "kotlin/ParameterName" }
+        ?.arguments?.get("name")?.let { (it as? KmAnnotationArgument.StringValue)?.value }
+    }
+    ref.functionParamNames = (if (ref.receiver != null) names.drop(1) else names).dropLast(1)
+  }
+}
+
+private fun KmType.toRefUnnamed(): TypeRef {
   val name = when (val c = classifier) {
     is KmClassifier.Class -> c.name
     is KmClassifier.TypeAlias -> c.name

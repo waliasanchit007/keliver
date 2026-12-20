@@ -112,6 +112,7 @@ public fun LazyRow(
 
 /** The guest's `androidx.compose.foundation.lazy.LazyItemScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.lazy.LazyScopeMarker
 public interface LazyItemScope {
   /** Have the content fill the [Constraints.maxWidth] and [Constraints.maxHeight] of the parent measurement constraints by setting the [minimum width][Constraints.minWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction] and the [minimum height][Constraints.minHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
   @androidx.compose.runtime.Stable
@@ -156,4 +157,8 @@ public interface LazyItemScope {
 
 @PublishedApi
 internal object LazyItemScopeInstance : LazyItemScope
+
+/** The guest's `androidx.compose.foundation.lazy.LazyScopeMarker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */
+@DslMarker
+public annotation class LazyScopeMarker
 

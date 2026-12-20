@@ -106,6 +106,7 @@ private val LAZY_SCOPES = setOf(
   "androidx.compose.foundation.lazy.grid.LazyGridScope",
   "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope",
   "androidx.compose.foundation.pager.PagerScope",
+  "androidx.compose.material3.carousel.CarouselItemScope",
 )
 
 private val RECORDED = setOf(
@@ -142,6 +143,7 @@ private val ITEM_DSL_SCOPES = setOf(
 /** Composable scopes whose slot the host calls for the item it decides to show (a pager's page, a flow's overflow). */
 private val HOST_CHOOSES = setOf(
   "androidx.compose.foundation.pager.PagerScope",
+  "androidx.compose.material3.carousel.CarouselItemScope",
   "androidx.compose.foundation.layout.ContextualFlowRowScope",
   "androidx.compose.foundation.layout.ContextualFlowColumnScope",
 )

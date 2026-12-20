@@ -2,9 +2,17 @@
 // metadata of the CMP desktop jars) and sources (their -sources.jar) and writes the checked-in sources
 // of each generated group (one config and one lock per group): a Redwood schema, the guest stubs in
 // dev.keliver.compose.*, the host renderers, the lock file and editor metadata; and the product's
-// root schema, which lists the groups (root.json). Not published (MS4-11 decides, Q8 and Q15).
+// root schema, which lists the groups (root.json). It also generates an app's own components in the
+// app's build (MS4-11, --app-components, run by keliver-gradle-plugin's dev.keliver.app-components).
+// Published as dev.keliver:keliver-compose-generator (Q15) in build-support's "tool" mode (MS4-54): POM,
+// sources, signing and the BOM entry, but no explicit API and no API dump, because it is reached only
+// through javaexec (keliver-gradle-plugin's dev.keliver.app-components), never linked as API. Design §27.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
+
+redwoodBuild {
+  toolPublishing()
+}
 
 dependencies {
   implementation libs.kotlin.compilerEmbeddable // PSI for default expressions, and its shaded ASM
@@ -65,9 +73,17 @@ def composeInputVersions = "Compose Multiplatform ${libs.versions.jbCompose.get(
 // - `coil` (MS4-03; Q1: optional) is `AsyncImage` alone, on core's host runtime (`base`), so a host
 //   built without keliver-compose-coil-composeui links no Coil. It reads core's factory tags and
 //   writes no values.
+// - `material3-pickers` and `material3-overlays` (SIZE_OPTIONS step 3; optional, as coil) hold what moved out of core
+//   before the freeze: TimeInput and the picker states, the sheet and tooltip states. Core's lock records each move.
 // - `gatea` is the Gate A/B prototype, kept beside the product for NF5's measurements until MS4-40.
 //   It reads the factory tags from core's lock and writes no values. Its own lock carries Gate A's
 //   history (levels 1-5) and is not reset.
+def siblingGuestGroups = projectDir.listFiles({ f -> f.name.endsWith('.json') && !f.name.endsWith('.lock.json') } as FileFilter)
+  .findAll { new groovy.json.JsonSlurper().parse(it).guestFileSuffix }.collect { it.name - '.json' }.sort()
+// MS4-18 (design §29): a group with a base (core) takes the scope interfaces and placeholder types its widgets name from
+// the base's guest (core's guest module and keliver-compose-values), and writes none of its own.
+def coreGuestRoots = ['keliver-compose-core-compose', 'keliver-compose-values']
+  .collect { rootProject.file("${it}/src/commonMain/kotlin").absolutePath }.join(File.pathSeparator)
 def groups = [
   [
     name: 'core',
@@ -76,33 +92,85 @@ def groups = [
       '--out-guest', rootProject.file('keliver-compose-core-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-core-composeui/src/commonMain/kotlin').absolutePath,
       '--out-values', rootProject.file('keliver-compose-values/src/commonMain/kotlin').absolutePath,
+      // The optional material3 groups write real declarations into core's guest package `dev.keliver.compose.material3`
+      // (their states and TimeInput): core's error stubs must not declare those names a second time.
+      // Derived from the configs: every group config with a `guestFileSuffix` writes into core's guest package, and its
+      // guest module is keliver-compose-<group>-compose. The generator fails when a listed folder does not exist.
+      '--sibling-guest', siblingGuestGroups.collect { rootProject.file("keliver-compose-${it}-compose/src/commonMain/kotlin").absolutePath }.join(File.pathSeparator),
+      // MS4-17d: the call-record mirrors' widget-API aliases (GeneratedCallAliases.kt), which `callRecordTypes` names.
+      '--calls-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-core-schema/core.editor.json').absolutePath,
       // MS4-05a: the same-source corpus (guest and native copies) and its coverage report.
       '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
       '--out-corpus-report', file('corpus.core.report.md').absolutePath,
+      // MS4-23 (design §33.2): the hand-written extras' lock (the `extras` key of keliver.compose), kept from the schema's
+      // API file (run :keliver-compose-core-schema:redwoodApiGenerate first after changing Extras.kt).
+      '--extras-lock', file('core-extras.lock.json').absolutePath,
+      '--extras-api', rootProject.file('keliver-compose-core-schema/keliver-api.xml').absolutePath,
+      // U67: the lock records which members have a default, read from the schema's sources (the XML carries none).
+      '--extras-source', rootProject.file('keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core').absolutePath,
+      // MS4-30: the editor canvas's interpreter (portal-compose-render) is the product groups'.
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
   [
     name: 'coil',
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
+      '--base-guest', coreGuestRoots,
       '--out-schema', rootProject.file('keliver-compose-coil-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-coil-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-coil-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-coil-schema/coil.editor.json').absolutePath,
       '--out-corpus-report', file('corpus.coil.report.md').absolutePath,
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
+    ],
+  ],
+  // SIZE_OPTIONS step 3: Material 3's pickers and its overlays' state, optional groups on core's runtime (as coil).
+  // They are generated after core (core's lock records what moved to them) and read its factory tags.
+  [
+    name: 'material3-pickers',
+    task: 'Material3Pickers',
+    args: [
+      '--factories-lock', file('core.lock.json').absolutePath,
+      '--base-guest', coreGuestRoots,
+      '--out-schema', rootProject.file('keliver-compose-material3-pickers-schema/src/main/kotlin').absolutePath,
+      '--out-guest', rootProject.file('keliver-compose-material3-pickers-compose/src/commonMain/kotlin').absolutePath,
+      '--out-host', rootProject.file('keliver-compose-material3-pickers-composeui/src/commonMain/kotlin').absolutePath,
+      '--out-editor', rootProject.file('keliver-compose-material3-pickers-schema/material3-pickers.editor.json').absolutePath,
+      // MS4-05a: the group's samples go into core-composeui's same-source folders, in a file of their own (GeneratedCorpusPickers.kt).
+      '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
+      '--out-corpus-report', file('corpus.material3-pickers.report.md').absolutePath,
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
+    ],
+  ],
+  [
+    name: 'material3-overlays',
+    task: 'Material3Overlays',
+    args: [
+      '--factories-lock', file('core.lock.json').absolutePath,
+      '--base-guest', coreGuestRoots,
+      // MS4-17h: its `callRecordTypes` (TooltipAnchorPosition, ExposedDropdownMenuAnchorType) are named by the values' aliases.
+      '--calls-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
+      '--out-schema', rootProject.file('keliver-compose-material3-overlays-schema/src/main/kotlin').absolutePath,
+      '--out-guest', rootProject.file('keliver-compose-material3-overlays-compose/src/commonMain/kotlin').absolutePath,
+      '--out-host', rootProject.file('keliver-compose-material3-overlays-composeui/src/commonMain/kotlin').absolutePath,
+      '--out-editor', rootProject.file('keliver-compose-material3-overlays-schema/material3-overlays.editor.json').absolutePath,
+      '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
+      '--out-corpus-report', file('corpus.material3-overlays.report.md').absolutePath,
+      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
   [
     name: 'gatea',
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
+      // MS4-49b: gatea links the values module; a type it declares (Brush) gets no placeholder in the gatea guest.
+      '--values-guest', rootProject.file('keliver-compose-values/src/commonMain/kotlin').absolutePath,
       '--out-schema', rootProject.file('keliver-compose-gatea-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-gatea-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-gatea-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath,
-      // ED0 spike (docs/ED0_SPIKE.md): the editor canvas's interpreter from a document node to the stubs.
-      '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
 ]
@@ -114,6 +182,8 @@ def generatorArgs = { Map group, List extra ->
     '--classpath', configurations.composeApi.asPath,
     '--sources', configurations.composeSources.asPath,
     '--input', composeInputVersions,
+    // MS4-23 (design §33): a group the root lists writes its ComposeApi constants at its tag there.
+    '--root-config', file('root.json').absolutePath,
   ] + group.args + extra
 }
 
@@ -137,7 +207,7 @@ def editorRenderArgs = { List extra ->
 }
 
 def generateTasks = groups.collect { group ->
-  tasks.register("generateComposeApi${group.name.capitalize()}", JavaExec) {
+  tasks.register("generateComposeApi${group.task ?: group.name.capitalize()}", JavaExec) {
     description = "Regenerate group ${group.name} (schema, guest stubs, host renderers, lock, editor metadata) from Compose"
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'dev.keliver.compose.generator.MainKt'
@@ -183,6 +253,8 @@ def generateValues = tasks.register('generateComposeApiValues', JavaExec) {
   mainClass = 'dev.keliver.compose.generator.MainKt'
   args = valuesArgs([])
 }
+// MS4-17d: core's `callRecordTypes` name the values' widget-API aliases (GeneratedCallAliases.kt), so the groups run after the values.
+generateTasks.each { t -> t.configure { mustRunAfter(generateValues) } }
 
 // The icon groups (MS4-19): no schema, lock or Compose input, only the allowlist in icons-<x>.json.
 // `icons-core` is material-icons-core's names, `icons-extended` the app's allowlist of
@@ -232,12 +304,29 @@ def checkIconTasks = iconGroups.collect { g ->
 }
 tasks.register('generateComposeApiIcons') { dependsOn(generateIconTasks) }
 
+// MS4-34: llms.txt, docs/AGENT_GUIDE.md and docs/agent/<group>.md, written from the groups' checked-in editor
+// metadata and configs (llms.json lists them). No Compose input: a pure function of checked-in files, so it
+// runs after every group that writes metadata. A coverage PR that changes the catalog regenerates these.
+def llmsArgs = { List extra ->
+  ['--llms', file('llms.json').absolutePath, '--out-root', rootProject.projectDir.absolutePath] + extra
+}
+def generateLlms = tasks.register('generateComposeApiLlms', JavaExec) {
+  description = 'Regenerate llms.txt, the agent guide (docs/AGENT_GUIDE.md) and its group pages (docs/agent/) from the catalog'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'dev.keliver.compose.generator.MainKt'
+  args = llmsArgs([])
+}
+generateLlms.configure {
+  mustRunAfter(generateTasks)
+  mustRunAfter(generateValues)
+}
+
 // The aggregate stays what CI and the docs run; each group's own task is generateComposeApi<Group>
 // (generateComposeApiCore, ...Coil, ...Gatea), writing and checking only that group's files.
 tasks.register('generateComposeApi') {
   group = 'build'
   description = 'Regenerate every generated group (the product\'s core and coil, and the prototype), the shared values, the root schema and the editor dispatcher from Compose'
-  dependsOn(generateTasks + generateIconTasks + [generateValues, generateRoot, generateEditorRender])
+  dependsOn(generateTasks + generateIconTasks + [generateValues, generateRoot, generateEditorRender, generateLlms])
 }
 
 // GeneratorTest reads the same Compose API (and, for default texts, its sources) the generator does.
@@ -248,6 +337,51 @@ tasks.named('test') {
   // from the working directory: without these a cached pass could outlive a change to them.
   inputs.files(fileTree(projectDir) { include '*.json' }).withPropertyName('configsAndLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree(rootProject.file('keliver-compose-root-schema/src/main/kotlin'))).withPropertyName('rootSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
+  // MS4-23 (design §33.2): ExtrasLockTest holds core-extras.lock.json (a *.json above) to core's schema API file.
+  inputs.file(rootProject.file('keliver-compose-core-schema/keliver-api.xml')).withPropertyName('coreSchemaApi').withPathSensitivity(PathSensitivity.RELATIVE)
+  // U67: ...and its sources, where the lock's defaults come from.
+  inputs.files(fileTree(rootProject.file('keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core')) { include '*.kt' }).withPropertyName('coreSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
+  // MS4-17d: the values' widget-API aliases, which core's callRecordTypes name (CallRecordParamTest and the core runs read them).
+  inputs.files(fileTree(rootProject.file('keliver-compose-calls/src/commonMain/kotlin')) { include '**/GeneratedCallAliases.kt' }).withPropertyName('callAliases').withPathSensitivity(PathSensitivity.RELATIVE)
+  // MS4-34 (LlmsTest): the editor metadata and worked screen llms.json names, and the files it generates, read from the
+  // repository (llms.json itself is covered by the *.json input above).
+  // The list comes from llms.json itself, so a group added there is declared here without a second edit.
+  def llmsConfig = new groovy.json.JsonSlurper().parse(file('llms.json'))
+  def llmsFile = { String path -> new File(projectDir, path).canonicalFile }
+  inputs.files(
+    llmsConfig.groups.collectMany { g -> [g.editor, g.config, g.iconsConfig].findAll { it != null }.collect { llmsFile(it) } } +
+      [llmsFile(llmsConfig.workedScreen), rootProject.file('llms.txt'), rootProject.file('docs/AGENT_GUIDE.md')],
+  ).withPropertyName('llmsInputsAndOutputs').withPathSensitivity(PathSensitivity.RELATIVE)
+  llmsConfig.groups.each { g ->
+    (g.sources ?: []).eachWithIndex { src, i ->
+      // A source is a directory, or one file.
+      def f = llmsFile(src)
+      inputs.files(f.isDirectory() ? fileTree(f) : files(f)).withPropertyName("llmsSources_${g.name.replace('-', '_')}_$i").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+  }
+  // LlmsTest pins llms.json's repoDocsBase to the library version it is read against.
+  inputs.file(rootProject.file('build-support/src/main/kotlin/dev/keliver/buildsupport/RedwoodBuildPlugin.kt')).withPropertyName('libraryVersion').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(fileTree(rootProject.file('docs/agent'))).withPropertyName('llmsPages').withPathSensitivity(PathSensitivity.RELATIVE)
+  // OptionalGroupMoveTest: no name of dev.keliver.compose.material3 is declared by two of these guest modules.
+  (['core'] + siblingGuestGroups).each { g ->
+    inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))
+      .withPropertyName("guestSources_${g.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
+  // MS4-17h: CallRecordFactoryArgTest and ScopeMemberTest read these generated files (a cached pass must not outlive a change to them).
+  [
+    'keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt',
+    'keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt',
+    'keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt',
+    'keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays/Generated.kt',
+    // MS4-23: ComposeApiTest reads core's host constants (ComposeApi and ExtrasApi).
+    'keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/api/Generated.kt',
+    // ErrorStubsTest compiles the guest Density's fontScale / sp members against a snippet (review of #471, item 3).
+    'keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/ui/unit/Density.kt',
+    // ScopeReceiverTest reads the editor canvas's generated renderer (MS4-30 slice 4's review, M3).
+    'portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render/GeneratedEditorRender_Core.kt',
+  ].each { path ->
+    inputs.file(rootProject.file(path)).withPropertyName("generated_${path.replaceAll('[^A-Za-z0-9]', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
   doFirst {
     systemProperty 'keliver.composeApi', configurations.composeApi.asPath
     systemProperty 'keliver.composeSources', configurations.composeSources.asPath
@@ -258,7 +392,7 @@ tasks.named('test') {
 }
 
 def checkTasks = groups.collect { group ->
-  tasks.register("checkComposeApi${group.name.capitalize()}", JavaExec) {
+  tasks.register("checkComposeApi${group.task ?: group.name.capitalize()}", JavaExec) {
     description = "Fails when group ${group.name}'s checked-in sources or lock differ from a fresh generation, or its lock changed other than by appends"
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'dev.keliver.compose.generator.MainKt'
@@ -286,8 +420,18 @@ def checkValues = tasks.register('checkComposeApiValues', JavaExec) {
   args = valuesArgs(['--check'])
 }
 
+def checkLlms = tasks.register('checkComposeApiLlms', JavaExec) {
+  description = 'Fails when the checked-in llms.txt, agent guide or its group pages differ from a fresh generation from the catalog (run generateComposeApiLlms)'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'dev.keliver.compose.generator.MainKt'
+  args = llmsArgs(['--check'])
+}
+
 tasks.register('checkComposeApi') {
   group = 'verification'
-  description = 'Fails when any generated group\'s (or the shared values\', or the root\'s, or the editor dispatcher\'s) checked-in sources or lock differ from a fresh generation, or a lock changed other than by appends'
-  dependsOn(checkTasks + checkIconTasks + [checkValues, checkRoot, checkEditorRender])
+  description = 'Fails when any generated group\'s (or the shared values\', or the root\'s, or the editor dispatcher\'s, or llms.txt\'s) checked-in sources or lock differ from a fresh generation, or a lock changed other than by appends'
+  dependsOn(checkTasks + checkIconTasks + [checkValues, checkRoot, checkEditorRender, checkLlms])
 }
+
+// llms.txt is a pure function of checked-in files, so the module's own `check` carries its freshness too.
+tasks.named('check') { dependsOn(checkLlms) }

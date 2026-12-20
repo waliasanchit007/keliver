@@ -84,6 +84,37 @@ HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 . "$HERE/keliver-runtime-line.sh"
 keliver_zipline_line "$KELIVER_VERSION" || { echo "error: $KELIVER_LINE_ERROR" >&2; exit 1; }
 [ -n "$ZIPLINE_VERSION_GIVEN" ] || ZIPLINE_VERSION="$TOOLCHAIN_ZIPLINE"
+# MS4-32 (owner D1, 2026-12-12): the 0.5 line is the generated root and generated-only. Its device/Main.kt
+# binds the root's protocol (every generated group), where the 0.4 line binds the legacy material protocol.
+if keliver_version_at_least "$KELIVER_LINE" 0.5; then
+  IS05=1
+  FACTORY_IMPORT="dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory"
+  FACTORY="KeliverComposeProtocolWidgetSystemFactory"
+  ROOT_DEP="implementation 'dev.keliver:keliver-compose-root-protocol-guest:${KELIVER_VERSION}'"
+  ROOT_DEP_NOTE="the generated root's protocol: every generated group (core, values, icons-core, coil, ...)"
+  # MS4-32 / C8: an app WITH app components (key 100) speaks its OWN root's protocol, a superset of Keliver's at
+  # Keliver's tags (design 27): the guest binds <Root>ProtocolWidgetSystemFactory from the app's root-protocol-guest
+  # module, not the library root's, or its key-100 widgets would not encode. The detection is the one the host
+  # scaffolders and the publish target call.
+  [ -f "$HERE/keliver-app-components.py" ] || { echo "error: keliver-app-components.py is missing beside this script ($HERE)" >&2; exit 1; }
+  AC_RC=0; python3 "$HERE/keliver-app-components.py" detect "$APP" || AC_RC=$?
+  [ "$AC_RC" -le 1 ] || { echo "error: keliver-app-components.py could not tell whether this app has app components (exit $AC_RC); fix that first." >&2; exit 1; }
+  if [ "$AC_RC" = 0 ]; then
+    AC_JSON="$(python3 "$HERE/keliver-app-components.py" guest "$APP")" \
+      || { echo "error: ${AC_JSON#ERROR }" >&2; exit 1; }
+    FACTORY_IMPORT="$(printf '%s' "$AC_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["factoryImport"])')"
+    FACTORY="$(printf '%s' "$AC_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["factoryName"])')"
+    AC_PROJECT="$(printf '%s' "$AC_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["guestProject"])')"
+    ROOT_DEP="implementation project('${AC_PROJECT}')"
+    ROOT_DEP_NOTE="the app root's protocol (this app has app components): Keliver's groups at Keliver's tags, and the app's group"
+  fi
+else
+  IS05=0
+  FACTORY_IMPORT="dev.keliver.material.protocol.guest.KeliverMaterialProtocolWidgetSystemFactory"
+  FACTORY="KeliverMaterialProtocolWidgetSystemFactory"
+  ROOT_DEP="implementation 'dev.keliver:keliver-material-protocol-guest-web:${KELIVER_VERSION}'"
+  ROOT_DEP_NOTE=""
+fi
 GUEST_TIMING=""
 for t in "$HERE/templates/guest/KeliverTiming.kt" "$HERE/../templates/guest/KeliverTiming.kt"; do
   [ -f "$t" ] && { GUEST_TIMING="$t"; break; }
@@ -216,10 +247,11 @@ echo "    screen:    $SCREEN   ($SCREEN_FILE)"
 echo "    presenter: $PRESENTER   ($PRESENTER_FILE)"
 
 # ---- apply: build files first (validated above), then the entry point ------
-python3 - "$APP" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" "$KELIVER_ZIPLINE_FORK" <<'PY'
+python3 - "$APP" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" "$KELIVER_ZIPLINE_FORK" "$IS05" "$ROOT_DEP" "$ROOT_DEP_NOTE" <<'PY'
 import re, sys, os
-app, kv, zv, zg, zid, fork = sys.argv[1:7]
+app, kv, zv, zg, zid, fork, is05, root_dep, root_dep_note = sys.argv[1:10]
 fork = fork == 'true'
+is05 = is05 == '1'
 
 def names(text, ident):
     return re.search(r"[\x22\x27]" + re.escape(ident) + r"[\x22\x27:]", text) is not None
@@ -229,6 +261,11 @@ if not names(s, zid):
     s = re.sub(r"(\n(\s*)id 'org\.jetbrains\.compose' version '[^']+')",
                r"\1\n\2id '" + zid + "' version '" + zv + "'", s, count=1)
     open(sp, 'w', encoding='utf-8').write(s)
+else:
+    # review-340: an existing plugin line is left alone, but one pinned to another version than the libraries get is said.
+    pinned = re.search(re.escape(zid) + r"[\x22\x27]?\s+version\s+[\x22\x27]([^\x22\x27]+)[\x22\x27]", s)
+    if pinned and pinned.group(1) != zv:
+        print(f"warning: settings.gradle pins {zid} at {pinned.group(1)}, and the libraries this adds build on {zv}: the two must match (the scaffolder leaves your plugin line as it is; update it).", file=sys.stderr)
 
 bp = os.path.join(app, 'build.gradle'); b = open(bp, encoding='utf-8').read()
 if not names(b, zid):
@@ -249,7 +286,8 @@ if 'keliver-treehouse-guest' not in b:
     dep = ("        // device path: render this app's screens on the generic keliver host\n"
            f"        api 'dev.keliver:keliver-treehouse-guest:{kv}'\n"
            f"        api 'dev.keliver:keliver-treehouse-guest-compose:{kv}'\n"
-           f"        implementation 'dev.keliver:keliver-material-protocol-guest-web:{kv}'\n"
+           + (f"        // {root_dep_note}\n" if root_dep_note else "")
+           + f"        {root_dep}\n" +
            f"        implementation '{zg}:zipline:{zv}'\n")
     b = re.sub(r"(\n\s*implementation 'org\.jetbrains\.compose\.runtime:runtime:[^']+'\n)",
                r"\1" + dep, b, count=1)
@@ -264,7 +302,7 @@ package ${PKG}.device
 import androidx.compose.runtime.Composable
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineService
-import dev.keliver.material.protocol.guest.KeliverMaterialProtocolWidgetSystemFactory
+import ${FACTORY_IMPORT}
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.StandardAppLifecycle
 import dev.keliver.treehouse.TreehouseUi
@@ -310,7 +348,7 @@ private class AppUi(val route: String = "", private val screen: KeliverScreenHos
 
 private class AppPresenter(json: kotlinx.serialization.json.Json) : PortalPresenter {
   override val appLifecycle = StandardAppLifecycle(
-    protocolWidgetSystemFactory = KeliverMaterialProtocolWidgetSystemFactory,
+    protocolWidgetSystemFactory = ${FACTORY},
     json = json,
     widgetVersion = 1U,
   )

@@ -16,7 +16,10 @@ INIT="$ROOT/scripts/keliver-init"
 DEV="$ROOT/scripts/keliver-new-device-target.sh"
 KELIVER_VERSION="${KELIVER_VERSION:-0.4.1}"
 DO_COMPILE=0
-[ "${1:-}" = "--compile" ] && DO_COMPILE=1
+WRITE_FIXTURE=0
+for arg in "$@"; do
+  case "$arg" in --compile) DO_COMPILE=1 ;; --write-fixture) WRITE_FIXTURE=1 ;; esac
+done
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/devtarget-selftest-XXXXXX")"
 pass=0; fail=0
@@ -87,6 +90,82 @@ T="$A/src/jsMain/kotlin/device/KeliverTiming.kt"
 [ -f "$T" ] && grep -q '^package single\.device$' "$T" && grep -q 'take<KeliverTrace>("KeliverTrace")' "$T" && grep -q 'unavailable = true' "$T" \
   && ok "M0: device/KeliverTiming.kt marks through KeliverTrace, and stops when the host does not bind it" || bad "M0: device/KeliverTiming.kt"
 grep -q '@@' "$T" && bad "M0: a template placeholder is left in KeliverTiming.kt" || ok "M0: no template placeholder left in KeliverTiming.kt"
+
+# --- 1a. MS4-32: the 0.4 line is BYTE FOR BYTE the checked-in fixture --------
+# What the device target changes in a keliver-init app (both build files and device/), on 0.4.1 with the
+# app "Single". WRITE_FIXTURE=1 rewrites the fixture from this run: only for a deliberate 0.4 change.
+FX04="$ROOT/scripts/fixtures/keliver-device-target-0.4"
+fx_collect() { # app dir, destination
+  rm -rf "$2"; mkdir -p "$2/src/jsMain/kotlin"
+  cp "$1/build.gradle" "$1/settings.gradle" "$2/"; cp -R "$1/src/jsMain/kotlin/device" "$2/src/jsMain/kotlin/device"
+}
+if [ "$WRITE_FIXTURE" = 1 ]; then fx_collect "$A" "$FX04"; echo "  (fixture rewritten: $FX04)"; fi
+fx_collect "$A" "$WORK/fx04-now"
+diff -r "$FX04" "$WORK/fx04-now" > "$WORK/fx04.diff" 2>&1 \
+  && ok "MS4-32: the 0.4.1 device target is byte for byte scripts/fixtures/keliver-device-target-0.4" \
+  || bad "MS4-32: the 0.4.1 output differs from its fixture: $(head -5 "$WORK/fx04.diff" | tr '\n' ' ')"
+
+# --- 1b. MS4-32: the 0.5 line binds the generated root --------------------------
+# A keliver-init app on 0.5 (the Bindings-form HomeScreen, Compose's own API) gets a device/Main.kt for the
+# generated root: its protocol factory, no 0.4 material protocol, the same screen call, on the fork's Zipline.
+for v in 0.5.0 0.5.3; do
+  G="$(KELIVER_VERSION=$v scaffold "Gen${v//./}")"
+  ( cd "$G" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+  M="$G/src/jsMain/kotlin/device/Main.kt"
+  if [ "$rc" = 0 ] && [ -f "$M" ] \
+    && grep -q '^import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory$' "$M" \
+    && grep -q 'protocolWidgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory,' "$M" \
+    && ! grep -qE 'KeliverMaterial|StyledText|keliver\.material' "$M" \
+    && grep -q '^    HomeScreen(HomePresenter())$' "$M" \
+    && grep -q "implementation 'dev.keliver:keliver-compose-root-protocol-guest:$v'" "$G/build.gradle" \
+    && ! grep -qE "keliver-material|keliver-layout" "$G/build.gradle" \
+    && [ "$(grep -c "keliver-compose-root-protocol-guest" "$G/build.gradle")" = 1 ] \
+    && [ -f "$G/src/jsMain/kotlin/device/KeliverTiming.kt" ] && [ -f "$G/src/jsMain/kotlin/device/KeliverScreenHost.kt" ]; then
+    ok "MS4-32: an app on $v gets device/Main.kt on the generated root's protocol, and the root's guest protocol library (no material)"
+  else
+    bad "MS4-32: an app on $v (exit $rc): $(grep -hE 'import dev.keliver|Factory' "$M" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+  fi
+done
+# Running it twice is refused, as on 0.4; nothing is written the second time.
+before="$(fingerprint "$G")"
+( cd "$G" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+[ "$rc" != 0 ] && [ "$(fingerprint "$G")" = "$before" ] && ok "MS4-32: a second run on the 0.5 line is refused, app unchanged" || bad "MS4-32: a second run on the 0.5 line (exit $rc)"
+
+# --- 1c. C8: an app WITH app components binds the APP ROOT's protocol ------------
+# The detection is the host scaffolders' and the publish target's (keliver-app-components.py, the shared
+# fixture): the guest speaks <Root>ProtocolWidgetSystemFactory from the app's root-protocol-guest module, whose
+# project the build file depends on, and not the library root's (which has no key-100 widgets).
+# shellcheck source=keliver-app-components-fixture.sh
+. "$ROOT/scripts/keliver-app-components-fixture.sh"
+add_guest_protocol() { # app dir: the app root's guest protocol module, beside the fixture's host one
+  mkdir -p "$1/root-protocol-guest"
+  printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\napply plugin: 'dev.keliver.generator.protocol.guest'\n\nredwoodSchema {\n  source = projects.rootSchema\n  type = 'com.example.demo.root.DemoRoot'\n}\n" > "$1/root-protocol-guest/build.gradle"
+  printf "include ':root-protocol-guest'\n" >> "$1/settings.gradle"
+}
+C="$(KELIVER_VERSION=0.5.0 scaffold Comp)"
+keliver_components_fixture "$C"; add_guest_protocol "$C"
+( cd "$C" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+M="$C/src/jsMain/kotlin/device/Main.kt"
+if [ "$rc" = 0 ] && [ -f "$M" ] \
+  && grep -q '^import com.example.demo.root.protocol.guest.DemoRootProtocolWidgetSystemFactory$' "$M" \
+  && grep -q 'protocolWidgetSystemFactory = DemoRootProtocolWidgetSystemFactory,' "$M" \
+  && ! grep -q 'KeliverComposeProtocolWidgetSystemFactory\|KeliverMaterial\|StyledText' "$M" \
+  && grep -q "^        implementation project(':root-protocol-guest')$" "$C/build.gradle" \
+  && ! grep -q 'keliver-compose-root-protocol-guest' "$C/build.gradle"; then
+  ok "C8: an app with components gets device/Main.kt on the APP ROOT's protocol and its root-protocol-guest project (not the library root's)"
+else
+  bad "C8: an app with components (exit $rc): $(grep -hE 'import com|Factory' "$M" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+fi
+# An app with components but no readable guest protocol module is refused, nothing written.
+C2="$(KELIVER_VERSION=0.5.0 scaffold CompNoGuest)"; keliver_components_fixture "$C2"; before="$(fingerprint "$C2")"
+out="$( cd "$C2" && env -u KELIVER_VERSION "$DEV" 2>&1 )"; rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q "no module of this app applies the guest protocol generator" && [ "$(fingerprint "$C2")" = "$before" ] \
+  && ok "C8: an app with components and no guest protocol module is refused with the reason, app unchanged" || bad "C8: no guest protocol module (exit $rc): $(printf '%s' "$out" | tail -1)"
+# The 0.4 line ignores components (the legacy protocol), byte for byte as before.
+C4="$(KELIVER_VERSION=0.4.1 scaffold Comp04)"; keliver_components_fixture "$C4"; add_guest_protocol "$C4"
+( cd "$C4" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+[ "$rc" = 0 ] && grep -q 'KeliverMaterialProtocolWidgetSystemFactory,' "$C4/src/jsMain/kotlin/device/Main.kt" && ! grep -q 'root-protocol-guest' "$C4/build.gradle" \
+  && ok "C8: the 0.4 line ignores components: the material protocol, as before" || bad "C8: the 0.4 line with components (exit $rc)"
 
 # --- 2. two screens, explicit selection --------------------------------------
 B="$(scaffold Twin)"; add_second_screen "$B" twin
@@ -206,9 +285,9 @@ out="$( cd "$WORK/notanapp" && env -u KELIVER_VERSION "$ED" Bare 2>&1 )"; rc=$?
 grep -q 'kotlin("multiplatform") version "2.2.0"' "$K1/editor/build.gradle.kts" && grep -q 'kotlin("plugin.compose") version "2.2.0"' "$K1/editor/build.gradle.kts" \
   && grep -q 'id("org.jetbrains.compose") version "1.8.2"' "$K1/editor/build.gradle.kts" \
   && ok "editor: a 0.4.1 app's editor builds on Kotlin 2.2.0 and Compose 1.8.2" || bad "editor: the 0.4.1 editor's toolchain: $(grep -E 'version "' "$K1/editor/build.gradle.kts" | tr -s ' ' | tr '\n' '|')"
-# M1 (review of #299): the editor still writes the 0.4 line's Kotlin and Compose, so it refuses an app
-# on any other line of keliver-runtime-line.sh's table (until the 0.5 editor ships), and a version
-# past the newest line as the other scaffolders do; message checked, nothing written.
+# M1 (review of #299): a version past the newest line of keliver-runtime-line.sh's table is refused, as the
+# other scaffolders do; message checked, nothing written. (The 0.5 line's editor, MS4-53 slice 3b, is
+# keliver-new-editor-selftest.sh's.)
 editor_refused() { # <label> <app version, or "env:<KELIVER_VERSION>"> <message fragment>
   local label="$1" v="$2" want="$3" app out rc
   app="$(KELIVER_VERSION=0.5.0 scaffold "Edref$((pass + fail))")"
@@ -221,9 +300,6 @@ editor_refused() { # <label> <app version, or "env:<KELIVER_VERSION>"> <message 
   [ "$rc" = 1 ] && [[ "$out" == *"$want"* ]] && [ ! -e "$app/editor" ] \
     && ok "editor: $label is refused, no editor/ written" || bad "editor: $label (exit $rc): $(printf '%s' "$out" | tail -1)"
 }
-editor_refused "an app on 0.5.0" 0.5.0 "Keliver 0.5.0 is on the 0.5 line; the editor supports 0.4 apps until the 0.5 editor ships"
-editor_refused "an app on 0.5.0-SNAPSHOT" 0.5.0-SNAPSHOT "Keliver 0.5.0-SNAPSHOT is on the 0.5 line; the editor supports 0.4 apps until the 0.5 editor ships"
-editor_refused "KELIVER_VERSION=0.5.3 over a 0.5.0 app" env:0.5.3 "the editor supports 0.4 apps until the 0.5 editor ships"
 editor_refused "an app on 1.0.0 (past the newest line)" 1.0.0 "knows Keliver lines up to 0.5; Keliver 1.0.0 needs a newer tools bundle"
 editor_refused "KELIVER_VERSION=1.0.0" env:1.0.0 "knows Keliver lines up to 0.5; Keliver 1.0.0 needs a newer tools bundle"
 
@@ -256,6 +332,16 @@ for v in 0.5.0 0.5.0-SNAPSHOT 0.5.3; do
     bad "NF2: an app on $v (exit $rc): $(grep -hE "zipline|bigint|kotlin.multiplatform" "$P/settings.gradle" "$P/build.gradle" | tr -s ' ' | tr '\n' '|')"
   fi
 done
+# review-340: a plugin line pinned to another version than the libraries get is left alone and warned about.
+W1="$(KELIVER_VERSION=0.5.0 scaffold StalePin)"
+python3 -c 'import re,sys
+p=sys.argv[1]; s=open(p).read()
+s=re.sub(r"(\n(\s*)id .org\.jetbrains\.compose. version .[^\x27]+.)", "\\1\n\\2id \x27dev.keliver.zipline\x27 version \x271.28.0-keliver.1\x27", s, count=1)
+open(p,"w").write(s)' "$W1/settings.gradle"
+out="$( cd "$W1" && env -u KELIVER_VERSION "$DEV" 2>&1 )"
+printf '%s' "$out" | grep -q "pins dev.keliver.zipline at 1.28.0-keliver.1, and the libraries this adds build on 1.28.0-keliver.2" \
+  && grep -q "id 'dev.keliver.zipline' version '1.28.0-keliver.1'" "$W1/settings.gradle" \
+  && ok "review-340: an existing plugin line on another version is warned about and left as it was" || bad "review-340: no warning for a stale plugin pin: $(printf '%s' "$out" | tail -2)"
 # An app already on the other line's Zipline is refused, byte-identical.
 M1="$(KELIVER_VERSION=0.5.0 scaffold MixUp)"
 python3 -c 'import re,sys

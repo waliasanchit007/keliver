@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtLambdaArgument
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 /**
  * ED0 spike (docs/ED0_SPIKE.md): surgical write-back of a Compose node's arguments and modifier
@@ -46,7 +47,7 @@ internal object ComposeWriteBack {
   /**
    * Edits [call] (a node of [entry]) from [parsed]'s arguments and modifiers to [target]'s.
    * [overloads] are [entry]'s and its siblings': a call left with no arguments must still bind to
-   * [entry] alone (`Modifier.padding()` is ambiguous, and the compiler would refuse it).
+   * [entry] (`padding(horizontal, vertical)` emptied binds to itself, #2; `padding(start, top, end, bottom)` emptied binds to #2 and is refused).
    */
   fun editArguments(
     call: KtCallExpression,
@@ -60,6 +61,9 @@ internal object ComposeWriteBack {
   ): Result {
     val imports = LinkedHashSet<String>()
     val spell = Speller(bindingsParam, imports)
+    spell.indexScope = indexNamesAround(call)
+    spell.memberFields = call.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
+      .filter { it.isMember }.mapNotNull { it.name }.toSet()
     // 1. The modifier list (the modifier argument's expression, in place).
     if (!WriteBack.sameModifiers(parsed.modifiers, target.modifiers)) {
       val arg = binding(call, entry)["modifier"]
@@ -85,9 +89,14 @@ internal object ComposeWriteBack {
       if (old == new) continue
       val p = entry.param(name) ?: return Result.No("`${entry.name}` has no parameter `$name`")
       changes[name] = when {
+        // A required argument cannot be left out (unbinding `Text(b.title)` back to nothing): refused here, by name, rather than by
+        // the read-back check's "would not read as the document" (MS4-30: the editor's unbind on a required row).
+        new == null && p.required ->
+          return Result.No("`$name` is a required argument of `${entry.name}`: it cannot be removed or unbound to nothing (give it a value instead)")
         new == null -> Change.Remove
         else -> {
-          val text = spell.value(p, new) ?: return Result.No(spell.why!!)
+          val text = templateText(args[name]?.getArgumentExpression(), old, new, spell)
+            ?: spell.value(p, new) ?: return Result.No(spell.why!!)
           if (old == null) Change.Add(text) else Change.Replace(text)
         }
       }
@@ -104,6 +113,97 @@ internal object ComposeWriteBack {
       ComposeSyntax.emptyCallBindsTo(call, overloads, entry)?.let { return Result.No("the edit would leave `${call.text}`: $it") }
     }
     return Result.Ok(imports)
+  }
+
+  /**
+   * MS4-29e: the Int index names a lazy block declares around [call]: those in scope at it (the enclosing `items(count) { index -> }`,
+   * `itemsIndexed` and pager lambdas' parameters, an implicit `it` of a one-parameter form) and those any such block of its file
+   * declares. An `items(list)` item is no index: only a count source (digits, `.size`, `.count()`, or a field the file's Bindings
+   * does not type as a list: the recognizer's test is the contract's type, not available here) makes its parameter one.
+   */
+  private fun intFields(c: KtCallExpression): Set<String> = c.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
+    .filter { it.typeReference?.text?.trim() == "Int" }.mapNotNull { it.name }.toSet()
+
+  private fun indexNamesAround(call: KtCallExpression): Pair<Set<String>, Set<String>> {
+    fun declared(c: KtCallExpression): Pair<List<String>, Boolean> {
+      val callee = c.calleeExpression?.text.orEmpty()
+      val lambda = c.lambdaArguments.firstOrNull()?.getLambdaExpression()
+        ?: c.valueArguments.lastOrNull()?.getArgumentExpression() as? org.jetbrains.kotlin.psi.KtLambdaExpression
+        ?: return emptyList<String>() to false
+      val params = lambda.valueParameters.mapNotNull { it.name }.filter { it != "_" }
+      return when {
+        callee == "itemsIndexed" -> listOfNotNull(lambda.valueParameters.firstOrNull()?.name?.takeIf { it != "_" }) to true
+        callee == "items" -> {
+          val source = c.valueArguments.firstOrNull()?.getArgumentExpression()?.text.orEmpty()
+          val names = params.take(1).ifEmpty { listOf("it") }
+          when {
+            Regex("^\\d+$").matches(source) || Regex("\\.(size|count\\(\\))$").containsMatchIn(source) -> names to true
+            // A field source: a count when the file declares a property of that name as an Int (the contract's own test).
+            Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$").matches(source) -> names to intFields(c).contains(source.substringAfterLast('.'))
+            else -> emptyList<String>() to false
+          }
+        }
+        callee.endsWith("Pager") || callee.endsWith("Carousel") -> params.take(1).ifEmpty { listOf("it") } to true
+        else -> emptyList<String>() to false
+      }
+    }
+    val inScope = HashSet<String>()
+    var e: org.jetbrains.kotlin.com.intellij.psi.PsiElement? = call.parent
+    while (e != null) {
+      if (e is org.jetbrains.kotlin.psi.KtLambdaExpression) {
+        val owner = generateSequence(e.parent) { it.parent }.firstOrNull { it is KtCallExpression } as? KtCallExpression
+        if (owner != null) inScope += declared(owner).first
+      }
+      e = e.parent
+    }
+    val inFile = HashSet<String>()
+    call.containingFile.accept(object : org.jetbrains.kotlin.psi.KtTreeVisitorVoid() {
+      override fun visitCallExpression(expression: KtCallExpression) {
+        declared(expression).let { (names, sure) -> if (sure) inFile += names }
+        super.visitCallExpression(expression)
+      }
+    })
+    inFile.remove("it")
+    return inScope to inFile
+  }
+
+  /**
+   * MS4-29e: a String argument that is, or was, a template over a lazy block's index: only the template parts that changed are
+   * rewritten (a kept `$index` or `${page + 1}` keeps its bytes), else the template is spelled whole. A part this edit adds is
+   * spelled as [Speller.bindText] spells a binding (a bare name where the old source read none: an edit that inserts a new reference is
+   * canonical, not surgical). Null when neither value is a template (the caller spells it).
+   */
+  private fun templateText(oldExpr: KtExpression?, old: PropValue?, new: PropValue, spell: Speller): String? {
+    if (old !is PropValue.Template && new !is PropValue.Template) return null
+    val newParts = TemplateSyntax.partsOf(new) ?: return null
+    val oldParts = TemplateSyntax.partsOf(old)
+    // The source of each reference the old template read, so an unchanged or moved reference keeps its spelling.
+    val sources = HashMap<PropValue, String>()
+    val source = oldExpr as? org.jetbrains.kotlin.psi.KtStringTemplateExpression
+    val sourceParts = source?.let(TemplateSyntax::sourceParts)
+    if (oldParts != null && sourceParts != null && sourceParts.size == oldParts.size) {
+      oldParts.forEachIndexed { i, part -> sourceParts[i].ref?.let { sources.putIfAbsent(part, it.text.trim()) } }
+    }
+    fun part(v: PropValue): String? = sources[v] ?: when (v) {
+      is PropValue.Bind -> spell.bindText(v.field)
+      is PropValue.Arith -> indexArithText(v) { it } // only an index is an arithmetic operand: its bare name
+      else -> null
+    }
+    if (oldExpr != null && oldParts != null) {
+      TemplateSyntax.surgical(oldExpr.text, oldParts, newParts, ::part)?.let { return it }
+    }
+    return TemplateSyntax.canonical(newParts, ::part)
+  }
+
+  /** A template's arithmetic part as source: `index + 1`; null for a shape outside Int `+ - * / %` over Int literals and bindings. */
+  private fun indexArithText(v: PropValue.Arith, ref: (String) -> String): String? {
+    fun core(x: PropValue): Any? = when {
+      x is PropValue.Arith -> dev.keliver.portal.ArithOp.fromSymbol(x.op)?.let { dev.keliver.portal.Arith(it, core(x.left), core(x.right)) }
+      x is PropValue.Lit && x.tag == "i" -> x.i
+      x is PropValue.Bind -> dev.keliver.portal.Bind(x.field)
+      else -> null
+    }
+    return core(v)?.let { dev.keliver.portal.arithKotlin(it, ref) }
   }
 
   /** One argument's change. */
@@ -341,7 +441,18 @@ internal object ComposeWriteBack {
       else -> no("a new ${v::class.simpleName} value is not written surgically in the ED0 spike")
     }
 
-    private fun bindText(field: String): String {
+    /** MS4-29e: the index names in scope at the call being edited, and those any lazy block of its file declares (see [indexNamesAround]). */
+    var indexScope: Pair<Set<String>, Set<String>> = emptySet<String>() to emptySet()
+
+    /** The properties the file declares in a class or interface (its Bindings): a contract field, whatever a lazy block calls its index. */
+    var memberFields: Set<String> = emptySet()
+
+    fun bindText(field: String): String? {
+      val (inScope, inFile) = indexScope
+      // A bare index name is written as itself; one that is no index here (its block is elsewhere) would not compile,
+      // unless the contract also has a field of that name: outside the block that name is the field (`b.index`).
+      if (field in inScope) return field
+      if ('.' !in field && field in inFile && field !in memberFields) return no("`$field` is an index of another block, which is not in scope here")
       val param = bindingsParam ?: "b"
       return if ('.' in field || param == COMPONENT_PARAMS) field else "$param.$field"
     }
@@ -363,7 +474,7 @@ internal object ComposeWriteBack {
         val v = args[p.name] ?: continue
         val text = value(p, v) ?: return null
         when {
-          p.kind == "event" && p == entry.params.last() -> trailing = text
+          (p.kind == "event" || p.kind == "block") && p == entry.params.last() -> trailing = text
           p.required && named.isEmpty() -> positional += text
           else -> named += "${p.name} = $text"
         }

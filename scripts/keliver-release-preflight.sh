@@ -128,9 +128,12 @@ run_gradle "test + apiCheck" \
 run_gradle "portal multiplatform tests (incl. K1 parity)" \
   :portal-render:wasmJsTest \
   :portal-render:jsTest \
+  :portal-preview:wasmJsTest \
+  :portal-preview:jsTest \
   :portal-document:jvmTest \
   :portal-document:jsTest \
   :portal-editor:wasmJsTest \
+  :portal-editor-legacy:wasmJsTest \
   :portal-app-lib:wasmJsTest \
   :portal-sql:jvmTest
 
@@ -144,10 +147,20 @@ run_gradle "compile Compose-for-Web (Wasm) host" \
 # The claim the release makes is "an adopter with no keliver checkout can build
 # both a guest and its portal editor against these coordinates." Prove it
 # against the CANDIDATE staged in mavenLocal, not against whatever is already
-# on Central. The full editor distribution links portal-editor and its five new
-# transitive artifacts; keliver-new-editor also depends on the deliberately
-# standalone portal-flow, so this exercises all seven 0.3.1 additions.
+# on Central.
+#
+# MS4-53 slice 3b: this is the 0.5 line's proof (the line main releases): a generated-only
+# app (keliver-init) and its generated-only editor (keliver-new-editor.sh), which is portal-editor,
+# portal-preview, portal-compose-render, portal-flow and the app's groups, with NO legacy
+# artifact: the legacy modules publish only with -PkeliverLegacy, which no release passes, so the
+# graph must not name them (the report is checked both ways).
+#
+# MAVEN_REPO_LOCAL: a disposable repository the candidate was published into (the step's own
+# rehearsal: `publishToMavenLocal -x test -x allTests -Dmaven.repo.local=<dir>`); the consumer
+# builds read it instead of ~/.m2 and never write there.
 if [ "${PREFLIGHT_SKIP_CONSUMER:-0}" != "1" ]; then
+  M2_OPT=()
+  [ -n "${MAVEN_REPO_LOCAL:-}" ] && M2_OPT=("-Dmaven.repo.local=$MAVEN_REPO_LOCAL")
   CONSUMER_DIR="$(mktemp -d)/preflight"
   trap 'rm -rf "$(dirname "$CONSUMER_DIR")"' EXIT
 
@@ -156,7 +169,7 @@ if [ "${PREFLIGHT_SKIP_CONSUMER:-0}" != "1" ]; then
   KELIVER_USE_MAVEN_LOCAL=1 KELIVER_VERSION="$VERSION" \
     scripts/keliver-init Preflight "$CONSUMER_DIR"
 
-  ( cd "$CONSUMER_DIR" && ./gradlew --console=plain compileKotlinJs )
+  ( cd "$CONSUMER_DIR" && ./gradlew --console=plain ${M2_OPT[@]+"${M2_OPT[@]}"} compileKotlinJs )
 
   (
     cd "$CONSUMER_DIR"
@@ -170,28 +183,34 @@ if [ "${PREFLIGHT_SKIP_CONSUMER:-0}" != "1" ]; then
   DEPENDENCY_REPORT="$CONSUMER_DIR/editor-dependencies.txt"
   (
     cd "$CONSUMER_DIR/editor"
-    ./gradlew --console=plain dependencies --configuration wasmJsCompileClasspath
+    ./gradlew --console=plain ${M2_OPT[@]+"${M2_OPT[@]}"} dependencies --configuration wasmJsCompileClasspath
   ) | tee "$DEPENDENCY_REPORT"
+  # The graph the 0.5 editor must resolve (portal-flow: keliver-new-editor.sh's editor names it) ...
   for artifact in \
     portal-core \
     portal-document \
-    portal-render \
+    portal-preview \
     portal-flow \
     portal-editor \
-    keliver-material-protocol-host-web \
-    keliver-material-protocol-guest-web
+    portal-compose-render
   do
     if ! grep -Fq "dev.keliver:$artifact:$VERSION" "$DEPENDENCY_REPORT"; then
       echo "ERROR: candidate editor graph did not resolve dev.keliver:$artifact:$VERSION." >&2
       exit 1
     fi
   done
+  # ... and what it must not: legacy's artifacts, which a release does not publish (-PkeliverLegacy).
+  if grep -Eq 'dev\.keliver:(portal-render|portal-legacy-catalog|portal-editor-legacy|keliver-material-[a-z0-9-]+):' "$DEPENDENCY_REPORT"; then
+    echo "ERROR: candidate editor graph names a legacy artifact (a release does not publish it):" >&2
+    grep -Eo 'dev\.keliver:(portal-render|portal-legacy-catalog|portal-editor-legacy|keliver-material-[a-z0-9-]+):[^ ]*' "$DEPENDENCY_REPORT" | sort -u >&2
+    exit 1
+  fi
   (
     cd "$CONSUMER_DIR/editor"
-    ./gradlew --console=plain wasmJsBrowserDistribution
+    ./gradlew --console=plain ${M2_OPT[@]+"${M2_OPT[@]}"} wasmJsBrowserDistribution
   )
   test -f "$CONSUMER_DIR/editor/build/dist/wasmJs/productionExecutable/preflight-editor.js"
-  echo "==> guest + full editor distribution linked against dev.keliver:*:$VERSION"
+  echo "==> guest + generated-only editor distribution linked against dev.keliver:*:$VERSION"
 fi
 
 echo

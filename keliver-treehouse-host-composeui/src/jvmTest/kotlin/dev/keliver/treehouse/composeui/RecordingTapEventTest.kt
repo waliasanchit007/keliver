@@ -134,8 +134,8 @@ class RecordingTapEventTest {
       rules = RecordingRules(
         replayableWidgets = setOf(1),
         replayableModifiers = emptySet(),
-        scrollingWidgets = emptySet(),
-        scrollingModifiers = emptySet(),
+        atOriginWidgets = emptySet(),
+        atOriginModifiers = emptySet(),
         blockingWidgetProperties = emptyMap(),
         blockingModifierProperties = emptyMap(),
         textWidgetProperties = emptyMap(),
@@ -151,6 +151,7 @@ class RecordingTapEventTest {
         textPathWidgetProperties = emptyMap(),
         textPathModifierProperties = emptyMap(),
         reportEvents = reportEvents,
+        reportModifierHandles = emptyMap(),
       ),
       store = store,
       cacheName = "tap",
@@ -255,7 +256,7 @@ class RecordingTapEventTest {
 
   @Test fun aSemanticsScrollMovesTheListAwayFromItsOrigin() = runComposeUiTest {
     // The scroll case needs no sink: a scroll action moves the scroller, and the recorder asks every
-    // scroller of the marked subtree for its origin (A4a's ScrollOrigin; here the semantics action is
+    // scroller of the marked subtree for its origin (A4a's FrameOrigin; here the semantics action is
     // what moves it). The test pins that a semantics scroll does move a list the host draws.
     var firstVisibleBefore = -1
     var firstVisibleAfter = -1

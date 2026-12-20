@@ -559,10 +559,10 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransfo
 }
 
 @Deprecated("Keliver: `DrawScope.drawIntoCanvas` is not recorded: a parameter's type does not cross (Function1<Canvas,Unit>). A raw Canvas does not cross: record the same drawing with the scope's own calls.", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawIntoCanvas(block: kotlin.Any? = null): kotlin.Unit = error("not recorded")
+public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawIntoCanvas(block: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
 @Deprecated("Keliver: `DrawScope.draw` is not recorded: a parameter's type does not cross (Density, Canvas).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.draw(density: kotlin.Any? = null, layoutDirection: kotlin.Any? = null, canvas: kotlin.Any? = null, size: kotlin.Any? = null, graphicsLayer: kotlin.Any? = null, block: kotlin.Any? = null): kotlin.Unit = error("not recorded")
+public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.draw(density: kotlin.Any? = null, layoutDirection: kotlin.Any? = null, canvas: kotlin.Any? = null, size: kotlin.Any? = null, graphicsLayer: kotlin.Any? = null, block: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
 /** Guest mirror of `androidx.compose.ui.graphics.drawscope.ContentDrawScope` (MS4-22, G3): its calls are recorded, and the host replays them on its real `ContentDrawScope`. */
 public interface ContentDrawScope : dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope {

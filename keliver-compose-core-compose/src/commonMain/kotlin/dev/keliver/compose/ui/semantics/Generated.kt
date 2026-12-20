@@ -11,7 +11,12 @@ public fun dev.keliver.compose.ui.Modifier.clearAndSetSemantics(properties: Any?
 
 @Deprecated("Keliver: 'properties': `androidx.compose.ui.semantics.SemanticsPropertyReceiver.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.semantics(mergeDescendants: Any? = null, properties: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+public fun dev.keliver.compose.ui.Modifier.semantics(mergeDescendants: Any?, properties: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `awtRole` (property in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.ui.semantics.SemanticsPropertyReceiver.awtRole: Any?
+  get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `AccessibilityAction` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -25,10 +30,6 @@ public class CollectionInfo private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class CollectionItemInfo private constructor()
 
-@Deprecated("Keliver: `CustomAccessibilityAction` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class CustomAccessibilityAction private constructor()
-
 @Deprecated("Keliver: `InputTextSuggestionState` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class InputTextSuggestionState private constructor()
@@ -40,10 +41,6 @@ public class LiveRegionMode private constructor()
 @Deprecated("Keliver: `ProgressBarRangeInfo` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ProgressBarRangeInfo private constructor()
-
-@Deprecated("Keliver: `ScrollAxisRange` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ScrollAxisRange private constructor()
 
 @Deprecated("Keliver: `SemanticsActions` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -72,8 +69,4 @@ public object SemanticsProperties
 @Deprecated("Keliver: `SemanticsPropertyKey` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SemanticsPropertyKey<T> private constructor()
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SemanticsPropertyReceiver
 

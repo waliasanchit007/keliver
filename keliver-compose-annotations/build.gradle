@@ -1,0 +1,12 @@
+// The annotation an app puts on its own multiplatform composable to export it to guests as an app
+// component (MS4-11, docs/COMPOSE_GENERATOR_DESIGN.md §27). The dev.keliver.app-components plugin
+// (keliver-gradle-plugin) finds it by a source scan and generates the app's group from it. SOURCE
+// retention: it costs nothing at run time. No dependencies, and wasmJs: the editor compiles an app's
+// component module for the browser canvas.
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.Common
+
+redwoodBuild {
+  targets(Common + WasmJs.Browser)
+  publishing()
+}

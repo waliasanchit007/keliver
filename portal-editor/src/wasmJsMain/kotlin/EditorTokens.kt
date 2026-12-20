@@ -18,7 +18,6 @@ import dev.keliver.portal.PropKind
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.lit
 import dev.keliver.portal.editableProps
-import dev.keliver.portal.modifierSpecs
 import dev.keliver.portal.propSourceType
 import dev.keliver.portal.tokenFits
 import kotlinx.serialization.json.Json
@@ -122,10 +121,10 @@ internal fun isColorToken(ref: String, value: Any?): Boolean {
 /** The catalog kind of wire key [key] on a [nodeType] node (a widget prop, a modifier argument, a component parameter). */
 internal fun propKindOf(nodeType: String, key: String, components: ComponentRegistry): PropKind? =
   if (key.startsWith("mod.")) {
-    modifierSpecs.firstOrNull { it.name == key.removePrefix("mod.").substringBefore('.') }
+    editorCatalog.modifiers.firstOrNull { it.name == key.removePrefix("mod.").substringBefore('.') }
       ?.props?.firstOrNull { it.name == key.removePrefix("mod.").substringAfter('.') }?.kind
   } else {
-    (components.spec(nodeType)?.props ?: editableProps(nodeType)).firstOrNull { it.name == key }?.kind
+    (components.spec(nodeType)?.props ?: editorCatalog.editableProps(nodeType)).firstOrNull { it.name == key }?.kind
   }
 
 /**
@@ -142,7 +141,7 @@ internal fun tokensFor(
   tokens: List<EditorToken> = editorTokens,
   query: String = "",
 ): List<EditorToken> {
-  val type = propSourceType(nodeType, key, components)
+  val type = editorCatalog.propSourceType(nodeType, key, components)
   val q = query.trim().lowercase()
   val kind = propKindOf(nodeType, key, components)
   return tokens
