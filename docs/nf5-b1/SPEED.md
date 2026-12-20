@@ -6,33 +6,62 @@ that respect a small budget. It builds on #386 (the B1 spike). **Nothing was run
 code only; no published API changed.
 
 - **Method.** Zipline QuickJS (the 2026-06-04 fork, Long as BigInt) on the Mac, 3 warm-up + 20
-  iterations, the median of one slice (compose + apply, one go) with p90 and max in brackets. A12
-  figures are **Mac × 11.5** (the A12 is 11.2-11.9× the Mac: README, "A12 result"); they are estimates.
-  Runs: `profileQuickJs` with `b1=1,shells=<case>[@v-<trim>…],b1mode=<encoding>` (the args are in "How
-  to rerun"). Two independent runs of the simple shell agreed within 0.3 ms; the differences below
-  under about 3% are noise.
+  iterations, the median of one slice (compose + apply, one go). A12 figures are **Mac × 11.5** (the
+  A12 is 11.2-11.9× the Mac: README, "A12 result"); they are estimates, used the same way everywhere
+  below. Runs: `profileQuickJs` with `b1=1,shells=<case>[@v-<trim>…],b1mode=<encoding>` (the args are in
+  "How to rerun").
+- **Replication (added after review).** Every figure in the headline and trim tables is the **median
+  of three separate runs** (`build/speed2/r1-r3`, 2026-12-20; the cases in a different order in each
+  run), with the range (min-max) of the three. The Part 1 first-pass numbers (one run, `build/speed/`)
+  are kept only where marked "first pass".
+- **Noise, measured.** The spread (max - min over the three runs, as a share of the median) of the
+  same case is: sample shell simple 7.9%, heavy 1.4%, list 3.2%; `@v` simple 5.6%, heavy 2.5%, list
+  6.6%; the combined trims simple 3.8%, heavy **22%** (one run of three, 24.9 against 20.4-20.8 ms;
+  not explained), list 3.9%. Between sessions the same case moved up to 11% (the sample heavy shell
+  21.3 ms in the first pass, 23.7 ms in the replication), so **absolute ms are comparable only inside
+  one run**; this document uses medians of the replication throughout. **A gain is called
+  distinguishable only if its whole three-run range lies on one side of the baseline's range;
+  otherwise it is marked "not distinguishable from noise".** (The first version said "differences
+  under about 3% are noise"; that was too tight.)
 - **Caveat on the baseline.** `<shell>@v` is the same shell written against a set of primitives
   (`B1Variants.kt`) so each trim is an object switch, not a composable `if` (that would add a replace
   group per call). It emits the **same batch** as the sample's `B1Shells.kt` (same hash), but its
-  non-restartable primitive methods add one group per widget: `@v` is 5-17% slower than the sample's
-  shell (simple 6.5 vs 5.6 ms, heavy 23.4 vs 21.3, list 31.8 vs 27.9). Trims are compared with `@v`;
-  "vs sample" below is against `B1Shells.kt`.
+  non-restartable primitive methods add one group per widget: `@v` is 5-21% slower than the sample's
+  shell (replication medians: simple 6.42 vs 5.70 ms, heavy 25.86 vs 23.71, list 33.05 vs 27.29).
+  Trims are compared with `@v`, which **flatters every trim that removes groups** (`fast`, `flat`):
+  part of what they gain over `@v` is only the cost `@v` itself added. Every headline figure below is
+  therefore **against the sample's shell (`B1Shells.kt`)**, the shell an app has today.
 
 ## Answer in brief
 
+All Mac figures: median of three separate runs, (min-max) in brackets, one go = compose + apply of
+one composition, ms. A12 = Mac median × 11.5, an **estimate** (not run on the phone). **No row below
+uses `skipdef`** (a wire-visible protocol change this document does not recommend; its own row is last).
+
 | | simple | heavy | list |
 |---|---|---|---|
-| Baseline one go, Mac (sample shell) | 5.6 ms | 21.3-23.3 | 27.9 |
-| A12 estimate (× 11.5) / measured p90 2026-12-05 | 64 / 70 ms | 245 / 283 | 321 / 326 |
-| Everything below that is **app or generator side** (shape, fast stubs, viewport-sized rows), Mac | 4.6 | 19.8 | 15.6 (11 rows) |
-| … A12 estimate | **53 ms** | **228 ms** | **179 ms** |
-| … plus a cheaper modifier encoder (stand-in, "modcache"), Mac | 4.1 | 16.8 | 13.4 |
-| … A12 estimate | 47 ms | 194 | 154 |
-| Sections as own compositions, largest section + its batch, Mac (A12 est.) | n/a | 5.5 + 0.6 (**70 ms**) | 8.5 + 0.6 for 4 rows (**105 ms**) |
+| **Sample shell** (`B1Shells.kt`), Mac | 5.70 (5.64-6.09) | 23.71 (23.65-23.98) | 27.29 (27.07-27.95) |
+| … A12 estimate / **measured p90 2026-12-05** (worst launch) | 66 / **70** (78) ms | 273 / **283** | 314 / **326** |
+| **A: recommended trims** (generator `fast` stubs, `size`/`flat`/`spacer` in the app's layout, `LocalTextStyle` reads kept), Mac | 5.11 (5.06-5.26) | 20.97 (20.80-20.98) | 23.73 (23.42-27.63), 16 rows |
+| … A12 estimate | **59 ms** | **241 ms** | **273 ms** |
+| … A, list with the viewport's **11 rows** instead of 16 | | | 16.86 (16.76-17.79) |
+| … A12 estimate | | | **194 ms** |
+| vs the sample shell | -10% | -12% | -13% (16 rows); -38% (11 rows) |
+| **B: A + a cheaper modifier encoder** (stand-in "modcache", `LocalTextStyle` reads not kept; its own baseline in the same mode: 4.84 / 19.64 / 21.29), Mac | 4.29 (4.09-4.29) | 16.68 (16.65-17.39) | 13.23 (12.86-13.51), 11 rows |
+| … A12 estimate | 49 ms | 192 ms | 152 ms |
+| Sections as own compositions, **largest section's slice** (compose + apply), Mac → A12 est., with A's trims (simple: one go, no sections) | n/a | 4.48 (4.36-4.51) → 52 ms (19 widgets) | 5.94 (5.84-5.96) → 68 ms (4 skeleton rows) |
+| … the same section **with its entry start (1.3 ms) and batch (0.5-0.6 ms) in the same call** | n/a | 6.4 → **73 ms** | 7.8 → **90 ms** |
+| … the same sections without A's trims (`@v`), slice alone / with start and batch | n/a | 5.11 → 59 / 80 ms | 8.06 → 93 / 114 ms |
+| … list, **three** rows (interpolated 3/4, NOT measured), A: slice / one call | n/a | n/a | ≈ 51 / 73 ms |
+| *Not recommended:* A + `skipdef` (first pass, ONE run, not repeated) | 4.59 → 53 ms | 19.84 → 228 ms | 15.60 → 179 ms (11 rows) |
 
-**Cheaper shells alone do not get heavy and list under 100 ms in one go; sections do** (decision (ii)
-is right), and **pausable slices never do** (the apply is one slice, and the frontier grows by level).
-Recommendation at the end.
+Reading: the trims that are distinguishable from noise take **10-13%** off a shell (16 rows for the
+list); the viewport-sized list skeleton takes a further 30%. They do not bring heavy or list near
+100 ms in one go (241 and 194-273 ms). **Sections do** (decision (ii) is right), and **pausable
+slices never do** (the apply is one slice, and the frontier grows by level). The first version of
+this table headlined the `skipdef` runs (simple 53, heavy 228, list 179 ms); the like-for-like figures
+are above. The -38% for 11 rows is against the sample's 16-row shell (rows are 30% of it, the other
+trims the rest). Which single trims are distinguishable is in the trim table. Recommendation at the end.
 
 ## Part 1: where a shell's time goes
 
@@ -60,9 +89,11 @@ measure. The Compose-runtime row includes the cost of the group each stub adds a
 writes of every `set(...)`; the profile cannot split a stub's own groups from the runtime's.)
 
 **The QuickJS differential** (the same shells, the encoding switched, `b1mode`): recording off
-(`none`): simple 5.6 → 4.0 ms (-28%), heavy 23.3 → 18.3 (-22%), list 28.0 → 19.3 (-31%). The
-direct property encoder (`direct`): 0 (the BigInt guest already made property encoding cheap). The
-modifier cache stand-in (`modcache`): simple 4.7 (-16%), heavy 19.2 (-18%), list 20.5 (-27%). So
+(`none`; first pass, one run): simple 5.6 → 4.0 ms (-28%), heavy 23.3 → 18.3 (-22%), list 28.0 → 19.3
+(-31%). The direct property encoder (`direct`; first pass): 0 (the BigInt guest already made property
+encoding cheap). The modifier cache stand-in (`modcache`), medians of three runs: simple 5.70 → 4.84
+(-15%), heavy 23.71 → 19.64 (-17%), list 27.29 → 21.29 (-22%) (ranges: 4.78-4.99, 19.64-20.98,
+20.89-23.28, all clear of the baselines' ranges). So
 **recording is a quarter of a shell and its modifiers are most of it** (heavy: 207 modifier elements
 against 669 properties).
 
@@ -73,48 +104,68 @@ the `Children` group, then **at apply** the widget creation (twelve serializer l
 and one `appendPropertyChange` per property: **a `Text` records all 15 properties, defaults
 included** (`ProtocolGenText1`). A heavy shell sends 669 properties for 101 widgets.
 
-### The trims, each measured (Mac, slice median, p90 and max in brackets)
+### The trims, each measured (Mac, slice median of three runs, (min-max); % against `@v` and against the sample)
 
-`@v` = the baseline written through the primitives. "Hash" says whether the batch is the library's.
+`@v` = the baseline written through the primitives (it carries one extra group per widget the real
+stubs do not, so **the "vs sample" column is the honest one**). D = the whole three-run range lies on
+one side of the compared baseline's range; ND = not distinguishable from noise. All batches are the
+library's byte for byte (same hash) except where noted. No `skipdef` in this table's rows.
 
-| Trim | What | simple | heavy | list | Batch |
-|---|---|---|---|---|---|
-| sample shell | `B1Shells.kt` | 5.57 (5.59/5.64) | 21.34 (21.65/27.03) | 27.88 (28.20/32.73) | the reference |
-| `@v` | baseline | 6.51 (6.67/6.96) | 23.37 (23.67/27.29) | 31.78 (33.70/36.30) | **same hash** |
-| `spacer` | a bar is a `Spacer`, not an empty `Box` | 6.42 | 23.33 | 30.92 | other widget, same size |
-| `size` | `size(w, h)`: one modifier element for two | 6.01 (-8%) | 23.35 (0%) | 30.27 (-5%) | 36/207/315 → 36/175/249 elements |
-| `flat` | a wrapper that only pads is dropped | 5.80 (-11%) | 23.19 (-1%) | 27.81 (-12%) | one node fewer per wrapper |
-| `spacer-size-flat` | the three | 5.73 (-12%) | 25.89 (+11%: one run, not reproduced by the `fast` rows below; read as noise or an interaction not chased) | 26.84 (-16%) | |
-| `fast` | what a generator change would emit (below) | 5.07 (-22%) | 21.19 (-9%) | 25.04 (-21%) | **same hash** |
-| `fast-skipdef` | + a property at its default is not sent | 4.87 (-25%) | 20.76 (-11%) | 24.24 (-24%) | smaller: heavy 669 → 242 properties, 55.6 → 31.4 KB |
-| `spacer-size-flat-fast` | all shape + fast | 4.77 (-27%) | 21.37 (-9%) | 21.97 (-31%) | |
-| `…-fast-skipdef` | everything but the rows | 4.59 (-29%) | 19.84 (-15%) | 22.98 (-28%) | |
-| `…-rows11` | the list's skeleton has 11 rows (the A12's viewport), not 16 | | | 15.60 (-50%) | rows are the list's cost |
+| Trim | What | simple | heavy | list (16 rows) |
+|---|---|---|---|---|
+| sample shell | `B1Shells.kt` | 5.70 (5.64-6.09) | 23.71 (23.65-23.98) | 27.29 (27.07-27.95) |
+| `@v` | baseline | 6.42 (6.13-6.49); +13% vs sample | 25.86 (25.72-26.36); +9% | 33.05 (31.59-33.79); +21% |
+| `spacer` | a bar is a `Spacer`, not an empty `Box` | 6.31 (6.18-6.41): -2% vs `@v` **ND** | 26.03 (25.71-26.65): +1% **ND** | 33.22 (32.54-33.49): +1% **ND** |
+| `size` | `size(w, h)`: one modifier element for two | 6.15 (6.10-6.20): -4% **ND** | 25.39 (25.36-25.52): -2% (marginal D; below any use) | 31.83 (31.60-32.65): -4% **ND** |
+| `flat` | a wrapper that only pads is dropped | 6.02 (5.98-6.09): -6% D vs `@v`; +6% vs sample **ND** | 26.11 (25.26-26.52): +1% **ND** | 29.10 (28.89-29.66): -12% D vs `@v`; +7% vs sample (worse) |
+| `spacer-size-flat` | the three | 6.07 (5.97-6.29): -5% **ND**; +6% vs sample **ND** | 25.94 (25.19-26.39): 0% **ND** | 28.89 (27.90-29.17): -13% D vs `@v`; +6% vs sample **ND** |
+| `fast` | what a generator change would emit (below); `LocalTextStyle` reads removed | 5.34 (5.23-5.53): -17% vs `@v`; **-6% vs sample, D** | 21.88 (21.03-22.44): -15%; **-8%, D** | 26.59 (26.21-27.24): -20%; -3% **ND** |
+| `fast-lts` | `fast`, with the generated `Text`'s two `LocalTextStyle` reads kept | 5.43 (5.28-5.60): **-5% vs sample, D** | 21.75 (21.40-21.84): **-8%, D** | 26.59 (26.32-26.90): -3% (marginal D) |
+| `spacer-size-flat-fast` | all shape + fast | 5.03 (4.97-5.16): -22%; **-12% vs sample, D** | 20.83 (20.44-24.91): -19%; -12% (**ND**: one run of three, 24.91) | 23.62 (22.76-23.68): -29%; **-13%, D** |
+| `spacer-size-flat-fast-lts` | the same, `lts` reads kept (**recommended combination "A"**) | 5.11 (5.06-5.26): **-10% vs sample, D** | 20.97 (20.80-20.98): **-12%, D** | 23.73 (23.42-27.63): -13% (**ND**: one run of three, 27.63) |
+| `v-rows11` | the list's skeleton has 11 rows (the A12's viewport), not 16 | | | 23.24 (23.10-24.15): **-30% vs `@v`, D** |
+| `spacer-size-flat-fast-rows11` | all shape + fast + 11 rows | | | 16.99 (16.68-17.29): **-38% vs the sample's 16 rows, D** (-28% vs the same trims at 16 rows) |
+| `spacer-size-flat-fast-lts-rows11` | "A" + 11 rows | | | 16.86 (16.76-17.79) |
+| `fast-skipdef`, `…-skipdef` (**not recommended; first pass, ONE run, not repeated**; the batch changes) | a property at its default is not sent | 4.59 (-29% vs `@v`, all trims) | 19.84 (-15%) | 22.98 (-28%); 15.60 with 11 rows |
 
-"-%" is against `@v`; against the sample shell the same rows are 18% (simple, all), 7% (heavy, all)
-and 44% (list, all with 11 rows). Reading:
+Reading (the figures that matter are the medians and ranges above; the first pass's single-run
+percentages, which the replication does not reproduce, are withdrawn):
 
-- **`size`, `flat`, `spacer`: a few percent, only where the shell has many bars** (simple, list). They
-  change no pixel, but they change the wire (fewer nodes and elements) and the I4b structure must be
-  the real screen's, so these are guidance for the app's own layout (0.5 agent-day: a doc and a lint),
-  not a library change. `spacer` alone does nothing.
-- **`fast`: -9% to -22% against `@v`, same batch byte for byte.** The stubs are two restartable
-  functions deep (public, then `Gen*`) and re-read `LocalTextStyle`; emitting the node in the public
-  stub directly (one non-restartable function) removes a group, a call and the local reads per widget.
-  This is a **generator change** (`keliver-compose-generator`, the gate-A and core outputs). The
-  honest saving is against the **sample shell**, not `@v` (which carries one extra group per widget
-  that the real stubs do not): simple -9% (5.57 → 5.07), list -10% (27.88 → 25.04), heavy about 0
-  (21.34 → 21.19). The heavy shell is mostly `Text` and `Row`, where the two restart groups were
-  already cheap next to recording.
-- **`skipdef`: small in time (-2% to -4%) although it cuts the batch by 40-55%** (properties 669 →
-  242). It assumes the host widget already holds the schema default, so it is a protocol-level
-  change with a host equality check per property. Not worth its risk for time; worth it for bytes
-  only if the bridge matters, and the serialization share said it does not (4-6% of an open).
-- **The modifier encoder is the one big library-side lever**: `modcache` (-16% to -27% by itself)
-  stacks to simple 4.1, heavy 16.8, list 13.4 ms with everything above (table in "Answer in brief").
+- **`size`, `spacer`: nothing distinguishable from noise, anywhere. `flat`: -6% (simple) and -12% (list)
+  against `@v`, but against the sample's shell all three together are +6% to +9% (worse), i.e. no gain**:
+  `@v`'s extra group per widget absorbs what the layout trims save. The first version of this document
+  reported them as -12% (simple) and -16% (list) "layout guidance gains"; those were against `@v`, not
+  the sample's shell (against the sample: +6% simple, +9% heavy, +6% list). **The layout guidance
+  (`size`/`flat`/`spacer`) is not worth recommending for time.** It stays a style note (fewer nodes on
+  the wire; the I4b structure must be the real screen's anyway), 0.5 agent-day at most. What remains
+  distinguishable on the list is the skeleton's rows.
+- **`fast`: simple -6%, heavy -8% against the sample's shell (D); list -3% (ND)**, same batch byte for
+  byte. (Against `@v` it looks like -15% to -20%; that includes the group `@v` added.) The stubs are two
+  restartable functions deep (public, then `Gen*`); emitting the node in the public stub directly (one
+  non-restartable function) removes a group and a call per widget. This is a **generator change**
+  (`keliver-compose-generator`, the gate-A and core outputs). The heavy shell is mostly `Text` and
+  `Row`, where the two restart groups were already cheap next to recording.
+- **`fast` and the `LocalTextStyle` reads (review item 7).** The first `fast` dropped the generated
+  `Text`'s two `LocalTextStyle.current` reads (Generated.kt:46, 49, 65: the parameter default and
+  `default_style`, which it compares to send `null` for the default style). A real generator emitting
+  the same code cannot drop them without a sentinel default. `fast-lts` puts both reads back (a
+  non-restartable method on an object: no group is added): simple +2% (5.43 vs 5.34), heavy -1% (21.75
+  vs 21.88), list 0% (26.59 vs 26.59), and in the combined trims +2%, +1%, +0%: **inside the noise on
+  every kind, so the gain of `fast` survives the reads**. What this does not model: a *sentinel* design
+  (cheaper than two reads, unmeasured) and a `Text` whose style is not the default (an extra
+  comparison). The headline rows keep the reads.
+- **`skipdef`: small in time (first pass, one run: -2% to -4% more) although it cuts the batch by
+  40-55%** (properties 669 → 242). It assumes the host widget already holds the schema default, so it
+  is a protocol-level change with a host equality check per property. Not recommended: not worth its
+  risk for time; worth it for bytes only if the bridge matters, and the serialization share said it
+  does not (4-6% of an open). It is **not in any headline row** except the last, separate one.
+- **The modifier encoder is the one big library-side lever**: `modcache` alone -15% / -17% / -22% (see
+  above, distinguishable); stacked on the trims (without `lts`, so slightly optimistic) simple 4.29
+  (4.09-4.29), heavy 16.68 (16.65-17.39), list 11 rows 13.23 (12.86-13.51): row B of "Answer in brief".
   It is a cache stand-in, not a design (GUEST_PROFILE.md, "Cheap code fixes"); a direct modifier
   encoder is the product form.
-- **The skeleton's rows are the list's cost** (11 vs 16 rows: -30%; the viewport report exists, NF3).
+- **The skeleton's rows are the list's cost** (11 vs 16 rows: -30% vs `@v`, D; the viewport report
+  exists, NF3). Whether an 11-row skeleton keeps I4b is below, in the recommendation.
 - **`@NonRestartableComposable` helpers and inlining** (not measured): the shell's own helper calls
   are a few groups of 100+; at most 2-3%.
 - **Not avoidable from our side:** the Compose runtime's own cost per group, the `Long` helpers in
@@ -179,23 +230,54 @@ composition.
   (above). A generator or keliver-nav cannot add boundaries that matter. **Rejected.**
 - **(c) Blocks composed as separate sub-compositions, each composed and applied on its own** (the
   owner's decision (ii)). Each section is its own pausable (or one-go) composition, so its compose
-  *and apply* are bounded by its size. Measured as each part alone in its own entry (one go, the
-  step included, `part<N>`):
+  *and apply* are bounded by its size. Measured as each part alone in its own **root** entry (one go,
+  `part<N>`), three runs, median (min-max) of the slice; "A" = the recommended trims (`fast`,
+  `size`/`flat`/`spacer`, `lts` reads kept). Parts 3 and 4 of heavy were measured once (first pass:
+  5.15 and 5.23 ms) and are taken equal to parts 1 and 2:
 
-  | Part | widgets | slice median (p90) | emit | start of the entry |
-  |---|---|---|---|---|
-  | heavy 0: header, amount row, chips | 21 | 3.88 (3.99) | 0.34 | 1.31 |
-  | heavy 1-4: one section (title + 6 rows) | 19 | 5.19 / 5.22 / 5.15 / 5.23 (5.35-5.48) | 0.60 | 1.3-1.4 |
-  | heavy 5: actions, footer | 9 | 3.45 (3.69) | 0.34 | 1.43 |
-  | list 0: header, actions, count | 16 | 3.48 (3.58) | 0.33 | 1.35 |
-  | list 1: four skeleton rows | 32 | 8.25 (8.47) | 0.58 | 1.36 |
+  | Part | widgets | slice, `@v` | slice, A | emit | start of the entry |
+  |---|---|---|---|---|---|
+  | heavy 0: header, amount row, chips | 21 | 3.91 (3.81-4.01) | 3.23 (3.22-3.36) | 0.33 | 1.2-1.4 |
+  | heavy 1-4: one section (title + 6 rows) | 19 | part 1: 5.03 (4.95-5.10); part 2: 5.11 (4.92-5.14) | part 1: 4.48 (4.36-4.51); part 2: 4.44 (4.28-4.46) | 0.59 | 1.2-1.4 |
+  | heavy 5: actions, footer | 9 | 3.27 (3.08-3.37) | | 0.31 | 1.2-1.4 |
+  | list 0: header, actions, count | 16 | 3.38 (3.25-3.40) | 2.97 (2.86-3.00) | 0.32 | 1.2-1.3 |
+  | list 1: four skeleton rows | 32 | 8.06 (7.91-8.51) | 5.94 (5.84-5.96) | 0.55 | 1.2-1.5 |
 
-  The parts add up to 28.1 ms for the heavy shell against 23.4 in one go (+20%: a fixed cost per
-  composition of about 0.8 ms). **The largest section, with its batch, is 6.1 ms (heavy) and 9.1 ms
-  (4 list rows): 70 ms and 105 ms on the A12**, plus the main composition's step that adds each
-  section's container (1.3 ms, ~15 ms, once per section in the measurement; less if the skeleton adds
-  the containers in one step). It is the only option that bounds the apply. **Promising: this is the
-  one to build.**
+  **What the totals assume (item 5 of the review).** Compared in total (start + slices + batch), for
+  the heavy shell and `@v`: one go costs 1.3 + 25.9 + 2.8 = **30.0 ms**; six sections each in their own
+  entry cost 7.7 (six starts) + 27.5 (slices) + 3.0 (six batches) = **38.2 ms, +27%** (the first pass
+  measured the same design at +41%). Slices alone are +6% (this run) to +20% (first pass). If the
+  skeleton added all section containers in **one** step (one start, unmeasured), the total would be
+  about +6%. The list: 5 entries cost 44.5 ms against 36.8 (+21%). **So: "+20% to +40% in total,
+  if every section is its own entry with its own batch"; the first version's "+20%" was slices only.**
+
+  **Tap delay, the figure the limit is about.** A call is one slice, or start + slice + batch if the
+  host runs them as one call (the design does not say yet; both are shown). Heavy, largest section (19
+  widgets): `@v` 5.11 → **59 ms** slice alone, 5.11 + 1.3 + 0.6 = 7.0 → **80 ms** as one call; with A
+  4.48 → **52 ms** slice, 6.4 → **73 ms** as one call. List, four rows: `@v` 8.06 → **93 ms** /
+  9.9 → **114 ms**; with A 5.94 → **68 ms** / 7.8 → **90 ms**. **Three rows are not measured**; by
+  proportion (3/4 of the four-row part) with A: about 51 ms slice / 73 ms as one call; `@v` about 70
+  / 91 ms. It is the only option that bounds the apply. **Promising: this is the one to build, but
+  the measurement is of roots, not of what B1's design needs; see the risks below.**
+  - **Risks the root-entry measurement does not cover** (review item 6):
+    - **I4b, the shell does not move under the data.** The bind fills the shell **in place**. With N
+      sections the guest holds N compositions whose nodes the bind must find and fill; a section that
+      is composed *later* than the data's arrival would appear under data that is already shown, so
+      the order "all sections applied, then bind" has to hold for every one of the N entries (a
+      longer window than one composition's). Untested.
+    - **I14, the epoch rule with N+1 recomposers.** The host tests (36) force both orders of **two**
+      recomposers (the shell's and the main). With N sections that is N+1 recomposers feeding one
+      applier; each pair of orders is a case. Untested.
+    - **I12, I13: cancelling N sections.** A guest that never answers, a decline, a tap during
+      section k: the sections already applied must be dropped as one, and section k+1 must not start
+      after the cancel. The kit has no tap injection (README, A12 follow-up (a)).
+    - **State and effects of one entry applied with its content** (the owner's invariant): held
+      effects are per composition; N of them are released, or dropped, together.
+  - **What a first step would prove** (1-1.5 agent-days, before the 5-9): a host test with two
+    sections of one kind, each its own entry, proving I4b (nodes of section 1 are the nodes the bind
+    fills), I14 with 3 recomposers in both orders, and a cancel between section 1 and 2; plus the A12
+    run of `part<N>` with the start and batch in the same call. If any fails, the kind is not prepared
+    (the owner's fallback), and the heavy and list rows of the recommendation fall away.
 - **(d) Anything else found.**
   - **Fewer, deeper pauses do not help** (rows above); **a time-based callback is the same as the
     count** (the callback only ever answers true or false per scope).
@@ -209,43 +291,70 @@ composition.
 
 | Item | Gain (Mac, vs sample shell) | Cost (agent-days) | Modules | Published API |
 |---|---|---|---|---|
-| Sections as sub-compositions (decision (ii)), per kind, ≤ 70 ms A12 | heavy 245 → ~70 per call; list 320 → ~105 per 4 rows (3 rows ≈ 80) | 5-6: the section API in keliver-nav (a `section` entry per block, a skeleton that adds containers in one step, the per-section apply and ack), host tests, B1's test bench | keliver-nav, keliver-compose-gatea-composeui (b1Guest → product), guest runtime | yes (new nav API) |
-| Generator: node-direct, non-restartable public stubs (`fast`) | 0-10% (simple -9, list -10, heavy ~0), on every composition, not only shells | 3-4: generator, regenerate gate-A and core, apiCheck dumps, the host protocol tests (batch unchanged, hash-checked) | keliver-compose-generator, -gatea-compose, -core-compose | no (signatures unchanged; apiCheck dump text may change) |
-| Direct modifier encoder | 14-27% (the stand-in's range) | 4-5 (GUEST_PROFILE.md's earlier estimate; a design, not the cache) | keliver-compose-gatea-compose, protocol-guest | no |
-| Shape guidance (size, flat, viewport-sized skeleton rows) | simple 12%, list 16% (+ 30% from 11 rows) | 1: a doc section and a lint note; the viewport rows from NF3's report | docs, app code | no |
-| Skip defaults on first set | 2-4% time, -45% bytes | 4-5, with a host default-equality check per property | protocol-guest, host | wire-visible |
-| A12 confirmation of the sectioned shells | | 1 (README "A12 follow-up (c)"; start from `B1Variants.kt`'s `part<N>`) | sample kit | no |
+| Sections as sub-compositions (decision (ii)), per kind | per call: heavy 273 → 59-80 ms; list 314 → 70-114 ms (3-4 rows), see (c) (A12 estimates, p90 about 5% higher) | **7-9** (was 5-6; the review's reading): the section API in keliver-nav (a `section` entry per block, a skeleton that adds containers in one step, the per-section apply and ack), host tests for I4b/I14/I12/I13 with N+1 recomposers, B1's test bench. A first step of 1-1.5 days (below, "What a first step would prove") decides whether to go on | keliver-nav, keliver-compose-gatea-composeui (b1Guest → product), guest runtime | yes (new nav API) |
+| Generator: node-direct, non-restartable public stubs (`fast`) | vs the sample shell: simple -6%, heavy -8% (distinguishable), list -3% (not); every composition, not only shells; the `LocalTextStyle` reads kept cost nothing measurable; a sentinel design is unmeasured | 3-4: generator, regenerate gate-A and core, apiCheck dumps, the host protocol tests (batch unchanged, hash-checked) | keliver-compose-generator, -gatea-compose, -core-compose | no (signatures unchanged; apiCheck dump text may change) |
+| Direct modifier encoder | -15% / -17% / -22% alone (the stand-in, medians of three; clear of noise) | 4-5 (GUEST_PROFILE.md's earlier estimate; a design, not the cache) | keliver-compose-gatea-compose, protocol-guest | no |
+| Layout guidance (`size`, `flat`, `spacer`) | **none against the sample shell** (+6% to +9%, not distinguishable); not recommended for time | 0.5 as a style note only | docs, app code | no |
+| Viewport-sized list skeleton (11 rows) | list -30% (distinguishable) | 1: a doc section and a lint note; the viewport rows from NF3's report | docs, app code | no |
+| Skip defaults on first set | 2-4% time (first pass, one run), -45% bytes; **not recommended** | 4-5, with a host default-equality check per property | protocol-guest, host | wire-visible |
+| A12 confirmation of the sectioned shells | | 1 (README "A12 follow-up (c)"; start from `B1Variants.kt`'s `part<N>`, with start + slice + batch in one call) | sample kit | no |
 
 ## Recommendation: the limit B1 could adopt
 
-Per call, on the A12, p90, **estimates (Mac × 11.5)** until the phone run:
+Per call, on the A12, p90, **estimates (Mac median × 11.5)** until the phone run. A calibration to
+keep in view: the same method applied to the sample shells gives 66 / 273 / 314 ms against the phone's
+measured p90 of 70 / 283 / 326 ms, i.e. **the estimate runs 4-6% below the p90**; add about 5% to
+every estimate below for a p90. Session-to-session drift on the Mac was up to 11%.
 
-- **Simple kind: one go, limit 75 ms** (sample shell 64-70 ms measured; ~53 ms with the shape guidance
-  and `fast`, ~47 ms with a modifier encoder). 100 ms stays comfortable without the library work; 75
-  needs the shell to follow the guidance.
-- **Heavy kind: sections of at most about 20 widgets, limit 75 ms** (sections of 19 widgets estimate at
-  70 ms; the other trims bring that to about 60). One go is 245-283 ms, so it must be sectioned.
-- **List kind: skeleton rows sized to the viewport (11, not 16), in sections of 3 rows, limit 90 ms**
-  (4 rows estimate at 105 ms; 3 at about 80). One go with 11 rows
-  and the cheaper trims is 154-179 ms, so it must be sectioned too.
-- Keep **100 ms as the written limit** if the library work is not done: heavy sections of 20 widgets
-  and list sections of 3 rows still pass on the estimate.
+**The limit the evidence supports: keep 100 ms for all three kinds, with sections for heavy and list.
+75 ms is not supported for heavy; 75 ms for simple only after the generator change; 90 ms for list
+leaves little margin.** In detail (estimate; ×1.05 for a p90 in brackets):
+
+- **Simple kind: one go, 100 ms now.** The sample shell is 66 ms (measured p90 70, worst launch 78):
+  **it fails a 75 ms limit in a bad launch, and today's shell cannot be pushed under 75 by layout
+  guidance (not distinguishable from noise).** With the generator change `fast` (and the `lts` reads
+  kept) it is 62 ms (65 as a p90; 59 ms with the layout trims on top, which are not distinguishable
+  from noise by themselves), about 49-53 ms with a cheaper modifier encoder: 75 ms is realistic
+  **after** the generator work (3-4 days), not before.
+- **Heavy kind: sections of at most about 20 widgets, 100 ms.** The largest section (19 widgets) is
+  59 ms slice alone / 80 ms with its start and batch in one call (`@v`, a root entry); 52 / 73 ms with
+  the trims (p90: 55 / 77). **75 ms is borderline** (it needs the trims and the start and batch kept
+  out of the call or the section cut to about 15 widgets); 100 ms holds with margin. One go is 241-273
+  ms, so it must be sectioned.
+- **List kind: an 11-row skeleton in sections of 3 rows, 100 ms.** One go with 11 rows is 194 ms with the
+  trims (152 with a modifier encoder), so it must be sectioned. Four rows would be 90-114 ms all-in
+  (over 100 without the trims); **three rows, interpolated and not measured, are about 51 ms slice / 73
+  ms one call with the trims, 70 / 91 without (p90 77 / 96).** 90 ms leaves little margin without the
+  trims; 100 ms holds. The 11-row skeleton: 11 × 72 dp + 128 dp (header, two actions, count bar) =
+  920 dp, above the 891 dp the README names as 3.4's tallest first viewport, so it fills the screen
+  on that arithmetic; the bind **appends** data rows 12+ below the fold (existing nodes do not
+  move, I4b), and replaces skeleton rows in place. Untested with a longer list; it is a risk to put in
+  the first step below.
 - **A kind whose sections cannot be cut under the limit** is not prepared (the owner's rule, unchanged).
+- **Confidence:** moderate for 100 ms (every figure is a Mac estimate with a 4-6% calibration error, the
+  trims' gains are 10-13% and the sections have never been run on the phone or under B1's invariants);
+  low for 75-90 ms. Tighten only after the 1-day A12 run of sectioned shells (start, slice and batch in
+  one call), and after the first step of the sections' risks.
 
 What the spike does **not** change: decision (iii) (the touch-down pause), the per-call limit being a
-tap delay, not a total (a sectioned heavy shell takes 5-6 idle frames and costs 20% more in total).
+tap delay, not a total (a sectioned heavy shell takes 5-6 idle frames and costs **20% to 40% more in
+total**, depending on whether each section pays its own entry start; see (c)).
 
 ## What is left (agent-days)
 
 - The sectioned shells on the A12 (README "A12 follow-up (c)", with a `part` loop in `B1Kit`): 1.
-- Productizing sections (decision (ii)): 5-6. Generator `fast`: 3-4. Direct modifier encoder: 4-5.
+- A first step on sections (two sections of one kind, I4b, I14 with 3 recomposers, a cancel between
+  them): 1-1.5, before committing to the rest.
+- Productizing sections (decision (ii)): **7-9**. Generator `fast`: 3-4. Direct modifier encoder: 4-5.
 - Not run: iOS; `heavy=2` (varied structure); a tap arriving during a section; the serializer-lookup
   patch on shells; `@NonRestartableComposable` helpers in the app's own layout.
 
 ## How to rerun
 
 ```
-# the baseline and a variant, in one run (case = <shell>@v-<trim>-…; trims: spacer size flat fast skipdef rows<N> blocks chunk<N> part<N>)
+# the baseline and a variant, in one run (case = <shell>@v-<trim>-…; trims: spacer size flat fast lts skipdef rows<N> blocks chunk<N> part<N>)
+# the replication (3 runs, the cases in a different order each time; raw logs were build/speed2/r1-r3, mc1-mc3, p1-p3):
+#   shells=<case>+<case>+… ,budgets=1000000,warmup=3,iterations=20  (b1mode=kotlinx, and modcache for row B)
 ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
   "-PprofileArgs=b1=1,b1mode=kotlinx,shells=heavy+heavy@v+heavy@v-fast,budgets=16+1000000,warmup=3,iterations=20,label=speed" -PprofileOut=<dir>
 # b1mode=none|direct|modcache: the recording bounds. "QJS B1 shape" lines print the batch hash and counts.

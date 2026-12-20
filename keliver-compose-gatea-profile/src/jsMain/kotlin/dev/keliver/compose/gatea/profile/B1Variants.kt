@@ -35,6 +35,7 @@ import dev.keliver.compose.gatea.widget.GenSpacer1 as GenSpacer1Widget
 import dev.keliver.compose.gatea.widget.GenText1 as GenText1Widget
 import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetFactoryOwner
 import dev.keliver.compose.internal.splitModifierEvents
+import dev.keliver.compose.material3.LocalTextStyle
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
@@ -59,6 +60,7 @@ import dev.keliver.sample.threeway.B1Shell
 //   flat     a wrapper whose only job is padding is dropped; the padding moves onto its child
 //   fast     what a generator change would emit: the public stubs call the node directly (no wrapper
 //            or Gen* restart group, no LocalTextStyle reads). The batch is the library's, byte for byte
+//   lts      (with fast) the Text stub still reads LocalTextStyle twice, as the generated Text does
 //   skipdef  (with fast) a property still at its default is not sent. THE BATCH CHANGES: it assumes the
 //            host's widget already holds the schema default
 //   rows<N>  the list shell's skeleton has N rows, not 16 (the viewport's rows)
@@ -129,7 +131,25 @@ private typealias Owner = KeliverComposeGateAWidgetFactoryOwner<Any>
  * the node directly, in one non-restartable function. The updates are the stubs' own, in the same
  * order, so the batch is the library's. With [skipDefaults] a property at its default is not sent.
  */
-internal open class FastPrim(private val skipDefaults: Boolean) : Prim {
+internal interface StyleReads {
+  @Composable fun read()
+}
+
+internal object NoStyleReads : StyleReads {
+  @Composable @NonRestartableComposable
+  override fun read() {}
+}
+
+internal object LtsStyleReads : StyleReads {
+  @Composable @NonRestartableComposable
+  override fun read() {
+    val a = LocalTextStyle.current
+    val b = LocalTextStyle.current
+    check(a == b)
+  }
+}
+
+internal open class FastPrim(private val skipDefaults: Boolean, private val styleReads: StyleReads = NoStyleReads) : Prim {
   @Composable @NonRestartableComposable
   override fun box(m: Modifier, align: Alignment, content: @Composable BoxScope.() -> Unit) {
     val split = splitModifierEvents(m)
@@ -195,6 +215,9 @@ internal open class FastPrim(private val skipDefaults: Boolean) : Prim {
   override fun text(s: String, m: Modifier, color: Color, fontSize: TextUnit, fontWeight: FontWeight?, maxLines: Int) {
     val split = splitModifierEvents(m)
     val skip = skipDefaults
+    // `lts`: the generated Text reads LocalTextStyle twice (the parameter default, then `default_style`)
+    // and sends null when the style equals it. The object is chosen outside the composition (no group).
+    styleReads.read()
     RedwoodComposeNode<Owner, GenText1Widget<Any>, Any>(
       factory = { it.KeliverComposeGateA.GenText1() },
       update = {
@@ -222,7 +245,7 @@ internal open class FastPrim(private val skipDefaults: Boolean) : Prim {
 }
 
 /** [FastPrim] with the bar as a Spacer. */
-internal class FastSpacerPrim(skipDefaults: Boolean) : FastPrim(skipDefaults) {
+internal class FastSpacerPrim(skipDefaults: Boolean, styleReads: StyleReads = NoStyleReads) : FastPrim(skipDefaults, styleReads) {
   @Composable @NonRestartableComposable
   override fun empty(m: Modifier) {
     val split = splitModifierEvents(m)
@@ -266,8 +289,8 @@ private fun parse(trims: Set<String>): Variant {
   val fast = "fast" in trims
   val skip = "skipdef" in trims
   val prim: Prim = when {
-    fast && "spacer" in trims -> FastSpacerPrim(skip)
-    fast -> FastPrim(skip)
+    fast && "spacer" in trims -> FastSpacerPrim(skip, if ("lts" in trims) LtsStyleReads else NoStyleReads)
+    fast -> FastPrim(skip, if ("lts" in trims) LtsStyleReads else NoStyleReads)
     "spacer" in trims -> SpacerPrim
     else -> LibPrim
   }
