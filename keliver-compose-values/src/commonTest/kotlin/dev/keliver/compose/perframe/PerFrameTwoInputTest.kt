@@ -244,14 +244,18 @@ class PerFrameTwoInputTest {
   @Test fun theOrderIsKPlusMTimesTheProductAndExactWhereMIsAPowerOfTwo() {
     // The host's own arithmetic, spelled out: multiply the parts, scale, then add.
     val c = PerFrameComponent.ShiftedProd(1f, -1f, PerFrameComponent.PassThrough, PerFrameComponent.PassThrough)
-    for (p in listOf(0f, 0.1f, 0.3333333f, 0.9f, 1f)) for (q in listOf(0f, 0.7f, 123.456f)) {
-      assertEquals((1f + -1f * (p * q)).toRawBits(), c.eval2(p, q).toRawBits())
-      assertEquals((1f - p * q).toRawBits(), c.eval2(p, q).toRawBits(), "negation and the add are exact: 1 + -z is 1 - z")
+    for (p in listOf(0f, 0.1f, 0.3333333f, 0.9f, 1f)) {
+      for (q in listOf(0f, 0.7f, 123.456f)) {
+        assertEquals((1f + -1f * (p * q)).toRawBits(), c.eval2(p, q).toRawBits())
+        assertEquals((1f - p * q).toRawBits(), c.eval2(p, q).toRawBits(), "negation and the add are exact: 1 + -z is 1 - z")
+      }
     }
     // A power of two scales exactly, so `(0.5f * p) * q` is `0.5f * (p * q)` bit for bit and the form is bitwise.
     val half = PerFrameComponent.ShiftedProd(0.25f, 0.5f, PerFrameComponent.PassThrough, PerFrameComponent.PassThrough)
-    for (p in listOf(0.1f, 0.3333333f, 0.9f)) for (q in listOf(0.7f, 123.456f)) {
-      assertEquals((0.25f + 0.5f * p * q).toRawBits(), half.eval2(p, q).toRawBits())
+    for (p in listOf(0.1f, 0.3333333f, 0.9f)) {
+      for (q in listOf(0.7f, 123.456f)) {
+        assertEquals((0.25f + 0.5f * p * q).toRawBits(), half.eval2(p, q).toRawBits())
+      }
     }
   }
 
@@ -317,9 +321,11 @@ class PerFrameTwoInputTest {
     assertNotNull(form)
     val c = form.compile()
     assertTrue(c.components[0] is PerFrameComponent.ShiftedProd || c.components[1] is PerFrameComponent.ShiftedProd, c.components.toString())
-    for (p in listOf(0f, 0.3f, 1f)) for (a in listOf(0f, 0.5f, 1f)) {
-      val alpha = c.components.indexOfFirst { it is PerFrameComponent.ShiftedProd }
-      assertEquals((1f - p * a).toRawBits(), c.eval2(alpha, p, a).toRawBits())
+    for (p in listOf(0f, 0.3f, 1f)) {
+      for (a in listOf(0f, 0.5f, 1f)) {
+        val alpha = c.components.indexOfFirst { it is PerFrameComponent.ShiftedProd }
+        assertEquals((1f - p * a).toRawBits(), c.eval2(alpha, p, a).toRawBits())
+      }
     }
   }
 
