@@ -1,0 +1,61 @@
+// Robolectric's Android SDK jars as a Gradle-resolved dependency; Robolectric runs offline.
+//
+// By default Robolectric downloads `org.robolectric:android-all-instrumented:<sdk>` from Maven Central
+// at TEST time, with its own fetcher: outside Gradle, with no retry and no Gradle cache, into ~/.m2,
+// which CI does not cache. A Central hiccup then failed a test ("Failed to fetch maven artifact
+// org.robolectric:android-all-instrumented:8.0.0_r4-robolectric-r1-i7": #491, #505, #506 on 2026-12-20).
+//
+// Applied by every module whose tests run under Robolectric:
+//
+//   apply from: rootProject.file('gradle/robolectric-offline.gradle')
+//
+// A test names its SDK with @Config(sdk = [N]); N must be one of the SDKS below (a test without a
+// @Config runs on a default SDK that is not in the list and fails with Robolectric's "no such jar" error).
+// To use another SDK add its jar's version here: Robolectric 4.15.1's table (DefaultSdkProvider) says
+// which `android-all-instrumented` version each SDK uses.
+
+def robolectricSdks = [
+  26: '8.0.0_r4-robolectric-r1-i7',
+]
+
+def sdkConfiguration = configurations.create('robolectricSdk') {
+  canBeConsumed = false
+  canBeResolved = true
+  description = "Robolectric's android-all-instrumented jars (see gradle/robolectric-offline.gradle)."
+}
+robolectricSdks.each { sdk, version ->
+  dependencies.add('robolectricSdk', "org.robolectric:android-all-instrumented:$version")
+}
+
+def sdkDir = layout.buildDirectory.dir('robolectric-sdk')
+def syncRobolectricSdk = tasks.register('syncRobolectricSdk', Sync) {
+  // Robolectric's offline resolver looks for <artifactId>-<version>.jar directly in this directory.
+  from(sdkConfiguration)
+  into(sdkDir)
+}
+
+class RobolectricOfflineArgs implements CommandLineArgumentProvider {
+  // The jars are the task's input (so a change reruns it); the path is not (relocatable build cache).
+  @InputFiles
+  @PathSensitive(PathSensitivity.NONE)
+  FileCollection jars
+
+  @Internal
+  Provider<Directory> dir
+
+  @Override
+  Iterable<String> asArguments() {
+    return [
+      '-Drobolectric.offline=true',
+      "-Drobolectric.dependency.dir=${dir.get().asFile.absolutePath}".toString(),
+    ]
+  }
+}
+
+tasks.withType(Test).configureEach { test ->
+  // AGP's unit-test tasks (testDebugUnitTest, ...); a KMP desktop jvmTest does not run Robolectric.
+  if (test.name.startsWith('test') && test.name.endsWith('UnitTest')) {
+    test.dependsOn(syncRobolectricSdk)
+    test.jvmArgumentProviders.add(new RobolectricOfflineArgs(jars: files(syncRobolectricSdk), dir: sdkDir))
+  }
+}
