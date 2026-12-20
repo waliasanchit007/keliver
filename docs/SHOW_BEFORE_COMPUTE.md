@@ -421,6 +421,8 @@ interfaces in `keliver-widget` (common, host only):
     when it has a frame observer; a generated `Text` passes `onTextLayout` only then (a non-null
     `onTextLayout` takes Compose's heavier text path, which an app that records nothing must not
     pay on every `Text`). The kept layouts are dropped when the observer finishes (`onFinished`).
+    It also tells the observer (`listeningProvided()`); a recorder never told refuses every text at
+    `Shell` (`notMeasured:noListening`), since a text without hooks answers as one never composed (U82).
   - *Own line lengths only for a listed string (M2).* The generator's `frameRules.notDrawnStrings`
     (`contentDescription`) lists the string properties no renderer draws; they answer with their own
     line lengths. Every other string property a renderer does not draw through `onTextLayout`
@@ -2197,6 +2199,101 @@ renamed `@AtOrigin` (and the host interface `ScrollOrigin` to `FrameOrigin`), be
 picker, a snackbar host has a position"; neither name was in 0.4.1, so it is a plain rename (the schema's `Widget.scrolls` and `Modifier.scrolls` became `atOrigin`, and the generated
 `scrollingWidgets` and `scrollingModifiers` of `RecordingRules` and `<Schema>FrameRules` became `atOriginWidgets` and
 `atOriginModifiers`, for the same reason: none was in 0.4.1).
+
+### The product groups' rules (MS4-36 slice 2c)
+
+Slice 2c does the plan row's items (4), text fields replayed empty (with `TimeInput`), (9), the timer-driven widgets, and (10), I4's
+height equality over the corpus and the gate on the iOS simulator. Items (5), (8) and (7)'s recorder guard are not built, and the
+determinate progress fraction's review line is untouched (owner questions); what is left is costed at the end.
+
+**(4) Text fields are replayed empty (NF5's decision 14).** A group's config lists each live-input parameter under
+`frameRules.replayEmpty`, one entry per widget and parameter, with its reason (`core.json`: the `value: String` of the three
+`String` overloads, the `state: TextFieldState` of the three state overloads; `TextField`, `OutlinedTextField`, `BasicTextField`).
+An entry does three things:
+
+- the parameter is `@NeverCached`: the typed text, and the handle whose wire carries it (`initialText`), are never stored, in either
+  level. The member stays `@Replayable` (it was taken off by `notReplayable` exceptions until now);
+- the schema property is nullable (`String?`, `RemoteObjectWire?`), because the frame-rule parser requires a `@NeverCached` property
+  to be able to be absent. The wire is the same (a non-null value is written as before); the host's `keliver-api.xml` records six
+  property types widened, which `redwoodApiCheck` calls fatal. The core schema is not published (0.4.1 has no generated core), so the
+  file is reset before the 0.5.0 freeze, as the plan's pre-freeze rule allows;
+- the generated renderer treats it as optional: a value it never received is `""`, a state it never received is a fresh
+  `TextFieldState()` (`remember`ed), and the widget is drawn instead of waiting for the required parameter.
+
+A replayed field is therefore empty, takes no focus (the frame is unfocusable) and has the live host's height. What it does not have
+is the typed text, the focus ring or the caret, and a width that follows the typed text (a field's minimum width is 280 dp; one with no
+width modifier and more content than that is wider live): the guest's text appears at the swap, which decision 14 accepts. What else
+a field needed to replay, and why: `KeyboardActions`, `KeyboardActionHandler` (IME-action masks and a code) and `TextFieldLineLimits`
+(a kind and two counts) are `@NotData` (numbers and codes, no typed text); `ExtraSlotPlaceholder` (where a `BasicTextField`'s
+`decorationBox` places `innerTextField`) is `@Replayable` with a `@StyleToken` slot name, and the replay draws the real `innerTextField`
+its parent gave it. Review list: 16 new lines: five member lines (the three field widgets, each `x2`; `ExtraSlotPlaceholder`;
+`TimeInput`) and eleven kept values, the `enabled`, `readOnly`, `isError` and `singleLine` toggles, which a `Shell` frame keeps as it
+keeps `checked` (control state and layout, never text).
+
+**`TimeInput` is recorded again.** It has the origin rule `TimePicker` has (no preset time: `TimePickerState.atFrameOrigin`). Its
+4 samples differ from the live host by one thing, the focus ring (676 pixels) on the hour field, which the live `TimeInput` focuses
+and a frame never does. That is the same cause as a text field's, so it is listed (`differs: focus ring`), not fixed.
+
+**(9) Timer-driven widgets: two rules, each with its reason.**
+
+- **An infinite loop the host runs for a guest value is held.** `animatedFloatState` and `Color.animated` run
+  `rememberInfiniteTransition` for an `ExtraAnimated` whose reference has `infiniteTo` (and, through `animatedFloatState`, for a
+  `PerFrameForm`'s input animation). In a replayed frame (`LocalFrameReplay`) they return the value the guest sent, constant: a
+  timer in an inert frame would start at the replay and again at the hand-off, and the frame would run a clock nobody can see.
+  `FrameReplayTimersTest`: live, the value moves off its start after 200 ms; replayed, it is the guest's value after 200 ms and 1 s;
+  a colour loop likewise.
+- **An indeterminate progress indicator is accepted as a difference.** It is Material's own loop (`CircularProgressIndicator()`,
+  `LinearProgressIndicator()`), which a frame cannot hold: the arc is at its start in the replay and wherever the live loop is at
+  the swap. NF5 2.4's table already says this is the one movement besides text reflow that I4 allows; excluding the indicators would
+  leave every screen with a "loading more" row without a frame. The 4 samples keep their place in the ratchet with the reason
+  (`differs: indeterminate loop`), and `indeterminateIndicatorsKeepTheirSize` asserts what I4 asks: the frame is as tall as the live
+  host's, at both levels.
+
+**(10) I4's height equality over the corpus, and the gate on the iOS simulator.** `ShellHeightTest` (A4a's) covers `Text` over a
+seeded text corpus at three widths, two font scales and three line limits. `theProductCorpusAtShellKeepsEveryHeight` is the rest:
+every sample of the generated corpus is recorded at the `Shell` level (every text a placeholder) and replayed, and the frame must be
+as tall as the live host's. Each generated text-bearing widget and property is drawn by some sample (the explicit samples set every
+parameter), so this is the height test of all of them: **503 of 540 are as tall; none is taller or shorter; 37 are not recorded**
+(36 windows and popups off `@Replayable`, the refreshing box; the 9 `notMeasured` of the first run, a `Text` the widget does not
+lay out in the explicit sample's state (a placeholder, a prefix or a suffix under a label, a collapsed extended FAB's text, a chip's,
+hidden `AnimatedVisibility` content), were fixed by KNOWN_BUGS U82: such a text is not in the composition and answers with its own
+line lengths). The list is
+`frame-gate-shell.expected.txt`, a ratchet like the pixel pass's. Along the way `label` joined `notDrawnStrings`: the three
+`AnimatedVisibility` overloads' `label` is an inspector name that no renderer draws (it was `notMeasured` for every screen that
+set it).
+
+The gate test moved from the JVM tests to the same-source tests, so the simulator runs it (`:keliver-compose-core-composeui:
+iosSimulatorArm64Test --tests '*ProductCorpusFrameGateTest*' -Pkeliver.iosCorpus=1`; the corpus runs on the simulator only with
+`KELIVER_IOS_CORPUS=1` or that property, Q6). **First simulator run, 2026-12-19: both lists match the JVM's exactly** (pixel pass
+479 equal, 24 differ, 37 not recorded, 0 failed; `Shell` pass 494 equal, 46 not recorded, 0 differing in height), so the two
+platforms share the checked-in lists.
+
+**The ratchet, at this PR.** 479 equal, 24 differ, 37 not recorded, 0 failed (478, 4 and 58 before). Line by line (24 lines of
+the list changed; none was added to the not-equal set that is not named here):
+
+| Samples | Was | Now |
+|---|---|---|
+| `TextField`, `OutlinedTextField`, `BasicTextField`, state and `String` overloads, defaults and explicit, and the factory samples on a `TextField` (16) | not recorded: notReplayable | **differs: typed text** (replayed empty: the corpus guest types "Sample") |
+| `BasicTextField(value, ...)#explicit` (1) | not recorded: notReplayable | equal (its `decorationBox` never draws `innerTextField`) |
+| `TimeInput` (4) | not recorded: notReplayable | **differs: focus ring** |
+| `CircularProgressIndicator`, `LinearProgressIndicator`, defaults and explicit (4) | differs | differs: indeterminate loop (the reason is written; the outcome is the same) |
+
+The "typed text" line is not proof of the cause by itself: `emptyTextFieldsReplayEqualToLive` is. It records the six forms holding an
+empty text and finds the replay pixel-equal to the live host; holding a typed text, the frame is recorded in `Whole` and `Shell`,
+differs from the live host, and holds neither the value nor the state's wire anywhere in its changes (`typed 4242` is absent);
+and a `Shell` frame has the live host's height.
+
+**Wire:** none. A `@NeverCached` text-field property is nullable in the schema (`keliver-api.xml`, six lines), written the same.
+`FrameHooks`, the renderers' `p_value`/`p_state` handling and `Animation.kt`'s hold are host code.
+
+**Costed, not built** (agent-days; (1), (3), (4), (9) and (10) are done): (5) the pagers' auto-advance held for `LocalContentShown`:
+the generated group has no host-side auto-advance (Compose's `HorizontalPager` has none; an app's is a guest `LaunchedEffect` that
+starts when the guest composes, hidden), so the hold needs a guest-visible signal (a host report of "shown", read by a new guest API),
+a design choice for the owner, about 1 with the design and the host test; (8) `Semantics` and the draw scopes: the three draw scopes'
+recorded `block` can hold `drawText` text, which `Shell` would keep inside a `@StyleToken` value, so they need a text path into the
+block's JSON, and `ExtraSemantics`' `block` and `actions` carry labels and descriptions, which need the same: about 1.5;
+`ExtraProgressSemantics` (numbers only) replays as soon as the progress fraction's review line is decided (the owner's question), 0.1;
+(7)'s recorder guard, 0.25 once decided. (The texts Material does not lay out, U82, are done: a text not in the composition answers with its own line lengths.)
 
 ## 8. Alternatives considered and rejected
 

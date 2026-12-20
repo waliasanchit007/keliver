@@ -27,6 +27,7 @@ import dev.keliver.material.testing.StyledBoxValue
 import dev.keliver.material.testing.StyledTextValue
 import dev.keliver.portal.Action
 import dev.keliver.portal.Bind
+import dev.keliver.portal.ComponentRegistry
 import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.EmptyComponentRegistry
 import dev.keliver.portal.MapComponentRegistry
@@ -49,7 +50,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
@@ -59,6 +59,44 @@ import kotlinx.coroutines.test.runTest
  * selection tagging, nesting inside a transparent component, and precedence.
  */
 class CompiledComponentEditorTest {
+  /** The shell's side of the seam: only the component registry and the widget version are read by the hook. */
+  private class TestHost : LegacyCanvasHost {
+    var registry: ComponentRegistry = EmptyComponentRegistry
+    override val entry: AppPreviewEntry get() = error("not used by the component hook")
+    override val tree: WidgetNode get() = error("not used by the component hook")
+    override val canvasGeneration: Int get() = 0
+    override val showsComponent: Boolean get() = false
+    override val components: ComponentRegistry get() = registry
+    override val widgetVersion: UInt = 1u
+
+    override fun imageLoader(): coil3.ImageLoader = error("not used by the component hook")
+
+    override fun compositionFailed(error: Throwable) {}
+
+    @Composable
+    override fun LivePresenterHost() {}
+
+    @Composable
+    override fun Viewport(scrollsItself: Boolean, render: @Composable () -> Unit) {}
+
+    override suspend fun <W : Any> runGuest(
+      root: dev.keliver.widget.Widget.Children<W>,
+      hostProtocol: dev.keliver.protocol.host.HostProtocol,
+      guestFactory: dev.keliver.protocol.guest.ProtocolWidgetSystemFactory,
+      widgetSystem: dev.keliver.widget.WidgetSystem<W>,
+      onError: (Throwable) -> Unit,
+      content: @Composable () -> Unit,
+    ) = error("not used by the component hook")
+  }
+
+  private val host = TestHost()
+
+  private fun installComponentPreview(entry: AppPreviewEntry?) = installComponentPreview(entry, host)
+
+  private fun setEditorComponents(registry: ComponentRegistry) {
+    host.registry = registry
+  }
+
   @AfterTest fun reset() {
     PreviewBindings.mocks.clear()
     PreviewBindings.actionSink = { _, _ -> }
@@ -84,7 +122,7 @@ class CompiledComponentEditorTest {
     installComponentPreview(entry(emptyMap()))
     assertNull(compiledComponentProbe)
     installComponentPreview(entry())
-    assertSame(DiscardingCompiledProbe, compiledComponentProbe)
+    assertTrue(compiledComponentProbe is DiscardingCompiledProbe)
   }
 
   /** (b) a compiled component that THROWS while composing → its placeholder; the canvas keeps rendering. */
@@ -120,8 +158,9 @@ class CompiledComponentEditorTest {
   }
 
   @Test fun theDiscardingProbeReportsWhatTheCallThrowsAndNothingWhenItComposes() {
-    assertTrue(DiscardingCompiledProbe.failureOf { ParityOpaqueInitials(name = "") } is NoSuchElementException)
-    assertNull(DiscardingCompiledProbe.failureOf { ParityOpaqueInitials(name = "ada") })
+    val probe = DiscardingCompiledProbe(1u)
+    assertTrue(probe.failureOf { ParityOpaqueInitials(name = "") } is NoSuchElementException)
+    assertNull(probe.failureOf { ParityOpaqueInitials(name = "ada") })
   }
 
   /** (c) one selectable unit: the compiled root carries the instance handle; slot children keep their own. */

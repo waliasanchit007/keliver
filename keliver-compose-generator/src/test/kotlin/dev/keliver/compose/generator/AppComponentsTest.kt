@@ -25,6 +25,10 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 
 /**
@@ -198,6 +202,34 @@ class AppComponentsTest {
     val before = app.dir.walkTopDown().filter { it.isFile && "/src/" !in it.path && "classes" !in it.path }.associate { it.path to it.readText() }
     assertEquals(emptyList(), app.run().problems)
     assertEquals(before, app.dir.walkTopDown().filter { it.isFile && "/src/" !in it.path && "classes" !in it.path }.associate { it.path to it.readText() })
+  }
+
+  @Test fun anEventsSignatureIsRecordedWithComposesArgumentNames() {
+    // MS4-34 slice 2b: each event's arguments in the editor metadata, in order, with the name where the declaration names it.
+    val events = """
+      @KeliverAppComponent
+      @Composable
+      fun Stepper(
+        label: String,
+        onQuantity: (quantity: Int) -> Unit,
+        onPick: (String) -> Unit,
+        onTap: () -> Unit,
+        modifier: Modifier = Modifier,
+        onMaybe: ((flag: Boolean) -> Unit)? = null,
+      ) {
+        Text(label, modifier)
+      }
+    """.trimIndent()
+    val app = App(mapOf("commonMain" to mapOf("Events.kt" to "$header\n\n$events\n")))
+    assertEquals(emptyList(), app.run().problems)
+    val widget = Json.parseToJsonElement(app.editor.readText()).jsonObject["widgets"]!!.jsonArray.single().jsonObject
+    fun param(name: String) = widget["params"]!!.jsonArray.map { it.jsonObject }.single { it["name"]!!.jsonPrimitive.content == name }
+    fun args(name: String) = param(name)["eventArgs"].toString().replace(" ", "")
+    assertEquals("""[{"name":"quantity","type":"kotlin.Int"}]""", args("onQuantity"))
+    assertEquals("""[{"type":"kotlin.String"}]""", args("onPick"))
+    assertEquals("[]", args("onTap"))
+    assertEquals("""[{"name":"flag","type":"kotlin.Boolean"}]""", args("onMaybe"))
+    assertEquals("true", param("onMaybe")["nullable"].toString())
   }
 
   @Test fun aNewComponentIsAnAppendAtTheNextTagAndLevel() {

@@ -276,7 +276,9 @@ include ':portal-device-android' // spike/keliver-web portal M2 Option X: Androi
 include ':portal-schema-codegen' // spike/keliver-web portal P1: schema→portal codegen tool
 include ':portal-render' // spike/keliver-web portal P1: generated WidgetNode interpreter (js+wasm, shared web+device)
 include ':portal-compose-render' // ED0 spike (docs/ED0_SPIKE.md): the canvas for Compose-shaped screens, through the generated stubs
+include ':portal-preview' // MS4-53 slice 3: the preview contracts (AppPreviewEntry, PreviewBindings, personas, flows), published
 include ':portal-editor' // item ②: reusable editor shell (per-app editors call runPortalEditor(entry))
+include ':portal-editor-legacy' // MS4-53 slice 3: legacy's canvas for the shell (unpublished; the in-repo dogfood uses it until MS6)
 include ':portal-flow' // #13 F1: FlowSpec + flow{} DSL (pure, all targets; apps compile it, relay parses it)
 include ':keliver-capabilities' // #16: pure auth/flags/analytics vocabulary + deterministic fixtures
 include ':portal-published-guest' // spike/keliver-web portal P4: the compiled+signed published-screen guest

@@ -349,6 +349,26 @@ scripts/keliver-new-component.sh --slot SectionCard
 scripts/keliver-new-editor.sh MyApp     # consumer-owned real-presenter web editor
 ```
 
+### A per-app editor on the 0.5 line
+
+Run `keliver-new-editor.sh <AppName> [srcDir...]` from the app root; the app's
+`appRuntime.keliverVersion` picks the line (set `KELIVER_VERSION` to override).
+On the 0.5 line the editor is **generated-only**, like a 0.5 app: `editor/`
+depends on `portal-editor`, `portal-preview`, `portal-compose-render`,
+`portal-flow` and the guest module of each group in `keliver.portal.json`'s
+`composeGroups` (none named: core, coil, values and icons-core; `values` and
+`core` are always added), on Kotlin 2.4.21 and Compose 1.12.2 with the line's
+Gradle. It has no legacy module (no `keliver-material-*`, `portal-render`,
+`portal-legacy-catalog` or `portal-editor-legacy`), and `main()` is
+`runPortalEditor(<App>Preview)` with no legacy argument. A `composeGroups`
+entry the editor cannot draw is refused, and nothing is written. The 0.4 line's
+editor is written exactly as before. `scripts/keliver-new-editor-selftest.sh`
+covers both lines.
+
+Fill `<App>Preview.screens` with the app's presenters as before. The canvas is
+the generated one; a legacy-grammar screen opened in an editor with no legacy
+canvas shows a notice instead of a drawing.
+
 ## Dev runtime (M9 overlay)
 
 Dev devices run the **compiled** screen (real logic + data) by default. While

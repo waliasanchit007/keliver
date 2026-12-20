@@ -8,6 +8,8 @@ redwoodBuild {
   publishing()
 }
 
+apply from: rootProject.file('gradle/robolectric-offline.gradle')
+
 kotlin {
   sourceSets {
     commonMain {
