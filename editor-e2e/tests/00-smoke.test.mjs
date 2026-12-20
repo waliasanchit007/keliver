@@ -1,4 +1,5 @@
 import { equal, ok } from '../lib/assert.mjs';
+import { outlineType } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 // Requests whose failure is the static file server's, not the editor's.
@@ -16,7 +17,7 @@ export default [
       const doc = await relay.doc('overview');
       const rows = await editor.outline();
       const expected = [];
-      const walk = (n) => { expected.push(n.type); n.children.forEach(walk); };
+      const walk = (n) => { expected.push(outlineType(n.type)); n.children.forEach(walk); };
       walk(doc);
       equal(rows.map((r) => r.type), expected, 'the outline lists every node of the screen, in order');
 

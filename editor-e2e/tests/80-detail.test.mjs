@@ -2,6 +2,7 @@
 // keyboard, and a colour the call does not pass shows as no colour (the widget's own default).
 import { equal, ok } from '../lib/assert.mjs';
 import { sleep } from '../lib/browser.mjs';
+import { clickTextRow } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 /** The centre of the twisty on the outline row whose type is [type] (the first such row). */
@@ -71,9 +72,9 @@ export default [
   {
     id: 'R5a',
     title: 'clicking a twisty folds the subtree and leaves the selection where it was',
-    async run({ page, editor }) {
+    async run({ page, editor, relay }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
       const before = await editor.selectedRows();
       equal(before.length, 1, 'one row is selected');
       const twisty = await twistyOf(page, 'Row');
@@ -100,6 +101,7 @@ export default [
   },
   {
     id: 'R4c',
+    legacyOnly: 'it looks for an unset Int-coded colour prop on a StyledBox; a generated Box has no colour parameter (its background is a modifier) and a generated colour is a `Color(…)` value, so the rule it checks (an unset colour shows as "default", never transparent black) has no generated counterpart to select (no item: it comes back with the inspector on the generated kinds, MS4-30, if a widget with a `containerColor` is added to the fixture)',
     title: 'a colour the call does not pass shows as no colour, marked default — never as transparent black',
     async run({ page, editor }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });

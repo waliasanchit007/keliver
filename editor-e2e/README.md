@@ -24,11 +24,24 @@ editor-e2e/run.sh                      # build the generic editor + relay, run e
 editor-e2e/run.sh --no-build           # use what this checkout already built
 editor-e2e/run.sh --grep 'E14|E15'     # only tests whose "id title" matches
 editor-e2e/run.sh --editor-dist DIR --relay BIN   # test another build (e.g. a baseline)
+editor-e2e/run.sh --generated          # the GENERATED pair (below): build, then run
 ```
+
+There are two fixture/editor pairs (MS4-53 slice 4; 0.5.0 ships no legacy group, Q17):
+
+| Pair | Fixture | Editor | Built by |
+|---|---|---|---|
+| legacy (default; CI's first leg) | `fixture/`, written with keliver-material | the generic `web-spike` (`-Pkeliver.genericEditor=true`), which plugs in legacy's canvas | `:web-spike:wasmJsBrowserDistribution` |
+| generated (`--generated`; CI's second leg) | `fixture-generated/`, written on the generated groups (`dev.keliver.compose.*`: core, values; `composeGroups` names core, coil, values, icons-core) | `editor/` (`:editor-e2e-generated-editor`), the 0.5 line's shell: `portal-editor`, `portal-preview`, `portal-compose-render` and the groups' guest modules, no legacy module and no legacy argument to `runPortalEditor`; what `keliver-new-editor.sh` writes for 0.5, built from this checkout | `:editor-e2e-generated-editor:wasmJsBrowserDistribution` |
+
+Both use the same relay and the same tests. A test that cannot run on the generated pair yet carries
+`legacyOnly: '<reason> (<MS4 item>)'`: `--generated` lists it as skipped (and in `summary.json`'s `skipped`), and
+its assertions are never changed to fit the generated fixture.
 
 `run.sh` does the following, in order:
 
-1. Copies `fixture/` to a temp dir.
+1. Copies the fixture to a temp dir: `fixture/` (legacy, the default) or
+   `fixture-generated/` (`--generated`).
 2. Starts `portal-relay` on that copy. The relay gets its own `PORTAL_STORE`
    and a free port.
 3. Serves the built editor from a free port. `lib/serve.mjs` serves with no
@@ -77,6 +90,20 @@ screen's root. A component's definition is numbered separately, so changing
 the fixture can move or remove the id collisions. E2 asserts that they exist,
 and fails if they do not.
 
+### The generated fixture (`fixture-generated/`)
+
+The same app (the same two screens and six components, the same tree shape, the same colours: `tests/fixture-map.mjs`
+is shared, and the sources hold the same ARGB values as hex) on the generated groups. Three differences come from
+what the generated grammar reads, each checked by `E2EGeneratedFixtureTest` (`:portal-relay:test`, which ingests the
+fixture the way the relay does: 0 RawCode, every component transparent but `CountBadge`):
+
+- a generated component's body does not read a `Color` or a forwarded `modifier: Modifier` parameter (it turns the
+  component opaque), so `StatTile` and `CardTitle` take no colour: `SummaryCard` colours each `StatTile` with a
+  `Box` around it, and the screen's tinted `CardTitle` sits in a coloured `Box`;
+- `Button` is `Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = …)) { Text("Start") }`;
+- handles are numbered in document order, so the wrapper boxes move them: ids a test hard-codes
+  (`ActionCard #35`) are not the legacy fixture's.
+
 ## The tests
 
 | File | Id | What (AUDIT id) |
@@ -99,6 +126,25 @@ and fails if they do not.
 | | E10 | A colour shows `#AARRGGBB`; opacity 50 writes the same RGB with alpha `0x80`; Undo is byte-exact |
 | | E8 | Layout enums and KDoc-listed codes are dropdowns of names; choosing Center writes `align = 1` only. *macOS headless cannot drive a native select's list: there the value is set by script and a `change` dispatched (logged); on Linux ArrowDown does it.* |
 | | E12 | `@` opens a picker of declared fields and writes nothing; picking one changes only the argument (no Bindings member added) |
+
+### One test file, two fixtures
+
+A test never forks per fixture. What the pairs call things is in `lib/vocab.mjs` (`T` the widget type names, `L` the
+properties-panel labels, `outlineType`, `clickTextRow`, `nodeWithColor`, `expectSelectedWidget`, `SRC` the source
+lines that differ); `E2E_FIXTURE_KIND` (from `run.sh`) picks them. The generated outline lists a plain widget by its
+simple name only (`Text`, `Box`, no literal beside it), so a text row is found from the relay's document, which the
+smoke test shows is the outline in order.
+
+On the generated pair, `legacyOnly` tests are skipped, with their reasons, in the output and `summary.json`:
+
+| Test | Reason | Item |
+|---|---|---|
+| E19, E15, F3 | the palette is empty on the generated catalog | MS4-30 (the palette on the generated catalog) |
+| E11, E10 | assert the legacy panel's rows and messages (`Font size`, `Color argb`, Int writes); the generated inspector (`EditorComposeInspector.kt`) edits fontSize (TextUnit) and color under `fontSize`/`color` and writes `14.sp`/`Color(…)` | none: a generated variant of each is new test work (about 0.25 each) |
+| E8 | asserts legacy's enums; the generated inspector's alignment/arrangement dropdowns (`wireSelect`, e.g. a Box's `contentAlignment`) have no test | none (new test, about 0.25) |
+| H1 | Enter on a selected generated Text does not open the in-place editor (verified 2026-12-20); the test is ported, ready for the feature | MS4-30 (in-place text edit on the generated canvas; no row yet) |
+| E18, F1, E12 | the generated inspector has no bind/unbind (@) controls on a property row | MS4-30 (bindings in the generated inspector; no row yet) |
+| R4c | a generated Box has no colour parameter | none |
 
 The relay keeps its undo stacks per document for its whole life, and the
 editor's session is constant. A test that asserts an untouched stack (E30)
@@ -172,4 +218,7 @@ The `editor-e2e` job in `.github/workflows/ci.yml` runs on `ubuntu-latest`
   `keliver-material-composeui`, `web-spike`, or `editor-e2e`.
 
 On failure it uploads `build/editor-e2e/` (screenshots and logs) as an
-artifact.
+artifact. After the legacy run it builds the generated-only editor and runs
+`run.sh --generated --no-build` (artifacts in `build/editor-e2e-generated/`);
+a red generated leg fails the job. Locally with #511 the generated run is 23
+passed, 11 legacy-only skipped, 132 s; the legacy run is 34 of 34, 206 s.

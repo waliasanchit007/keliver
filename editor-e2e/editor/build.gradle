@@ -1,0 +1,39 @@
+// MS4-53 slice 4: the editor the E2E suite drives on its GENERATED fixture (editor-e2e/fixture-generated).
+//
+// It is what `scripts/keliver-new-editor.sh` writes for the 0.5 line, built from this checkout instead of Maven
+// Central: `portal-editor` (the shell), `portal-preview` (AppPreviewEntry), `portal-compose-render` (the generated
+// canvas) and the guest modules of the app's groups (core, coil, values, icons-core: MS4-32's D4). There is no
+// legacy module here (no keliver-material-*, portal-render, portal-legacy-catalog or portal-editor-legacy), and
+// `runPortalEditor` takes no legacy argument, so a legacy screen would show the shell's notice instead of a canvas.
+// The entry has no screens of its own (the generic editor's shape): the fixture's screens are drawn from the relay's
+// documents, not from a presenter.
+//
+// Not published. Build: ./gradlew :editor-e2e-generated-editor:wasmJsBrowserDistribution
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'org.jetbrains.compose'
+
+kotlin {
+  wasmJs {
+    browser {
+      commonWebpackConfig {
+        outputFileName = 'generated-editor.js'
+      }
+    }
+    binaries.executable()
+  }
+  sourceSets {
+    wasmJsMain {
+      dependencies {
+        implementation project(':portal-editor')
+        implementation project(':portal-preview')
+        implementation project(':portal-compose-render')
+        implementation project(':keliver-compose-core-compose')
+        implementation project(':keliver-compose-coil-compose')
+        implementation project(':keliver-compose-values')
+        implementation project(':keliver-compose-icons-core-compose')
+        implementation libs.jetbrains.compose.runtime
+      }
+    }
+  }
+}

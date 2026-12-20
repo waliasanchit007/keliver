@@ -4,6 +4,7 @@
 // methods; nothing here clicks or edits by script.
 import { argbToRgb, findColor } from './png.mjs';
 import { sleep } from './browser.mjs';
+import { GENERATED } from './vocab.mjs';
 
 export class Relay {
   constructor(port) { this.port = port; this.base = `http://127.0.0.1:${port}`; }
@@ -22,7 +23,16 @@ export class Relay {
 
   /** The screen's document as a plain tree: { handle, type, props: {name: literal|{bind}}, children }. */
   async doc(screen, project = 'default') {
-    const d = JSON.parse(await this.get(`/doc?project=${project}&screen=${screen}`));
+    return this.tree(`/doc?project=${project}&screen=${screen}`);
+  }
+
+  /** A component's body as the same plain tree (its handles are definition-local). */
+  async componentDoc(name, project = 'default') {
+    return this.tree(`/doc?project=${project}&component=${name}`);
+  }
+
+  async tree(path) {
+    const d = JSON.parse(await this.get(path));
     const lit = (v) => {
       if (!v || typeof v !== 'object') return v;
       if ('s' in v) return v.s; if ('i' in v) return v.i; if ('d' in v) return v.d; if ('b' in v) return v.b;
@@ -32,6 +42,8 @@ export class Relay {
     const conv = (n) => ({
       handle: n.handle, type: n.type,
       props: Object.fromEntries(Object.entries(n.props ?? {}).map(([k, v]) => [k, lit(v)])),
+      // A generated node's colours are modifier values (`background`), kept raw: vocab.hasColor reads them.
+      modifiers: n.modifiers ?? {},
       children: (n.children ?? []).map(conv),
     });
     return conv(d.root);
@@ -56,6 +68,7 @@ export class Editor {
 
   /** Opens the editor on [screen] and waits until the outline lists it and the canvas has drawn [readyColor]. */
   async open(screen, { readyColor } = {}) {
+    this.screen = screen;
     await this.relay.setActive(screen);
     const t0 = Date.now();
     await this.page.goto(`${this.url}/?relay=${this.relay.port}`);
@@ -102,7 +115,23 @@ export class Editor {
   async selectedHandle() {
     const h = await this.propsHeader();
     const m = /#(\d+)/.exec(h ?? '');
-    return m ? +m[1] : null;
+    if (m) return +m[1];
+    // The generated panel's header for a plain widget is its type alone, and the `#n` on its next line is the
+    // widget's overload tag (`Box#1`), not the node's handle. The handle is the selected outline row's place in
+    // the relay's document (the outline is the document in order: the smoke test asserts it).
+    if (!GENERATED) return null;
+    const rows = await this.outline();
+    const i = rows.findIndex((r) => r.selected);
+    if (i < 0) return null;
+    // The breadcrumb ("overview › SummaryCard") shows only while a component is open: its last place is the document.
+    const places = await this.page.eval(`(() => {
+      const c = document.querySelector('.crumbs');
+      if (!c || getComputedStyle(c).display === 'none') return null;
+      return [...c.querySelectorAll('.crumb')].map(e => e.textContent.trim()).filter(t => t !== 'Done' && t !== '')
+        .map(t => t.replace(/^[▢◇]\\s*/, ''));
+    })()`);
+    const doc = places?.length > 1 ? await this.relay.componentDoc(places[places.length - 1]) : await this.relay.doc(this.screen);
+    return nodes(doc)[i]?.handle ?? null;
   }
 
   /**

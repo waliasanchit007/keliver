@@ -887,6 +887,16 @@ jobs:
         run: editor-e2e/run.sh --no-build
         env:
           E2E_OUT: ${{ github.workspace }}/build/editor-e2e
+      # MS4-53 slice 4 (C6): the same suite on the GENERATED pair: editor-e2e/fixture-generated and the
+      # generated-only editor (editor-e2e/editor: the 0.5 line's shell and the product groups, no legacy
+      # module). The legacy pair above keeps running while legacy stays in the repository. A red leg fails the job:
+      # the suite is green on the generated pair locally (23 passed, 11 legacy-only skipped, 132 s).
+      - name: Build the generated-only editor
+        run: bash scripts/ci-retry-on-resolution-flake.sh ./gradlew --console=plain :editor-e2e-generated-editor:wasmJsBrowserDistribution -DRELEASE_SIGNING_ENABLED=false
+      - name: Run the editor E2E suite on the generated fixture
+        run: editor-e2e/run.sh --generated --no-build
+        env:
+          E2E_OUT: ${{ github.workspace }}/build/editor-e2e-generated
       - name: Upload screenshots and logs
         if: failure()
         uses: actions/upload-artifact@v4
@@ -894,3 +904,11 @@ jobs:
           name: editor-e2e-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/editor-e2e
           retention-days: 14
+      - name: Upload the generated run's screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-e2e-generated-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/editor-e2e-generated
+          retention-days: 14
+          if-no-files-found: ignore

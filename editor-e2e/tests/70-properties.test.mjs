@@ -8,6 +8,7 @@ import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
 import { changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
 import { sleep } from '../lib/browser.mjs';
+import { clickTextRow, L } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 const overviewKt = (dir) => path.join(dir, 'src/screens/overview.kt');
@@ -45,6 +46,7 @@ async function undoDepth(editor) {
 export default [
   {
     id: 'E11',
+    legacyOnly: 'it asserts the legacy panel\'s row and messages ("Font size", "Enter a whole number", "Font size must be at least 1", `fontSize = 18,`); a generated Text\'s fontSize is a TextUnit, which the generated inspector (EditorComposeInspector.kt: textUnitEditor, a number field with its own rule and an sp/em unit) edits under the label `fontSize` and writes as `fontSize = 18.sp,`. The feature exists; the test needs a generated variant (no item: new test work, about 0.25)',
     title: 'a number field refuses non-numbers and out-of-range values inline and writes a valid one once, on Enter',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -95,6 +97,7 @@ export default [
   },
   {
     id: 'E10',
+    legacyOnly: 'it asserts the legacy panel\'s row ("Color argb") and Int write (`colorArgb = -10525848,`); a generated Text\'s color is a `Color(0xFF5F6368)` value, which the generated inspector (EditorComposeInspector.kt: colorEditor, a colour control and a theme-colour dropdown) edits under the label `color` and writes as a Color argument. The feature exists; the test needs a generated variant (no item: new test work, about 0.25)',
     title: 'a colour shows #AARRGGBB; setting its opacity writes the same colour with the new alpha byte',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -124,6 +127,7 @@ export default [
   },
   {
     id: 'E8',
+    legacyOnly: 'it asserts legacy\'s enums by name (Constraint Fill/Wrap, Overflow, CrossAxisAlignment, StyledText.align\'s KDoc codes), none of which exists in the generated groups: the generated inspector has dropdowns for Compose\'s alignments and arrangements (EditorComposeInspector.kt: `wireSelect`; the maintainer saw a Box\'s `contentAlignment` as "default" with "default: Alignment.TopStart" under it, and a Column\'s `verticalArrangement`/`horizontalAlignment`), which no test covers (no item: a generated-enum test is new work, about 0.25, for the maintainer to add)',
     title: "an Int-coded prop is a dropdown of the schema's names; choosing one writes its code",
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -184,14 +188,15 @@ export default [
   },
   {
     id: 'E12',
+    legacyOnly: 'the generated inspector has no bind/unbind (@) controls on a property row (MS4-30: bindings in the generated inspector; no row yet, the maintainer adds it)',
     title: '@ opens a picker of declared fields and writes nothing; picking one binds it without touching the Bindings interface',
-    async run({ page, editor, fixtureDir, log }) {
+    async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
       const file = overviewKt(fixtureDir);
       const original = fs.readFileSync(file, 'utf8');
       const pristine = snapshot(fixtureDir);
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
-      const r = await row(page, 'Text');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
+      const r = await row(page, L.text);
       ok(r?.buttons['@'], 'the Text row has an @ button');
       await page.click(r.buttons['@'].x, r.buttons['@'].y);
       const offered = await page.eval(`[...document.querySelectorAll('.pane.right .bind-list [data-field]')].map(e => e.getAttribute('data-field'))`);
@@ -231,12 +236,13 @@ export default [
   },
   {
     id: 'H1',
+    legacyOnly: 'Enter on a selected generated Text does not open the in-place editor (verified 2026-12-20: "Enter did not open the in-place editor") (MS4-30: in-place text edit on the generated canvas; no row yet, the maintainer adds it). The test is ported, so it is ready when the feature lands: remove this mark then',
     title: 'a text edited in place on the canvas is committed by Enter once; the panel then shows the new text',
-    async run({ page, editor, fixtureDir, log }) {
+    async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
       const file = overviewKt(fixtureDir);
       const original = fs.readFileSync(file, 'utf8');
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
       await page.press('Enter'); // edit the selected text in place
       await page.waitFor(`document.activeElement?.classList.contains('inline-edit')`, { message: 'Enter did not open the in-place editor' });
       await page.caretToEnd();
@@ -245,7 +251,7 @@ export default [
       await waitForFile(file, (t) => t.includes('"Synced this morning!"'), { message: 'the in-place edit was never written' });
       await sleep(800);
       equal(await page.eval(`!!document.querySelector('.inline-edit')`), false, 'the in-place editor is closed, not reopened over the old text');
-      equal((await editor.propField('Text'))?.value, 'Synced this morning!', 'the panel shows the text just written');
+      equal((await editor.propField(L.text))?.value, 'Synced this morning!', 'the panel shows the text just written');
       await page.click(1, 1);
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
