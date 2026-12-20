@@ -409,6 +409,9 @@ private lateinit var liveBtn: HTMLElement
 private var flowSel: HTMLSelectElement? = null // #13 F2: null when the app registered no flows
 private var personaSel: HTMLSelectElement? = null // #16: null when the app registered no personas
 private lateinit var paletteListEl: HTMLElement
+
+/** The palette's search box: its placeholder counts what the palette lists (MS4-30), so [renderPalette] sets it. */
+private var paletteSearchEl: org.w3c.dom.HTMLInputElement? = null
 private lateinit var saveDotEl: HTMLElement
 private lateinit var saveTextEl: HTMLElement
 private lateinit var undoBtn: HTMLElement
@@ -1469,7 +1472,7 @@ private fun buildLeftPane() {
 
   pane.appendChild(Ui.section("Palette"))
   val search = Ui.input()
-  search.setAttribute("placeholder", "Search ${editorCatalog.widgets.size} widgets…")
+  paletteSearchEl = search
   search.setAttribute("style", "width:100%; margin-bottom:6px;")
   search.addEventListener("input", { _ -> renderPalette(search.value) })
   pane.appendChild(search)
@@ -1724,8 +1727,27 @@ private fun installClickToSelect(frame: HTMLElement, host: HTMLElement) {
 internal fun editTextInline(handle: Int) {
   val node = portalTree.value.findNode(handle) ?: return
   val current = node.props["text"] as? String ?: return
-  val rect = editorSelection.bounds[handle] ?: return
-  val frame = document.querySelector(".frame") as? HTMLElement ?: return
+  openInlineEditor(handle, current) { text ->
+    sendOps(listOf(DocOp.SetProp(Handle(handle.toLong()), "text", PropValue.Lit("s", s = text))))
+  }
+}
+
+/**
+ * MS4-30: the same in-place edit for a generated widget: Enter on a selected `Text("…")` (or any widget whose one required String
+ * argument is a literal, [inlineTextKey]) opens the box over it; Enter writes ONE `SetProp` of that argument through [send] (the
+ * relay's generated write-back changes only the literal's token), Escape or an unchanged text writes nothing. False: nothing
+ * opened (no such argument, a bound or templated text, or the node is not drawn).
+ */
+internal fun editGeneratedTextInline(node: DocNode.Widget, entry: ComposeWidgetCatalog.Entry?, send: (List<DocOp>) -> Unit): Boolean {
+  val key = inlineTextKey(node, entry) ?: return false
+  val current = (node.props[key] as? PropValue.Lit)?.s ?: return false
+  return openInlineEditor(node.handle.v.toInt(), current) { text -> send(listOf(DocOp.SetProp(node.handle, key, PropValue.Lit("s", s = text)))) }
+}
+
+/** The in-place box over [handle]'s canvas rect, holding [current]; [onCommit] gets the text once, on Enter or leaving, when it changed. */
+private fun openInlineEditor(handle: Int, current: String, onCommit: (String) -> Unit): Boolean {
+  val rect = editorSelection.bounds[handle] ?: return false
+  val frame = document.querySelector(".frame") as? HTMLElement ?: return false
   (document.querySelector(".inline-edit") as? HTMLElement)?.remove()
   val dpr = kotlinx.browser.window.devicePixelRatio
   val input = document.createElement("textarea") as org.w3c.dom.HTMLTextAreaElement
@@ -1741,9 +1763,7 @@ internal fun editTextInline(handle: Int) {
     done = true
     val text = input.value
     input.remove()
-    if (commit && text != current) {
-      sendOps(listOf(DocOp.SetProp(Handle(handle.toLong()), "text", PropValue.Lit("s", s = text))))
-    }
+    if (commit && text != current) onCommit(text)
   }
   input.addEventListener("keydown", { ev ->
     val k = ev as KeyboardEvent
@@ -1764,6 +1784,7 @@ internal fun editTextInline(handle: Int) {
   frame.appendChild(input)
   input.focus()
   input.select()
+  return true
 }
 
 /** Select (click selects, the app does not see it) or Interact (the app gets the pointer). */
@@ -2636,6 +2657,13 @@ private fun closeTopmostLayer(): Boolean {
 /** E14: double-click / Enter — open a component instance, edit a text in place. */
 private fun openOrEditInline(handle: Int) {
   val node = portalTree.value.findNode(handle) ?: return
+  // MS4-30: a generated widget with a literal required text is edited in place (it is no legacy widget: the branches below would not).
+  val generated = findDocNode(portalDoc.value, handle.toLong()) as? DocNode.Widget
+  if (generated != null && isComposeType(generated.type) &&
+    editGeneratedTextInline(generated, composeCatalog?.entry(generated.type)) { ops -> sendOps(ops) }
+  ) {
+    return
+  }
   when {
     isComponentInstance(node, editorComponents) -> openComponent(node.type)
     // An instance of a component the app no longer has (its file was deleted or renamed).
@@ -3288,6 +3316,7 @@ private fun renderPalette(filter: String) {
   paletteFilter = filter
   Ui.clear(paletteListEl)
   val q = filter.trim().lowercase()
+  paletteSearchEl?.setAttribute("placeholder", paletteSearchPlaceholder(paletteOfferedCount()))
   fun paletteRow(type: String, tag: String?, cycle: Boolean, label: String = type, title: String? = null) {
     val row = Ui.el("div", "pal-row")
     row.appendChild(Ui.el("span", "t", label))
@@ -3339,6 +3368,21 @@ private fun renderPalette(filter: String) {
     paletteListEl.appendChild(Ui.el("div", "section", category))
     hits.forEach { spec -> paletteRow(spec.type, if (spec.acceptsChildren) "container" else null, false) }
   }
+}
+
+/**
+ * MS4-30: how many widgets the palette lists with no filter: the project's components plus, on a generated screen, the generated
+ * groups' widgets under the selection's scope, else the plugged legacy catalog's (it was always the legacy catalog's: "Search 0 widgets…").
+ */
+private fun paletteOfferedCount(): Int {
+  val generated = composeCatalog
+  val components = editorComponents.names().size
+  if (generated != null && documentIsGenerated(portalDoc.value, legacySupport != null)) {
+    val parent = insertPlaceForSelection()?.first
+    val ancestors = parent?.let { scopeKeysFrom(portalDoc.value, it.toLong()) }.orEmpty()
+    return components + paletteSections(generated, ancestors, "", composeAppGroups).sumOf { it.rows.size }
+  }
+  return components + editorCatalog.widgets.size
 }
 
 private val collapsedRows = mutableSetOf<Int>()
@@ -3538,6 +3582,8 @@ private fun renderProps() {
       ComposeInspectorEnv(composeCatalog, portalDoc.value) { ops -> sendOps(ops) }.also {
         it.actions = argumentFreeActions(docContract)
         it.iconsAvailable = composeIconsAvailable(composeAppGroups)
+        it.contract = docContract
+        it.bindOwner = editTarget().component ?: "the screen's Bindings"
       },
     )
     return

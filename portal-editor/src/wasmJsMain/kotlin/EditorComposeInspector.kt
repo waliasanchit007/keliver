@@ -15,6 +15,7 @@
  */
 import dev.keliver.portal.ComposeWidgetCatalog
 import dev.keliver.portal.document.ComposeNodes
+import dev.keliver.portal.document.Contract
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.Handle
@@ -182,6 +183,12 @@ internal class ComposeInspectorEnv(
 
   /** Whether the app has the icons-core group (an icon placeholder in a new modifier element needs it). */
   var iconsAvailable: Boolean = true
+
+  /** The screen's (or opened component's) declared fields: what `@` offers. Null: not known, so no bind control. */
+  var contract: Contract? = null
+
+  /** What `@` calls the owner of the fields ("the screen's Bindings", or the component). */
+  var bindOwner: String = "the screen's Bindings"
 }
 
 /** Renders [node]'s inspector into [panel]. */
@@ -403,18 +410,62 @@ private fun valueRow(handle: Long, p: ComposeWidgetCatalog.Param, value: PropVal
   fun commit(v: PropValue) = env.send(listOf(composeSetOp(handle, p.name, v, element)))
   fun commitWire(json: String) = commit(PropValue.Lit("c", s = json))
   val row = PropRow(p.name)
+  val picker = Ui.el("div", "token-picker")
+  val bindType = if (element == null) bindTypeOf(p) else null
+  val contract = env.contract
   val ctl: HTMLElement = when (value) {
     null, is PropValue.Lit -> controlFor(control, p, value, ::commit, ::commitWire)
-    else -> Ui.el("code", "", codeText(value)) // a binding, template, conditional: shown
+    is PropValue.Bind -> Ui.el("span", "pill bound", "@ ${value.field}").also {
+      it.setAttribute("title", "bound to ${value.field}" + (contract?.fields?.get(value.field)?.let { t -> ": $t" } ?: ""))
+    }
+    else -> Ui.el("code", "", codeText(value)) // a template, conditional: shown
   }
   row.control(ctl)
+  if (bindType != null && contract != null) {
+    fun bindButton(glyph: String, title: String, current: String?, bind: (String) -> PropValue) = Ui.button(glyph, "btn icon mini") {
+      if (picker.firstChild != null) {
+        Ui.clear(picker)
+      } else {
+        // Choosing a field binds the argument and declares nothing: a new field is the source's (canDeclare = false).
+        renderBindPicker(picker, contract, bindType, suggest = p.name, current = current, owner = env.bindOwner, canDeclare = false) { field, _ ->
+          env.send(listOf(composeSetOp(handle, p.name, bind(field))))
+        }
+      }
+    }.also {
+      it.setAttribute("title", title)
+      it.setAttribute("aria-label", title)
+    }
+    when {
+      value is PropValue.Bind -> {
+        row.action(bindButton("⇄", "bind to another field", value.field) { PropValue.Bind(it) })
+        // A required argument is not left out: the document accepts the op, the relay refuses it (write-back names why).
+        val required = isRequiredArgument(p)
+        row.action(
+          Ui.button("unbind", "btn icon mini") { env.send(listOf(composeRemoveOp(handle, p.name))) }.also {
+            it.setAttribute(
+              "title",
+              if (required) "Unbind: ${p.name} is required, so the relay refuses to leave it out; give it a literal instead" else "Unbind (back to the default: the argument is removed)",
+            )
+          },
+        )
+      }
+      value == null || value is PropValue.Lit -> {
+        row.action(bindButton("@", "bind to a field of the screen's contract", null) { PropValue.Bind(it) })
+        if (bindType == "String") {
+          val soFar = (value as? PropValue.Lit)?.s ?: ""
+          row.action(bindButton("{}", "template: this text, then a field of the contract", null) { startTemplate(soFar, it) })
+        }
+      }
+    }
+  }
   val leavable = p.default != null || p.nullable
-  if (value != null && leavable) {
+  if (value != null && value !is PropValue.Bind && leavable) {
     row.action(
       Ui.button("↺", "btn icon mini") { env.send(listOf(composeRemoveOp(handle, p.name, element))) }
         .also { it.setAttribute("title", "Back to the default (${p.default ?: "null"}): the argument is removed") },
     )
   }
+  row.root.appendChild(picker)
   val tip = listOfNotNull(p.doc, p.default?.let { "Default: $it" }, p.type?.let { "Type: ${it.substringAfterLast('.')}" }).joinToString("\n")
   row.root.setAttribute("title", tip)
   if (value == null) {

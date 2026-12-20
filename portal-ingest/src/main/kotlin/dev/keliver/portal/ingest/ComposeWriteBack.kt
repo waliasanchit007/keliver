@@ -89,6 +89,10 @@ internal object ComposeWriteBack {
       if (old == new) continue
       val p = entry.param(name) ?: return Result.No("`${entry.name}` has no parameter `$name`")
       changes[name] = when {
+        // A required argument cannot be left out (unbinding `Text(b.title)` back to nothing): refused here, by name, rather than by
+        // the read-back check's "would not read as the document" (MS4-30: the editor's unbind on a required row).
+        new == null && p.required ->
+          return Result.No("`$name` is a required argument of `${entry.name}`: it cannot be removed or unbound to nothing (give it a value instead)")
         new == null -> Change.Remove
         else -> {
           val text = templateText(args[name]?.getArgumentExpression(), old, new, spell)
