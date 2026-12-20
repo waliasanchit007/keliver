@@ -18,7 +18,7 @@ shell. The A12 is 11.2–11.9× the Mac.
 
 **Verdict:** the protocol half holds. Pausable composition is public. Effects can be held. Locals
 pass in. One applier fed by two recomposers works. I12, I13 and I14 hold in 36 host tests, with
-both orders forced. **The slice budget is not met** (CHANGED-DESIGN, under "Decisions needed").
+both orders forced. **The 8 ms slice budget is not met**; the owner replaced it on 2026-12-20 (see "Decisions").
 Two more findings change (B)'s design: the coalesced park and stale click lambdas. Nothing was run
 on a phone. The Mac numbers are converted with ratios 12 to 30.
 
@@ -475,7 +475,7 @@ an 8 ms slice holds about 3 widgets.
 1. **Does any real shell fit 8 ms on the A12? No.**
    - None fits in one go.
    - None fits at any slice budget: the smallest largest slice is 31.85 ms for the simple shell,
-     4× the budget, and 119–143 ms for the others.
+     4× the budget, and 120–142 ms for the others.
    - The tap delay one go costs, as the p90 of `now` (median of the 3 launches, worst launch in
      brackets):
 

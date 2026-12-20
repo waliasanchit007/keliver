@@ -35,8 +35,10 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 /**
@@ -74,15 +76,21 @@ public class HeldDispatcher(private val delegate: CoroutineDispatcher) : Corouti
 
 /** A queue of tasks run by [drain]: the guest's one thread (Zipline's), as a test or the profile drives it. */
 public class TaskQueue : CoroutineDispatcher() {
-  private val queue = ArrayDeque<Runnable>()
-  public val isEmpty: Boolean get() = queue.isEmpty()
+  // A thread-safe FIFO (an unlimited channel, common to the JVM tests and the JS guest): Compose's
+  // global snapshot manager may resume a recomposer through [dispatch] from another thread while
+  // [drain] runs. Tasks still run only inside [drain], one at a time and in order, so the tests'
+  // step-exact assertions are unchanged.
+  private val queue = Channel<Runnable>(Channel.UNLIMITED)
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  public val isEmpty: Boolean get() = queue.isEmpty
 
   override fun dispatch(context: CoroutineContext, block: Runnable) {
-    queue.addLast(block)
+    queue.trySend(block)
   }
 
   public fun drain() {
-    while (queue.isNotEmpty()) queue.removeFirst().run()
+    while (true) queue.tryReceive().getOrNull()?.run() ?: break
   }
 }
 

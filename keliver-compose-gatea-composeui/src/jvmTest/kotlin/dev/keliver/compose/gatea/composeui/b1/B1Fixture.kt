@@ -272,7 +272,7 @@ internal class B1Fixture(
     repeat(20) {
       val a = guestStep(guest.clock)
       val b = if (guest.splitClocks) guestStep(guest.subClock) else false
-      if (!a && !b && guest.tasks.isEmpty && !guest.clock.hasAwaiters) return
+      if (!a && !b && guest.tasks.isEmpty && !guest.clock.hasAwaiters && !(guest.splitClocks && guest.subClock.hasAwaiters)) return
     }
   }
 
