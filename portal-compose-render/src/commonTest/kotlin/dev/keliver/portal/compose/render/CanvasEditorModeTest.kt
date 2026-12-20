@@ -37,7 +37,7 @@ class CanvasEditorModeTest {
 
   @Test fun inTheEditorEachDrawnWidgetCarriesItsNodesTag() {
     val doc = sampleCardDocument()
-    val tagged = GuestWire { ComposeCanvas(doc, CanvasEnv(bind = { mapOf("title" to "t", "quantity" to "q")[it] }, tagNodes = true)) }
+    val tagged = GuestWire { ComposeCanvas(doc, testEnv(bind = { mapOf("title" to "t", "quantity" to "q")[it] }, tagNodes = true)) }
     val wire = tagged.take()
     val handles = drawnHandles(doc)
     assertTrue(handles.size > 5, "the sample draws several widgets")
@@ -46,7 +46,7 @@ class CanvasEditorModeTest {
   }
 
   @Test fun offTheCanvasSendsNoTag() {
-    val plain = GuestWire { ComposeCanvas(sampleCardDocument(), CanvasEnv(bind = { mapOf("title" to "t", "quantity" to "q")[it] })) }
+    val plain = GuestWire { ComposeCanvas(sampleCardDocument(), testEnv(bind = { mapOf("title" to "t", "quantity" to "q")[it] })) }
     assertFalse(EDITOR_NODE_TAG in plain.take())
     plain.cancel()
   }
@@ -54,7 +54,7 @@ class CanvasEditorModeTest {
   @Test fun aRepeatsRowsCarryTheirTemplatesTag() {
     val doc = tagChipsDocument()
     val template = (doc as DocNode.Widget).let { root -> drawnHandles(root).last() }
-    val wire = GuestWire { ComposeCanvas(doc, CanvasEnv(bind = { mapOf("tags" to manyTags)[it] }, tagNodes = true)) }
+    val wire = GuestWire { ComposeCanvas(doc, testEnv(bind = { mapOf("tags" to manyTags)[it] }, tagNodes = true)) }
     val text = wire.take()
     assertEquals(manyTags.size, tagCount(text, template), "one per row")
     wire.cancel()
@@ -62,10 +62,10 @@ class CanvasEditorModeTest {
 
   @Test fun aRowThatIsAMapAnswersItsItemsFields() {
     // The same loop, its Text bound to `tag.label` over rows that are maps: the changes the plain rows send.
-    val expected = GuestWire { ComposeCanvas(tagChipsDocument(), CanvasEnv(bind = { mapOf("tags" to manyTags)[it] })) }
+    val expected = GuestWire { ComposeCanvas(tagChipsDocument(), testEnv(bind = { mapOf("tags" to manyTags)[it] })) }
     val problems = mutableListOf<String>()
     val rows = manyTags.map { mapOf("label" to it) }
-    val actual = GuestWire { ComposeCanvas(rebind(tagChipsDocument(), "tag", "tag.label"), CanvasEnv(bind = { mapOf("tags" to rows)[it] }, problem = { problems += it })) }
+    val actual = GuestWire { ComposeCanvas(rebind(tagChipsDocument(), "tag", "tag.label"), testEnv(bind = { mapOf("tags" to rows)[it] }, problem = { problems += it })) }
     assertEquals(expected.take(), actual.take())
     assertEquals(emptyList(), problems)
     expected.cancel()
@@ -73,7 +73,7 @@ class CanvasEditorModeTest {
   }
 
   @Test fun aBoundTextIsReadAsTheNumberOrBooleanAskedFor() {
-    val env = CanvasEnv(bind = { mapOf("n" to " 3 ", "f" to "1.5", "b" to "true", "x" to "three")[it] })
+    val env = testEnv(bind = { mapOf("n" to " 3 ", "f" to "1.5", "b" to "true", "x" to "three")[it] })
     val args = CanvasArgs(
       mapOf("n" to PropValue.Bind("n"), "f" to PropValue.Bind("f"), "b" to PropValue.Bind("b"), "x" to PropValue.Bind("x"), "lit" to PropValue.Lit("c", s = "16")),
       env,
@@ -90,7 +90,7 @@ class CanvasEditorModeTest {
 
   @Test fun anActionGivenAnItemsFieldSendsTheRowsValue() {
     val fired = mutableListOf<Pair<String, Any?>>()
-    val env = CanvasEnv(action = { n, a -> fired += n to a })
+    val env = testEnv(action = { n, a -> fired += n to a })
     val items = mapOf("note" to mapOf("id" to "n2"))
     val args = CanvasArgs(
       mapOf("onClick" to PropValue.Action("open", "note.id"), "onPlain" to PropValue.Action("save", "\"x\""), "onIt" to PropValue.Action("pick", "it")),

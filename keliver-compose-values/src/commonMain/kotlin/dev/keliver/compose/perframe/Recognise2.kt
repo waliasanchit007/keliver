@@ -85,6 +85,11 @@ internal fun recogniseTwo(at0: (Float, Float) -> Float, rx: ProbeRange, ry: Prob
       is PerFrameComponent.Sum -> maxOf(abs(cand.a.eval(x).toDouble()), abs(cand.b.eval(y).toDouble()), abs(v.toDouble()))
       is PerFrameComponent.OfSecond -> maxOf(term1(cand.inner, y), abs(v.toDouble()))
       is PerFrameComponent.Prod -> maxOf(abs(host.toDouble()), abs(v.toDouble()))
+      is PerFrameComponent.ShiftedProd -> maxOf(
+        abs(cand.k.toDouble()),
+        abs(cand.m.toDouble() * cand.a.eval(x) * cand.b.eval(y)),
+        abs(v.toDouble()),
+      )
       else -> maxOf(term1(cand, x), abs(v.toDouble()))
     }
     return abs(host.toDouble() - v) <= GRID_ULPS * ulpOf(term)
@@ -135,7 +140,11 @@ internal fun recogniseTwo(at0: (Float, Float) -> Float, rx: ProbeRange, ry: Prob
           }
         }
       }
-      candidates.filter { validates(it) }.minByOrNull { score(it) }?.let { c ->
+      var valid = candidates.filter { validates(it) }
+      // A shifted or scaled product `k + m * f(x) * g(y)` (`1f - p * q`, `0.2f + 0.5f * p * q`, `p * q + p + q`): only when
+      // neither plain shape stands, so every form recognised before this one keeps its spelling.
+      if (valid.isEmpty() && !aConst && !bConst) valid = shiftedProducts(::at, xs, ys, bx, by, c, a, b).filter { validates(it) }
+      valid.minByOrNull { score(it) }?.let { c ->
         if (score(c) < bestScore) {
           best = c
           bestScore = score(c)
@@ -150,12 +159,114 @@ internal fun recogniseTwo(at0: (Float, Float) -> Float, rx: ProbeRange, ry: Prob
   }
   best?.let { return RecognisedTwo(it, calls) }
   throw firstError ?: NotBindable(
-    "it is neither a sum nor a product of one function of each (it mixes the two, e.g. `p * q + p` or `lerp(p, q, r)`)",
+    "it is neither a sum nor a product of one function of each (it mixes the two, e.g. `max(p, q)` or `lerp(p, q, r)`)",
     NotBindable.Kind.NOT_SEPARABLE,
   )
 }
 
-/** Tolerance for the off-axis grid: the one-input tolerance (4 ULPs of the largest term) for each of the two parts. */
+/**
+ * The candidates `k + m * (u(x) * v(y))` for a lambda whose slices at (bx, by) are the fitted [a] (in x) and [b] (in y), `c` the
+ * value at the base. With `F = k + U(x) V(y)` the shifted values are rank one, so for any off-axis point (x1, y1)
+ * `(F(x1,y1) - k)(c - k) = (F(x1,by) - k)(F(bx,y1) - k)`: the `k²` terms cancel and k is linear in four values,
+ * `k = (P Q - R c) / (P + Q - R - c)`. The slices minus k, by exact shifting of the fitted coefficients, are `U(x) V(by)` and
+ * `U(bx) V(y)`; the parts are those divided by a normaliser (so that a part is the input itself when it can be) and `m` carries the
+ * rest. A pure sum or a lambda that ignores a part has a zero denominator and is not here.
+ */
+private fun shiftedProducts(
+  at: (Float, Float) -> Float,
+  xs: List<Float>,
+  ys: List<Float>,
+  bx: Float,
+  by: Float,
+  c: Float,
+  a: PerFrameComponent,
+  b: PerFrameComponent,
+): List<PerFrameComponent> {
+  val out = ArrayList<PerFrameComponent>()
+  val ks = LinkedHashSet<Float>()
+  var tried = 0
+  for ((i, j) in listOf(2 to 4, 5 to 1, 3 to 5, 1 to 3)) {
+    val x1 = xs.getOrNull(i) ?: continue
+    val y1 = ys.getOrNull(j) ?: continue
+    if (x1 == bx || y1 == by) continue
+    val p = at(x1, by).toDouble()
+    val q = at(bx, y1).toDouble()
+    val r = at(x1, y1).toDouble()
+    val cd = c.toDouble()
+    val den = p + q - r - cd
+    val scale = maxOf(abs(p), abs(q), abs(r), abs(cd))
+    if (!(abs(den) > 1e-4 * scale)) continue
+    val k = (p * q - r * cd) / den
+    if (!k.isFinite()) continue
+    // The spelling a person wrote first: k to six significant digits when that is within 16 ULPs of the estimate.
+    val rounded = fr(roundSignificant(k, 6))
+    if (abs(rounded.toDouble() - k) <= 16 * ulpOf(maxOf(abs(k), 1e-30))) ks += rounded
+    ks += fr(k)
+    if (++tried >= 3) break
+  }
+  for (k in ks) {
+    val kd = k.toDouble()
+    val d = c.toDouble() - kd
+    if (d == 0.0 || !d.isFinite()) continue
+    val ua = shifted(a, -kd)
+    val ub = shifted(b, -kd)
+    // F - k = ua(x) * ub(y) / d = m * (pa(x) * pb(y)): the normalisers make the parts the inputs where the slices are lines
+    // through the origin, and m is then the rest; m = 1 and m = -1 are tried as well (`1f - p * q`, `p * q + p + q`).
+    val sa = lineSlope(ua)
+    val sb = lineSlope(ub)
+    val ms = ArrayList<Double>()
+    if (sa != null && sb != null) {
+      val ratio = sa * sb / d
+      // A ratio of one up to the rounding of its parts is one (`1f - p * q`: m = -1, so the host's `1 + -1 * (p * q)` is native's).
+      ms += if (abs(abs(ratio) - 1.0) <= 4 * ulpOf(1.0)) {
+        if (ratio < 0) -1.0 else 1.0
+      } else {
+        // The scale a person wrote (`0.7f`): six significant digits when within 16 ULPs of the fitted ratio.
+        val rounded = roundSignificant(ratio, 6)
+        if (abs(rounded - ratio) <= 16 * ulpOf(abs(ratio))) rounded else ratio
+      }
+    }
+    ms += 1.0
+    ms += -1.0
+    val ns = ArrayList<Double>()
+    if (sa != null) ns += sa
+    ns += 1.0
+    for (m in ms.distinct()) {
+      if (m == 0.0 || !m.isFinite()) continue
+      for (n in ns.distinct()) out += PerFrameComponent.ShiftedProd(k, fr(m), scaled(ua, 1.0 / n), scaled(ub, n / (d * m)))
+    }
+  }
+  return out
+}
+
+/** The slope of a fitted part that is `s * x` (one piece through the origin), or null. */
+private fun lineSlope(c: PerFrameComponent): Double? = when {
+  c === PerFrameComponent.PassThrough -> 1.0
+  c is PerFrameComponent.Lines && !c.rounded && c.slopes.size == 1 && !c.constant[0] && c.intercepts[0] == 0f && c.slopes[0] != 0f -> c.slopes[0].toDouble()
+  else -> null
+}
+
+private fun roundSignificant(v: Double, digits: Int): Double {
+  if (v == 0.0 || !v.isFinite()) return v
+  var scale = 1.0
+  var e = 0
+  var t = abs(v)
+  while (t >= 10.0) {
+    t /= 10.0
+    e++
+  }
+  while (t < 1.0) {
+    t *= 10.0
+    e--
+  }
+  repeat(digits - 1) { scale *= 10.0 }
+  val mant = kotlin.math.round(t * scale) / scale
+  var f = 1.0
+  if (e >= 0) repeat(e) { f *= 10.0 } else repeat(-e) { f /= 10.0 }
+  return (if (v < 0) -mant else mant) * f
+}
+
+/** Tolerance for the off-axis grid:the one-input tolerance (4 ULPs of the largest term) for each of the two parts. */
 private const val GRID_ULPS: Double = 8.0
 
 private fun term1(c: PerFrameComponent, x: Float): Double = when (c) {
@@ -176,6 +287,8 @@ private fun score(c: PerFrameComponent): Double = when (c) {
   is PerFrameComponent.OfSecond -> score(c.inner) + 0.1
   is PerFrameComponent.Sum -> score(c.a) + score(c.b)
   is PerFrameComponent.Prod -> score(c.a) + score(c.b)
+  is PerFrameComponent.ShiftedProd ->
+    score(c.a) + score(c.b) + (if (c.k != 0f) 0.5 else 0.0) + (if (abs(c.m) != 1f) 0.5 else 0.0)
 }
 
 /** [c] plus the constant [s]: exact on the fitted coefficients (every piece's intercept). */

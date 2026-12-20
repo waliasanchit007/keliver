@@ -3250,6 +3250,23 @@ sealed class dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose
         final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameComponent.Prod.toString|toString(){}[0]
     }
 
+    final class ShiftedProd : dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd|null[0]
+        constructor <init>(kotlin/Float, kotlin/Float, dev.keliver.compose.wire/PerFrameComponent, dev.keliver.compose.wire/PerFrameComponent) // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.<init>|<init>(kotlin.Float;kotlin.Float;dev.keliver.compose.wire.PerFrameComponent;dev.keliver.compose.wire.PerFrameComponent){}[0]
+
+        final val a // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.a|{}a[0]
+            final fun <get-a>(): dev.keliver.compose.wire/PerFrameComponent // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.a.<get-a>|<get-a>(){}[0]
+        final val b // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.b|{}b[0]
+            final fun <get-b>(): dev.keliver.compose.wire/PerFrameComponent // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.b.<get-b>|<get-b>(){}[0]
+        final val k // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.k|{}k[0]
+            final fun <get-k>(): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.k.<get-k>|<get-k>(){}[0]
+        final val m // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.m|{}m[0]
+            final fun <get-m>(): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.m.<get-m>|<get-m>(){}[0]
+
+        final fun eval(kotlin/Float): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.eval|eval(kotlin.Float){}[0]
+        final fun eval2(kotlin/Float, kotlin/Float): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.eval2|eval2(kotlin.Float;kotlin.Float){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameComponent.ShiftedProd.toString|toString(){}[0]
+    }
+
     final class Sum : dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose.wire/PerFrameComponent.Sum|null[0]
         constructor <init>(dev.keliver.compose.wire/PerFrameComponent, dev.keliver.compose.wire/PerFrameComponent) // dev.keliver.compose.wire/PerFrameComponent.Sum.<init>|<init>(dev.keliver.compose.wire.PerFrameComponent;dev.keliver.compose.wire.PerFrameComponent){}[0]
 
@@ -4979,6 +4996,7 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Li
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_OfSecond$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_OfSecond$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_OfSecond$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Prod$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Prod$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_Prod$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_ShiftedProd$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_ShiftedProd$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_ShiftedProd$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Sum$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Sum$stableprop|#static{}dev_keliver_compose_wire_PerFrameComponent_Sum$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop|#static{}dev_keliver_compose_wire_PerFrameForm$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop|#static{}dev_keliver_compose_wire_PerFrameFormException$stableprop[0]
@@ -5392,6 +5410,7 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Li
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_OfSecond$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_OfSecond$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_OfSecond$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_PassThrough$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Prod$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Prod$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_Prod$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_ShiftedProd$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_ShiftedProd$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_ShiftedProd$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Sum$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameComponent_Sum$stableprop_getter|dev_keliver_compose_wire_PerFrameComponent_Sum$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm$stableprop_getter|dev_keliver_compose_wire_PerFrameForm$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameFormException$stableprop_getter|dev_keliver_compose_wire_PerFrameFormException$stableprop_getter(){}[0]

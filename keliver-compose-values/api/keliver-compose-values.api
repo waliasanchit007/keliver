@@ -4466,6 +4466,18 @@ public final class dev/keliver/compose/wire/PerFrameComponent$Prod : dev/keliver
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/wire/PerFrameComponent$ShiftedProd : dev/keliver/compose/wire/PerFrameComponent {
+	public static final field $stable I
+	public fun <init> (FFLdev/keliver/compose/wire/PerFrameComponent;Ldev/keliver/compose/wire/PerFrameComponent;)V
+	public fun eval (F)F
+	public fun eval2 (FF)F
+	public final fun getA ()Ldev/keliver/compose/wire/PerFrameComponent;
+	public final fun getB ()Ldev/keliver/compose/wire/PerFrameComponent;
+	public final fun getK ()F
+	public final fun getM ()F
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/wire/PerFrameComponent$Sum : dev/keliver/compose/wire/PerFrameComponent {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/wire/PerFrameComponent;Ldev/keliver/compose/wire/PerFrameComponent;)V

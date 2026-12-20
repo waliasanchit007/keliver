@@ -2815,14 +2815,16 @@ from two numbers, so the grammar names the shapes instead of carrying an express
             | {"y":<part>}                                      follows the second input only
             | {"sum":[<part of x>,<part of y>]}                 a(x) + b(y), in Float
             | {"prod":[<part of x>,<part of y>]}                a(x) * b(y), in Float
+            | {"sprod":[k,m,<part of x>,<part of y>]}           k + m * (a(x) * b(y)), in Float, in that order (§37.4 (C))
 <part>      = {"k":c} | {"pass":true} | {"lines":…}             never nested, never rounded
 ```
 So `{ state.progress * fill }` is `{"v":2,"in":{"remote":…},"in2":{"anim":…},"out":[{"prod":[{"pass":true},{"pass":true}]}]}`,
 and a `graphicsLayer { translationX = state.progress * fill * 160f; alpha = state.progress * fill }` block is one `Layer:` form
 (`Layer:alpha,translationX`) whose components are over the same two inputs; a setter that follows one input only is `y`
 (second) or the one-input kind (first), a setter that follows neither stays in the recorded commands as before. **What is
-refused**: a lambda that is neither a sum nor a product of one form of each (`p * q + p + q`, `p * p * q`, `(p * q).coerceIn(0f, 1f)`,
-`1f - p * q`, `lerp(p, q, r)`), three host values, a `Modifier.offset {}` (an `IntOffset` has rounded components: its two-input form
+refused**: a lambda that is none of a sum, a product or a shifted product of one form of each (`p * p * q`, `p / q`, `max(p, q)`,
+`(p * q).coerceIn(0f, 1f)`, `lerp(p, q, r)`, a branch on one input; `1f - p * q` and `p * q + p + q` were refused by §37.4's first
+slice and are the shifted product of (C) below), three host values, a `Modifier.offset {}` (an `IntOffset` has rounded components: its two-input form
 is not in the grammar), and a second read at only some inputs. Each keeps `TWO_INPUTS`'s message where it already applied, and
 the new case, `NOT_SEPARABLE`, says: "it reads two host values (A and B), but it is neither a sum nor a product of one function of each
 … With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each".
@@ -2854,9 +2856,9 @@ level** and writes the new kinds as **version 2**, which §37.1's version rule a
 `frozen`; no released host knows any version of the form, and a host built from main before this commit that meets `in2` fails its
 closed decoder with `PerFrameFormException`, draws `fb` and reports once). **After the freeze** a new kind is `v` 3 and, to
 make a host below it refuse the bundle, a lock record (a `types` line on the form's declarations or a new entry in `values.lock.json`,
-a level above main's): that rule is unchanged, only its first use is later. `python3 -I scripts/keliver-lock-levels-check.py
---base refs/remotes/origin/main` passes with no lock changed. (Decision for the maintainer: if the 0.5.0 freeze is to name the form
-grammar in the lock, that is a level and a line, 0.25 day, better before the freeze than after.)
+a level above main's): that rule is unchanged, only its first use is later. No `*.lock.json` differs from origin/main in this PR.
+(Decision for the maintainer: if the 0.5.0 freeze is to name the form grammar in the lock, that is a level and a line, 0.25 day,
+better before the freeze than after; it belongs to the pre-freeze lock reset, not to this slice or to (C)'s.)
 
 **The host** (`PerFrame.kt`): `rememberHostPerFrameFloat` and `rememberHostPerFrameLayer` read both inputs in the phase that
 reads the value (an animation run here, or the root's registry for a remote field) and evaluate `eval2`; a NaN in either (an
@@ -2867,13 +2869,52 @@ object not bound here) draws `fb`. A form that cannot be set up (`checkInput` ov
 41 frames while a finger drags and the box settles with the animated target changing, 0 differing pixels, 0 batches from the
 drag's start (the new forms are `in` remote, `in2` animated, products of two pass-throughs; the translation `160x` times `y`).
 
-**Left, costed.** (1) A product or a sum with an outer affine (`1f - p * q`, `p * q + 0.2f`, `lerp(a, b, p * q)`): the
-commonest next form: a `"add"`/outer scale on `prod` and `sum`, recognised by solving the shift from four off-axis points: 0.5 day.
-(2) A third input, or an `IntOffset` over two inputs (`offset { IntOffset((drag * slide).roundToInt(), 0) }` with both
-hooked): a rounded product has no fit in the one-input rounded recogniser: 0.5 day each. (3) A mixed term (`p * q + p + q` is
-`(p + 1)(q + 1) - 1`, an outer shift of a product of shifts: (1) covers it). (4) QuickJS and the A12's probe time for two-input
-forms (about 4 times the calls of one input): with the A12 run. (5) The two-input form in the editor (MS4-29 reads these
-lambdas as RawCode already): none.
+**(C) A shifted or scaled product: `k + m·f(x)·g(y)`** (MS4-51b, the review of #506's decision 2: before the freeze, because a `sum`
+part cannot hold a `prod`, and after it the shape is a version 3 and a lock record). It is one more component kind of version 2,
+`{"sprod":[k,m,<part of x>,<part of y>]}`: `k` and `m` are finite Float constants, the parts are the one-input kinds (never nested,
+never rounded), and the kind is allowed only in a form with `in2`. A host from main before this change meets an unknown component kind
+in its closed decoder, throws `PerFrameFormException`, draws `fb` and reports once, as it does for `in2` (a decoder test pins the
+refusal of an unknown kind and of every malformation of this one: a part count, a nested kind, an extra key, a non-finite number, a form
+with one input). It covers `{ 1f - state.progress * fill }`, `graphicsLayer { alpha = 1f - p * q }` (a fade-out), `0.25f + 0.5f * p * q`,
+`-p * q - 0.5f`, and `p * q + p + q` (= `(p + 1)(q + 1) - 1`: `k = -1`, `m = 1`, parts `p + 1` and `q + 1`).
+
+*The order the host computes in.* `eval2` is `k + m * (a(x) * b(y))`: multiply the parts, scale, then add, three Float operations. Where the
+lambda is `1f - p * q` this is native's own order bit for bit, because `m = -1` and `1 + (-1 * z)` is `1 - z` exactly (a negation and
+an add of the same two Floats). A power-of-two `m` (`0.25f + 0.5f * p * q`) is exact too: `(0.5f * p) * q` equals `0.5f * (p * q)`
+unless a subnormal or an overflow intervenes. Any other `m` or a different association of the lambda (`0.7f * p * q`, `(1f - p) * q` inside
+a shift) rounds differently from native's by at most a few ULPs, and the recogniser admits it only within the same 8 ULPs of the
+largest term (`k`, the scaled product and the lambda's value) on the 7 × 7 off-axis grid as `prod`: `PerFrameTwoInputTest` measures
+0 differing bits of 3 681 points for `1f - p * q`, `1f - q * p`, `0.25f + 0.5f * p * q` and `-p * q - 0.5f`, and at most 4 ULPs for the
+others (`2f - 3f * p * q`, `0.2f + 0.7f * p * q`, `p * q + p + q`, `1f - (1f - p) * q`, a clamp in one part).
+
+*How the recogniser fits `k` and `m`* (`shiftedProducts` in `Recognise2.kt`; tried only when neither the sum nor the product candidates
+stand, so every form recognised before keeps its spelling). The slices at a base point are fitted as one-input forms exactly as before. With
+`F = k + U(x) V(y)` the shifted values form a rank-one matrix, so for one off-axis point `(x1, y1)`
+`(F(x1,y1) - k)(F(bx,by) - k) = (F(x1,by) - k)(F(bx,y1) - k)`; the `k²` terms cancel and `k = (P Q - R c) / (P + Q - R - c)` is linear in four
+probed values (`c` at the base, `P`, `Q` on the slices, `R` off-axis). Up to three off-axis points are tried (a near-zero denominator, a
+pure sum, is skipped), and each estimate is tried rounded to six significant digits when that is within 16 ULPs (the `1f` a person
+wrote, not `0.9999995`). The slices minus `k` are made by shifting the fitted coefficients exactly (as `sum` does), their product over
+`c - k` is `U(x)·V(y)`, and `m` is the ratio that makes both parts the input itself when both slices are lines through the origin
+(snapped to ±1 within 4 ULPs, or to six digits within 16 ULPs), else ±1; the parts are the slices divided by the matching normaliser. A candidate stands
+only if it matches the lambda within 8 ULPs of its largest term on the 7 × 7 grid, which is what keeps the refusals: `p * p * q` and
+`p / q` (a curved slice, refused before the fit), a branch on one input or on the product (a jump, or a grid miss), `max(p, q)` (not rank
+one: `NOT_SEPARABLE`), `(p * q).coerceIn(0f, 0.2f)` and a third value. The lambda calls are 1 400 to 1 550 for the cases above
+(`PerFrameTwoInputTest` prints each; 912 for `1f - progress * fill`), about 4 times a product's. The A12's probe time is with the A12 run.
+
+*Gate* (`PerFrameTest.aSwipeDrivesItsBarAndMarkerFrameByFrameAndSendsNothingWhileItRuns`, same source; the swipe panel gains
+`LinearProgressIndicator(progress = { 1f - state.progress * fill })` and `Modifier.graphicsLayer { alpha = 1f - state.progress * fill }`):
+the bar's form is `{"v":2,"in":{"remote":…},"in2":{"anim":…},"out":[{"sprod":[1,-1,{"pass":true},{"pass":true}]}]}`, the layer's is
+`Layer:alpha` with the same component; 41 frames while a finger drags and the box settles with the animated target changing, 0 differing
+pixels against native Compose, 0 batches from the drag's start (JVM). The host's evaluation is the shared `eval2`, unchanged; the iOS
+simulator run is the maintainer's, with the decoder's own tests running on every target (`keliver-compose-values` `jsNodeTest`, and the klib
+targets in CI).
+
+**Left, costed.** (1) A third input, or an `IntOffset` over two inputs (`offset { IntOffset((drag * slide).roundToInt(), 0) }` with both
+hooked): a rounded product has no fit in the one-input rounded recogniser: 0.5 day each. (2) An outer affine over a SUM of two forms
+(`lerp(a, b, p + q)` with both read): its slices curve in neither input, so the recogniser fits it as a `sum` only when the outer map is
+the identity; not asked for. (3) QuickJS and the A12's probe time for two-input forms (about 4 to 5 times the calls of one input): with the A12
+run. (4) The two-input form in the editor (MS4-29 reads these lambdas as RawCode already): none. (5) Naming the form grammar in the lock:
+the pre-freeze lock reset, 0.25 day (above).
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 

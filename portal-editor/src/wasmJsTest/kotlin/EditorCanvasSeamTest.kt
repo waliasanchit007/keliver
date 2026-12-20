@@ -21,6 +21,7 @@ import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSyste
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.portal.compose.render.CanvasEnv
+import dev.keliver.portal.compose.render.CanvasHost
 import dev.keliver.portal.compose.render.ComposeCanvas
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.Handle
@@ -83,11 +84,14 @@ class EditorCanvasSeamTest {
     assertEquals(CanvasKind.Legacy, canvasKindOf(legacy, noComponents), "the legacy canvas is unchanged")
   }
 
-  /** Review L2: an app component on a generated screen is named as one. */
+  /**
+   * Review L2: a name the canvas found in no catalog that the editor knows as an app component is named as one (the
+   * canvas itself is given the components, see [anInstanceOfAnAppComponentIsDrawnAndTaggedWithTheInstance]).
+   */
   @Test fun anAppComponentIsNamedAsOneInTheProblems() {
     val notInCatalog = "StatTile is not a widget of the generated catalog"
     assertEquals(
-      "StatTile is an app component; the generated canvas does not draw app components yet",
+      "StatTile is an app component the canvas was not given a definition for",
       describeProblem(notInCatalog) { it == "StatTile" },
     )
     assertEquals(notInCatalog, describeProblem(notInCatalog, noComponents))
@@ -164,14 +168,14 @@ class EditorCanvasSeamTest {
   @Test fun anEditorCanvasEnvTagsNodesAndSendsActionsToTheSink() {
     val doc = w(1, column)
     val env = editorCanvasEnv(doc, mapOf("title" to "Hi"))
-    assertTrue(env.tagNodes)
-    assertEquals("Hi", env.bind("title"))
+    assertTrue(env.host.tagNodes)
+    assertEquals("Hi", env.host.bind("title"))
     val sunk = mutableListOf<Pair<String, String?>>()
     val before = dev.keliver.portal.render.PreviewBindings.actionSink
     dev.keliver.portal.render.PreviewBindings.actionSink = { n, a -> sunk += n to a }
     try {
-      env.action("open", 3)
-      env.action("close", null)
+      env.host.action("open", 3)
+      env.host.action("close", null)
     } finally {
       dev.keliver.portal.render.PreviewBindings.actionSink = before
     }
@@ -188,7 +192,11 @@ class EditorCanvasSeamTest {
     val root = ScopedChildren()
     val untagged = ScopedChildren()
     val a = canvasOnHost(root) {
-      val env = CanvasEnv(tagNodes = true)
+      val env = CanvasEnv(
+        object : CanvasHost {
+          override val tagNodes: Boolean = true
+        },
+      )
       ComposeCanvas(first, env)
       ComposeCanvas(second, env)
     }
@@ -199,6 +207,101 @@ class EditorCanvasSeamTest {
     } finally {
       a()
       b()
+    }
+  }
+
+  /**
+   * K2 (E14): an opened component is drawn inside an inset stage (a Box no document node has the handle of), so its root
+   * is not flush with the frame's top edge; a screen is drawn as it is.
+   */
+  @Test fun anOpenedComponentIsDrawnInsideAnInsetStageAndAScreenIsNot() {
+    val doc = w(5, text, mapOf("text" to lit("one")))
+    assertEquals(doc, componentStaged(doc, showsComponent = false), "a screen is unchanged")
+    val staged = componentStaged(doc, showsComponent = true) as DocNode.Widget
+    assertEquals(listOf<DocNode>(doc), staged.children)
+    assertTrue(staged.modifiers.keys.any { it.startsWith("0:padding") }, "inset by padding")
+    val root = ScopedChildren()
+    val env = CanvasEnv(
+      object : CanvasHost {
+        override val tagNodes: Boolean = true
+      },
+    )
+    val done = canvasOnHost(root) { ComposeCanvas(staged, env) }
+    try {
+      assertEquals(listOf<Int?>(Int.MAX_VALUE), root.widgets.map { editorHandleOf(it.modifier) }, "the stage wraps the component, whose root is inside it")
+    } finally {
+      done()
+    }
+  }
+
+  private val componentsJson = """
+    [
+      {"name":"Badge","props":[{"name":"label","kind":"Text","label":"Label"}],"events":[],"slots":[],
+       "defaults":{"label":"Default"},"paramTypes":{"label":"String"},"transparent":true,"dependencies":[],
+       "docBody":{"kind":"dev.keliver.portal.document.DocNode.Widget","handle":-10,"type":"$column","children":[
+         {"kind":"dev.keliver.portal.document.DocNode.Widget","handle":-11,"type":"$text","props":{"text":
+           {"kind":"dev.keliver.portal.document.PropValue.Bind","field":"label"}}}]},
+       "body":null},
+      {"name":"Tap","props":[],"events":[{"name":"onTap","required":true}],"slots":[],"defaults":{},
+       "paramTypes":{"onTap":"() -> Unit"},"transparent":false,"dependencies":[],
+       "diagnostic":"body contains code outside the portal grammar (opaque)","body":null}
+    ]
+  """.trimIndent()
+
+  @Test fun theRelaysComponentBodiesAreReadAndGivenToTheCanvasAsComponents() {
+    val bodies = parseComponentBodies(componentsJson)
+    assertEquals(setOf("Badge"), bodies.keys, "an opaque component has no body")
+    val registry = parseComponents(componentsJson)
+    val badge = canvasComponentOf("Badge", registry, bodies)!!
+    assertEquals(setOf("label"), badge.params)
+    assertEquals(mapOf<String, Any?>("label" to "Default"), badge.defaults)
+    assertEquals(column, badge.body!!.type)
+    val tap = canvasComponentOf("Tap", registry, bodies)!!
+    assertEquals(null, tap.body)
+    assertEquals(setOf("onTap"), tap.events)
+    assertEquals("body contains code outside the portal grammar (opaque)", tap.reason)
+    assertEquals(null, canvasComponentOf("Nothing", registry, bodies), "no component by that name")
+    assertEquals(emptyMap(), parseComponentBodies("not json") {}, "a relay older than docBody: no bodies, placeholders")
+  }
+
+  /** Review nit: one malformed entry loses only its own body, and says so. */
+  @Test fun aMalformedComponentEntryLosesOnlyItsOwnBody() {
+    val reported = mutableListOf<String>()
+    val broken = componentsJson.replaceFirst("[", "[ {\"docBody\":{\"kind\":\"dev.keliver.portal.document.DocNode.Widget\",\"handle\":1,\"type\":\"x\"}},\n {\"name\":\"Bad\",\"docBody\":{\"kind\":\"nonsense\"}},")
+    val bodies = parseComponentBodies(broken) { reported += it }
+    assertEquals(setOf("Badge"), bodies.keys, "the good component keeps its body")
+    assertEquals(2, reported.size, reported.toString())
+  }
+
+  /**
+   * The editor's own env draws an instance through the product host: each widget of the expansion carries the INSTANCE's
+   * handle (so a click selects the instance), and an opaque component is a placeholder that is reported, not dropped.
+   */
+  @Test fun anInstanceOfAnAppComponentIsDrawnAndTaggedWithTheInstance() {
+    setEditorComponents(parseComponents(componentsJson))
+    setEditorComponentBodies(parseComponentBodies(componentsJson))
+    try {
+      val badge = w(100, "Badge", mapOf("label" to lit("Hi")))
+      val other = w(101, "Badge", mapOf("label" to lit("There")))
+      val tap = w(102, "Tap")
+      val root = ScopedChildren()
+      val env = editorCanvasEnv(badge, emptyMap())
+      CanvasProblems.begin(badge)
+      val done = canvasOnHost(root) {
+        ComposeCanvas(badge, env)
+        ComposeCanvas(other, env)
+        ComposeCanvas(tap, env)
+      }
+      try {
+        assertEquals(listOf<Int?>(100, 101, 102), root.widgets.map { editorHandleOf(it.modifier) })
+        assertTrue(CanvasProblems.problems().any { it.startsWith("Tap is an app component drawn as a placeholder: body contains code") })
+        assertFalse(CanvasProblems.problems().any { it.contains("does not draw app components yet") })
+      } finally {
+        done()
+      }
+    } finally {
+      setEditorComponents(dev.keliver.portal.EmptyComponentRegistry)
+      setEditorComponentBodies(emptyMap())
     }
   }
 

@@ -71,6 +71,7 @@ import kotlinx.serialization.json.intOrNull
  * <component> = {"sum":[<part of x>,<part of y>]}      // a(x) + b(y), in Float
  *             | {"prod":[<part of x>,<part of y>]}     // a(x) * b(y), in Float
  *             | {"y":<part of y>}                      // follows the second input only
+ *             | {"sprod":[k,m,<part of x>,<part of y>]} // k + m * (a(x) * b(y)), in Float, in that order
  * ```
  * (a part of `x` alone is the one-input kinds above). A two-input form has a Float or a `Layer:` constructor, never an
  * `IntOffset`; a component kind of this list in a form without `in2` is an error.
@@ -164,6 +165,21 @@ public sealed class PerFrameComponent {
     override fun eval(x: Float): Float = throw IllegalStateException("a product of two inputs needs both inputs")
     override fun eval2(x: Float, y: Float): Float = a.eval(x) * b.eval(y)
     override fun toString(): String = "($a) * ($b)"
+  }
+
+  /**
+   * `k + m * (a(x) * b(y))`, in `Float`, in that order: multiply the parts, scale, then add (version 2, `{"sprod":[k,m,a,b]}`;
+   * design §37.4: a shifted or scaled product, `1f - p * q`).
+   */
+  public class ShiftedProd(
+    public val k: Float,
+    public val m: Float,
+    public val a: PerFrameComponent,
+    public val b: PerFrameComponent,
+  ) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a shifted product of two inputs needs both inputs")
+    override fun eval2(x: Float, y: Float): Float = k + m * (a.eval(x) * b.eval(y))
+    override fun toString(): String = "$k + $m * (($a) * ($b))"
   }
 
   /** The value for input [x] as an `Int` output takes it (`roundToInt()`, exact beyond 2^24 where [eval]'s Float is not). */
@@ -338,12 +354,21 @@ private fun decodeInput(json: JsonElement): PerFrameInput {
 private fun decodeComponent(json: JsonElement, index: Int, twoInputs: Boolean, nested: Boolean): PerFrameComponent {
   val o = json as? JsonObject ?: fail("component $index is not an object")
   return when {
-    "sum" in o || "prod" in o || "y" in o -> {
-      val kind = listOf("sum", "prod", "y").first { it in o }
+    "sum" in o || "prod" in o || "y" in o || "sprod" in o -> {
+      val kind = listOf("sum", "prod", "y", "sprod").first { it in o }
       o.closed(setOf(kind), "component $index")
       if (nested) fail("component $index nests a '$kind' inside another component")
       if (!twoInputs) fail("component $index is a '$kind' in a form with one input")
-      if (kind == "y") {
+      if (kind == "sprod") {
+        val parts = o.getValue(kind) as? JsonArray ?: fail("component $index's 'sprod' is not an array")
+        if (parts.size != 4) fail("component $index's 'sprod' has ${parts.size} entries (k, m and two parts: 4 needed)")
+        PerFrameComponent.ShiftedProd(
+          parts[0].finite("component $index's 'sprod' offset"),
+          parts[1].finite("component $index's 'sprod' scale"),
+          decodeComponent(parts[2], index, twoInputs, nested = true),
+          decodeComponent(parts[3], index, twoInputs, nested = true),
+        )
+      } else if (kind == "y") {
         PerFrameComponent.OfSecond(decodeComponent(o.getValue("y"), index, twoInputs, nested = true))
       } else {
         val parts = o.getValue(kind) as? JsonArray ?: fail("component $index's '$kind' is not an array")
@@ -406,6 +431,9 @@ public fun PerFrameComponent.toJson(): JsonElement = when (this) {
   is PerFrameComponent.OfSecond -> JsonObject(mapOf("y" to inner.toJson()))
   is PerFrameComponent.Sum -> JsonObject(mapOf("sum" to JsonArray(listOf(a.toJson(), b.toJson()))))
   is PerFrameComponent.Prod -> JsonObject(mapOf("prod" to JsonArray(listOf(a.toJson(), b.toJson()))))
+  is PerFrameComponent.ShiftedProd -> JsonObject(
+    mapOf("sprod" to JsonArray(listOf(JsonPrimitive(k.toCompact()), JsonPrimitive(m.toCompact()), a.toJson(), b.toJson()))),
+  )
   is PerFrameComponent.Lines -> JsonObject(
     buildMap {
       put(

@@ -20,6 +20,8 @@ import dev.keliver.portal.ComponentSpec
 import dev.keliver.portal.EmptyComponentRegistry
 import dev.keliver.portal.MapComponentRegistry
 import dev.keliver.portal.PropSpec
+import dev.keliver.portal.document.DocJson
+import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.ingest.Recognizer
 import dev.keliver.portal.ingest.TokenTable
 import dev.keliver.portal.serializeTree
@@ -42,10 +44,19 @@ object Components {
   /** How many times [project]'s definitions have changed — sent with change events, so editors redraw instances. */
   fun version(project: String): Long = versions[project]?.get() ?: 0L
 
-  private fun publish(project: String, reg: ComponentRegistry?) {
+  /**
+   * MS4-30 follow-up: each project's Compose-shaped component bodies as the recognizer read them (the generated canvas
+   * draws an instance by expanding this tree; [ComponentSpec.body] is the legacy projection of it and loses Compose
+   * values). Only transparent components of Compose-shaped code have one.
+   */
+  private val docBodiesByProject = ConcurrentHashMap<String, Map<String, DocNode.Widget>>()
+
+  private fun publish(project: String, reg: ComponentRegistry?, docs: Map<String, DocNode.Widget> = emptyMap()) {
     val old = registry(project)
     val next = reg ?: EmptyComponentRegistry
-    val same = old.names() == next.names() && next.names().all { old.spec(it) == next.spec(it) }
+    val oldDocs = docBodiesByProject[project].orEmpty()
+    val same = old.names() == next.names() && next.names().all { old.spec(it) == next.spec(it) } && oldDocs == docs
+    docBodiesByProject[project] = docs
     if (reg == null) byProject.remove(project) else byProject[project] = reg
     if (!same) versions.getOrPut(project) { java.util.concurrent.atomic.AtomicLong() }.incrementAndGet()
   }
@@ -74,13 +85,15 @@ object Components {
     val skeleton = MapComponentRegistry(firstPass)
     // Pass 2: full recognition with all names known → nested calls resolve.
     val specs = LinkedHashMap<String, ComponentSpec>()
+    val roots = LinkedHashMap<String, DocNode.Widget>()
     for (f in files) {
       val rc = runCatching { Recognizer.recognizeComponent(fileId(f), f.readText(), skeleton, tokens) }.getOrNull() ?: continue
       specs[rc.spec.name] = rc.spec
+      rc.root?.takeIf { rc.spec.transparent && isComposeShaped(it) }?.let { roots[rc.spec.name] = it }
     }
     val withCycles = flagCycles(specs)
     val reg = MapComponentRegistry(withCycles.values)
-    publish(project, reg)
+    publish(project, reg, roots.filterKeys { withCycles[it]?.transparent == true })
     return reg
   }
 
@@ -125,13 +138,13 @@ object Components {
     val sb = StringBuilder("[")
     specs.forEachIndexed { i, s ->
       if (i > 0) sb.append(",")
-      sb.append(specJson(s))
+      sb.append(specJson(project, s))
     }
     sb.append("]")
     return sb.toString()
   }
 
-  private fun specJson(s: ComponentSpec): String {
+  private fun specJson(project: String, s: ComponentSpec): String {
     fun str(x: String) = kotlinx.serialization.json.JsonPrimitive(x).toString() // escapes control chars too
     val props = s.props.joinToString(",") { propJson(it) }
     val events = s.events.joinToString(",") { eventJson(it) }
@@ -142,6 +155,7 @@ object Components {
     // component looked like it had no `modifier: Modifier` parameter there.
     val paramTypes = s.paramTypes.entries.joinToString(",") { (k, v) -> "${str(k)}:${str(v)}" }
     val body = s.body?.let { serializeTree(it) } ?: "null"
+    val docBody = docBodiesByProject[project]?.get(s.name)?.let { DocJson.encodeToString(DocNode.serializer(), it) }
     return "{" +
       "\"name\":${str(s.name)}," +
       "\"props\":[$props]," +
@@ -152,9 +166,13 @@ object Components {
       "\"transparent\":${s.transparent}," +
       "\"dependencies\":[$deps]," +
       (s.diagnostic?.let { "\"diagnostic\":${str(it)}," } ?: "") +
+      (docBody?.let { "\"docBody\":$it," } ?: "") +
       "\"body\":$body" +
       "}"
   }
+
+  /** A tree with a Compose node (`<guest fq>#<tag>`): the generated canvas draws it. */
+  private fun isComposeShaped(n: DocNode): Boolean = n is DocNode.Widget && ('#' in n.type || n.children.any(::isComposeShaped))
 
   private fun propJson(p: PropSpec): String =
     "{\"name\":\"${p.name}\",\"kind\":\"${p.kind.name}\",\"label\":\"${p.label}\"}"
