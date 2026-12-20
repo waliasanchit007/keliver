@@ -71,7 +71,7 @@ internal object ComposeWriteBack {
         val text = spell.chain(target.modifiers, catalog) ?: return Result.No(spell.why!!)
         val r = editList(call, entry, mapOf("modifier" to Change.Add(text)), factory)
         if (r != null) return Result.No(r)
-      } else if (target.modifiers.isEmpty()) {
+      } else if (target.modifiers.isEmpty() && parsed.props[dev.keliver.portal.COMPONENT_FORWARDS_MODIFIER_PROP] == null) {
         // The last element went: the argument goes too, as the inverse of adding it to a call with none.
         editList(call, entry, mapOf("modifier" to Change.Remove), factory)?.let { return Result.No(it) }
       } else {
@@ -338,7 +338,8 @@ internal object ComposeWriteBack {
     spell: Speller,
     factory: KtPsiFactory,
   ): String? {
-    val calls = ComposeSyntax.chain(expr) ?: return spell.no("the modifier argument is no longer a `Modifier.…` chain")
+    // MS4-30: a component's body may start the chain at its own `modifier` parameter (`modifier.padding(8.dp)`).
+    val calls = ComposeSyntax.chain(expr) ?: ComposeSyntax.chain(expr, "modifier") ?: return spell.no("the modifier argument is no longer a `Modifier.…` chain")
     val oe = ComposeSyntax.elements(old)
     val ne = ComposeSyntax.elements(new)
     fun kind(head: String) = head.substringAfter(':')

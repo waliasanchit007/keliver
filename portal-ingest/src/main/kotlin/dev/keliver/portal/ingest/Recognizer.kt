@@ -408,6 +408,15 @@ object Recognizer {
     val compose = composeContext(file)
     // ED0: a List parameter is a binding a Repeat iterates (`tags.forEach { ... }`).
     if (compose != null) paramTypes.filter { (n, t) -> t.trim().startsWith("List<") && n !in eventParams }.keys.forEach { valueParams += it }
+    // MS4-30: a `Color`, `Dp`, `TextUnit` or `Shape` parameter is a binding too; its default (when the value table reads it) is its wire JSON.
+    if (compose != null) {
+      for (p in fn.valueParameters) {
+        val pName = p.name ?: continue
+        val type = composeParamType(paramTypes[pName] ?: continue) ?: continue
+        valueParams += pName
+        p.defaultValue?.let { d -> (ComposeValues.read(d, type) as? ComposeValues.Read.Ok)?.let { defaults[pName] = it.json } }
+      }
+    }
     val ctx = NameCtx.Component(
       valueParams,
       eventParams,
@@ -502,7 +511,9 @@ object Recognizer {
   private fun docNodeToWidget(n: DocNode.Widget): WidgetNode =
     UiDocument("_", n, Contract(), 0, 0, LegacyCatalog).toWidgetTree()
 
-  private fun scalarKind(typeText: String): PropKind? = when (typeText.removeSuffix("?").trim()) {
+  private fun composeParamType(typeText: String): String? = AppComponentEntry.composeParamType(typeText)
+
+  private fun scalarKind(typeText: String): PropKind? =when (typeText.removeSuffix("?").trim()) {
     "String" -> PropKind.Text
     "Int" -> PropKind.Int
     "Boolean" -> PropKind.Bool
@@ -794,6 +805,19 @@ object Recognizer {
               )
             }
           }
+          // MS4-30: an app component's instance in Compose-shaped code takes the Compose modifier chain (the canvas draws it;
+          // write-back edits it through the component's own entry); the legacy grammar's chain stays the fallback.
+          if (compose != null && component != null) {
+            composeWhy = null
+            val chain = composeChain(ve, compose!!.scopeOf(parentType), itemScope)
+            if (chain != null && !chainForwarded) {
+              modifiers += chain
+              continue
+            }
+            if (chain == null && parseModifierChain(ve.text, parentType, tokens, conds) == null) {
+              return raw(expr, "`$type(…)` argument `modifier = ${ve.text.oneLine()}`: ${composeWhy ?: "is outside the portal grammar"}")
+            }
+          }
           val mods = parseModifierChain(ve.text, parentType, tokens, conds) ?: return offending()
           modifiers += mods
           continue
@@ -801,6 +825,22 @@ object Recognizer {
         if (name in margins) {
           val sides = MarginSyntax.parseValues(ve.text, conds) ?: return offending()
           dev.keliver.portal.MARGIN_SIDES.forEachIndexed { i, side -> props["$name.$side"] = sides[i] }
+          continue
+        }
+        // MS4-30: an instance's `Color`/`Dp`/`TextUnit`/`Shape` argument is a Compose literal (its wire JSON) or a binding of that type.
+        val composeType = if (compose != null) component?.paramTypes?.get(name)?.let(::composeParamType) else null
+        if (composeType != null) {
+          val bound = parseValue(ve, ctx, itemScope, componentNames) as? PropValue.Bind
+          val callerType = (ctx as? NameCtx.Component)?.paramTypes?.get(ve.text.trim())?.let(::composeParamType)
+          props[name] = when {
+            bound != null && callerType == composeType -> bound
+            bound != null && ve.text.trim() in (ctx as? NameCtx.Component)?.valueParams.orEmpty() ->
+              return raw(expr, "`$type(…)` argument `$name`: `${ve.text.trim()}` is not a ${composeType.substringAfterLast('.')}")
+            else -> when (val r = ComposeValues.read(ve, composeType)) {
+              is ComposeValues.Read.Ok -> PropValue.Lit("c", s = r.json)
+              is ComposeValues.Read.No -> return raw(expr, "`$type(…)` argument `$name`: ${r.why}")
+            }
+          }
           continue
         }
         val value = parseValue(ve, ctx, itemScope, componentNames)
@@ -822,6 +862,12 @@ object Recognizer {
 
     /** Why the last Compose argument or chain did not read (the RawCode reason). */
     private var composeWhy: String? = null
+
+    /** MS4-30: whether the last [composeChain] started at the component's own `modifier` parameter. */
+    private var chainForwarded = false
+
+    /** MS4-30: the call that forwards the component's `modifier` parameter; a second such call keeps the body opaque. */
+    private var forwardedAt: KtCallExpression? = null
 
     /**
      * A statement the generated catalog claims: a call the file's imports resolve to a generated
@@ -862,7 +908,16 @@ object Recognizer {
       for (p in e.params) {
         val arg = b.args[p.name] ?: continue
         when (p.kind) {
-          "modifier" -> modifiers = composeChain(arg.getArgumentExpression(), scope, itemScope)!!
+          "modifier" -> {
+            modifiers = composeChain(arg.getArgumentExpression(), scope, itemScope)!!
+            if (chainForwarded) {
+              forwardedAt?.let {
+                return raw(call, "the `modifier` parameter is forwarded to two widgets (here and at `${it.text.oneLine().take(40)}`); forward it to one")
+              }
+              forwardedAt = call
+              props[COMPONENT_FORWARDS_MODIFIER_PROP] = PropValue.Lit("b", b = true)
+            }
+          }
           "slot", LAZY_CONTENT -> {}
           else -> props[p.name] = composeArg(p, arg, itemScope)!!
         }
@@ -1070,7 +1125,15 @@ object Recognizer {
         }
       }
       when (val v = parseValue(ve, ctx, itemScope, componentNames)) {
-        is PropValue.Bind -> return v
+        is PropValue.Bind -> {
+          // MS4-30: a `Color`/`Dp`/`TextUnit`/`Shape` component parameter feeds only an argument of that type.
+          val declared = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.let(::composeParamType)
+          return if (declared == null || declared == p.type) {
+            v
+          } else {
+            no("`${v.field}` is a ${declared.substringAfterLast('.')} parameter, not a ${p.type?.substringAfterLast('.')}")
+          }
+        }
         is PropValue.Action -> return no("an action is not a ${p.type?.substringAfterLast('.')}")
         else -> {}
       }
@@ -1101,8 +1164,17 @@ object Recognizer {
      */
     private fun composeChain(expr: KtExpression?, scope: String?, itemScope: Set<String>): Map<String, PropValue>? {
       val cc = compose!!
-      val calls = ComposeSyntax.chain(expr)
-        ?: return null.also { composeWhy = "`${expr?.text?.oneLine()}` is not a `Modifier.…` chain" }
+      // MS4-30: a component that declares `modifier: Modifier` may start the chain at it (`modifier`, `modifier.padding(8.dp)`).
+      val forwarded = (ctx as? NameCtx.Component)?.modifierParam == true && ComposeSyntax.chain(expr, "modifier") != null
+      chainForwarded = forwarded
+      val calls = ComposeSyntax.chain(expr, if (forwarded) "modifier" else "Modifier")
+        ?: return null.also {
+          composeWhy = if ((ctx as? NameCtx.Component)?.modifierParam == true && expr?.text?.trim()?.startsWith("modifier") == true) {
+            "`${expr.text.oneLine()}` uses the `modifier` parameter other than as the start of a chain (`modifier`, `modifier.padding(8.dp)`)"
+          } else {
+            "`${expr?.text?.oneLine()}` is not a `Modifier.…` chain"
+          }
+        }
       val out = LinkedHashMap<String, PropValue>()
       calls.forEachIndexed { i, c ->
         val name = c.calleeExpression!!.text

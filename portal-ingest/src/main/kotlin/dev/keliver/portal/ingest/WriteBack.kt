@@ -499,6 +499,14 @@ object WriteBack {
       catalog.widget(parsed.type)?.let { return mergeCompose(parsed, target, it, catalog, psi, factory, components) }
     }
 
+    // MS4-30: an app component's instance that holds a Compose value or a Compose modifier chain is edited as a generated
+    // widget is, through an entry made from the component's signature.
+    if (AppComponentEntry.routes(parsed) || AppComponentEntry.routes(target)) {
+      components.spec(parsed.type)?.let { spec ->
+        return mergeCompose(parsed, target, AppComponentEntry.entry(spec), ComposeIngest.catalog(), psi, factory, components)
+      }
+    }
+
     // MS4-29c: an `item { }` / `items(…) { }` block of a lazy list: its statements merge like any block's.
     if (parsed.type.startsWith("lazy:")) return mergeLazyBlock(parsed, target, psi, factory, components)
     if (parsed.type == "Condition") return mergeCondition(parsed, target, psi, factory, components, parentType)
