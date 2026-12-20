@@ -1054,6 +1054,9 @@ private fun insertPlaceForSelection(): Pair<Int, Int?>? {
   return when {
     sel != null && acceptsChildren -> sel to lastChildHandle(sel)?.v?.toInt()
     sel != null && sel != portalTree.value.id -> dropPlace(portalTree.value, sel, DropZone.After, ::acceptsChildrenNode)
+    // A generated screen's root IS the Column (a legacy tree wraps its content in the first child): with nothing selected the
+    // new node goes at the end of the root, not into the first widget under it (MS4-30).
+    isComposeType(portalTree.value.type) -> portalTree.value.id to lastChildHandle(portalTree.value.id)?.v?.toInt()
     else -> (portalTree.value.children.firstOrNull()?.id ?: portalTree.value.id).let { it to lastChildHandle(it)?.v?.toInt() }
   }
 }

@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.document.ComposeNodes
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.ingest.Recognizer
 import dev.keliver.portal.ingest.ScreenWriter
-import dev.keliver.portal.LegacyCatalog
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

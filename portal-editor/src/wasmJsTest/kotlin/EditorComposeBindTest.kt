@@ -188,7 +188,14 @@ class EditorComposeBindTest {
 
   private fun declarable(node: DocNode.Widget, sent: MutableList<List<DocOp>>): HTMLElement {
     val host = document.createElement("div") as HTMLElement
-    renderComposeInspector(host, node, ComposeInspectorEnv(catalog, node) { sent += it }.also { it.contract = contract; it.canDeclare = true })
+    renderComposeInspector(
+      host,
+      node,
+      ComposeInspectorEnv(catalog, node) { sent += it }.also {
+        it.contract = contract
+        it.canDeclare = true
+      },
+    )
     return host
   }
 
