@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 29,
-  "nextWidgetTag": 125,
+  "level": 30,
+  "nextWidgetTag": 127,
   "nextModifierTag": 73,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -2160,6 +2160,74 @@
         "content": 10
       }
     },
+    "androidx.compose.material3/OutlinedSecureTextField(state:androidx.compose.foundation.text.input.TextFieldState,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,labelPosition:androidx.compose.material3.TextFieldLabelPosition,label:(@Composable androidx.compose.material3.TextFieldLabelScope.()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,inputTransformation:androidx.compose.foundation.text.input.InputTransformation?,textObfuscationMode:androidx.compose.foundation.text.input.TextObfuscationMode,textObfuscationCharacter:kotlin.Char,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,onKeyboardAction:androidx.compose.foundation.text.input.KeyboardActionHandler?,onTextLayout:(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 126,
+      "name": "GenOutlinedSecureTextField1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "textStyle": 4,
+        "labelPosition": 5,
+        "label": 6,
+        "placeholder": 7,
+        "leadingIcon": 8,
+        "trailingIcon": 9,
+        "prefix": 10,
+        "suffix": 11,
+        "supportingText": 12,
+        "isError": 13,
+        "inputTransformation": 14,
+        "textObfuscationMode": 15,
+        "textObfuscationCharacter": 16,
+        "keyboardOptions": 17,
+        "onKeyboardAction": 18,
+        "onTextLayout": 19,
+        "shape": 20,
+        "colors": 21,
+        "contentPadding": 22,
+        "interactionSource": 23,
+        "state.report": 24,
+        "onKeyboardAction.event": 25,
+        "label.present": 26,
+        "placeholder.present": 27,
+        "leadingIcon.present": 28,
+        "trailingIcon.present": 29,
+        "prefix.present": 30,
+        "suffix.present": 31,
+        "supportingText.present": 32
+      },
+      "since": 30,
+      "wire": {
+        "state": 30,
+        "enabled": 30,
+        "textStyle": 30,
+        "label": 30,
+        "placeholder": 30,
+        "leadingIcon": 30,
+        "trailingIcon": 30,
+        "prefix": 30,
+        "suffix": 30,
+        "supportingText": 30,
+        "isError": 30,
+        "textObfuscationMode": 30,
+        "textObfuscationCharacter": 30,
+        "keyboardOptions": 30,
+        "onKeyboardAction": 30,
+        "shape": 30,
+        "colors": 30,
+        "contentPadding": 30,
+        "state.report": 30,
+        "onKeyboardAction.event": 30,
+        "label.present": 30,
+        "placeholder.present": 30,
+        "leadingIcon.present": 30,
+        "trailingIcon.present": 30,
+        "prefix.present": 30,
+        "suffix.present": 30,
+        "supportingText.present": 30
+      }
+    },
     "androidx.compose.material3/OutlinedTextField(state:androidx.compose.foundation.text.input.TextFieldState,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,labelPosition:androidx.compose.material3.TextFieldLabelPosition,label:(@Composable androidx.compose.material3.TextFieldLabelScope.()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,inputTransformation:androidx.compose.foundation.text.input.InputTransformation?,outputTransformation:androidx.compose.foundation.text.input.OutputTransformation?,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,onKeyboardAction:androidx.compose.foundation.text.input.KeyboardActionHandler?,lineLimits:androidx.compose.foundation.text.input.TextFieldLineLimits,onTextLayout:(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?,scrollState:androidx.compose.foundation.ScrollState,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 78,
       "name": "GenOutlinedTextField1",
@@ -2227,7 +2295,8 @@
         "keyboardOptions": 18,
         "onKeyboardAction": 18,
         "lineLimits": 18,
-        "onKeyboardAction.event": 18
+        "onKeyboardAction.event": 18,
+        "contentPadding": 30
       }
     },
     "androidx.compose.material3/OutlinedTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
@@ -2477,6 +2546,74 @@
         "contentColor": 17,
         "divider": 17,
         "tabs": 17
+      }
+    },
+    "androidx.compose.material3/SecureTextField(state:androidx.compose.foundation.text.input.TextFieldState,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,labelPosition:androidx.compose.material3.TextFieldLabelPosition,label:(@Composable androidx.compose.material3.TextFieldLabelScope.()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,inputTransformation:androidx.compose.foundation.text.input.InputTransformation?,textObfuscationMode:androidx.compose.foundation.text.input.TextObfuscationMode,textObfuscationCharacter:kotlin.Char,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,onKeyboardAction:androidx.compose.foundation.text.input.KeyboardActionHandler?,onTextLayout:(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 125,
+      "name": "GenSecureTextField1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "textStyle": 4,
+        "labelPosition": 5,
+        "label": 6,
+        "placeholder": 7,
+        "leadingIcon": 8,
+        "trailingIcon": 9,
+        "prefix": 10,
+        "suffix": 11,
+        "supportingText": 12,
+        "isError": 13,
+        "inputTransformation": 14,
+        "textObfuscationMode": 15,
+        "textObfuscationCharacter": 16,
+        "keyboardOptions": 17,
+        "onKeyboardAction": 18,
+        "onTextLayout": 19,
+        "shape": 20,
+        "colors": 21,
+        "contentPadding": 22,
+        "interactionSource": 23,
+        "state.report": 24,
+        "onKeyboardAction.event": 25,
+        "label.present": 26,
+        "placeholder.present": 27,
+        "leadingIcon.present": 28,
+        "trailingIcon.present": 29,
+        "prefix.present": 30,
+        "suffix.present": 31,
+        "supportingText.present": 32
+      },
+      "since": 30,
+      "wire": {
+        "state": 30,
+        "enabled": 30,
+        "textStyle": 30,
+        "label": 30,
+        "placeholder": 30,
+        "leadingIcon": 30,
+        "trailingIcon": 30,
+        "prefix": 30,
+        "suffix": 30,
+        "supportingText": 30,
+        "isError": 30,
+        "textObfuscationMode": 30,
+        "textObfuscationCharacter": 30,
+        "keyboardOptions": 30,
+        "onKeyboardAction": 30,
+        "shape": 30,
+        "colors": 30,
+        "contentPadding": 30,
+        "state.report": 30,
+        "onKeyboardAction.event": 30,
+        "label.present": 30,
+        "placeholder.present": 30,
+        "leadingIcon.present": 30,
+        "trailingIcon.present": 30,
+        "prefix.present": 30,
+        "suffix.present": 30,
+        "supportingText.present": 30
       }
     },
     "androidx.compose.material3/SingleChoiceSegmentedButtonRow(modifier:androidx.compose.ui.Modifier,space:androidx.compose.ui.unit.Dp,content:@Composable androidx.compose.material3.SingleChoiceSegmentedButtonRowScope.()->kotlin.Unit)": {
@@ -3041,7 +3178,8 @@
         "keyboardOptions": 18,
         "onKeyboardAction": 18,
         "lineLimits": 18,
-        "onKeyboardAction.event": 18
+        "onKeyboardAction.event": 18,
+        "contentPadding": 30
       }
     },
     "androidx.compose.material3/TextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
@@ -4131,7 +4269,7 @@
       }
     }
   },
-  "nextFactoryTag": 103,
+  "nextFactoryTag": 104,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -5631,6 +5769,47 @@
       "params": {},
       "since": 12,
       "wire": {}
+    },
+    "androidx.compose.material3/SwitchDefaults#colors(checkedThumbColor:androidx.compose.ui.graphics.Color,checkedTrackColor:androidx.compose.ui.graphics.Color,checkedBorderColor:androidx.compose.ui.graphics.Color,checkedIconColor:androidx.compose.ui.graphics.Color,uncheckedThumbColor:androidx.compose.ui.graphics.Color,uncheckedTrackColor:androidx.compose.ui.graphics.Color,uncheckedBorderColor:androidx.compose.ui.graphics.Color,uncheckedIconColor:androidx.compose.ui.graphics.Color,disabledCheckedThumbColor:androidx.compose.ui.graphics.Color,disabledCheckedTrackColor:androidx.compose.ui.graphics.Color,disabledCheckedBorderColor:androidx.compose.ui.graphics.Color,disabledCheckedIconColor:androidx.compose.ui.graphics.Color,disabledUncheckedThumbColor:androidx.compose.ui.graphics.Color,disabledUncheckedTrackColor:androidx.compose.ui.graphics.Color,disabledUncheckedBorderColor:androidx.compose.ui.graphics.Color,disabledUncheckedIconColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 103,
+      "name": "SwitchDefaults.colors2",
+      "params": {
+        "checkedThumbColor": 1,
+        "checkedTrackColor": 2,
+        "checkedBorderColor": 3,
+        "checkedIconColor": 4,
+        "uncheckedThumbColor": 5,
+        "uncheckedTrackColor": 6,
+        "uncheckedBorderColor": 7,
+        "uncheckedIconColor": 8,
+        "disabledCheckedThumbColor": 9,
+        "disabledCheckedTrackColor": 10,
+        "disabledCheckedBorderColor": 11,
+        "disabledCheckedIconColor": 12,
+        "disabledUncheckedThumbColor": 13,
+        "disabledUncheckedTrackColor": 14,
+        "disabledUncheckedBorderColor": 15,
+        "disabledUncheckedIconColor": 16
+      },
+      "since": 30,
+      "wire": {
+        "checkedThumbColor": 30,
+        "checkedTrackColor": 30,
+        "checkedBorderColor": 30,
+        "checkedIconColor": 30,
+        "uncheckedThumbColor": 30,
+        "uncheckedTrackColor": 30,
+        "uncheckedBorderColor": 30,
+        "uncheckedIconColor": 30,
+        "disabledCheckedThumbColor": 30,
+        "disabledCheckedTrackColor": 30,
+        "disabledCheckedBorderColor": 30,
+        "disabledCheckedIconColor": 30,
+        "disabledUncheckedThumbColor": 30,
+        "disabledUncheckedTrackColor": 30,
+        "disabledUncheckedBorderColor": 30,
+        "disabledUncheckedIconColor": 30
+      }
     },
     "androidx.compose.material3/TextFieldDefaults#colors()": {
       "tag": 77,

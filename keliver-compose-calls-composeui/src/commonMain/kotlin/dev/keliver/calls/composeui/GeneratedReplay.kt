@@ -227,6 +227,10 @@ public object GeneratedReplay {
       203 -> c203(a, on) // androidx.compose.foundation.text.KeyboardOptions#merge(other:KeyboardOptions?)
       204 -> c204(a, on) // androidx.compose.foundation.text.KeyboardOptions.Companion#Default
       205 -> c205(a, on) // androidx.compose.foundation.text.TextAutoSize.Companion#StepBased(minFontSize:TextUnit,maxFontSize:TextUnit,stepSize:TextUnit)
+      956 -> c956(a, on) // androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Hidden
+      957 -> c957(a, on) // androidx.compose.foundation.text.input.TextObfuscationMode.Companion#RevealLastTyped
+      958 -> c958(a, on) // androidx.compose.foundation.text.input.TextObfuscationMode.Companion#System
+      959 -> c959(a, on) // androidx.compose.foundation.text.input.TextObfuscationMode.Companion#Visible
       206 -> c206(a, on) // androidx.compose.material3.ButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)
       207 -> c207(a, on) // androidx.compose.material3.ButtonColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)
       208 -> c208(a, on) // androidx.compose.material3.CardColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)
@@ -1337,6 +1341,10 @@ public object GeneratedReplay {
       maxFontSize = a["maxFontSize"]?.let { decodeTextUnit(it) } ?: (androidx.compose.foundation.text.TextAutoSizeDefaults.MaxFontSize),
       stepSize = a["stepSize"]?.let { decodeTextUnit(it) } ?: (0.25.sp)
     )
+  private fun c956(a: JsonObject, on: Any?): Any = androidx.compose.foundation.text.input.TextObfuscationMode.Hidden
+  private fun c957(a: JsonObject, on: Any?): Any = androidx.compose.foundation.text.input.TextObfuscationMode.RevealLastTyped
+  private fun c958(a: JsonObject, on: Any?): Any = androidx.compose.foundation.text.input.TextObfuscationMode.System
+  private fun c959(a: JsonObject, on: Any?): Any = androidx.compose.foundation.text.input.TextObfuscationMode.Visible
   private fun c206(a: JsonObject, on: Any?): Any = androidx.compose.material3.ButtonColors(
       containerColor = a.getValue("containerColor").let { decodeColor(it) },
       contentColor = a.getValue("contentColor").let { decodeColor(it) },
@@ -3005,7 +3013,7 @@ public object GeneratedReplay {
     )
   private fun c640(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.input.OffsetMapping.Identity
   private fun c641(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.input.PasswordVisualTransformation(
-
+      mask = a["mask"]?.let { it.jsonPrimitive.content.single() } ?: ('\u2022')
     )
   private fun c642(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.input.SetComposingRegionCommand(
       start = a.getValue("start").let { it.jsonPrimitive.int },

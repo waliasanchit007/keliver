@@ -38,7 +38,7 @@ internal const val MAX_CORNERS: Int = 4
 
 /** Why a lambda has no form the host can evaluate; the stub turns it into the developer's message. */
 internal class NotBindable(val detail: String, val kind: Kind) : Exception(detail) {
-  enum class Kind { NOT_LINEAR, JUMP, TWO_INPUTS, UNOBSERVABLE, WRITES, THROWS, NOT_FINITE, COLOUR }
+  enum class Kind { NOT_LINEAR, JUMP, TWO_INPUTS, NOT_SEPARABLE, UNOBSERVABLE, WRITES, THROWS, NOT_FINITE, COLOUR }
 }
 
 /** Rounds to a real `Float` (on Kotlin/JS a `Float` is an unrounded double until its bits are taken). */
@@ -122,6 +122,7 @@ private fun largestTerm(form: PerFrameComponent, x: Float): Double = when (form)
     while (i < form.cuts.size && x >= form.cuts[i]) i++
     if (form.constant[i]) abs(form.intercepts[i].toDouble()) else maxOf(abs(form.slopes[i].toDouble() * x), abs(form.intercepts[i].toDouble()))
   }
+  else -> error("a component over two inputs has no one-input term (Recognise2.kt measures those)")
 }
 
 /** The host's error at [x] against the lambda's [y], in ULPs of the largest term (rule (4)'s unit). */

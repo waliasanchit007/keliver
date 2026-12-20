@@ -1685,6 +1685,8 @@ internal fun skippedGeneratedCore(type: String): String? = when (type) {
   "dev.keliver.compose.material3.RangeSlider#116" -> "K11 event"
   "dev.keliver.compose.material3.TextField#77" -> "remote state"
   "dev.keliver.compose.material3.OutlinedTextField#78" -> "remote state"
+  "dev.keliver.compose.material3.SecureTextField#125" -> "remote state"
+  "dev.keliver.compose.material3.OutlinedSecureTextField#126" -> "remote state"
   "dev.keliver.compose.foundation.text.BasicTextField#81" -> "remote state"
   "dev.keliver.compose.material3.WideNavigationRail#114" -> "remote state"
   "dev.keliver.compose.material3.carousel.HorizontalMultiBrowseCarousel#117" -> "lazy grid, pager or carousel"

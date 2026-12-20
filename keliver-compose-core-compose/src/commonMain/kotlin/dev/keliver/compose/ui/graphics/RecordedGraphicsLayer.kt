@@ -33,6 +33,7 @@ import dev.keliver.compose.perframe.LayerSlots
 import dev.keliver.compose.perframe.PerFrameLayerSampler
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.perframe.perFrameLayer
+import dev.keliver.compose.perframe.perFrameLayerRemembered
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.hostDrawsRecordings
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -53,25 +54,35 @@ import kotlinx.serialization.json.JsonArray
 public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.graphicsLayer")
   val debug = perFrameDebugHost()
-  val sampler = remember { PerFrameLayerSampler("Modifier.graphicsLayer { … }") }
+  val sampler = remember { PerFrameLayerSampler(LAYER_SITE) }
 
   // MS4-51b slice 2b (design §37.2): the block runs under the per-frame probe. Its first run is the recording at rest (an
   // animated value reads its target, nothing is logged for the stubs' audit); the runs at the probe values give the form of
   // each setter that follows a host value (alpha, translation, scale, rotation), which the host drives every frame.
-  fun probeLayer(w: Float, h: Float, block: GraphicsLayerScope.() -> Unit): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
+  fun probeLayer(
+    w: Float,
+    h: Float,
+    block: GraphicsLayerScope.() -> Unit,
+    probe: (((FloatArray) -> Unit) -> PerFrameForm?) = { run -> perFrameLayer(LAYER_SITE, debug, run) },
+  ): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
     var atRest: RecordingGraphicsLayerScope? = null
-    val form = perFrameLayer("Modifier.graphicsLayer { … }", debug) { values ->
+    val form = probe { values ->
       val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)))
       if (atRest == null) atRest = scope
       ProbingLayerScope(scope, values).block()
     }
     return atRest!! to form
   }
+  // The probe is remembered per block instance and size, and counted by the per-site budget (design §37.4): a block whose
+  // captures did not change is not run again for a recomposition, one whose guest state changed every frame reports.
   val recorded = rememberRecordedBlock(recordAtZero = true) { w, h ->
-    val (first, form) = probeLayer(w, h, block)
-    sampler.held(form, w, h)
-    val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
-    BlockRecording(commands.toString(), first.stack.sizeRead)
+    val remembered = perFrameLayerRemembered(block, LAYER_SITE, debug, w, h) { probe ->
+      val (first, form) = probeLayer(w, h, block, probe)
+      val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
+      commands.toString() to first.stack.sizeRead
+    }
+    sampler.held(remembered.form, w, h)
+    BlockRecording(remembered.value.first, remembered.value.second)
   }
   if (debug) {
     // The debug build's sampled check (design §37.3): the recording is refreshed first, without subscribing this
@@ -82,6 +93,8 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
   if (!hosted) return this
   return then(ModifierRecordedElement(recorded) { json, handle -> ExtraGraphicsLayerImpl(block = json, onSize = handle) })
 }
+
+private const val LAYER_SITE = "Modifier.graphicsLayer { … }"
 
 /**
  * The recording scope the probe runs a `graphicsLayer` block against (design §37.2): every call is recorded as usual, and the

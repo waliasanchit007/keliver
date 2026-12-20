@@ -2,8 +2,8 @@
 
 Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
-- 225 mirrored types, 713 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
-- 327 readable constructor-backed properties; 201 property error stubs (computed by Compose on the host)
+- 226 mirrored types, 717 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
+- 327 readable constructor-backed properties; 202 property error stubs (computed by Compose on the host)
 
 ## Does not cross
 
@@ -266,7 +266,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setTextSubstitution(label:String?,action:Function1<AnnotatedString,Boolean>?)`
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#showTextSubstitution(label:String?,action:Function1<Boolean,Boolean>?)`
 
-### the type is nested, hidden, excluded or a hand codec (337)
+### the type is nested, hidden, excluded or a hand codec (345)
 
 - `androidx.compose.animation.core.Animatable#<init>(initialValue:T,typeConverter:TwoWayConverter<T,T>,visibilityThreshold:T?,label:String)`
 - `androidx.compose.animation.core.AnimationResult#<init>(endState:AnimationState<T,T>,endReason:AnimationEndReason)`
@@ -363,6 +363,14 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.foundation.text.TextContextMenu.Companion#HideDisabledMenuItems`
 - `androidx.compose.foundation.text.TextFieldDelegate.Companion#applyCompositionDecoration(compositionRange:TextRange,transformed:TransformedText)`
 - `androidx.compose.foundation.text.TextFieldScrollState#<init>(orientation:Orientation,initial:Int)`
+- `androidx.compose.foundation.text.input.ExpandPolicy.Companion#AtBoth`
+- `androidx.compose.foundation.text.input.ExpandPolicy.Companion#AtEnd`
+- `androidx.compose.foundation.text.input.ExpandPolicy.Companion#AtStart`
+- `androidx.compose.foundation.text.input.ExpandPolicy.Companion#InsideOnly`
+- `androidx.compose.foundation.text.input.TextFieldLineLimits.Companion#Default`
+- `androidx.compose.foundation.text.input.TextFieldState#<init>(initialText:String,initialSelection:TextRange)`
+- `androidx.compose.foundation.text.input.TextHighlightType.Companion#HandwritingDeletePreview`
+- `androidx.compose.foundation.text.input.TextHighlightType.Companion#HandwritingSelectPreview`
 - `androidx.compose.material3.AppBarMenuState#<init>()`
 - `androidx.compose.material3.BottomAppBarState(initialHeightOffsetLimit:Float,initialHeightOffset:Float,initialContentOffset:Float)`
 - `androidx.compose.material3.DatePickerState(locale:Locale,initialSelectedDate:LocalDate?,initialDisplayedMonth:YearMonth?,yearRange:IntRange,initialDisplayMode:DisplayMode,selectableDates:SelectableDates)`
