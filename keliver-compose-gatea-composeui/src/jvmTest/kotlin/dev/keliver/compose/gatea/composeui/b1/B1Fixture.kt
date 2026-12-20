@@ -42,6 +42,7 @@ import dev.keliver.nf5.b1.B1Kind
 import dev.keliver.nf5.b1.B1Nav
 import dev.keliver.nf5.b1.B1Stack
 import dev.keliver.nf5.b1.RevealsPrepared
+import dev.keliver.nf5.b1.Section
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
@@ -121,6 +122,8 @@ internal class B1Fixture(
   val test: ComposeUiTest,
   /** The login is a rebindable kind (its own entry, parked at a cancel) rather than composed fresh. */
   loginRebindable: Boolean = false,
+  /** NF5 B1 sections: the detail is a chrome plus two [Section]s, each its own composition. */
+  private val sectioned: Boolean = false,
 ) {
   val dispatcher = FakeBackDispatcher()
   val host = B1Host { test.mainClock.currentTime }
@@ -218,7 +221,8 @@ internal class B1Fixture(
         Text("plain 2", Modifier.clickable { nav.navigate(Route.Detail(2)) })
       }
       // One call site for the shell and every item (M7): a bind updates the same nodes and effects.
-      is Route.Detail, Route.DetailShell -> Detail(nav, (route as? Route.Detail)?.id)
+      is Route.Detail, Route.DetailShell ->
+        if (sectioned) DetailSectioned(nav, (route as? Route.Detail)?.id) else Detail(nav, (route as? Route.Detail)?.id)
       Route.Login -> Text("Login screen")
       Route.LoginShell -> Text("Login shell")
     }
@@ -259,6 +263,87 @@ internal class B1Fixture(
     }
   }
 
+  // NF5 B1 sections: the heavy detail's stand-in, a chrome and two sections.
+
+  /** Each composition's body ran: `chrome:<id>` and `s<k>:<id>` (id null for the shell), in order. */
+  val composed = mutableListOf<String>()
+
+  /** Effects started, in order: `chrome`, `s0`, `s1` (a LaunchedEffect(Unit) in each, held until the bind). */
+  val effectStarts = mutableListOf<String>()
+
+  /** Data loads started per section: `s<k>:<id>`; each completes only when the test says ([loadSection]). */
+  val sectionStarts = mutableListOf<String>()
+  private val sectionLoads = mutableMapOf<String, kotlinx.coroutines.CompletableDeferred<String>>()
+
+  /** A section starts an effect keyed on nothing (it outlives a park: the park check disposes the entry). */
+  var leakySection: Int? = null
+
+  /** The sections' load effect is composed for the unbound key too (it then relaunches, held, at every park). */
+  var relaunchAtPark = false
+
+  /** A third Section that appears only for an item (after the bind): a data-dependent branch (SECTIONS.md, "A late section"). */
+  var lateSection = false
+
+  /** Section 0's content captures the CHROME's `id` instead of deriving from the route it is given (the route rule's hazard). */
+  var captureChromeId = false
+
+  /**
+   * The detail as a chrome (the fixed label "Summary", the bound "Order n", the action "Pay") and two
+   * sections, each with a fixed title, a bound data line and a bound line. The sections take the
+   * route they are given (the stale-lambda rule): they never read the chrome's `id`.
+   */
+  @Composable
+  private fun DetailSectioned(nav: B1Nav<Route>, id: Int?) {
+    composed += "chrome:$id"
+    LaunchedEffect(Unit) { effectStarts += "chrome" }
+    Column {
+      Text("Summary")
+      Text(if (id == null) "Order …" else "Order $id")
+      Section(0) { route -> SectionBody(0, if (captureChromeId) id else (route as? Route.Detail)?.id) }
+      Section(1) { route -> SectionBody(1, (route as? Route.Detail)?.id) }
+      if (lateSection && id != null) Section(2) { route -> SectionBody(2, (route as? Route.Detail)?.id) }
+      Text("Pay", Modifier.clickable { pays += id })
+    }
+  }
+
+  @Composable
+  private fun SectionBody(k: Int, id: Int?) {
+    composed += "s$k:$id"
+    LaunchedEffect(Unit) { effectStarts += "s$k" }
+    if (leakySection == k) {
+      LaunchedEffect(Unit) { kotlinx.coroutines.awaitCancellation() }
+    }
+    // As the plain Detail does: the load exists only for an item. An effect keyed on the route that
+    // relaunches for the UNBOUND key at the park would be a (held, unstarted) active coroutine that
+    // the park check counts as alive ([relaunchAtPark], the B1 finding in SECTIONS.md).
+    val data = if (id != null || relaunchAtPark) {
+      produceState<String?>(null, id) {
+        if (id != null) {
+          sectionStarts += "s$k:$id"
+          value = sectionLoads.getOrPut("s$k:$id") { kotlinx.coroutines.CompletableDeferred() }.await()
+        }
+      }.value
+    } else {
+      null
+    }
+    Column {
+      Text("Part $k")
+      Text(data ?: "loading $k")
+      Text(if (id == null) "line $k …" else "line $k of $id")
+    }
+  }
+
+  fun loadSection(k: Int, id: Int, value: String) {
+    sectionLoads.getOrPut("s$k:$id") { kotlinx.coroutines.CompletableDeferred() }.complete(value)
+    guestSettle()
+  }
+
+  /** The host widgets under the entry [id], in tree order (node identities). */
+  fun widgetsOf(id: String): List<Widget<*>> = allWidgetsUnder(host.container!!.entry(id)!!)
+
+  /** The texts of the entry [id], in tree order. */
+  fun textsOf(id: String): List<String> = textsUnder(host.container!!.entry(id)!!)
+
   // The guest.
 
   /** One guest frame on [clock], its batch applied on the host, the reveal resolved; true if a batch. */
@@ -272,7 +357,12 @@ internal class B1Fixture(
     repeat(20) {
       val a = guestStep(guest.clock)
       val b = if (guest.splitClocks) guestStep(guest.subClock) else false
-      if (!a && !b && guest.tasks.isEmpty && !guest.clock.hasAwaiters && !(guest.splitClocks && guest.subClock.hasAwaiters)) return
+      val c = guest.clocks.toList().map { guestStep(it) }.any { it }
+      if (!a && !b && !c && guest.tasks.isEmpty && !guest.clock.hasAwaiters && !(guest.splitClocks && guest.subClock.hasAwaiters) &&
+        guest.clocks.none { it.hasAwaiters }
+      ) {
+        return
+      }
     }
   }
 

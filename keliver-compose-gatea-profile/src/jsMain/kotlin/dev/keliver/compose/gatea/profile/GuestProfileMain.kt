@@ -488,6 +488,9 @@ internal class ProfileRun(
     return """{"done":$done,"checks":$n}"""
   }
 
+  /** NF5 B1 sections: one call of a sectioned shell's preparation (the chrome, then each section); `done` when none is left. */
+  fun b1Call(): String = """{"done":${checkNotNull(b1Stack) { "b1call needs b1=1" }.sliceCall()}}"""
+
   /** NF5 B1: the hidden detail's batch, after its last slice applied it. */
   fun b1Emit(): StepResult {
     reset()
@@ -710,6 +713,8 @@ private fun command(c: String): String {
       current!!.b1Prepare(parts[0].toInt(), parts[1] == "1", B1Shell.of(spec.substringBefore('@')), spec.substringAfter('@', "").ifEmpty { null }).toJson()
     }
     "b1slice" -> current!!.b1Slice(arg.toInt())
+    // NF5 B1 sections: one call of a sectioned preparation (the chrome, then each section).
+    "b1call" -> current!!.b1Call()
     "b1emit" -> current!!.b1Emit().toJson()
     "b1cancel" -> {
       current!!.b1Cancel()

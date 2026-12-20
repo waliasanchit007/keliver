@@ -66,7 +66,23 @@ internal class B1Guest(
 
   /** Where an entry's recomposer loop runs: on [clock] by default, on [subClock] when [splitClocks]. */
   var splitClocks = false
-  fun loopScope(): CoroutineScope = CoroutineScope(tasks + (if (splitClocks) subClock else clock) + job)
+
+  /**
+   * NF5 B1 sections: every entry composition (an entry's chrome, each of its sections) gets a frame
+   * clock of its own, in creation order ([clocks]), so a test can force any order between all the
+   * recomposers' changes. Takes precedence over [splitClocks].
+   */
+  var clockPerComposition = false
+  val clocks = mutableListOf<BroadcastFrameClock>()
+
+  fun loopScope(): CoroutineScope {
+    val frameClock = when {
+      clockPerComposition -> BroadcastFrameClock().also { clocks += it }
+      splitClocks -> subClock
+      else -> clock
+    }
+    return CoroutineScope(tasks + frameClock + job)
+  }
 
   val guestAdapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory)
   private val composition = ProtocolRedwoodComposition(
@@ -106,6 +122,9 @@ internal class B1Guest(
 
   /** The wire's batches, as JSON. */
   val wire = mutableListOf<String>()
+
+  /** The wire's batches as the guest produced them (NF5 B1 sections: a test checks for structural changes). */
+  val batches = mutableListOf<List<Change>>()
   private var frameNanos = 0L
 
   init {
@@ -184,6 +203,7 @@ internal class B1Guest(
   fun takeBatch(): List<UiChange>? {
     val changes = guestAdapter.takeChanges()
     if (changes.isEmpty()) return null
+    batches += changes
     val text = Json.encodeToString(ListSerializer(Change.serializer()), changes)
     wire += text
     return Json.decodeFromString(ListSerializer(Change.serializer()), text).mapNotNull { UiChange.fromProtocol(protocol, it) }
@@ -206,7 +226,8 @@ internal class B1Guest(
     repeat(max) {
       val a = pump(clock)
       val b = if (splitClocks) pump(subClock) else false
-      if (!a && !b && tasks.isEmpty && !clock.hasAwaiters && !(splitClocks && subClock.hasAwaiters)) return
+      val c = clocks.toList().map { pump(it) }.any { it }
+      if (!a && !b && !c && tasks.isEmpty && !clock.hasAwaiters && !(splitClocks && subClock.hasAwaiters) && clocks.none { it.hasAwaiters }) return
     }
   }
 
