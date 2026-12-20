@@ -203,11 +203,13 @@ class PerFrameTwoInputTest {
   @Test fun aLambdaThatMixesTheTwoIsRefusedWithBothNamedAndTheFormsItKnows() {
     val p = anim(0.3f, label = "p")
     val q = anim(0.6f, label = "q")
-    // (`p * q + p` is `p * (q + 1)`: a product, and a form; `p * q + p + q` has the same straight slices and is neither a sum nor a
-    // product, which is where a product with an outer shift is the costed remainder; the others curve.)
+    // (`p * q + p` is `p * (q + 1)`: a product, and a form; `p * q + p + q` is `(p + 1)(q + 1) - 1`, a shifted product, a form
+    // since §37.4's shifted product; the others curve, branch or divide.)
     val mixes = listOf<Pair<String, (Float, Float) -> Float>>(
-      "p * q + p + q" to { a, b -> a * b + a + b },
       "p * q + p * p" to { a, b -> a * b + a * a },
+      "p / q" to { a, b -> a / (b + 0.5f) },
+      "a branch on one input" to { a, b -> if (a > 0.5f) a * b else 1f - a * b },
+      "a branch on the product" to { a, b -> if (a * b > 0.3f) 1f - a * b else a * b },
       "p * p * q" to { a, b -> a * a * b },
       "lerp(p, q, 0.3 + p)" to { a, b -> a + (b - a) * (0.3f + a) },
       "(p * q).coerceIn(0f, 0.2f)" to { a, b -> (a * b).coerceIn(0f, 0.2f) },
@@ -219,8 +221,112 @@ class PerFrameTwoInputTest {
       assertTrue("two host values" in m && "'p'" in m && "'q'" in m, "$name: $m")
       println("MS4-51b two inputs | refused | $name | ${m.substringAfter("but ").take(110)}")
     }
-    val sepFail = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { p.value * q.value + p.value + q.value } }
+    val sepFail = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { maxOf(p.value, q.value) } }
     assertTrue("a sum" in sepFail.message!! && "a product" in sepFail.message!!, sepFail.message)
+  }
+
+  // --- a shifted or scaled product: `k + m * f(x) * g(y)` (design §37.4) ----------------------------------------------------
+
+  @Test fun oneMinusAProductIsAShiftedProductAndBitForBit() {
+    val s = swipe(progress = 0.4f)
+    val fill = anim(0.8f, label = "fill")
+    val form = perFrameFloat("LinearProgressIndicator(progress = { … })") { 1f - s.progress() * fill.value }
+    val json = form.json as JsonObject
+    assertEquals(2, json.getValue("v").jsonPrimitive.content.toInt())
+    assertEquals("""[{"sprod":[1,-1,{"pass":true},{"pass":true}]}]""", json.getValue("out").toString())
+    val c = compile(form)
+    assertEquals(0.68f, c.fallback.single(), 1e-6f)
+    val m = measure(c, 0, 0f..1f, 0f..1f) { p, q -> 1f - p * q }
+    println("MS4-51b shifted product | 1f - progress * fill | ${PerFrameProbeStats.lastCalls} calls | ${m.points} points | ${m.notBitwise} not bitwise | max ${m.maxUlps} ULPs")
+    assertEquals(0, m.notBitwise, "k + m * (a * b) is native's `1f - p * q` where m is -1: ${component(c)}")
+  }
+
+  @Test fun theOrderIsKPlusMTimesTheProductAndExactWhereMIsAPowerOfTwo() {
+    // The host's own arithmetic, spelled out: multiply the parts, scale, then add.
+    val c = PerFrameComponent.ShiftedProd(1f, -1f, PerFrameComponent.PassThrough, PerFrameComponent.PassThrough)
+    for (p in listOf(0f, 0.1f, 0.3333333f, 0.9f, 1f)) {
+      for (q in listOf(0f, 0.7f, 123.456f)) {
+        assertEquals((1f + -1f * (p * q)).toRawBits(), c.eval2(p, q).toRawBits())
+        assertEquals((1f - p * q).toRawBits(), c.eval2(p, q).toRawBits(), "negation and the add are exact: 1 + -z is 1 - z")
+      }
+    }
+    // A power of two scales exactly, so `(0.5f * p) * q` is `0.5f * (p * q)` bit for bit and the form is bitwise.
+    val half = PerFrameComponent.ShiftedProd(0.25f, 0.5f, PerFrameComponent.PassThrough, PerFrameComponent.PassThrough)
+    for (p in listOf(0.1f, 0.3333333f, 0.9f)) {
+      for (q in listOf(0.7f, 123.456f)) {
+        assertEquals((0.25f + 0.5f * p * q).toRawBits(), half.eval2(p, q).toRawBits())
+      }
+    }
+  }
+
+  @Test fun shiftedAndScaledProductsStayWithinTheTolerance() {
+    val p = anim(0.3f, label = "p")
+    val q = anim(0.6f, label = "q")
+    val cases = listOf<Triple<String, (Float, Float) -> Float, Boolean>>(
+      Triple("1f - p * q", { a, b -> 1f - a * b }, true),
+      Triple("1f - q * p", { a, b -> 1f - b * a }, true),
+      Triple("0.25f + 0.5f * p * q", { a, b -> 0.25f + 0.5f * a * b }, true),
+      Triple("0.2f + 0.7f * p * q", { a, b -> 0.2f + 0.7f * a * b }, false),
+      Triple("2f - 3f * p * q", { a, b -> 2f - 3f * a * b }, false),
+      Triple("p * q + p + q", { a, b -> a * b + a + b }, false),
+      Triple("1f - (1f - p) * q", { a, b -> 1f - (1f - a) * b }, false),
+      Triple("1f - p.coerceIn(0f, 1f) * q", { a, b -> 1f - a.coerceIn(0f, 1f) * b }, false),
+      Triple("-p * q - 0.5f", { a, b -> -a * b - 0.5f }, false),
+    )
+    for ((name, f, bitwise) in cases) {
+      PerFrameCache.clear()
+      val form = compile(perFrameFloat(name) { f(p.value, q.value) })
+      val m = measure(form, 0, 0f..1f, 0f..1f, f)
+      println("MS4-51b shifted product | $name | ${component(form)} | ${PerFrameProbeStats.lastCalls} calls | ${m.notBitwise} of ${m.points} not bitwise | max ${m.maxUlps} ULPs")
+      assertTrue(component(form) is PerFrameComponent.ShiftedProd, "$name: ${component(form)}")
+      assertTrue(m.maxUlps <= 8.0, "$name: ${m.maxUlps} ULPs, ${component(form)}")
+      if (bitwise) assertEquals(0, m.notBitwise, "$name: ${component(form)}")
+    }
+  }
+
+  @Test fun aProductAtAProgressOfZeroWithAnOffsetIsStillFound() {
+    val s = swipe(progress = 0f)
+    val fill = anim(1f, label = "fill")
+    val form = compile(perFrameFloat("p") { 1f - s.progress() * fill.value })
+    assertTrue(component(form) is PerFrameComponent.ShiftedProd, "${component(form)}")
+    assertEquals(0, measure(form, 0, 0f..1f, 0f..1f) { p, q -> 1f - p * q }.notBitwise)
+  }
+
+  @Test fun theShiftedProductIsRefusedByAHostThatDoesNotKnowIt() {
+    // A host from main before this change decodes with the same closed decoder minus `sprod`: an unknown component kind is a
+    // PerFrameFormException, so it draws `fb` (the value at rest) and reports once. The same decoder, asked for a kind it does not
+    // know, says so.
+    fun text(out: String) = """{"v":2,"in":$animIn,"in2":$animIn2,"out":$out,"fb":[1]}"""
+    assertFailsWith<PerFrameFormException> { parse(text("""[{"sprodd":[1,-1,{"pass":true},{"pass":true}]}]""")).compile() }
+    val ok = parse(text("""[{"sprod":[1,-1,{"pass":true},{"lines":[[2,0]]}]}]""")).compile()
+    assertEquals(1f - 3f * (2f * 5f), ok.eval2(0, 3f, 5f))
+    // Closed: a part count, a nested kind, an extra key, a non-finite or missing number, a form with one input.
+    assertFailsWith<PerFrameFormException> { parse(text("""[{"sprod":[1,-1,{"pass":true}]}]""")).compile() }
+    assertFailsWith<PerFrameFormException> { parse(text("""[{"sprod":[1,{"pass":true},{"pass":true},{"pass":true}]}]""")).compile() }
+    assertFailsWith<PerFrameFormException> { parse(text("""[{"sprod":[1,-1,{"prod":[{"pass":true},{"pass":true}]},{"pass":true}]}]""")).compile() }
+    assertFailsWith<PerFrameFormException> { parse(text("""[{"sprod":[1,-1,{"pass":true},{"pass":true}],"x":1}]""")).compile() }
+    assertFailsWith<PerFrameFormException> { parse(text("""[{"sprod":[1e39,-1,{"pass":true},{"pass":true}]}]""")).compile() }
+    assertFailsWith<PerFrameFormException> {
+      parse("""{"v":2,"in":$animIn,"out":[{"sprod":[1,-1,{"pass":true},{"pass":true}]}],"fb":[1]}""").compile()
+    }
+  }
+
+  @Test fun aLayerBlockWithAFadeOutIsOneFormWithAShiftedProduct() {
+    val s = swipe(progress = 0.2f)
+    val fill = anim(0.5f, label = "fill")
+    val form = perFrameLayer("Modifier.graphicsLayer { … }", debug = true) { v ->
+      v[LayerSlots.ALPHA] = 1f - s.progress() * fill.value
+      v[LayerSlots.TRANSLATION_X] = s.progress() * fill.value * 160f
+    }
+    assertNotNull(form)
+    val c = form.compile()
+    assertTrue(c.components[0] is PerFrameComponent.ShiftedProd || c.components[1] is PerFrameComponent.ShiftedProd, c.components.toString())
+    for (p in listOf(0f, 0.3f, 1f)) {
+      for (a in listOf(0f, 0.5f, 1f)) {
+        val alpha = c.components.indexOfFirst { it is PerFrameComponent.ShiftedProd }
+        assertEquals((1f - p * a).toRawBits(), c.eval2(alpha, p, a).toRawBits())
+      }
+    }
   }
 
   @Test fun threeHostValuesAndAnOffsetOfTwoAreRefusedWithTheOldMessage() {

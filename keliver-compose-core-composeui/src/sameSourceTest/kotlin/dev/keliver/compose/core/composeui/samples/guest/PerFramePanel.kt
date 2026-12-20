@@ -86,7 +86,7 @@ fun PerFrameDragPanel(moved: Boolean, drag: State<Float>) {
 fun PerFrameSwipePanel(done: Boolean) {
   val state = rememberSwipeToDismissBoxState()
   val fill by animateFloatAsState(if (done) 1f else 0.1f, tween(durationMillis = 400, easing = LinearEasing), label = "fill")
-  Column(Modifier.size(200.dp, 240.dp)) {
+  Column(Modifier.size(200.dp, 320.dp)) {
     SwipeToDismissBox(
       state = state,
       backgroundContent = { Box(Modifier.size(200.dp, 48.dp).background(Color(0xFF7D5260))) },
@@ -110,6 +110,11 @@ fun PerFrameSwipePanel(done: Boolean) {
         alpha = state.progress * fill
       }.size(24.dp).background(Color(0xFFB3261E)),
     )
+    // Design §37.4's shifted product, `k + m * f(x) * g(y)`: a fade-out bar and a layer whose alpha is `1f - progress * fill`.
+    Box(Modifier.size(16.dp))
+    LinearProgressIndicator(progress = { 1f - state.progress * fill }, modifier = Modifier.width(160.dp))
+    Box(Modifier.size(16.dp))
+    Box(Modifier.graphicsLayer { alpha = 1f - state.progress * fill }.size(24.dp).background(Color(0xFF1D6FA3)))
   }
 }
 

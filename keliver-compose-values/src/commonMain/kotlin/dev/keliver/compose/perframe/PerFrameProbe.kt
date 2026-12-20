@@ -261,7 +261,7 @@ private fun message(site: Site, input: Any?, e: NotBindable): String {
       "$head ${e.detail}. A per-frame lambda may follow one host value; give the derived value its own `animate*AsState`, or " +
         "combine the targets in guest state and animate the result."
     NotBindable.Kind.NOT_SEPARABLE ->
-      "$head ${e.detail}. With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each " +
+      "$head ${e.detail}. With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each, or a shifted or scaled product `k + m * f(a) * g(b)` " +
         "($FORMS); give the combined value its own `animate*AsState`, or combine the targets in guest state and animate the result."
     NotBindable.Kind.UNOBSERVABLE ->
       "$head ${e.detail}: it reads something the guest cannot observe (a plain `var`, a clock, a random number). Keep it in " +

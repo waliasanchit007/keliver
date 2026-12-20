@@ -422,6 +422,11 @@ class PerFrameTest {
     assertTrue(product.containsMatchIn(all), "progress * fill: a v2 product of two pass-throughs with in2: $all")
     val layer = Regex("""Layer:alpha,translationX""").containsMatchIn(all) && """\"out\":[{\"prod\":[{\"pass\":true},{\"pass\":true}]},{\"prod\":[{\"lines\":[[160,0]]},{\"pass\":true}]}]""" in all
     assertTrue(layer, "the layer block: one Layer: form over two inputs (alpha a product of two pass-throughs, translationX 160x times y): $all")
+    // Design §37.4, the shifted product: `{ 1f - state.progress * fill }` and `graphicsLayer { alpha = 1f - state.progress * fill }` are
+    // version-2 forms over the same two inputs, `1 + -1 * (x * y)`: native's `1f - p * q`, bit for bit.
+    val fade = Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":1}},"in2":\{"anim":[^\n]*?"out":\[\{"sprod":\[1,-1,\{"pass":true},\{"pass":true}]}]""")
+    assertTrue(fade.containsMatchIn(all), "1f - progress * fill: a v2 shifted product of two pass-throughs: $all")
+    assertTrue(Regex("""Layer:alpha[^\n]*?"out":\[\{"sprod":\[1,-1,\{"pass":true},\{"pass":true}]}]""").containsMatchIn(all), "alpha = 1f - progress * fill: a Layer: form with a shifted product: $all")
     val frames = native.shots.indices.map { i ->
       val label = when {
         i == 0 -> "swipe-start"
