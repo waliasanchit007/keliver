@@ -499,6 +499,21 @@ object WriteBack {
       catalog.widget(parsed.type)?.let { return mergeCompose(parsed, target, it, catalog, psi, factory, components) }
     }
 
+    // MS4-30: an app component's instance that holds a Compose value or a Compose modifier chain is edited as a generated
+    // widget is, through an entry made from the component's signature.
+    if (AppComponentEntry.routes(parsed) || AppComponentEntry.routes(target)) {
+      components.spec(parsed.type)?.let { spec ->
+        val entry = AppComponentEntry.entry(spec)
+        // An edit is spliced by the arguments the call binds to: a call the entry cannot bind (a parameter type it has no kind for)
+        // is refused with the bind's reason, never edited as if it had no such argument (a second `modifier = …`).
+        val call = psi[parsed.handle.v] as? KtCallExpression
+        if (call != null && (parsed.props != target.props || !sameModifiers(parsed.modifiers, target.modifiers))) {
+          (ComposeSyntax.bind(call, listOf(entry)) { _, _ -> null } as? ComposeSyntax.Bound.No)?.let { return bail(it.why) }
+        }
+        return mergeCompose(parsed, target, entry, ComposeIngest.catalog(), psi, factory, components)
+      }
+    }
+
     // MS4-29c: an `item { }` / `items(…) { }` block of a lazy list: its statements merge like any block's.
     if (parsed.type.startsWith("lazy:")) return mergeLazyBlock(parsed, target, psi, factory, components)
     if (parsed.type == "Condition") return mergeCondition(parsed, target, psi, factory, components, parentType)

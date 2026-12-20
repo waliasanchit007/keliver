@@ -158,6 +158,8 @@ internal class ComponentFrame(
   val stack: List<String>,
   /** The instance's arguments bound to the component's parameters (the body's items). */
   val args: Map<String, Any?> = emptyMap(),
+  /** The instance's Compose modifiers a body that forwards its `modifier` parameter puts on that widget (empty otherwise). */
+  val instanceModifiers: Map<String, PropValue> = emptyMap(),
 )
 
 /** The prefix of the test tag [CanvasEnv.tagNodes] puts on each drawn widget; the document handle follows it. */
@@ -234,7 +236,16 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
       }
       env.component(node.type) != null -> ComponentInstance(node, env.component(node.type)!!, env, items, scopes)
       else -> {
-        val modified = modifierOf(node.modifiers, env, items, scopes)
+        val forwarded = (node.props[COMPONENT_FORWARDS_MODIFIER_PROP] as? PropValue.Lit)?.b == true
+        val frame = env.frame
+        // A body that forwards `modifier` to this widget: the instance's modifiers first (they read the caller's items and
+        // scopes, so a Row's `weight` reaches the instance), then the body's own chain (`modifier.padding(8.dp)`).
+        val start = if (forwarded && frame != null) {
+          modifierOf(frame.instanceModifiers, frame.caller, frame.callerItems, frame.callerScopes)
+        } else {
+          Modifier
+        }
+        val modified = modifierOf(node.modifiers, env, items, scopes, start)
         val modifier = if (env.tagNodes) modified.testTag("$EDITOR_NODE_TAG${env.frame?.handle ?: node.handle.v}") else modified
         val args = CanvasArgs(node.props, env, items, node.type)
         if (!renderGenerated(node.type, args, modifier, CanvasSlots(node, env, items, scopes))) {
@@ -275,13 +286,14 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
     val given = node.props[p]
     args[p] = if (given != null) instanceArgument(given, items, env) else component.defaults[p]
   }
-  val frame = ComponentFrame(handle, node, component, env, items, scopes, stack, args)
+  val forwards = forwardsModifier(body)
+  val frame = ComponentFrame(handle, node, component, env, items, scopes, stack, args, if (forwards) own else emptyMap())
   val inside = env.inComponent(frame)
-  if (own.isEmpty()) {
+  if (own.isEmpty() || forwards) {
     CanvasNode(body, inside, args, ScopeChain.Empty)
   } else {
-    // A Compose-shaped body cannot forward a `modifier` parameter (the recognizer reads a forwarded one as opaque, a placeholder),
-    // so the instance's modifiers wrap the expansion in a Box, as they sit around the call on a device.
+    // A body that does not forward its `modifier` parameter: the instance's modifiers wrap the expansion in a Box, as they sit
+    // around the call on a device.
     val wrapper = DocNode.Widget(
       handle = node.handle,
       type = PLACEHOLDER_BOX,
@@ -292,6 +304,10 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
     CanvasNode(wrapper, inside, items, scopes)
   }
 }
+
+/** Whether [n] or something under it is the widget the body forwards `modifier` to (another component's body is not under it). */
+private fun forwardsModifier(n: DocNode): Boolean =
+  n is DocNode.Widget && ((n.props[COMPONENT_FORWARDS_MODIFIER_PROP] as? PropValue.Lit)?.b == true || n.children.any(::forwardsModifier))
 
 /** The content the instance gives the component's slot [name]: its `slot:<name>` child's, or, for a one-slot component, its own children. */
 private fun slotContent(f: ComponentFrame, name: String): List<DocNode> {
@@ -311,6 +327,13 @@ private fun instanceArgument(v: PropValue, items: Map<String, Any?>, env: Canvas
   is PropValue.Template -> v.parts.joinToString("") { p -> instanceArgument(p, items, env)?.toString().orEmpty() }
   else -> null
 }
+
+/**
+ * The prop the recognizer sets on the widget a component's body forwards its `modifier` parameter to (portal-core's
+ * `COMPONENT_FORWARDS_MODIFIER_PROP`; this published module does not depend on portal-core, so a test in portal-ingest
+ * keeps the two equal).
+ */
+internal const val COMPONENT_FORWARDS_MODIFIER_PROP = "portal.forwardsModifier"
 
 private const val PLACEHOLDER_BOX = "dev.keliver.compose.foundation.layout.Box#1"
 private const val PLACEHOLDER_TEXT = "dev.keliver.compose.material3.Text#7"
@@ -360,8 +383,8 @@ private fun condition(node: DocNode.Widget, env: CanvasEnv, items: Map<String, A
 
 /** A Compose node's modifier map, element by element in chain order, applied through the stubs. */
 @Composable
-private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<String, Any?>, scopes: ScopeChain): Modifier {
-  var m: Modifier = Modifier
+private fun modifierOf(mods: Map<String, PropValue>, env: CanvasEnv, items: Map<String, Any?>, scopes: ScopeChain, modifier: Modifier = Modifier): Modifier {
+  var m: Modifier = modifier
   val heads = mods.keys.filter { '.' !in it && ELEMENT.matches(it) }.sortedBy { it.substringBefore(':').toInt() }
   for (h in heads) {
     val args = mods.filterKeys { it.startsWith("$h.") }.mapKeys { it.key.substringAfter("$h.") }
@@ -414,7 +437,17 @@ internal class CanvasArgs(
 
   /** A Compose value, decoded from its wire JSON with its own codec (null: absent or `null`). */
   public fun <T> value(name: String, codec: KSerializer<T>): T? {
-    val lit = values[name] as? PropValue.Lit ?: return null.also { if (name in values) env.problem("$owner: `$name` is bound; the ED0 canvas draws a bound Compose value at its default") }
+    val given = values[name]
+    val lit = when (given) {
+      is PropValue.Lit -> given
+      // MS4-30: a component's Compose-typed parameter holds its wire JSON (an instance's literal or the signature's default).
+      is PropValue.Bind -> when (val bound = lookup(given.field)) {
+        is String -> PropValue.Lit("c", s = bound)
+        null -> return null
+        else -> return null.also { env.problem("$owner: `$name` is bound; the ED0 canvas draws a bound Compose value at its default") }
+      }
+      else -> return null.also { if (name in values) env.problem("$owner: `$name` is bound; the ED0 canvas draws a bound Compose value at its default") }
+    }
     if (lit.tag != "c") return null
     val json = lit.s ?: return null
     if (json == "null") return null
