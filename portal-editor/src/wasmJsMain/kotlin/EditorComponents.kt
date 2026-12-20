@@ -24,7 +24,10 @@ import dev.keliver.portal.PropChoice
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.PropSpec
 import dev.keliver.portal.WidgetNode
+import dev.keliver.portal.compose.render.CanvasComponent
 import dev.keliver.portal.deserializeTree
+import dev.keliver.portal.document.DocJson
+import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.isColorParamName
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -46,6 +49,71 @@ internal var editorComponents: ComponentRegistry = EmptyComponentRegistry
 internal fun setEditorComponents(reg: ComponentRegistry) {
   editorComponents = reg
 }
+
+/**
+ * MS4-30 follow-up: the Compose-shaped components' bodies as the relay read them (`docBody` in `/components`), what the
+ * generated canvas expands an instance into. Reassigned with the registry.
+ */
+internal var editorComponentBodies: Map<String, DocNode.Widget> = emptyMap()
+  private set
+
+internal fun setEditorComponentBodies(bodies: Map<String, DocNode.Widget>) {
+  editorComponentBodies = bodies
+}
+
+/** The `docBody` of each component in a `/components` response (those of Compose-shaped code), by name. */
+internal fun parseComponentBodies(json: String, report: (String) -> Unit = { println("component bodies: $it") }): Map<String, DocNode.Widget> {
+  val entries = runCatching { Json.parseToJsonElement(json).jsonArray }.getOrElse {
+    report("/components is not a JSON array: no component bodies (${it.message?.take(80)})")
+    return emptyMap()
+  }
+  return buildMap {
+    for (el in entries) {
+      // One malformed entry costs that component its body (it is drawn as a placeholder), not every other component's.
+      runCatching {
+        val o = el.jsonObject
+        val doc = o["docBody"] ?: return@runCatching
+        val root = DocJson.decodeFromString(DocNode.serializer(), doc.toString()) as? DocNode.Widget ?: return@runCatching
+        put(o.getValue("name").jsonPrimitive.content, root)
+      }.onFailure { report("a component's docBody is not read (${it::class.simpleName}: ${it.message?.take(80)}); it is drawn as a placeholder") }
+    }
+  }
+}
+
+/**
+ * [name] as the generated canvas draws an app component, or null when it is none. Expandable when the relay sent its
+ * body; otherwise the canvas draws a placeholder with the registry's diagnostic (an opaque body, a cycle) or, for a
+ * component the relay sent no Compose body for, the plain fact.
+ */
+internal fun canvasComponentOf(
+  name: String,
+  registry: ComponentRegistry = editorComponents,
+  bodies: Map<String, DocNode.Widget> = editorComponentBodies,
+): CanvasComponent? {
+  val spec = registry.spec(name) ?: return null
+  val events = spec.events.mapTo(HashSet()) { it.name }
+  val slots = spec.slots.mapTo(LinkedHashSet()) { it.name }
+  return EditorCanvasComponent(
+    name = name,
+    body = bodies[name],
+    params = spec.paramTypes.keys.filterTo(LinkedHashSet()) { it !in events && it !in slots && it != "modifier" },
+    events = events,
+    defaults = spec.defaults,
+    slots = slots,
+    reason = spec.diagnostic ?: "its definition is not read from Compose code",
+  )
+}
+
+/** A registry component as the generated canvas draws it ([CanvasComponent]; the canvas's published type is the interface). */
+private class EditorCanvasComponent(
+  override val name: String,
+  override val body: DocNode.Widget?,
+  override val params: Set<String>,
+  override val events: Set<String>,
+  override val defaults: Map<String, Any?>,
+  override val slots: Set<String>,
+  override val reason: String?,
+) : CanvasComponent
 
 /**
  * Bumped when something the canvas draws with changes outside the screen's tree — the

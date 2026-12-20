@@ -3004,6 +3004,7 @@ private fun fetchComponents(then: (() -> Unit)? = null) {
   }
   serverGet("/components?project=$currentProject") { txt ->
     setEditorComponents(parseComponents(txt))
+    setEditorComponentBodies(parseComponentBodies(txt))
     if (txt != componentsJsonSeen) {
       componentsJsonSeen = txt
       canvasGeneration.value++ // the canvas redraws every instance from the new definitions
