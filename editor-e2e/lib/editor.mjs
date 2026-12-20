@@ -4,6 +4,7 @@
 // methods; nothing here clicks or edits by script.
 import { argbToRgb, findColor } from './png.mjs';
 import { sleep } from './browser.mjs';
+import { GENERATED } from './vocab.mjs';
 
 export class Relay {
   constructor(port) { this.port = port; this.base = `http://127.0.0.1:${port}`; }
@@ -32,6 +33,8 @@ export class Relay {
     const conv = (n) => ({
       handle: n.handle, type: n.type,
       props: Object.fromEntries(Object.entries(n.props ?? {}).map(([k, v]) => [k, lit(v)])),
+      // A generated node's colours are modifier values (`background`), kept raw: vocab.hasColor reads them.
+      modifiers: n.modifiers ?? {},
       children: (n.children ?? []).map(conv),
     });
     return conv(d.root);
@@ -101,7 +104,12 @@ export class Editor {
   /** The selected node's handle, read from the properties header ("<Type> #<id>…"), or null. */
   async selectedHandle() {
     const h = await this.propsHeader();
-    const m = /#(\d+)/.exec(h ?? '');
+    let m = /#(\d+)/.exec(h ?? '');
+    if (!m && GENERATED) {
+      // The generated panel's header is the type alone; its next line reads "<group> · #<id>".
+      const sub = await this.page.eval(`document.querySelector('.pane.right .card')?.firstElementChild?.nextElementSibling?.textContent ?? null`);
+      m = /· #(\d+)/.exec(sub ?? '');
+    }
     return m ? +m[1] : null;
   }
 

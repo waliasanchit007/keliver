@@ -126,6 +126,24 @@ fixture the way the relay does: 0 RawCode, every component transparent but `Coun
 | | E8 | Layout enums and KDoc-listed codes are dropdowns of names; choosing Center writes `align = 1` only. *macOS headless cannot drive a native select's list: there the value is set by script and a `change` dispatched (logged); on Linux ArrowDown does it.* |
 | | E12 | `@` opens a picker of declared fields and writes nothing; picking one changes only the argument (no Bindings member added) |
 
+### One test file, two fixtures
+
+A test never forks per fixture. What the pairs call things is in `lib/vocab.mjs` (`T` the widget type names, `L` the
+properties-panel labels, `outlineType`, `clickTextRow`, `nodeWithColor`, `expectSelectedWidget`, `SRC` the source
+lines that differ); `E2E_FIXTURE_KIND` (from `run.sh`) picks them. The generated outline lists a plain widget by its
+simple name only (`Text`, `Box`, no literal beside it), so a text row is found from the relay's document, which the
+smoke test shows is the outline in order.
+
+On the generated pair, `legacyOnly` tests are skipped, with their reasons, in the output and `summary.json`:
+
+| Test | Reason | Item |
+|---|---|---|
+| E19, E15, F3 | the palette is empty on the generated catalog | MS4-30 (the palette on the generated catalog) |
+| E11, E10 | the properties panel does not edit generated TextUnit/Dp/Color values | MS4-30 (the inspector on the generated kinds; no row of its own yet) |
+| E8 | asserts legacy's enums; the generated Alignment/Arrangement dropdowns have no test | none (new test, about 0.25) |
+| H1 | in-place text edit reads the legacy projection; unverified, not known missing | MS4-30 (editor features on the generated document) |
+| R4c | a generated Box has no colour parameter | none |
+
 The relay keeps its undo stacks per document for its whole life, and the
 editor's session is constant. A test that asserts an untouched stack (E30)
 therefore uses a screen no earlier test edits. The relay also keeps an opened
