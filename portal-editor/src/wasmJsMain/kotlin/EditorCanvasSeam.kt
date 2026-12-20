@@ -372,9 +372,32 @@ private fun GeneratedDocument() {
   androidx.compose.runtime.key(canvasGeneration.value) {
     val env = remember(doc) { editorCanvasEnv(doc) }
     CanvasProblems.begin(doc)
-    ComposeCanvas(doc, env)
+    ComposeCanvas(componentStaged(doc, canvasShowsComponent.value), env)
     SideEffect { CanvasProblems.flush() }
   }
+}
+
+/** The stage's handle: no document node has it (the stage is selectable by no click; a hit on an absent node is passed over). */
+private const val STAGE_HANDLE = Int.MAX_VALUE.toLong()
+
+/**
+ * K2, as the legacy canvas's `componentStage`: an opened component ([showsComponent]) sits inset (16 dp at the sides, 24
+ * above and below), not flush with the frame's edges, so the selection tag of its root fits above it. A screen is
+ * [doc] unchanged. The stage is a Box the canvas draws, no node of the document.
+ */
+internal fun componentStaged(doc: DocNode, showsComponent: Boolean): DocNode {
+  if (!showsComponent) return doc
+  fun dp(v: Int) = PropValue.Lit("c", s = v.toString())
+  return DocNode.Widget(
+    handle = dev.keliver.portal.document.Handle(STAGE_HANDLE),
+    type = "dev.keliver.compose.foundation.layout.Box#1",
+    modifiers = mapOf(
+      "0:padding#2" to PropValue.Lit("b", b = true),
+      "0:padding#2.horizontal" to dp(16),
+      "0:padding#2.vertical" to dp(24),
+    ),
+    children = listOf(doc),
+  )
 }
 
 /** Owner decision 7: a screen mixing legacy and generated widgets is not drawn; the canvas says why. */

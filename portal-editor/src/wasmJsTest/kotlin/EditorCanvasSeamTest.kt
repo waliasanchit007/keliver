@@ -210,6 +210,30 @@ class EditorCanvasSeamTest {
     }
   }
 
+  /**
+   * K2 (E14): an opened component is drawn inside an inset stage (a Box no document node has the handle of), so its root
+   * is not flush with the frame's top edge; a screen is drawn as it is.
+   */
+  @Test fun anOpenedComponentIsDrawnInsideAnInsetStageAndAScreenIsNot() {
+    val doc = w(5, text, mapOf("text" to lit("one")))
+    assertEquals(doc, componentStaged(doc, showsComponent = false), "a screen is unchanged")
+    val staged = componentStaged(doc, showsComponent = true) as DocNode.Widget
+    assertEquals(listOf<DocNode>(doc), staged.children)
+    assertTrue(staged.modifiers.keys.any { it.startsWith("0:padding") }, "inset by padding")
+    val root = ScopedChildren()
+    val env = CanvasEnv(
+      object : CanvasHost {
+        override val tagNodes: Boolean = true
+      },
+    )
+    val done = canvasOnHost(root) { ComposeCanvas(staged, env) }
+    try {
+      assertEquals(listOf<Int?>(Int.MAX_VALUE), root.widgets.map { editorHandleOf(it.modifier) }, "the stage wraps the component, whose root is inside it")
+    } finally {
+      done()
+    }
+  }
+
   private val componentsJson = """
     [
       {"name":"Badge","props":[{"name":"label","kind":"Text","label":"Label"}],"events":[],"slots":[],
