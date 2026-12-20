@@ -149,7 +149,9 @@ scope is entered twice. The unpaused composition is 6–9 ms simple (≈ 75–10
    (`bindOnlyComposedParks`, on) binds a parked entry only once its park has composed. Otherwise
    the tap composes fresh, takes the non-revealing path, and the parked entry is dropped.
 3. **Stale click lambdas after a bind**
-   (`aBindKeepsAClickLambdaWhoseOnlyChangeIsWhatItCaptured`). `ModifierEventElement` (gate A and
+   (`aBindRefreshesAClickLambdaWhoseOnlyChangeIsWhatItCaptured`; **fixed on main since the 2026-12-05
+   spike: after the merge of 2026-12-20 the test records the fixed behaviour**). Before the fix,
+   `ModifierEventElement` (gate A and
    `keliver-compose-core-compose`) equals every other event element. So
    `Text("Pay", Modifier.clickable { pay(id) })` is **skipped** when a bind changes only `id`, and
    the shell's lambda (id null) stays the handler. A bind in place makes this the common case, but
@@ -531,7 +533,35 @@ iPhone.
 
 ## Decisions
 
-**Decided on 2026-12-05.**
+**Decided by the owner on 2026-12-20** (the slice budget and decision 1; they replace "Still needed"
+below).
+- **(i) The slice budget is a PROVISIONAL tap-delay limit: at most 100 ms of guest work per
+  preparation call on the A12.** It replaces 8 ms, which no real shell meets (A12, one go, p90:
+  simple 70, heavy 283, list 326 ms; the smallest largest slice 32, 120 and 142 ms). A speed spike
+  (branch `feat/nf5-b1-speed`: cheaper shells, slices that respect a small budget) runs in parallel;
+  the limit is tightened before 0.5.0 if it delivers.
+- **(ii) Decision 1, per kind.** The simple kind: **(a) one go.** The heavy and list kinds: **(b)
+  sections at the screen's own blocks** (cards, list rows, top-level children), each at most 100 ms
+  on the A12. A kind whose sections cannot be cut under 100 ms is not prepared: it opens the
+  ordinary way, no worse than today.
+- **(iii) Preparation pauses at touch-down.** After the host's press signal no new preparation work
+  starts (B3's idle policy). A tap fires on finger-up, usually 50-150 ms later, so a running section
+  mostly finishes first.
+
+**B1's gate verdict, against (i)-(iii).**
+- **Feasible with public Compose API: yes** (`PausableComposition`, held effects, locals, one applier
+  fed by two recomposers; the 3.7 table above).
+- **I12, I13 and I14 hold with both recomposer orders: yes** (36 host tests, both orders forced).
+- **The budget, per the provisional limit: met on the A12 numbers for the simple kind** (one go 70 ms
+  p90, 78 in the worst launch, under 100). **Not shown for heavy and list:** one go is 283 and 326 ms,
+  and the sections of (b) were neither built nor measured. The estimate is 2.2-2.9 ms per widget
+  (sections of about 25 widgets = 60-70 ms). If a section cannot be cut under 100 ms the kind is not
+  prepared; that is the stated fallback, not a failure of the gate.
+- **Unverified (the "A12 follow-up" section below):** a tap arriving during a preparation (how often,
+  how long), the touch-down pause in a realistic session, MS4-20d's animated-values arm, the sectioned
+  shells' largest section on the A12, and iOS.
+
+**The earlier rulings, 2026-12-05.**
 - **1: the owner chose (d).** Measure real shells on the A12 first (above: the shells, the Mac
   numbers, the run sheet). Then choose (a) one go or (b) app-structured slices per kind from those
   numbers.
@@ -539,17 +569,13 @@ iPhone.
   (`bindOnlyComposedParks`).
 - **3: the maintainer ruled FIX.** A separate product PR (branch `fix/modifier-event-equality`)
   makes `ModifierEventElement` compare its lambda. This spike does not touch `ModifierEventElement`.
-  Its characterization test (`aBindKeepsAClickLambdaWhoseOnlyChangeIsWhatItCaptured`) stays as it
-  is, recording today's behaviour.
+  Its characterization test recorded the behaviour at the time; on 2026-12-20, with the fix on main
+  merged, it was flipped and renamed `aBindRefreshesAClickLambdaWhoseOnlyChangeIsWhatItCaptured`.
 - **4: the maintainer ruled as written.** The in-band encoding is spike-only.
 
-**Still needed, now that the A12 has run** ("A12 result (2026-12-05)": no real shell fits 8 ms, in
-one go or sliced; the ratio is 11.2–11.9).
-- 1, per kind: (a) or (b). The reading: (a) for the simple kind (70 ms p90), (b) with sections
-  sized to an accepted delay for the heavy and list kinds (283 and 326 ms in one go).
-- New, and confirmed by the A12: **the budget itself.** Either keep 8 ms, and (B) prepares only kinds whose shells fit,
-  which on the estimate is none of the bench's. Or replace it with an accepted tap delay per kind
-  (for example one frame plus the shell's one go), and choose (a) or (b) against that.
+**Was "Still needed" (2026-12-05); decided on 2026-12-20 above:** the per-kind choice (a) or (b) and
+the budget itself. The reading then was (a) for the simple kind and (b) for heavy and list, with an
+accepted tap delay in place of 8 ms.
 
 The options as first written (kept for the record):
 
@@ -579,6 +605,33 @@ The options as first written (kept for the record):
    recommended, with a test; it touches the generator's runtime in both `-compose` modules.
 4. **Wire shape.** The in-band encoding (keys, control entry, events over `onBack`) is spike-only.
    B0 and B4 replace it with `keliver.nav.reveal@1` and real properties (§3.5).
+
+## A12 follow-up (written down, not run: the next batched phone checkpoint)
+
+Nothing below has been run. The run command for what the run sheet already supports is "What the
+phone session runs, in one block" above (`shells` and `heavy`, R = 3); run it again only if the speed
+spike (`feat/nf5-b1-speed`) changes the shells. The four items need more than the sheet has:
+
+- [ ] **(a) A scripted realistic session** counting the taps delayed by preparation, and by how
+  much, with the touch-down pause on. **Missing:** the kit composes its cases in a loop; it has no
+  tap injection and no pause at touch-down (B3 does not exist yet, so the kit stubs it: the guest
+  starts no new slice after a `down` event the host sends over the bridge). Cost: about 1.5
+  agent-days (the stub and its test; a scripted `adb shell input` session of taps and scrolls, the
+  host logging each tap's wait for the Zipline thread).
+- [ ] **(b) MS4-20d's animated-values arm** (section 9's addition: N in {0, 2, 4, 8}, both kinds,
+  plain against animated, interleaved by round). The 2026-12-05 run predates it. **Missing:** the
+  arm exists only in the guest profile (`nf5=fresh,heavy=0,animopen=0+2+4+8,animkind=plain+animated,rounds=5`,
+  JVM QuickJS on the Mac). The sample's guest has no `OpenValues`, so no `x=` value runs it on the
+  phone. Cost: about 1 agent-day (a `B1Kit` mode composing the profile's `OpenValues` rows, a host
+  arm, `analyse.sh` lines for animated minus plain per N, against G ≤ 25).
+- [ ] **(c) The sectioned heavy and list shells' largest section against 100 ms.** **Missing:** the
+  sectioned shells of decision (ii); `B1Shells.kt` has the one-piece shells only. Cost: about 1
+  agent-day (cut at the screen's blocks, a section-per-call loop in `B1Kit`; `analyse.sh` already
+  takes `BUDGET=<ms>`, so `BUDGET=100`). Start from the speed spike's shells if it delivers.
+- [ ] **(d) The iOS simulator ratio** (the simulator against the Mac, same cases). **Missing:** the
+  stage has no iOS side (the guest profile's QuickJS runs on the JVM only). Cost: about 1 agent-day
+  (an iOS host arm calling the same `B1Kit` service, as `scripts/keliver-nf5-a6-ios-sim.sh` does for
+  A6).
 
 ## Unverified
 

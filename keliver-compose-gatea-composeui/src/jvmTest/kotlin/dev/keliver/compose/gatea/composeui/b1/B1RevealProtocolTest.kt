@@ -497,11 +497,12 @@ class B1RevealProtocolTest {
   }
 
   @Test
-  fun aBindKeepsAClickLambdaWhoseOnlyChangeIsWhatItCaptured() = runComposeUiTest {
-    // B1's finding (docs/nf5-b1/README.md, "Stale click lambdas"): ModifierEventElement equals every
-    // other event element, so `Text("Pay", Modifier.clickable { pays += id })` is SKIPPED when the
-    // bind changes only `id`, and the shell's lambda (id null) stays the handler. A characterization:
-    // it fails once the element compares its lambda.
+  fun aBindRefreshesAClickLambdaWhoseOnlyChangeIsWhatItCaptured() = runComposeUiTest {
+    // B1's finding (docs/nf5-b1/README.md, "Stale click lambdas"): ModifierEventElement used to equal
+    // every other event element, so `Text("Pay", Modifier.clickable { pays += id })` was SKIPPED when
+    // the bind changed only `id`, and the shell's lambda (id null) stayed the handler. Main's fix
+    // (the element compares its lambda) is merged, so this now records the FIXED behaviour: the
+    // bound id reaches the handler.
     val f = B1Fixture(this)
     try {
       f.prepare()
@@ -511,7 +512,7 @@ class B1RevealProtocolTest {
       f.tap("Pay")
       f.tap("Buy")
       f.guestSettle()
-      assertEquals(listOf<Int?>(null), f.pays, "the shell's lambda: the hazard")
+      assertEquals(listOf<Int?>(2), f.pays, "the bound lambda: the id the bind brought")
       assertEquals(listOf<Int?>(2), f.buys, "read through a State: the bound id")
     } finally {
       f.close()
