@@ -141,7 +141,46 @@ public data class ExtraRetainedEntry(
    * `BackHandler` in it was enabled when it was last shown. Back bookkeeping.
    */
   @Property(2) @NotData val hostBack: Boolean,
+  /**
+   * NF5 B0 (docs/SHOW_BEFORE_COMPUTE.md 3.5, I14), declared only by a guest that checked the host feature
+   * `keliver.nav.retainedContainer@2`: the entry's state, one of [ENTRY_STATE_SHOWN], [ENTRY_STATE_RETAINED] and
+   * [ENTRY_STATE_PREPARED], or 0, "not declared". A guest that declares none (every guest built before this)
+   * keeps the container's order rule: the last entry is shown and the others are hidden. A `Prepared` entry is
+   * never placed, drawn or used as a back target. Added at extras level 4, with a default, because an older
+   * bundle carries the entry without it.
+   */
+  @Property(3) @NotData val state: Int = 0,
+  /**
+   * The epoch [state] was declared at. The state takes effect only when the entry's content root, an
+   * [ExtraContentEpoch], carries the same epoch (I14); until then the entry is `Pending`. Ignored while [state] is 0.
+   */
+  @Property(4) @NotData val epoch: Int = 0,
   @Children(1) val content: GenBoxScope.() -> Unit,
+)
+
+/** An [ExtraRetainedEntry.state] a guest has not declared: the container's order rule applies. */
+public const val ENTRY_STATE_UNDECLARED: Int = 0
+
+/** The entry is the one on screen (live). */
+public const val ENTRY_STATE_SHOWN: Int = 1
+
+/** The entry stays composed below the shown one and is a back target. */
+public const val ENTRY_STATE_RETAINED: Int = 2
+
+/** The entry is composed ahead of use: measured while idle, never placed or drawn, never a back target. */
+public const val ENTRY_STATE_PREPARED: Int = 3
+
+/**
+ * The content root of a retained entry that declares a state (NF5 B0, I14): [epoch] is the epoch of the route the
+ * content below it was composed for. Whichever composition composes the entry's content emits it as the content's
+ * only root, so the host learns which declaration the content belongs to whatever order the two reach it in.
+ * Structure only; screens never name it. A transparent wrapper: it adds no layout of its own.
+ */
+@Replayable
+@Widget(509)
+public data class ExtraContentEpoch(
+  @Property(1) @NotData val epoch: Int,
+  @Children(1) val content: () -> Unit,
 )
 
 /**

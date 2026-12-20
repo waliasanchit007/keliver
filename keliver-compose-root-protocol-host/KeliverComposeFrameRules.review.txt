@@ -49,6 +49,7 @@ KeliverComposeCore: widget ExposedDropdownMenuDefaultsTrailingIcon
 KeliverComposeCore: widget ExposedDropdownMenuDefaultsTrailingIcon.expanded: kotlin.Boolean
 KeliverComposeCore: widget ExtendedFloatingActionButton x2
 KeliverComposeCore: widget ExtendedFloatingActionButton.expanded: kotlin.Boolean
+KeliverComposeCore: widget ExtraContentEpoch
 KeliverComposeCore: widget ExtraLazyItem
 KeliverComposeCore: widget ExtraRetained
 KeliverComposeCore: widget ExtraRetainedEntry

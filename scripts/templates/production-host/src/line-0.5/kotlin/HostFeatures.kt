@@ -45,6 +45,10 @@ internal object HostFeatures {
   val implemented: Set<String> = implementedWith(cachedFrames)
 
   private fun baseFeatures(): Set<String> = setOf(
+    // NF5 B0: the retained container (core's tags 502/503) applies a guest's entry states with the epoch rule, and measures
+    // a Prepared entry while idle without placing it. Not `retainedContainer@1`: that level is the host's back wiring
+    // (LocalHostBackDispatcher), which TreehouseContent does not provide yet, so no template declares it.
+    "keliver.nav.retainedContainer@2",
     // MS4-04: each unknown tag a loaded bundle uses is reported once (reason schema-mismatch).
     "keliver.schemaMismatchReports@1",
     // MS4-22: the recorded draw modifiers (drawBehind, drawWithContent, graphicsLayer; tags 502-504).

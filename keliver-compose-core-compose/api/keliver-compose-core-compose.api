@@ -87,6 +87,10 @@ public final class dev/keliver/compose/core/compose/ExtraAnimatedContentKt {
 	public static final fun ExtraAnimatedContent (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/ui/Alignment;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/keliver/compose/core/compose/ExtraContentEpochKt {
+	public static final fun ExtraContentEpoch (ILdev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/core/compose/ExtraCrossfadeKt {
 	public static final fun ExtraCrossfade (Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimationSpecWire;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
@@ -100,7 +104,7 @@ public final class dev/keliver/compose/core/compose/ExtraLazyItemKt {
 }
 
 public final class dev/keliver/compose/core/compose/ExtraRetainedEntryKt {
-	public static final fun ExtraRetainedEntry (Ljava/lang/String;ZLdev/keliver/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ExtraRetainedEntry (Ljava/lang/String;ZIILdev/keliver/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/ExtraRetainedKt {
