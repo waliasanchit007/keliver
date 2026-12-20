@@ -71,6 +71,7 @@ class ComponentsJsonTest {
         import androidx.compose.runtime.Composable
         import dev.keliver.compose.foundation.layout.Box
         import dev.keliver.compose.material3.Text
+        import dev.keliver.compose.ui.graphics.Brush
         import dev.keliver.compose.ui.graphics.Color
       """.trimIndent()
       dir.resolve("CountPill.kt").writeText(
@@ -90,7 +91,19 @@ class ComponentsJsonTest {
         $imports
 
         @Composable
-        fun Tinted(label: String, tint: Color) {
+        fun Tinted(label: String, tint: Brush) {
+          Box {
+            Text(text = label, color = tint)
+          }
+        }
+        """.trimIndent(),
+      )
+      dir.resolve("Colored.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun Colored(label: String, tint: Color = Color(0xFF112233)) {
           Box {
             Text(text = label, color = tint)
           }
@@ -105,6 +118,9 @@ class ComponentsJsonTest {
       assertTrue(doc.getValue("type").jsonPrimitive.content.contains("Box#"), doc.toString())
       assertTrue(doc.toString().contains("\"field\":\"label\""), "the parameter is a binding: $doc")
       val tinted = byName.getValue("Tinted").jsonObject
+      val colored = byName.getValue("Colored").jsonObject
+      assertTrue("docBody" in colored, "a Color parameter is a binding now (MS4-30): $colored")
+      assertTrue(colored.getValue("defaults").jsonObject.getValue("tint").jsonPrimitive.content.isNotEmpty(), "its default is the wire JSON: $colored")
       assertFalse("docBody" in tinted, "an opaque body is not shipped")
       assertFalse(tinted.getValue("transparent").jsonPrimitive.content.toBoolean(), tinted.toString())
       assertTrue(tinted.getValue("diagnostic").jsonPrimitive.content.contains("opaque"), tinted.toString())
@@ -115,8 +131,9 @@ class ComponentsJsonTest {
 
   /**
    * A component that declares `modifier: Modifier` is expanded by the canvas (its docBody ships) when its body does not
-   * forward it; the instance's modifiers then wrap the expansion. A body that FORWARDS it (`Box(modifier = modifier)`) is
-   * opaque today: the Compose grammar reads only a `Modifier.…` chain, so it ships a diagnostic and no body, and the canvas
+   * forward it; the instance's modifiers then wrap the expansion. A body that FORWARDS it to one widget
+   * (`Box(modifier = modifier)`) is expanded too (MS4-30: the widget carries `portal.forwardsModifier` and the canvas puts the
+   * instance's modifiers on it); one that forwards it to two widgets is opaque, ships a diagnostic and no body, and the canvas
    * draws the placeholder (with the instance's modifiers on it).
    */
   @Test fun aModifierParameterIsExpandedWhenNotForwardedAndOpaqueWhenForwarded() {
@@ -152,14 +169,29 @@ class ComponentsJsonTest {
         }
         """.trimIndent(),
       )
+      dir.resolve("ForwardingTwice.kt").writeText(
+        """
+        $imports
+
+        @Composable
+        fun ForwardingTwice(label: String, modifier: Modifier = Modifier) {
+          Box(modifier = modifier) {
+            Text(text = label, modifier = modifier)
+          }
+        }
+        """.trimIndent(),
+      )
       Components.rebuild("json-modifier", dir)
       val byName = Json.parseToJsonElement(Components.toJson("json-modifier")).jsonArray.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
       val plain = byName.getValue("Plain").jsonObject
       assertTrue("docBody" in plain, "a component that takes a modifier and does not forward it is expanded: $plain")
       assertTrue(plain.getValue("paramTypes").jsonObject.containsKey("modifier"), plain.toString())
       val forwarding = byName.getValue("Forwarding").jsonObject
-      assertFalse("docBody" in forwarding, "a forwarded modifier is opaque today (a placeholder): $forwarding")
-      assertTrue(forwarding.containsKey("diagnostic"), forwarding.toString())
+      assertTrue("docBody" in forwarding, "a modifier forwarded to one widget is expanded (MS4-30): $forwarding")
+      assertTrue(forwarding.getValue("docBody").toString().contains("portal.forwardsModifier"), "the widget that receives it is marked: $forwarding")
+      val twice = byName.getValue("ForwardingTwice").jsonObject
+      assertFalse("docBody" in twice, "a modifier forwarded to two widgets is opaque (a placeholder): $twice")
+      assertTrue(twice.getValue("diagnostic").jsonPrimitive.content.contains("forwarded to two widgets"), twice.toString())
     } finally {
       dir.deleteRecursively()
     }
