@@ -198,23 +198,46 @@ canvas can draw (totals pinned per cause in the test). The limits below still st
     signature's default), runs the body's events through the instance's own actions, fills each content slot with
     the instance's content for it (its `slot:<name>` child, or for a one-slot component its children; drawn in the
     caller's context, with their own handles), and expands nested components (a cycle, direct or through another
-    component, is a placeholder). *The instance's modifiers*: its Compose modifiers draw on a Box around the
-    expansion (or first on the placeholder's box): a Compose-shaped body cannot forward a `modifier` parameter (the
-    recognizer reads `modifier = modifier` as opaque, below), so the Box is what the device's layout gives a caller's
-    modifiers; they read the caller's items and scopes, so a Row's `weight` or a Column's `align` reaches an instance in it. *Opened component (K2)*: an opened component is drawn inside an inset stage (a Box, 16 dp at the sides and 24 dp above and below, no document node), as on the legacy canvas, so its root's selection tag fits above it; a screen is unchanged. A modifier that is not a Compose element (the recognizer gives an instance the legacy grammar's
+    component, is a placeholder). *The instance's modifiers*: a body that forwards its `modifier` parameter to one widget
+    (below) gets the instance's Compose modifiers ON that widget, before the body's own chain (`modifier.padding(8.dp)`),
+    as the device's call does; any other body draws them on a Box around the expansion (or first on the placeholder's box),
+    which is what the device's layout gives a caller's modifiers. Either way they read the caller's items and scopes, so a
+    Row's `weight` or a Column's `align` reaches an instance in it. *Opened component (K2)*: an opened component is drawn inside an inset stage (a Box, 16 dp at the sides and 24 dp above and below, no document node), as on the legacy canvas, so its root's selection tag fits above it; a screen is unchanged. A modifier that is not a Compose element (the recognizer gives an instance the legacy grammar's
     `Padding.allDp`-style keys) is reported in the problems panel, not drawn. *Selection*: every
     widget of the expansion carries the OUTERMOST instance's handle (`ComponentFrame.handle`), so a click anywhere in
     it selects the instance and a double-click opens the component, as on the legacy canvas; slotted content keeps its
     own handles (it belongs to the caller). *Placeholder*: a component with no body (opaque body, a cycle, a relay
     older than `docBody`) is a tinted box with `▢ <Name>: <reason>` at the instance's place and tagged with it, and
-    the problems panel says `<Name> is an app component drawn as a placeholder: <reason>`. *Opacity*: a body that reads a `Color` (or `Dp`,
-    any Compose-typed) parameter, or forwards a `modifier: Modifier` parameter, is RawCode in the recognizer
-    (the walker's parameter set is scalar kinds and lists; `modifier` is forwarded only at the legacy
-    grammar's single root) so the component is opaque and drawn as a placeholder. Lifting it is NOT cheap on the
-    canvas side alone: the recognizer must read a Compose-typed parameter as a binding (valueParams, the Compose value
-    reader, instance arguments as Compose literals), `ContractWriteBack`/the writer must write such arguments, the
-    inspector needs a control for them, and the canvas must decode a bound `c` literal (a small change in
-    `CanvasArgs.value`); about 1.5-2 agent-days, not done here.
+    the problems panel says `<Name> is an app component drawn as a placeholder: <reason>`. *Opacity* (lifted in part, MS4-30's follow-up): a body that
+    forwards `modifier: Modifier` (declared `modifier: Modifier = Modifier`) to ONE widget, as `Card(modifier = modifier)`
+    or `Card(modifier = modifier.padding(8.dp))`, and a body that reads a `Color`, `Dp`, `TextUnit` or `Shape` parameter, are
+    recognized. *The forwarded modifier*: the widget that receives it carries `portal.forwardsModifier`
+    (`COMPONENT_FORWARDS_MODIFIER_PROP`, which the legacy root forwarding already set) and the body's own chain after
+    `modifier`; the widget need not be the root (an `if` or a `Row` may hold it). A body that forwards it to two widgets is
+    opaque (`the modifier parameter is forwarded to two widgets …`; a legacy root forwarder and a Compose one count as
+    two too); `Modifier.padding(4.dp).then(modifier)` stays opaque with the chain's own reason (`.then(…) is not a
+    generated modifier`), and one that uses the parameter in another expression (`if (c) modifier else Modifier`) with
+    `… uses the modifier parameter other than as the start of a chain`. Passed to an app component positionally
+    (`Foo(modifier)`) the call is RawCode (grammar arguments are named); a local (`val m = modifier`) gives the generic
+    `… is not a Modifier.… chain`; a generated widget's positional `Column(modifier)` binds the parameter and reads as
+    forwarding, like `Column(modifier = modifier)`. *Compose-typed parameters*: such a parameter is a binding in the body, typed (a
+    `Color` parameter feeds only a Color argument; the reason names both types), and its signature default is kept as the
+    value's wire JSON when the value table reads it (`color: Color = Color(0xFF112233)`). An INSTANCE's argument of that
+    type is a Compose literal (a `"c"` value: `Color(0xFF…)`, `12.dp`, `14.sp`, a shape, or a theme reference when the
+    value table reads it) or a binding of the caller's own parameter of the same type; one that is neither is RawCode
+    naming the argument. An instance's `modifier` on Compose-shaped code is now read as a Compose chain (it was RawCode;
+    the legacy grammar's chain stays the fallback). *Write-back*: an instance that holds a Compose value or a Compose
+    modifier chain is written through `ComposeWriteBack` with a catalog entry made from the component's signature
+    (`AppComponentEntry`), so an edit to one argument or one modifier value changes only its token and its inverse gives
+    the file back byte for byte; `ComposeWriteBack` reads a chain that starts at `modifier` and keeps the forwarded
+    parameter when the last own element goes. *Canvas*: `CanvasArgs.value` decodes a bound Compose value (a component
+    parameter holds the wire JSON). *Inspector*: the generated controls (color, Dp, TextUnit, shape) edit an instance's
+    argument (`appComponentComposeRows`, a "Compose arguments" section under the component's own rows). **Stays opaque**:
+    a modifier forwarded to two widgets or used otherwise (above); a Compose-typed parameter whose type is not one of the
+    four (`Brush`, `PaddingValues`, `TextStyle`, a lambda or state type: a placeholder, as before); a Compose-typed
+    argument the value table cannot read (RawCode with its reason); a NEW instance inserted from the palette is still
+    emitted by the legacy emitter without Compose arguments or modifiers (a follow-up). The corpus moved one row:
+    `ItemDetail.kt` `StatCard` (`Card(modifier = modifier, …)`) is read.
   - *Not yet*: the typed-value preview before a commit (E9; the generated canvas redraws on the relay's document), the
     app's guest screen wrapper (K5; it is the legacy guest's), and widgets inside a retained navigation entry
     (`ExtraRetained` draws its own children, undecorated).

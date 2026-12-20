@@ -346,14 +346,14 @@ internal object ComposeSyntax {
    * `Modifier.a(…).b(…)` as its element calls in chain order (`Modifier` alone: none); null when
    * [e] is not a chain that starts at `Modifier` (a variable, `then`, a conditional, …).
    */
-  fun chain(e: KtExpression?): List<KtCallExpression>? {
+  fun chain(e: KtExpression?, root: String = "Modifier"): List<KtCallExpression>? {
     val x = unparen(e) ?: return null
     return when (x) {
-      is KtNameReferenceExpression -> if (x.getReferencedName() == "Modifier") emptyList() else null
+      is KtNameReferenceExpression -> if (x.getReferencedName() == root) emptyList() else null
       is KtDotQualifiedExpression -> {
         val sel = x.selectorExpression as? KtCallExpression ?: return null
         if (sel.calleeExpression !is KtNameReferenceExpression || sel.typeArgumentList != null) return null
-        chain(x.receiverExpression)?.plus(sel)
+        chain(x.receiverExpression, root)?.plus(sel)
       }
       else -> null
     }

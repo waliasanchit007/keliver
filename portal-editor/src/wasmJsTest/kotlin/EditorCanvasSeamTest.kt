@@ -305,6 +305,53 @@ class EditorCanvasSeamTest {
     }
   }
 
+  /**
+   * MS4-30: a component whose body forwards `modifier` to ONE widget and reads a `Color` parameter is drawn as that widget (no
+   * wrapper Box, no placeholder), with the instance's modifier on it and the instance's handle, and reports no problem.
+   */
+  @Test fun anInstanceWithAForwardedModifierAndAColorArgumentIsDrawnNotAPlaceholder() {
+    val chip = dev.keliver.portal.ComponentSpec(
+      name = "Chip",
+      props = emptyList(),
+      events = emptyList(),
+      paramTypes = linkedMapOf("label" to "String", "color" to "Color", "modifier" to "Modifier"),
+      defaults = mapOf("color" to "4278190335"),
+    )
+    val body = w(
+      -1,
+      text,
+      mapOf("text" to PropValue.Bind("label"), "color" to PropValue.Bind("color"), "portal.forwardsModifier" to PropValue.Lit("b", b = true)),
+    )
+    setEditorComponents(dev.keliver.portal.MapComponentRegistry(listOf(chip)))
+    setEditorComponentBodies(mapOf("Chip" to body))
+    try {
+      val padding = mapOf(
+        "0:padding#2" to PropValue.Lit("b", b = true),
+        "0:padding#2.horizontal" to PropValue.Lit("c", s = "20"),
+        "0:padding#2.vertical" to PropValue.Lit("c", s = "20"),
+      )
+      val instance = DocNode.Widget(
+        Handle(100),
+        "Chip",
+        mapOf("label" to lit("New"), "color" to PropValue.Lit("c", s = "4294198070")),
+        padding,
+      )
+      val root = ScopedChildren()
+      val env = editorCanvasEnv(instance, emptyMap())
+      CanvasProblems.begin(instance)
+      val done = canvasOnHost(root) { ComposeCanvas(instance, env) }
+      try {
+        assertEquals(listOf<Int?>(100), root.widgets.map { editorHandleOf(it.modifier) }, "one widget (the body's Text), the instance's")
+        assertEquals(emptyList(), CanvasProblems.problems())
+      } finally {
+        done()
+      }
+    } finally {
+      setEditorComponents(dev.keliver.portal.EmptyComponentRegistry)
+      setEditorComponentBodies(emptyMap())
+    }
+  }
+
   /** [content] in a guest composition whose changes are applied to [root] by the product host; returns its cancel. */
   private fun canvasOnHost(root: ScopedChildren, content: @Composable () -> Unit): () -> Unit {
     val protocol = KeliverComposeHostProtocol.create(Json, ProtocolMismatchHandler.Throwing)

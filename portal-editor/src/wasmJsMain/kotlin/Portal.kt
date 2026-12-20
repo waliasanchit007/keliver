@@ -3608,6 +3608,12 @@ private fun renderProps() {
         it.setAttribute("title", "Edit ${node.type}'s insides — every ${node.type} changes (double-click or Enter)")
       },
     )
+    // MS4-30: the instance's Color/Dp/TextUnit/Shape arguments, with the generated inspector's own controls (a generated document only).
+    if (composeCatalog != null) {
+      (findDocNode(portalDoc.value, node.id.toLong()) as? DocNode.Widget)?.let { doc ->
+        appComponentComposeRows(propsEl, doc, comp, ComposeInspectorEnv(composeCatalog, portalDoc.value) { ops -> sendOps(ops) })
+      }
+    }
   } else {
     propsEl.appendChild(Ui.el("div", "muted", "${node.type} #${node.id}"))
   }
