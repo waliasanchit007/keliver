@@ -30,7 +30,8 @@ export const outlineTypes = (tree) => walk(tree).map((n) => outlineType(n.type))
 
 /**
  * The properties header a selected plain widget shows. The legacy panel says `StyledBox #12`; the generated one
- * says `Box` and puts the handle on the next line (`core · #12`), which `Editor.selectedHandle` reads.
+ * says `Box` (the `#n` on its next line is the widget's overload tag, not the handle); `Editor.selectedHandle` takes
+ * the handle from the selected outline row's place in the relay's document.
  */
 export const widgetHeader = (type, handle) => (GENERATED ? type : `${type} #${handle}`);
 

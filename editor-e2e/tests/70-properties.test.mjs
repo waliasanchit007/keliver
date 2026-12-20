@@ -188,6 +188,7 @@ export default [
   },
   {
     id: 'E12',
+    legacyOnly: 'the generated inspector has no bind/unbind (@) controls on a property row (MS4-30: bindings in the generated inspector; no row yet, the maintainer adds it)',
     title: '@ opens a picker of declared fields and writes nothing; picking one binds it without touching the Bindings interface',
     async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });

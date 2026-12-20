@@ -23,7 +23,16 @@ export class Relay {
 
   /** The screen's document as a plain tree: { handle, type, props: {name: literal|{bind}}, children }. */
   async doc(screen, project = 'default') {
-    const d = JSON.parse(await this.get(`/doc?project=${project}&screen=${screen}`));
+    return this.tree(`/doc?project=${project}&screen=${screen}`);
+  }
+
+  /** A component's body as the same plain tree (its handles are definition-local). */
+  async componentDoc(name, project = 'default') {
+    return this.tree(`/doc?project=${project}&component=${name}`);
+  }
+
+  async tree(path) {
+    const d = JSON.parse(await this.get(path));
     const lit = (v) => {
       if (!v || typeof v !== 'object') return v;
       if ('s' in v) return v.s; if ('i' in v) return v.i; if ('d' in v) return v.d; if ('b' in v) return v.b;
@@ -59,6 +68,7 @@ export class Editor {
 
   /** Opens the editor on [screen] and waits until the outline lists it and the canvas has drawn [readyColor]. */
   async open(screen, { readyColor } = {}) {
+    this.screen = screen;
     await this.relay.setActive(screen);
     const t0 = Date.now();
     await this.page.goto(`${this.url}/?relay=${this.relay.port}`);
@@ -104,13 +114,24 @@ export class Editor {
   /** The selected node's handle, read from the properties header ("<Type> #<id>…"), or null. */
   async selectedHandle() {
     const h = await this.propsHeader();
-    let m = /#(\d+)/.exec(h ?? '');
-    if (!m && GENERATED) {
-      // The generated panel's header is the type alone; its next line reads "<group> · #<id>".
-      const sub = await this.page.eval(`document.querySelector('.pane.right .card')?.firstElementChild?.nextElementSibling?.textContent ?? null`);
-      m = /· #(\d+)/.exec(sub ?? '');
-    }
-    return m ? +m[1] : null;
+    const m = /#(\d+)/.exec(h ?? '');
+    if (m) return +m[1];
+    // The generated panel's header for a plain widget is its type alone, and the `#n` on its next line is the
+    // widget's overload tag (`Box#1`), not the node's handle. The handle is the selected outline row's place in
+    // the relay's document (the outline is the document in order: the smoke test asserts it).
+    if (!GENERATED) return null;
+    const rows = await this.outline();
+    const i = rows.findIndex((r) => r.selected);
+    if (i < 0) return null;
+    // The breadcrumb ("overview › SummaryCard") shows only while a component is open: its last place is the document.
+    const places = await this.page.eval(`(() => {
+      const c = document.querySelector('.crumbs');
+      if (!c || getComputedStyle(c).display === 'none') return null;
+      return [...c.querySelectorAll('.crumb')].map(e => e.textContent.trim()).filter(t => t !== 'Done' && t !== '')
+        .map(t => t.replace(/^[▢◇]\\s*/, ''));
+    })()`);
+    const doc = places?.length > 1 ? await this.relay.componentDoc(places[places.length - 1]) : await this.relay.doc(this.screen);
+    return nodes(doc)[i]?.handle ?? null;
   }
 
   /**

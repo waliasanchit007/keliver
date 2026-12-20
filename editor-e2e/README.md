@@ -142,6 +142,7 @@ On the generated pair, `legacyOnly` tests are skipped, with their reasons, in th
 | E11, E10 | the properties panel does not edit generated TextUnit/Dp/Color values | MS4-30 (the inspector on the generated kinds; no row of its own yet) |
 | E8 | asserts legacy's enums; the generated Alignment/Arrangement dropdowns have no test | none (new test, about 0.25) |
 | H1 | in-place text edit reads the legacy projection; unverified, not known missing | MS4-30 (editor features on the generated document) |
+| E18, F1, E12 | the generated inspector has no bind/unbind (@) controls on a property row | MS4-30 (bindings in the generated inspector; no row yet) |
 | R4c | a generated Box has no colour parameter | none |
 
 The relay keeps its undo stacks per document for its whole life, and the
