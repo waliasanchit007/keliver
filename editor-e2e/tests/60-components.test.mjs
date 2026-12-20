@@ -272,7 +272,6 @@ export default [
   },
   {
     id: 'E18',
-    legacyOnly: 'the generated inspector has no bind/unbind (@) controls on a property row (MS4-30: bindings in the generated inspector; no row yet, the maintainer adds it)',
     title: 'an edit the relay refuses leaves the pill at "Change refused" (not "Saved") and the file unchanged',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
@@ -301,7 +300,6 @@ export default [
   },
   {
     id: 'F1',
-    legacyOnly: 'the generated inspector has no bind/unbind (@) controls on a property row (MS4-30: bindings in the generated inspector; no row yet, the maintainer adds it)',
     title: 'after a refusal re-renders the panel, Backspace and Delete delete nothing; from the outline Delete deletes and Undo restores',
     async run({ page, editor, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });

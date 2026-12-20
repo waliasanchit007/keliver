@@ -5,7 +5,7 @@ import path from 'node:path';
 import { equal, ok } from '../lib/assert.mjs';
 import { changedLines, changedSources, expectBytes, snapshot, waitForFile } from '../lib/fixture.mjs';
 import { sleep } from '../lib/browser.mjs';
-import { clickTextRow, L, SRC } from '../lib/vocab.mjs';
+import { clickTextRow, DIVIDER, L, SRC } from '../lib/vocab.mjs';
 import { COLORS } from './fixture-map.mjs';
 
 const overviewKt = (dir) => path.join(dir, 'src/screens/overview.kt');
@@ -97,22 +97,22 @@ export default [
   },
   {
     id: 'E19',
-    legacyOnly: 'its first half inserts a Divider from the palette, and the generated editor\'s palette is empty ("Search 0 widgets": the shell\'s palette reads editorCatalog) (MS4-30, "the palette on the generated catalog"); the Max lines half needs the same Divider import step, so the test is not split',
     title: 'an insert (new import) and a new argument, each undone, leave the .kt file byte-identical',
-    async run({ page, editor, fixtureDir, log }) {
+    async run({ page, editor, relay, fixtureDir, log }) {
       await editor.open('overview', { readyColor: COLORS.summaryCard });
       const file = overviewKt(fixtureDir);
       const original = fs.readFileSync(file, 'utf8');
       const pristine = snapshot(fixtureDir);
-      ok(!/import dev\.keliver\.material\.compose\.Divider\b/.test(original), 'the screen does not import Divider yet');
+      const importLine = `import ${DIVIDER.importPkg}.${DIVIDER.name}\n`;
+      ok(!original.includes(importLine.trim()), `the screen does not import ${DIVIDER.name} yet`);
 
       // 1. Click-to-insert a Divider into the selected root Column: the file gains its call and its import.
       await editor.clickOutlineRow(0);
       await editor.clickOn('.pane.left input'); // the palette's search box
-      await page.type('Divider');
-      await editor.clickOn('.pal-row .t', 'Divider', { exact: true });
-      const inserted = await waitForFile(file, (t) => /\n\s*Divider\(/.test(t), { message: 'the Divider was never written' });
-      ok(/import dev\.keliver\.material\.compose\.Divider\n/.test(inserted), 'the insert added the Divider import');
+      await page.type(DIVIDER.name);
+      await editor.clickOn('.pal-row .t', DIVIDER.name, { exact: true });
+      const inserted = await waitForFile(file, (t) => new RegExp(`\\n\\s*${DIVIDER.name}\\(`).test(t), { message: `the ${DIVIDER.name} was never written` });
+      ok(inserted.includes(importLine), `the insert added the ${DIVIDER.name} import`);
       log(`insert: ${JSON.stringify(changedSources(pristine, snapshot(fixtureDir)))}`);
       await page.click(1, 1);
       await editor.clickUndo();
@@ -120,9 +120,9 @@ export default [
 
       // 2. Set a property the call does not pass yet (Max lines): the argument is
       // added; undo must remove it and leave the others in the author's order.
-      await editor.clickOutlineRowOf('StyledText', 'Synced this morning');
-      const f = await editor.propField('Max lines');
-      ok(f, 'the StyledText has a Max lines field');
+      await clickTextRow(editor, relay, 'overview', 'Synced this morning');
+      const f = await editor.propField(L.maxLines);
+      ok(f, `the text has a ${L.maxLines} field`);
       await page.click(f.x, f.y);
       await page.press('Backspace');
       await page.press('Backspace');
