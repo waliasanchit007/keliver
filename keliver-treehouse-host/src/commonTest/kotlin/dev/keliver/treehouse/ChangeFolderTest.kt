@@ -638,6 +638,180 @@ class ChangeFolderTest {
     assertThat(bytes).contains("Loud")
   }
 
+  private val jsonTextRules = FrameFoldRules(
+    replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+    replayableModifiers = setOf(7),
+    knownWidgetProperties = TestSchema.knownWidgetProperties,
+    knownModifierProperties = mapOf(7 to setOf("block", "actions", "mode")),
+    textModifierProperties = mapOf(7 to setOf("block", "actions")),
+    textPathModifierProperties = mapOf(7 to mapOf("block" to setOf("@scope"), "actions" to setOf("@json:[].l", "@json:[].t"))),
+  )
+
+  // MS4-36 (8): a recorded scope's block, one level deep (an `inset` holding a `drawText`), a semantics label, and an action list.
+  private val scopeBlock = """
+    [{"c":819,"a":{"start":[0,0],"strokeWidth":2.0}},
+     {"c":837,"a":{"horizontal":4.0},"b":{"block":[{"c":846,"a":{"text":["SECRETDRAW",[["s","SECRETKIND",0,3]]],"maxLines":2}},
+                                                   {"c":847,"a":{"text":"SECRETPLAIN","topLeft":[1,2]}}]}},
+     {"c":920,"a":{"contentDescription":"SECRETDESC"}},
+     {"c":800,"a":{"pathData":"M0 0 L10 10"}}]
+  """.trimIndent()
+  private val actionList = """[{"k":1,"l":"SECRETLABEL","n":true},{"k":9,"l":"x","t":"SECRETTEXT"}]"""
+
+  private fun jsonTextFold(content: String): String {
+    val folder = testFolder(jsonTextRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement(content)),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(
+          2,
+          ModifierElement(
+            ModifierTag(7),
+            buildJsonObject {
+              put("block", scopeBlock)
+              put("actions", actionList)
+              put("mode", "kept-code")
+            },
+          ),
+        ),
+        add(1, 1, 2, 0),
+      ),
+    )
+    return bytesOf((folder.fold() as FoldResult.Folded).snapshot)
+  }
+
+  @Test fun shellReplacesTheTextOfARecordedScopeBlockAndOfAJsonActionListAndKeepsTheCodes() {
+    val bytes = jsonTextFold("shell")
+    for (secret in listOf("SECRETDRAW", "SECRETKIND", "SECRETPLAIN", "SECRETDESC", "SECRETLABEL", "SECRETTEXT")) {
+      assertThat(bytes).doesNotContain(secret)
+    }
+    // Kept: command tags, numbers, the annotated string's structure, a path's data, the mode.
+    assertThat(bytes).contains("M0 0 L10 10")
+    assertThat(bytes).contains("kept-code")
+    assertThat(bytes).contains("maxLines")
+    assertThat(bytes).contains("strokeWidth")
+  }
+
+  @Test fun theReplacedBlockIsStillABlockWithItsNestedCommandsInPlace() {
+    val folder = testFolder(jsonTextRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("block", scopeBlock) })),
+        add(1, 1, 2, 0),
+      ),
+    )
+    val element = (folder.fold() as FoldResult.Folded).snapshot.changes
+      .filterIsInstance<ModifierChange>().single { it.id == Id(2) }.elements.single()
+    val block = Json.parseToJsonElement((element.value as JsonObject).getValue("block").let { (it as JsonPrimitive).content }) as JsonArray
+    assertThat(block.size).isEqualTo(4)
+    val nested = (((block[1] as JsonObject)["b"] as JsonObject).getValue("block") as JsonArray)
+    assertThat(nested.size).isEqualTo(2)
+    assertThat(((nested[0] as JsonObject)["a"] as JsonObject).getValue("maxLines")).isEqualTo(JsonPrimitive(2))
+    // The plain `String` text keeps its line count (it has one line) and is as long as before, in placeholder characters.
+    val plain = ((nested[1] as JsonObject)["a"] as JsonObject).getValue("text") as JsonPrimitive
+    assertThat(plain.content.contains('\n')).isEqualTo(false)
+  }
+
+  @Test fun wholeKeepsARecordedScopeBlockAsItIs() {
+    val bytes = jsonTextFold("whole")
+    for (kept in listOf("SECRETDRAW", "SECRETPLAIN", "SECRETDESC", "SECRETLABEL", "SECRETTEXT")) {
+      assertThat(bytes).contains(kept)
+    }
+  }
+
+  @Test fun aBlockThatIsNotJsonHasEveryStringReplaced() {
+    val folder = testFolder(jsonTextRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("block", "not json SECRETBROKEN") })),
+        add(1, 1, 2, 0),
+      ),
+    )
+    val bytes = bytesOf((folder.fold() as FoldResult.Folded).snapshot)
+    assertThat(bytes).doesNotContain("SECRETBROKEN")
+  }
+
+  @Test fun theCodeArgumentsTheFoldKeepsAreThese() {
+    // The fold keeps these names' strings and replaces every other string of a block.
+    assertThat(recordedScopeCodeArgs).isEqualTo(setOf("pathData", "fontFeatureSettings", "mask"))
+  }
+
+  private fun scopeFold(block: String): String {
+    val folder = testFolder(jsonTextRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("block", block) })),
+        add(1, 1, 2, 0),
+      ),
+    )
+    return bytesOf((folder.fold() as FoldResult.Folded).snapshot)
+  }
+
+  // A newer guest's text argument (the host's list has never heard of it) must not reach a Shell frame.
+  @Test fun shellReplacesAStringUnderAnArgumentNameTheHostDoesNotKnow() {
+    val bytes = scopeFold("""[{"c":846,"a":{"label":"SECRETNEWARG","nested":{"deeper":["SECRETDEEP"]},"maxLines":2}}]""")
+    assertThat(bytes).doesNotContain("SECRETNEWARG")
+    assertThat(bytes).doesNotContain("SECRETDEEP")
+    assertThat(bytes).contains("maxLines")
+  }
+
+  // The recorder's real wire for a value: `{"call": tag, "args": {...}}`, here an annotated string whose annotations hold
+  // a span style with a font feature (a code) and a link-like string argument, inside `drawText`'s `text` and `placeholders`.
+  @Test fun shellReplacesTheTextOfAnAnnotatedStringInTheRecordersWireAndKeepsItsCodes() {
+    val bytes = scopeFold(
+      """[{"c":846,"a":{
+        "text":{"call":495,"args":{"text":"SECRETANN","annotations":[
+          {"call":601,"args":{"item":{"call":602,"args":{"fontFeatureSettings":"smcp","verbatim":"SECRETVERB","url":"SECRETURL"}},"start":0,"end":3}}]}},
+        "placeholders":[{"call":601,"args":{"item":{"call":603,"args":{"tag":"SECRETRANGETAG","width":{"call":1,"args":{"value":"inf"}}}},"start":0,"end":1}}],
+        "size":["inf","NaN"]}}]""",
+    )
+    for (secret in listOf("SECRETANN", "SECRETVERB", "SECRETURL", "SECRETRANGETAG")) assertThat(bytes).doesNotContain(secret)
+    assertThat(bytes).contains("smcp")
+    assertThat(bytes).contains("inf")
+    assertThat(bytes).contains("NaN")
+    assertThat(bytes).contains("495")
+  }
+
+  // The progress fraction is held back for the owner's decision (#448): Shell drops the command, keeps the others in order.
+  @Test fun shellDropsTheProgressBarRangeInfoCommand() {
+    val bytes = scopeFold(
+      """[{"c":920,"a":{"contentDescription":"d"}},{"c":935,"a":{"progressBarRangeInfo":{"call":1,"args":{"current":0.37}}}},{"c":940,"a":{"testTag":"t"}}]""",
+    )
+    assertThat(bytes).doesNotContain("0.37")
+    assertThat(bytes).doesNotContain("progressBarRangeInfo")
+    assertThat(bytes).contains("920")
+    assertThat(bytes).contains("940")
+  }
+
+  @Test fun wholeKeepsTheProgressBarRangeInfoCommand() {
+    val folder = testFolder(jsonTextRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("whole")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("block", """[{"c":935,"a":{"progressBarRangeInfo":0.37}}]""") })),
+        add(1, 1, 2, 0),
+      ),
+    )
+    assertThat(bytesOf((folder.fold() as FoldResult.Folded).snapshot)).contains("0.37")
+  }
+
   @Test fun aNonObjectModifierValueBlocksWhereTheRulesNameItsProperties() {
     val folder = testFolder()
     folder.apply(

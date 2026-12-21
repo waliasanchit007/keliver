@@ -284,6 +284,14 @@ class PerFrameTwoInputTest {
     }
   }
 
+  @Test fun aPlainProductIsAProductNotAShiftedOneWithNoShift() {
+    // k = 0 and m = 1 is `Prod` (review of #512): the shifted form is for what needs a shift or a scale.
+    val s = swipe(progress = 0.4f)
+    val fill = anim(0.8f, label = "fill")
+    val form = compile(perFrameFloat("p * q") { s.progress() * fill.value })
+    assertTrue(component(form) is PerFrameComponent.Prod, "${component(form)}")
+  }
+
   @Test fun aProductAtAProgressOfZeroWithAnOffsetIsStillFound() {
     val s = swipe(progress = 0f)
     val fill = anim(1f, label = "fill")

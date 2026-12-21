@@ -2297,11 +2297,48 @@ and a `Shell` frame has the live host's height.
 **Costed, not built** (agent-days; (1), (3), (4), (9) and (10) are done): (5) the pagers' auto-advance held for `LocalContentShown`:
 the generated group has no host-side auto-advance (Compose's `HorizontalPager` has none; an app's is a guest `LaunchedEffect` that
 starts when the guest composes, hidden), so the hold needs a guest-visible signal (a host report of "shown", read by a new guest API),
-a design choice for the owner, about 1 with the design and the host test; (8) `Semantics` and the draw scopes: the three draw scopes'
-recorded `block` can hold `drawText` text, which `Shell` would keep inside a `@StyleToken` value, so they need a text path into the
-block's JSON, and `ExtraSemantics`' `block` and `actions` carry labels and descriptions, which need the same: about 1.5;
+a design choice for the owner, about 1 with the design and the host test; (8) is built, in the next section;
 `ExtraProgressSemantics` (numbers only) replays as soon as the progress fraction's review line is decided (the owner's question), 0.1;
 (7)'s recorder guard, 0.25 once decided. (The texts Material does not lay out, U82, are done: a text not in the composition answers with its own line lengths.)
+
+### The draw-scope and semantics text paths (MS4-36 item (8), slice 2d)
+
+`Modifier.drawBehind {}`, `drawWithContent {}`, `graphicsLayer {}` and `Modifier.semantics {}` are `@Replayable`. Each carries a
+recorded block as a JSON `String`, which can hold text (`drawText`'s, a content description, a test tag, an action's label), so
+`Shell` needed a text path into JSON held in a `String`:
+
+- **`@TextPaths` on a `String` that holds JSON** (the parser refused it before: "a String is text with no path"). Two kinds of path,
+  `"@scope"` (a recorded scope block: the text arguments of every command, at any depth, including the blocks nested in `inset`,
+  `withTransform` and the like) and `"@json:<path>"` (a path inside the parsed JSON, the existing path syntax: `ExtraSemantics.actions`
+  is `@json:[].l` and `@json:[].t`). A path starting with `@` on a non-`String` is refused. The wire is unchanged.
+- **The fold** (`ChangeFolder.replaceInJsonText`) parses the string, replaces the text, writes it back as JSON. Which arguments of a
+  recorded command are CODES is a list by name, `recordedScopeCodeArgs` (`pathData`, `fontFeatureSettings`, `mask`, at any depth, and the
+  number sentinels `"inf"`, `"-inf"`, `"NaN"`); **every other string of a block is replaced** (fail-closed: bundles ship ahead of
+  hosts, so a text argument a newer guest sends, under a name this host has never heard of, must not be stored). The first version
+  listed the text arguments and kept the rest; the review (#521) found it failed open. `RecordedScopeTextArgsTest` (generator) reads
+  both generated replays (`GeneratedScopeReplay.kt` and `GeneratedReplay.kt`, which decodes the values nested in an argument) and
+  holds the set of every string-read argument to a reviewed set, so a new one fails the build until a reviewer calls it text or a
+  code. A block that is not JSON has every string replaced.
+- **The progress command is dropped.** `semantics { progressBarRangeInfo = … }` (command 935) carries a determinate progress fraction,
+  the value `ExtraProgressSemantics` is held back for (the owner's open #448 progress-fraction decision), so `Shell` drops the command
+  from the block (`PROGRESS_BAR_RANGE_INFO_COMMAND`, held to the generated tag by `RecordedScopeTextArgsTest`); `Whole` keeps it. **Tied
+  to that decision:** when the owner decides, both this drop and `ExtraProgressSemantics` follow it.
+- **Classification:** the three scopes' `onSize` is `@NotData` and the scopes are `@HostReport` (a size report to the guest is not
+  input: the screen is recorded at all). `ExtraSemantics`: the two toggles and `onAction` are `@NotData`; the eight scroll-axis range
+  members are `@NeverCached` (live numbers of the guest's scroller; a frame has no range, as a node not yet described). A replayed
+  frame offers **no semantics action** (`applyExtraSemantics`: nothing would answer it, and a label may be a placeholder).
+  Review list: 4 modifier lines (`FrameReplaySemanticsActionsTest` holds the no-action rule: replayed, no
+  `OnClick`; live, one).
+- **Tests:** `ChangeFolderTest` (5 new: the replaced block keeps its nested commands, `Whole` keeps all text, a non-JSON block is
+  fully replaced, the argument list is pinned), `FrameRulesParserTest` (3), `RecordedScopeTextArgsTest`, and in the corpus gate
+  `theDrawScopesAndSemanticsReplayAndShellKeepsNoGuestText`: `Whole` replays pixel-equal and keeps the text; `Shell` stores none of
+  the four secrets (a drawn text, a description, a tag, an action label) and keeps its height; with no text a `Shell` frame is
+  pixel-equal to the live host.
+- **Ratchets:** unchanged. Pixel pass 549 samples: 480 equal, 28 differ, 41 not recorded, 0 failed; `Shell` pass 508 equal, 0
+  differing in height, 41 not recorded (the checked-in lists were not edited: the generated corpus has no sample that uses these
+  modifiers, so the new coverage is the dedicated test above, not the ratchet). The iOS simulator was not run (it lists nothing new).
+- **Not done:** `ExtraProgressSemantics` (owner's progress-fraction decision), the focus family, `draggable`, nested scroll, `transformable`,
+  `anchoredDraggable` and `scrollable` stay fail-closed; `ExtraInlineContent` and `ExtraShimmer` stay off.
 
 ## 8. Alternatives considered and rejected
 

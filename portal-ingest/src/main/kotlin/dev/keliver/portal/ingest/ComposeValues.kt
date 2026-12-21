@@ -1140,9 +1140,18 @@ internal object ComposeValues {
     }
     if (c.args.any { it.getArgumentName() == null }) return null
     var s = base
+    // MS4-49b's remaining fields (design §38): each is read to its wire value and decoded with the codec, so the style is what
+    // the guest's own decode of the same wire gives.
+    val rest = LinkedHashMap<String, JsonElement>()
     for (a in c.args) {
       val v = a.getArgumentExpression() ?: return null
-      s = when (a.getArgumentName()!!.asName.asString()) {
+      val key = a.getArgumentName()!!.asName.asString()
+      if (key in TEXT_STYLE_REST_KEYS) {
+        if (key in rest) return null
+        rest[key] = textStyleField(key, v) ?: return null
+        continue
+      }
+      s = when (key) {
         "color" -> s.copy(color = color(v) ?: return null)
         "fontSize" -> s.copy(fontSize = textUnit(v) ?: return null)
         "fontWeight" -> s.copy(fontWeight = fontWeight(v) ?: return null)
@@ -1155,7 +1164,147 @@ internal object ComposeValues {
         else -> return null
       }
     }
+    // `alpha` means something only with a `brush` (Compose's `TextStyle(brush, alpha, …)` overload).
+    if ("alpha" in rest && "brush" !in rest) return null
+    if (rest.isNotEmpty()) {
+      val extra = TextStyleCodec.fromJson(JsonObject(mapOf("set" to JsonObject(rest))))
+      s = s.merge(extra)
+    }
     return s
+  }
+
+  /** The keys of a `TextStyle(…)` call that [textStyleField] reads (the ones past the first nine). */
+  private val TEXT_STYLE_REST_KEYS: Set<String> = TextStyleCodec.KEYS - setOf(
+    "color", "fontSize", "fontWeight", "fontStyle", "fontFamily", "letterSpacing", "textDecoration", "textAlign", "lineHeight",
+  )
+
+  private fun finiteFloat(e: KtExpression): Float? = floatArgument(e)?.takeIf { it.isFinite() }
+
+  private fun wireInt(v: Int?): JsonElement? = v?.let { JsonPrimitive(it) }
+
+  private fun wireFloat(v: Float?): JsonElement? = v?.let { JsonPrimitive(it) }
+
+  /** A `TextStyle` field past the first nine, read to the wire value the style's codec carries under [key]. */
+  private fun textStyleField(key: String, v: KtExpression): JsonElement? = when (key) {
+    "fontFeatureSettings" -> stringLiteral(v)
+    "background" -> color(v)?.let(ColorCodec::toJson)
+    "fontSynthesis" -> wireInt(named(v, "FontSynthesis", FONT_SYNTHESES))
+    "textDirection" -> wireInt(named(v, "TextDirection", TEXT_DIRECTIONS))
+    "hyphens" -> wireInt(named(v, "Hyphens", HYPHENS))
+    "textMotion" -> wireInt(named(v, "TextMotion", TEXT_MOTIONS))
+    "lineBreak" -> wireInt(named(v, "LineBreak", LINE_BREAKS))
+    "baselineShift" -> wireFloat(
+      named(v, "BaselineShift", BASELINE_SHIFTS)
+        ?: call(v)?.takeIf { it.receiver == null && it.name == "BaselineShift" && it.args.size == 1 }?.arg(0, "multiplier")?.let(::finiteFloat),
+    )
+    "textGeometricTransform" -> call(v)?.takeIf { it.receiver == null && it.name == "TextGeometricTransform" && it.args.size <= 2 }?.let { c ->
+      val scaleX = c.arg(0, "scaleX")?.let(::finiteFloat) ?: if (c.arg(0, "scaleX") == null) 1f else return null
+      val skewX = c.arg(1, "skewX")?.let(::finiteFloat) ?: if (c.arg(1, "skewX") == null) 0f else return null
+      buildJsonObject {
+        put("scaleX", JsonPrimitive(scaleX))
+        put("skewX", JsonPrimitive(skewX))
+      }
+    }
+    "localeList" -> call(v)?.takeIf { it.receiver == null && it.name == "LocaleList" && it.args.size == 1 }
+      ?.arg(0, "languageTags")?.let(::stringLiteral)?.jsonPrimitive?.content
+      ?.let { tags -> JsonArray(tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.map { JsonPrimitive(it) }) }
+    "shadow" -> shadowWire(v)
+    "brush" -> call(v)?.takeIf { it.receiver == null && it.name == "SolidColor" && it.args.size == 1 }
+      ?.arg(0, "value")?.let(::color)?.let { JsonArray(listOf(JsonPrimitive("s"), ColorCodec.toJson(it))) }
+    "alpha" -> wireFloat(finiteFloat(v))
+    "drawStyle" -> drawStyleWire(v)
+    "textIndent" -> textIndentWire(v)
+    "platformStyle" -> platformStyleWire(v)
+    "lineHeightStyle" -> lineHeightStyleWire(v)
+    else -> null
+  }
+
+  private fun shadowWire(v: KtExpression): JsonElement? {
+    val c = call(v)?.takeIf { it.receiver == null && it.name == "Shadow" && it.args.size <= 3 } ?: return null
+    val color = c.arg(0, "color")?.let(::color) ?: if (c.arg(0, "color") == null) Color(0xFF000000) else return null
+    var x = 0f
+    var y = 0f
+    c.arg(1, "offset")?.let { o ->
+      if (path(o) == listOf("Offset", "Zero")) return@let
+      val oc = call(o)?.takeIf { it.receiver == null && it.name == "Offset" && it.args.size == 2 } ?: return null
+      x = oc.arg(0, "x")?.let(::finiteFloat) ?: return null
+      y = oc.arg(1, "y")?.let(::finiteFloat) ?: return null
+    }
+    val blur = c.arg(2, "blurRadius")?.let(::finiteFloat) ?: if (c.arg(2, "blurRadius") == null) 0f else return null
+    return buildJsonObject {
+      put("color", ColorCodec.toJson(color))
+      put("x", JsonPrimitive(x))
+      put("y", JsonPrimitive(y))
+      put("blur", JsonPrimitive(blur))
+    }
+  }
+
+  private fun drawStyleWire(v: KtExpression): JsonElement? {
+    if (path(v) == listOf("Fill")) return JsonArray(listOf(JsonPrimitive("f")))
+    val c = call(v)?.takeIf { it.receiver == null && it.name == "Stroke" && it.args.size <= 4 } ?: return null
+    val width = c.arg(0, "width")?.let(::finiteFloat) ?: if (c.arg(0, "width") == null) 0f else return null
+    val miter = c.arg(1, "miter")?.let(::finiteFloat) ?: if (c.arg(1, "miter") == null) 4f else return null
+    val cap = c.arg(2, "cap")?.let { named(it, "StrokeCap", STROKE_CAPS) ?: return null } ?: 0
+    val join = c.arg(3, "join")?.let { named(it, "StrokeJoin", STROKE_JOINS) ?: return null } ?: 0
+    return JsonArray(listOf(JsonPrimitive("s"), JsonPrimitive(width), JsonPrimitive(miter), JsonPrimitive(cap), JsonPrimitive(join)))
+  }
+
+  private fun textIndentWire(v: KtExpression): JsonElement? {
+    val zero = buildJsonObject {
+      put("firstLine", TextUnitCodec.toJson(0.sp))
+      put("restLine", TextUnitCodec.toJson(0.sp))
+    }
+    if (path(v) == listOf("TextIndent", "None")) return zero
+    val c = call(v)?.takeIf { it.receiver == null && it.name == "TextIndent" && it.args.size <= 2 } ?: return null
+    val first = c.arg(0, "firstLine")?.let(::textUnit) ?: if (c.arg(0, "firstLine") == null) 0.sp else return null
+    val rest = c.arg(1, "restLine")?.let(::textUnit) ?: if (c.arg(1, "restLine") == null) 0.sp else return null
+    return buildJsonObject {
+      put("firstLine", TextUnitCodec.toJson(first))
+      put("restLine", TextUnitCodec.toJson(rest))
+    }
+  }
+
+  /** `PlatformTextStyle(spanStyle = PlatformSpanStyle.Default, paragraphStyle = PlatformParagraphStyle.Default)`: a guest can build no other. */
+  private fun platformStyleWire(v: KtExpression): JsonElement? {
+    val c = call(v)?.takeIf { it.receiver == null && it.name == "PlatformTextStyle" && it.args.size <= 2 } ?: return null
+    val span = c.arg(0, "spanStyle")
+    val paragraph = c.arg(1, "paragraphStyle")
+    if (span != null && path(span) != listOf("PlatformSpanStyle", "Default")) return null
+    if (paragraph != null && path(paragraph) != listOf("PlatformParagraphStyle", "Default")) return null
+    return buildJsonObject {
+      if (span != null) put("spanStyle", buildJsonObject { })
+      if (paragraph != null) put("paragraphStyle", buildJsonObject { })
+    }
+  }
+
+  private fun lineHeightStyleWire(v: KtExpression): JsonElement? {
+    fun wire(alignment: Float, trim: Int, mode: Int): JsonElement = buildJsonObject {
+      put("alignment", JsonPrimitive(alignment))
+      put("trim", JsonPrimitive(trim))
+      put("mode", JsonPrimitive(mode))
+    }
+    if (path(v) == listOf("LineHeightStyle", "Default")) return wire(-1f, 17, 0)
+    val c = call(v)?.takeIf { it.receiver == null && it.name == "LineHeightStyle" && it.args.size in 2..3 } ?: return null
+    val alignmentExpr = c.arg(0, "alignment") ?: return null
+    val alignment = lineHeightAlignment(alignmentExpr) ?: return null
+    val trim = c.arg(1, "trim")?.let { lineHeightPart(it, "Trim", LINE_HEIGHT_TRIMS) } ?: return null
+    val mode = c.arg(2, "mode")?.let { lineHeightPart(it, "Mode", LINE_HEIGHT_MODES) ?: return null } ?: 0
+    return wire(alignment, trim, mode)
+  }
+
+  /** `LineHeightStyle.<part>.<name>`: the nested class is named through its outer one. */
+  private fun <T> lineHeightPart(e: KtExpression, part: String, values: Map<String, T>): T? {
+    val p = path(e) ?: return null
+    return if (p.size == 3 && p[0] == "LineHeightStyle" && p[1] == part) values[p[2]] else null
+  }
+
+  private fun lineHeightAlignment(e: KtExpression): Float? {
+    lineHeightPart(e, "Alignment", LINE_HEIGHT_ALIGNMENTS)?.let { return it }
+    val c = call(e)?.takeIf {
+      it.name == "Alignment" && it.args.size == 1 && it.receiver?.let(::path) == listOf("LineHeightStyle")
+    } ?: return null
+    // The constructor's own check: [0..1] or -1.
+    return c.arg(0, "topRatio")?.let(::finiteFloat)?.takeIf { it in 0f..1f || it == -1f }
   }
 
   private fun fontWeight(e: KtExpression): FontWeight? {
@@ -1383,9 +1532,15 @@ internal object ComposeValues {
         "fontFamily" -> FONT_FAMILY
         "textDecoration" -> TEXT_DECORATION
         "textAlign" -> TEXT_ALIGN
-        else -> error(k)
+        else -> null
       }
-      val sp = spell(type, Json.encodeToString(JsonElement.serializer(), v))
+      // Every key the style's codec writes is spelled; one it does not know (a newer wire) is a refusal with its name, never a crash
+      // whose message is the bare key.
+      val sp = if (type != null) {
+        spell(type, Json.encodeToString(JsonElement.serializer(), v))
+      } else {
+        spellTextStyleField(k, v) ?: throw IllegalArgumentException("a TextStyle field '${k.take(24)}' the editor cannot write")
+      }
       imports += sp.imports
       "$k = ${sp.text}"
     }
@@ -1395,6 +1550,106 @@ internal object ComposeValues {
       else -> "$base.copy($args)"
     }
     return Spelled(text, imports)
+  }
+
+  /** The wire value [v] of a `TextStyle` field past the first nine, as the argument [textStyleField] reads back; null for a key not here. */
+  private fun spellTextStyleField(k: String, v: JsonElement): Spelled? {
+    fun plain(text: String, vararg imports: String) = Spelled(text, imports.toSet())
+    fun named(owner: String, pkg: String, names: Map<String, Int>, wire: JsonElement): Spelled {
+      val name = names.entries.firstOrNull { it.value == wire.jsonPrimitive.int }?.key ?: error("no name for $owner ${wire.jsonPrimitive.content}")
+      return plain("$owner.$name", "$pkg.$owner")
+    }
+    fun float(e: JsonElement) = e.jsonPrimitive.float
+    return when (k) {
+      "background" -> spell(COLOR, v.toString())
+      "fontFeatureSettings" -> plain("\"" + v.jsonPrimitive.content.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\"")
+      "fontSynthesis" -> named("FontSynthesis", FONT, FONT_SYNTHESES, v)
+      "textDirection" -> named("TextDirection", STYLE, TEXT_DIRECTIONS, v)
+      "hyphens" -> named("Hyphens", STYLE, HYPHENS, v)
+      "textMotion" -> named("TextMotion", STYLE, TEXT_MOTIONS, v)
+      "lineBreak" -> named("LineBreak", STYLE, LINE_BREAKS, v)
+      "baselineShift" -> {
+        val f = float(v)
+        BASELINE_SHIFTS.entries.firstOrNull { it.value == f }?.let { plain("BaselineShift.${it.key}", "$STYLE.BaselineShift") }
+          ?: plain("BaselineShift(${floatText(f)})", "$STYLE.BaselineShift")
+      }
+      "textGeometricTransform" -> {
+        val o = v.jsonObject
+        plain("TextGeometricTransform(scaleX = ${floatText(float(o.getValue("scaleX")))}, skewX = ${floatText(float(o.getValue("skewX")))})", "$STYLE.TextGeometricTransform")
+      }
+      "localeList" -> plain("LocaleList(\"${v.jsonArray.joinToString(", ") { it.jsonPrimitive.content }}\")", "dev.keliver.compose.ui.text.intl.LocaleList")
+      "shadow" -> {
+        val o = v.jsonObject
+        val color = spell(COLOR, o.getValue("color").toString())
+        val x = float(o.getValue("x"))
+        val y = float(o.getValue("y"))
+        val offset = if (x == 0f && y == 0f) "Offset.Zero" else "Offset(${floatText(x)}, ${floatText(y)})"
+        Spelled(
+          "Shadow(color = ${color.text}, offset = $offset, blurRadius = ${floatText(float(o.getValue("blur")))})",
+          color.imports + "$GRAPHICS.Shadow" + "androidx.compose.ui.geometry.Offset",
+        )
+      }
+      "brush" -> {
+        val a = v.jsonArray
+        if (a[0].jsonPrimitive.content != "s") return null
+        val color = spell(COLOR, a[1].toString())
+        Spelled("SolidColor(${color.text})", color.imports + "$GRAPHICS.SolidColor")
+      }
+      "alpha" -> plain(floatText(float(v)))
+      "drawStyle" -> {
+        val a = v.jsonArray
+        when (a[0].jsonPrimitive.content) {
+          "f" -> plain("Fill", "$GRAPHICS.drawscope.Fill")
+          "s" -> {
+            val cap = STROKE_CAPS.entries.first { it.value == a[3].jsonPrimitive.int }.key
+            val join = STROKE_JOINS.entries.first { it.value == a[4].jsonPrimitive.int }.key
+            plain(
+              "Stroke(width = ${floatText(float(a[1]))}, miter = ${floatText(float(a[2]))}, cap = StrokeCap.$cap, join = StrokeJoin.$join)",
+              "$GRAPHICS.drawscope.Stroke",
+              "$GRAPHICS.StrokeCap",
+              "$GRAPHICS.StrokeJoin",
+            )
+          }
+          else -> null
+        }
+      }
+      "textIndent" -> {
+        val o = v.jsonObject
+        val first = spellTextUnit(TextUnitCodec.fromJson(o.getValue("firstLine")))
+        val rest = spellTextUnit(TextUnitCodec.fromJson(o.getValue("restLine")))
+        Spelled("TextIndent(firstLine = ${first.text}, restLine = ${rest.text})", first.imports + rest.imports + "$STYLE.TextIndent")
+      }
+      "platformStyle" -> {
+        val o = v.jsonObject
+        val parts = listOfNotNull(
+          "spanStyle = PlatformSpanStyle.Default".takeIf { "spanStyle" in o },
+          "paragraphStyle = PlatformParagraphStyle.Default".takeIf { "paragraphStyle" in o },
+        )
+        val text = "dev.keliver.compose.ui.text"
+        Spelled(
+          "PlatformTextStyle(${parts.joinToString(", ")})",
+          setOf("$text.PlatformTextStyle") + (if ("spanStyle" in o) setOf("$text.PlatformSpanStyle") else emptySet()) +
+            (if ("paragraphStyle" in o) setOf("$text.PlatformParagraphStyle") else emptySet()),
+        )
+      }
+      "lineHeightStyle" -> {
+        val o = v.jsonObject
+        val alignment = float(o.getValue("alignment"))
+        val trim = o.getValue("trim").jsonPrimitive.int
+        val mode = o.getValue("mode").jsonPrimitive.int
+        val imports = setOf("$STYLE.LineHeightStyle")
+        if (alignment == -1f && trim == 17 && mode == 0) {
+          plain("LineHeightStyle.Default", *imports.toTypedArray())
+        } else {
+          val a = LINE_HEIGHT_ALIGNMENTS.entries.firstOrNull { it.value == alignment }?.let { "LineHeightStyle.Alignment.${it.key}" }
+            ?: "LineHeightStyle.Alignment(${floatText(alignment)})"
+          val t = LINE_HEIGHT_TRIMS.entries.first { it.value == trim }.key
+          val m = LINE_HEIGHT_MODES.entries.first { it.value == mode }.key
+          plain("LineHeightStyle(alignment = $a, trim = LineHeightStyle.Trim.$t, mode = LineHeightStyle.Mode.$m)", *imports.toTypedArray())
+        }
+      }
+      else -> null
+    }
   }
 
   private fun spellFontWeight(w: FontWeight): Spelled {
@@ -1533,6 +1788,19 @@ internal object ComposeValues {
     "W400" to FontWeight.W400, "W500" to FontWeight.W500, "W600" to FontWeight.W600, "W700" to FontWeight.W700,
     "W800" to FontWeight.W800, "W900" to FontWeight.W900,
   )
+
+  // MS4-49b (design §38): the wire numbers of the style fields past the first nine, by Compose's names (the guest's own tables).
+  private val FONT_SYNTHESES = linkedMapOf("None" to 0, "All" to 1, "Weight" to 2, "Style" to 3)
+  private val TEXT_DIRECTIONS = linkedMapOf("Ltr" to 1, "Rtl" to 2, "Content" to 3, "ContentOrLtr" to 4, "ContentOrRtl" to 5)
+  private val HYPHENS = linkedMapOf("None" to 1, "Auto" to 2)
+  private val TEXT_MOTIONS = linkedMapOf("Static" to 1, "Animated" to 2)
+  private val LINE_BREAKS = linkedMapOf("Simple" to 1, "Heading" to 2, "Paragraph" to 3)
+  private val BASELINE_SHIFTS = linkedMapOf("Superscript" to 0.5f, "Subscript" to -0.5f, "None" to 0f)
+  private val STROKE_CAPS = linkedMapOf("Butt" to 0, "Round" to 1, "Square" to 2)
+  private val STROKE_JOINS = linkedMapOf("Miter" to 0, "Round" to 1, "Bevel" to 2)
+  private val LINE_HEIGHT_ALIGNMENTS = linkedMapOf("Top" to 0f, "Center" to 0.5f, "Proportional" to -1f, "Bottom" to 1f)
+  private val LINE_HEIGHT_TRIMS = linkedMapOf("FirstLineTop" to 1, "LastLineBottom" to 16, "Both" to 17, "None" to 0)
+  private val LINE_HEIGHT_MODES = linkedMapOf("Fixed" to 0, "Minimum" to 1, "Tight" to 2)
   private val FONT_STYLES = linkedMapOf("Normal" to FontStyle.Normal, "Italic" to FontStyle.Italic)
   private val FONT_FAMILIES = linkedMapOf(
     "Default" to FontFamily.Default,
