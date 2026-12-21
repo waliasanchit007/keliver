@@ -495,6 +495,47 @@ class FrameRulesParserTest {
       .message().isNotNull().contains("kotlin.String is itself a String")
   }
 
+  @Schema(members = [JsonText::class])
+  interface JsonTextSchema
+
+  @Widget(1)
+  data class JsonText(
+    @Property(1) @TextPaths("@scope") val block: String,
+    @Property(2) @TextPaths("@json:[].l", "@json:[].t") val actions: String,
+  )
+
+  // MS4-36 (8): a String that holds JSON names its text as `@scope` (a recorded scope block) or `@json:<path>`.
+  @Test fun textPathsOnAJsonStringAreScopeOrJsonPaths() {
+    val schema = parseTestSchema(JsonTextSchema::class).schema
+    val properties = schema.widgets.single().traits.filterIsInstance<ProtocolProperty>().associateBy { it.name }
+    assertThat(properties.getValue("block").textPaths).isEqualTo(listOf("@scope"))
+    assertThat(properties.getValue("actions").textPaths).isEqualTo(listOf("@json:[].l", "@json:[].t"))
+  }
+
+  @Schema(members = [JsonTextBadPath::class])
+  interface JsonTextBadPathSchema
+
+  @Widget(1)
+  data class JsonTextBadPath(@Property(1) @TextPaths("@nothing") val block: String)
+
+  @Test fun textPathsOnAJsonStringRefuseAnUnknownKind() {
+    assertFailure { parseTestSchema(JsonTextBadPathSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("unless it holds JSON")
+  }
+
+  @Schema(members = [ScopeOnBody::class])
+  interface ScopeOnBodySchema
+
+  @Widget(1)
+  data class ScopeOnBody(@Property(1) @TextPaths("@scope") val body: Body)
+
+  @Test fun anAtPathIsOnlyForAString() {
+    assertFailure { parseTestSchema(ScopeOnBodySchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("for a String that holds JSON")
+  }
+
   @Test fun textPathsRefuseAListOfStringsWithoutBrackets() {
     assertFailure { parseTestSchema(PathsOnStringsSchema::class) }
       .isInstanceOf<IllegalArgumentException>()
