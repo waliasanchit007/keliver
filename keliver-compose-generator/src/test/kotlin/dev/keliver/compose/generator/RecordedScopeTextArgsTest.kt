@@ -42,6 +42,7 @@ class RecordedScopeTextArgsTest {
     val arg = Regex("""\ba(?:\.getValue\("(\w+)"\)|\["(\w+)"\])""")
     return source.lines()
       .filter { "jsonPrimitive.content" in it || "as androidx.compose.ui.text.AnnotatedString" in it }
+      .filterNot { "(on as androidx.compose.ui.text.AnnotatedString)" in it } // a receiver, not an argument
       .map { line -> arg.find(line)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } } ?: error("an argument is not read as a.getValue or a[]: $line") }
       .toSet()
   }
@@ -52,6 +53,8 @@ class RecordedScopeTextArgsTest {
     val reviewedText = setOf(
       "text", "contentDescription", "stateDescription", "paneTitle", "testTag", "editableText", "inputText", "textSubstitution",
       "description", "url", "verbatim", "value",
+      // An AnnotatedString nested in a call (`plus(other)`, `CommitTextCommand(annotatedString)`): its text is replaced like any string.
+      "other", "annotatedString",
     )
     assertEquals(reviewedText + codeArgsOfTheFold, all, "a new string argument: is it text (the fold replaces it) or a code (name it in the fold)?")
     assertEquals(setOf("pathData", "fontFeatureSettings", "mask"), codeArgsOfTheFold, "the code arguments the fold keeps")

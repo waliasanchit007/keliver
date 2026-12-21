@@ -2312,15 +2312,23 @@ recorded block as a JSON `String`, which can hold text (`drawText`'s, a content 
   `withTransform` and the like) and `"@json:<path>"` (a path inside the parsed JSON, the existing path syntax: `ExtraSemantics.actions`
   is `@json:[].l` and `@json:[].t`). A path starting with `@` on a non-`String` is refused. The wire is unchanged.
 - **The fold** (`ChangeFolder.replaceInJsonText`) parses the string, replaces the text, writes it back as JSON. Which arguments of a
-  recorded command are text is a list by name, `recordedScopeTextArgs` (`text`, `contentDescription`, `stateDescription`, `paneTitle`,
-  `testTag`, `editableText`, `inputText`, `textSubstitution`, `description`); every other string in a block is a code (`addSvg`'s path
-  data). `RecordedScopeTextArgsTest` (generator) reads the generated replay and holds the list equal to the recorder's string and
-  `AnnotatedString` arguments, so a new text argument fails the build until named. A block that is not JSON has every string replaced.
+  recorded command are CODES is a list by name, `recordedScopeCodeArgs` (`pathData`, `fontFeatureSettings`, `mask`, at any depth, and the
+  number sentinels `"inf"`, `"-inf"`, `"NaN"`); **every other string of a block is replaced** (fail-closed: bundles ship ahead of
+  hosts, so a text argument a newer guest sends, under a name this host has never heard of, must not be stored). The first version
+  listed the text arguments and kept the rest; the review (#521) found it failed open. `RecordedScopeTextArgsTest` (generator) reads
+  both generated replays (`GeneratedScopeReplay.kt` and `GeneratedReplay.kt`, which decodes the values nested in an argument) and
+  holds the set of every string-read argument to a reviewed set, so a new one fails the build until a reviewer calls it text or a
+  code. A block that is not JSON has every string replaced.
+- **The progress command is dropped.** `semantics { progressBarRangeInfo = … }` (command 935) carries a determinate progress fraction,
+  the value `ExtraProgressSemantics` is held back for (the owner's open #448 progress-fraction decision), so `Shell` drops the command
+  from the block (`PROGRESS_BAR_RANGE_INFO_COMMAND`, held to the generated tag by `RecordedScopeTextArgsTest`); `Whole` keeps it. **Tied
+  to that decision:** when the owner decides, both this drop and `ExtraProgressSemantics` follow it.
 - **Classification:** the three scopes' `onSize` is `@NotData` and the scopes are `@HostReport` (a size report to the guest is not
   input: the screen is recorded at all). `ExtraSemantics`: the two toggles and `onAction` are `@NotData`; the eight scroll-axis range
   members are `@NeverCached` (live numbers of the guest's scroller; a frame has no range, as a node not yet described). A replayed
   frame offers **no semantics action** (`applyExtraSemantics`: nothing would answer it, and a label may be a placeholder).
-  Review list: 4 member lines.
+  Review list: 4 modifier lines (`FrameReplaySemanticsActionsTest` holds the no-action rule: replayed, no
+  `OnClick`; live, one).
 - **Tests:** `ChangeFolderTest` (5 new: the replaced block keeps its nested commands, `Whole` keeps all text, a non-JSON block is
   fully replaced, the argument list is pinned), `FrameRulesParserTest` (3), `RecordedScopeTextArgsTest`, and in the corpus gate
   `theDrawScopesAndSemanticsReplayAndShellKeepsNoGuestText`: `Whole` replays pixel-equal and keeps the text; `Shell` stores none of
