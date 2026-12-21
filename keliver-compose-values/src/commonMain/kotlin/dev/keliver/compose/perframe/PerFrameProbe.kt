@@ -348,6 +348,20 @@ public object PerFrameProbeStats {
   /** Probe runs since the guest started (one per stub composition that sends a form). */
   public var runs: Int = 0
     internal set
+
+  /**
+   * Cost accounting by part of the probe (design §37.5), for the QuickJS profile harness: off by default. [phaseReport] is JSON,
+   * `{"<part>":{"calls":n,"lambdaMs":x,"ownMs":y}}`, totals since [phaseReset].
+   */
+  public var profiling: Boolean
+    get() = ProbePhases.on
+    set(value) {
+      ProbePhases.on = value
+    }
+
+  public fun phaseReset(): Unit = ProbePhases.reset()
+
+  public fun phaseReport(): String = ProbePhases.json()
 }
 
 /**
@@ -369,12 +383,14 @@ internal fun <R> probe(
   var calls = 0
   var input: Any? = null
   var atRest: FloatArray? = null
+  // The lambda's results are kept across the components of this probe when there are several (design §37.5).
+  val results = if (size > 1) ProbeResults() else null
   try {
     PerFrameProbes.current = run
     return Snapshot.observe(writeObserver = { wrote = true }) {
       // Discovery (step 1): one run at rest. A throw here is the lambda's own, as Compose would see it at rest.
       calls++
-      val rest = lambda()
+      val rest = ProbePhases.phase("discovery") { ProbePhases.lambda { lambda() } }
       val fallback = FloatArray(size) { components(rest, it) }
       atRest = fallback
       if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
@@ -394,7 +410,9 @@ internal fun <R> probe(
         run.discovering = false
         run.chosen = h1
         run.chosen2 = h2
+        @Suppress("UNCHECKED_CAST")
         fun at2(x: Float, y: Float, k: Int): Float {
+          results?.next(x, y, 0f)?.let { return components(it as R, k) }
           calls++
           run.x = x
           run.y = y
@@ -402,7 +420,7 @@ internal fun <R> probe(
           run.readChosen2 = false
           run.second = null
           val result = try {
-            lambda()
+            ProbePhases.lambda { lambda() }
           } catch (e: ProbeAbort) {
             null
           } catch (e: NotBindable) {
@@ -424,22 +442,27 @@ internal fun <R> probe(
             )
           }
           if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          @Suppress("UNCHECKED_CAST")
+          results?.store(x, y, 0f, result as Any)
           return components(result as R, k)
         }
         val r1 = rangeOf(h1, t1)
         val r2 = rangeOf(h2, t2)
         input = TwoReads(h1, h2) // the message names both
-        val out = List(size) { k -> recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2, rounded).component }
-        return@observe perFrameFormJson(
-          first = animatedInput(h1, t1, run),
-          firstRemote = remoteInput(h1),
-          second = animatedInput(h2, t2, run),
-          secondRemote = remoteInput(h2),
-          components = out,
-          ctor = ctor,
-          fallback = fallback,
-        )
+        val out = List(size) { k ->
+          results?.startPass()
+          recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2, rounded).component
+        }
+        return@observe ProbePhases.phase("json") {
+          perFrameFormJson(
+            first = animatedInput(h1, t1, run),
+            firstRemote = remoteInput(h1),
+            second = animatedInput(h2, t2, run),
+            secondRemote = remoteInput(h2),
+            components = out,
+            ctor = ctor,
+            fallback = fallback,
+          )
+        }
       }
       if (reads.size == 3) {
         // Three host values (design §37.4 (D)): each component follows one, two, or all three (a sum or a product).
@@ -449,7 +472,9 @@ internal fun <R> probe(
         run.chosen = reads[0]
         run.chosen2 = reads[1]
         run.chosen3 = reads[2]
+        @Suppress("UNCHECKED_CAST")
         fun at3(x: Float, y: Float, z: Float, k: Int): Float {
+          results?.next(x, y, z)?.let { return components(it as R, k) }
           calls++
           run.x = x
           run.y = y
@@ -459,7 +484,7 @@ internal fun <R> probe(
           run.readChosen3 = false
           run.second = null
           val result = try {
-            lambda()
+            ProbePhases.lambda { lambda() }
           } catch (e: ProbeAbort) {
             null
           } catch (e: NotBindable) {
@@ -481,19 +506,24 @@ internal fun <R> probe(
             )
           }
           if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          @Suppress("UNCHECKED_CAST")
+          results?.store(x, y, z, result as Any)
           return components(result as R, k)
         }
         val ranges = reads.indices.map { rangeOf(reads[it], ts[it]) }
         input = ManyReads(reads)
-        val out = List(size) { k -> recogniseThree({ x, y, z -> at3(fr(x), fr(y), fr(z), k) }, ranges, ts).component }
-        return@observe perFrameFormJson(
-          inputs = reads.indices.map { animatedInput(reads[it], ts[it], run) },
-          remotes = reads.map { remoteInput(it) },
-          components = out,
-          ctor = ctor,
-          fallback = fallback,
-        )
+        val out = List(size) { k ->
+          results?.startPass()
+          recogniseThree({ x, y, z -> at3(fr(x), fr(y), fr(z), k) }, ranges, ts).component
+        }
+        return@observe ProbePhases.phase("json") {
+          perFrameFormJson(
+            inputs = reads.indices.map { animatedInput(reads[it], ts[it], run) },
+            remotes = reads.map { remoteInput(it) },
+            components = out,
+            ctor = ctor,
+            fallback = fallback,
+          )
+        }
       }
       val h = reads.singleOrNull()
       if (h == null) {
@@ -512,13 +542,15 @@ internal fun <R> probe(
       if (!target.isFinite()) throw NotBindable("${describe(h)} is not finite ($target)", NotBindable.Kind.NOT_FINITE)
       run.discovering = false
       run.chosen = h
+      @Suppress("UNCHECKED_CAST")
       fun at(x: Float, k: Int): Float {
+        results?.next(x, 0f, 0f)?.let { return components(it as R, k) }
         calls++
         run.x = x
         run.readChosen = false
         run.second = null
         val result = try {
-          lambda()
+          ProbePhases.lambda { lambda() }
         } catch (e: ProbeAbort) {
           null
         } catch (e: NotBindable) {
@@ -537,17 +569,20 @@ internal fun <R> probe(
           throw NotBindable("it reads ${describe(h)} at rest but not at input $x, so it follows another value there", NotBindable.Kind.TWO_INPUTS)
         }
         if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-        @Suppress("UNCHECKED_CAST")
+        results?.store(x, 0f, 0f, result as Any)
         return components(result as R, k)
       }
       val range = rangeOf(h, target)
       val out = List(size) { k ->
+        results?.startPass()
         val f: (Float) -> Float = { x -> at(fr(x), k) }
         (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
       }
-      when (h) {
-        is RemoteRead -> perFrameFormJson(PerFrameRemoteInput(h.obj.id, h.obj.type, h.member), out, ctor, fallback)
-        else -> perFrameFormJson(animatedInput(h, target, run), out, ctor, fallback)
+      ProbePhases.phase("json") {
+        when (h) {
+          is RemoteRead -> perFrameFormJson(PerFrameRemoteInput(h.obj.id, h.obj.type, h.member), out, ctor, fallback)
+          else -> perFrameFormJson(animatedInput(h, target, run), out, ctor, fallback)
+        }
       }
     }
   } catch (e: NotBindable) {

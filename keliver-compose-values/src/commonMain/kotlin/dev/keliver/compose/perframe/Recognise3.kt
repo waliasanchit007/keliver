@@ -41,8 +41,8 @@ private fun thin(g: List<Float>): List<Float> = if (g.size == 7) listOf(g[1], g[
  */
 internal fun recogniseThree(at0: (Float, Float, Float) -> Float, r: List<ProbeRange>, rest: List<Float>): RecognisedTwo {
   var calls = 0
-  val memo = HashMap<Triple<Int, Int, Int>, Float>()
-  fun at(x: Float, y: Float, z: Float): Float = memo.getOrPut(Triple(x.toRawBits(), y.toRawBits(), z.toRawBits())) {
+  val memo = PointMemo<Float>()
+  fun at(x: Float, y: Float, z: Float): Float = memo.getOrPut(x, y, z) {
     calls++
     at0(x, y, z)
   }
@@ -62,10 +62,12 @@ internal fun recogniseThree(at0: (Float, Float, Float) -> Float, r: List<ProbeRa
     fr(r[i].usualStart + (if (span > 0.0) span else 1.0) * (f + 0.1 * i)).coerceIn(r[i].lo, r[i].hi)
   }
   val bases = listOf(interiorAt(0.41421356237), interiorAt(0.86), rest)
-  val deps = (0..2).filter { i ->
-    bases.any { base ->
-      val center = atP(Triple(base[0], base[1], base[2]))
-      grids[i].any { g -> atP(place(i, g, base)).toRawBits() != center.toRawBits() }
+  val deps = ProbePhases.phase("three:deps") {
+    (0..2).filter { i ->
+      bases.any { base ->
+        val center = atP(Triple(base[0], base[1], base[2]))
+        grids[i].any { g -> atP(place(i, g, base)).toRawBits() != center.toRawBits() }
+      }
     }
   }
   val found: PerFrameComponent = when (deps.size) {
@@ -106,7 +108,7 @@ internal fun recogniseThree(at0: (Float, Float, Float) -> Float, r: List<ProbeRa
   val xs = thin(grids[0])
   val ys = thin(grids[1])
   val zs = thin(grids[2])
-  for (x in xs) {
+  ProbePhases.phase("three:check") { for (x in xs) {
     for (y in ys) {
       for (z in zs) {
         val v = at(x, y, z)
@@ -122,7 +124,7 @@ internal fun recogniseThree(at0: (Float, Float, Float) -> Float, r: List<ProbeRa
         }
       }
     }
-  }
+  } }
   return RecognisedTwo(found, calls)
 }
 

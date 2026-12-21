@@ -243,6 +243,8 @@ private fun perFrameRuns(
       val line = """{"case":"$case","engine":"${QuickJs.version}","calls":$calls,"probeMedianMs":${median(times)},"probeMinMs":${times.min()},"probeMaxMs":${times.max()},""" +
         """"iterations":$iterations,"maxUlpsOrOff":$ulps,"differingInputs":$differing,"verified":$verified}"""
       println("PERFRAME $line")
+      // The parts of the probe (design §37.5): calls and milliseconds per part, over 20 probes (the guest's clock, so they sum to about 20 times the median).
+      println("PERFRAME-PARTS " + cmd("perframe:$case,phases20"))
       lines += line
     }
     outFile.writeText(lines.joinToString("\n", postfix = "\n"))

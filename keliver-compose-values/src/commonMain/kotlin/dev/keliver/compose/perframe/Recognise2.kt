@@ -80,13 +80,10 @@ internal fun recogniseTwo(
   rounded: Boolean = false,
 ): RecognisedTwo {
   var calls = 0
-  val memo = HashMap<Long, Float>()
-  fun at(x: Float, y: Float): Float {
-    val key = (x.toRawBits().toLong() shl 32) xor (y.toRawBits().toLong() and 0xffffffffL)
-    return memo.getOrPut(key) {
-      calls++
-      at0(x, y)
-    }
+  val memo = PointMemo<Float>()
+  fun at(x: Float, y: Float): Float = memo.getOrPut(x, y) {
+    calls++
+    at0(x, y)
   }
   val xs = gridOf(rx)
   val ys = gridOf(ry)
@@ -108,43 +105,63 @@ internal fun recogniseTwo(
     else -> maxOf(term1(cand, x), abs(v.toDouble()))
   }
 
-  /** How far [cand]'s exact value is outside the rounding cell of the lambda's Int at (x, y), up to the fit's error (0: inside). */
-  fun excess(cand: PerFrameComponent, x: Float, y: Float): Double {
-    val v = at(x, y)
+  // The lambda's value at each grid point, asked once (MS4-51b §37.5): the passes below went through the memo for every point of every
+  // candidate (a hash of two floats each), and a dense set is 625 points. A point is asked only when a pass reaches it, as before.
+  val gridValue = Array(dx.size) { FloatArray(dy.size) }
+  val gridKnown = Array(dx.size) { BooleanArray(dy.size) }
+  fun gridAt(i: Int, j: Int): Float {
+    if (!gridKnown[i][j]) {
+      gridValue[i][j] = at(dx[i], dy[j])
+      gridKnown[i][j] = true
+    }
+    return gridValue[i][j]
+  }
+
+  /** How far [cand]'s exact value is outside the rounding cell of the lambda's Int [v] at (x, y), up to the fit's error (0: inside). */
+  fun excessAt(cand: PerFrameComponent, x: Float, y: Float, v: Float): Double {
     val host = cand.eval2(x, y)
     return maxOf(0.0, abs(host.toDouble() - v) - 0.5 - ROUNDED_ULPS * ulpOf(termOf(cand, x, y, v, host)))
   }
 
   fun violation(cand: PerFrameComponent): Double {
     var sum = 0.0
-    for (x in dx) for (y in dy) sum += excess(cand, x, y)
+    for (i in dx.indices) for (j in dy.indices) sum += excessAt(cand, dx[i], dy[j], gridAt(i, j))
+    return sum
+  }
+
+  fun thinViolation(cand: PerFrameComponent): Double {
+    var sum = 0.0
+    for (i in dx.indices step 3) for (j in dy.indices step 3) sum += excessAt(cand, dx[i], dy[j], gridAt(i, j))
     return sum
   }
 
   /** How many of the dense points the candidate's rounded value misses by a whole Int (`roundToInt()` as the host takes it). */
   fun intMisses(cand: PerFrameComponent): Int {
     var n = 0
-    for (x in dx) for (y in dy) if (abs(cand.eval2(x, y).toDouble() - at(x, y)) > 0.5) n++
+    for (i in dx.indices) for (j in dy.indices) if (abs(cand.eval2(dx[i], dy[j]).toDouble() - gridAt(i, j)) > 0.5) n++
     return n
   }
 
-  fun close(cand: PerFrameComponent, x: Float, y: Float): Boolean {
-    val v = at(x, y)
+  fun close(cand: PerFrameComponent, x: Float, y: Float, v: Float): Boolean {
     val host = cand.eval2(x, y)
     if (!rounded && host.toRawBits() == fr(v).toRawBits()) return true
     // A rounded lambda's value is an Int: the candidate's exact value must lie in that Int's rounding cell, up to the fit's error.
-    if (rounded) return excess(cand, x, y) == 0.0
+    if (rounded) return excessAt(cand, x, y, v) == 0.0
     val term = termOf(cand, x, y, v, host)
     return abs(host.toDouble() - v) <= GRID_ULPS * ulpOf(term)
   }
 
-  fun validates(cand: PerFrameComponent): Boolean = dx.all { x -> dy.all { y -> close(cand, x, y) } }
+  fun validates(cand: PerFrameComponent): Boolean {
+    for (i in dx.indices) for (j in dy.indices) if (!close(cand, dx[i], dy[j], gridAt(i, j))) return false
+    return true
+  }
 
   // The simplest valid candidate over the bases (the rest values first, then the origin and an interior point): a sum recognised at
   // the origin has no noise from a rounded `c`, a product at the values at rest is the exact one. A candidate of score 0 (two
   // pass-throughs, constants) cannot be bettered, so the search ends there.
   var best: PerFrameComponent? = null
   var bestScore = Double.POSITIVE_INFINITY
+  var bestMisses = Int.MAX_VALUE
   var firstError: NotBindable? = null
   for ((index, base) in basesOf(rx, ry, restX, restY).withIndex()) {
     val (bx, by) = base
@@ -185,20 +202,28 @@ internal fun recogniseTwo(
           }
         }
       }
-      var valid = candidates.filter { validates(it) }
+      var valid = ProbePhases.phase("two:grid") { candidates.filter { validates(it) } }
       // A shifted or scaled product `k + m * f(x) * g(y)` (`1f - p * q`, `0.2f + 0.5f * p * q`, `p * q + p + q`): only when
       // neither plain shape stands, so every form recognised before this one keeps its spelling.
       if (valid.isEmpty() && !aConst && !bConst) {
-        valid = shiftedProducts(::at, xs, ys, bx, by, if (rounded) a.eval(bx) else c, a, b, rounded, if (rounded) ::violation else null)
-          .filter { validates(it) }
+        val shiftedCandidates = ProbePhases.phase("two:k") {
+          shiftedProducts(::at, xs, ys, bx, by, if (rounded) a.eval(bx) else c, a, b, rounded, if (rounded) ::violation else null, if (rounded) ::thinViolation else null)
+        }
+        valid = ProbePhases.phase("two:grid") { shiftedCandidates.filter { validates(it) } }
       }
       // A rounded lambda: the candidate that misses the fewest Ints on the dense set wins over the simplest one (a coarse k that only
       // just stays inside the cells is not better than the exact one); ties, and every Float lambda, go to the simplest.
-      val pick = if (rounded) valid.minWithOrNull(compareBy({ intMisses(it) }, { score(it) })) else valid.minByOrNull { score(it) }
-      pick?.let { c ->
-        if (score(c) < bestScore || (rounded && best != null && intMisses(c) < intMisses(best!!))) {
-          best = c
-          bestScore = score(c)
+      ProbePhases.phase("two:pick") {
+        // Each candidate's misses are counted once (a pass over the dense set), not on every comparison.
+        val misses = if (rounded) valid.map { intMisses(it) } else emptyList()
+        val index = if (rounded) valid.indices.minWithOrNull(compareBy({ misses[it] }, { score(valid[it]) })) else valid.indices.minByOrNull { score(valid[it]) }
+        index?.let { i ->
+          val c = valid[i]
+          if (score(c) < bestScore || (rounded && best != null && misses[i] < bestMisses)) {
+            best = c
+            bestScore = score(c)
+            if (rounded) bestMisses = misses[i]
+          }
         }
       }
     } catch (e: NotBindable) {
@@ -235,6 +260,8 @@ private fun shiftedProducts(
   roundedValues: Boolean = false,
   /** For a rounded lambda: how far a candidate is from the lambda's Ints on a dense set (0: inside every rounding cell). */
   violation: ((PerFrameComponent) -> Double)? = null,
+  /** [violation] over a thinned subset of the dense set (every third value of each axis): the refinement's cheap first pass. */
+  thinViolation: ((PerFrameComponent) -> Double)? = null,
 ): List<PerFrameComponent> {
   val ks = LinkedHashSet<Float>()
   var tried = 0
@@ -307,22 +334,30 @@ private fun shiftedProducts(
     // own values (the violation of the Int's rounding cell, summed), in steps that shrink by 5 from a twentieth of k, and the spellings
     // a person would write (whole, then 1, 2, 3 decimals) are tried beside it. The caller keeps what validates on the dense set.
     val median = estimates.sorted()[estimates.size / 2]
-    fun cost(k: Double): Double = buildFor(fr(k)).minOfOrNull { violation(it) } ?: Double.POSITIVE_INFINITY
-    var best = median
-    var bestCost = cost(median)
-    var step = maxOf(abs(median) * 0.05, 1.0)
-    var round = 0
-    // Stops at the first k inside every rounding cell (cost 0) or after 6 rounds: each cost is a pass over the dense set.
-    while (bestCost > 0.0 && round++ < 6) {
-      for (cand in listOf(best - step, best + step)) {
-        val cc = cost(cand)
-        if (cc < bestCost) {
-          best = cand
-          bestCost = cc
+    fun cost(k: Double, over: (PerFrameComponent) -> Double): Double = buildFor(fr(k)).minOfOrNull { over(it) } ?: Double.POSITIVE_INFINITY
+
+    fun refine(over: (PerFrameComponent) -> Double): Double {
+      var best = median
+      var bestCost = cost(median, over)
+      var step = maxOf(abs(median) * 0.05, 1.0)
+      var round = 0
+      // Stops at the first k inside every rounding cell (cost 0) or after 6 rounds: each cost is a pass over the set.
+      while (bestCost > 0.0 && round++ < 6) {
+        for (cand in listOf(best - step, best + step)) {
+          val cc = cost(cand, over)
+          if (cc < bestCost) {
+            best = cand
+            bestCost = cc
+          }
         }
+        step /= 5.0
       }
-      step /= 5.0
+      return best
     }
+    // MS4-51b §37.5: refined against a thinned set (every third value of each axis, a ninth of the points), and the result
+    // checked on the whole dense set; only a k that is not inside every cell there is refined again on all of it, as before.
+    var best = if (thinViolation != null) refine(thinViolation) else refine(violation)
+    if (thinViolation != null && cost(best, violation) > 0.0) best = refine(violation)
     ks += fr(best)
     for (decimals in 0..3) {
       val scale = listOf(1.0, 10.0, 100.0, 1000.0)[decimals]

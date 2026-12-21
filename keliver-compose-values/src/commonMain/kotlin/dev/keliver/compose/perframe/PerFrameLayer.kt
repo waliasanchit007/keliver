@@ -105,6 +105,7 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
       hit
     } else {
       val values = rest.copyOf()
+      ProbePhases.count("#blockRuns")
       run(values)
       if (!probeRun.discovering) memo[key] = values
       values

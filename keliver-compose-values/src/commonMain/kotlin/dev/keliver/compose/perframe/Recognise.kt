@@ -143,16 +143,38 @@ private fun within(form: PerFrameComponent, x: Float, y: Float): Boolean = ulps(
 private fun fits(run: List<Pt>, q: Pt): Boolean {
   if (run.size < 2) return true
   if (constantRun(run)) return q.sameBits(run[0])
-  val all = run + q
-  val near = all.minBy { abs(it.x) }
-  val far = all.maxBy { abs(it.x.toDouble() - near.x) }
+  // The same arithmetic as ever, without the allocations (MS4-51b §37.5): `run + q`, two scans with lambdas, and three ULPs per point
+  // made this the second-largest cost of a probe on Kotlin/JS (the work was quadratic in the probes, each step re-checking every point).
+  // The first of equal candidates wins (`minBy`, `maxBy`), the two ULPs that do not depend on the point are taken once.
+  var near = run[0]
+  for (i in 1 until run.size) if (abs(run[i].x) < abs(near.x)) near = run[i]
+  if (abs(q.x) < abs(near.x)) near = q
+  var far = run[0]
+  var farDistance = abs(far.x.toDouble() - near.x)
+  for (i in 1 until run.size) {
+    val d = abs(run[i].x.toDouble() - near.x)
+    if (d > farDistance) {
+      far = run[i]
+      farDistance = d
+    }
+  }
+  if (abs(q.x.toDouble() - near.x) > farDistance) {
+    far = q
+    farDistance = abs(q.x.toDouble() - near.x)
+  }
   val s = (far.y.toDouble() - near.y) / (far.x.toDouble() - near.x)
   val b = near.y - s * near.x
-  return all.all { pt ->
+  val farHalfUlp = 0.5 * ulpOf(far.y.toDouble())
+  val nearHalfUlp = 0.5 * ulpOf(near.y.toDouble())
+  val span = abs(far.x.toDouble() - near.x)
+  fun ok(pt: Pt): Boolean {
     val line = near.y + s * (pt.x.toDouble() - near.x)
-    val carried = 0.5 * ulpOf(far.y.toDouble()) * abs(pt.x.toDouble() - near.x) / abs(far.x.toDouble() - near.x) + 0.5 * ulpOf(near.y.toDouble())
-    abs(pt.y - line) <= TOLERANCE_ULPS * ulpOf(maxOf(abs(s * pt.x), abs(b), abs(pt.y.toDouble()))) + carried
+    val carried = farHalfUlp * abs(pt.x.toDouble() - near.x) / span + nearHalfUlp
+    return abs(pt.y - line) <= TOLERANCE_ULPS * ulpOf(maxOf(abs(s * pt.x), abs(b), abs(pt.y.toDouble()))) + carried
   }
+  if (!ok(q)) return false
+  for (pt in run) if (!ok(pt)) return false
+  return true
 }
 
 /** Splits the probes into runs on one line each, locating each corner by bisection on the bits (step 5). */
@@ -229,12 +251,26 @@ private fun snap(run: List<Pt>, s: Double, b: Double, checks: List<Pt>): Pair<Fl
   var bestHits = -1
   var bestCheckHits = -1
   var bestError = Double.POSITIVE_INFINITY
+  // The same search with each rounding done once (MS4-51b §37.5): the product `fr(cs * x)` depends on the slope candidate alone
+  // (5 of them, not 25), the probes' `Float` values are rounded once, and one pass over the run gives its hits and its error. On
+  // Kotlin/JS a `Float` is rounded by hand (`fr`), and this search was the largest single cost of a probe.
+  val ys = FloatArray(run.size) { fr(run[it].y) }
+  val cys = FloatArray(checks.size) { fr(checks[it].y) }
+  val products = FloatArray(run.size)
+  val checkProducts = FloatArray(checks.size)
   for (cs in around(s)) {
+    for (i in run.indices) products[i] = fr(cs * run[i].x)
+    for (i in checks.indices) checkProducts[i] = fr(cs * checks[i].x)
     for (cb in around(b)) {
-      val runHits = hits(run, cs, cb)
-      val checkHits = hits(checks, cs, cb)
+      var runHits = 0
       var error = 0.0
-      for (p in run) error = maxOf(error, abs(fr(fr(cs * p.x) + cb).toDouble() - fr(p.y)))
+      for (i in run.indices) {
+        val v = fr(products[i] + cb)
+        if (v.toRawBits() == ys[i].toRawBits()) runHits++
+        error = maxOf(error, abs(v.toDouble() - ys[i]))
+      }
+      var checkHits = 0
+      for (i in checks.indices) if (fr(checkProducts[i] + cb).toRawBits() == cys[i].toRawBits()) checkHits++
       val better = when {
         runHits != bestHits -> runHits > bestHits
         checkHits != bestCheckHits -> checkHits > bestCheckHits
@@ -272,7 +308,7 @@ private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyLis
       val s = (b.y.toDouble() - a.y) / (b.x.toDouble() - a.x)
       val anchor = run.firstOrNull { it.x == 0f } ?: run.minBy { abs(it.x - middle) }
       val inside = checks.filter { it.x > a.x && it.x < b.x }
-      val (slope, intercept) = snap(run, s, anchor.y - s * anchor.x, inside)
+      val (slope, intercept) = ProbePhases.phase("snap") { snap(run, s, anchor.y - s * anchor.x, inside) }
       Segment(from, slope, intercept, constant = false)
     }
   }
@@ -313,20 +349,24 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
     at0(x)
   }
   val x0 = r.middle
-  val first = at(x0)
-  val pts = ladder(r).map { Pt(it, at(it)) }
-  val again = at(x0)
-  if (fr(again).toRawBits() != fr(first).toRawBits()) {
-    throw NotBindable("it gave ${fr(first)} and then ${fr(again)} for the same input", NotBindable.Kind.UNOBSERVABLE)
+  val pts = ProbePhases.phase("ladder") {
+    at(x0).let { first ->
+      val pts = ladder(r).map { Pt(it, at(it)) }
+      val again = at(x0)
+      if (fr(again).toRawBits() != fr(first).toRawBits()) {
+        throw NotBindable("it gave ${fr(first)} and then ${fr(again)} for the same input", NotBindable.Kind.UNOBSERVABLE)
+      }
+      pts
+    }
   }
   pts.firstOrNull { !it.y.isFinite() }?.let { throw NotBindable("it is not finite at input ${it.x}", NotBindable.Kind.NOT_FINITE) }
   val runs = when {
     pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> null
     pts.all { it.sameBits(pts[0]) } -> null
-    else -> segment(at, pts)
+    else -> ProbePhases.phase("corners") { segment(at, pts) }
   }
   val unsnapped: PerFrameComponent = when {
-    runs != null -> linesOf(fit(runs, r))
+    runs != null -> ProbePhases.phase("fit") { linesOf(fit(runs, r)) }
     pts.all { fr(it.y).toRawBits() == it.x.toRawBits() } -> PerFrameComponent.PassThrough
     else -> PerFrameComponent.Constant(fr(pts[0].y))
   }
@@ -337,15 +377,15 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
   checkXs += usualValidation(r)
   // The check points' values are computed once: the snap breaks its ties on them (the maintainer's ruling, 2026-12-09),
   // and the fitted form is then validated against the same values.
-  val checks = checkXs.map { Pt(it, at(it)) }
-  val form = if (runs != null) linesOf(fit(runs, r, checks)) else unsnapped
-  for (p in checks) {
+  val checks = ProbePhases.phase("validate") { checkXs.map { Pt(it, at(it)) } }
+  val form = if (runs != null) ProbePhases.phase("fit") { linesOf(fit(runs, r, checks)) } else unsnapped
+  ProbePhases.phase("validate") { for (p in checks) {
     val x = p.x
     val y = p.y
     if (!within(form, x, y)) {
       throw NotBindable("it curves between the probes (at input $x it gives ${fr(y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
     }
-  }
+  } }
   return Recognised(form, calls)
 }
 
@@ -361,11 +401,19 @@ internal fun recogniseRounded(at0: (Float) -> Float, r: ProbeRange): Recognised 
     at0(x)
   }
   val x0 = r.middle
-  val first = at(x0)
-  val pts = ladder(r).map { Pt(it, at(it)) }
-  val again = at(x0)
-  if (again != first) throw NotBindable("it gave ${first.toInt()} and then ${again.toInt()} for the same input", NotBindable.Kind.UNOBSERVABLE)
+  val pts = ProbePhases.phase("ladder") {
+    val first = at(x0)
+    val pts = ladder(r).map { Pt(it, at(it)) }
+    val again = at(x0)
+    if (again != first) throw NotBindable("it gave ${first.toInt()} and then ${again.toInt()} for the same input", NotBindable.Kind.UNOBSERVABLE)
+    pts
+  }
   if (pts.all { it.y == pts[0].y }) return Recognised(PerFrameComponent.Constant(pts[0].y), calls)
+  val found = ProbePhases.phase("steps") { recogniseRoundedSteps(at, r, pts) }
+  return Recognised(found, calls)
+}
+
+private fun recogniseRoundedSteps(at: (Float) -> Float, r: ProbeRange, pts: List<Pt>): PerFrameComponent {
   // The far step: as far out as the values stay well inside an Int and a Float still separates the steps.
   var far = minOf(2f.pow(20), r.hi)
   while (far > 1f && abs(at(far)) > 2f.pow(22)) far /= 2f
@@ -409,5 +457,5 @@ internal fun recogniseRounded(at0: (Float) -> Float, r: ProbeRange): Recognised 
       )
     }
   }
-  return Recognised(line, calls)
+  return line
 }

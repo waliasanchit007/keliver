@@ -141,7 +141,23 @@ internal object PerFrameProbeProfile {
         """{"case":"${case.name}","calls":${PerFrameProbeStats.lastCalls},"bytes":${form.json.toString().length}}"""
       }
       "verify" -> verify(case)
-      else -> error("perframe: unknown step '$step' (probe, verify)")
+      // The parts of a probe (design §37.5): totals over `n` probes with the cost accounting on; the harness divides.
+      else -> if (step.startsWith("phases")) {
+        val n = step.removePrefix("phases").ifEmpty { "10" }.toInt()
+        PerFrameProbeStats.phaseReset()
+        PerFrameProbeStats.profiling = true
+        try {
+          repeat(n) {
+            salt += 1f
+            case.probe(salt)
+          }
+        } finally {
+          PerFrameProbeStats.profiling = false
+        }
+        """{"case":"${case.name}","n":$n,"parts":${PerFrameProbeStats.phaseReport()}}"""
+      } else {
+        error("perframe: unknown step '$step' (probe, verify, phases<n>)")
+      }
     }
   }
 
