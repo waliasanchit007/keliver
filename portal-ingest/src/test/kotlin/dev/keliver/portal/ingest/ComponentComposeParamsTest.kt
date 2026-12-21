@@ -407,6 +407,21 @@ class ComponentComposeParamsTest {
     assertFalse(c.spec.transparent, "forwarding to Other and to Card is two widgets: ${c.spec.diagnostic}")
   }
 
+  @Test fun aParameterSpelledFullyQualifiedIsRecognizedOnlyAsTheGuestsOwnType() {
+    val color = component("label: String, tint: dev.keliver.compose.ui.graphics.Color", "Card { Text(text = label, color = tint) }")
+    assertTrue(color.spec.transparent, color.spec.diagnostic)
+    val dp = component("label: String, gap: dev.keliver.compose.ui.unit.Dp", "Card(modifier = Modifier.padding(gap)) { Text(text = label) }")
+    assertTrue(dp.spec.transparent, dp.spec.diagnostic)
+    // androidx's `Color` is not the guest's: an edit would write the guest's value into it.
+    val androidx = component("label: String, tint: androidx.compose.ui.graphics.Color", "Card { Text(text = label, color = tint) }")
+    assertFalse(androidx.spec.transparent)
+    val other = component("label: String, tint: my.theme.Color", "Card { Text(text = label, color = tint) }")
+    assertFalse(other.spec.transparent)
+    // A shape subtype is read as a plain `Shape`, which the parameter would reject: refused, as before.
+    val shape = component("label: String, shape: RoundedCornerShape", "Card(shape = shape) { Text(text = label) }")
+    assertFalse(shape.spec.transparent)
+  }
+
   @Test fun aColorParameterFeedsOnlyAColorArgument() {
     val c = component("label: String, color: Color", "Card { Text(text = color) }")
     assertFalse(c.spec.transparent)

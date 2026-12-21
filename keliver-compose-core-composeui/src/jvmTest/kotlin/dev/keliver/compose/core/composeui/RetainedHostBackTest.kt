@@ -490,15 +490,21 @@ class RetainedHostBackTest {
     val stack = ComposeUiExtraRetained().apply { onBack {} }
     stack.entries.insert(0, entry("a", ComposeUiExtraShimmer()))
     setContent { stack.value(Modifier) }
+    // The recomposer list is process-wide and `hasPendingWork` is read from this thread: wait for the composition the clock's
+    // frames and the posted insert/remove started to settle before reading it (it was read straight after the clock advanced,
+    // which under load saw the state before the recomposition ran: the one flake of 2026-12-20).
     mainClock.advanceTimeBy(500)
+    waitForIdle()
     assertTrue(framesAsked(), "shown, the shimmer animates")
 
     runOnUiThread { stack.entries.insert(1, entry("b", null)) }
     mainClock.advanceTimeBy(500)
+    waitForIdle()
     assertEquals(false, framesAsked(), "hidden, the shimmer asks for no frames")
 
     runOnUiThread { stack.entries.remove(1, 1) }
     mainClock.advanceTimeBy(500)
+    waitForIdle()
     assertTrue(framesAsked(), "shown again, it animates")
   }
 
