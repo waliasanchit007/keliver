@@ -287,7 +287,7 @@ Reproduce: see "How to rerun".
 SPEED.md put productizing sections at 7-9 agent-days. **B2's estimate is not moved by this step, but a
 B0 ADDITION comes before B2** (item 1); the rest is inside the 7-9:
 
-1. **Sections need a B0 ADDITION before B2, at extras level 5.** B0 (PR #517, merging at extras level 4)
+1. **Sections need a B0 ADDITION before B2, at extras level 5.** B0 (PR #517, merged at extras level 4)
    takes an entry's epoch from ONE `ExtraContentEpoch`, the content's direct root, and the production
    host cannot walk widget trees (this spike's walk is reflection, `B1Host.kt` `childrenOf`, test code).
    With sections, a host that implements #517 as it stands looks only at the chrome's root: that is
@@ -315,6 +315,26 @@ B0 ADDITION comes before B2** (item 1); the rest is inside the 7-9:
    schema beyond a "section node" was wrong: it is a schema change with its own lock-file step.
    Rule to write down: **every Section exists from the skeleton's first apply**, because a section that
    appears later breaks the entry (item 6).
+
+   **State (B0b, PR #526, "NF5 B0b: an entry's sections in the production retained container (extras level 5)"):
+   built.** `ExtraEntrySection` is tag 510 at extras level 5 (`contentEpoch` `@NotData`, one children slot, `@Replayable`);
+   the registry is a composition local the entry provides, joined by a `RememberObserver` when the section is composed
+   (no reflection, no tree walk), left when it leaves the composition; the rule and the stuck-Pending decision are in
+   SHOW_BEFORE_COMPUTE.md 3.5. The host-relevant cases of `B1SectionsTest` are ported to `RetainedEntrySectionsTest` (24
+   orders of the four senders, both paths, a lagging section, a park that waits for every root, a detached section, a late
+   section, and one test over the real protocol). Two differences from the sketch above: the registration is at
+   composition rather than at the widget factory (the host's widgets are created by the factory but only the composition
+   knows the enclosing entry), and the container now decides placement at layout time from the state as composed, so the
+   frame in which a section that composes with its entry joins never places the entry. **That does not hold for a section
+   inside a lazy item** (a `LazyColumn` row): it composes during MEASURE, after layout chose the entry to place, so
+   scrolled onto a `Shown` entry it is drawn one frame with the section at 0 and the entry then goes `Pending` until the
+   section's epoch arrives (the screen vanishes behind the entry below). The host does not fix this; **B2 requirement:
+   sections are never lazy items**, every section is a direct part of the chrome from the skeleton's first apply, and a
+   list kind's rows live inside ONE section (item 2's `SectionSlot` API makes that the only form). Pinned by
+   `aSectionComposedByALazyItemJoinsLateAndHoldsTheShownEntryPending`. Also not done: the late section stays the guest's
+   hazard (B2 requirement 4); the host only makes it `Pending`, never worse. Between a batch that adds a section and
+   the next composition the section is not registered, so a back press can pick an entry whose new section lags and
+   sends it to the guest as the back target; the entry is never drawn, and the guest answers with its own state.
 2. **B2's section API: the route rule is enforced by the API's shape.** Documented only, the rule is
    not enforceable by a lint (a lint cannot know which captured values the bind changes). The shape
    that enforces it: **sections are declared on the kind, outside composition**, with a typed route:
@@ -651,8 +671,8 @@ Next steps BEFORE B2, in this order:
 - (a) **The bind's cost across the 7 compositions: MEASURED on the Mac, 2026-12-21 ("Bind cost" above)**;
   what is left of it is the host applying N batches in the reveal, with the A12 run of the sectioned shells
   (prepare and bind), 1.5.
-- (b) **B0's section node** (item 1 above: `ExtraEntrySection` at extras level 5, the host's registry and
-  the rule, the 24-order matrix ported): about 1.5, in or after #517.
+- (b) **B0's section node: DONE in #526** (item 1 above: `ExtraEntrySection` at extras level 5, the host's registry and
+  the rule, the 24-order matrix ported).
 - **The list kind's sections and the 11-row skeleton: DONE 2026-12-22 ("The list kind"); its bind MEASURED
   ("The list kind's bind")**; what is left of it is the A12 run, a host test of the rows' replacement, and
   **reconciling the shape with #526's one-section rule** ("The reading for B2": the row sections are removed at

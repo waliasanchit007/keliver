@@ -63,8 +63,8 @@ classes and the classifier's tables are the research spike's (`origin/research/g
 **How one failing sample cannot break the others: the build compiles only the manifest's `compiles` set.**
 `generateGoogleSamples` writes, for those samples and every top-level declaration they reach (by name: a
 private one only from its own file), a guest and a native copy of each vendored file holding only those
-declarations and the imports they use, plus a registry; `keliver-compose-core-composeui`'s jvmTest compiles
-them. So:
+declarations and the imports they use, plus a registry; `keliver-compose-core-composeui`'s same-source tests
+(JVM and iOS simulator) compile them. So:
 - a sample of the set that stops compiling **fails that compile** (the ratchet's failure; the generated
   file names its vendored source): fix the regression, or demote the line with its reason;
 - the samples outside the set are never compiled by the build, so a widget pull request (MS4-18, …) that
@@ -89,7 +89,7 @@ samples compile, are rendered and match, and the other classes: the corpus's out
 
 ## The oracles
 
-`GoogleSamplesTest` (core-composeui jvmTest) renders every compiling sample a harness can call with no
+`GoogleSamplesTest` (core-composeui sameSourceTest: the JVM and the iOS simulator) renders every compiling sample a harness can call with no
 arguments, natively and as a guest through the real protocol (the generated corpus's harness,
 `CorpusHarness.kt`), and compares the pixels (0 differing) and the unmerged semantics trees
 (`SemanticsOracle`: roles, content and state descriptions, text, the actions present and custom action
@@ -99,7 +99,8 @@ the collection infos; structure-matched; every other `SemanticsProperties` key i
 reason, which `SemanticsOracleCoverageTest` keeps exact). A difference is allowed only when
 [`expected-differences.txt`](expected-differences.txt) lists it EXACTLY (the oracle's difference text, or a
 `<=N` pixel bound) with its cause: a new difference inside a listed sample fails, and so does a listed one
-that is gone. JVM on every pull request; the iOS simulator is a follow-up.
+that is gone. JVM on every pull request; the iOS simulator nightly and on pull requests that touch
+the corpus's paths (ci.yml's `ios_corpus`), with the same list.
 
 The nightly (`nightly-full-build.yml`, shard 0) runs `probeGoogleSamples`: it exits non-zero on a regressed
 or an unmapped sample and puts the newly compiling list in the job summary. Never per pull request.
