@@ -25,6 +25,7 @@ import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.nf5.b1.EntryComposition
+import dev.keliver.nf5.b1.SectionSet
 import dev.keliver.nf5.b1.SubcomposedEntry
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.js.Date
@@ -55,6 +56,13 @@ internal object B1KitStack : ThreewayStack {
 
   /** The content [entry] composes when the host says `now` or `start`; null once started. */
   private var body: (@Composable () -> Unit)? = null
+
+  /** NF5 B1 sections: the hidden entry's sections (a [B1Shell] with `sections` > 0 and a sectioned body), else null. */
+  private var sectionSet: SectionSet? = null
+
+  /** MS4-20d's arm (`anim-<kind>-<n>`): [animRows] rows of [OpenValues] of [animKind] beside the detail; 0: none. */
+  private var animRows: Int = 0
+  private var animKind: String = "plain"
 
   /** The next open's item (ThreewayApp's `next`: the list's first row before any open), for [B1Shell.Full]. */
   private var item: Any? = null
@@ -87,17 +95,29 @@ internal object B1KitStack : ThreewayStack {
         val effects = scope.coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher ?: Dispatchers.Unconfined
         entry = EntryComposition(applier, node[0]!!, scope, effects)
         val shellBody = b1ShellContent(shell)
+        val sectioned = b1SectionedBody(shell, SectionEnv(applier, scope, effects) { sectionSet = it })
         val detail = item
+        val rows = animRows
+        val kind = animKind
         body = when {
+          sectioned != null -> sectioned
           shellBody != null -> { { Column(Fill.background(Color.White)) { shellBody() } } }
           // The detail as ThreewayApp composes it, hidden: it does not report `composed`.
-          detail != null -> { { CompositionLocalProvider(LocalDetailHidden provides true) { content(detail) } } }
+          // MS4-20d's arm: the animated (or plain) value rows are composed in the same pass.
+          detail != null -> {
+            {
+              CompositionLocalProvider(LocalDetailHidden provides true) { content(detail) }
+              if (rows > 0) OpenValues(rows, kind)
+            }
+          }
           else -> null
         }
       }
     }
     DisposableEffect(Unit) {
       onDispose {
+        sectionSet?.dispose()
+        sectionSet = null
         entry?.dispose()
         entry = null
         body = null
@@ -112,10 +132,20 @@ internal object B1KitStack : ThreewayStack {
     return when (name) {
       "nop" -> "{}"
       // The hidden entry for a shell (B1Shells.kt's codes, or `full`); made in the next frame.
+      // The answer's `sections` is the shell's section count (0: not sectioned; the host picks the loop by it).
+      // `anim-<plain|animated>-<n>` (MS4-20d's arm) is the detail with n value rows beside it.
       "prep" -> {
-        target = B1Shell.of(arg)
+        if (arg.startsWith("anim-")) {
+          val (_, kind, n) = arg.split('-')
+          animKind = kind
+          animRows = n.toInt()
+          target = B1Shell.Full
+        } else {
+          animRows = 0
+          target = B1Shell.of(arg)
+        }
         Snapshot.sendApplyNotifications()
-        "{}"
+        """{"sections":${target?.sections ?: 0}}"""
       }
       // Whether `prep`'s entry exists and waits for `now` or `start`; after `reset`, whether it is gone.
       "ready" -> """{"ready":${entry != null && body != null}}"""
@@ -132,6 +162,18 @@ internal object B1KitStack : ThreewayStack {
         val began = Date.now()
         val done = e.slice { ++n > checks }
         """{"done":$done,"checks":$n,"guestMs":${Date.now() - began}}"""
+      }
+      // NF5 B1 sections: one CALL of a sectioned preparation, after `start`: the chrome first (it registers
+      // the sections), then one section per call, each composed in one go and applied (the profile's
+      // `b1call`). `done` is true when nothing is left. The batch the call's changes make is sent in
+      // the guest's next frame, which this call does not include.
+      "call" -> {
+        val e = entry ?: return """{"error":"no entry"}"""
+        val set = sectionSet ?: return """{"error":"not a sectioned shell"}"""
+        val began = Date.now()
+        if (!e.isComplete) e.slice { false } else set.sliceNext { false }
+        val done = e.isComplete && !set.hasPending()
+        """{"done":$done,"guestMs":${Date.now() - began}}"""
       }
       "reset" -> {
         target = null

@@ -8,6 +8,13 @@
 # Arms, each into out/<arm>.txt, then out/analysis.txt (analyse.sh):
 #   shells   x=b1: the simple, heavy and list loading shells (B1Shells.kt), and the simple detail
 #   heavy    x=b1,heavy: the heavy detail (the worst case)
+#   sections x=b1: the heavy shell in one go against its six-section skeleton prepared one section per call
+#            (`heavy-s6`; B1KitSections.kt), for BUDGET=100 (A12 follow-up (c), the heavy kind)
+#   anim     x=b1: MS4-20d's animated-values arm on the simple detail: N in {0, 2, 4, 8} value rows, plain
+#            against animated, 2 rounds per launch (A12 follow-up (b))
+#   animheavy  the same on the heavy detail (x=b1,heavy)
+# The default is all five (`run.sh shells heavy` is the stage as it was; `run.sh sections anim animheavy`
+# only the new ones). The list kind's sections: a hook in B1KitSections.kt, no arm yet.
 # Each arm: R launches (am force-stop, 4 s, launch, wait for the kit's `"b1":"end"` line). Each launch
 # measures every case 3 + 20 times unpaused and at each slice budget (B1ShellsKit.kt). Every am call
 # names dev.keliver.sample; nothing changes a setting. The fixture API is the app's own (localApi).
@@ -18,7 +25,10 @@ F=/sdcard/Android/data/$PKG/files/threeway-results.txt
 OUT=$D/out
 LOG=$OUT/run.log
 R=${R:-3}
-ARMS="shells heavy"
+ARMS="shells heavy sections anim animheavy"
+# The new arms' intent extras (B1ShellsKit.kt via ThreewayActivity: b1cases, b1budgets, b1mode, b1rows, b1rounds).
+SECTIONS_EXTRA="--es b1cases heavy,heavy-s6 --es b1budgets 1000000"
+ANIM_EXTRA="--es b1mode anim --es b1rows 0,2,4,8 --ei b1rounds 2"
 mkdir -p $OUT
 
 # A6's (and the C11 reference's) battery stop: true when the battery is at 30% or more, or a charger
@@ -36,7 +46,8 @@ stop() {
   exit 3
 }
 
-# launch <arm> <round> <x>: one launch; its b1 lines go to out/<arm>.txt. Waits 30 minutes at most for
+# launch <arm> <round> <x> [extras]: one launch; its b1 lines go to out/<arm>.txt. [extras] are more
+# `am start` extras (no spaces inside a value). Waits 30 minutes at most for
 # the kit's end line (or its failure line); the emulator's shells launch took 60 s, the A12's about 8 min.
 launch() {
   batteryok || stop "$1 $2"
@@ -45,7 +56,8 @@ launch() {
   sleep 4
   input keyevent KEYCODE_WAKEUP
   before=$(cat $F 2>/dev/null | wc -l)
-  am start -n $ACT --ez overLockScreen true --ez localApi true --es form guest --es x "$3" --es bench b1 >/dev/null 2>&1
+  # shellcheck disable=SC2086
+  am start -n $ACT --ez overLockScreen true --ez localApi true --es form guest --es x "$3" --es bench b1 $4 >/dev/null 2>&1
   i=0
   while [ $i -lt 1800 ]; do
     sleep 2; i=$((i + 2))
@@ -65,6 +77,9 @@ arm() {
     case $1 in
       shells) launch shells $k b1 ;;
       heavy) launch heavy $k b1,heavy ;;
+      sections) launch sections $k b1 "$SECTIONS_EXTRA" ;;
+      anim) launch anim $k b1 "$ANIM_EXTRA" ;;
+      animheavy) launch animheavy $k b1,heavy "$ANIM_EXTRA" ;;
       *) echo "unknown arm $1" >> $LOG ;;
     esac
     k=$((k + 1))
@@ -75,4 +90,6 @@ rm -f $D/done.txt
 [ $# -gt 0 ] && ARMS="$*"
 for a in $ARMS; do arm $a; done
 sh $D/analyse.sh $OUT > $OUT/analysis.txt 2>&1
+# The provisional 100 ms limit (README, Decisions (i)): the same table against it, for the sections arm.
+BUDGET=100 sh $D/analyse.sh $OUT > $OUT/analysis-100.txt 2>&1
 echo done > $D/done.txt

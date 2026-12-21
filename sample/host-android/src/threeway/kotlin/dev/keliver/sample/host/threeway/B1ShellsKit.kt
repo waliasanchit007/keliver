@@ -25,6 +25,7 @@ import org.json.JSONObject
  * waits for the guest's frame that makes (`ready`) or removes (`gone`) the hidden entry.
  *
  * One JSON line per case (`"b1":"case"`), then `"b1":"end"`; the activity logs `"done":true` after.
+ * A sectioned shell's line is `"b1":"calls"` ([measureCalls]); MS4-20d's arm's is `"b1":"anim"` ([runAnim]).
  */
 internal class B1ShellsKit(
   private val app: TreehouseApp<*>,
@@ -34,6 +35,9 @@ internal class B1ShellsKit(
   private val warmup: Int,
   private val iterations: Int,
   private val log: (String) -> Unit,
+  /** MS4-20d's arm: the N values to compose beside the detail (non-empty: [run] measures that arm only). */
+  private val animRows: List<Int> = emptyList(),
+  private val animRounds: Int = 2,
 ) {
   private var service: ThreewayB1? = null
 
@@ -64,17 +68,106 @@ internal class B1ShellsKit(
   suspend fun run() {
     call("nop") // takes the service
     val nop = List(200) { call("nop").first }
+    if (animRows.isNotEmpty()) {
+      runAnim(median(nop))
+      log(JSONObject().put("b1", "end").toString())
+      return
+    }
     for (case in cases) {
-      val line = JSONObject().put("b1", "case").put("case", case).put("warmup", warmup).put("iterations", iterations)
-        .put("nopMs", median(nop).r())
-      val ok = runCatching { measure(case, line) }
+      // A sectioned shell (the guest's `prep` answer says `sections` > 0) is prepared one section per call
+      // (`"b1":"calls"`); every other case as one go and in slices (`"b1":"case"`).
+      val sections = runCatching { sectionsOf(case) }.getOrDefault(0)
+      val line = JSONObject().put("b1", if (sections > 0) "calls" else "case").put("case", case).put("warmup", warmup)
+        .put("iterations", iterations).put("nopMs", median(nop).r())
+      val ok = runCatching { if (sections > 0) measureCalls(case, sections, line) else measure(case, line) }
       if (ok.isFailure) line.put("error", ok.exceptionOrNull().toString())
       log(line.toString())
     }
     log(JSONObject().put("b1", "end").toString())
   }
 
-  private suspend fun measure(case: String, line: JSONObject) {
+  /** How many sections the guest's shell [case] has (0: it is not sectioned). */
+  private suspend fun sectionsOf(case: String): Int {
+    val sections = checked("prep:$case").second.optInt("sections")
+    await("ready", "ready")
+    reset()
+    return sections
+  }
+
+  /**
+   * NF5 B1 sections (docs/nf5-b1/README.md, "The A12 kit's sectioned heavy shell and the animated-values
+   * arm"): the sectioned shell [case] prepared as the decision (ii) design runs it: `start` (the entry's
+   * own start, once), then one `call` per composition (the chrome, which registers the sections, then
+   * one section per call) until the last applies. Each call is timed on the Zipline thread. The
+   * guest's batch for a call is sent in its next frame and is NOT in the call's time (the Mac's
+   * "emit"; SECTIONS.md's table includes it). Per call index: median, p90 and max over the
+   * iterations; per composition: the largest call, the sum.
+   */
+  private suspend fun measureCalls(case: String, sections: Int, line: JSONObject) {
+    val starts = ArrayList<Double>()
+    val perCall = ArrayList<ArrayList<Double>>()
+    val maxes = ArrayList<Double>()
+    val sums = ArrayList<Double>()
+    repeat(warmup + iterations) { i ->
+      checked("prep:$case")
+      await("ready", "ready")
+      val (startMs, _) = checked("start")
+      val calls = ArrayList<Double>()
+      while (true) {
+        check(calls.size < 10_000) { "$case: no end to the calls" }
+        val (ms, r) = checked("call")
+        calls += ms
+        if (r.getBoolean("done")) break
+      }
+      reset()
+      if (i >= warmup) {
+        starts += startMs
+        while (perCall.size < calls.size) perCall += ArrayList<Double>()
+        calls.forEachIndexed { k, ms -> perCall[k] += ms }
+        maxes += calls.max()
+        sums += calls.sum()
+      }
+    }
+    val parts = JSONArray()
+    perCall.forEachIndexed { k, xs ->
+      parts.put(
+        JSONObject().put("call", k + 1).put("medianMs", median(xs).r()).put("p90Ms", p90(xs).r()).put("maxMs", xs.max().r()),
+      )
+    }
+    line.put("sections", sections).put("calls", perCall.size).put("startMs", median(starts).r())
+      .put("callMaxMedianMs", median(maxes).r()).put("callMaxP90Ms", p90(maxes).r()).put("callMaxMaxMs", maxes.max().r())
+      .put("sumMs", median(sums).r()).put("perCall", parts)
+  }
+
+  /**
+   * MS4-20d's animated-values arm (the guest profile's `animopen=0+2+4+8,animkind=plain+animated`): the
+   * detail (simple, or heavy with `x=b1,heavy`) composed hidden in one go with N value rows beside it,
+   * N in [animRows], the rows `plain` against `animated`, interleaved by round: each round runs every
+   * N with the plain rows, then the animated rows, [warmup] + [iterations] times each. One
+   * `"b1":"anim"` line per round, N and kind.
+   */
+  private suspend fun runAnim(nopMs: Double) {
+    for (round in 1..animRounds) {
+      for (n in animRows) {
+        for (kind in listOf("plain", "animated")) {
+          val line = JSONObject().put("b1", "anim").put("round", round).put("n", n).put("kind", kind)
+            .put("warmup", warmup).put("iterations", iterations).put("nopMs", nopMs.r())
+          val ok = runCatching { unpausedLine("anim-$kind-$n", line) }
+          if (ok.isFailure) line.put("error", ok.exceptionOrNull().toString())
+          log(line.toString())
+        }
+      }
+    }
+  }
+
+  /** The unpaused composition of [case] ([warmup] + [iterations] times): median, p90, max and the guest's clock into [line]. */
+  private suspend fun unpausedLine(case: String, line: JSONObject) {
+    val (unpaused, unpausedGuest) = unpausedRun(case)
+    line.put("unpausedMs", median(unpaused).r()).put("unpausedP90Ms", p90(unpaused).r()).put("unpausedMaxMs", unpaused.max().r())
+      .put("unpausedGuestMs", median(unpausedGuest).r())
+  }
+
+  private suspend fun unpausedRun(case: String): Pair<List<Double>, List<Double>> {
     val unpaused = ArrayList<Double>()
     val unpausedGuest = ArrayList<Double>()
     repeat(warmup + iterations) { i ->
@@ -87,6 +180,11 @@ internal class B1ShellsKit(
         unpausedGuest += r.getDouble("guestMs")
       }
     }
+    return unpaused to unpausedGuest
+  }
+
+  private suspend fun measure(case: String, line: JSONObject) {
+    val (unpaused, unpausedGuest) = unpausedRun(case)
     line.put("unpausedMs", median(unpaused).r()).put("unpausedP90Ms", p90(unpaused).r()).put("unpausedMaxMs", unpaused.max().r())
       .put("unpausedGuestMs", median(unpausedGuest).r())
     val parts = JSONArray()
