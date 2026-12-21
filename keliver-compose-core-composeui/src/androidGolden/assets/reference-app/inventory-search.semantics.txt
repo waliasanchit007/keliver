@@ -1,0 +1,12 @@
+text=[Inventory]
+editableText=bean, contentDataType=AndroidContentDataType(androidAutofillType=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+text=[2 of 8 items match "bean"]
+actions=[OnClick, RequestFocus]
+  text=[Espresso beans, dark roast 1kg]
+  text=[BEAN-001 · 12 on hand]
+  role=Image, contentDescription=[KeyboardArrowRight]
+actions=[OnClick, RequestFocus]
+  text=[Filter beans, light roast 1kg]
+  text=[BEAN-002 · 4 on hand · LOW]
+  role=Image, contentDescription=[KeyboardArrowRight]
