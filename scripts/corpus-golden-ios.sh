@@ -18,6 +18,7 @@ export KELIVER_IOS_CORPUS=1
 args=(:keliver-compose-core-composeui:iosSimulatorArm64Test
   --tests 'dev.keliver.compose.core.composeui.CorpusTest'
   --tests 'dev.keliver.compose.core.composeui.SemanticsCorpusTest'
+  --tests 'dev.keliver.compose.core.composeui.GoogleSamplesTest'
   -DRELEASE_SIGNING_ENABLED=false)
 [ -n "${2:-}" ] && args+=("-Pkeliver.iosTestDevice=$2")
 ./gradlew "${args[@]}"
@@ -27,6 +28,8 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 G=keliver-compose-core-composeui/build/gate-ios/iosSimulatorArm64Test
 [ -d "$G/corpus" ] && cp -R "$G/corpus/." "$OUT/"
 [ -d "$G/corpus-control" ] && cp -R "$G/corpus-control/." "$OUT/control-pictures/"
+# MS4-05d: Google's samples (GoogleSamplesTest), the same ratchet as the JVM's; results.txt is one line per sample.
+[ -d "$G/google-samples" ] && mkdir -p "$OUT/google-samples" && cp -R "$G/google-samples/." "$OUT/google-samples/"
 [ -f "$OUT/golden.tsv" ] || echo "corpus-golden-ios: the run left no golden.tsv" >&2
 if [ -f "$OUT/golden.tsv" ]; then
   echo "samples: $(wc -l < "$OUT/golden.tsv" | tr -d ' ')"

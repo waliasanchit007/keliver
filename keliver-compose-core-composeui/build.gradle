@@ -92,7 +92,13 @@ kotlin {
     // JS/wasm would compile them.
     sameSourceTest {
       dependsOn commonTest
+      // MS4-05b/05d: Google's samples the manifest lists as compiling, guest and native copies and their registry
+      // (keliver-compose-google-samples). Compiling them is the ratchet's failure: a sample of the set that stops
+      // compiling fails this compile, on the JVM and on the iOS simulator (which runs them in the nightly, like the corpus).
+      kotlin.srcDir(configurations.named('googleSamples'))
       dependencies {
+        // The native copies' @Preview (the guest copies' is a stand-in).
+        implementation libs.jetbrains.compose.ui.tooling.preview
         implementation libs.kotlin.test
         implementation libs.kotlinx.coroutines.test
         implementation libs.jetbrains.compose.ui.test
@@ -131,10 +137,6 @@ kotlin {
     }
     jvmTest {
       dependsOn sameSourceTest
-      // MS4-05b: Google's samples the manifest lists as compiling, guest and native copies and their registry
-      // (keliver-compose-google-samples). Compiling them here is the ratchet's failure: a sample of the set
-      // that stops compiling fails this compile. JVM only for now (the iOS nightly is a follow-up).
-      kotlin.srcDir(configurations.named('googleSamples'))
       // NF5 A5: the 0.5 host template's wiring (above), and the reference app's own 0.5 inventory screen (a guest
       // composable on the generated API, `reference/inventory/app-0.5`: compiled here as written, so the test records and
       // replays the app's real screen).
