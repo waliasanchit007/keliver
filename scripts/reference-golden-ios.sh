@@ -6,7 +6,12 @@
 # scripts/corpus-golden-android.sh; the states, the settle rule, the comparison and the control are the same code
 # (src/referenceGolden/.../ReferenceGolden.kt).
 #
-#   scripts/reference-golden-ios.sh <evidence-dir> <compare|record> [golden-dir] [simulator-udid]
+#   scripts/reference-golden-ios.sh <evidence-dir> <compare|record> [golden-dir] [simulator-udid | create:<iOS major.minor>]
+#
+#   create:18.5 creates an "iPhone 16" simulator of the iOS 18.5 runtime (KELIVER_IOS_DEVICE_TYPE names another device type),
+#   runs on it and deletes it when the script ends; a runtime the machine lacks fails with the list of the ones it has.
+#   A golden is for an iOS version (major.minor), the slot, the density and the raster (config.txt): another is refused by
+#   name. The runtime's build and the device model are only information, named when pixels differ.
 #
 #   compare  reads the goldens (golden-dir, default src/iosGolden/reference-app), checks the simulator configuration first
 #            (a golden recorded for another one is refused by name), draws the seven states and the control.
@@ -23,7 +28,7 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd "$HERE/.." && pwd -P)"
-EV="$(mkdir -p "${1:?usage: $0 <evidence-dir> <compare|record> [golden-dir] [simulator-udid]}" && cd "$1" && pwd -P)"
+EV="$(mkdir -p "${1:?usage: $0 <evidence-dir> <compare|record> [golden-dir] [simulator-udid | create:<iOS major.minor>]}" && cd "$1" && pwd -P)"
 MODE="${2:-}"
 case "$MODE" in
   compare | record) ;;
@@ -40,6 +45,40 @@ cd "$REPO" || exit 2
   xcrun simctl list runtimes 2>/dev/null | sed 's/^/  /'
 } > "$EV/ios-simulator.txt" 2>&1
 
+# The simulator: none named (Kotlin's default device), a UDID of an existing shut-down one, or `create:<iOS major.minor>` (CI's
+# route): a simulator of that NAMED runtime is created here with `xcrun simctl create`, used, and deleted by this script when it
+# ends. Only the one it created is ever shut down or deleted: nothing is erased, no other simulator is touched.
+SIM="${4:-}"
+CREATED=""
+# shellcheck disable=SC2329  # run by the EXIT trap below
+cleanup() {
+  if [ -n "$CREATED" ]; then
+    xcrun simctl shutdown "$CREATED" >/dev/null 2>&1
+    xcrun simctl delete "$CREATED" >/dev/null 2>&1 && echo "reference-golden-ios: deleted the simulator it created ($CREATED)"
+  fi
+}
+trap cleanup EXIT
+case "$SIM" in
+  create:*)
+    version="${SIM#create:}"
+    runtime="com.apple.CoreSimulator.SimRuntime.iOS-${version//./-}"
+    if ! xcrun simctl list runtimes available | grep -qE -- " - ${runtime}( |\$)"; then
+      echo "reference-golden-ios: the iOS $version simulator runtime ($runtime) is not on this machine. The runtimes that exist:" >&2
+      xcrun simctl list runtimes available >&2
+      exit 2
+    fi
+    devicetype="${KELIVER_IOS_DEVICE_TYPE:-iPhone 16}"
+    SIM="$(xcrun simctl create "keliver-reference-golden-$$" "$devicetype" "$runtime")" || {
+      echo "reference-golden-ios: could not create a '$devicetype' on $runtime. The device types that exist:" >&2
+      xcrun simctl list devicetypes >&2
+      exit 2
+    }
+    CREATED="$SIM"
+    echo "reference-golden-ios: created simulator $SIM ($devicetype, iOS $version)"
+    echo "simulator: $SIM ($devicetype, $runtime, created by this run, deleted at its end)" >> "$EV/ios-simulator.txt"
+    ;;
+esac
+
 export KELIVER_IOS_CORPUS=1
 export KELIVER_IOS_REFERENCE_GOLDENS="$MODE"
 if [ -n "$GOLDENS" ]; then
@@ -49,7 +88,7 @@ fi
 args=(:keliver-compose-core-composeui:iosSimulatorArm64Test --rerun
   --tests 'dev.keliver.compose.core.composeui.ReferenceAppGoldenIosTest'
   -DRELEASE_SIGNING_ENABLED=false)
-[ -n "${4:-}" ] && args+=("-Pkeliver.iosTestDevice=$4")
+[ -n "$SIM" ] && args+=("-Pkeliver.iosTestDevice=$SIM")
 G=keliver-compose-core-composeui/build/gate-ios/iosSimulatorArm64Test
 rm -rf "$G/reference-app" "$G/reference-app-compare"
 LOG="$EV/reference-app-gradle.log"

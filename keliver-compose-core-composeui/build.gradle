@@ -277,7 +277,7 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
   environment('SIMCTL_CHILD_GATE_IOS_INPUTS', projectDir.absolutePath)
   inputs.files('frame-gate.expected.txt', 'frame-gate-shell.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-33 slice 2: the reference app's goldens on the simulator (ReferenceAppGoldenIosTest). Off unless the script sets the mode
-  // (compare or record; scripts/corpus-golden-ios.sh). The golden folder is src/iosGolden/reference-app, or the one named by
+  // (compare or record; scripts/reference-golden-ios.sh). The golden folder is src/iosGolden/reference-app, or the one named by
   // KELIVER_IOS_REFERENCE_DIR (a local check against a temporary recording); either way its files are declared inputs.
   // (-Pkeliver.iosReferenceGoldens=<mode> and -Pkeliver.iosReferenceDir=<dir> do the same, for a run by hand.)
   def referenceGoldens = System.getenv('KELIVER_IOS_REFERENCE_DIR') ?: providers.gradleProperty('keliver.iosReferenceDir').getOrElse(file('src/iosGolden/reference-app').absolutePath)

@@ -161,12 +161,13 @@ internal fun settle(name: String, frame: () -> Unit, capture: () -> ReferenceSho
 }
 
 /** The verdicts of one state against its checked-in files: the problems, in the words the workflow's script greps. */
-internal fun referenceProblems(name: String, golden: GoldenPicture?, wantedSemantics: String?, shot: ReferenceShot): List<String> {
+internal fun referenceProblems(name: String, golden: GoldenPicture?, wantedSemantics: String?, shot: ReferenceShot, note: String = ""): List<String> {
   val problems = mutableListOf<String>()
   if (golden == null) {
     problems += "$name: no checked-in golden"
   } else {
-    referenceMismatch(golden, shot.picture)?.let { problems += "$name: $it" }
+    // [note]: what differs about the run's environment besides what is refused on (a build, a device model), said with the pixels.
+    referenceMismatch(golden, shot.picture)?.let { problems += "$name: $it$note" }
   }
   if (wantedSemantics == null) {
     problems += "$name: no checked-in semantics golden"

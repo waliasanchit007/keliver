@@ -50,12 +50,13 @@ import platform.posix.getenv
  * control are `ReferenceGolden.kt`, the file the Android test compiles too.
  *
  * Behind two switches, so no ordinary run pays for it: the corpus switch ([corpusEnabled], KELIVER_IOS_CORPUS=1) and a
- * mode, `KELIVER_IOS_REFERENCE_GOLDENS=compare` or `record` (set by `scripts/corpus-golden-ios.sh`). Record writes
+ * mode, `KELIVER_IOS_REFERENCE_GOLDENS=compare` or `record` (set by `scripts/reference-golden-ios.sh`). Record writes
  * `reference-app/` (laid out as the golden folder) to the artifact directory; compare reads the golden folder, which the
  * build declares as an input of the test task.
  *
- * A golden is for ONE simulator configuration (`config.txt`: iOS version and build, device model, slot size, density,
- * renderer): it is checked FIRST, and another one fails by name before any picture is compared.
+ * A golden is for ONE simulator configuration (`config.txt`: iOS version major.minor, slot size, density, renderer; the
+ * runtime build and device model are information, named when pixels differ): it is checked FIRST, and another one fails by
+ * name before any picture is compared.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalForeignApi::class)
 class ReferenceAppGoldenIosTest {
@@ -63,7 +64,8 @@ class ReferenceAppGoldenIosTest {
     val mode = mode() ?: return println("reference app goldens: skipped (the corpus switch and KELIVER_IOS_REFERENCE_GOLDENS=compare|record are both needed)")
     val record = mode == "record"
     val config = simulatorConfig()
-    if (record) writeArtifact("reference-app/config.txt", config.encodeToByteArray()) else checkConfiguration(config)
+    val note = if (record) "" else checkConfiguration(config)
+    if (record) writeArtifact("reference-app/config.txt", config.encodeToByteArray())
     val problems = mutableListOf<String>()
     val exactness = mutableListOf<String>()
     for (state in REFERENCE_STATES) {
@@ -79,14 +81,15 @@ class ReferenceAppGoldenIosTest {
         val (pixels, step) = referenceDelta(golden, shot.picture)
         exactness += "${state.name}\t$pixels pixels differ, largest step $step"
       }
-      val found = referenceProblems(state.name, golden, golden("${state.name}.semantics.txt")?.decodeToString(), shot)
+      val found = referenceProblems(state.name, golden, golden("${state.name}.semantics.txt")?.decodeToString(), shot, note)
       if (found.isNotEmpty()) {
         problems += found
         writePicture("reference-app-compare/${state.name}-actual.png", shot.picture)
         writeArtifact("reference-app-compare/${state.name}-actual.semantics.txt", shot.semantics.encodeToByteArray())
       }
     }
-    writeArtifact("reference-app-compare/exactness.tsv", exactness.joinToString("\n").encodeToByteArray())
+    // (not while recording, nor when no golden was found: writeArtifact cannot write an empty file, and the verdict below is what to read then)
+    if (exactness.isNotEmpty()) writeArtifact("reference-app-compare/exactness.tsv", exactness.joinToString("\n").encodeToByteArray())
     assertEquals(emptyList(), problems, "the reference app's goldens")
   }
 
@@ -150,22 +153,37 @@ class ReferenceAppGoldenIosTest {
   }
 
   /**
-   * What a golden is only valid for: the simulator's iOS version and build, its device model, the slot and density the harness
-   * draws at, and the renderer (Skiko's own software raster on the simulator's CPU: no GPU, so the device model does not change a
-   * pixel, but a golden is still kept to the one it was recorded on, and a text is laid out with the OS's fonts, so the iOS
-   * version and build matter).
+   * What a golden is only valid for, one line each: the iOS version (major.minor: the OS's fonts lay out the text), the slot and
+   * density the harness draws at, and the renderer (Skiko's own software raster on the simulator's CPU: no GPU, so the device
+   * model does not change a pixel). A last `info:` line (the runtime's full version and build, the device model, the OS string)
+   * is only information: it is NOT refused on, because a runtime's build changes with the runner image while the pixels do not;
+   * it is named in the message when pixels differ.
    */
   private fun simulatorConfig(): String {
     fun env(name: String) = getenv(name)?.toKString() ?: "unknown"
-    return "ios ${env("SIMULATOR_RUNTIME_VERSION")} (${env("SIMULATOR_RUNTIME_BUILD_VERSION")}), ${env("SIMULATOR_MODEL_IDENTIFIER")}, " +
-      "slot ${CORPUS_SLOT_WIDTH}x$CORPUS_SLOT_HEIGHT dp at density 1, skiko software raster, ${NSProcessInfo.processInfo.operatingSystemVersionString}"
+    val full = env("SIMULATOR_RUNTIME_VERSION")
+    return "ios ${full.split('.').take(2).joinToString(".")}\n" +
+      "slot ${CORPUS_SLOT_WIDTH}x$CORPUS_SLOT_HEIGHT dp at density 1\n" +
+      "renderer skiko software raster\n" +
+      "info: runtime $full (${env("SIMULATOR_RUNTIME_BUILD_VERSION")}), ${env("SIMULATOR_MODEL_IDENTIFIER")}, ${NSProcessInfo.processInfo.operatingSystemVersionString}"
   }
 
-  /** Checked before any picture: another configuration is refused by name, not reported as pixel differences. */
-  private fun checkConfiguration(actual: String) {
+  private fun required(config: String): String = config.lines().filterNot { it.startsWith("info:") }.joinToString("; ") { it.trim() }
+
+  private fun info(config: String): String = config.lines().firstOrNull { it.startsWith("info:") }?.removePrefix("info:")?.trim() ?: "none recorded"
+
+  /**
+   * Checked before any picture: another iOS version, slot, density or renderer is refused by name, not reported as pixel
+   * differences. Returns the note to add to a pixel mismatch: where the recorded build and model differ from this run's.
+   */
+  private fun checkConfiguration(actual: String): String {
     val recorded = golden("config.txt")?.decodeToString()?.trim()
-    check(recorded != null) { "no checked-in golden: config.txt is not in the golden folder (record with corpus-golden-ios.sh's reference mode record)" }
-    check(recorded == actual) { "the goldens were recorded for another simulator configuration ($recorded), this one is ($actual): no pictures were compared; run on the recorded configuration or re-record" }
+    check(recorded != null) { "no checked-in golden: config.txt is not in the golden folder (record with scripts/reference-golden-ios.sh <evidence> record)" }
+    check(required(recorded) == required(actual)) {
+      "the goldens were recorded for another simulator configuration (${required(recorded)}), this one is (${required(actual)}): " +
+        "no pictures were compared; run on the recorded configuration or re-record"
+    }
+    return if (info(recorded) == info(actual)) "" else " [recorded on: ${info(recorded)}; this run: ${info(actual)}]"
   }
 
   /** A checked-in golden (the build passes the folder: `GATE_IOS_REFERENCE_DIR`); null if it is not there. */
