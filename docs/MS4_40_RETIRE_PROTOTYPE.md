@@ -23,14 +23,14 @@ widgets, 36 modifiers, 15 factories) plus everything that grew around it.
 | `keliver-compose-gatea-composeui` (~65 `.kt` files *(counted)*) | `commonMain`: the generated host renderers plus the NF1 host pieces (`LazyRuntime`, `Retained`, `Press`; copied to `core-composeui` by MS4-01/02). `sameSourceTest`: 6 guest/native sample pairs, `SameSourceTest`, `LazyScrollTest`, `HindiCorpusTest`. `jvmTest`: NF1/NF5 tests (`RetainedHostBackTest`, `OneStatePerWidgetTest`, `PressHostTest`, `HostCompatibilityTest`, `CachedFrame*`, `FrameHooksTest`, `FrameReplayImageTest`, `ReplaySnapTest`), 2 benchmarks (`CachedFrameReplayBenchmark`, `RetainedBackFrameBenchmark`), and `jvmTest/b1/` (host half of B1: `B1Host`, `B1Fixture`, `B1Guest`, 5 test classes). `src/b1Guest`: B1's guest half (`B1Nav`, `EntryComposition`, `Sections`, `Wire`), compiled into `jvmTest` and, by `srcDir`, into the profile and `sample/threeway-guest` | `gatea-sample-guest` and `gatea-sample-ios` (srcDir onto its `sameSourceTest/.../samples/{guest,native}`); `portal-ingest` tests (the `SampleCard.kt` sample; `gatea.editor.json` is in `gatea-schema`); `core-composeui`'s `SameSourceFilesTest` (reads `gatea-sample-guest`'s `GateBSamples.kt`, "MS4-40 moves it") | Yes: `jvmTest` at `ci.yml:301-302`, iOS simulator test at `:717`, K/N link at `kn-cache.yml:144` |
 | `keliver-compose-gatea-profile` (`-Pkeliver.guestProfile`) | The guest profile: `GuestProfileMain`, `Nf5Stack`, `B1Slices`, `B1Variants`, `PreparedStack`, `PerFrameProbeProfile`, `ReadLogRows`, `QuickJsProfile` (JVM), `CpuProfileSummary`; `experiments/`. **Also the Zipline fork's home: `engine/` (`zipline-fork/` with `apply.sh`, patches, `checks_test.py`, `check-release.py`, `publish-checks.py`; the QuickJS engine builds; `bigint-ops.js`; device tools)** | `docs/nf5-b1/*.sh`, `docs/GUEST_PROFILE.md`; **`zipline-fork.yml` (path filters `:57-58`, `:144`, `:186`), `scripts/zipline-fork.sh`, `scripts/engine-android.sh`, `libs.versions.toml:22`'s comment, the fork's README ("Publishing the fork")** | Property-gated: not in CI's graph; the fork workflow reads its files by path |
 | `keliver-compose-gatea-sample-guest`, `-sample-ios` (`-Pkeliver.gatebIos`) | Gate B part c's signed guest bundle and Kotlin-only iOS simulator app, built from `gatea-composeui`'s sample dirs | `scripts/keliver-gateb-ios-sim.sh`, `keliver-gateb-ios-device.sh`, `keliver-nf5-a6-ios-sim.sh` (A6's iOS arm); `core-composeui`'s `SameSourceFilesTest` | Property-gated |
-| `sample/` | `threeway-guest` (B1 kit via `srcDir b1Guest`; `RetainedStack`, `RevealStack`, `Main`), `gateb-guest`, `host-android` routes `threeway/` and `gateb/` (A6, R1, host back) with `A6KeysTest`; **`host-android` takes `keliver-material-composeui`, which is `sample/`'s only link to legacy** (`build.gradle.kts:165-169`) | `docs/nf5-r1`, `nf5-a6`, `nf5-b1` run sheets | A separate build; its own CI legs |
+| `sample/` (its own Gradle build; **it gets the gatea artifacts from Maven local, published with `-PkeliverComposePrototype`**, as `dev.keliver:keliver-compose-gatea-*:<keliverVersion>`) | `threeway-guest` (B1 kit via `srcDir b1Guest`: `B1Kit.kt`; `RetainedStack`, `RevealStack`, `Main`), `gateb-guest`, `shared`, `benchmarks` (`src/gateb`), `host-android` routes (plus `B1ShellsKit.kt` and `B1Shells.kt`'s kit side) `threeway/` and `gateb/` (A6, R1, host back) with `A6KeysTest`; **`host-android` takes `keliver-material-composeui`, which is `sample/`'s only link to legacy** (`build.gradle.kts:165-169`) | `docs/nf5-r1`, `nf5-a6`, `nf5-b1` run sheets | A separate build; its own CI legs |
 | `keliver-compose-generator` | The `gatea` group's task block (`build.gradle:78,165-173`), `gatea.json`, `gatea.lock.json`; **5 test files name gatea as the rich fixture** (`GeneratorTest`, `PerGroupTest`, `ValuesTest`, `FrameRuleEmitterTest`, `ComposeApiTest`; resource `gate-a.lock.json`); `Emit.kt`, `ComposeApiEmit.kt`, `Main.kt` mention it | `checkComposeApi`, `generator:test` (both in `linux-build`) | Yes |
 | `portal-ingest` | `ComposeCatalog.PROTOTYPE_GROUP = "gatea"`; the ED0 tests read `gatea.editor.json` (`ComposeFixtures.gateAJson`) and the `SampleCard.kt` sample by path (`build.gradle:139-168`) | the editor's catalog tests (`ComposeIngestTest`, `ComposeWriteBackTest`, `AppComponentIntPropWriteBackTest`, group tests) | Yes |
 | Docs/scripts | `scripts/keliver-api-diff.sh` counts `gatea` in dumps (**keep: it is C2's guard**); size harness comments; `CHANGELOG.md` | — | — |
 
 CI cost, as far as it can be read without a log: the always-on graph compiles 7 gatea modules on
 every target (JVM, Android, JS, wasm for composeui, iOS klibs), runs 2 JVM test tasks (the 8
-same-source, 12 lazy-scroll and 36 B1 host tests among them, plus the same-source corpus), runs 1 iOS
+same-source, 12 lazy-scroll and 58 B1 host tests (7 + 6 + 23 + 15 + 7, since #519) among them, plus the same-source corpus), runs 1 iOS
 simulator test link (the largest single item: MS4_PLAN puts the whole iOS test link at 11–14.7 min,
 mostly cold K/N caches), runs `checkComposeApi` and the generator's 24 tests against it, and keeps
 `kn-cache.yml` linking it. **No per-module time is measured.** S5 records the before/after wall time
@@ -43,11 +43,11 @@ what it saved.
 |---|---|---|
 | gatea generated chain (6 modules) and `gatea.json` / `gatea.lock.json` | **Deleted** (S5) | The product groups (`core`, `coil`, …) generate the same classes; the lock was never published, so no device holds its tags (MS4_PLAN, "the prototype's lock may be reset") |
 | `gatea-composeui` `commonMain` | **Deleted**; `core-composeui` already has the NF1 pieces (MS4-01/02) | Fixes go to the product copy only |
-| Same-source samples, `SameSourceTest`, `LazyScrollTest`, `HindiCorpusTest` | **Already in `core-composeui`** (MS4-01/05; check by test name, S2). `SampleCard.kt` goes to `portal-ingest/src/test/resources` as the ingest fixture; the 6 sample pairs the product copy lacks move into `core-composeui`'s `sameSourceTest` | One corpus, on the product group, JVM and iOS |
+| Same-source samples, `SameSourceTest`, `LazyScrollTest`, `HindiCorpusTest` | **Already in `core-composeui`** (MS4-01/05; check by test name, S2). `portal-ingest` points at `core-composeui`'s existing `SampleCard.kt` (which `portal-compose-render` already reads), no new fixture; the 6 sample pairs the product copy lacks move into `core-composeui`'s `sameSourceTest` | One corpus, on the product group, JVM and iOS |
 | NF1/NF5 host tests (`RetainedHostBackTest`, `OneStatePerWidgetTest`, `PressHostTest`, `CachedFrame*`, `FrameHooksTest`, `FrameReplayImageTest`, `ReplaySnapTest`, `HostCompatibilityTest`) | **`core-composeui` / `keliver-treehouse-host` tests**, where a copy exists keep the product copy and delete the prototype's; port the rest | C14 re-runs A-7's checks and (A)'s host tests on the product groups |
 | `CachedFrameReplayBenchmark`, `RetainedBackFrameBenchmark` | **The bench module** (below) | NF5's measurement code, not product tests |
-| `jvmTest/b1/` (B1 host half: `B1Host`, `B1Fixture`, `B1Guest`, 5 test classes, the I12–I14 suite: 36 tests, both recomposer orders forced) | **`core-composeui` `jvmTest` (package `b1`) for now; B4 promotes the host half** to the container's renderer tests | They are the regression suite B4's production reveal must pass (I12, I13, I14). Deleting them would lose the only both-orders test |
-| `b1Guest` (`B1Nav`, `EntryComposition`, `Sections`, `Wire`) | **S2: the bench module (`src/b1Guest`, repointed to the core group), unchanged in behaviour. B2: `keliver-nav`** (`EntryComposition`, sections, the epoch wire) with `B1Nav` deleted when B2's own tests replace it | B1Nav is "a stand-in for keliver-nav's (B)" (nf5-b1/README). B2 is 7–9 days, serial, and not started; MS4-40 must not wait for it (open question 1) |
+| `jvmTest/b1/` (B1 host half: `B1Host`, `B1Fixture`, `B1Guest`, the test classes: 58 tests since #519, the I12–I14 suite, both recomposer orders forced) | **Not `core-composeui`.** `B1Host` and `B1SubcompositionTest` import `ComposeUiKeliverMaterialWidgetFactory` and the legacy layout/lazylayout factories, which they get from `gatea-composeui/build.gradle:21` (`api projects.keliverMaterialComposeui`); porting them would put legacy into a product module's tests, against Q17 and MS4-53. **Where they go agrees with B2's design (`docs/nf5-b2/DESIGN.md` §6–§7, PR #527):** `B1Host` is **replaced by B0's real container** (`core-composeui` `Retained.kt`, `RetainedEntryStatesTest`; the reveal states stay a test double until B4), and the 58 tests go to B2's section 7 table (S2 to S6) on the real container, in `keliver-nav`'s tests. Until then they stay with the spike: under option (a) of open question 1, in gatea (unchanged) until B2's S2; under option (b), in the **bench module's** `jvmTest`, with `B1Host` and `B1SubcompositionTest` retargeted from the legacy factories to the core group's (part of the ~1 day) | They are the regression suite B4's production reveal must pass (I12, I13, I14); do not delete them before B2's section 7 has replaced them |
+| `b1Guest` (`B1Nav`, `EntryComposition`, `Sections`, `Wire`) | **Option (b): the bench module (`src/b1Guest`, retargeted to the core group), unchanged in behaviour. B2: `keliver-nav`** (`EntryComposition`, sections, the epoch wire; B2 §6's table) with `B1Nav` deleted when B2's own tests replace it | B1Nav is "a stand-in for keliver-nav's (B)" (nf5-b1/README). B2 is 13 agent-days by its own re-plan (its Q11), serial, and starts after the plan's MS4-40 day (open question 1) |
 | `gatea-profile` sources | **A bench module, `keliver-compose-bench`** (rename; same `-Pkeliver.guestProfile` gate, never published), on `core-compose` and `core-protocol-guest/host` | The guest profile and R1's/B1's slices run unchanged on the product groups, which is what MS4-40's gate asks |
 | `gatea-profile/engine/` (the Zipline fork) | **A top-level directory, e.g. `zipline-fork/`**, with every path reference updated in one PR (S1) | It is not a prototype. A delete of the profile directory would take the fork's release tooling with it |
 | `sample-guest`, `sample-ios`, the three gateb/nf5 scripts | **Rebased on the product groups, kept** (they are A6's iOS arm and Gate B part c); `sample-ios` may merge into `keliver-compose-size-ios`'s pattern if the script count shrinks (not required) | `core-composeui` already carries the same-source iOS test, so the prototype's iOS link in CI can go before the arms do |
@@ -60,8 +60,15 @@ what it saved.
 
 MS4_PLAN today: MS4-40 on days 37.5–40.5, after B1 (day 15) and A6 (day 36), before B5; MS4-08
 starts after it. The planner's note (2026-12-22) reads that as "MS4-40 and MS4-08 wait for B2 to take
-the spike out of gatea". **This note recommends not waiting for B2**: the move of B1's code is a
-repoint (S2), not a promotion. B2 later lifts the part it keeps out of the bench. So:
+the spike out of gatea". B2's design asks the same thing as its **Q9** (`docs/nf5-b2/DESIGN.md` §6,
+PR #527): (a) after B2's S2, no throwaway; (b) before B2's S1, a ~1-day retarget of the spike to the
+core schema, so MS4-40 runs on its plan day (37.5–40.5, before B2's 39–45 start); (c) never.
+**Option (b) costs about 1 day of retargeting that B2's S1 and S2 then replace** (B2 §6: `B1Nav`,
+`Sections`, `Wire`, `B1Host` and the 58 tests all die or move into `keliver-nav`); that day is
+the throwaway, and it is inside S2 below, not extra. Two options for the owner (open question 1):
+**wait for B2's S2** (nothing thrown away; gatea and its iOS link stay in CI until about B2's week 2,
+B2 being 13 agent-days by its Q11) or **pay ~1 day and run on the plan day**. With (b) the move of
+B1's code is a repoint (S2), not a promotion; B2 later lifts the part it keeps out of the bench. So:
 
 1. **Freeze**: the B1 follow-ups in flight (the bind-cost measurement, list-kind sections, the A12
    kit, the iOS ratio arm) all touch `b1Guest`, `B1Slices` and `QuickJsProfile.kt`. S2 lands when
@@ -91,12 +98,12 @@ row's 3, plus 0.25 for the freeze and tag.
 
 | Slice | What | Cost | Gate |
 |---|---|---|---|
-| S0 | Freeze list; tag `gatea-final` on the last commit that has the prototype (open question 4); record in the PR which follow-ups were told to rebase | 0.25 | none |
-| S1 | `git mv keliver-compose-gatea-profile/engine <new place>`; update `zipline-fork.yml` (paths `:57-58`, `:144`, `:186`; its header), `scripts/zipline-fork.sh`, `scripts/engine-android.sh`, `libs.versions.toml:22`, the README's paths, `checks_test.py` and the publish-check scripts' relative paths. **Maintainer runs** `python3 -I …/checks_test.py` (no python on the agent) and a `zipline-fork.yml` dry dispatch (no publish) | 0.5 | `checks_test.py` green; the workflow's checks pass in a dispatch without `publish` |
-| S2 | Rename `gatea-profile` → `keliver-compose-bench` on the core group; `b1Guest` and `jvmTest/b1` follow; benchmarks and the unported NF1/NF5 tests move to `core-composeui`/`treehouse-host`; `docs/nf5-*` run sheets and `docs/GUEST_PROFILE.md` updated | 1.0 | `:keliver-compose-bench:profileQuickJs` and the Node run give the same outputs (the profile run's shape, 3 launches) on a pinned commit; `*B1*` tests (36) green in their new home; same-source counts: product ≥ prototype by test name |
+| S0 | Freeze list; tag `gatea-final` on the last commit that has the prototype (**owner's go-ahead needed**, open question 4); record in the PR which follow-ups were told to rebase | 0.25 | none |
+| S1 | `git mv keliver-compose-gatea-profile/engine <new place>`; update `zipline-fork.yml` (paths `:57-58`, `:144`, `:186`; its header), `scripts/zipline-fork.sh`, `scripts/engine-android.sh`, `libs.versions.toml:22`, the README's paths, `checks_test.py` and the publish-check scripts' relative paths, **and also**: `CLAUDE.md` (the Zipline fork release paragraph), `docs/DELIVERY_PLAN.md` (its fork entries), the fork's own `use-fork.init.gradle`, `use-release.init.gradle` and `zipline-build.init.gradle`, and the comment at `keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/perframe/PerFrameFixtures.kt:26`. These are files the slice edits, not edited by this note. **Maintainer runs** `python3 -I …/checks_test.py` (no python on the agent) and a `zipline-fork.yml` dry dispatch (no publish) | 0.5 | `checks_test.py` green; the workflow's checks pass in a dispatch without `publish` |
+| S2 | Rename `gatea-profile` → `keliver-compose-bench` on the core group; `b1Guest` and `jvmTest/b1` follow; benchmarks and the unported NF1/NF5 tests move to `core-composeui`/`treehouse-host`; `docs/nf5-*` run sheets and `docs/GUEST_PROFILE.md` updated | 1.0 | `:keliver-compose-bench:profileQuickJs` and the Node run give the same outputs (the profile run's shape, 3 launches) on a pinned commit; the 58 `b1` tests green in their new home (the bench's `jvmTest`, on the core group's factories, option (b)); this slice carries the ~1 day B2's S1/S2 replace; same-source counts: product ≥ prototype by test name |
 | S3 | `sample/` repointed (threeway-guest, gateb-guest, host-android; `keliver-material-composeui` dropped); `sample-guest`/`sample-ios` and the three scripts on the core group; the prototype's iOS test step and its `kn-cache.yml` link removed | 0.5 | `keliver-nf5-a6-ios-sim.sh` and `keliver-gateb-ios-sim.sh` run on the simulator; `sample/` builds and the emulator opens R1/A6's routes; `core-composeui:iosSimulatorArm64Test` stays green |
 | S4 | Generator tests, `portal-ingest` fixtures, `treehouse-host` frame-rules tests off gatea | 0.5 | `generator:test`, `portal-ingest:test`, treehouse-host's unit tests; `checkComposeApi` unchanged for the product groups |
-| S5 | Delete the modules, `gatea.json`, `gatea.lock.json`, the generator's gatea block, `-PkeliverComposePrototype`, the CI lines, the comments that name it, `settings.gradle` includes; `scripts/keliver-api-diff.sh` stays | 0.5 | The row's gate: no `gatea` in `settings.gradle`, CI, any dump (`keliver-api-diff.sh`'s section says "None"); full CI; a before/after wall time of both build jobs in the PR body |
+| S5 | Delete the modules, `gatea.json`, `gatea.lock.json`, the generator's gatea block, `-PkeliverComposePrototype`, the CI lines, the comments that name it, `settings.gradle` includes; `scripts/keliver-api-diff.sh` and `scripts/keliver-api-diff-selftest.sh` stay (C2's guard and its self-test) | 0.5 | The row's gate: no `gatea` in `settings.gradle`, CI, any dump (`keliver-api-diff.sh`'s section says "None"); full CI; a before/after wall time of both build jobs in the PR body |
 
 Gate for the whole row: the guest profile and the three-way bench's arms (R1's, A6's) build and run
 on the emulator with the same outputs, and the next A12 session re-baselines `x=retainhost`.
@@ -129,10 +136,13 @@ on the emulator with the same outputs, and the next A12 session re-baselines `x=
 
 ## 6. Open questions for the owner
 
-1. **Does MS4-40 wait for NF5's B2?** The planner's list says yes (B2 takes the spike out). Rec: **no**.
-   Repoint the spike to the product group in a bench module (S2) and let B2 lift code out of it. It
-   removes the 7–9 day serial wait, lets MS4-08 start, and the A12 baseline moves once. Cost of saying
-   yes: gatea and its iOS link stay in CI for B2's whole length.
+1. **Does MS4-40 wait for NF5's B2? (the same question as B2's Q9; decide them together.)**
+   (a) **Wait for B2's S2**: B2's own tests replace the spike's, nothing is thrown away, but gatea and
+   its iOS link stay in CI until then, MS4-08 and C2 wait, and the A12 baseline moves later.
+   (b) **Pay ~1 day** of retargeting the spike to the core group in a bench module (S2 here) so MS4-40
+   runs on its plan day; B2's S1/S2 replace that code. Rec: **(b)** if MS4-08, C2 or the next A12
+   session is on the critical path (the plan has them so), else (a). Choosing (b) is a choice to spend
+   the day, not a free repoint.
 2. **Where does the Zipline fork live?** Rec: top-level `zipline-fork/` (it is a product tool with its own
    release procedure). Alternative: `build-support/zipline-fork`. Either is a path move with the
    workflow's filters, so it changes what a release run reads.
@@ -141,9 +151,10 @@ on the emulator with the same outputs, and the next A12 session re-baselines `x=
 4. **Tag the last prototype commit (`gatea-final`) for archaeology?** Rec: yes, a lightweight tag on
    main before S5, no release. A tag is an outward action, so it needs your word.
 5. **Generator fixtures**: a frozen test-only config (rec) or `core` for the generator tests.
-6. **What to do with the B1 host tests (36).** Rec: port to `core-composeui` `jvmTest` (S2) and promote
-   to B4's renderer tests, rather than delete after the spike's report. They are the only both-orders
-   test of I12–I14.
+6. **What to do with the B1 host tests (58).** Rec: keep them with the spike (the bench's `jvmTest`
+   under option (b)) until B2's section 7 replaces them on B0's real container in `keliver-nav`'s
+   tests; never into `core-composeui` (the legacy factories they import). They are the only
+   both-orders test of I12–I14.
 7. **MS4-08's start**: after S4 and the generator half of S5 (rec), or after the whole of S5.
 8. **Order against the A12 session**: S2 and S3 before the next one (rec), so R1/A6/B-series figures that
    a decision rests on are all from the product groups. If the session comes first, its numbers are on
