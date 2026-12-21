@@ -383,8 +383,9 @@ internal fun <R> probe(
   var calls = 0
   var input: Any? = null
   var atRest: FloatArray? = null
-  // The lambda's results are kept across the components of this probe when there are several (design §37.5).
-  val results = if (size > 1) ProbeResults() else null
+  // The lambda's results are kept across the components of this probe when it reads two or three host values and there are several
+  // components (design §37.5; for one input a lookup costs as much as the call it saves).
+  var results: ProbeResults? = null
   try {
     PerFrameProbes.current = run
     return Snapshot.observe(writeObserver = { wrote = true }) {
@@ -408,6 +409,7 @@ internal fun <R> probe(
         if (!t1.isFinite()) throw NotBindable("${describe(h1)} is not finite ($t1)", NotBindable.Kind.NOT_FINITE)
         if (!t2.isFinite()) throw NotBindable("${describe(h2)} is not finite ($t2)", NotBindable.Kind.NOT_FINITE)
         run.discovering = false
+        if (size > 1) results = ProbeResults()
         run.chosen = h1
         run.chosen2 = h2
         @Suppress("UNCHECKED_CAST")
@@ -442,7 +444,7 @@ internal fun <R> probe(
             )
           }
           if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          results?.store(x, y, 0f, result as Any)
+          results?.store(result as Any)
           return components(result as R, k)
         }
         val r1 = rangeOf(h1, t1)
@@ -469,6 +471,7 @@ internal fun <R> probe(
         val ts = reads.map { targetOf(run.discovered.getValue(it)) }
         for (n in 0..2) if (!ts[n].isFinite()) throw NotBindable("${describe(reads[n])} is not finite (${ts[n]})", NotBindable.Kind.NOT_FINITE)
         run.discovering = false
+        if (size > 1) results = ProbeResults()
         run.chosen = reads[0]
         run.chosen2 = reads[1]
         run.chosen3 = reads[2]
@@ -506,7 +509,7 @@ internal fun <R> probe(
             )
           }
           if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          results?.store(x, y, z, result as Any)
+          results?.store(result as Any)
           return components(result as R, k)
         }
         val ranges = reads.indices.map { rangeOf(reads[it], ts[it]) }
@@ -569,7 +572,7 @@ internal fun <R> probe(
           throw NotBindable("it reads ${describe(h)} at rest but not at input $x, so it follows another value there", NotBindable.Kind.TWO_INPUTS)
         }
         if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-        results?.store(x, 0f, 0f, result as Any)
+        results?.store(result as Any)
         return components(result as R, k)
       }
       val range = rangeOf(h, target)

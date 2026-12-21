@@ -48,10 +48,13 @@ internal fun fr(f: Float): Float = Float.fromBits(f.toRawBits())
 
 /** One `Float` ULP of [v]'s magnitude. */
 internal fun ulpOf(v: Double): Double {
-  val f = fr(abs(v))
-  if (!f.isFinite()) return Double.POSITIVE_INFINITY
-  val next = Float.fromBits(f.toRawBits() + 1)
-  return next.toDouble() - f.toDouble()
+  // The distance to the next `Float`, read from the exponent bits (MS4-51b §37.5): the same value as `next - f` (a power of two),
+  // with two conversions of a `Float` instead of five, which is what this costs on Kotlin/JS. The largest finite `Float`'s
+  // successor is infinite, as before.
+  val bits = abs(v).toFloat().toRawBits()
+  val exponent = (bits ushr 23) and 0xff
+  if (exponent == 0xff || bits == 0x7f7fffff) return Double.POSITIVE_INFINITY
+  return Float.fromBits(if (exponent > 23) (exponent - 23) shl 23 else 1 shl (maxOf(exponent, 1) - 1)).toDouble()
 }
 
 /** Floats in order as integers, so bisection can halve the distance in representable steps. */
@@ -140,7 +143,7 @@ private fun within(form: PerFrameComponent, x: Float, y: Float): Boolean = ulps(
  * Otherwise the line goes through the run's point nearest zero and the point farthest from it, and the tolerance adds
  * what those two points' own rounding carries along the line.
  */
-private fun fits(run: List<Pt>, q: Pt): Boolean {
+private fun fits(run: List<Pt>, q: Pt, memo: FitMemo): Boolean {
   if (run.size < 2) return true
   if (constantRun(run)) return q.sameBits(run[0])
   // The same arithmetic as ever, without the allocations (MS4-51b §37.5): `run + q`, two scans with lambdas, and three ULPs per point
@@ -173,18 +176,34 @@ private fun fits(run: List<Pt>, q: Pt): Boolean {
     return abs(pt.y - line) <= TOLERANCE_ULPS * ulpOf(maxOf(abs(s * pt.x), abs(b), abs(pt.y.toDouble()))) + carried
   }
   if (!ok(q)) return false
-  for (pt in run) if (!ok(pt)) return false
+  // The line is the same as the one the points of this run were last checked against (same nearest and farthest point): they stand
+  // and only the new ones are checked. The ladder moves away from zero, so after its first few points this is most of the calls.
+  val from = if (memo.run === run && memo.near === near && memo.far === far) memo.verified else 0
+  for (i in from until run.size) if (!ok(run[i])) return false
+  memo.run = run
+  memo.near = near
+  memo.far = far
+  memo.verified = run.size
   return true
+}
+
+/** The points of a run already checked against one fitted line (identified by the points it goes through), see [fits]. */
+private class FitMemo {
+  var run: List<Pt>? = null
+  var near: Pt? = null
+  var far: Pt? = null
+  var verified = 0
 }
 
 /** Splits the probes into runs on one line each, locating each corner by bisection on the bits (step 5). */
 private fun segment(at: (Float) -> Float, pts: List<Pt>): List<List<Pt>> {
   val runs = mutableListOf<List<Pt>>()
   var run = mutableListOf(pts[0])
+  val fitMemo = FitMemo()
   var i = 1
   while (i < pts.size) {
     val q = pts[i]
-    if (fits(run, q)) {
+    if (fits(run, q, fitMemo)) {
       run.add(q)
       i++
       continue
@@ -195,7 +214,7 @@ private fun segment(at: (Float) -> Float, pts: List<Pt>): List<List<Pt>> {
     val onLeft: (Pt) -> Boolean = when {
       leftConstant -> { m -> m.sameBits(run[0]) }
       rightConstant -> { m -> !m.sameBits(q) }
-      else -> { m -> fits(run, m) }
+      else -> { m -> fits(run, m, fitMemo) }
     }
     var lo = run.last()
     var hi = q

@@ -120,18 +120,15 @@ internal fun recogniseTwo(
   /** How far [cand]'s exact value is outside the rounding cell of the lambda's Int [v] at (x, y), up to the fit's error (0: inside). */
   fun excessAt(cand: PerFrameComponent, x: Float, y: Float, v: Float): Double {
     val host = cand.eval2(x, y)
-    return maxOf(0.0, abs(host.toDouble() - v) - 0.5 - ROUNDED_ULPS * ulpOf(termOf(cand, x, y, v, host)))
+    val off = abs(host.toDouble() - v) - 0.5
+    // Inside the cell: the allowance is never negative, so the excess is 0 whatever it is (the common case; no ULP is computed).
+    if (off <= 0.0) return 0.0
+    return maxOf(0.0, off - ROUNDED_ULPS * ulpOf(termOf(cand, x, y, v, host)))
   }
 
   fun violation(cand: PerFrameComponent): Double {
     var sum = 0.0
     for (i in dx.indices) for (j in dy.indices) sum += excessAt(cand, dx[i], dy[j], gridAt(i, j))
-    return sum
-  }
-
-  fun thinViolation(cand: PerFrameComponent): Double {
-    var sum = 0.0
-    for (i in dx.indices step 3) for (j in dy.indices step 3) sum += excessAt(cand, dx[i], dy[j], gridAt(i, j))
     return sum
   }
 
@@ -207,7 +204,7 @@ internal fun recogniseTwo(
       // neither plain shape stands, so every form recognised before this one keeps its spelling.
       if (valid.isEmpty() && !aConst && !bConst) {
         val shiftedCandidates = ProbePhases.phase("two:k") {
-          shiftedProducts(::at, xs, ys, bx, by, if (rounded) a.eval(bx) else c, a, b, rounded, if (rounded) ::violation else null, if (rounded) ::thinViolation else null)
+          shiftedProducts(::at, xs, ys, bx, by, if (rounded) a.eval(bx) else c, a, b, rounded, if (rounded) ::violation else null)
         }
         valid = ProbePhases.phase("two:grid") { shiftedCandidates.filter { validates(it) } }
       }
@@ -260,8 +257,6 @@ private fun shiftedProducts(
   roundedValues: Boolean = false,
   /** For a rounded lambda: how far a candidate is from the lambda's Ints on a dense set (0: inside every rounding cell). */
   violation: ((PerFrameComponent) -> Double)? = null,
-  /** [violation] over a thinned subset of the dense set (every third value of each axis): the refinement's cheap first pass. */
-  thinViolation: ((PerFrameComponent) -> Double)? = null,
 ): List<PerFrameComponent> {
   val ks = LinkedHashSet<Float>()
   var tried = 0
@@ -334,30 +329,31 @@ private fun shiftedProducts(
     // own values (the violation of the Int's rounding cell, summed), in steps that shrink by 5 from a twentieth of k, and the spellings
     // a person would write (whole, then 1, 2, 3 decimals) are tried beside it. The caller keeps what validates on the dense set.
     val median = estimates.sorted()[estimates.size / 2]
-    fun cost(k: Double, over: (PerFrameComponent) -> Double): Double = buildFor(fr(k)).minOfOrNull { over(it) } ?: Double.POSITIVE_INFINITY
-
-    fun refine(over: (PerFrameComponent) -> Double): Double {
-      var best = median
-      var bestCost = cost(median, over)
-      var step = maxOf(abs(median) * 0.05, 1.0)
-      var round = 0
-      // Stops at the first k inside every rounding cell (cost 0) or after 6 rounds: each cost is a pass over the set.
-      while (bestCost > 0.0 && round++ < 6) {
-        for (cand in listOf(best - step, best + step)) {
-          val cc = cost(cand, over)
-          if (cc < bestCost) {
-            best = cand
-            bestCost = cc
-          }
-        }
-        step /= 5.0
-      }
-      return best
+    // MS4-51b §37.5: `buildFor` makes several candidates for one k (a few normalisations); the cost was the best of them, so every
+    // cost was several passes over the dense set. The normalisation that is best at the median is kept for the refinement (the
+    // candidates are the same shape at every k: only the shift changes), and every shape is still built and validated for the winning k.
+    val atMedian = buildFor(fr(median))
+    val shape = atMedian.indices.minByOrNull { violation(atMedian[it]) } ?: 0
+    fun cost(k: Double): Double {
+      val built = buildFor(fr(k))
+      return if (atMedian.isNotEmpty() && built.size == atMedian.size) violation(built[shape]) else built.minOfOrNull { violation(it) } ?: Double.POSITIVE_INFINITY
     }
-    // MS4-51b §37.5: refined against a thinned set (every third value of each axis, a ninth of the points), and the result
-    // checked on the whole dense set; only a k that is not inside every cell there is refined again on all of it, as before.
-    var best = if (thinViolation != null) refine(thinViolation) else refine(violation)
-    if (thinViolation != null && cost(best, violation) > 0.0) best = refine(violation)
+
+    var best = median
+    var bestCost = cost(median)
+    var step = maxOf(abs(median) * 0.05, 1.0)
+    var round = 0
+    // Stops at the first k inside every rounding cell (cost 0) or after 6 rounds: each cost is a pass over the dense set.
+    while (bestCost > 0.0 && round++ < 6) {
+      for (cand in listOf(best - step, best + step)) {
+        val cc = cost(cand)
+        if (cc < bestCost) {
+          best = cand
+          bestCost = cc
+        }
+      }
+      step /= 5.0
+    }
     ks += fr(best)
     for (decimals in 0..3) {
       val scale = listOf(1.0, 10.0, 100.0, 1000.0)[decimals]

@@ -70,20 +70,36 @@ internal class PointMemo<V : Any> {
  * input, which catches a read the guest cannot observe, is its own second result), and a later pass reuses both.
  */
 internal class ProbeResults {
-  private val byPoint = PointMemo<ArrayList<Any>>()
-  private val seen = PointMemo<IntArray>()
-
-  /** A component's recognition starts: its calls count from the first again. */
-  fun startPass() = seen.clear()
-
-  /** The result an earlier pass kept for this call, or null (the caller asks the lambda and [store]s it). */
-  fun next(x: Float, y: Float, z: Float): Any? {
-    val counter = seen.getOrPut(x, y, z) { IntArray(1) }
-    val n = counter[0]++
-    return byPoint[x, y, z]?.getOrNull(n)
+  private class Entry {
+    val results = ArrayList<Any>()
+    var pass = -1
+    var used = 0
   }
 
-  fun store(x: Float, y: Float, z: Float, result: Any) {
-    byPoint.getOrPut(x, y, z) { ArrayList() }.add(result)
+  // One hash operation per request: the pass counter lives in the entry (a hash operation costs about as much as a cheap lambda
+  // call in QuickJS, so a second map for the counters took back what the cache saved).
+  private val byPoint = PointMemo<Entry>()
+  private var pass = 0
+  private var last: Entry? = null
+
+  /** A component's recognition starts: its calls count from the first again. */
+  fun startPass() {
+    pass++
+  }
+
+  /** The result an earlier pass kept for this call, or null (the caller asks the lambda and then [store]s it). */
+  fun next(x: Float, y: Float, z: Float): Any? {
+    val e = byPoint.getOrPut(x, y, z) { Entry() }
+    if (e.pass != pass) {
+      e.pass = pass
+      e.used = 0
+    }
+    last = e
+    return e.results.getOrNull(e.used++)
+  }
+
+  /** Keeps the result of the lambda call that followed the [next] that answered null. */
+  fun store(result: Any) {
+    last!!.results.add(result)
   }
 }
