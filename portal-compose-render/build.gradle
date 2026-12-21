@@ -121,6 +121,10 @@ tasks.named('jvmTest').configure {
   // ReferenceAppCanvasTest reads the app's screen sources at run time (the ingest's input): declared, so a cached pass cannot outlive an edit.
   inputs.files(fileTree(appScreens) { include('inventory.kt', 'item.kt') }).withPropertyName('referenceAppScreens').withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty('dev.keliver.portal.referenceApp.screens', appScreens.absolutePath)
+  // The app's own component source the editor reads StyledText from (the relay's component registry: components/ of the app).
+  def appComponents = new File(appRoot, 'app-0.5/components/src/commonMain/kotlin/legacy/recipes')
+  inputs.files(fileTree(appComponents) { include('StyledText.kt') }).withPropertyName('referenceAppComponents').withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty('dev.keliver.portal.referenceApp.components', appComponents.absolutePath)
 }
 
 // The generator writes the dispatcher Generated.kt and each group's GeneratedEditorRender_<Group>.kt

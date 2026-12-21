@@ -16,27 +16,29 @@
 package dev.keliver.legacy.recipes
 
 import androidx.compose.runtime.Composable
+import dev.keliver.compose.foundation.background
+import dev.keliver.compose.foundation.layout.Box
+import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.material3.MaterialTheme
 import dev.keliver.compose.material3.Text
-import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 
-/**
- * Whether [StyledText] sends its size and weight too (ReferenceAppCanvasTest composes the screens both ways). A test
- * switch read while composing on the test's own thread.
- */
-internal var styledTextSendsSizeAndWeight: Boolean = true
+/** The text the editor's placeholder for an app component shows after its name (ReferenceAppCanvasTest sets it from the registry's reason). */
+internal var styledTextPlaceholderReason: String = ""
 
 /**
- * The reference app's `StyledText` (a host widget of the app's own group, absent from this module) as a stand-in that draws
- * core `Text`, as `ReferenceAppGoldenAndroidTest`'s does (`StyledTextStandIn.kt`): the same package and signature as the
- * app's guest function, so the app's screen files compile unchanged.
+ * The reference app's `StyledText` as this module can compose it: NOT the app's guest function (that sends the app's own widget
+ * `GenStyledText1`, which this module's protocol does not carry), but what the editor's canvas draws in its place, composed
+ * with the guest's own stubs: decision 8's placeholder (a Box with a surfaceVariant background and 12dp padding holding a 12sp
+ * `Text` "▢ StyledText: <why>"). The same package and signature as the app's guest function, so the app's screen files
+ * compile unchanged. The text, size and weight the call was given are NOT sent: the placeholder does not send them.
  */
-@Suppress("ktlint:compose:modifier-missing-check")
+@Suppress("ktlint:compose:modifier-missing-check", "UNUSED_PARAMETER")
 @Composable
 fun StyledText(text: String, fontSize: Int, bold: Boolean = false) {
-  if (styledTextSendsSizeAndWeight) {
-    Text(text = text, fontSize = fontSize.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
-  } else {
-    Text(text = text)
+  Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 12.dp)) {
+    Text(text = "▢ StyledText: $styledTextPlaceholderReason", fontSize = 12.sp)
   }
 }
