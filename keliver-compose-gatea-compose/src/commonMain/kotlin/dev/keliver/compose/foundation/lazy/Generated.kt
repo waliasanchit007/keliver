@@ -5,6 +5,10 @@
 
 package dev.keliver.compose.foundation.lazy
 
+import dev.keliver.compose.animation.core.Spring
+import dev.keliver.compose.animation.core.VisibilityThreshold
+import dev.keliver.compose.animation.core.spring
+import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.gatea.compose.GenLazyColumn1
@@ -14,6 +18,7 @@ import dev.keliver.compose.gatea.compose.GenLazyItemScopeFillParentMaxSize1Impl
 import dev.keliver.compose.gatea.compose.GenLazyItemScopeFillParentMaxWidth1Impl
 import dev.keliver.compose.gatea.compose.GenLazyRow1
 import dev.keliver.compose.ui.Alignment
+import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.dp
 
 /** The vertically scrolling list that only composes and lays out the currently visible items. */
@@ -141,17 +146,15 @@ public interface LazyItemScope {
   /** This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
   @androidx.compose.runtime.Stable
   public fun dev.keliver.compose.ui.Modifier.animateItem(
+    fadeInSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = spring(stiffness = Spring.StiffnessMediumLow),
+    placementSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>? = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ),
+    fadeOutSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = spring(stiffness = Spring.StiffnessMediumLow),
   ): dev.keliver.compose.ui.Modifier {
-    return then(GenLazyItemScopeAnimateItem1Impl)
+    val default_fadeInSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = spring(stiffness = Spring.StiffnessMediumLow)
+    val default_placementSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>? = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, )
+    val default_fadeOutSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = spring(stiffness = Spring.StiffnessMediumLow)
+    return then(GenLazyItemScopeAnimateItem1Impl(fadeInSpec = fadeInSpec?.wire ?: dev.keliver.compose.animation.core.AnimationSpecWire.ExplicitNull, fadeInSpecIsDefault = fadeInSpec == default_fadeInSpec, placementSpec = placementSpec?.wire ?: dev.keliver.compose.animation.core.AnimationSpecWire.ExplicitNull, placementSpecIsDefault = placementSpec == default_placementSpec, fadeOutSpec = fadeOutSpec?.wire ?: dev.keliver.compose.animation.core.AnimationSpecWire.ExplicitNull, fadeOutSpecIsDefault = fadeOutSpec == default_fadeOutSpec))
   }
-  
-  @Deprecated("Keliver: 'fadeInSpec': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'placementSpec': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'fadeOutSpec': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out.", level = DeprecationLevel.ERROR)
-  public fun dev.keliver.compose.ui.Modifier.animateItem(
-    fadeInSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = null,
-    placementSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>? = null,
-    fadeOutSpec: dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = null,
-  ): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'fadeInSpec': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'placementSpec': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'fadeOutSpec': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out.")
-  
   
 }
 

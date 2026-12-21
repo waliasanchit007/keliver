@@ -381,7 +381,7 @@ public final class dev/keliver/compose/core/compose/GenLazyColumn1Kt {
 }
 
 public abstract interface class dev/keliver/compose/core/compose/GenLazyGridItemScope {
-	public fun genLazyGridItemScopeAnimateItem1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public fun genLazyGridItemScopeAnimateItem1 (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/AnimationSpecWire;ZLdev/keliver/compose/animation/core/AnimationSpecWire;ZLdev/keliver/compose/animation/core/AnimationSpecWire;Z)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/core/compose/GenLazyHorizontalGrid1Kt {
@@ -393,7 +393,7 @@ public final class dev/keliver/compose/core/compose/GenLazyHorizontalStaggeredGr
 }
 
 public abstract interface class dev/keliver/compose/core/compose/GenLazyItemScope {
-	public fun genLazyItemScopeAnimateItem1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public fun genLazyItemScopeAnimateItem1 (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/AnimationSpecWire;ZLdev/keliver/compose/animation/core/AnimationSpecWire;ZLdev/keliver/compose/animation/core/AnimationSpecWire;Z)Ldev/keliver/Modifier;
 	public fun genLazyItemScopeFillParentMaxHeight1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public fun genLazyItemScopeFillParentMaxSize1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public fun genLazyItemScopeFillParentMaxWidth1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -404,7 +404,7 @@ public final class dev/keliver/compose/core/compose/GenLazyRow1Kt {
 }
 
 public abstract interface class dev/keliver/compose/core/compose/GenLazyStaggeredGridItemScope {
-	public fun genLazyStaggeredGridItemScopeAnimateItem1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public fun genLazyStaggeredGridItemScopeAnimateItem1 (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/AnimationSpecWire;ZLdev/keliver/compose/animation/core/AnimationSpecWire;ZLdev/keliver/compose/animation/core/AnimationSpecWire;Z)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/core/compose/GenLazyVerticalGrid1Kt {
@@ -1154,7 +1154,6 @@ public final class dev/keliver/compose/foundation/lazy/LazyDslKt {
 }
 
 public abstract interface class dev/keliver/compose/foundation/lazy/LazyItemScope {
-	public fun animateItem (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public fun animateItem (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/Modifier;
 	public static synthetic fun animateItem$default (Ldev/keliver/compose/foundation/lazy/LazyItemScope;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/Modifier;
 	public fun fillParentMaxHeight (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -1222,7 +1221,6 @@ public final class dev/keliver/compose/foundation/lazy/grid/LazyGridDslKt {
 }
 
 public abstract interface class dev/keliver/compose/foundation/lazy/grid/LazyGridItemScope {
-	public fun animateItem (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public fun animateItem (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/Modifier;
 	public static synthetic fun animateItem$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridItemScope;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/Modifier;
 }
@@ -1301,7 +1299,6 @@ public final class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStagger
 }
 
 public abstract interface class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridItemScope {
-	public fun animateItem (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public fun animateItem (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/Modifier;
 	public static synthetic fun animateItem$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridItemScope;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/Modifier;
 }

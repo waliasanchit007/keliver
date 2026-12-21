@@ -744,7 +744,14 @@ public data class GenLazyItemScopeFillParentMaxHeight1(
 /** `androidx.compose.foundation.lazy.LazyItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
 @Modifier(31, GenLazyItemScope::class)
-public object GenLazyItemScopeAnimateItem1
+public data class GenLazyItemScopeAnimateItem1(
+  @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeInSpecIsDefault: kotlin.Boolean,
+  @StyleToken val placementSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val placementSpecIsDefault: kotlin.Boolean,
+  @StyleToken val fadeOutSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeOutSpecIsDefault: kotlin.Boolean,
+)
 
 /** `androidx.compose.foundation.layout.offset`: Offset the content by ([x] dp, [y] dp). */
 @Replayable

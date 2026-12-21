@@ -116,12 +116,12 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `CarouselItemScope.maskClip(shape)` | modifier | full | 1 | no optional parameter: one sample |
 | `ColumnScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `ColumnScope.weight(weight,fill)` | modifier | full | 2 |  |
-| `LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
-| `LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
+| `LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 2 |  |
+| `LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 2 |  |
 | `LazyItemScope.fillParentMaxHeight(fraction)` | modifier | full | 2 |  |
 | `LazyItemScope.fillParentMaxSize(fraction)` | modifier | full | 2 |  |
 | `LazyItemScope.fillParentMaxWidth(fraction)` | modifier | full | 2 |  |
-| `LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
+| `LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 2 |  |
 | `RowScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `RowScope.weight(weight,fill)` | modifier | full | 2 |  |
 | `absoluteOffset(offset)` | modifier | full | 1 | no optional parameter: one sample |

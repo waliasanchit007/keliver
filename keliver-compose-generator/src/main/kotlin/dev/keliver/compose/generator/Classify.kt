@@ -97,6 +97,14 @@ object TypeMap {
    */
   val editorReadable: Set<String> = setOf("androidx.compose.foundation.ScrollState")
 
+  /**
+   * MS4-20c (§36.2): a modifier's parameter that is nullable with a non-null default and whose wire class is a [generic] one
+   * (`animateItem`'s three specs). A modifier's serializer cannot carry a nullable property, so the property is non-null and
+   * says "explicitly null" with the wire class's own marker (`AnimationSpecWire.ExplicitNull`), beside the `…IsDefault` flag.
+   */
+  fun modifierExplicitNull(decl: DeclInfo, p: ParamInfo): Boolean =
+    decl.kind != DeclKind.WIDGET && p.type.nullable && p.type.fq in generic && p.hasDefault && p.defaultText != "null" && p.defaultText != null
+
   /** Types whose wire form can say "explicitly null" (design §5's wrap). */
   fun hasExplicitNull(t: TypeRef): Boolean = t.fq == "androidx.compose.foundation.BorderStroke" || t.fq in opaque
 
@@ -483,12 +491,14 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // A modifier's are not generated.
     t.fq in TypeMap.actionBinding -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).
-    TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault -> ParamKind.DROP
+    // MS4-20c (§36.2): ...except a generic spec (`animateItem`'s `FiniteAnimationSpec<Float>?`) whose default is not null: its wire
+    // class can say "explicitly null" ([TypeMap.modifierExplicitNull]), so the property stays non-null.
+    TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault && !TypeMap.modifierExplicitNull(decl, p) -> ParamKind.DROP
     defaultProblem != null -> ParamKind.DROP
     // MS4-17: a parameter the config leaves out (its default depends on other parameters: `contentPadding`).
     p.hasDefault && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> ParamKind.DROP
     // A nullable parameter whose default is not null needs an explicit-null marker on the wire.
-    TypeMap.isMapped(t) && t.nullable && p.hasDefault && p.defaultText != "null" && !TypeMap.hasExplicitNull(t) -> ParamKind.DROP
+    TypeMap.isMapped(t) && t.nullable && p.hasDefault && p.defaultText != "null" && !TypeMap.hasExplicitNull(t) && !TypeMap.modifierExplicitNull(decl, p) -> ParamKind.DROP
     TypeMap.isMapped(t) -> ParamKind.VALUE
     p.hasDefault -> ParamKind.DROP
     else -> ParamKind.BLOCK

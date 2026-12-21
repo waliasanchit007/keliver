@@ -327,6 +327,18 @@ public class AnimationSpecWire(public val json: JsonElement) {
   override fun equals(other: Any?): Boolean = other is AnimationSpecWire && other.json == json
   override fun hashCode(): Int = json.hashCode()
   override fun toString(): String = json.toString()
+
+  /**
+   * MS4-20c (design §36.2): whether this is [ExplicitNull], the guest's explicit `null` for a nullable spec whose default is
+   * not null (`animateItem(fadeInSpec = null)`: no fade). The host asks before it decodes.
+   */
+  public fun isExplicitNull(): Boolean = json == NULL_JSON
+
+  public companion object {
+    /** An explicit `null`: an object, not `JsonNull`, so no protocol path reads it as an absent property. */
+    public val ExplicitNull: AnimationSpecWire = AnimationSpecWire(JsonObject(mapOf("null" to JsonPrimitive(1))))
+    private val NULL_JSON: JsonElement = ExplicitNull.json
+  }
 }
 
 public object AnimationSpecWireCodec : JsonCodec<AnimationSpecWire>("dev.keliver.compose.AnimationSpec") {

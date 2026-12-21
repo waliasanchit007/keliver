@@ -119,6 +119,7 @@ import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
@@ -1760,9 +1761,9 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "fillParentMaxSize#27" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxSize(fraction = fraction) } }
     "fillParentMaxWidth#28" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxWidth(fraction = fraction) } }
     "fillParentMaxHeight#29" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxHeight(fraction = fraction) } }
-    "animateItem#30" -> scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.animateItem() }
-    "animateItem#60" -> scopes.find<dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope>("androidx.compose.foundation.lazy.grid.LazyGridScopeMarker")?.run { m.animateItem() }
-    "animateItem#61" -> scopes.find<dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope>("androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScopeMarker")?.run { m.animateItem() }
+    "animateItem#30" -> run { val fadeInSpec = (spring(stiffness = Spring.StiffnessMediumLow)); val placementSpec = (spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, )); val fadeOutSpec = (spring(stiffness = Spring.StiffnessMediumLow)); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+    "animateItem#60" -> run { val fadeInSpec = (spring(stiffness = Spring.StiffnessMediumLow)); val placementSpec = (spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, )); val fadeOutSpec = (spring(stiffness = Spring.StiffnessMediumLow)); scopes.find<dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope>("androidx.compose.foundation.lazy.grid.LazyGridScopeMarker")?.run { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+    "animateItem#61" -> run { val fadeInSpec = (spring(stiffness = Spring.StiffnessMediumLow)); val placementSpec = (spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, )); val fadeOutSpec = (spring(stiffness = Spring.StiffnessMediumLow)); scopes.find<dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope>("androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScopeMarker")?.run { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
     "offset#31" -> run { val x = a.value("x", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp); val y = a.value("y", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp); m.offset(x = x, y = y) }
     "offset#71" -> run { val offset = return null; m.offset(offset = offset) }
     "absoluteOffset#72" -> run { val offset = return null; m.absoluteOffset(offset = offset) }

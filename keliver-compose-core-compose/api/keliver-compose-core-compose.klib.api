@@ -163,18 +163,18 @@ abstract interface dev.keliver.compose.core.compose/GenFlowColumnScope // dev.ke
 abstract interface dev.keliver.compose.core.compose/GenFlowRowScope // dev.keliver.compose.core.compose/GenFlowRowScope|null[0]
 
 abstract interface dev.keliver.compose.core.compose/GenLazyGridItemScope { // dev.keliver.compose.core.compose/GenLazyGridItemScope|null[0]
-    open fun (dev.keliver/Modifier).genLazyGridItemScopeAnimateItem1(): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyGridItemScope.genLazyGridItemScopeAnimateItem1|genLazyGridItemScopeAnimateItem1@dev.keliver.Modifier(){}[0]
+    open fun (dev.keliver/Modifier).genLazyGridItemScopeAnimateItem1(dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean, dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean, dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyGridItemScope.genLazyGridItemScopeAnimateItem1|genLazyGridItemScopeAnimateItem1@dev.keliver.Modifier(dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean;dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean;dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean){}[0]
 }
 
 abstract interface dev.keliver.compose.core.compose/GenLazyItemScope { // dev.keliver.compose.core.compose/GenLazyItemScope|null[0]
-    open fun (dev.keliver/Modifier).genLazyItemScopeAnimateItem1(): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyItemScope.genLazyItemScopeAnimateItem1|genLazyItemScopeAnimateItem1@dev.keliver.Modifier(){}[0]
+    open fun (dev.keliver/Modifier).genLazyItemScopeAnimateItem1(dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean, dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean, dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyItemScope.genLazyItemScopeAnimateItem1|genLazyItemScopeAnimateItem1@dev.keliver.Modifier(dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean;dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean;dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean){}[0]
     open fun (dev.keliver/Modifier).genLazyItemScopeFillParentMaxHeight1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyItemScope.genLazyItemScopeFillParentMaxHeight1|genLazyItemScopeFillParentMaxHeight1@dev.keliver.Modifier(kotlin.Float){}[0]
     open fun (dev.keliver/Modifier).genLazyItemScopeFillParentMaxSize1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyItemScope.genLazyItemScopeFillParentMaxSize1|genLazyItemScopeFillParentMaxSize1@dev.keliver.Modifier(kotlin.Float){}[0]
     open fun (dev.keliver/Modifier).genLazyItemScopeFillParentMaxWidth1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyItemScope.genLazyItemScopeFillParentMaxWidth1|genLazyItemScopeFillParentMaxWidth1@dev.keliver.Modifier(kotlin.Float){}[0]
 }
 
 abstract interface dev.keliver.compose.core.compose/GenLazyStaggeredGridItemScope { // dev.keliver.compose.core.compose/GenLazyStaggeredGridItemScope|null[0]
-    open fun (dev.keliver/Modifier).genLazyStaggeredGridItemScopeAnimateItem1(): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyStaggeredGridItemScope.genLazyStaggeredGridItemScopeAnimateItem1|genLazyStaggeredGridItemScopeAnimateItem1@dev.keliver.Modifier(){}[0]
+    open fun (dev.keliver/Modifier).genLazyStaggeredGridItemScopeAnimateItem1(dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean, dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean, dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/GenLazyStaggeredGridItemScope.genLazyStaggeredGridItemScopeAnimateItem1|genLazyStaggeredGridItemScopeAnimateItem1@dev.keliver.Modifier(dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean;dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean;dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean){}[0]
 }
 
 abstract interface dev.keliver.compose.core.compose/GenMultiChoiceSegmentedButtonRowScope // dev.keliver.compose.core.compose/GenMultiChoiceSegmentedButtonRowScope|null[0]
@@ -230,7 +230,6 @@ abstract interface dev.keliver.compose.foundation.layout/RowScope { // dev.keliv
 }
 
 abstract interface dev.keliver.compose.foundation.lazy.grid/LazyGridItemScope { // dev.keliver.compose.foundation.lazy.grid/LazyGridItemScope|null[0]
-    open fun (dev.keliver/Modifier).animateItem(): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy.grid/LazyGridItemScope.animateItem|animateItem@dev.keliver.Modifier(){}[0]
     open fun (dev.keliver/Modifier).animateItem(dev.keliver.compose.animation.core/FiniteAnimationSpec<kotlin/Float>? = ..., dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset>? = ..., dev.keliver.compose.animation.core/FiniteAnimationSpec<kotlin/Float>? = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy.grid/LazyGridItemScope.animateItem|animateItem@dev.keliver.Modifier(dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>?;dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?){}[0]
 }
 
@@ -243,7 +242,6 @@ abstract interface dev.keliver.compose.foundation.lazy.grid/LazyGridScope { // d
 }
 
 abstract interface dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridItemScope { // dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridItemScope|null[0]
-    open fun (dev.keliver/Modifier).animateItem(): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridItemScope.animateItem|animateItem@dev.keliver.Modifier(){}[0]
     open fun (dev.keliver/Modifier).animateItem(dev.keliver.compose.animation.core/FiniteAnimationSpec<kotlin/Float>? = ..., dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset>? = ..., dev.keliver.compose.animation.core/FiniteAnimationSpec<kotlin/Float>? = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridItemScope.animateItem|animateItem@dev.keliver.Modifier(dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>?;dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?){}[0]
 }
 
@@ -255,7 +253,6 @@ abstract interface dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStagger
 }
 
 abstract interface dev.keliver.compose.foundation.lazy/LazyItemScope { // dev.keliver.compose.foundation.lazy/LazyItemScope|null[0]
-    open fun (dev.keliver/Modifier).animateItem(): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy/LazyItemScope.animateItem|animateItem@dev.keliver.Modifier(){}[0]
     open fun (dev.keliver/Modifier).animateItem(dev.keliver.compose.animation.core/FiniteAnimationSpec<kotlin/Float>? = ..., dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntOffset>? = ..., dev.keliver.compose.animation.core/FiniteAnimationSpec<kotlin/Float>? = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy/LazyItemScope.animateItem|animateItem@dev.keliver.Modifier(dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?;dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.IntOffset>?;dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?){}[0]
     open fun (dev.keliver/Modifier).fillParentMaxHeight(kotlin/Float = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy/LazyItemScope.fillParentMaxHeight|fillParentMaxHeight@dev.keliver.Modifier(kotlin.Float){}[0]
     open fun (dev.keliver/Modifier).fillParentMaxSize(kotlin/Float = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.lazy/LazyItemScope.fillParentMaxSize|fillParentMaxSize@dev.keliver.Modifier(kotlin.Float){}[0]

@@ -230,18 +230,18 @@ Widgets: 101 (overloads: 125). Modifiers: 55 (overloads: 72). Write them exactly
 
 ### `import dev.keliver.compose.foundation.lazy.*`
 
-- `Modifier.animateItem(fadeInSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (leave it out), placementSpec: unsupported = spring( stiffness = Spring.StiffnessMediumLow, visibilityTh… (leave it out), fadeOutSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (leave it out))` (in `LazyItemScope`) — This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering).
+- `Modifier.animateItem(fadeInSpec: FiniteAnimationSpec? = spring(stiffness = Spring.StiffnessMediumLow), placementSpec: FiniteAnimationSpec? = spring( stiffness = Spring.StiffnessMediumLow, visibilityTh…, fadeOutSpec: FiniteAnimationSpec? = spring(stiffness = Spring.StiffnessMediumLow))` (in `LazyItemScope`) — This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering).
 - `Modifier.fillParentMaxHeight(fraction: Float = 1f)` (in `LazyItemScope`) — Have the content fill the Constraints.maxHeight of the incoming measurement constraints by setting the minimum heightConstraints.minHeight to be equal to the maximum hei…
 - `Modifier.fillParentMaxSize(fraction: Float = 1f)` (in `LazyItemScope`) — Have the content fill the Constraints.maxWidth and Constraints.maxHeight of the parent measurement constraints by setting the minimum widthConstraints.minWidth to be equ…
 - `Modifier.fillParentMaxWidth(fraction: Float = 1f)` (in `LazyItemScope`) — Have the content fill the Constraints.maxWidth of the parent measurement constraints by setting the minimum widthConstraints.minWidth to be equal to the maximum widthCon…
 
 ### `import dev.keliver.compose.foundation.lazy.grid.*`
 
-- `Modifier.animateItem(fadeInSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (leave it out), placementSpec: unsupported = spring( stiffness = Spring.StiffnessMediumLow, visibilityTh… (leave it out), fadeOutSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (leave it out))` (in `LazyGridItemScope`) — This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering).
+- `Modifier.animateItem(fadeInSpec: FiniteAnimationSpec? = spring(stiffness = Spring.StiffnessMediumLow), placementSpec: FiniteAnimationSpec? = spring( stiffness = Spring.StiffnessMediumLow, visibilityTh…, fadeOutSpec: FiniteAnimationSpec? = spring(stiffness = Spring.StiffnessMediumLow))` (in `LazyGridItemScope`) — This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering).
 
 ### `import dev.keliver.compose.foundation.lazy.staggeredgrid.*`
 
-- `Modifier.animateItem(fadeInSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (leave it out), placementSpec: unsupported = spring( stiffness = Spring.StiffnessMediumLow, visibilityTh… (leave it out), fadeOutSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (leave it out))` (in `LazyStaggeredGridItemScope`) — This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering).
+- `Modifier.animateItem(fadeInSpec: FiniteAnimationSpec? = spring(stiffness = Spring.StiffnessMediumLow), placementSpec: FiniteAnimationSpec? = spring( stiffness = Spring.StiffnessMediumLow, visibilityTh…, fadeOutSpec: FiniteAnimationSpec? = spring(stiffness = Spring.StiffnessMediumLow))` (in `LazyStaggeredGridItemScope`) — This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering).
 
 ### `import dev.keliver.compose.foundation.selection.*`
 
