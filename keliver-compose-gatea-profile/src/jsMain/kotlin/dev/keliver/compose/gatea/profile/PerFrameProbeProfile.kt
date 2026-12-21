@@ -140,6 +140,13 @@ internal object PerFrameProbeProfile {
         val form = case.probe(salt)
         """{"case":"${case.name}","calls":${PerFrameProbeStats.lastCalls},"bytes":${form.json.toString().length}}"""
       }
+      // A first open: the remembered forms are forgotten first (design §37.5); `probe` is the next open, answered from them.
+      "cold" -> {
+        PerFrameProbeStats.memoClear()
+        salt += 1f
+        val form = case.probe(salt)
+        """{"case":"${case.name}","calls":${PerFrameProbeStats.lastCalls},"bytes":${form.json.toString().length}}"""
+      }
       "verify" -> verify(case)
       // The parts of a probe (design §37.5): totals over `n` probes with the cost accounting on; the harness divides.
       else -> if (step.startsWith("phases")) {
@@ -148,6 +155,7 @@ internal object PerFrameProbeProfile {
         PerFrameProbeStats.profiling = true
         try {
           repeat(n) {
+            PerFrameProbeStats.memoClear()
             salt += 1f
             case.probe(salt)
           }
@@ -162,8 +170,15 @@ internal object PerFrameProbeProfile {
   }
 
   private fun verify(case: Case): String {
+    // In full: the form the recogniser makes (the same bytes as before the remembered forms, which the harness's log shows).
+    PerFrameProbeStats.memoClear()
     val form = case.probe(0f)
     val calls = PerFrameProbeStats.lastCalls
+    // The next open must give the same form from the memory, with fewer calls.
+    val again = case.probe(0f)
+    check(again.json.toString() == form.json.toString()) { "perframe ${case.name}: the remembered form differs from the recognised one" }
+    check(PerFrameProbeStats.memoHits >= 1) { "perframe ${case.name}: the second probe did not use the remembered form" }
+    PerFrameProbeStats.memoClear()
     val compiled = form.compile()
     if (case.inputs > 1) return verifyMany(case, form, compiled, calls)
     val xs = ArrayList<Float>()

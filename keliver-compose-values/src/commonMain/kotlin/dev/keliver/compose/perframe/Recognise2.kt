@@ -50,7 +50,7 @@ internal fun gridOf(r: ProbeRange): List<Float> {
 }
 
 /** 25 values over [r]'s usual span and beyond it (from 0.3 of the span before the start to 1.5 after the end), inside its domain. */
-private fun denseOf(r: ProbeRange): List<Float> {
+internal fun denseOf(r: ProbeRange): List<Float> {
   val span = r.usualEnd.toDouble() - r.usualStart
   val width = if (span > 0.0) span else 1.0
   return List(25) { i -> fr(r.usualStart + width * (-0.3 + 1.8 * (i + 0.37) / 25.0)).coerceIn(r.lo, r.hi) }.distinct()

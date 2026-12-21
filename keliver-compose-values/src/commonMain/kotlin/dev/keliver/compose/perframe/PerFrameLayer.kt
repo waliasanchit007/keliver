@@ -145,10 +145,14 @@ public class PerFrameLayerSampler(private val site: String) {
     hits++
     if ((hits - 1) % PerFrameProbes.sampleEvery != 0) return
     val fresh = try {
+      // In full, not from the remembered forms (design §37.5).
+      PerFrameProbes.bypassMemo = true
       Snapshot.withoutReadObservation { again(width, height) }
     } catch (x: PerFrameLambdaException) {
       AnimationMismatches.report(x.message + NOTE)
       return
+    } finally {
+      PerFrameProbes.bypassMemo = false
     }
     val remembered = held
     val same = if (fresh == null || remembered == null) fresh == remembered else PerFrameCache.sameForm(fresh, remembered)

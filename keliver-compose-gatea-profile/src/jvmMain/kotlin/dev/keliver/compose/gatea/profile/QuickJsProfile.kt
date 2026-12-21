@@ -230,17 +230,27 @@ private fun perFrameRuns(
     for (case in cmd("perframe:names").split(',')) {
       val verified = cmd("perframe:$case,verify")
       if (!verified.contains("\"ok\":true")) failures += verified
-      repeat(warmup) { cmd("perframe:$case,probe") }
+      // A first open: the guest's remembered forms are forgotten before each probe (design §37.5).
+      repeat(warmup) { cmd("perframe:$case,cold") }
       val times = ArrayList<Double>()
       repeat(iterations) {
         val t = System.nanoTime()
-        cmd("perframe:$case,probe")
+        cmd("perframe:$case,cold")
         times += (System.nanoTime() - t) / 1e6
       }
+      // The next open, answered from the remembered forms.
+      val warmTimes = ArrayList<Double>()
+      repeat(warmup) { cmd("perframe:$case,probe") }
+      repeat(iterations) {
+        val t = System.nanoTime()
+        cmd("perframe:$case,probe")
+        warmTimes += (System.nanoTime() - t) / 1e6
+      }
+      val warmCalls = Regex(""""calls":(\d+)""").find(cmd("perframe:$case,probe"))?.groupValues?.get(1)
       val calls = Regex(""""calls":(\d+)""").find(verified)?.groupValues?.get(1)
       val ulps = Regex(""""maxUlps":([0-9.eE+-]+)""").find(verified)?.groupValues?.get(1)
       val differing = Regex(""""differing":(\d+)""").find(verified)?.groupValues?.get(1)
-      val line = """{"case":"$case","engine":"${QuickJs.version}","calls":$calls,"probeMedianMs":${median(times)},"probeMinMs":${times.min()},"probeMaxMs":${times.max()},""" +
+      val line = """{"case":"$case","engine":"${QuickJs.version}","calls":$calls,"probeMedianMs":${median(times)},"probeMinMs":${times.min()},"probeMaxMs":${times.max()},"warmMedianMs":${median(warmTimes)},"warmCalls":$warmCalls,""" +
         """"iterations":$iterations,"maxUlpsOrOff":$ulps,"differingInputs":$differing,"verified":$verified}"""
       println("PERFRAME $line")
       // The parts of the probe (design §37.5): calls and milliseconds per part, over 20 probes (the guest's clock, so they sum to about 20 times the median).

@@ -1,0 +1,152 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(KeliverGeneratedApi::class)
+
+package dev.keliver.compose.perframe
+
+import dev.keliver.compose.animation.core.AnimatedRef
+import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.animation.core.FloatReadHandle
+import dev.keliver.compose.animation.core.LoggedState
+import dev.keliver.compose.ui.unit.IntOffset
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+/**
+ * MS4-51b (design §37.5): what the cost work must not change. The remembered forms ([FormMemo]) answer a lambda they have seen with
+ * the form its full recognition gave, only after checking it against the lambda, and a lambda that differs where the check looks is
+ * recognised in full; the cheaper arithmetic (the ULP read from the exponent bits) is the old arithmetic.
+ */
+class PerFrameProbeCostTest {
+  @BeforeTest fun debugBuild() {
+    PerFrameProbes.strictOverride = true
+    PerFrameCache.clear()
+    PerFrameBudget.reset()
+  }
+
+  @AfterTest fun followTheHost() {
+    PerFrameProbes.strictOverride = null
+    PerFrameProbes.pending.clear()
+    PerFrameProbes.bypassMemo = false
+    AnimationMismatches.sink = { println("keliver-compose: $it") }
+    AnimationMismatches.reset()
+  }
+
+  private fun anim(target: Float, label: String? = null): LoggedState<Float> {
+    val h = FloatReadHandle()
+    h.ref = AnimatedRef(h.id, null, label = label)
+    return LoggedState(target, h)
+  }
+
+  /** The distance to the next Float, as the code before §37.5 computed it. */
+  private fun referenceUlp(v: Double): Double {
+    val f = fr(abs(v))
+    if (!f.isFinite()) return Double.POSITIVE_INFINITY
+    return Float.fromBits(f.toRawBits() + 1).toDouble() - f.toDouble()
+  }
+
+  @Test fun theUlpFromTheExponentBitsIsTheOldUlp() {
+    val random = Random(51)
+    val values = ArrayList<Double>()
+    values += listOf(0.0, -0.0, 1.0, -1.0, 0.5, 2.0, 3.0, 1e-30, 1e-40, 1e-45, 3.4e38, 3.4028235e38, 1e39, Double.POSITIVE_INFINITY, Double.NaN)
+    for (e in -45..38) {
+      val p = 10.0.let { b -> var r = 1.0; repeat(abs(e)) { r *= b }; if (e < 0) 1.0 / r else r }
+      values += listOf(p, p * 1.5, p * 9.99, p * 0.99999994)
+    }
+    repeat(2000) { values += (random.nextDouble() - 0.5) * 2.0 * 1e6 }
+    // Powers of two and their neighbours: where the exponent changes.
+    for (e in 0..254) {
+      val p = Float.fromBits(e shl 23).toDouble()
+      values += listOf(p, p * 0.9999999, p * 1.0000001)
+    }
+    for (v in values) {
+      val expected = referenceUlp(v)
+      val actual = ulpOf(v)
+      if (v.isNaN()) continue
+      assertEquals(expected, actual, "ulpOf($v)")
+    }
+  }
+
+  @Test fun aSecondOpenOfTheSameLambdaIsAnsweredFromTheRememberedFormWithTheSameForm() {
+    val p = anim(0.8f, "p")
+    val q = anim(0.6f, "q")
+    val first = perFrameIntOffset("offset") { IntOffset((p.value * q.value * 120f).roundToInt(), 8) }
+    val firstCalls = PerFrameProbeStats.lastCalls
+    assertEquals(0, PerFrameProbeStats.memoHits)
+    // A new lambda instance (a second open), the same code and captures.
+    val second = perFrameIntOffset("offset") { IntOffset((p.value * q.value * 120f).roundToInt(), 8) }
+    assertEquals(1, PerFrameProbeStats.memoHits)
+    assertEquals(first.json, second.json, "the remembered form is the recognised one")
+    assertTrue(PerFrameProbeStats.lastCalls * 5 < firstCalls, "a remembered form costs a fifth of the calls or less: ${PerFrameProbeStats.lastCalls} of $firstCalls")
+  }
+
+  @Test fun aLambdaThatDiffersOnlyFarOutIsRecognisedInFullNotAnsweredFromTheRememberedForm() {
+    val p = anim(0.8f, "p")
+    val plain = perFrameFloat("progress") { p.value * 0.5f }
+    val clamped = perFrameFloat("progress") { (p.value * 0.5f).coerceAtMost(5f) }
+    assertEquals(0, PerFrameProbeStats.memoHits, "the clamp at 5 is not the line: the check sees it at 2^6")
+    assertNotEquals(plain.json, clamped.json)
+    val again = perFrameFloat("progress") { (p.value * 0.5f).coerceAtMost(5f) }
+    assertEquals(1, PerFrameProbeStats.memoHits)
+    assertEquals(clamped.json, again.json)
+  }
+
+  @Test fun aLambdaThatBranchesOnAThirdValueFarOutIsStillRefusedAfterTheSameFormWasRemembered() {
+    val p = anim(0.3f, "p")
+    val q = anim(0.6f, "q")
+    val r = anim(0.9f, "r")
+    perFrameFloat("p") { p.value * q.value }
+    val e = kotlin.runCatching { perFrameFloat("p") { if (p.value + q.value < 5f) p.value * q.value else p.value * q.value * r.value } }.exceptionOrNull()
+    assertTrue(e is PerFrameLambdaException, "refused, not drawn as the product: $e")
+  }
+
+  @Test fun theSampledCheckProbesInFullAndSeesALambdaThatChanged() {
+    val p = anim(0.8f, "p")
+    perFrameFloat("progress") { p.value * 0.5f }
+    PerFrameProbes.bypassMemo = true
+    perFrameFloat("progress") { p.value * 0.5f }
+    PerFrameProbes.bypassMemo = false
+    assertEquals(0, PerFrameProbeStats.memoHits, "bypassed: recognised in full")
+  }
+
+  @Test fun theMemoIsBoundedAndForgetsTheLeastRecentlyUsed() {
+    val p = anim(0.8f, "p")
+    for (i in 0 until FormMemo.SIZE + 20) perFrameFloat("progress") { p.value * (i + 2).toFloat() }
+    assertTrue(FormMemo.size <= FormMemo.SIZE)
+  }
+
+  @Test fun theCostOfAnOffsetOverTwoValuesIsFewerCallsThanBeforeAndTheSameForm() {
+    val p = anim(0.8f, "p")
+    val q = anim(0.6f, "q")
+    PerFrameProbeStats.memoEnabled = false
+    try {
+      val form = perFrameIntOffset("offset") { IntOffset((p.value * q.value * 120f).roundToInt(), 8) }
+      // 2 679 before the results were kept across the two axes (§37.5).
+      assertTrue(PerFrameProbeStats.lastCalls < 2200, "calls: ${PerFrameProbeStats.lastCalls}")
+      assertTrue(form.json.toString().contains("\"rnd\""), form.json.toString())
+    } finally {
+      PerFrameProbeStats.memoEnabled = true
+    }
+  }
+}

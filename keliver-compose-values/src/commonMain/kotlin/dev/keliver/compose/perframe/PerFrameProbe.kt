@@ -95,6 +95,12 @@ internal object PerFrameProbes {
   var strictOverride: Boolean? = null
 
   /**
+   * Whether a probe recognises in full even where [FormMemo] knows the lambda (design §37.5): the debug build's sampled check
+   * sets it, because it asks whether the remembered form is still the lambda's.
+   */
+  var bypassMemo: Boolean = false
+
+  /**
    * The debug-build sampled check's rate (design §37.2): a remembered probe is probed again on its 1st reuse and every this-many
    * reuses after, in a host that declares `keliver.animationAudit@1`. 0 turns it off. Tests set it.
    */
@@ -349,6 +355,22 @@ public object PerFrameProbeStats {
   public var runs: Int = 0
     internal set
 
+  /** Probes answered by a remembered form that was verified against the lambda, and probes recognised in full (design §37.5). */
+  public var memoHits: Int = 0
+    internal set
+  public var memoMisses: Int = 0
+    internal set
+
+  /** Forgets every remembered form (a test, or the QuickJS harness measuring a first open). */
+  public fun memoClear(): Unit = FormMemo.clear()
+
+  /** Turns the remembered forms off or on (on by default). */
+  public var memoEnabled: Boolean
+    get() = FormMemo.enabled
+    set(value) {
+      FormMemo.enabled = value
+    }
+
   /**
    * Cost accounting by part of the probe (design §37.5), for the QuickJS profile harness: off by default. [phaseReport] is JSON,
    * `{"<part>":{"calls":n,"lambdaMs":x,"ownMs":y}}`, totals since [phaseReset].
@@ -413,8 +435,8 @@ internal fun <R> probe(
         run.chosen = h1
         run.chosen2 = h2
         @Suppress("UNCHECKED_CAST")
-        fun at2(x: Float, y: Float, k: Int): Float {
-          results?.next(x, y, 0f)?.let { return components(it as R, k) }
+        fun res2(x: Float, y: Float, fresh: Boolean): R {
+          if (!fresh) results?.next(x, y, 0f)?.let { return it as R }
           calls++
           run.x = x
           run.y = y
@@ -444,15 +466,23 @@ internal fun <R> probe(
             )
           }
           if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          results?.store(result as Any)
-          return components(result as R, k)
+          if (!fresh) results?.store(result as Any)
+          return result as R
         }
+
+        fun at2(x: Float, y: Float, k: Int): Float = components(res2(x, y, false), k)
         val r1 = rangeOf(h1, t1)
         val r2 = rangeOf(h2, t2)
         input = TwoReads(h1, h2) // the message names both
-        val out = List(size) { k ->
-          results?.startPass()
-          recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2, rounded).component
+        val out = FormMemo.recognise(
+          site.text, rounded, size, listOf(r1, r2),
+          value = { p, fresh -> res2(fr(p[0]), fr(p[1]), fresh).let { r -> FloatArray(size) { components(r, it) } } },
+          host = { c, p -> c.eval2(p[0], p[1]) },
+        ) {
+          List(size) { k ->
+            results?.startPass()
+            recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2, rounded).component
+          }
         }
         return@observe ProbePhases.phase("json") {
           perFrameFormJson(
@@ -476,8 +506,8 @@ internal fun <R> probe(
         run.chosen2 = reads[1]
         run.chosen3 = reads[2]
         @Suppress("UNCHECKED_CAST")
-        fun at3(x: Float, y: Float, z: Float, k: Int): Float {
-          results?.next(x, y, z)?.let { return components(it as R, k) }
+        fun res3(x: Float, y: Float, z: Float, fresh: Boolean): R {
+          if (!fresh) results?.next(x, y, z)?.let { return it as R }
           calls++
           run.x = x
           run.y = y
@@ -509,14 +539,22 @@ internal fun <R> probe(
             )
           }
           if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          results?.store(result as Any)
-          return components(result as R, k)
+          if (!fresh) results?.store(result as Any)
+          return result as R
         }
+
+        fun at3(x: Float, y: Float, z: Float, k: Int): Float = components(res3(x, y, z, false), k)
         val ranges = reads.indices.map { rangeOf(reads[it], ts[it]) }
         input = ManyReads(reads)
-        val out = List(size) { k ->
-          results?.startPass()
-          recogniseThree({ x, y, z -> at3(fr(x), fr(y), fr(z), k) }, ranges, ts).component
+        val out = FormMemo.recognise(
+          site.text, rounded, size, ranges,
+          value = { p, fresh -> res3(fr(p[0]), fr(p[1]), fr(p[2]), fresh).let { r -> FloatArray(size) { components(r, it) } } },
+          host = { c, p -> c.eval3(p[0], p[1], p[2]) },
+        ) {
+          List(size) { k ->
+            results?.startPass()
+            recogniseThree({ x, y, z -> at3(fr(x), fr(y), fr(z), k) }, ranges, ts).component
+          }
         }
         return@observe ProbePhases.phase("json") {
           perFrameFormJson(
@@ -545,9 +583,7 @@ internal fun <R> probe(
       if (!target.isFinite()) throw NotBindable("${describe(h)} is not finite ($target)", NotBindable.Kind.NOT_FINITE)
       run.discovering = false
       run.chosen = h
-      @Suppress("UNCHECKED_CAST")
-      fun at(x: Float, k: Int): Float {
-        results?.next(x, 0f, 0f)?.let { return components(it as R, k) }
+      fun res1(x: Float): R {
         calls++
         run.x = x
         run.readChosen = false
@@ -572,14 +608,21 @@ internal fun <R> probe(
           throw NotBindable("it reads ${describe(h)} at rest but not at input $x, so it follows another value there", NotBindable.Kind.TWO_INPUTS)
         }
         if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-        results?.store(result as Any)
-        return components(result as R, k)
+        @Suppress("UNCHECKED_CAST")
+        return result as R
       }
+
+      fun at(x: Float, k: Int): Float = components(res1(x), k)
       val range = rangeOf(h, target)
-      val out = List(size) { k ->
-        results?.startPass()
-        val f: (Float) -> Float = { x -> at(fr(x), k) }
-        (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
+      val out = FormMemo.recognise(
+        site.text, rounded, size, listOf(range),
+        value = { p, _ -> res1(fr(p[0])).let { r -> FloatArray(size) { components(r, it) } } },
+        host = { c, p -> c.eval(p[0]) },
+      ) {
+        List(size) { k ->
+          val f: (Float) -> Float = { x -> at(fr(x), k) }
+          (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
+        }
       }
       ProbePhases.phase("json") {
         when (h) {
@@ -704,10 +747,14 @@ internal object PerFrameCache {
     e.hits++
     if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
     val fresh = try {
+      // In full, not from the remembered forms (design §37.5): the check asks whether the form held is still the lambda's.
+      PerFrameProbes.bypassMemo = true
       Snapshot.withoutReadObservation { e.probe(ProbeRun()).form }
     } catch (x: PerFrameLambdaException) {
       AnimationMismatches.report(x.message + SAMPLED_NOTE)
       return
+    } finally {
+      PerFrameProbes.bypassMemo = false
     }
     if (fresh == null || sameForm(fresh, held)) return
     val host = held.fallback()?.joinToString(prefix = "[", postfix = "]")
@@ -744,6 +791,7 @@ internal object PerFrameCache {
 
   fun clear() {
     entries.clear()
+    FormMemo.clear()
     PerFrameProbes.awaitingBuild.clear()
   }
 
