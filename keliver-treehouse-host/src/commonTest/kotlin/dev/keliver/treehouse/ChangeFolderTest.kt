@@ -741,11 +741,75 @@ class ChangeFolderTest {
     assertThat(bytes).doesNotContain("SECRETBROKEN")
   }
 
-  @Test fun aNewTextArgumentInTheRecorderMustBeNamedHere() {
-    // The fold replaces these names and keeps every other string of a block (a path's data, an enum's name).
-    assertThat(recordedScopeTextArgs).isEqualTo(
-      setOf("text", "contentDescription", "stateDescription", "paneTitle", "testTag", "editableText", "inputText", "textSubstitution", "description"),
+  @Test fun theCodeArgumentsTheFoldKeepsAreThese() {
+    // The fold keeps these names' strings and replaces every other string of a block.
+    assertThat(recordedScopeCodeArgs).isEqualTo(setOf("pathData", "fontFeatureSettings", "mask"))
+  }
+
+  private fun scopeFold(block: String): String {
+    val folder = testFolder(jsonTextRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("block", block) })),
+        add(1, 1, 2, 0),
+      ),
     )
+    return bytesOf((folder.fold() as FoldResult.Folded).snapshot)
+  }
+
+  // A newer guest's text argument (the host's list has never heard of it) must not reach a Shell frame.
+  @Test fun shellReplacesAStringUnderAnArgumentNameTheHostDoesNotKnow() {
+    val bytes = scopeFold("""[{"c":846,"a":{"label":"SECRETNEWARG","nested":{"deeper":["SECRETDEEP"]},"maxLines":2}}]""")
+    assertThat(bytes).doesNotContain("SECRETNEWARG")
+    assertThat(bytes).doesNotContain("SECRETDEEP")
+    assertThat(bytes).contains("maxLines")
+  }
+
+  // The recorder's real wire for a value: `{"call": tag, "args": {...}}`, here an annotated string whose annotations hold
+  // a span style with a font feature (a code) and a link-like string argument, inside `drawText`'s `text` and `placeholders`.
+  @Test fun shellReplacesTheTextOfAnAnnotatedStringInTheRecordersWireAndKeepsItsCodes() {
+    val bytes = scopeFold(
+      """[{"c":846,"a":{
+        "text":{"call":495,"args":{"text":"SECRETANN","annotations":[
+          {"call":601,"args":{"item":{"call":602,"args":{"fontFeatureSettings":"smcp","verbatim":"SECRETVERB","url":"SECRETURL"}},"start":0,"end":3}}]}},
+        "placeholders":[{"call":601,"args":{"item":{"call":603,"args":{"tag":"SECRETRANGETAG","width":{"call":1,"args":{"value":"inf"}}}},"start":0,"end":1}}],
+        "size":["inf","NaN"]}}]""",
+    )
+    for (secret in listOf("SECRETANN", "SECRETVERB", "SECRETURL", "SECRETRANGETAG")) assertThat(bytes).doesNotContain(secret)
+    assertThat(bytes).contains("smcp")
+    assertThat(bytes).contains("inf")
+    assertThat(bytes).contains("NaN")
+    assertThat(bytes).contains("495")
+  }
+
+  // The progress fraction is held back for the owner's decision (#448): Shell drops the command, keeps the others in order.
+  @Test fun shellDropsTheProgressBarRangeInfoCommand() {
+    val bytes = scopeFold(
+      """[{"c":920,"a":{"contentDescription":"d"}},{"c":935,"a":{"progressBarRangeInfo":{"call":1,"args":{"current":0.37}}}},{"c":940,"a":{"testTag":"t"}}]""",
+    )
+    assertThat(bytes).doesNotContain("0.37")
+    assertThat(bytes).doesNotContain("progressBarRangeInfo")
+    assertThat(bytes).contains("920")
+    assertThat(bytes).contains("940")
+  }
+
+  @Test fun wholeKeepsTheProgressBarRangeInfoCommand() {
+    val folder = testFolder(jsonTextRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("whole")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("block", """[{"c":935,"a":{"progressBarRangeInfo":0.37}}]""") })),
+        add(1, 1, 2, 0),
+      ),
+    )
+    assertThat(bytesOf((folder.fold() as FoldResult.Folded).snapshot)).contains("0.37")
   }
 
   @Test fun aNonObjectModifierValueBlocksWhereTheRulesNameItsProperties() {

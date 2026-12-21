@@ -460,44 +460,53 @@ private fun replaceInJsonText(value: JsonElement, paths: Set<String>, replace: (
 }
 
 /**
- * The argument names of a recorded scope's commands (the draw scopes', the graphics layer's and the semantics
- * receiver's) whose value is text a user can read: `drawText`'s `text`, and the semantics properties that are
- * labels, descriptions and test tags. Every other string in a block is a code (an `addSvg` path's data, an enum's
- * name). A new text argument in the recorder is a failure of `RecordedScopeTextArgsTest` until it is named here.
+ * The argument names, at any depth of a recorded scope block (the draw scopes', the graphics layer's and the
+ * semantics receiver's), whose string is a CODE the host decodes, not text: an `addSvg` path's data, a font's
+ * feature settings, a password mask's character. The fold KEEPS these and replaces every other string, so a text
+ * argument a newer guest sends (bundles ship ahead of hosts) never reaches a `Shell` frame. A new code argument in
+ * the recorder is a failure of `RecordedScopeTextArgsTest` until it is named here (or in its list of text names).
+ * The number sentinels `"inf"`, `"-inf"` and `"NaN"` are kept as values ([recordedScopeCodeValues]).
  */
-internal val recordedScopeTextArgs: Set<String> = setOf(
-  "text",
-  "contentDescription",
-  "stateDescription",
-  "paneTitle",
-  "testTag",
-  "editableText",
-  "inputText",
-  "textSubstitution",
-  "description",
-)
+internal val recordedScopeCodeArgs: Set<String> = setOf("pathData", "fontFeatureSettings", "mask")
+
+private val recordedScopeCodeValues = setOf("inf", "-inf", "NaN")
 
 /**
- * A recorded scope block: an array of `{"c": tag, "a": {arguments}, "b": {name: [commands]}}`. The text arguments
- * (any value shape: a string or an annotated string's wire) of every command at any depth are replaced.
+ * The recorder's command for `semantics { progressBarRangeInfo = … }`. A progress fraction is held back from a
+ * frame until the owner decides what a determinate progress value is (the open question of `ExtraProgressSemantics`,
+ * #448): `Shell` drops the command. `RecordedScopeTextArgsTest` holds the tag to the generated replay's.
+ */
+internal const val PROGRESS_BAR_RANGE_INFO_COMMAND: Int = 935
+
+/**
+ * A recorded scope block: an array of `{"c": tag, "a": {arguments}, "b": {name: [commands]}}`. Every string of every
+ * command at any depth is replaced (a string, or an annotated string's `{"call","args"}` wire) except the code
+ * arguments; the progress command is dropped.
  */
 private fun replaceScopeText(commands: JsonElement, replace: (String) -> String): JsonElement {
   if (commands !is JsonArray) return replaceStrings(commands, replace)
   return JsonArray(
-    commands.map { command ->
-      if (command !is JsonObject) return@map replaceStrings(command, replace)
-      JsonObject(
-        command.mapValues { (key, v) ->
-          when {
-            key == "a" && v is JsonObject ->
-              JsonObject(v.mapValues { (name, arg) -> if (name in recordedScopeTextArgs) replaceStrings(arg, replace) else arg })
-            key == "b" && v is JsonObject -> JsonObject(v.mapValues { (_, block) -> replaceScopeText(block, replace) })
-            else -> v
-          }
-        },
-      )
-    },
+    commands.filterNot { (it as? JsonObject)?.get("c")?.let { c -> (c as? JsonPrimitive)?.content == PROGRESS_BAR_RANGE_INFO_COMMAND.toString() } == true }
+      .map { command ->
+        if (command !is JsonObject) return@map replaceStrings(command, replace)
+        JsonObject(
+          command.mapValues { (key, v) ->
+            when {
+              key == "a" && v is JsonObject -> replaceKeepingCodes(v, replace)
+              key == "b" && v is JsonObject -> JsonObject(v.mapValues { (_, block) -> replaceScopeText(block, replace) })
+              else -> v
+            }
+          },
+        )
+      },
   )
+}
+
+private fun replaceKeepingCodes(value: JsonElement, replace: (String) -> String): JsonElement = when (value) {
+  is JsonPrimitive ->
+    if (value.isString && value.content !in recordedScopeCodeValues) JsonPrimitive(replace(value.content)) else value
+  is JsonArray -> JsonArray(value.map { replaceKeepingCodes(it, replace) })
+  is JsonObject -> JsonObject(value.mapValues { (name, v) -> if (name in recordedScopeCodeArgs) v else replaceKeepingCodes(v, replace) })
 }
 
 private fun replaceStringsAt(value: JsonElement, paths: List<List<String>>, replace: (String) -> String): JsonElement =
