@@ -49,6 +49,13 @@ internal fun gridOf(r: ProbeRange): List<Float> {
   return GRID_FRACTIONS.map { f -> fr(r.usualStart + width * f).coerceIn(r.lo, r.hi) }.distinct()
 }
 
+/** 25 values over [r]'s usual span and beyond it (from 0.3 of the span before the start to 1.5 after the end), inside its domain. */
+private fun denseOf(r: ProbeRange): List<Float> {
+  val span = r.usualEnd.toDouble() - r.usualStart
+  val width = if (span > 0.0) span else 1.0
+  return List(25) { i -> fr(r.usualStart + width * (-0.3 + 1.8 * (i + 0.37) / 25.0)).coerceIn(r.lo, r.hi) }.distinct()
+}
+
 /** The bases a recognition tries, in order: the values at rest, the origin where both domains hold it, an interior point. */
 private fun basesOf(rx: ProbeRange, ry: ProbeRange, restX: Float, restY: Float): List<Pair<Float, Float>> {
   val list = ArrayList<Pair<Float, Float>>()
@@ -84,27 +91,54 @@ internal fun recogniseTwo(
   val xs = gridOf(rx)
   val ys = gridOf(ry)
 
+  // A rounded lambda is validated on a DENSE set (25 x 25 over the usual range and beyond it), not the 7 x 7 grid: a shifted product's
+  // offset k is fitted from noisy Ints, and a k off by hundredths only shows where the exact value is that close to a half.
+  val dx = if (rounded) denseOf(rx) else xs
+  val dy = if (rounded) denseOf(ry) else ys
+
+  fun termOf(cand: PerFrameComponent, x: Float, y: Float, v: Float, host: Float): Double = when (cand) {
+    is PerFrameComponent.Sum -> maxOf(abs(cand.a.eval(x).toDouble()), abs(cand.b.eval(y).toDouble()), abs(v.toDouble()))
+    is PerFrameComponent.OfSecond -> maxOf(term1(cand.inner, y), abs(v.toDouble()))
+    is PerFrameComponent.Prod -> maxOf(abs(host.toDouble()), abs(v.toDouble()))
+    is PerFrameComponent.ShiftedProd -> maxOf(
+      abs(cand.k.toDouble()),
+      abs(cand.m.toDouble() * cand.a.eval(x) * cand.b.eval(y)),
+      abs(v.toDouble()),
+    )
+    else -> maxOf(term1(cand, x), abs(v.toDouble()))
+  }
+
+  /** How far [cand]'s exact value is outside the rounding cell of the lambda's Int at (x, y), up to the fit's error (0: inside). */
+  fun excess(cand: PerFrameComponent, x: Float, y: Float): Double {
+    val v = at(x, y)
+    val host = cand.eval2(x, y)
+    return maxOf(0.0, abs(host.toDouble() - v) - 0.5 - ROUNDED_ULPS * ulpOf(termOf(cand, x, y, v, host)))
+  }
+
+  fun violation(cand: PerFrameComponent): Double {
+    var sum = 0.0
+    for (x in dx) for (y in dy) sum += excess(cand, x, y)
+    return sum
+  }
+
+  /** How many of the dense points the candidate's rounded value misses by a whole Int (`roundToInt()` as the host takes it). */
+  fun intMisses(cand: PerFrameComponent): Int {
+    var n = 0
+    for (x in dx) for (y in dy) if (abs(cand.eval2(x, y).toDouble() - at(x, y)) > 0.5) n++
+    return n
+  }
+
   fun close(cand: PerFrameComponent, x: Float, y: Float): Boolean {
     val v = at(x, y)
     val host = cand.eval2(x, y)
     if (!rounded && host.toRawBits() == fr(v).toRawBits()) return true
-    val term = when (cand) {
-      is PerFrameComponent.Sum -> maxOf(abs(cand.a.eval(x).toDouble()), abs(cand.b.eval(y).toDouble()), abs(v.toDouble()))
-      is PerFrameComponent.OfSecond -> maxOf(term1(cand.inner, y), abs(v.toDouble()))
-      is PerFrameComponent.Prod -> maxOf(abs(host.toDouble()), abs(v.toDouble()))
-      is PerFrameComponent.ShiftedProd -> maxOf(
-        abs(cand.k.toDouble()),
-        abs(cand.m.toDouble() * cand.a.eval(x) * cand.b.eval(y)),
-        abs(v.toDouble()),
-      )
-      else -> maxOf(term1(cand, x), abs(v.toDouble()))
-    }
     // A rounded lambda's value is an Int: the candidate's exact value must lie in that Int's rounding cell, up to the fit's error.
-    if (rounded) return abs(host.toDouble() - v) <= 0.5 + ROUNDED_ULPS * ulpOf(term)
+    if (rounded) return excess(cand, x, y) == 0.0
+    val term = termOf(cand, x, y, v, host)
     return abs(host.toDouble() - v) <= GRID_ULPS * ulpOf(term)
   }
 
-  fun validates(cand: PerFrameComponent): Boolean = xs.all { x -> ys.all { y -> close(cand, x, y) } }
+  fun validates(cand: PerFrameComponent): Boolean = dx.all { x -> dy.all { y -> close(cand, x, y) } }
 
   // The simplest valid candidate over the bases (the rest values first, then the origin and an interior point): a sum recognised at
   // the origin has no noise from a rounded `c`, a product at the values at rest is the exact one. A candidate of score 0 (two
@@ -155,10 +189,14 @@ internal fun recogniseTwo(
       // A shifted or scaled product `k + m * f(x) * g(y)` (`1f - p * q`, `0.2f + 0.5f * p * q`, `p * q + p + q`): only when
       // neither plain shape stands, so every form recognised before this one keeps its spelling.
       if (valid.isEmpty() && !aConst && !bConst) {
-        valid = shiftedProducts(::at, xs, ys, bx, by, if (rounded) a.eval(bx) else c, a, b, rounded).filter { validates(it) }
+        valid = shiftedProducts(::at, xs, ys, bx, by, if (rounded) a.eval(bx) else c, a, b, rounded, if (rounded) ::violation else null)
+          .filter { validates(it) }
       }
-      valid.minByOrNull { score(it) }?.let { c ->
-        if (score(c) < bestScore) {
+      // A rounded lambda: the candidate that misses the fewest Ints on the dense set wins over the simplest one (a coarse k that only
+      // just stays inside the cells is not better than the exact one); ties, and every Float lambda, go to the simplest.
+      val pick = if (rounded) valid.minWithOrNull(compareBy({ intMisses(it) }, { score(it) })) else valid.minByOrNull { score(it) }
+      pick?.let { c ->
+        if (score(c) < bestScore || (rounded && best != null && intMisses(c) < intMisses(best!!))) {
           best = c
           bestScore = score(c)
         }
@@ -195,8 +233,9 @@ private fun shiftedProducts(
   a: PerFrameComponent,
   b: PerFrameComponent,
   roundedValues: Boolean = false,
+  /** For a rounded lambda: how far a candidate is from the lambda's Ints on a dense set (0: inside every rounding cell). */
+  violation: ((PerFrameComponent) -> Double)? = null,
 ): List<PerFrameComponent> {
-  val out = ArrayList<PerFrameComponent>()
   val ks = LinkedHashSet<Float>()
   var tried = 0
   val estimates = ArrayList<Double>()
@@ -224,16 +263,11 @@ private fun shiftedProducts(
     ks += fr(k)
     if (++tried >= 3) break
   }
-  if (roundedValues && estimates.isNotEmpty()) {
-    // Each estimate carries up to half an Int of noise: the median, as a person would have written it (2 to 4 significant digits), and as it is.
-    val median = estimates.sorted()[estimates.size / 2]
-    for (digits in 2..4) ks += fr(roundSignificant(median, digits))
-    ks += fr(median)
-  }
-  for (k in ks) {
+  fun buildFor(k: Float): List<PerFrameComponent> {
+    val out = ArrayList<PerFrameComponent>()
     val kd = k.toDouble()
     val d = c.toDouble() - kd
-    if (d == 0.0 || !d.isFinite()) continue
+    if (d == 0.0 || !d.isFinite()) return out
     val ua = shifted(a, -kd)
     val ub = shifted(b, -kd)
     // F - k = ua(x) * ub(y) / d = m * (pa(x) * pb(y)): the normalisers make the parts the inputs where the slices are lines
@@ -261,8 +295,36 @@ private fun shiftedProducts(
       if (m == 0.0 || !m.isFinite()) continue
       for (n in ns.distinct()) out += PerFrameComponent.ShiftedProd(k, fr(m), scaled(ua, 1.0 / n), scaled(ub, n / (d * m)))
     }
+    return out
   }
-  return out
+  if (roundedValues && estimates.isNotEmpty() && violation != null) {
+    // Each estimate carries up to half an Int of noise, so the median is only a start: k is REFINED against a dense set of the lambda's
+    // own values (the violation of the Int's rounding cell, summed), in steps that shrink by 5 from a twentieth of k, and the spellings
+    // a person would write (whole, then 1, 2, 3 decimals) are tried beside it. The caller keeps what validates on the dense set.
+    val median = estimates.sorted()[estimates.size / 2]
+    fun cost(k: Double): Double = buildFor(fr(k)).minOfOrNull { violation(it) } ?: Double.POSITIVE_INFINITY
+    var best = median
+    var bestCost = cost(median)
+    var step = maxOf(abs(median) * 0.05, 1.0)
+    var round = 0
+    // Stops at the first k inside every rounding cell (cost 0) or after 6 rounds: each cost is a pass over the dense set.
+    while (bestCost > 0.0 && round++ < 6) {
+      for (cand in listOf(best - step, best + step)) {
+        val cc = cost(cand)
+        if (cc < bestCost) {
+          best = cand
+          bestCost = cc
+        }
+      }
+      step /= 5.0
+    }
+    ks += fr(best)
+    for (decimals in 0..3) {
+      val scale = listOf(1.0, 10.0, 100.0, 1000.0)[decimals]
+      ks += fr(kotlin.math.round(best * scale) / scale)
+    }
+  }
+  return ks.flatMap { buildFor(it) }
 }
 
 /** A rounded one-input fit as the plain line it was fitted as (the two-input candidates are built unrounded and wrapped at the end). */
@@ -328,8 +390,6 @@ internal fun score(c: PerFrameComponent): Double = when (c) {
   is PerFrameComponent.OfSecond -> score(c.inner) + 0.1
   is PerFrameComponent.OfThird -> score(c.inner) + 0.1
   is PerFrameComponent.On -> score(c.inner) + 0.1
-  is PerFrameComponent.Sum3 -> score(c.a) + score(c.b) + score(c.c)
-  is PerFrameComponent.Prod3 -> score(c.a) + score(c.b) + score(c.c)
   is PerFrameComponent.Rounded -> score(c.inner)
   is PerFrameComponent.Sum -> score(c.a) + score(c.b)
   is PerFrameComponent.Prod -> score(c.a) + score(c.b)

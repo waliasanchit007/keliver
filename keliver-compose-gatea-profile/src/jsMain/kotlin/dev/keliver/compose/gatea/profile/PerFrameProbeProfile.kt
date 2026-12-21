@@ -48,6 +48,8 @@ internal object PerFrameProbeProfile {
     /** How many host values the lambda reads (design §37.4): 1, 2 or 3; a reference over several is [reference3]. */
     val inputs: Int = 1,
     val reference3: (x: Float, y: Float, z: Float) -> FloatArray = { x, _, _ -> reference(x) },
+    /** A rounded case's unrounded values (Doubles): a result may differ by one Int only where the exact value is near a half. */
+    val exact: ((x: Float, y: Float, z: Float) -> DoubleArray)? = null,
   )
 
   private val p = PerFrameFixtures.animatedFloat(0.8f, "p")
@@ -81,6 +83,7 @@ internal object PerFrameProbeProfile {
       "offset", rounded = true,
       probe = { s -> perFrameIntOffset("offset") { IntOffset((p.value * 120f + 0f * s).roundToInt(), 8) } },
       reference = { x -> floatArrayOf((x * 120f).roundToInt().toFloat(), 8f) },
+      exact = { x, _, _ -> doubleArrayOf(x.toDouble() * 120.0, 8.0) },
     ),
     Case(
       "layer", rounded = false,
@@ -94,12 +97,6 @@ internal object PerFrameProbeProfile {
       reference = { x -> floatArrayOf(1f - 0.7f * x, x * 120f, x * 45f) },
     ),
     // MS4-51b remainder (design §37.4 (D), (E)): three host values in one lambda and in one layer block, and an offset over two.
-    Case(
-      "three", rounded = false, inputs = 3,
-      probe = { s -> perFrameFloat("progress", { p.value * q.value * r.value + 0f * s }) },
-      reference = { x -> floatArrayOf(x) },
-      reference3 = { x, y, z -> floatArrayOf(x * y * z) },
-    ),
     Case(
       "layer3", rounded = false, inputs = 3,
       probe = { s ->
@@ -117,6 +114,15 @@ internal object PerFrameProbeProfile {
       probe = { s -> perFrameIntOffset("offset") { IntOffset((p.value * q.value * 120f + 0f * s).roundToInt(), 8) } },
       reference = { x -> floatArrayOf(x) },
       reference3 = { x, y, _ -> floatArrayOf((x * y * 120f).roundToInt().toFloat(), 8f) },
+      exact = { x, y, _ -> doubleArrayOf(x.toDouble() * y * 120.0, 8.0) },
+    ),
+    // A shifted product with an offset that is not a round number (review of #523): fitted against a dense set, not a median.
+    Case(
+      "offsetk", rounded = true, inputs = 2,
+      probe = { s -> perFrameIntOffset("offset") { IntOffset((123.4f - p.value * q.value * 40f * 0.5f + 0f * s).roundToInt(), 8) } },
+      reference = { x -> floatArrayOf(x) },
+      reference3 = { x, y, _ -> floatArrayOf((123.4f - x * y * 40f * 0.5f).roundToInt().toFloat(), 8f) },
+      exact = { x, y, _ -> doubleArrayOf(123.4 - x.toDouble() * y * 20.0, 8.0) },
     ),
   )
 
@@ -154,6 +160,7 @@ internal object PerFrameProbeProfile {
     }
     var maxUlps = 0.0
     var off = 0
+    var bad = 0
     for (x in xs) {
       // A rounded result beyond 2^24 is not a whole number in a Float (design §37: Int constants beyond 2^24): not compared.
       if (case.rounded && abs(x) > 1e5f) continue
@@ -165,13 +172,15 @@ internal object PerFrameProbeProfile {
         if (case.rounded) {
           off++
           maxUlps = maxOf(maxUlps, abs(host - ref[k]).toDouble())
+          // The JVM tests' rule: one Int off, and only where the exact value is near a half.
+          if (!nearHalfOff(case, x, 0f, 0f, k, host, ref[k])) bad++
         } else {
           maxUlps = maxOf(maxUlps, (abs(host - ref[k]) / floatUlp(term)).toDouble())
         }
       }
     }
-    val ok = if (case.rounded) maxUlps <= 1.0 else maxUlps <= 4.0
-    return """{"case":"${case.name}","ok":$ok,"maxUlps":$maxUlps,"differing":$off,"inputs":${xs.size},"calls":$calls,"form":${jsonString(form.json.toString())}}"""
+    val ok = if (case.rounded) bad == 0 else maxUlps <= 4.0
+    return """{"case":"${case.name}","ok":$ok,"maxUlps":$maxUlps,"differing":$off,"notNearHalf":$bad,"inputs":${xs.size},"calls":$calls,"form":${jsonString(form.json.toString())}}"""
   }
 
   /** A form over two or three inputs against the lambda's arithmetic on a grid of the inputs (usual ranges, and beyond them). */
@@ -179,6 +188,7 @@ internal object PerFrameProbeProfile {
     val axis = List(11) { -0.2f + 1.4f * it / 10f }
     var maxUlps = 0.0
     var off = 0
+    var bad = 0
     var n = 0
     for (x in axis) {
       for (y in axis) {
@@ -195,6 +205,7 @@ internal object PerFrameProbeProfile {
             if (case.rounded) {
               off++
               maxUlps = maxOf(maxUlps, abs(host - ref[k]).toDouble())
+              if (!nearHalfOff(case, x, y, z, k, host, ref[k])) bad++
             } else {
               maxUlps = maxOf(maxUlps, (abs(host - ref[k]) / floatUlp(maxOf(abs(host), abs(ref[k]), 1f))).toDouble())
             }
@@ -202,8 +213,16 @@ internal object PerFrameProbeProfile {
         }
       }
     }
-    val ok = if (case.rounded) maxUlps <= 1.0 else maxUlps <= 4.0
-    return """{"case":"${case.name}","ok":$ok,"maxUlps":$maxUlps,"differing":$off,"inputs":$n,"calls":$calls,"form":${jsonString(form.json.toString())}}"""
+    val ok = if (case.rounded) bad == 0 else maxUlps <= 4.0
+    return """{"case":"${case.name}","ok":$ok,"maxUlps":$maxUlps,"differing":$off,"notNearHalf":$bad,"inputs":$n,"calls":$calls,"form":${jsonString(form.json.toString())}}"""
+  }
+
+  /** Whether a rounded result that differs from the lambda's is one Int off AND its exact value is within 1e-3 of a half. */
+  private fun nearHalfOff(case: Case, x: Float, y: Float, z: Float, k: Int, host: Float, ref: Float): Boolean {
+    val exact = case.exact?.invoke(x, y, z)?.get(k) ?: return false
+    if (abs(host - ref) != 1f) return false
+    val frac = exact - kotlin.math.floor(exact)
+    return abs(frac - 0.5) <= 1e-3
   }
 
   /** One `Float` ULP at [x] (Kotlin/JS has no `Float.ulp`). */

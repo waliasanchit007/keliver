@@ -4280,6 +4280,7 @@ public final class dev/keliver/compose/wire/CompiledPerFrameForm {
 	public final fun eval3 (IFFF)F
 	public final fun evalInt (IF)I
 	public final fun evalInt2 (IFF)I
+	public final fun evalInt2OrNull (IFF)Ljava/lang/Integer;
 	public final fun getComponents ()Ljava/util/List;
 	public final fun getCtor ()Ljava/lang/String;
 	public final fun getFallback ()[F
@@ -4425,6 +4426,7 @@ public abstract class dev/keliver/compose/wire/PerFrameComponent {
 	public fun eval3 (FFF)F
 	public fun evalInt (F)I
 	public fun evalInt2 (FF)I
+	public fun evalInt2OrNull (FF)Ljava/lang/Integer;
 }
 
 public final class dev/keliver/compose/wire/PerFrameComponent$Constant : dev/keliver/compose/wire/PerFrameComponent {
@@ -4497,24 +4499,13 @@ public final class dev/keliver/compose/wire/PerFrameComponent$Prod : dev/keliver
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/keliver/compose/wire/PerFrameComponent$Prod3 : dev/keliver/compose/wire/PerFrameComponent {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/wire/PerFrameComponent;Ldev/keliver/compose/wire/PerFrameComponent;Ldev/keliver/compose/wire/PerFrameComponent;)V
-	public fun eval (F)F
-	public fun eval2 (FF)F
-	public fun eval3 (FFF)F
-	public final fun getA ()Ldev/keliver/compose/wire/PerFrameComponent;
-	public final fun getB ()Ldev/keliver/compose/wire/PerFrameComponent;
-	public final fun getC ()Ldev/keliver/compose/wire/PerFrameComponent;
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/keliver/compose/wire/PerFrameComponent$Rounded : dev/keliver/compose/wire/PerFrameComponent {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/wire/PerFrameComponent;)V
 	public fun eval (F)F
 	public fun eval2 (FF)F
 	public fun evalInt2 (FF)I
+	public fun evalInt2OrNull (FF)Ljava/lang/Integer;
 	public final fun getInner ()Ldev/keliver/compose/wire/PerFrameComponent;
 	public fun toString ()Ljava/lang/String;
 }
@@ -4538,18 +4529,6 @@ public final class dev/keliver/compose/wire/PerFrameComponent$Sum : dev/keliver/
 	public fun eval2 (FF)F
 	public final fun getA ()Ldev/keliver/compose/wire/PerFrameComponent;
 	public final fun getB ()Ldev/keliver/compose/wire/PerFrameComponent;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/wire/PerFrameComponent$Sum3 : dev/keliver/compose/wire/PerFrameComponent {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/wire/PerFrameComponent;Ldev/keliver/compose/wire/PerFrameComponent;Ldev/keliver/compose/wire/PerFrameComponent;)V
-	public fun eval (F)F
-	public fun eval2 (FF)F
-	public fun eval3 (FFF)F
-	public final fun getA ()Ldev/keliver/compose/wire/PerFrameComponent;
-	public final fun getB ()Ldev/keliver/compose/wire/PerFrameComponent;
-	public final fun getC ()Ldev/keliver/compose/wire/PerFrameComponent;
 	public fun toString ()Ljava/lang/String;
 }
 

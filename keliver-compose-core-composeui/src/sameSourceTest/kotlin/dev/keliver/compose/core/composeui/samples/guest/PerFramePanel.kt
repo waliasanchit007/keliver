@@ -119,8 +119,8 @@ fun PerFrameSwipePanel(done: Boolean) {
 }
 
 /**
- * Design §37.4 (D) and (E): THREE host values (the swipe's progress, an animated `fill`, an animated `grow`) in one lambda and in one
- * layer block whose setters follow one, two or all three of them, and `Modifier.offset {}` over two of them.
+ * Design §37.4 (D) and (E): THREE host values (the swipe's progress, an animated `fill`, an animated `grow`) in one
+ * layer block whose setters follow one or two of them, and `Modifier.offset {}` over two of them.
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
@@ -136,8 +136,6 @@ fun PerFrameTriplePanel(done: Boolean) {
     ) {
       Box(Modifier.size(200.dp, 48.dp).background(Color(0xFF6750A4)))
     }
-    Box(Modifier.size(16.dp))
-    LinearProgressIndicator(progress = { state.progress * fill * grow }, modifier = Modifier.width(160.dp))
     Box(Modifier.size(16.dp))
     Box(
       Modifier.graphicsLayer {

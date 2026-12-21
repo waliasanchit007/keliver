@@ -195,7 +195,9 @@ internal fun rememberHostPerFrameIntOffset(form: PerFrameForm?): Density.() -> I
         {
           val x = input()
           val y = input2()
-          if (x.isNaN() || y.isNaN()) fallback else IntOffset(c.evalInt2(0, x, y), c.evalInt2(1, x, y))
+          val ix = if (x.isNaN() || y.isNaN()) null else c.evalInt2OrNull(0, x, y)
+          val iy = if (ix == null) null else c.evalInt2OrNull(1, x, y)
+          if (ix == null || iy == null) fallback else IntOffset(ix, iy)
         }
       }
       else -> {

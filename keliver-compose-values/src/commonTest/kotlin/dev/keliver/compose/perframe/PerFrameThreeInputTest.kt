@@ -101,47 +101,61 @@ class PerFrameThreeInputTest {
     return Triple(notBitwise, max, n)
   }
 
-  @Test fun aProductOfThreeIsThreePassThroughsAndBitForBit() {
+  @Test fun aLambdaOfThreeReadsThatFollowsTwoIsAFormOverThatPair() {
+    // Three values are read (so the form has in3) but the value follows p and r only: `on` over inputs 0 and 2.
     val p = anim(0.3f, label = "p")
     val q = anim(0.6f, label = "q")
     val r = anim(0.9f, label = "r")
-    val form = perFrameFloat("LinearProgressIndicator(progress = { … })") { p.value * q.value * r.value }
+    val form = perFrameFloat("LinearProgressIndicator(progress = { … })") { 0f * q.value + p.value * r.value }
     val json = form.json as JsonObject
     assertEquals(2, json.getValue("v").jsonPrimitive.content.toInt())
     assertTrue("in3" in json, json.toString())
-    assertEquals("""[{"prod3":[{"pass":true},{"pass":true},{"pass":true}]}]""", json.getValue("out").toString())
     val c = form.compile()
     assertTrue(c.hasThird && c.hasSecond)
-    val (notBitwise, _, n) = measure3(c, 0, unit, unit, unit) { a, b, d -> a * b * d }
-    println("MS4-51b three inputs | p * q * r | ${PerFrameProbeStats.lastCalls} calls | $n points | $notBitwise not bitwise")
+    // The inputs are in the order they are first read: q, p, r. The value follows p and r: inputs 1 and 2.
+    val on = c.components[0] as PerFrameComponent.On
+    assertEquals(1 to 2, on.i to on.j)
+    val (notBitwise, _, _) = measure3(c, 0, unit, unit, unit) { _, b, d -> b * d }
     assertEquals(0, notBitwise)
   }
 
-  @Test fun aProductThatIsZeroAtRestIsFoundAtAnotherBase() {
-    val p = anim(0f, label = "p")
-    val q = anim(1f, label = "q")
-    val r = anim(0.5f, label = "r")
-    val c = perFrameFloat("p") { p.value * q.value * r.value }.compile()
-    assertEquals(0, measure3(c, 0, unit, unit, unit) { a, b, d -> a * b * d }.first)
+  @Test fun aSetterThatSeemsToIgnoreAnInputButDoesNotIsRefusedNotDrawnWrong() {
+    // Review of #523, item 1: `rot` is below 1 around the points the dependence test varies the inputs at, so `scale` moved nothing
+    // there and was dropped; the host then drew the wrong alpha whenever rot > 1. The result is now checked where all three vary.
+    val off = anim(5f, label = "offset")
+    val scale = anim(1f, label = "scale")
+    val rot = anim(0.5f, label = "rotation")
+    val e = assertFailsWith<PerFrameLambdaException> {
+      layer { v ->
+        v[LayerSlots.TRANSLATION_X] = off.value
+        v[LayerSlots.ALPHA] = scale.value * (rot.value - 1f).coerceAtLeast(0f)
+      }
+    }
+    assertTrue("Modifier.graphicsLayer" in e.message!!, e.message)
+    PerFrameCache.clear()
+    val p = anim(0.3f, label = "p")
+    val q = anim(0.4f, label = "q")
+    val r = anim(0.9f, label = "r")
+    val f = assertFailsWith<PerFrameLambdaException> {
+      perFrameFloat("p") { (p.value - 1f).coerceAtLeast(0f) * (q.value - 1f).coerceAtLeast(0f) * r.value }
+    }
+    assertTrue("host values" in f.message!!, f.message)
   }
 
-  @Test fun aSumOfThreeAndPartsWithLines() {
+  @Test fun aSetterOverAllThreeIsRefused() {
     val p = anim(0.3f, label = "p")
-    val q = anim(2f, label = "q")
+    val q = anim(0.6f, label = "q")
     val r = anim(0.9f, label = "r")
-    val cases = listOf<Triple<String, (Float, Float, Float) -> Float, Boolean>>(
-      Triple("p + q + r", { a, b, d -> a + b + d }, true),
-      Triple("p + 0.5f * q - r * 2f", { a, b, d -> a + 0.5f * b - d * 2f }, false),
-      Triple("(p * 3f + 1f) * (q - 0.5f) * r", { a, b, d -> (a * 3f + 1f) * (b - 0.5f) * d }, false),
-    )
-    for ((name, f, bitwise) in cases) {
-      PerFrameCache.clear()
-      val c = perFrameFloat(name) { f(p.value, q.value, r.value) }.compile()
-      val (notBitwise, max, n) = measure3(c, 0, unit, 0f..4f, unit, f)
-      println("MS4-51b three inputs | $name | ${c.components[0]} | ${PerFrameProbeStats.lastCalls} calls | $notBitwise of $n not bitwise | max $max ULPs")
-      assertTrue(max <= 12.0, "$name: $max ULPs, ${c.components[0]}")
-      if (bitwise) assertEquals(0, notBitwise, name)
-    }
+    val e = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { p.value * q.value * r.value } }
+    assertTrue("all three" in e.message!!, e.message)
+  }
+
+  @Test fun anOffsetCannotThrowOnANaN() {
+    // `0 * Infinity` is NaN, which `roundToInt()` refuses: the host draws `fb` instead (review of #523).
+    val c = PerFrameComponent.Rounded(PerFrameComponent.Prod(PerFrameComponent.Constant(0f), PerFrameComponent.Constant(Float.POSITIVE_INFINITY)))
+    assertEquals(null, c.evalInt2OrNull(0f, 0f))
+    assertTrue(c.eval2(0f, 0f).isNaN())
+    assertEquals(7, PerFrameComponent.Rounded(PerFrameComponent.Prod(PerFrameComponent.Constant(7f), PerFrameComponent.Constant(1f))).evalInt2OrNull(0f, 0f))
   }
 
   @Test fun aTransformBlockWhereEachSetterFollowsOneOrTwoOfThreeValues() {
@@ -210,6 +224,7 @@ class PerFrameThreeInputTest {
     val mixes = listOf<Pair<String, (Float, Float, Float) -> Float>>(
       "maxOf(p, q, r)" to { a, b, d -> maxOf(a, b, d) },
       "p * q + r" to { a, b, d -> a * b + d },
+      "p + q * r" to { a, b, d -> a + b * d },
       "p * p * q * r" to { a, b, d -> a * a * b * d },
     )
     for ((name, f) in mixes) {
@@ -237,7 +252,7 @@ class PerFrameThreeInputTest {
     val r = anim(0.9f, label = "r")
     val s = anim(0.2f, label = "s")
     val e = assertFailsWith<PerFrameLambdaException> {
-      perFrameFloat("p") { if (p.value + q.value + r.value < 20f) p.value * q.value * r.value else p.value * q.value * r.value * s.value }
+      perFrameFloat("p") { if (p.value + q.value + r.value < 20f) p.value * q.value else p.value * q.value * s.value }
     }
     assertTrue("four host values" in e.message!! || "a branch" in e.message!!, e.message)
   }
@@ -315,6 +330,23 @@ class PerFrameThreeInputTest {
     assertEquals(40, second.evalInt2(0, 7f, 0.5f))
   }
 
+  @Test fun aShiftedProductWithANonRoundOffsetIsFittedExactlyOrRefused() {
+    // Review of #523, item 2: k came from a noisy median and a k off by hundredths passed the 49-point check; a pixel off, silently.
+    val a = anim(40f, label = "a")
+    val b = anim(0.5f, label = "b")
+    val form = perFrameIntOffset("Modifier.offset { … }") { IntOffset((123.4f - a.value * b.value * 0.5f).roundToInt(), 0) }
+    val c = form.compile()
+    val sp = measureInt(c, 0, 0f..40f, unit, { x, y -> 123.4 - x.toDouble() * y * 0.5 }) { x, y -> (123.4f - x * y * 0.5f).roundToInt() }
+    println("MS4-51b offset over two | non-round k | ${c.components[0]} | ${PerFrameProbeStats.lastCalls} calls | ${sp.different} of ${sp.points} differ (max ${sp.maxDiff}, ${sp.farFromHalf} far from a half)")
+    assertTrue(sp.maxDiff <= 1 && sp.farFromHalf == 0, "${c.components[0]}")
+    // A second, with a k of one more decimal and the other way round.
+    PerFrameCache.clear()
+    val c2 = perFrameIntOffset("Modifier.offset { … }") { IntOffset((a.value * b.value * 0.75f - 17.35f).roundToInt(), 0) }.compile()
+    val sp2 = measureInt(c2, 0, 0f..40f, unit, { x, y -> x.toDouble() * y * 0.75 - 17.35 }) { x, y -> (x * y * 0.75f - 17.35f).roundToInt() }
+    println("MS4-51b offset over two | non-round k 2 | ${c2.components[0]} | ${sp2.different} of ${sp2.points} differ (max ${sp2.maxDiff}, ${sp2.farFromHalf} far from a half)")
+    assertTrue(sp2.maxDiff <= 1 && sp2.farFromHalf == 0, "${c2.components[0]}")
+  }
+
   @Test fun anOffsetOfAnUnroundedMixIsRefused() {
     val a = anim(40f, label = "a")
     val b = anim(0.5f, label = "b")
@@ -346,15 +378,16 @@ class PerFrameThreeInputTest {
 
   @Test fun theDecoderAcceptsTheNewKindsAndRefusesEveryMalformation() {
     val ok = listOf(
-      """[{"prod3":[$pass,$pass,$pass]}]""",
-      """[{"sum3":[$pass,{"k":1},{"lines":[[2,0]]}]}]""",
       """[{"z":$pass}]""",
+      """[{"z":{"lines":[[2,0]]}}]""",
       """[{"on":[1,2],"c":{"prod":[$pass,$pass]}}]""",
       """[{"on":[0,2],"c":{"sprod":[1,-1,$pass,$pass]}}]""",
     )
     for (out in ok) PerFrameForm(Json.parseToJsonElement(threeForm(out))).compile()
-    refused(threeForm("""[{"prod3":[$pass,$pass]}]"""), "(3 needed)")
-    refused(threeForm("""[{"prod3":[$pass,$pass,{"prod":[$pass,$pass]}]}]"""), "nests")
+    // `sum3` and `prod3` are not in the grammar (no sample needs them): an unknown component kind.
+    refused(threeForm("""[{"prod3":[$pass,$pass,$pass]}]"""), "unknown kind")
+    refused(threeForm("""[{"sum3":[$pass,$pass,$pass]}]"""), "unknown kind")
+    refused(threeForm("""[{"z":{"z":$pass}}]"""), "nests")
     refused(threeForm("""[{"on":[2,1],"c":{"prod":[$pass,$pass]}}]"""), "i < j")
     refused(threeForm("""[{"on":[0,3],"c":{"prod":[$pass,$pass]}}]"""), "i < j")
     refused(threeForm("""[{"on":[0,1],"c":$pass}]"""), "something other than")
@@ -363,8 +396,8 @@ class PerFrameThreeInputTest {
     refused(threeForm("""[{"on":[0,1],"c":{"sum":[$pass,$pass]},"x":1}]"""), "unknown key")
     refused(threeForm("""[{"z":$pass,"extra":1}]"""), "unknown key")
     refused(threeForm("""[{"rnd":{"sum":[$pass,$pass]}}]"""), "outside an IntOffset")
-    refused(threeForm("""[{"prod3":[$pass,$pass,$pass]},{"k":1}]""", ctor = "IntOffset", fb = "[0,0]"), "three inputs")
-    refused(threeForm("""[{"prod3":[$pass,$pass,$pass]}]""", version = 1), "in a version-1 form")
+    refused(threeForm("""[{"z":$pass},{"k":1}]""", ctor = "IntOffset", fb = "[0,0]"), "three inputs")
+    refused(threeForm("""[{"z":$pass}]""", version = 1), "in a version-1 form")
     // A kind over three inputs in a form with two, a third input without a second.
     val two = threeForm("""[{"z":$pass}]""").replace(Regex(""","in3":\{"anim":\{[^}]*\},[^}]*\}"""), "")
     refused(two, "needs 3")

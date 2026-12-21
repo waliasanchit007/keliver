@@ -462,8 +462,6 @@ class PerFrameTest {
     val native = swipeRun(guest = false, triple = true)
     val guest = swipeRun(guest = true, triple = true)
     val all = guest.wire.joinToString("\n")
-    val bar = Regex("""\{"v":2,"in":\{"remote":\{"obj":"[^"]+","cls":9,"m":1}},"in2":\{"anim":[^\n]*?"in3":\{"anim":[^\n]*?"out":\[\{"prod3":\[\{"pass":true},\{"pass":true},\{"pass":true}]}]""")
-    assertTrue(bar.containsMatchIn(all), "progress * fill * grow: a v2 product of three pass-throughs with in2 and in3: $all")
     // The layer block: translationX over the first two (a product with 100x), scaleX and scaleY the THIRD alone, alpha a shifted product over the first and third.
     assertTrue("Layer:alpha,translationX,scaleX,scaleY" in all, "one Layer: form with four setters over three inputs: $all")
     assertTrue("""\"on\":[0,2]""" in all && """\"z\":{\"pass\":true}""" in all, "alpha over inputs 0 and 2 (on), scale the third alone (z): $all")
